@@ -3452,16 +3452,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "10px",
+          "value": "6px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/large/icon/size",
@@ -3693,16 +3692,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "10px",
+          "value": "6px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/medium/icon/size",
@@ -5077,16 +5075,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "10px",
+          "value": "8px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/xlarge/icon/size",
@@ -5905,7 +5902,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "29ace9ecb25254ecc3a1167f5518ad315f11b50e68ea96c84e8d0e80a5a1d5c4",
-    "measurementHash": "70b1eaf3dc1dc0af28cff6994ffc5ea0f7028243486292f1721fb37edf72cfbd"
+    "inputHash": "a3623b8708c87f321f5b23a25973fc92c448324695ebf80b838fd4e165947570",
+    "measurementHash": "d0d50895cbb457ea0205e4f145012c97575a2851cab5ffd6f041045291119841"
   }
 }

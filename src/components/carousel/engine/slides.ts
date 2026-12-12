@@ -20,8 +20,8 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: start, inset, fade, hidden */
-  told: [start: number, inset: number, fade: number, hidden: number] | null;
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip */
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -31,8 +31,6 @@ export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
 const transformOf = (start: number, sign: number, vertical: boolean): string =>
   vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
 const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
-const clipOf = (inset: number, vertical: boolean, corner: string): string =>
-  inset > 0 ? `inset(${insetOf(inset, vertical)} round ${corner})` : "";
 
 type Pins = Array<SlideRecord | null | undefined>;
 
@@ -81,7 +79,7 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+export const createSlides = (host: Host, { config, vertical, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -194,12 +192,11 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     return true;
   };
 
-  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean): void => {
+  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number): void => {
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN];
-      element.style[vertical ? "height" : "width"] = `${placement.size ?? layout.itemSize}px`;
+      told = record.told = [NaN, NaN, NaN, NaN, NaN];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -212,15 +209,30 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       told[3] = hidden;
       element.style.visibility = hidden ? "hidden" : "";
     }
-    if (hidden) return;
-    if (told[0] !== start) {
-      told[0] = start;
-      element.style.transform = transformOf(start - (vertical ? 0 : record.origin ?? 0), sign, vertical);
+    // The box is the visible keyline, so the focus ring can sit 2px outside it.
+    // told[0] is that edge. told[1] is its span: start and inset can move by the
+    // same amount and leave the edge where it is while the width changes.
+    const visual = start + inset;
+    const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
+    const end = visual + span;
+    // At rest in a looping uncontained strip, clip any wrapped item's suffix
+    // that intersects the leading [0, leadingBand) padding band (#1523).
+    const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
+      ? Math.min(span, end)
+      : 0;
+    if (told[0] !== visual || told[1] !== span) {
+      told[0] = visual;
+      told[1] = span;
+      const origin = vertical ? 0 : record.origin ?? 0;
+      element.style.transform = transformOf(visual - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${span}px`;
+      element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
-    if (told[1] !== inset) {
-      told[1] = inset;
-      element.style.clipPath = clipOf(inset, vertical, corner);
-      element.style.setProperty(insetProperty, insetOf(inset, vertical));
+    if (told[4] !== leadClip) {
+      told[4] = leadClip;
+      element.style.clipPath = leadClip > 0
+        ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
+        : "";
     }
     if (told[2] !== fade) {
       told[2] = fade;
@@ -311,7 +323,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
      * changed. Pinned slides are mounted and shown, wherever they are; the first
      * is the focused one.
      */
-    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }): boolean {
+    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }, leadingBand = 0): boolean {
       let [first, last] = layout.range(position);
       if (preview && last - first + 1 > preview.limit) {
         const occurrence = layout.stops.bounds ? preview.index
@@ -326,8 +338,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         // Release a preview inset only while its style is still unwritten. A later
         // draw keeps the anchor: the cached style rewrites the transform and leaves
         // the old left in place, so clearing the anchor there would add the inset twice.
-        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start - record.origin) <= 0.5) record.origin = 0;
-        placeOne(record, layout, sign, pins.includes(record));
+        if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
+        placeOne(record, layout, sign, pins.includes(record), leadingBand);
       }
       return changed;
     },

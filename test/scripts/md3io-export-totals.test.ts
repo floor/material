@@ -122,6 +122,7 @@ print(json.dumps(global_totals(families)))`);
     expect(totals.notMeasurable).toBe(0);
   });
 
+  // It spawns processes.
   test("real export-families.py run from committed inputs satisfies the denominator identity", () => {
     const outDir = mkdtempSync(join(tmpdir(), "md3io-export-totals-"));
     try {
@@ -201,7 +202,7 @@ print(json.dumps(global_totals(families)))`);
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   test("fails loudly when any required committed input, pin hash, ref, generator, or resolver fails", () => {
     const pins = JSON.parse(readFileSync(join(repo, "conformance/reference-pins.json"), "utf8"));

@@ -23,10 +23,11 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { createElement } from "../../core/dom/create";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { setHTML } from "../../core/dom/html";
-import { activeElementOf, deepActiveElement } from "../../core/dom/focus";
+import { createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { withAPI } from "./api";
 import { PREFIX } from "../../core/config";
@@ -98,14 +99,13 @@ export function createDatePickerShell<M extends string = "single">(
   let guard: Partial<EventsFrom> | undefined;
   const release = () => { guard?.stop?.(); guard = undefined; };
   let committed: Date | null = null, committedEnd: Date | null = null;
-  let returnFocus: HTMLElement | null = null;
   const make = (tag: string, name: string, text?: string, attributes?: Record<string, string | boolean>) =>
     createElement({ tag, className: cls(name), text, attributes });
   const label = make("label", "label", state.label, { for: `${id}-input` });
   const field = make("div", "anchor");
   const input = make("input", "input", undefined, {
     id: `${id}-input`, type: "text", placeholder: settings.placeholder || state.dateFormat, autocomplete: "off",
-    "aria-describedby": `${id}-help ${id}-error`, ...(settings.name ? { name: settings.name } : {}),
+    "aria-describedby": `${id}-help`, ...(settings.name ? { name: settings.name } : {}),
   }) as HTMLInputElement;
   input.readOnly = modal;
   const trigger = make("button", "trigger", undefined, {
@@ -120,6 +120,7 @@ export function createDatePickerShell<M extends string = "single">(
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
   if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
+  const focusTrap = createFocusTrap(dialog, { initialFocus: false, fallbackReturn: () => trigger, wrap: modal });
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
   const nameDialog = () => {
@@ -139,8 +140,20 @@ export function createDatePickerShell<M extends string = "single">(
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
   const getValue = (): DatePickerValue => committed ? committedEnd ? [new Date(committed), new Date(committedEnd)] : new Date(committed) : null;
+  const setError = (message: string) => {
+    error.textContent = message;
+    if (message) {
+      input.setAttribute("aria-invalid", "true");
+      error.setAttribute("role", "alert");
+      addIdRef(input, "aria-describedby", error.id);
+    } else {
+      input.removeAttribute("aria-invalid");
+      error.removeAttribute("role");
+      removeIdRef(input, "aria-describedby", error.id);
+    }
+  };
   const syncInput = () => {
-    input.value = formatted(committed, committedEnd); input.removeAttribute("aria-invalid"); error.textContent = "";
+    input.value = formatted(committed, committedEnd); setError("");
     trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
@@ -164,7 +177,7 @@ export function createDatePickerShell<M extends string = "single">(
     hideSurface();
     resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
+    focusTrap.deactivate(restoreFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
@@ -187,12 +200,12 @@ export function createDatePickerShell<M extends string = "single">(
     if (!navigationRequested) setDisplayDate(initial);
     navigationRequested = false;
     // Whatever really had focus, through any shadow roots, gets it back.
-    const opener = deepActiveElement();
-    returnFocus = opener instanceof HTMLElement && opener !== doc.body ? opener : trigger;
+    focusTrap.capture();
     // The state and `open` are synchronous; the paint is the surface's. A
     // deferred entry's stand-in starts its import here and paints when the
     // calendar lands.
     showSurface();
+    focusTrap.activate();
     base.emit("open", { value: getValue() });
   };
   const assignValue = (input: DatePickerInput, emit: boolean) => {
@@ -220,7 +233,7 @@ export function createDatePickerShell<M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      input.setAttribute("aria-invalid", "true"); error.textContent = `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`; return;
+      setError(`Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -239,14 +252,7 @@ export function createDatePickerShell<M extends string = "single">(
     if (event.key === "Enter" && event.target === input && !modal) { event.preventDefault(); onInputChange(); return; }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
-    if (event.key === "Tab" && modal) {
-      const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'));
-      const first = elements[0], last = elements.at(-1);
-      const focused = activeElementOf(dialog);
-      if (event.shiftKey && focused === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && focused === last) { event.preventDefault(); first?.focus(); }
-      return;
-    }
+    if (event.key === "Tab" && modal) return;
     keySurface(event);
   };
   const onOutside = (event: MouseEvent) => {
@@ -301,7 +307,7 @@ export function createDatePickerShell<M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) { input.setAttribute("aria-invalid", "true"); error.textContent = `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`; }
+    if (!valid) setError(`Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
     return valid;
   };
   const destroy = () => {

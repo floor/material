@@ -697,6 +697,26 @@ describe('submenu keyboard navigation', () => {
     expect(focusedText()).toBe('Backend');
   });
 
+  test('the right arrow does not open the submenu of a disabled item', async () => {
+    const disabledNested = [
+      { id: 'exec', text: 'Executive' },
+      {
+        id: 'eng',
+        text: 'Engineering',
+        disabled: true,
+        hasSubmenu: true,
+        submenu: [{ id: 'sw', text: 'Software' }],
+      },
+    ];
+    const menu = createMenu({ opener, items: disabledNested });
+    await opened(menu);
+    menuItems(menu)[1]!.focus();
+    press('ArrowRight');
+    await after(400);
+    expect(openSubmenus()).toBe(0);
+    expect(focusedText()).toBe('Engineering');
+  });
+
   test('the left arrow closes a submenu and goes back to the item that opened it', async () => {
     const menu = createMenu({ opener, items: nested });
     await opened(menu);

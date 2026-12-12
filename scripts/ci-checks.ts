@@ -51,7 +51,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "timepicker-element-motion", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts"],
   // The sweep measures three engines over three fixtures; each engine is its
   // own group so every child stays inside the shard's per-group budget.
   "carousel-fluid": ["carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit"],
@@ -59,6 +59,8 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-10": ["carousel-engine"],
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
+  "layout-count": ["layout-count"],
+  "heap-budgets": ["heap-budgets"],
 };
 
 export function hostGroups(): Group[] {
@@ -98,6 +100,7 @@ export const GROUPS: readonly Group[] = [
   { group: "elements-a", browsers: "chromium", checks: ["elements:check:a"] },
   { group: "elements-b", browsers: "chromium", checks: ["elements:check:b"] },
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
+  { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
   { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
@@ -112,6 +115,7 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-layout-padding-chromium", browsers: "chromium", checks: ["carousel-layout-padding-chromium:check"] },
   { group: "carousel-layout-padding-webkit", browsers: "webkit", checks: ["carousel-layout-padding-webkit:check"] },
   { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
+  { group: "carousel-loop-inset", browsers: "chromium firefox webkit", checks: ["carousel-loop-inset:check"] },
   { group: "carousel-fluid", browsers: "chromium", checks: ["carousel-fluid-sweep:check"] },
   { group: "carousel-fluid-firefox", browsers: "firefox", checks: ["carousel-fluid-sweep-firefox:check"] },
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
@@ -124,7 +128,7 @@ export const GROUPS: readonly Group[] = [
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
@@ -165,7 +169,7 @@ export const GROUPS: readonly Group[] = [
   { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check"] },
   { group: "scaffold-b", browsers: "chromium firefox webkit", checks: ["scaffold-adapters:check", "scaffold-split-pane:check", "scaffold-pane-bars:check", "scaffold-rail-regions:check", "scaffold-drag-handle:check", "scaffold-rulers:check", "scaffold-third-pane:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"] },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
-  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check"] },
+  { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
   { group: "timepicker-dial-targets", browsers: "chromium webkit", checks: ["timepicker-dial-targets:check"] },
   { group: "upgrade-focus", browsers: "chromium firefox webkit", checks: ["upgrade-focus:check", "upgrade-focus-rest:check", "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check"] },
   { group: "form-control-state", browsers: "chromium firefox webkit", checks: ["form-control-state:check", "solid-forms:check"] },
@@ -179,13 +183,16 @@ export const GROUPS: readonly Group[] = [
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },
+  { group: "layout-count", browsers: "chromium", checks: ["layout-count:check"] },
 ];
 
 /**
- * The components a check covers: folders of src/components. A check that is
- * not listed here tests the library as a whole (every element, the adapters,
- * the tokens, server rendering) and runs in the full matrix only, except for
- * the smoke set.
+ * The components a check covers, tagged by hand for the component's own checks.
+ * A check not listed here is mapped by `checkExercises`, derived from the code:
+ * it runs for a component change when it explicitly names the component (an
+ * import, a stylesheet, a test page, an element tag, a fixture). A check that
+ * reaches components only through the library/elements index, or names none at
+ * all, runs in the full matrix only (next, nightly, pre-cut).
  */
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
@@ -199,9 +206,14 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-chromium:check": ["carousel"],
   "carousel-layout-padding-webkit:check": ["carousel"],
   "carousel-uncontained-widths:check": ["carousel"],
+  "carousel-loop-inset:check": ["carousel"],
   "carousel-fluid-sweep:check": ["carousel"],
   "carousel-fluid-sweep-firefox:check": ["carousel"],
   "carousel-fluid-sweep-webkit:check": ["carousel"],
+  "elements:check:a": ["carousel"],
+  "ssr:check:a": ["carousel"],
+  "ssr:check:b": ["carousel"],
+  "ssr-upgrade:check": ["carousel"],
   "md2:check": ["button", "text-field", "card", "switch", "top-app-bar"],
   "button-selected-square:check": ["button", "button-group"],
   "button-group-pressed-corner:check": ["button-group"],
@@ -225,6 +237,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "navigation-rail-pressed-state:check": ["navigation-rail"],
   "timepicker-element-motion:check": ["timepicker"],
   "timepicker-input-focus-border:check": ["timepicker"],
+  "timepicker-focus-ring:check": ["timepicker"],
   "timepicker-dialog-targets:check": ["timepicker"],
   "timepicker-inline-targets:check": ["timepicker"],
   "timepicker-keyboard:check": ["timepicker"],
@@ -336,7 +349,96 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "datepicker-pressed-state:check": ["datepicker"],
   "search-trailing-space:check": ["search"],
   "search-focus-margins:check": ["search"],
-  "button-profile:check": ["button"],
+  "button-profile:check": ["button", "button-group"],
+  // The #820 width regression: these read the button-group sheet, and the
+  // fast tier missed them because they were not tagged to the component.
+  "preupgrade:check": ["button-group"],
+  "density:check": ["button-group"],
+  // check-spring-tokens.ts reads these sheets by path. A change to one of
+  // them has to run that check.
+  "spring-tokens:check": ["bottom-sheet", "button", "button-group", "checkbox", "chips", "drawer", "fab-menu", "list", "menu", "navigation-bar", "navigation-rail", "radios", "side-sheet", "slider", "snackbar", "split-button", "switch", "tabs", "timepicker", "toolbar"],
+  "heap-budgets:check": ["carousel", "text-field", "button", "switch", "checkbox"],
+  "select-check-dense:check": ["select"],
+};
+
+export type NonGroupEvent = "release:prepare" | "nightly" | "dispatch";
+
+export interface NonGroupCheck {
+  readonly event: NonGroupEvent;
+  readonly reason: string;
+}
+
+/**
+ * Checks that intentionally run only on release preparation / publish, not in a
+ * browser GROUP on every PR. Enforced by test/build/check-coverage.test.ts.
+ */
+export const RELEASE_ONLY: Readonly<Record<string, NonGroupCheck>> = {
+  "check:dist-tags": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
+  "scripts/check-dist-tags.ts": { event: "release:prepare", reason: "Verifies npm next/latest dist-tags during publish.yml release verification." },
+  "combined-stylesheet-pins:check": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+  "scripts/check-combined-stylesheet-pins.ts": { event: "release:prepare", reason: "Runs on release candidates in ci.yml package job, publish.yml, and combined-stylesheet-pins.yml." },
+};
+
+/**
+ * Checks that intentionally run only on the nightly schedule, not in a browser
+ * GROUP on every PR. Enforced by test/build/check-coverage.test.ts.
+ */
+export const NIGHTLY_ONLY: Readonly<Record<string, NonGroupCheck>> = {
+  "conformance-firefox:check": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
+  "conformance-rtl:check": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
+  "matrix:determinism": { event: "nightly", reason: "Runs in ci.yml browser conformance-matrix job on the nightly schedule." },
+  "release-sync:check": { event: "nightly", reason: "Runs in ci.yml static job on the nightly schedule." },
+  "scripts/check-release-sync.ts": { event: "nightly", reason: "Runs in ci.yml static job on the nightly schedule." },
+};
+
+/**
+ * Standalone / on-demand check commands and historical repro scripts run by
+ * explicit dispatch rather than a CI browser GROUP. New checks belong in GROUPS
+ * (or RELEASE_ONLY / NIGHTLY_ONLY) unless explicitly justified here.
+ */
+export const DISPATCH_ONLY: Readonly<Record<string, NonGroupCheck>> = {
+  "themes:origins:check": { event: "dispatch", reason: "On-demand theme origins regeneration check; browser theme-origins:check runs in GROUPS." },
+  "scripts/check-a11y-series-c.ts": { event: "dispatch", reason: "Historical browser accessibility repro check for menu/listbox/submenu series C, run on demand." },
+  "scripts/check-badge-announcement.ts": { event: "dispatch", reason: "Helper/repro check for badge announcements invoked on demand." },
+  "scripts/check-bottom-app-bar-hidden-inert.ts": { event: "dispatch", reason: "Historical browser repro check for hidden bottom app bar inertness, run on demand." },
+  "scripts/check-button-group-xs-density.ts": { event: "dispatch", reason: "Historical #820 xs button-group density repro check; density:check and preupgrade:check run in GROUPS." },
+  "scripts/check-carousel-layout-count.ts": { event: "dispatch", reason: "On-demand #1103 200-instance carousel layout-count benchmark script." },
+  "scripts/check-chip-icon-swap.ts": { event: "dispatch", reason: "Historical chip icon-swap browser repro script, run on demand." },
+  "scripts/check-colour-probe-theme.ts": { event: "dispatch", reason: "On-demand runtime colour probe verification script." },
+  "scripts/check-datepicker-family.ts": { event: "dispatch", reason: "Historical datepicker conformance family repro script (#1068-#1075), run on demand." },
+  "scripts/check-direction-connect.ts": { event: "dispatch", reason: "On-demand connect-time direction scheduling check against built dist." },
+  "scripts/check-direction-growth.ts": { event: "dispatch", reason: "On-demand direction-growth ratio benchmark against built dist." },
+  "scripts/check-drift-1040.ts": { event: "dispatch", reason: "Historical M3 drift repro script for select family (#1040-#1048), run on demand." },
+  "scripts/check-drift-1049.ts": { event: "dispatch", reason: "Historical M3 drift repro script for progress circular geometry (#1049), run on demand." },
+  "scripts/check-drift-1052.ts": { event: "dispatch", reason: "Historical M3 drift repro script for wavy progress stop indicator (#1052), run on demand." },
+  "scripts/check-drift-1054.ts": { event: "dispatch", reason: "Historical M3 drift repro script for input chip close target (#1054), run on demand." },
+  "scripts/check-drift-1055.ts": { event: "dispatch", reason: "Historical M3 drift repro script for chip label tracking (#1055), run on demand." },
+  "scripts/check-drift-1061.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dragged chip icons (#1061), run on demand." },
+  "scripts/check-drift-1073.ts": { event: "dispatch", reason: "Historical M3 drift repro script (#1073), run on demand." },
+  "scripts/check-drift-1082.ts": { event: "dispatch", reason: "Historical M3 drift repro script for slider stop indicator colour (#1082), run on demand." },
+  "scripts/check-drift-1086.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog divider colour (#1086), run on demand." },
+  "scripts/check-drift-1087.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tabs divider colour (#1087), run on demand." },
+  "scripts/check-drift-1122.ts": { event: "dispatch", reason: "Historical M3 drift repro script for carousel fluid SSR reduced motion (#1122), run on demand." },
+  "scripts/check-drift-1130.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button-group lazy press motion (#1130), run on demand." },
+  "scripts/check-drift-1215.ts": { event: "dispatch", reason: "Historical M3 drift repro script for navigation-bar tokens (#1215), run on demand." },
+  "scripts/check-drift-1217.ts": { event: "dispatch", reason: "Historical M3 drift repro script for menu tokens (#1217), run on demand." },
+  "scripts/check-drift-1218.ts": { event: "dispatch", reason: "Historical M3 drift repro script for app-bar scroll elevation (#1218), run on demand." },
+  "scripts/check-drift-1221.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button disabled colour (#1221), run on demand." },
+  "scripts/check-drift-1222.ts": { event: "dispatch", reason: "Historical M3 drift repro script for bottom-sheet wide margins (#1222), run on demand." },
+  "scripts/check-drift-1223.ts": { event: "dispatch", reason: "Historical M3 drift repro script for drawer active label weight (#1223), run on demand." },
+  "scripts/check-drift-1224.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tooltip max-width (#1224), run on demand." },
+  "scripts/check-drift-827.ts": { event: "dispatch", reason: "Historical M3 drift repro script for timepicker spinbutton input (#827), run on demand." },
+  "scripts/check-drift-875.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog scale animation (#875), run on demand." },
+  "scripts/check-focus-ring-m3.ts": { event: "dispatch", reason: "On-demand M3 keyboard focus ring conformance audit script." },
+  "scripts/check-focus-visibility-source.ts": { event: "dispatch", reason: "Source-mode focus visibility runner for local red/green measurements; packed elements run in GROUPS." },
+  "scripts/check-list-aria-children.ts": { event: "dispatch", reason: "Historical #1189 list ARIA children repro script, run on demand." },
+  "scripts/check-list-segmented-rows.ts": { event: "dispatch", reason: "Historical segmented list row height repro script, run on demand." },
+  "scripts/check-parsed-label.ts": { event: "dispatch", reason: "On-demand parsed-label shadow-tree equality gate script." },
+  "scripts/check-progress-layout-count.ts": { event: "dispatch", reason: "On-demand #1098 200-instance progress layout-count benchmark script." },
+  "scripts/check-search-avatar.ts": { event: "dispatch", reason: "Helper/repro check for search avatar layout invoked on demand." },
+  "scripts/check-select-flipped-option.ts": { event: "dispatch", reason: "Historical select flip-above selected-option repro script, run on demand." },
+  "scripts/check-select-menu-flip.ts": { event: "dispatch", reason: "Historical #1035 select menu flip-above repro script, run on demand." },
+  "scripts/check-text-field-ssr-counter.ts": { event: "dispatch", reason: "Historical text-field SSR upgrade counter repro script, run on demand." },
 };
 
 /**
@@ -376,6 +478,20 @@ export interface Selection {
 
 const everyCheck = (): string[] => GROUPS.flatMap((group) => [...group.checks]);
 
+/**
+ * The machine mode's list: the same checks the human output names, each
+ * package script once, sorted. `select --json` prints it as one line.
+ */
+export const selectionPicks = ({ checks }: Pick<Selection, "checks">): string[] => [...new Set(checks)].sort();
+
+/**
+ * What the machine mode prints when the diff picks no browser check. The list
+ * is never empty: TeamCLI refuses an empty list, and these three static
+ * checks are worth a run on any change, so a documents- or fragment-only
+ * diff gets this baseline instead.
+ */
+export const NO_BROWSER_BASELINE = ["changelog:check", "ids:check", "public-names:check"] as const;
+
 const matrixOf = (checks: ReadonlySet<string>): Group[] =>
   GROUPS.map((group) => ({ ...group, checks: group.checks.filter((check) => checks.has(check)) })).filter((group) => group.checks.length > 0);
 
@@ -393,7 +509,7 @@ export const checksOfScript = (file: string, scripts: Readonly<Record<string, st
  * What one changed file asks for: nothing (a document, a unit test, a pin
  * another job verifies), some checks, a component, or the full matrix.
  */
-export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>):
+export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>, elements?: ElementIndex):
   { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
   // README.md holds examples a browser check runs.
@@ -401,9 +517,14 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
-  // A component's own folder and its stylesheet. Its custom element
-  // (src/elements/<name>.ts) is not here: only the checks of the whole
-  // library exercise the elements, so that file runs the full matrix.
+  // A component's own folder, its stylesheet and its custom element
+  // (src/elements/<name>.ts, mapped through the element index). Every check
+  // exercising the component — including the whole-library ones — is picked.
+  const element = /^src\/elements\/[^/]+\.ts$/.exec(file);
+  if (element && elements) {
+    const name = elements.byFile.get(file);
+    if (name) return { kind: "component", name };
+  }
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
   const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
@@ -414,6 +535,12 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   // The conformance matrix: its data and the modules that measure each component.
   if (file.startsWith("conformance/") || file.startsWith("scripts/conformance/")) {
     return { kind: "checks", checks: [CONFORMANCE, "matrix:variants:check"] };
+  }
+  // Element stylesheets feed the pre-upgrade sheet. A change there runs the
+  // styles group rather than the full matrix.
+  if (file.startsWith("src/styles/elements/")) {
+    const styles = GROUPS.find((group) => group.group === "styles");
+    if (styles) return { kind: "checks", checks: [...styles.checks] };
   }
   return { kind: "full", why: file };
 };
@@ -465,6 +592,131 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
   return imports;
 };
 
+/**
+ * The custom element tags to the component they wrap, read from src/elements:
+ * each element file maps its tags (`"m-carousel"`) to its class and imports its
+ * component (`../components/carousel/…`). `byFile` keys `src/elements/<name>.ts`.
+ */
+export interface ElementIndex {
+  byTag: ReadonlyMap<string, string>;
+  byFile: ReadonlyMap<string, string>;
+}
+
+export const elementIndex = async (components: ReadonlySet<string>): Promise<ElementIndex> => {
+  const byTag = new Map<string, string>();
+  const byFile = new Map<string, string>();
+  for await (const file of new Bun.Glob("*.ts").scan({ cwd: "src/elements" })) {
+    if (file === "index.ts") continue;
+    const path = `src/elements/${file}`;
+    const text = await Bun.file(path).text();
+    const component = /["']\.\.\/components\/([^/"']+)\//.exec(text)?.[1];
+    if (!component || !components.has(component)) continue;
+    byFile.set(path, component);
+    for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
+  }
+  return { byTag, byFile };
+};
+
+/**
+ * The components each check exercises, derived from the code rather than listed
+ * by hand. A check's package.json command names its scripts; those scripts and
+ * every module under scripts/ they import, bundle or spawn (check-*.ts,
+ * *-entry.ts, fixtures) are scanned for:
+ *  - component imports `src/components/<name>/…` and built `dist/components/<name>/…`
+ *  - component stylesheets `src/styles/components/_<name>.scss`
+ *  - test pages `test/pages/components/<name>/…`
+ *  - element tags `m-<name>`, resolved through the element index
+ *
+ * A check that reaches a component only through the library or elements index
+ * (the barrel every element is registered in) exercises the library as a whole:
+ * it is NOT picked per pull request — it runs in the full sweep on next,
+ * nightly and before every cut. Only explicit references count.
+ */
+/**
+ * Scripts that are whole-library barrels, build/size tooling, or metadata
+ * registries rather than component checks/fixtures. Scanning them would pull
+ * in every component (or unrelated check scripts cited as documentation/hash
+ * inputs) instead of the components a check explicitly exercises.
+ */
+const SKIP_EXERCISE_MODULES = new Set([
+  "scripts/fixtures/elements.ts",
+  "scripts/build.ts",
+  "scripts/build-styles.ts",
+  "scripts/style-manifest.ts",
+  "scripts/size.ts",
+  "scripts/generate-token-catalogue.ts",
+  "scripts/generate-adapters.ts",
+  "scripts/token-catalogue/checks.ts",
+  "scripts/conformance/matrix-inputs.ts",
+]);
+
+export const checkExercises = async (
+  scripts: Readonly<Record<string, string>>,
+  components: ReadonlySet<string>,
+  elements: ElementIndex,
+): Promise<Map<string, ReadonlySet<string>>> => {
+  // Per scripts/ file, the components it names explicitly.
+  const refsOfFile = new Map<string, Set<string>>();
+  const refsOf = async (rawPath: string): Promise<Set<string>> => {
+    const path = posix.normalize(rawPath);
+    // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
+    // dist/ reference is a component ref, already collected by the patterns above.
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
+      return new Set();
+    }
+    let refs = refsOfFile.get(path);
+    if (!refs) {
+      refs = new Set();
+      refsOfFile.set(path, refs); // set before recursing: cycles stop here
+      const text = await Bun.file(path).text();
+      for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
+        const component = elements.byTag.get(`m-${match[1]!}`);
+        if (component) refs.add(component);
+      }
+      // Local modules: relative imports (extension optional), root-relative
+      // script references, and spawned scripts named through a template
+      // (`scripts/check-ssr-${part}.ts` → every scripts/check-ssr-*.ts).
+      // Their refs merge into this file's: the memoized object is complete
+      // when this call returns, cycles see the partial one.
+      const locals: string[] = [];
+      for (const match of text.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) {
+        const target = posix.join(posix.dirname(path), match[1]!);
+        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
+      }
+      for (const match of text.matchAll(/["'](scripts\/[\w./-]+\.ts)["']/g)) locals.push(match[1]!);
+      for (const match of text.matchAll(/["'](test\/fixtures\/[\w./-]+?)(?:\.ts)?["']/g)) {
+        const target = match[1]!;
+        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
+      }
+      for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
+        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
+      }
+      for (const target of locals) {
+        for (const name of await refsOf(target)) refs.add(name);
+      }
+    }
+    return refs;
+  };
+  const exercises = new Map<string, ReadonlySet<string>>();
+  for (const check of everyCheck()) {
+    const covered = new Set<string>();
+    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
+      const file = `scripts/${match[1]!}`;
+      const arg = match[2];
+      // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
+      // menu-dense-padding, card-actions-gap) run only that named case (tagged in
+      // COVERS), not the full check-elements suite.
+      if (file === "scripts/check-elements.ts" && arg && arg !== "a" && arg !== "b") continue;
+      for (const name of await refsOf(file)) covered.add(name);
+    }
+    if (covered.size) exercises.set(check, covered);
+  }
+  return exercises;
+};
+
 /** The components that import any of `names`, directly or through other components. */
 export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<string> => {
   const reached = new Set(names);
@@ -501,9 +753,16 @@ export interface SelectInput {
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
   imports: Imports;
+  /** The element tags/files to their component, from `elementIndex`. */
+  elements?: ElementIndex;
+  /** The components each check exercises, from `checkExercises`. */
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports }: SelectInput): Selection => {
+const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
+const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
+
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -527,7 +786,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const checks = new Set<string>();
   const changed = new Set<string>();
   for (const file of files) {
-    const asked = classify(file, components, scripts);
+    const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
@@ -543,6 +802,12 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
+  }
+  // The checks that explicitly exercise a touched component, derived from
+  // the code. Checks that reach components only through the library or elements
+  // index stay in the full sweep (next, nightly, pre-cut), not per PR.
+  for (const [check, covered] of exercises) {
+    if ([...covered].some((name) => touched.has(name))) checks.add(check);
   }
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
@@ -577,6 +842,7 @@ if (import.meta.main && process.argv[2] === "select") {
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
   const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
   const components = await componentFolders();
+  const elements = await elementIndex(components);
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -588,9 +854,19 @@ if (import.meta.main && process.argv[2] === "select") {
     components,
     scripts,
     imports: await componentImports(components),
+    elements,
+    exercises: await checkExercises(scripts, components, elements),
   });
-  console.log(result.reason);
-  for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  // Machine mode: exactly one line, the picks the human output names, sorted
+  // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
+  // picks no browser check prints the static baseline instead.
+  if (process.argv.includes("--json")) {
+    const picks = selectionPicks(result);
+    console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
+  } else {
+    console.log(result.reason);
+    for (const group of result.matrix) console.log(`  ${group.group} [${group.browsers}]: ${group.checks.join(" ")}`);
+  }
   // The workflow's matrix wants each group's checks as one string, and `args` always present.
   const matrix = browserShards(result.matrix).map(({ group, browsers, groups }) => ({ group, browsers, groups: JSON.stringify(groups) }));
   if (process.env.GITHUB_OUTPUT) {

@@ -3,9 +3,11 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withDisabled } from "../../core/compose/features/disabled";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { createElement } from "../../core/dom/create";
+import { createLiveRegion, type LiveRegion } from "../../core/dom/live";
 import { setHTML } from "../../core/dom/html";
-import { activeElementOf, deepActiveElement } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { eventsFrom, onModalEscape, type EventsFrom } from "../../core/dom/layer";
 import { DATEPICKER_ICONS } from "./constants";
 import { PREFIX } from "../../core/config";
@@ -70,7 +72,6 @@ const createDatePicker = <M extends string = "single">(
   let guard: Partial<EventsFrom> | undefined;
   const release = () => { guard?.stop?.(); guard = undefined; };
   let committed: Date | null = null, committedEnd: Date | null = null;
-  let returnFocus: HTMLElement | null = null;
   let unlock: (() => void) | undefined;
   const make = (tag: string, name: string, text?: string, attributes?: Record<string, string | boolean>) =>
     createElement({ tag, className: cls(name), text, attributes });
@@ -78,7 +79,7 @@ const createDatePicker = <M extends string = "single">(
   const field = make("div", "anchor");
   const input = make("input", "input", undefined, {
     id: `${id}-input`, type: "text", placeholder: settings.placeholder || state.dateFormat, autocomplete: "off",
-    "aria-describedby": `${id}-help ${id}-error`, ...(settings.name ? { name: settings.name } : {}),
+    "aria-describedby": `${id}-help`, ...(settings.name ? { name: settings.name } : {}),
   }) as HTMLInputElement;
   input.readOnly = modal;
   const trigger = make("button", "trigger", undefined, {
@@ -100,6 +101,7 @@ const createDatePicker = <M extends string = "single">(
   if (state.variant === "fullscreen") dialog.classList.add(base.getClass("datepicker--fullscreen"));
   if (state.inputMode) dialog.classList.add(base.getClass("datepicker--input"));
   dialog.setAttribute("aria-modal", String(modal));
+  const focusTrap = createFocusTrap(dialog, { initialFocus: false, fallbackReturn: () => trigger, wrap: modal });
   if (settings.animate) dialog.classList.add(base.getClass("datepicker--animate"));
   if (state.selectionMode === "range") dialog.classList.add(base.getClass("datepicker--range"));
   const nameDialog = () => {
@@ -113,13 +115,25 @@ const createDatePicker = <M extends string = "single">(
     }
   };
   nameDialog();
-  let announcement: HTMLElement | undefined;
+  let announcement: LiveRegion | undefined;
   let initialInputDates: { start: Date; end: Date | null } | undefined;
   field.append(input, trigger); base.element.append(label, field, help, error, dialog);
   const formatted = (date: Date | null, end: Date | null) => formatDate(date, state.dateFormat, state.locale) + (date && end ? ` - ${formatDate(end, state.dateFormat, state.locale)}` : "");
   const getValue = (): DatePickerValue => committed ? committedEnd ? [new Date(committed), new Date(committedEnd)] : new Date(committed) : null;
+  const setFieldError = (target: HTMLInputElement, targetError: HTMLElement, message: string) => {
+    targetError.textContent = message;
+    if (message) {
+      target.setAttribute("aria-invalid", "true");
+      targetError.setAttribute("role", "alert");
+      addIdRef(target, "aria-describedby", targetError.id);
+    } else {
+      target.removeAttribute("aria-invalid");
+      targetError.removeAttribute("role");
+      removeIdRef(target, "aria-describedby", targetError.id);
+    }
+  };
   const syncInput = () => {
-    input.value = formatted(committed, committedEnd); input.removeAttribute("aria-invalid"); error.textContent = "";
+    input.value = formatted(committed, committedEnd); setFieldError(input, error, "");
     trigger.setAttribute("aria-label", committed ? `Change date, ${input.value}` : "Choose date");
   };
   const resetDraft = () => { state.selectedDate = committed && new Date(committed); state.rangeEndDate = committedEnd && new Date(committedEnd); };
@@ -191,9 +205,9 @@ const createDatePicker = <M extends string = "single">(
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     clearRipples();
     ripple ??= createRipple();
-    announcement ??= make("div", "sr-only", undefined, { "aria-live": "polite", "aria-atomic": "true" });
+    announcement ??= createLiveRegion(undefined, { className: cls("sr-only") });
     dialog.classList.toggle(base.getClass("datepicker--input"), state.inputMode);
-    dialog.replaceChildren(renderCalendar(state), announcement);
+    dialog.replaceChildren(renderCalendar(state), announcement.element);
     if (!rendered) {
       rendered = true;
       initialInputDates = undefined;
@@ -207,7 +221,7 @@ const createDatePicker = <M extends string = "single">(
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };
@@ -229,7 +243,7 @@ const createDatePicker = <M extends string = "single">(
     if (typeof dialog.close === "function") dialog.close(); else dialog.removeAttribute("open");
     unlock?.(); unlock = undefined; resetDraft();
     trigger.setAttribute("aria-expanded", "false");
-    if (restoreFocus && returnFocus?.isConnected) returnFocus.focus();
+    focusTrap.deactivate(restoreFocus);
     if (!destroyed) base.emit("close", { value: getValue() });
   };
   const escapeOrClose = () => {
@@ -254,8 +268,7 @@ const createDatePicker = <M extends string = "single">(
     if (!navigationRequested) setDisplayDate(initial);
     navigationRequested = false;
     // Whatever really had focus, through any shadow roots, gets it back.
-    const opener = deepActiveElement();
-    returnFocus = opener instanceof HTMLElement && opener !== doc.body ? opener : trigger;
+    focusTrap.capture();
     render();
     // The native top layer supplies the scrim and makes the background inert.
     // DOM-only environments without dialog methods still expose the open state.
@@ -263,6 +276,7 @@ const createDatePicker = <M extends string = "single">(
     else if (!modal && typeof dialog.show === "function") dialog.show();
     else dialog.setAttribute("open", "");
     if (modal) unlock = lockScroll(doc);
+    focusTrap.activate();
     centre(); reveal();
     trigger.setAttribute("aria-expanded", "true"); focusCurrent(); base.emit("open", { value: getValue() });
   };
@@ -293,8 +307,8 @@ const createDatePicker = <M extends string = "single">(
     fields.forEach((field, index) => {
       const date = values[index];
       const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
-      if (message) { field.setAttribute("aria-invalid", "true"); valid = false; } else field.removeAttribute("aria-invalid");
-      dialog.querySelector<HTMLElement>(`#${field.id}-error`)!.textContent = message;
+      if (message) valid = false;
+      setFieldError(field, dialog.querySelector<HTMLElement>(`#${field.id}-error`)!, message);
     });
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-action="confirm"]'); if (confirm) confirm.disabled = !valid;
     if (valid) {
@@ -311,7 +325,7 @@ const createDatePicker = <M extends string = "single">(
     const pieces = state.selectionMode === "range" ? input.value.split(' - ') : [input.value];
     const dates = pieces.map(value => parseInputDate(value, state.dateFormat, state.locale));
     if (dates.length !== (state.selectionMode === 'range' ? 2 : 1) || dates.some(date => !date || !state.isAllowed(date)) || dates[1] && dates[0] && dates[1] < dates[0]) {
-      input.setAttribute("aria-invalid", "true"); error.textContent = `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`; return;
+      setFieldError(input, error, `Enter a selectable ${state.selectionMode === "range" ? "date range" : "date"} (${state.dateFormat}).`); return;
     }
     assignValue(dates.length === 2 ? [dates[0]!, dates[1]!] : dates[0]!, true);
   };
@@ -373,13 +387,7 @@ const createDatePicker = <M extends string = "single">(
     }
     if (!opened) { if (event.key === "ArrowDown" && event.target === input) { event.preventDefault(); open(); } return; }
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); if (!event.repeat && !escapeHeld) escapeOrClose(); return; }
-    if (event.key === "Tab" && modal) {
-      const elements = Array.from(dialog.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'));
-      const focused = activeElementOf(dialog);
-      const target = event.shiftKey ? focused === elements[0] && elements.at(-1) : focused === elements.at(-1) && elements[0];
-      if (target) { event.preventDefault(); target.focus(); }
-      return;
-    }
+    if (event.key === "Tab" && modal) return;
     if (!state.inputMode && state.variant !== "fullscreen" && !event.isComposing && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey && (event.composedPath?.()[0] as Element | undefined)?.localName !== "input") {
       const k = event.key.toLowerCase();
       if (k === "y" || (!modal && k === "m")) {
@@ -509,7 +517,7 @@ const createDatePicker = <M extends string = "single">(
   const checkValidity = (): boolean => !(input.required && !committed);
   const reportValidity = (): boolean => {
     const valid = checkValidity();
-    if (!valid) { input.setAttribute("aria-invalid", "true"); error.textContent = `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`; }
+    if (!valid) setFieldError(input, error, `Select a ${state.selectionMode === "range" ? "date range" : "date"}.`);
     return valid;
   };
   const destroy = () => {

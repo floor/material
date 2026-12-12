@@ -9432,16 +9432,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/container-height",
@@ -9686,16 +9685,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/hovered-state-layer-opacity",
@@ -9839,8 +9837,8 @@
             "font": "Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
-            "lineHeight": "57px",
-            "tracking": "-0.25px"
+            "lineHeight": "64px",
+            "tracking": "0px"
           }
         },
         "status": {
@@ -9925,8 +9923,8 @@
             "font": "Roboto, sans-serif",
             "size": "45px",
             "weight": "400",
-            "lineHeight": "45px",
-            "tracking": "-0.25px"
+            "lineHeight": "52px",
+            "tracking": "0px"
           }
         },
         "status": {
@@ -9961,16 +9959,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/state-layer-color",
@@ -10756,7 +10753,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "786f3d84cfc1e9ac4b960c3c7590cad0300a879ec8bd4d05734195973270633f",
-    "measurementHash": "8adec7e45aaca7334ff54ee7ec1f5a3a0d1cbd79d9d8f894f644d5a8c8a4a62a"
+    "inputHash": "cb358e2ed3285b977d84af0eabc7d7f51380d16596a2e86db72324cb45294ffb",
+    "measurementHash": "291c8e83b2ab3ecf19aed4b77a41dd5b8ce401d371deac7814eebc36c0920288"
   }
 }

@@ -17,8 +17,8 @@ $component: '#{base.$prefix}-carousel';
 // everything static: the strip, the item shell and the text over the image.
 //
 // Custom properties set by the component: --#{base.$prefix}-carousel-corner (item
-// corner radius, 28dp by default) and --#{base.$prefix}-carousel-fade per item (1 for
-// a large item, 0 for a small one).
+// corner radius, 28dp by default, 0 on full-screen) and --#{base.$prefix}-carousel-fade
+// per item (1 for a large item, 0 for a small one).
 // =============================================================================
 
 .#{$component} {
@@ -36,6 +36,14 @@ $component: '#{base.$prefix}-carousel';
   }
 
   // The strip: the component clips it and moves the items in it.
+  // 16dp on both sides of a contained strip, at every scroll position.
+  // Uncontained keeps a leading content pad. Full-screen stays flush.
+  // https://m3.material.io/components/carousel/specs
+  &:not(&--full-screen):not(&--uncontained) &__scroller {
+    box-sizing: border-box;
+    padding-inline: var(--#{base.$prefix}-carousel-padding, 16px);
+  }
+
   &__scroller {
     position: relative;
     width: 100%;
@@ -64,31 +72,53 @@ $component: '#{base.$prefix}-carousel';
     left: 0;
     height: 100%;
     overflow: hidden;
-    // CarouselDefaults.shape: corner-extra-large
+    // CarouselDefaults.shape: corner-extra-large.
+    // https://m3.material.io/components/carousel/specs
     border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('extra-large')});
-    background-color: t.color('surface-container');
+    // md.comp.carousel-item.container.color is Surface.
+    // https://m3.material.io/components/carousel/specs
+    background-color: t.color('surface');
     will-change: transform, clip-path;
     user-select: none;
 
-    &:focus,
-    &:focus-visible {
+    // md.comp.carousel-item.hover.container.elevation is Level1.
+    // Rest, focus and pressed stay Level0.
+    // https://m3.material.io/components/carousel/specs
+    &:hover {
+      @include m.elevation(1);
+      @include m.state-layer(t.color('on-surface'), 'hover');
+    }
+
+    &:focus {
       outline: none;
     }
 
-    // Follow the visible keyline bounds, including compacted and vertical slides.
-    &:focus-visible::after {
-      content: '';
-      position: absolute;
-      inset: var(--#{base.$prefix}-carousel-inset, 0);
-      border: 3px solid t.color('secondary');
-      border-radius: inherit;
-      pointer-events: none;
+    // 3dp Secondary, 2dp outside the visible item.
+    // md.sys.state.focus-indicator.outer-offset.
+    // https://m3.material.io/components/carousel/specs
+    &:focus-visible {
+      outline: 3px solid t.color('secondary');
+      outline-offset: 2px;
+      @include m.state-layer(t.color('on-surface'), 'focus');
+    }
+
+    // Pressed is 0.10 on-surface. An item has no ripple, so the layer paints.
+    // Hover's level 1 must not remain: pressed elevation is level 0.
+    // md.comp.carousel-item.pressed.container.elevation
+    // https://m3.material.io/components/carousel/specs
+    &:active {
+      @include m.elevation(0);
+      @include m.state-layer(t.color('on-surface'), 'pressed');
     }
   }
 
   &--vertical &__item {
     width: 100%;
     height: auto;
+    // Full-screen is edge-to-edge: the specs table has no corner.
+    // The square default is the none step, not a literal radius.
+    // https://m3.material.io/components/carousel/specs
+    border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('none')});
   }
 
   &__image {

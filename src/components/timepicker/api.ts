@@ -17,7 +17,7 @@ import type { EventCallback } from '../../core/state/emitter';
 import type { ElementComponent } from '../../core/compose/component';
 import { compat } from '../../compat/hooks';
 import { setFormValue } from '../../core/dom/form-value';
-import { deepActiveElement, wrapTab } from '../../core/dom/focus';
+import { createFocusTrap } from '../../core/dom/focus';
 import { onModalEscape, type ModalEscape } from '../../core/dom/layer';
 
 interface ApiOptions {
@@ -114,7 +114,7 @@ export const createTimePickerAPI = (
   const dialog = dialogElement as HTMLDialogElement;
   // Track open state
   let isOpen = false;
-  let returnFocus: HTMLElement | null = null;
+  const focusTrap = createFocusTrap(dialog, { initialFocus: false, wrap: !inline });
 
   // Cancel discards the draft. The event goes out while the picker is still
   // open, as confirm's does.
@@ -150,13 +150,13 @@ export const createTimePickerAPI = (
     if (!baseComponent.element.isConnected && !dialog.isConnected) document.body.append(baseComponent.element);
     compat?.dial(dialogElement, config.dialSpring, true);
     // Whatever really had focus, through any shadow roots.
-    const active = deepActiveElement();
-    returnFocus = active instanceof HTMLElement && active !== document.body ? active : null;
+    focusTrap.capture();
     // The top layer, scrim and inert page are the browser's; environments
     // without dialog methods still get the open state.
     if (typeof dialog.showModal === 'function' && dialog.isConnected) dialog.showModal();
     else dialog.setAttribute('open', '');
     dialogElement.classList.add('active');
+    focusTrap.activate();
     focusField();
   };
   const focusField = () => {
@@ -200,8 +200,7 @@ export const createTimePickerAPI = (
       dialogElement.classList.remove('active');
       if (typeof dialog.close === 'function' && dialog.open) dialog.close();
       else dialog.removeAttribute('open');
-      if (returnFocus?.isConnected) returnFocus.focus();
-      returnFocus = null;
+      focusTrap.deactivate(true);
       
       // Update state
       isOpen = false;
@@ -405,6 +404,26 @@ export const createTimePickerAPI = (
     }
   };
   
+  // Track input modality on the dialog so pointer-driven focus (including
+  // clicking toggle-type, which programmatically focuses the hour input)
+  // never paints the keyboard-only focus ring, while Tab or keyboard
+  // activation of toggle-type always does.
+  let pointerActive = false;
+  dialogElement.addEventListener('pointerdown', () => {
+    pointerActive = true;
+  }, true);
+  dialogElement.addEventListener('keydown', () => {
+    pointerActive = false;
+  }, true);
+  dialogElement.addEventListener('focusout', (event) => {
+    if (!dialogElement.contains(event.relatedTarget as Node | null)) pointerActive = false;
+  });
+  dialogElement.addEventListener('focusin', (event) => {
+    if (pointerActive && event.target instanceof HTMLInputElement && event.target.type === 'text') {
+      event.target.setAttribute('data-pointer', '');
+    }
+  });
+
   // Set up event handlers for the time picker dialog
   dialogElement.addEventListener('click', (event) => {
     if (event.target === dialog) {
@@ -422,6 +441,9 @@ export const createTimePickerAPI = (
     
     // Handle toggle type button click (between the input and the dial or scroll fields)
     if (target.closest(part('toggle-type'))) {
+      // Capture modality before setType() re-renders: in Chromium, removing
+      // the focused toggle button fires focusout with relatedTarget === null.
+      const byPointer = pointerActive;
       const newType = config.type === TIME_PICKER_TYPE.INPUT
         ? config.alternate ?? TIME_PICKER_TYPE.DIAL
         : TIME_PICKER_TYPE.INPUT;
@@ -430,6 +452,7 @@ export const createTimePickerAPI = (
       // The re-render replaced the toggle; keep focus where the person pressed,
       // or on the hour field when they switched to typing.
       const next = newType === TIME_PICKER_TYPE.INPUT ? dialogElement.querySelector<HTMLInputElement>(part('hours')) : dialogElement.querySelector<HTMLElement>(part('toggle-type'));
+      if (byPointer && next instanceof HTMLInputElement) next.setAttribute('data-pointer', '');
       next?.focus();
       if (next instanceof HTMLInputElement) next.select();
     }
@@ -440,7 +463,6 @@ export const createTimePickerAPI = (
   // in its fields moves between them and must not submit that form.
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
-    if (!inline && isOpen) wrapTab(dialog, event);
   });
 
   // The initial render uses the same synchronization path as later renders.

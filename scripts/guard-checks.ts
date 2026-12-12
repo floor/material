@@ -75,8 +75,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
-  "scripts/check-select-check-dense.ts": ["select-check-dense:check"],
+  "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
 };
 

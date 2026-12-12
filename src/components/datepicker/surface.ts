@@ -14,8 +14,9 @@
 // shell's open state, and the shell operations a calendar interaction calls
 // (commit, close, move the displayed date).
 
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { activeElementOf } from "../../core/dom/focus";
-import { createElement } from "../../core/dom/create";
+import { createLiveRegion } from "../../core/dom/live";
 import { renderCalendar } from "./render";
 import type { DatePickerLoadErrorPayload, DatePickerState } from "./types";
 import { addDays, addMonths, civilDate, dtf, formatDate, getDaysInMonth, getFirstDayOfWeek, parseDate, parseInputDate } from "./utils";
@@ -77,7 +78,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
   // locale now, with the helpers this module already loads.
   state.firstDayOfWeek = getFirstDayOfWeek(state.locale);
   const modal = state.variant !== "docked";
-  const announcement = createElement({ tag: "div", className: cls("sr-only"), attributes: { "aria-live": "polite", "aria-atomic": "true" } });
+  const announcement = createLiveRegion(undefined, { className: cls("sr-only") });
   let unlock: (() => void) | undefined;
 
   const focusCurrent = () => {
@@ -146,12 +147,12 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     const previous = list();
     const kept = previous && { top: previous.scrollTop, height: previous.scrollHeight };
     dialog.classList.toggle(`${state.prefix}-datepicker--input`, state.inputMode);
-    dialog.replaceChildren(renderCalendar(state), announcement);
+    dialog.replaceChildren(renderCalendar(state), announcement.element);
     const current = list();
     if (current && kept) current.scrollTop = kept.top + (shiftBy === null ? 0 : current.scrollHeight - kept.height);
     shiftBy = null;
     centre();
-    announcement.textContent = dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1));
+    announcement.announce(dtf(state.locale, { month: "long", year: "numeric" }).format(civilDate(state.currentYear, state.currentMonth, 1)));
     if (action) (dialog.querySelector<HTMLElement>(`[data-action="${action}"]:not(:disabled)`) ?? dialog.querySelector<HTMLElement>(`[data-action="${modal || action.endsWith("year") ? "year" : "month"}"]`))?.focus({ preventScroll: true });
     else if (focus) focusCurrent();
   };
@@ -182,8 +183,18 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
     fields.forEach((field, index) => {
       const date = values[index];
       const message = !date ? `Enter a valid date (${state.dateFormat}).` : !state.isAllowed(date) ? "Date is not selectable." : index === 1 && values[0] && date < values[0] ? "End date must be on or after start date." : "";
-      if (message) { field.setAttribute("aria-invalid", "true"); valid = false; } else field.removeAttribute("aria-invalid");
-      dialog.querySelector<HTMLElement>(`#${field.id}-error`)!.textContent = message;
+      const errorEl = dialog.querySelector<HTMLElement>(`#${field.id}-error`)!;
+      errorEl.textContent = message;
+      if (message) {
+        field.setAttribute("aria-invalid", "true");
+        errorEl.setAttribute("role", "alert");
+        addIdRef(field, "aria-describedby", errorEl.id);
+        valid = false;
+      } else {
+        field.removeAttribute("aria-invalid");
+        errorEl.removeAttribute("role");
+        removeIdRef(field, "aria-describedby", errorEl.id);
+      }
     });
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-action="confirm"]'); if (confirm) confirm.disabled = !valid;
     if (valid) {
@@ -305,7 +316,7 @@ export function createCalendarSurface(state: DatePickerState, dialog: HTMLDialog
   const onEntry = () => { validateEntries(); };
 
   // Creation-time paint, closed: the shell builds its surface before opening it.
-  dialog.append(renderCalendar(state), announcement);
+  dialog.append(renderCalendar(state), announcement.element);
   dialog.addEventListener("focusin", onFocus);
   dialog.addEventListener("input", onEntry);
   dialog.addEventListener("scroll", onScroll, true);

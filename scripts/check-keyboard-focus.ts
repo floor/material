@@ -533,7 +533,26 @@ async function mountAllDemos(page: Page): Promise<void> {
         { title: "Third slide" },
         { title: "Fourth slide" },
       ],
-    }) as { element: HTMLElement };
+    }) as { element: HTMLElement; goTo?: (index: number) => void };
+    (window as unknown as { __resetCarousel?: () => Promise<void> }).__resetCarousel = async () => {
+      carousel.goTo?.(0);
+      const s0 = carousel.element.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="0"]');
+      if (!s0) return;
+      const deadline = performance.now() + 1500;
+      let prev = "";
+      let same = 0;
+      while (performance.now() < deadline) {
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        const cur = `${getComputedStyle(s0).visibility}|${s0.getBoundingClientRect().width.toFixed(1)}`;
+        if (getComputedStyle(s0).visibility === "visible" && cur === prev) {
+          same++;
+          if (same >= 3) break;
+        } else {
+          same = 0;
+          prev = cur;
+        }
+      }
+    };
     carousel.element.style.width = "500px";
     carousel.element.style.height = "200px";
     carouselBox.append(carousel.element);
@@ -541,7 +560,14 @@ async function mountAllDemos(page: Page): Promise<void> {
     const slides = Array.from(carousel.element.querySelectorAll<HTMLElement>(".mtrl-carousel__item"));
     mark(slides[0], "carousel-slide-primary");
     mark(carousel.element.querySelector("a.mtrl-carousel__button"), "carousel-cta-button");
-    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset")) ?? slides[slides.length - 1];
+    const primaryWidth = slides[0].getBoundingClientRect().width;
+    const scrollerRect = carousel.element.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
+    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset"))
+      ?? slides.slice(1).find(s => {
+        const r = s.getBoundingClientRect();
+        return r.width > 0 && r.width < primaryWidth - 1 && r.left >= scrollerRect.left && r.right <= scrollerRect.right;
+      })
+      ?? slides[slides.length - 1];
     mark(compactedSlide, "carousel-slide-compacted");
 
     // 19. Search (collapsed bar)
@@ -645,7 +671,7 @@ async function evaluateKeyboardFocusOnTarget(
   colorMode: "light" | "dark" | "forced-colors"
 ): Promise<TargetEvaluation> {
   // 1. Reset focus outside all components and capture unfocused indicator state
-  await page.evaluate((targetId) => {
+  await page.evaluate(async (targetId) => {
     const modal = targetId.startsWith("dialog-")
       ? "dialog"
       : targetId.startsWith("timepicker-")
@@ -663,6 +689,9 @@ async function evaluateKeyboardFocusOnTarget(
       (window as unknown as { __openFabMenu: () => void }).__openFabMenu();
     }
     (el.closest(".demo-box") ?? el).scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+    if (targetId === "carousel-slide-primary" || targetId === "carousel-cta-button") {
+      await (window as unknown as { __resetCarousel?: () => Promise<void> }).__resetCarousel?.();
+    }
     if (targetId === "carousel-slide-compacted") {
       const scroller = el.closest(".mtrl-carousel")?.querySelector<HTMLElement>(".mtrl-carousel__scroller");
       if (scroller) {
@@ -1283,7 +1312,7 @@ async function evaluatePointerFocusOnTarget(
     return { ok: true, reason: "editable input allows pointer indicator" };
   }
 
-  await page.evaluate((targetId) => {
+  await page.evaluate(async (targetId) => {
     const modal = targetId.startsWith("dialog-")
       ? "dialog"
       : targetId.startsWith("timepicker-")

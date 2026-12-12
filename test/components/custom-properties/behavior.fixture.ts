@@ -83,8 +83,10 @@ for (const prefix of [PREFIX]) {
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 800 });
     Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 200 });
     carousel.addSlide({ content: '<p>Next</p>' });
-    expect(propertyNames(carousel.element)).toEqual([`--${prefix}-carousel-corner`]);
+    // Contained strips write the 16px side padding the scroller reads, beside the corner.
+    expect(propertyNames(carousel.element)).toEqual([`--${prefix}-carousel-corner`, `--${prefix}-carousel-padding`]);
     expect(carousel.element.style.getPropertyValue(`--${prefix}-carousel-corner`)).toBe('19px');
+    expect(carousel.element.style.getPropertyValue(`--${prefix}-carousel-padding`)).toBe('16px');
     for (const item of carousel.element.querySelectorAll<HTMLElement>(`.${prefix}-carousel__item`)) {
       expect(propertyNames(item)).toEqual([`--${prefix}-carousel-inset`, `--${prefix}-carousel-fade`]);
       expect(Number(item.style.getPropertyValue(`--${prefix}-carousel-fade`))).toBeGreaterThanOrEqual(0);
