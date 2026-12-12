@@ -115,6 +115,8 @@ $container: "#{base.$prefix}-tabs";
         left: 0;
         right: 0;
         height: 1px;
+        // Decorative: over the tab's bottom pixel, so it must not take the click.
+        pointer-events: none;
         background-color: t.color(
             "surface-variant"
         );
