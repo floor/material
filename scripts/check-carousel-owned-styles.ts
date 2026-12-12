@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
- * Build first. The styles the carousel's layout owns on a slide (visibility,
- * clip-path, and the inset and fade custom properties), after a page has
- * written over them: `getElements()` hands the slides out, so a page can.
+ * Build first. The styles the carousel's layout owns on a slide (the
+ * off-screen mark, the Tab stop, clip-path, and the inset and fade custom
+ * properties), after a page has written over them: `getElements()` hands the
+ * slides out, so a page can.
  *
  * The layout compares what a slide was told as numbers and writes a style
  * only when its value changed, so it would not notice. A slide that comes
@@ -64,9 +65,10 @@ const goTo = async (made, index) => {
     last = now;
   }
 };
-const owned = (item) => [item.style.visibility, item.style.clipPath, item.style.getPropertyValue("--mtrl-carousel-inset"), item.style.getPropertyValue("--mtrl-carousel-fade")].join(" | ");
+const owned = (item) => [item.hasAttribute("data-offscreen") ? "off-screen" : "drawn", item.getAttribute("tabindex"), item.style.clipPath, item.style.getPropertyValue("--mtrl-carousel-inset"), item.style.getPropertyValue("--mtrl-carousel-fade")].join(" | ");
 const spoil = (item) => {
-  item.style.visibility = "hidden";
+  item.setAttribute("data-offscreen", "");
+  item.setAttribute("tabindex", "-1");
   item.style.clipPath = "inset(50%)";
   item.style.setProperty("--mtrl-carousel-inset", "0 99px");
   item.style.setProperty("--mtrl-carousel-fade", "0.123");
@@ -81,7 +83,7 @@ window.returns = async () => {
   const before = owned(last);
   spoil(last);
   await goTo(made, made.away);
-  const hiddenAway = !last.isConnected || last.style.visibility === "hidden";
+  const hiddenAway = !last.isConnected || last.hasAttribute("data-offscreen") || /inset\(50%/.test(last.style.clipPath);
   last.style.clipPath = "inset(50%)";
   await goTo(made, made.last);
   const after = owned(item(made, made.last));
