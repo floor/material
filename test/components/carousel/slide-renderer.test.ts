@@ -134,6 +134,15 @@ describe("slide renderer", () => {
     expect(rendered.children[0]!.outerHTML).toBe(made.children[0]!.outerHTML);
   });
 
+  test("a data:image URL paints, and an https image keeps its URL", () => {
+    const dataUrl = "data:image/png;base64,iVBORw0KGgo=";
+    const dataImg = createSlideElement(prefix, { image: dataUrl, title: "Data" }, 0).querySelector("img") as HTMLImageElement;
+    expect(dataImg.getAttribute("src")).toBe(dataUrl);
+
+    const httpsImg = createSlideElement(prefix, { image: "https://example.test/a.jpg", title: "Web" }, 0).querySelector("img") as HTMLImageElement;
+    expect(httpsImg.getAttribute("src")).toBe("https://example.test/a.jpg");
+  });
+
   test("a mounted carousel's slide matches the renderer after the mount label", () => {
     const slides = [
       { image: "a.jpg", title: "Alpha" },

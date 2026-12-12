@@ -233,13 +233,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const target = selected?.element;
     if (!layout || !focused || !target || focused === selected) return false;
     draw();
-    // A pixel of it in the strip is enough. told[1] is the painted span, already
-    // the width read below, so the visible interval is the edge plus that width.
+    // A pixel of it in the strip is enough. told[0] and told[1] are the painted
+    // keyline inside the box, so full-screen's clip is counted as it paints.
     const at = focused.told;
-    // A slide that set its own width paints that width. The shared size is the same number when it did not.
-    const painted = Number.parseFloat(focused.element?.style[vertical ? "height" : "width"] ?? "");
-    const span = painted > 0 ? painted : layout.itemSize;
-    if (at && !at[3] && Math.min(at[0] + span, size) - Math.max(at[0], 0) >= 1) return false;
+    if (at && !at[3] && Number.isFinite(at[1]) && Math.min(at[0] + at[1], size) - Math.max(at[0], 0) >= 1) return false;
     const previous = keyTarget;
     keyTarget = selected;
     ignorePointerFocus = false;
