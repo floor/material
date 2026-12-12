@@ -55,9 +55,10 @@ export const withState =
     let restorePage: (() => void) | undefined;
     let escape: ModalEscape | undefined;
 
-    // A standard sheet on the document keeps its open state on the Escape
-    // registry, so a sheet that contains it leaves the key press to it
-    const standard = !top && !isModal;
+    // A standard sheet on the document that closes on Escape keeps its open
+    // state on the Escape registry, so a sheet that contains it leaves the
+    // key press to it
+    const standard = !top && !isModal && !!config.closeOnEscape;
     const trackOpen = (): void => {
       if (standard) setSheetOpen(element, state !== BOTTOM_SHEET_STATES.HIDDEN);
     };
@@ -134,11 +135,12 @@ export const withState =
 
     const handleKeydown = (event: KeyboardEvent): void => {
       if (
+        event.defaultPrevented ||
         event.key !== "Escape" ||
         state === BOTTOM_SHEET_STATES.HIDDEN ||
         !config.closeOnEscape ||
         !event.composedPath().includes(element) ||
-        escapeTakenInside(element)
+        escapeTakenInside(element, event)
       )
         return;
       event.preventDefault();

@@ -321,11 +321,11 @@ export const onModalEscape = (
 // The open standard sheets that close on Escape from the document
 const openSheets = new Set<HTMLElement>();
 
-/** Whether `node` sits inside `ancestor`, crossing shadow root boundaries. */
+/** Whether `node` sits inside `ancestor`, crossing slots and shadow roots. */
 const isInside = (ancestor: Node, node: Node): boolean => {
   for (let cur: Node | null = node; cur; ) {
     if (cur === ancestor) return true;
-    cur = cur.parentNode ?? shadowHost(cur);
+    cur = (cur as Element).assignedSlot ?? cur.parentNode ?? shadowHost(cur);
   }
   return false;
 };
@@ -337,21 +337,25 @@ export const setSheetOpen = (element: HTMLElement, open: boolean): void => {
 };
 
 /**
- * Whether an open modal on the Escape stack, or an open standard sheet, sits
- * inside `element` (crossing shadow roots). That one takes the Escape, so
- * `element` must not close too. Disconnected standard sheets are pruned so a
- * sheet removed without close/destroy neither leaks nor blocks an outer sheet.
+ * Whether an open modal on the Escape stack, or an open standard sheet on
+ * `event`'s composed path, sits inside `element` (crossing slots and shadow
+ * roots). That one takes the Escape, so `element` must not close too.
+ * Disconnected standard sheets are pruned so a sheet removed without
+ * close/destroy neither leaks nor blocks an outer sheet.
  */
-export const escapeTakenInside = (element: HTMLElement): boolean => {
+export const escapeTakenInside = (element: HTMLElement, event?: Event): boolean => {
   if (escapes.some((entry) => entry.e !== element && entry.e.isConnected && isInside(element, entry.e))) {
     return true;
   }
+  const path = event?.composedPath();
   for (const sheet of openSheets) {
     if (!sheet.isConnected) {
       openSheets.delete(sheet);
       continue;
     }
-    if (sheet !== element && isInside(element, sheet)) return true;
+    if (sheet !== element && (!path || path.includes(sheet)) && isInside(element, sheet)) {
+      return true;
+    }
   }
   return false;
 };

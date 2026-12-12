@@ -181,5 +181,64 @@ for (const [name, create] of sheetKinds) {
       child.destroy();
       parent.destroy();
     });
+
+    test("child created before parent still closes only the child", () => {
+      const child = create({ variant: "standard" });
+      const parent = create({ variant: "standard" });
+      document.body.append(parent.element);
+      parent.element.append(child.element);
+      parent.open();
+      child.open();
+      pressEscape(child.element);
+      expect([parent.isOpen(), child.isOpen()]).toEqual([true, false]);
+      child.destroy();
+      parent.destroy();
+    });
+
+    test("Escape from the parent outside an open standard child closes the parent", () => {
+      const parent = create({ variant: "standard" });
+      document.body.append(parent.element);
+      const sibling = document.createElement("button");
+      parent.element.append(sibling);
+      parent.open();
+      const child = create({ variant: "standard" });
+      parent.element.append(child.element);
+      child.open();
+      pressEscape(sibling);
+      expect([parent.isOpen(), child.isOpen()]).toEqual([false, true]);
+      child.destroy();
+      parent.destroy();
+    });
+
+    test("a slotted nested sheet closes without closing the host sheet", () => {
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      const parent = create({ variant: "standard" });
+      const slot = document.createElement("slot");
+      parent.element.append(slot);
+      shadow.append(parent.element);
+      document.body.append(host);
+      parent.open();
+      const child = create({ variant: "standard" });
+      host.append(child.element);
+      child.open();
+      pressEscape(child.element);
+      expect([parent.isOpen(), child.isOpen()]).toEqual([true, false]);
+      child.destroy();
+      parent.destroy();
+    });
+
+    test("a standard child with closeOnEscape off does not block the parent", () => {
+      const parent = create({ variant: "standard" });
+      document.body.append(parent.element);
+      parent.open();
+      const child = create({ variant: "standard", closeOnEscape: false });
+      parent.element.append(child.element);
+      child.open();
+      pressEscape(child.element);
+      expect([parent.isOpen(), child.isOpen()]).toEqual([false, true]);
+      child.destroy();
+      parent.destroy();
+    });
   });
 }

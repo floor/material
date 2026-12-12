@@ -74,7 +74,7 @@ export const withState =
     };
 
     const apply = (): void => {
-      if (!top && !isModal) setSheetOpen(element, open);
+      if (!top && !isModal && config.closeOnEscape) setSheetOpen(element, open);
       element.classList.toggle(`${root}--open`, open);
       // Keep the closing animation visible while taking its controls out of the Tab order.
       setInert(!open);
@@ -117,11 +117,12 @@ export const withState =
 
     const handleKeydown = (event: KeyboardEvent): void => {
       if (
+        event.defaultPrevented ||
         event.key !== "Escape" ||
         !open ||
         !config.closeOnEscape ||
         !event.composedPath().includes(element) ||
-        escapeTakenInside(element)
+        escapeTakenInside(element, event)
       )
         return;
       event.preventDefault();
