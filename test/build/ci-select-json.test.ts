@@ -112,6 +112,7 @@ describe("select --json", () => {
       "  carousel-layout-padding-webkit [webkit]: carousel-layout-padding-webkit:check",
       "  carousel-uncontained-widths [chromium firefox webkit]: carousel-uncontained-widths:check",
       "  carousel-loop-inset [chromium firefox webkit]: carousel-loop-inset:check",
+      "  carousel-ax-tree [chromium webkit]: carousel-ax-tree:check",
       "  carousel-fluid [chromium]: carousel-fluid-sweep:check",
       "  carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check",
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
