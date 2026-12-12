@@ -10,14 +10,16 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  GROUPS, NO_BROWSER_BASELINE, componentFolders, componentImports, select, selectionPicks,
+  GROUPS, NO_BROWSER_BASELINE, checkExercises, componentFolders, componentImports, elementIndex, select, selectionPicks,
 } from "../../scripts/ci-checks";
 
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
 const imports = await componentImports(components);
+const elements = await elementIndex(components);
+const exercises = await checkExercises(scripts, components, elements);
 const pick = (files: string[]) =>
-  select({ files, components, scripts, imports, fastTier: true, base: "main" });
+  select({ files, components, scripts, imports, elements, exercises, fastTier: true, base: "main" });
 
 /** The CLI's stdout for a one-file diff, in the mode the arguments choose. */
 const cli = (files: string, args: readonly string[] = []): string => {
@@ -93,8 +95,12 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 18 of 206 checks",
+      "the fast tier for carousel: 30 of 208 checks",
+      "  elements-a [chromium]: elements:check:a",
+      "  elements-b [chromium]: elements:check:b",
+      "  shadow-styles [chromium]: shadow-styles:check",
       "  heap-budgets [chromium]: heap-budgets:check",
+      "  adapters [chromium]: svelte-ssr:check vue-ssr:check solid-ssr:check",
       "  components-a [chromium firefox webkit]: core:check carousel:check",
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
       "  carousel-behaviour-b [chromium]: carousel-behaviour-b:check",
@@ -105,11 +111,17 @@ describe("select --json", () => {
       "  carousel-layout-padding-chromium [chromium]: carousel-layout-padding-chromium:check",
       "  carousel-layout-padding-webkit [webkit]: carousel-layout-padding-webkit:check",
       "  carousel-uncontained-widths [chromium firefox webkit]: carousel-uncontained-widths:check",
+      "  carousel-loop-inset [chromium firefox webkit]: carousel-loop-inset:check",
       "  carousel-fluid [chromium]: carousel-fluid-sweep:check",
       "  carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check",
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
       "  components-b [chromium webkit]: consumer:check",
       "  zoom-shadow [chromium firefox webkit]: zoom-shadow:check",
+      "  styles [chromium]: preupgrade:check",
+      "  ssr-a [chromium]: ssr:check:a",
+      "  ssr-b [firefox webkit]: ssr:check:b",
+      "  ssr-upgrade [chromium webkit]: ssr-upgrade:check",
+      "  layout-count [chromium]: layout-count:check",
       "",
     ].join("\n");
     expect(cli("src/components/carousel/engine/core.ts\n")).toBe(expected);

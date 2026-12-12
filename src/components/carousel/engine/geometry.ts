@@ -25,6 +25,7 @@ import {
   maxScrollOffset,
   placeItemInto,
 } from "../strategy";
+import { finiteStops, endlessStops, modulo, type Stops } from "../../../core/scroll/track";
 
 /** Slides mounted beyond the last one that can show, on each side. */
 const OVERSCAN = 4;
@@ -57,23 +58,6 @@ export interface Placement {
   size?: number;
 }
 
-/** Where the strip stops, as positions. */
-export interface Stops {
-  /** The ends of the strip, or null when it has none */
-  bounds: readonly [start: number, end: number] | null;
-  /** The stop of a slide: of its occurrence nearest a position, in a strip without ends */
-  of: (index: number, near: number) => number;
-  /** The slide a stop stands for; `index` if it is one of them */
-  indexAt: (stop: number, index: number) => number;
-  nearest: (position: number) => number;
-  /** The last stop at or before a position */
-  before: (position: number) => number;
-  /** The next stop in a direction, or undefined at an end */
-  next: (stop: number, way: number) => number | undefined;
-  /** As many whole pages ahead as it travels, and always at least one */
-  ahead: (position: number, way: number, travel: number) => number;
-}
-
 export interface Layout {
   itemSize: number;
   stops: Stops;
@@ -100,74 +84,6 @@ const keylinesFor = ({ config, variant, gap, size, count, reduced }: LayoutOptio
   return hero
     ? heroKeylines(size, config.itemWidth ?? null, gap, count, variant === CAROUSEL_VARIANTS.HERO_CENTER, rules)
     : multiBrowseKeylines(size, preferred, gap, count, rules);
-};
-
-/** The last of a list of stops at or before a position, the first of them before any. */
-export const stopBefore = (stops: number[], position: number): number => {
-  let low = 0;
-  let high = stops.length - 1;
-  while (low < high) {
-    const middle = (low + high + 1) >> 1;
-    if (stops[middle]! <= position) low = middle;
-    else high = middle - 1;
-  }
-  return low;
-};
-
-/** The stops of a strip with ends: one per slide, and slides at an end share one. */
-export const finiteStops = (snaps: number[], end: number, pitch: number): Stops => {
-  const stops = [...new Set(snaps)].sort((a, b) => a - b);
-  return {
-    bounds: [0, end],
-    of: (index) => snaps[index]!,
-    indexAt: (stop, index) => {
-      if (snaps[index] === stop) return index;
-      // The former Map could match NaN, which lastIndexOf cannot.
-      if (Number.isNaN(stop)) {
-        for (let at = snaps.length - 1; at >= 0; at--) {
-          if (Number.isNaN(snaps[at])) return at;
-        }
-        return index;
-      }
-      const last = snaps.lastIndexOf(stop);
-      return last < 0 ? index : last;
-    },
-    nearest: (position) => {
-      const at = stopBefore(stops, position);
-      const after = stops[at + 1];
-      return after !== undefined && after - position <= position - stops[at]! ? after : stops[at]!;
-    },
-    before: (position) => stops[stopBefore(stops, position)]!,
-    next: (stop, way) => stops[stopBefore(stops, stop) + way],
-    ahead: (position, way, travel) => {
-      const page = stopBefore(stops, position);
-      const steps = Math.max(1, Math.trunc(travel / pitch));
-      return stops[Math.min(stops.length - 1, Math.max(0, way > 0 ? page + steps : page + 1 - steps))]!;
-    },
-  };
-};
-
-const modulo = (value: number, by: number): number => ((value % by) + by) % by;
-
-/** The stops of a strip without ends: every pitch. */
-export const endlessStops = (count: number, pitch: number): Stops => {
-  // A stop is a whole number of pitches, which its division may miss by a hair.
-  const page = (position: number): number => {
-    const pages = position / pitch;
-    return Math.abs(pages - Math.round(pages)) < 1e-6 ? Math.round(pages) : Math.floor(pages);
-  };
-  return {
-    bounds: null,
-    of: (index, near) => (index + count * Math.round((near / pitch - index) / count)) * pitch,
-    indexAt: (stop) => modulo(Math.round(stop / pitch), count),
-    nearest: (position) => Math.round(position / pitch) * pitch,
-    before: (position) => page(position) * pitch,
-    next: (stop, way) => (Math.round(stop / pitch) + way) * pitch,
-    ahead: (position, way, travel) => {
-      const steps = Math.max(1, Math.trunc(travel / pitch));
-      return (way > 0 ? page(position) + steps : page(position) + 1 - steps) * pitch;
-    },
-  };
 };
 
 /** Whole numbers strictly between two, with as many more on each side as `count` slides allow. */
@@ -367,11 +283,13 @@ const extent = (keylines: KeylineList, size: number): [lead: number, trail: numb
 };
 
 const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null => {
-  const { variant, gap, padding, size, count, loop } = options;
+  const { variant, gap, size, count, loop } = options;
   const alignTrailingFocal = options.reduced && variant === CAROUSEL_VARIANTS.MULTI_BROWSE &&
     (options.config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) === CAROUSEL_DEFAULTS.ITEM_WIDTH &&
     gap === CAROUSEL_DEFAULTS.GAP && count > focalCount(keylines);
-  const strategy: Strategy = createStrategy(keylines, size, gap, padding, padding, alignTrailingFocal);
+  // The 16dp sits on the scroller, on both sides at every scroll position.
+  // Passing it in here would shift only the end the strip is near.
+  const strategy: Strategy = createStrategy(keylines, size, gap, 0, 0, alignTrailingFocal);
   if (!strategy.valid) return null;
   const { itemSize, defaultKeylines } = strategy;
   const pitch = itemSize + strategy.gap;
@@ -384,13 +302,21 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   const finite = (): Stops => {
     const raw = Array.from({ length: count }, (_, i) => i * pitch - snapOffset(i) - atStart);
     const end = Math.max(0, raw[count - 1] ?? 0);
-    // The last slide's stop is the end of the strip, and the stops before it
-    // that lie beyond share it. Multi-browse also keeps them in order.
-    let previous = 0;
+    // The last slide's stop is the end of the strip. An item still short of
+    // that end keeps its own stop: rounding the focal offset must not copy
+    // the previous one. Only the end is shared.
+    // https://m3.material.io/components/carousel/specs
+    let previous = Number.NEGATIVE_INFINITY;
     return finiteStops(raw.map((snap) => {
-      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return Math.min(end, snap);
-      previous = Math.min(end, Math.max(previous, snap));
-      return previous;
+      const capped = Math.min(end, snap);
+      if (variant !== CAROUSEL_VARIANTS.MULTI_BROWSE) return capped;
+      if (capped >= end - 1e-4) {
+        previous = end;
+        return end;
+      }
+      const value = capped <= previous + 1 ? Math.min(end, previous + 2) : capped;
+      previous = value;
+      return value;
     }), end, pitch);
   };
   const maxOffset = maxScrollOffset(strategy, count);
@@ -418,19 +344,60 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         placement.start = out.center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        placement.offscreen = out.center + visible / 2 < -itemSize || out.center - visible / 2 > size + itemSize;
+        const lead = out.center - visible / 2;
+        const trail = out.center + visible / 2;
+        // A slide whose visible band misses the content box sits in the 16dp
+        // padding (which scroller clips only at its outer border box). Hide it
+        // via visibility:hidden (when not focus-pinned) so no 10px anchor
+        // sliver paints inside the padding, while keeping keyboard focus intact.
+        // https://m3.material.io/components/carousel/specs
+        placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
+          ? trail < -itemSize || lead > size + itemSize
+          : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };
 };
 
-const landsAtTrailingInset = (layout: Layout | null, { size, count, padding }: LayoutOptions): boolean => {
+const landsAtTrailingInset = (layout: Layout | null, { size, count }: LayoutOptions): boolean => {
   const end = layout?.stops.bounds?.[1];
   if (!layout || !end || end <= 0) return false;
   const last: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
   layout.place(end)(count - 1, last);
+  // The content box is already inside the container padding, so the last item ends on it.
   const trail = size - (last.start + layout.itemSize - last.inset);
-  return !last.offscreen && Math.abs(trail - padding) <= 0.5;
+  return !last.offscreen && Math.abs(trail) <= 0.5;
+};
+
+/**
+ * Reduced-motion hero / centred hero: all items keep one uniform size with no
+ * parallax or expansion on scroll, and the next item is partially shown and
+ * clipped by the container edge (M3 carousel accessibility: "All items are the
+ * same size", "reach the edges of the window", "the small carousel item is
+ * only partially shown on screen", read 2026-12-11).
+ */
+const reducedHero = ({ config, gap, size, count, loop }: LayoutOptions): Layout => {
+  const minSmall = config.minSmallItemWidth ?? CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH;
+  const maxItem = count > 1 && size > gap + minSmall ? size - gap - minSmall : size;
+  const itemSize = Math.max(1, Math.min(config.itemWidth ?? maxItem, maxItem));
+  const pitch = itemSize + gap;
+  const endless = !!loop && count * pitch >= size + itemSize;
+  const end = Math.max(0, count * pitch - gap - size);
+  const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
+  return {
+    itemSize,
+    stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
+    range: (position) => endless
+      ? between((position - itemSize) / pitch, (position + size) / pitch, count)
+      : [Math.floor(position / pitch) - OVERSCAN, Math.floor((position + size) / pitch) + OVERSCAN],
+    place: (position) => (occurrence, out) => {
+      const start = occurrence * pitch - position;
+      out.start = start;
+      out.inset = 0;
+      out.fade = 1;
+      out.offscreen = start + itemSize <= 0.5 || start >= size - 0.5;
+    },
+  };
 };
 
 /** Null while there is nothing to lay out: no slide, no size. */
@@ -440,6 +407,9 @@ export const createLayout = (options: LayoutOptions): Layout | null => {
     const widths = options.widths;
     if (widths && widths.length === options.count) return uncontainedWidths(options, widths);
     return uncontained(options);
+  }
+  if (options.reduced && (options.variant === CAROUSEL_VARIANTS.HERO || options.variant === CAROUSEL_VARIANTS.HERO_CENTER)) {
+    return reducedHero(options);
   }
   const keylines = keylinesFor(options);
   const legacy = contained(options, keylines);

@@ -94,6 +94,9 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   element.setAttribute("role", "spinbutton");
   element.setAttribute("aria-label", options.label);
   element.setAttribute("data-type", options.unit);
+  // md.comp.scroll-field.container-{3,4}-digits.min-width: the widest value
+  // the field can show sets the container's minimum.
+  element.setAttribute("data-digits", String(String(Math.max(...values)).length));
   element.tabIndex = 0;
 
   /** Syncs aria-valuemin/valuemax to the values currently reachable under minTime/maxTime. */
@@ -145,8 +148,22 @@ export const createScrollField = (options: ScrollFieldOptions): ScrollField => {
   const view = () => element.ownerDocument.defaultView;
   const disabled = () => element.getAttribute("aria-disabled") === "true";
   const valueAt = (row: number): number => values[mod(row, count)];
-  /** One row in the pointer's pixels, zoom and transforms included; 0 before it is laid out. */
-  const pitch = (): number => pool[0].element.getBoundingClientRect().height;
+  /**
+   * One row in the pointer's pixels, zoom and transforms included: the drawn
+   * distance between two adjacent rows, which the engine's own pitch sets.
+   * Before layout there is no distance; the sheet's pitch stands in, and the
+   * box's height last. md.comp.scroll-field.items.gap shortens the row box
+   * inside the pitch, so a box's height is never the pitch.
+   */
+  const pitch = (): number => {
+    const first = pool[0].element.getBoundingClientRect();
+    const second = pool[1].element.getBoundingClientRect();
+    const drawn = Math.abs(first.top - second.top);
+    if (drawn > 0) return drawn;
+    const style = getComputedStyle(pool[0].element);
+    const declared = Number.parseFloat(style.getPropertyValue(`--${prefix}-time-picker-pitch`));
+    return Number.isFinite(declared) && declared > 0 ? declared : first.height;
+  };
   const moving = (): boolean => pressed || frame !== 0 || wheel !== null;
 
   /** Draws the field. An element keeps its value for as long as it is in sight. */

@@ -54,7 +54,9 @@ const mount = async ({ count = 200, loop = true, rtl = false, zoom = 1, variant 
   const slides = Array.from({ length: count }, (_, i) => ({ title: "Item " + (i + 1), image: "/img.svg?" + i, alt: "" }));
   window.__decide = window.__paint = undefined;
   if (BUILD === "engine") {
-    const carousel = window.createCarousel({ engine: window.windowedEngine, slides, loop, variant, landing });
+    // The prototype recording (recorded.json) has no 16dp contained strip padding
+    // on the 1050px host; pass padding: 0 so both lay out in the same 1050px box.
+    const carousel = window.createCarousel({ engine: window.windowedEngine, slides, loop, variant, landing, padding: 0 });
     box.append(carousel.element);
     const target = carousel.element.querySelector(".mtrl-carousel__scroller");
     current = { target, read: () => { const value = window.__core.position; return typeof value === "function" ? value.call(window.__core) : value; }, jump: (at) => window.__core.jump(at), next: () => carousel.next(), destroy: () => carousel.destroy() };

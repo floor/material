@@ -12,12 +12,12 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH, createCore } from "./core";
+import { WHEEL_NOTCH, createMotion } from "../../../core/scroll/motion";
 import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
-import { ahead as landingAhead } from "./landing";
-import { FLING_SPEED, flingDistance, release } from "./release";
+import { ahead as landingAhead } from "../../../core/scroll/landing";
+import { FLING_SPEED, REST_DISTANCE, flingDistance, release } from "../../../core/scroll/release";
 import { type SlideRecord, createSlides } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
@@ -124,7 +124,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
   // Hero and full-screen show one slide at a time: a throw goes one stop.
   const single = variant !== CAROUSEL_VARIANTS.MULTI_BROWSE && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
-  const cornerRadius = config.cornerRadius ?? CAROUSEL_DEFAULTS.CORNER_RADIUS;
+  // Full-screen is edge-to-edge. An authored radius, including 28, stays.
+  // https://m3.material.io/components/carousel/specs
+  const cornerRadius = config.cornerRadius ?? (vertical ? 0 : CAROUSEL_DEFAULTS.CORNER_RADIUS);
   const corner = cornerRadius === CAROUSEL_DEFAULTS.CORNER_RADIUS
     ? cornerToken("extra-large", cornerRadius, config.prefix)
     : `${cornerRadius}px`;
@@ -139,9 +141,29 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   if (previewStyle) element.append(previewStyle);
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
-  // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
-  scroller.style.overflow = "hidden";
-  scroller.style.overflow = "clip";
+  // Both sides of a contained strip. The layout then sees the content box.
+  const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
+  // The scroller is the padded strip. 16dp sits on this element, on both sides.
+  // Its clientWidth includes that padding, so the content box is clientWidth
+  // minus the scroller's own padding, once. The inner track is not measured:
+  // its width is already inside the padding.
+  // https://m3.material.io/components/carousel/specs
+  const contentBox = (): number => {
+    if (previewSize !== undefined) return previewSize;
+    const raw = vertical ? scroller.clientHeight : scroller.clientWidth;
+    // A server DOM has no computed style, and a missing measurement is not a width.
+    if (!padsInline || !(raw > 0)) return raw;
+    const view = scroller.ownerDocument.defaultView;
+    if (typeof view?.getComputedStyle !== "function") return raw;
+    const style = view.getComputedStyle(scroller);
+    const boxPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return Math.max(0, raw - boxPadding);
+  };
+  // Clipped along the scroll axis only so the 3dp outward focus ring (+2dp
+  // offset = 5dp) paints unclipped inside the container's 8dp block padding.
+  scroller.style.overflowX = vertical ? "visible" : "clip";
+  scroller.style.overflowY = vertical ? "clip" : "visible";
   scroller.style.touchAction = vertical ? "pan-x pinch-zoom" : "pan-y pinch-zoom";
   Object.assign(layer.style, { position: "relative", width: "100%", height: "100%" });
 
@@ -176,6 +198,18 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const indexAt = (stop: number): number => layout!.stops.indexAt(stop, index);
 
+  const leadingBand = (): number =>
+    layout && variant === CAROUSEL_VARIANTS.UNCONTAINED && !layout.stops.bounds && snap && padding > 0 ? padding : 0;
+  const restClip = (): number => {
+    const band = leadingBand();
+    if (!band) return 0;
+    if (previewSize === undefined) {
+      if (core.moving() || core.tracking() || input?.wheeling()) return 0;
+      const position = core.position();
+      if (Math.abs(position - layout!.stops.nearest(position)) > REST_DISTANCE) return 0;
+    }
+    return band;
+  };
   const draw = (): void => {
     if (!layout) return;
     // The focused slide stays in the page, with one on each side for Tab to go to.
@@ -186,7 +220,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
     const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
-      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index });
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip());
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -199,12 +233,13 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const target = selected?.element;
     if (!layout || !focused || !target || focused === selected) return false;
     draw();
-    // A pixel of it in the strip is enough.
+    // A pixel of it in the strip is enough. told[1] is the painted span, already
+    // the width read below, so the visible interval is the edge plus that width.
     const at = focused.told;
     // A slide that set its own width paints that width. The shared size is the same number when it did not.
     const painted = Number.parseFloat(focused.element?.style[vertical ? "height" : "width"] ?? "");
     const span = painted > 0 ? painted : layout.itemSize;
-    if (at && !at[3] && Math.min(at[0] + span - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
+    if (at && !at[3] && Math.min(at[0] + span, size) - Math.max(at[0], 0) >= 1) return false;
     const previous = keyTarget;
     keyTarget = selected;
     ignorePointerFocus = false;
@@ -220,6 +255,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const settled = (): void => {
     pending = false;
     layer.removeAttribute("aria-busy");
+    if (leadingBand()) draw();
     // Where a catch comes to rest, and there alone: anyone else's focus stays.
     if (caught) {
       caught = false;
@@ -232,7 +268,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (selected) announce(slides.nameOf(selected));
     });
   };
-  const core = createCore({
+  const core = createMotion({
     bounds: () => layout ? layout.stops.bounds : [0, 0],
     reducedMotion: reduced,
     connected: () => scroller.isConnected,
@@ -282,7 +318,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const prevRtl = rtl;
     rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    size = previewSize ?? measuredSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    // measuredSize is already the scroller's content box. Reading it again
+    // would take the padding off a second time.
+    size = measuredSize ?? contentBox();
     const { records } = slides;
     const count = records.length;
     layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop, widths: itemWidths() });
@@ -318,7 +356,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const layoutObserverEntry: LayoutObserverEntry = {
     read: () => {
-      const nextSize = vertical ? scroller.clientHeight : scroller.clientWidth;
+      const nextSize = contentBox();
       const nextRtl = readRtl();
       return nextSize !== size || nextRtl !== rtl ? { nextSize, nextRtl } : null;
     },
@@ -559,6 +597,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (dragging) {
         element.dataset.dragging = "true";
         told = false;
+        if (leadingBand()) draw();
       } else {
         delete element.dataset.dragging;
         ignorePointerFocus = true;

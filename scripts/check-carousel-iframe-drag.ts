@@ -248,8 +248,10 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       assert.notEqual(middle, null, "the field keeps a value after the loss");
       // WebKit reports (0, 0) on the lost capture; following it would drag the
       // field back to the origin. The release keeps the last held sample, so
-      // the value never goes back below it.
-      assert.ok(Number(end) >= Number(held), `the loss must not jump back to the origin (held ${held}, end ${end})`);
+      // the value stays at held or glides forward on the 12-hour wheel rather
+      // than jumping back toward the origin.
+      const forward = (Number(end) - Number(held) + 12) % 12;
+      assert.ok(forward < 6, `the loss must not jump back to the origin (held ${held}, end ${end})`);
       assert.equal(rest, end, "the field settles");
       passed++;
     } catch (error) {

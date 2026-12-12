@@ -160,6 +160,7 @@ const run = async (browser: Browser, engine: string, snap: boolean) => {
     const box = scroller.getBoundingClientRect();
     const items = [...scroller.querySelectorAll<HTMLElement>(".mtrl-carousel__item")];
     const visible = items.findIndex((item) => {
+      if (getComputedStyle(item).visibility === "hidden") return false;
       const r = item.getBoundingClientRect();
       return r.right > box.left + 1 && r.left < box.right - 1;
     });
@@ -188,6 +189,7 @@ const run = async (browser: Browser, engine: string, snap: boolean) => {
     const items = [...scroller.querySelectorAll<HTMLElement>(".mtrl-carousel__item")];
     const box = scroller.getBoundingClientRect();
     const index = items.findIndex((item) => {
+      if (getComputedStyle(item).visibility === "hidden") return false;
       const r = item.getBoundingClientRect();
       return r.right > box.left + 1 && r.left < box.right - 1;
     });

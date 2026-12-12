@@ -404,6 +404,26 @@ export const createTimePickerAPI = (
     }
   };
   
+  // Track input modality on the dialog so pointer-driven focus (including
+  // clicking toggle-type, which programmatically focuses the hour input)
+  // never paints the keyboard-only focus ring, while Tab or keyboard
+  // activation of toggle-type always does.
+  let pointerActive = false;
+  dialogElement.addEventListener('pointerdown', () => {
+    pointerActive = true;
+  }, true);
+  dialogElement.addEventListener('keydown', () => {
+    pointerActive = false;
+  }, true);
+  dialogElement.addEventListener('focusout', (event) => {
+    if (!dialogElement.contains(event.relatedTarget as Node | null)) pointerActive = false;
+  });
+  dialogElement.addEventListener('focusin', (event) => {
+    if (pointerActive && event.target instanceof HTMLInputElement && event.target.type === 'text') {
+      event.target.setAttribute('data-pointer', '');
+    }
+  });
+
   // Set up event handlers for the time picker dialog
   dialogElement.addEventListener('click', (event) => {
     if (event.target === dialog) {
@@ -421,6 +441,9 @@ export const createTimePickerAPI = (
     
     // Handle toggle type button click (between the input and the dial or scroll fields)
     if (target.closest(part('toggle-type'))) {
+      // Capture modality before setType() re-renders: in Chromium, removing
+      // the focused toggle button fires focusout with relatedTarget === null.
+      const byPointer = pointerActive;
       const newType = config.type === TIME_PICKER_TYPE.INPUT
         ? config.alternate ?? TIME_PICKER_TYPE.DIAL
         : TIME_PICKER_TYPE.INPUT;
@@ -429,6 +452,7 @@ export const createTimePickerAPI = (
       // The re-render replaced the toggle; keep focus where the person pressed,
       // or on the hour field when they switched to typing.
       const next = newType === TIME_PICKER_TYPE.INPUT ? dialogElement.querySelector<HTMLInputElement>(part('hours')) : dialogElement.querySelector<HTMLElement>(part('toggle-type'));
+      if (byPointer && next instanceof HTMLInputElement) next.setAttribute('data-pointer', '');
       next?.focus();
       if (next instanceof HTMLInputElement) next.select();
     }
