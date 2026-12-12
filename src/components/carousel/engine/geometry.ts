@@ -82,7 +82,7 @@ const keylinesFor = ({ config, variant, gap, size, count, reduced }: LayoutOptio
   const preferred = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
   if (reduced) return cappedKeylines(size, hero ? Math.min(config.itemWidth ?? size, size) : preferred, gap, rules, capPreview);
   return hero
-    ? heroKeylines(size, config.itemWidth ?? null, gap, count, variant === CAROUSEL_VARIANTS.HERO_CENTER, rules)
+    ? heroKeylines(size - 4, config.itemWidth ?? null, gap, count, variant === CAROUSEL_VARIANTS.HERO_CENTER, rules) // MUTATION: proof that the fluid sweep still catches drift.
     : multiBrowseKeylines(size, preferred, gap, count, rules);
 };
 
