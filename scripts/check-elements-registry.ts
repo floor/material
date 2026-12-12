@@ -49,6 +49,7 @@ const cases: Record<string, Case> = {
   splitButton: {}, tooltip: {}, toolbar: {}, snackbar: {}, dialog: {}, bottomSheet: {}, sideSheet: {},
   datepicker: { markup: '<m-datepicker label="Date" value="2026-09-10"></m-datepicker>', event: "change", getter: "value", factoryEvent: "change", action: `const input = host.shadowRoot.querySelector("input"); input.value = "09/12/2026"; input.dispatchEvent(new Event("change", { bubbles: true }))` },
   timepicker: { markup: '<m-timepicker value="09:30"></m-timepicker>', event: "confirm", getter: "value", factoryEvent: "confirm", factoryPath: "picker", changesTo: "10:30", action: `const picker = host.component.picker; picker.setType("input"); picker.open(); const hour = picker.dialogElement.querySelector('[data-type="hour"]'); hour.value = "10"; hour.dispatchEvent(new Event("change", { bubbles: true })); picker.dialogElement.querySelector('[class~="mtrl-time-picker__confirm"]').click()` },
+  scrollField: { markup: '<m-scroll-field min="0" max="59" value="30" aria-label="Minutes"></m-scroll-field>', event: "change", getter: "value", factoryEvent: "change", changesTo: 31, action: `const field = host.shadowRoot.querySelector('[role="spinbutton"]'); field.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }))` },
   search: { event: "input", getter: "value", factoryEvent: "input", action: `const input = host.shadowRoot.querySelector("input"); input.value = "Ada"; input.dispatchEvent(new Event("input", { bubbles: true }))` },
 };
 
