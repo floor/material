@@ -90,7 +90,9 @@ const browser = engine === "chromium"
 type SlideBox = { x: number; y: number; width: number; height: number; text: string };
 /**
  * Visible carousel slides. A declarative root's items win; otherwise the
- * authored light children are the slides. A positive box is what a reader sees.
+ * authored light children are the slides. A positive box is what a reader sees;
+ * a slide the engine has drawn off screen is marked `data-offscreen` and its
+ * paint is clipped to nothing, so it is not a slide the reader sees (#1587).
  */
 const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => {
   const host = document.querySelector("#stage > :first-child")!;
@@ -100,7 +102,7 @@ const carouselSlides = (page: Page): Promise<SlideBox[]> => page.evaluate(() => 
   return seen.flatMap(node => {
     const rect = node.getBoundingClientRect();
     const style = getComputedStyle(node);
-    if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
+    if (style.display === "none" || style.visibility === "hidden" || node.hasAttribute("data-offscreen") || rect.width <= 0 || rect.height <= 0) return [];
     return [{
       x: rect.x, y: rect.y, width: rect.width, height: rect.height,
       text: (node.textContent ?? "").replace(/\s+/g, " ").trim(),

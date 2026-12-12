@@ -155,7 +155,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
         const end = (vertical ? node.bottom - bounds.top : rtl ? bounds.right - node.left : node.right - bounds.left) - inset;
         return {
           index: Number(element.dataset.index), start, end,
-          visible: style.visibility === "visible" && style.display !== "none",
+          visible: style.visibility === "visible" && style.display !== "none" && !element.hasAttribute("data-offscreen"),
           corner: Number.parseFloat(style.borderTopLeftRadius),
         };
       });

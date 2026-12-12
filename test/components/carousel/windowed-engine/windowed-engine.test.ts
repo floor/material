@@ -278,7 +278,8 @@ describe("windowedEngine", () => {
     expect(carousel.slides.getElements().map((el) => el.getAttribute("aria-label"))).toEqual(["Alpha, 1 of 4", "Beta, 2 of 4", "3 of 4", "Delta, 4 of 4"]);
     carousel.removeSlide(3);
     carousel.slides.updateSlide(0, { title: "Alpha" });
-    expect(items.every((el) => el.getAttribute("role") === "group" && el.tabIndex === 0)).toBe(true);
+    // A drawn slide is a tab stop; one the engine has drawn off screen is not.
+    expect(items.every((el) => el.getAttribute("role") === "group" && el.tabIndex === (el.hasAttribute("data-offscreen") ? -1 : 0))).toBe(true);
     expect(items[1]!.querySelector("img")!.getAttribute("loading")).toBe("lazy");
     expect([carousel.getValue(), carousel.getCurrentSlide(), carousel.getVariant()]).toEqual([1, 1, "multi-browse"]);
     expect(carousel.next()).toBe(carousel);
