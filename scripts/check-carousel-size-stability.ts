@@ -140,6 +140,7 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
         image: `${baseUrl}img/${i}.svg`,
         title: `Slide ${i + 1}`,
         alt: `Slide ${i + 1}`,
+        loading: "eager" as const,
         ...(spec.slideWidths ? { itemWidth: spec.slideWidths[i] } : {}),
       }));
       const c = (window as unknown as {
@@ -309,6 +310,7 @@ const runWindowResize = async (context: BrowserContext, engine: string): Promise
         image: `${url}img/${i}.svg`,
         title: `Slide ${i + 1}`,
         alt: `Slide ${i + 1}`,
+        loading: "eager" as const,
       }));
       const c = (window as unknown as {
         createCarousel: (cfg: object) => { element: HTMLElement };
