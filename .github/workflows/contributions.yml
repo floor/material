@@ -1,0 +1,88 @@
+name: Outside contributions
+
+on:
+  issues:
+    types: [opened, reopened]
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize]
+  issue_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+  schedule:
+    - cron: "17 * * * *"
+
+permissions: {}
+
+jobs:
+  label-event:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: read
+    concurrency:
+      group: contributions-item-${{ github.event.issue.number || github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: false
+    steps:
+      - name: Update contribution labels
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const { owner, repo } = context.repo;
+            const defaultBranch = (context.payload.repository && context.payload.repository.default_branch) || 'main';
+            const { data } = await github.rest.repos.getContent({
+              owner,
+              repo,
+              path: '.github/scripts/contributions.cjs',
+              ref: defaultBranch,
+            });
+            if (!('content' in data) || typeof data.content !== 'string') {
+              throw new Error('Failed to load .github/scripts/contributions.cjs from default branch');
+            }
+            const scriptPath = path.join(os.tmpdir(), 'contributions.cjs');
+            fs.writeFileSync(scriptPath, Buffer.from(data.content, 'base64'));
+            const contributions = require(scriptPath);
+            await contributions.handleEvent({ github, context });
+
+  check-overdue:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+      contents: read
+    concurrency:
+      group: contributions-schedule
+      cancel-in-progress: false
+    steps:
+      - name: Update overdue labels
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const os = require('node:os');
+            const path = require('node:path');
+            const { owner, repo } = context.repo;
+            const defaultBranch = (context.payload.repository && context.payload.repository.default_branch) || 'main';
+            const { data } = await github.rest.repos.getContent({
+              owner,
+              repo,
+              path: '.github/scripts/contributions.cjs',
+              ref: defaultBranch,
+            });
+            if (!('content' in data) || typeof data.content !== 'string') {
+              throw new Error('Failed to load .github/scripts/contributions.cjs from default branch');
+            }
+            const scriptPath = path.join(os.tmpdir(), 'contributions.cjs');
+            fs.writeFileSync(scriptPath, Buffer.from(data.content, 'base64'));
+            const contributions = require(scriptPath);
+            await contributions.handleSchedule({ github, context });
