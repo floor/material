@@ -5,6 +5,9 @@
 // The icon is the direct child `withIcon` marked with a `__icon` class. A host
 // class such as `mtrl-button--icon` is the control, not the graphic.
 
+/** A class token ending in `__icon`, the modifier suffix not counted. */
+const iconClass = /(?:^|[ \t\n\f\r])[^ \t\n\f\r]*__icon(?=[ \t\n\f\r]|$)/;
+
 /**
  * The icon span `withIcon` placed on `host`.
  * A modifier that merely ends in `-icon` is not it.
@@ -13,12 +16,10 @@ const factoryIcon = (host: HTMLElement): HTMLElement | null => {
   const children = host.children;
   for (let i = 0; i < children.length; i++) {
     const child = children[i] as HTMLElement;
-    const classes = child.classList;
-    if (!classes) continue;
-    // The server classList shim has no item(); Array.from is how render walks it.
-    for (const name of Array.from(classes)) {
-      if (name.endsWith("__icon")) return child;
-    }
+    // The attribute is the whole test: the token list it parses to is only
+    // needed once a child has a matching class.
+    const classes = child.getAttribute("class");
+    if (classes && iconClass.test(classes)) return child;
   }
   return null;
 };
@@ -63,6 +64,9 @@ const slottedNodes = (el: HTMLElement): Node[] | null => {
   const assigned = read.call(el);
   if (assigned.length === 0) return null;
   const fallback = el.childNodes;
+  // An empty fallback cannot be the assigned list, so linkedom's shape needs
+  // no element-by-element comparison.
+  if (fallback.length === 0) return assigned;
   if (assigned.length === fallback.length && assigned.every((node, index) => node === fallback[index])) {
     return null;
   }
