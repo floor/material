@@ -445,6 +445,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     };
 
     const finish = (ev: Event, cancelled: boolean): void => {
+      dragSession?.end();
       const wasDragging = motion.tracking();
       const time = "timeStamp" in ev && typeof ev.timeStamp === "number" ? ev.timeStamp : view().performance.now();
       const speed = motion.lift(time);
@@ -499,6 +500,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       pointerId: down.pointerId,
       pointerType: down.pointerType,
       allowTouchWithoutButtons: true,
+      shouldFollowLeave: (ev) => motion.moves(ev.timeStamp, ev.clientY),
       view: view(),
       onMove,
       onLift: (ev) => finish(ev, false),
