@@ -628,6 +628,24 @@ export const elementIndex = async (components: ReadonlySet<string>): Promise<Ele
  * it is NOT picked per pull request — it runs in the full sweep on next,
  * nightly and before every cut. Only explicit references count.
  */
+/**
+ * Scripts that are whole-library barrels, build/size tooling, or metadata
+ * registries rather than component checks/fixtures. Scanning them would pull
+ * in every component (or unrelated check scripts cited as documentation/hash
+ * inputs) instead of the components a check explicitly exercises.
+ */
+const SKIP_EXERCISE_MODULES = new Set([
+  "scripts/fixtures/elements.ts",
+  "scripts/build.ts",
+  "scripts/build-styles.ts",
+  "scripts/style-manifest.ts",
+  "scripts/size.ts",
+  "scripts/generate-token-catalogue.ts",
+  "scripts/generate-adapters.ts",
+  "scripts/token-catalogue/checks.ts",
+  "scripts/conformance/matrix-inputs.ts",
+]);
+
 export const checkExercises = async (
   scripts: Readonly<Record<string, string>>,
   components: ReadonlySet<string>,
@@ -639,7 +657,7 @@ export const checkExercises = async (
     const path = posix.normalize(rawPath);
     // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
     // dist/ reference is a component ref, already collected by the patterns above.
-    if (!(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
       return new Set();
     }
     let refs = refsOfFile.get(path);
@@ -650,7 +668,7 @@ export const checkExercises = async (
       for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
-      for (const match of text.matchAll(/m-([a-z0-9-]+)/g)) {
+      for (const match of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
         const component = elements.byTag.get(`m-${match[1]!}`);
         if (component) refs.add(component);
       }
@@ -681,8 +699,14 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)/g)) {
-      for (const name of await refsOf(`scripts/${match[1]!}`)) covered.add(name);
+    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
+      const file = `scripts/${match[1]!}`;
+      const arg = match[2];
+      // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
+      // menu-dense-padding, card-actions-gap) run only that named case (tagged in
+      // COVERS), not the full check-elements suite.
+      if (file === "scripts/check-elements.ts" && arg && arg !== "a" && arg !== "b") continue;
+      for (const name of await refsOf(file)) covered.add(name);
     }
     if (covered.size) exercises.set(check, covered);
   }
