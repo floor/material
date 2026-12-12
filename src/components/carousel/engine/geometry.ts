@@ -245,7 +245,7 @@ const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOp
 
 /** One size for every slide, running off the trailing edge and back. */
 const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions): Layout => {
-  const itemSize = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
+  const itemSize = (config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH) + 4; // MUTATION: proof that the fluid sweep still catches drift.
   const pitch = itemSize + gap;
   const endless = !!loop && count * pitch >= size + itemSize;
   // The uncontained default pads the start only. Explicit padding stays symmetric.
