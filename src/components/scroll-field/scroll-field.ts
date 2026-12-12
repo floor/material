@@ -7,7 +7,7 @@
 import { startDragSession, type DragSession } from "../../core/scroll/input";
 import { nearestToEnd } from "../../core/scroll/landing";
 import { createMotion, WHEEL_NOTCH } from "../../core/scroll/motion";
-import { FLING_SPEED, SETTLE_RATE, flingDistance, release } from "../../core/scroll/release";
+import { SETTLE_RATE, flingDistance, release } from "../../core/scroll/release";
 import { endlessStops, finiteStops, modulo, type Stops } from "../../core/scroll/track";
 import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_NAME, SCROLL_FIELD_PREFIX } from "./constants";
 import type {
@@ -34,6 +34,8 @@ const DEFAULT_SLOP_MOUSE = 4;
 const DEFAULT_SLOP_TOUCH = 8;
 /** Row-scale friction for Compose's spline fling (1 = carousel pages). */
 const ROW_FLING_FRICTION = 3.2;
+/** Pitch-scaled minimum fling speed (rows/s): 300 px/s at 60px pitch, 410 px/s at 82px pitch. */
+const ROW_FLING_ROWS_PER_SEC = 5;
 /** Cap throw speed (px/s) so fast flicks stay consistent across browser event cadences. */
 const MAX_FLING_SPEED = 2400;
 
@@ -524,11 +526,12 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       const velocity = Math.sign(rawVelocity) * Math.min(Math.abs(rawVelocity), MAX_FLING_SPEED);
       const stops = buildStops();
       const pos = motion.position();
-      let landing = stops.nearest(pos);
-      if (Math.abs(velocity) >= FLING_SPEED) {
-        landing = nearestToEnd(stops, pos, velocity, flingDistance(velocity, ROW_FLING_FRICTION));
-      }
       const p = pitch();
+      let landing = stops.nearest(pos);
+      if (Math.abs(velocity) >= ROW_FLING_ROWS_PER_SEC * p) {
+        const travel = Math.max(p * 0.75, flingDistance(velocity, ROW_FLING_FRICTION));
+        landing = nearestToEnd(stops, pos, velocity, travel);
+      }
       const landingIdx = loop ? modulo(Math.round(landing / p), items.length) : Math.max(0, Math.min(items.length - 1, Math.round(landing / p)));
       if (!itemAllowed(landingIdx)) {
         const allowedIdx = nearestAllowedIndex(landingIdx, Math.sign(velocity));
