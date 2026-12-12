@@ -5,7 +5,8 @@
  * compiled, so a documented import that does not resolve would pass unseen.
  */
 
-import { describe, test, expect } from 'bun:test';
+import { afterAll, describe, test, expect } from 'bun:test';
+import { rmSync } from 'node:fs';
 import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -166,8 +167,14 @@ describe('a side-effect import resolves through the installed package', () => {
   // TypeScript leaves an unresolved side-effect import alone unless
   // noUncheckedSideEffectImports is on, and the stylesheet exports carry no
   // declarations for it to check: check-docs-imports.ts resolves these itself.
+  const tempDirs: string[] = [];
+  afterAll(() => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  });
+
   const packed = async () => {
     const directory = await realpath(await mkdtemp(join(tmpdir(), 'docs-imports-')));
+    tempDirs.push(directory);
     const installed = join(directory, 'node_modules', 'pkg');
     await mkdir(join(installed, 'dist'), { recursive: true });
     await writeFile(join(installed, 'package.json'), JSON.stringify({

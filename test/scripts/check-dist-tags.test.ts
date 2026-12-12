@@ -7,8 +7,8 @@
 // it right after `npm publish`). A behind `next` with no such prerelease is
 // stale, not misleading, and is skipped with a printed line. The comparison
 // is semver, prereleases included.
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkTags, judgeNext, nextBehindLatest, summaryLine } from "../../scripts/check-dist-tags";
@@ -110,8 +110,18 @@ describe("judgeNext skips a behind next with no newer prerelease", () => {
 });
 
 describe("the CLI with --tags", () => {
-  test("reads the fixture and exits 1 on the morning state, without the registry", async () => {
+  const tempDirs: string[] = [];
+  const makeDir = (): string => {
     const dir = mkdtempSync(join(tmpdir(), "dist-tags-"));
+    tempDirs.push(dir);
+    return dir;
+  };
+  afterAll(() => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("reads the fixture and exits 1 on the morning state, without the registry", async () => {
+    const dir = makeDir();
     const file = join(dir, "morning.json");
     writeFileSync(file, JSON.stringify(MORNING));
     const root = new URL("../..", import.meta.url).pathname;
@@ -131,7 +141,7 @@ describe("the CLI with --tags", () => {
   });
 
   test("the fixture path keeps its contract: no versions, so the evening state fails too", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "dist-tags-"));
+    const dir = makeDir();
     const file = join(dir, "evening.json");
     writeFileSync(file, JSON.stringify(EVENING));
     const root = new URL("../..", import.meta.url).pathname;
@@ -146,7 +156,7 @@ describe("the CLI with --tags", () => {
   });
 
   test("a <version> argument judges the tags against it, not a lagging latest", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "dist-tags-"));
+    const dir = makeDir();
     const file = join(dir, "lagging.json");
     writeFileSync(file, JSON.stringify(LAGGING));
     const root = new URL("../..", import.meta.url).pathname;

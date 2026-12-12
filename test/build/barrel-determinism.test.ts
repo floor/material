@@ -1,5 +1,6 @@
 // test/build/barrel-determinism.test.ts
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -75,8 +76,14 @@ const EXPORTS = {
   "./core/dom": { types: "./core/dom/index.d.ts" },
 };
 
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+});
+
 async function plant(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mtrl-fold-"));
+  tempDirs.push(directory);
   for (const [path, text] of Object.entries(TREE)) {
     await mkdir(join(directory, path, ".."), { recursive: true });
     await writeFile(join(directory, path), text);
