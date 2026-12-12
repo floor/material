@@ -1,13 +1,18 @@
 #!/usr/bin/env bun
-// Input mode, hour and minute fields. No field border or inset shadow in any
-// state (rest, pointer focus, keyboard focus); the caret and selection show
-// the field is editable. A click and typing paint no focus ring. Tab paints
-// the 3dp Secondary focus ring 2dp outside the field (keyboard :focus-visible).
+// Input mode and scroll/dial toggle-to-input, hour and minute fields.
+// Normal colours: no field border or inset shadow in any state (rest, pointer
+// focus, keyboard focus); the caret and selection show the field is editable.
+// A pointer click on a field or on toggle-type paints no focus ring; Tab or
+// keyboard activation (Enter/Space) of toggle-type paints the 3dp Secondary
+// focus ring 2dp outside the field.
+// Forced colours: a focused input field (pointer or keyboard) keeps a 2px
+// Highlight border; keyboard focus also paints the 3dp Highlight ring at +2dp.
 // https://m3.material.io/components/time-pickers/specs read 2026-12-12:
 // md.comp.time-pickers.focused.indicator.thickness (md.sys.state.focus-indicator.thickness = 3dp),
 // md.comp.time-pickers.focused.indicator.outline.offset (md.sys.state.focus-indicator.outer-offset = 2dp),
 // md.comp.time-pickers.focused.indicator.color (md.sys.color.secondary).
-// Owner decision (2026-12-10, #1527): no field border in input mode.
+// Owner decisions (2026-12-10 #1527, 2026-12-12 #1582): no field border in
+// normal colours; focus ring only on keyboard focus (Tab or keyboard toggle).
 //
 //   bun run scripts/check-timepicker-focus-ring.ts
 import assert from "node:assert/strict";
@@ -84,6 +89,9 @@ const readField = (page: Page, selector: string) => page.locator(selector).evalu
 const noBorder = (stroke: Stroke): boolean =>
   (stroke.borderStyle === "none" || stroke.borders.every((width) => width === "0px")) &&
   stroke.boxShadow === "none";
+
+const hasForcedBorder = (stroke: Stroke): boolean =>
+  stroke.borderStyle === "solid" && stroke.borders.every((width) => width === "2px");
 
 const noRing = (stroke: Stroke): boolean =>
   stroke.outlineStyle === "none" || stroke.outlineWidth === "0px";
@@ -208,23 +216,134 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
   }
 };
 
+const checkToggle = async (
+  context: BrowserContext,
+  engine: string,
+  label: string,
+  config: object,
+  key: "Enter" | "Space",
+): Promise<void> => {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: client });
+    await page.evaluate((cfg) => {
+      const picker = (window as unknown as {
+        createTimePicker: (c: object) => { element: HTMLElement; open: () => void };
+      }).createTimePicker(cfg);
+      document.body.append(picker.element);
+      if (!(cfg as { inline?: boolean }).inline) picker.open();
+    }, config);
+
+    const toggleSelector = ".mtrl-time-picker__toggle-type";
+    const hourSelector = ".mtrl-time-picker__hours[type=text]";
+    const minuteSelector = ".mtrl-time-picker__minutes[type=text]";
+
+    // (a) Pointer click on toggle-type: focuses hours, no border, no ring.
+    await page.locator(toggleSelector).click();
+    await page.locator(hourSelector).waitFor();
+    const caseA = await settle(page, { read: () => readField(page, hourSelector) });
+
+    // (b) Pointer click into minute field: no border, no ring.
+    await page.locator(minuteSelector).click();
+    const caseB = await settle(page, { read: () => readField(page, minuteSelector) });
+
+    // (c) Tab from hours into minutes: no border, 3px ring at +2px.
+    await page.locator(hourSelector).click();
+    await page.keyboard.press("Tab");
+    const caseC = await settle(page, { read: () => readField(page, minuteSelector) });
+
+    // Return to non-input mode, then (d) keyboard activation (Enter/Space) on toggle-type.
+    await page.locator(toggleSelector).click();
+    await page.locator(hourSelector).waitFor({ state: "detached" });
+    await page.locator(toggleSelector).focus();
+    await page.keyboard.press(key);
+    await page.locator(hourSelector).waitFor();
+    const caseD = await settle(page, { read: () => readField(page, hourSelector) });
+
+    const okA = !!caseA && caseA.active && noBorder(caseA) && noRing(caseA);
+    const okB = !!caseB && caseB.active && noBorder(caseB) && noRing(caseB);
+    const okC = !!caseC && caseC.active && noBorder(caseC) && hasRing(caseC);
+    const okD = !!caseD && caseD.active && noBorder(caseD) && hasRing(caseD);
+    console.log(`${engine} ${label} (a) ${JSON.stringify(caseA)} (b) ${JSON.stringify(caseB)} (c) ${JSON.stringify(caseC)} (d/${key}) ${JSON.stringify(caseD)}`);
+    if (!okA) failures.push(`${engine} ${label} (a) pointer toggle-type: expected active with no border and no ring, got ${JSON.stringify(caseA)}`);
+    if (!okB) failures.push(`${engine} ${label} (b) pointer field click: expected active with no border and no ring, got ${JSON.stringify(caseB)}`);
+    if (!okC) failures.push(`${engine} ${label} (c) Tab into field: expected active with no border and 3px ring at +2px, got ${JSON.stringify(caseC)}`);
+    if (!okD) failures.push(`${engine} ${label} (d) ${key} on toggle-type: expected active with no border and 3px ring at +2px, got ${JSON.stringify(caseD)}`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+};
+
+const checkForcedColors = async (context: BrowserContext, engine: string): Promise<void> => {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  try {
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: client });
+    await page.evaluate(() => {
+      const picker = (window as unknown as {
+        createTimePicker: (cfg: object) => { element: HTMLElement; open: () => void };
+      }).createTimePicker({ type: "input", format: "12h", value: "14:30", title: "Appointment" });
+      document.body.append(picker.element);
+      picker.open();
+    });
+    const hourSelector = ".mtrl-time-picker__hours[type=text]";
+    const minuteSelector = ".mtrl-time-picker__minutes[type=text]";
+    await page.locator(hourSelector).waitFor();
+
+    // Pointer focus in forced-colors: 2px solid Highlight border, no ring.
+    await page.locator(hourSelector).click();
+    const pointerField = await settle(page, { read: () => readField(page, hourSelector) });
+
+    // Keyboard Tab in forced-colors: 2px solid Highlight border + 3px Highlight ring.
+    await page.keyboard.press("Tab");
+    const tabField = await settle(page, { read: () => readField(page, minuteSelector) });
+
+    const pointerOk = !!pointerField && pointerField.active && hasForcedBorder(pointerField) && noRing(pointerField);
+    const tabOk = !!tabField && tabField.active && hasForcedBorder(tabField) && hasRing(tabField);
+    console.log(`${engine} forced-colors pointer ${JSON.stringify(pointerField)} tab ${JSON.stringify(tabField)}`);
+    if (!pointerOk) failures.push(`${engine} forced-colors pointer: expected 2px solid border and no ring, got ${JSON.stringify(pointerField)}`);
+    if (!tabOk) failures.push(`${engine} forced-colors tab: expected 2px solid border and 3px ring at +2px, got ${JSON.stringify(tabField)}`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+};
+
+const runEngine = async (context: BrowserContext, engine: string): Promise<void> => {
+  await check(context, engine);
+  await checkToggle(context, engine, "scroll-inline", { type: "scroll", inline: true, format: "12h", value: "14:30" }, "Enter");
+  await checkToggle(context, engine, "modal-dial", { type: "dial", format: "12h", value: "14:30", title: "Appointment" }, "Space");
+  await checkForcedColors(context, engine);
+};
+
 const options = { viewport: { width: 800, height: 700 }, reducedMotion: "reduce" } as const;
 try {
   const chromium = await launchChromium({ headless: true, ...options });
   try {
-    await check(chromium, "chromium");
+    await runEngine(chromium, "chromium");
   } finally {
     await chromium.close();
   }
   const firefoxBrowser = await firefox.launch({ headless: true });
   try {
-    await check(await firefoxBrowser.newContext(options), "firefox");
+    await runEngine(await firefoxBrowser.newContext(options), "firefox");
   } finally {
     await firefoxBrowser.close();
   }
   const webkitBrowser = await webkit.launch({ headless: true });
   try {
-    await check(await webkitBrowser.newContext(options), "webkit");
+    await runEngine(await webkitBrowser.newContext(options), "webkit");
   } finally {
     await webkitBrowser.close();
   }
