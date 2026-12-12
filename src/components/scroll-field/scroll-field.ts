@@ -437,6 +437,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
   let dragSession: DragSession | null = null;
   let activePointerType: string | null = null;
   let dragStartY = 0;
+  let lastMoveY = 0;
 
   const onPointerDown = (down: PointerEvent): void => {
     if (disabled) return;
@@ -451,7 +452,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     pitch();
     dragSession?.end();
     activePointerType = down.pointerType;
-    dragStartY = down.clientY;
+    dragStartY = lastMoveY = down.clientY;
     const slop = down.pointerType === "mouse" ? DEFAULT_SLOP_MOUSE : DEFAULT_SLOP_TOUCH;
     motion.press(down.pointerId, down.clientY, down.clientX, down.timeStamp, down.pointerType === "touch", slop, true);
 
@@ -468,6 +469,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
         motion.sample(ev.pointerId, sample.clientY, sample.timeStamp);
       }
       const tracking = motion.move(ev.pointerId, ev.clientY, ev.clientX, ev.timeStamp);
+      lastMoveY = ev.clientY;
       if (tracking && !field.hasAttribute("data-dragging")) {
         field.setAttribute("data-dragging", "");
         try { list.setPointerCapture(down.pointerId); } catch { /* ignore */ }
@@ -478,6 +480,10 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       dragSession?.end();
       const wasDragging = motion.tracking();
       const time = "timeStamp" in ev && typeof ev.timeStamp === "number" ? ev.timeStamp : view().performance.now();
+      if (wasDragging && !cancelled && ev.type === "pointerup" && "clientY" in ev) {
+        const up = ev as PointerEvent;
+        if (up.clientY !== lastMoveY) motion.move(up.pointerId, up.clientY, up.clientX, time);
+      }
       const speed = motion.lift(time);
       field.removeAttribute("data-dragging");
 

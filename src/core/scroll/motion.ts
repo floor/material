@@ -182,8 +182,8 @@ export const createMotion = (options: MotionOptions) => {
     if (!fresh(now)) return 0;
     const latest = trail[trail.length - 1]!;
     let from = trail.find(([time]) => now - time <= SAMPLE)!;
-    // A burst of samples that share their time: the last few that do span some.
-    if (latest[0] - from[0] < 20) from = trail[Math.max(0, trail.length - 8)]!;
+    // A burst of samples that share their time: look back to the last sample that spans some.
+    if (latest[0] - from[0] < 4) from = trail[Math.max(0, trail.length - 8)]!;
     const span = latest[0] - from[0];
     const speed = span > 0 ? ((from[1] - latest[1]) / span) * 1000 : 0;
     return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));
