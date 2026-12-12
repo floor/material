@@ -57,6 +57,8 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
       id: `${variant}/${id}`, config: { variant, direction: "ltr", ...config } satisfies Config,
       mount, parts: [part("stateTarget",slide(1)),...parts,...interaction("verifiedState",slide(1),state)],
       properties, scheme, density, state, before: 200, focusTarget: state === "focus" ? slide(1) : undefined,
+      // The carousel paints its item surface without a separate tint layer.
+      declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],
     });
   };
   for (const scheme of ["light","dark"] as const) add(`base/${scheme}`,{},scheme);
@@ -69,7 +71,15 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant==="full-screen") add("square",{square:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
-await runFieldFixture("carousel",cases,id=>[
-  "root","track","scroller","first","second","last","firstContent","accessibleFirst",
-  ...(id.startsWith("uncontained/") ? [] : ["layer"]),
-]);
+await runFieldFixture("carousel", cases, id => {
+  const atEnd = id.endsWith("/end") || id.endsWith("/end-rtl");
+  const atMiddle = id.endsWith("/middle");
+  return [
+    "root", "track", "scroller",
+    ...(id.startsWith("uncontained/") ? [] : ["layer"]),
+    ...(atEnd ? ["last"]
+      : atMiddle ? ["second", "third", "fourth"]
+      : id.startsWith("multi-browse/") ? ["first", "second", "third", "fourth", "firstContent", "accessibleFirst"]
+      : ["first", "second", "firstContent", "accessibleFirst"]),
+  ];
+});

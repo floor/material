@@ -25,7 +25,7 @@ try {
   await page.addStyleTag({ content: css });
   await page.evaluate(async entry => { (window as unknown as MotionWindow).factory = (await import(entry)).default; },
     `data:text/javascript;base64,${Buffer.from(await built.outputs[0].text()).toString("base64")}`);
-  const mount = async (dialSpring?: "default-spatial") => {
+  const mount = async (dialSpring?: "default-spatial" | "fast-spatial") => {
     await page.evaluate(dialSpring => {
       const state = window as unknown as MotionWindow;
       state.picker?.destroy();
@@ -64,8 +64,11 @@ try {
     return { duration: style.transitionDuration, easing: style.transitionTimingFunction };
   });
   await mount();
+  const standardSpring = await dialTiming();
+  assert.equal(standardSpring.duration, "0.325s", "the dial defaults to the Standard spatial spring");
+  await mount("fast-spatial");
   const fastSpring = await dialTiming();
-  assert.equal(fastSpring.duration, "0.425s", "the dial defaults to the fast spatial spring");
+  assert.equal(fastSpring.duration, "0.425s", "the Expressive fast spring remains available");
   await mount("default-spatial");
   const legacySpring = await dialTiming();
   assert.equal(legacySpring.duration, "0.45s", "the previous dial spring remains available");

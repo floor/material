@@ -148,6 +148,58 @@ describe("the error is read when it appears", () => {
     mount({ supportingText: "Help", error: true });
     expect(frames.size).toBe(0);
   });
+
+  test("the supporting text carries role=alert only while an error is showing", () => {
+    const field = mount({ supportingText: "We never share it" });
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+
+    field.setError(true, "Invalid email");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(true, "Use a valid domain");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)?.textContent).toBe("We never share it");
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+  });
+
+  test("an initial error carries role=alert and loses it when cleared", () => {
+    const field = mount({ supportingText: "Required", error: true });
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)?.getAttribute("role")).toBeNull();
+  });
+
+  test("a bare field gains role=alert on error and removes it when cleared", () => {
+    const field = mount();
+    expect(helper(field)).toBeNull();
+
+    field.setError(true, "Missing value");
+    expect(helper(field)?.getAttribute("role")).toBe("alert");
+
+    field.setError(false);
+    expect(helper(field)).toBeNull();
+  });
+
+  test("a blocked form submit sets both error class and aria-invalid, and a valid submit clears both", () => {
+    const form = document.createElement("form");
+    const field = createTextField({ label: "Email", required: true });
+    form.append(field.element);
+    document.body.append(form);
+
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(false);
+    expect(field.input.getAttribute("aria-invalid")).toBeNull();
+
+    field.input.dispatchEvent(new Event("invalid", { cancelable: true }));
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(true);
+    expect(field.input.getAttribute("aria-invalid")).toBe("true");
+
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    expect(field.element.classList.contains("mtrl-text-field--error")).toBe(false);
+    expect(field.input.getAttribute("aria-invalid")).toBeNull();
+  });
 });
 
 describe("decorative icons are hidden", () => {

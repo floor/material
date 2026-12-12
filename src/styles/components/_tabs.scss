@@ -107,6 +107,8 @@ $container: "#{base.$prefix}-tabs";
     }
 
     // Container divider (5. Divider)
+    // M3 tabs specs (2026-12-06): md.comp.{primary,secondary}-navigation-tab.divider.color
+    // is surface-variant (Compose 08ec699d TabRow uses HorizontalDivider -> DividerTokens OutlineVariant).
     &__divider {
         position: absolute;
         bottom: 0;
@@ -114,8 +116,8 @@ $container: "#{base.$prefix}-tabs";
         right: 0;
         height: 1px;
         background-color: t.color(
-            "outline-variant"
-        ); // MD3: Outline variant color
+            "surface-variant"
+        );
     }
 
     // Tab indicator styling - base styles

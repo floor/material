@@ -1,4 +1,5 @@
 // test/components/datepicker/default-format.test.ts
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDatePicker from "../../../src/components/datepicker";
@@ -7,15 +8,22 @@ import { clearGlobalDefaults, setComponentDefaults } from "../../../src/core/con
 import type { DatePickerComponent } from "../../../src/components/datepicker/types";
 let dom: JSDOM;
 let instances: DatePickerComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document,
+  restoreDOM = installGlobals({ window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
-    getComputedStyle: dom.window.getComputedStyle.bind(dom.window) });
+    getComputedStyle: dom.window.getComputedStyle.bind(dom.window) }, () => dom.window.close());
   clearGlobalDefaults(); instances = [];
 });
-afterEach(() => { for (const picker of instances) picker.destroy(); clearGlobalDefaults(); dom.window.close(); });
+afterEach(() => {
+  try {
+    for (const picker of instances) picker.destroy(); clearGlobalDefaults();
+  } finally {
+    restoreDOM?.();
+  }
+});
 for (const [entry, create] of [["eager", createDatePicker], ["deferred", createDeferredDatePicker]] as const) {
   describe(`${entry} date picker format defaults`, () => {
     const mount = (config: Parameters<typeof create>[0]) => { const p = create(config); instances.push(p); document.body.append(p.element); return p; };

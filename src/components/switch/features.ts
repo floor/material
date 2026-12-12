@@ -1,5 +1,6 @@
 // src/components/switch/features.ts
 import { BaseComponent, ElementComponent } from "../../core/compose/component";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { withTrack as withTrackCore, type TrackComponent } from "../../core/compose/features/track";
 import type { SupportingTextView, SwitchConfig } from "./types";
 
@@ -181,14 +182,17 @@ export const withSupportingText =
       if (isError) input?.setAttribute("aria-invalid", "true");
       else input?.removeAttribute("aria-invalid");
     };
+    let describedId: string | null = null;
     const describe = (element: HTMLElement | null): void => {
       if (!input) return;
-      if (!element) {
-        input.removeAttribute("aria-describedby");
-        return;
+      if (describedId && describedId !== element?.id) {
+        removeIdRef(input, "aria-describedby", describedId);
+        describedId = null;
       }
+      if (!element) return;
       if (!element.id) element.id = `${PREFIX}-${COMPONENT}-helper-${Math.random().toString(36).slice(2, 9)}`;
-      input.setAttribute("aria-describedby", element.id);
+      describedId = element.id;
+      addIdRef(input, "aria-describedby", describedId);
     };
 
     // Create supporting text element if needed

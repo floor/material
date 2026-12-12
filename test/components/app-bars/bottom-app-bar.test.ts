@@ -32,6 +32,9 @@ import createBottomAppBar from '../../../src/components/bottom-app-bar';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const scrollPage = async (y: number) => {
+  // The bar's first reading is the frame after creation. Let that frame run
+  // before this scroll, so the scroll is a change from the position at connect.
+  await wait(20);
   (dom.window as any).scrollY = y;
   dom.window.dispatchEvent(new dom.window.Event('scroll'));
   await wait(20);

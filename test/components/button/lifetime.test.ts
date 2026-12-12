@@ -77,6 +77,47 @@ describe('a destroyed toggle button', () => {
 });
 
 describe('loading that is overtaken before the indicator has loaded', () => {
+  test('initial loading marks the button busy before publishing progress', async () => {
+    const button = mount({ text: 'Save', loading: true });
+    expect(button.element.getAttribute('aria-busy')).toBe('true');
+    expect(button.progress).toBeUndefined();
+
+    const pending = button.setLoading(true, 'Wait');
+    expect(button.progress).toBeUndefined();
+    await pending;
+    expect(button.progress?.element).toBe(spinner(button));
+    expect(shown(button)).toBe(true);
+    button.destroy();
+  });
+
+  test('initial show publishes only after the module resolves', async () => {
+    const button = mount({ progress: true, showProgress: true });
+    expect(button.progress).toBeUndefined();
+    await button.showProgress();
+    expect(button.progress?.element).toBe(spinner(button));
+    expect(shown(button)).toBe(true);
+    button.destroy();
+  });
+
+  test('hidden progress setters publish and keep the same reference', async () => {
+    for (const prepare of [
+      (button: ReturnType<typeof createButton>) => button.setProgress(25),
+      (button: ReturnType<typeof createButton>) => button.setIndeterminate(false),
+    ]) {
+      const button = mount({ progress: true });
+      const pending = prepare(button);
+      expect(button.progress).toBeUndefined();
+      await pending;
+      const progress = button.progress;
+      expect(progress).toBeDefined();
+      expect(spinner(button)).toBeNull();
+      await button.hideProgress();
+      expect(button.progress).toBe(progress);
+      button.destroy();
+      expect(button.progress).toBe(progress);
+    }
+  });
+
   test('setLoading(true, text) then setLoading(false): enabled, no indicator, the original text', async () => {
     const button = mount({ text: 'Save', progress: true });
     const first = button.setLoading(true, 'Wait');
@@ -111,9 +152,13 @@ describe('loading that is overtaken before the indicator has loaded', () => {
   test('showProgress() then hideProgress(): no indicator once it has loaded', async () => {
     const button = mount({ text: 'Save', progress: true });
     const first = button.showProgress();
+    expect(button.progress).toBeUndefined();
     const second = button.hideProgress();
+    expect(button.progress).toBeUndefined();
     await Promise.all([first, second]);
-    await loaded();
+    const progress = button.progress;
+    expect(progress).toBeDefined();
+    expect(progress?.element.style.display).toBe('none');
 
     expect(shown(button)).toBe(false);
     expect(button.element.classList.contains('mtrl-button--progress')).toBe(false);
@@ -138,10 +183,13 @@ describe('progress that arrives after the button was destroyed', () => {
     const button = mount({ text: 'Save', progress: true });
     const element = button.element;
     const pending = button.showProgress();
+    expect(button.progress).toBeUndefined();
     button.destroy();
+    expect(button.progress).toBeUndefined();
     await pending;
     await loaded();
 
+    expect(button.progress).toBeUndefined();
     expect(element.querySelector('.mtrl-button__progress')).toBeNull();
     expect(element.classList.contains('mtrl-button--progress')).toBe(false);
   });
@@ -164,8 +212,11 @@ describe('progress that arrives after the button was destroyed', () => {
     const button = mount({ text: 'Save', progress: true });
     const element = button.element;
     await button.showProgress();
+    const progress = button.progress;
+    expect(progress?.element).toBe(spinner(button));
     expect(shown(button)).toBe(true);
     button.destroy();
+    expect(button.progress).toBe(progress);
     expect(element.querySelector('.mtrl-button__progress')).toBeNull();
   });
 

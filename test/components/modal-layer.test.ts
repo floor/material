@@ -9,7 +9,8 @@
 // event as the browser has them. The browser half (the top layer, inertness,
 // styles) is in scripts/check-elements.ts.
 
-import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach } from "bun:test";
+import { installGlobals } from "../dom-globals";
+import { describe, test, expect, afterAll, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import createDialog from "../../src/components/dialog";
 import createBottomSheet from "../../src/components/bottom-sheet";
@@ -20,7 +21,6 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-const g = globalThis as unknown as Record<string, unknown>;
 const globals: Record<string, unknown> = {
   window: dom.window,
   document: dom.window.document,
@@ -37,7 +37,6 @@ const globals: Record<string, unknown> = {
   requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
   cancelAnimationFrame: (id: number) => clearTimeout(id),
 };
-const previous: Record<string, unknown> = {};
 
 type Proto = Record<string, unknown>;
 const proto = dom.window.HTMLDialogElement.prototype as unknown as Proto;
@@ -75,23 +74,21 @@ const platformClose = (dialog: HTMLElement): void => {
   dialog.dispatchEvent(new dom.window.Event("close"));
 };
 
-beforeAll(() => {
-  for (const [name, value] of Object.entries(globals)) {
-    previous[name] = g[name];
-    g[name] = value;
-  }
-});
-afterAll(() => {
-  for (const name of Object.keys(globals)) g[name] = previous[name];
-});
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   calls.length = 0;
   installDialog();
 });
 afterEach(() => {
-  removeDialog();
-  document.body.replaceChildren();
-  document.body.style.overflow = "";
+  try {
+    removeDialog();
+    document.body.replaceChildren();
+    document.body.style.overflow = "";
+  } finally {
+    restoreDOM?.();
+  }
 });
 
 describe("dialog, layer: top", () => {

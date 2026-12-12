@@ -36,6 +36,7 @@
 // element, a read of the element hosts under one. A factory root is marked on the
 // element itself: past the task that creates it, nothing here keeps a
 // component alive, destroyed or not.
+import { isServerDocument } from "./server-document";
 import { PREFIX } from "../config";
 import { shadowHost } from "./shadow-host";
 
@@ -433,7 +434,7 @@ export function trackDirection(element: Seen, semantic?: true): () => void {
  * element is never read again.
  */
 export const trackFactoryDirection = (element: Seen): (() => void) => {
-  if (typeof MutationObserver !== "function") return noop;
+  if (typeof MutationObserver !== "function" || isServerDocument(element.ownerDocument)) return noop;
   element._m = 1;
   if (element.isConnected) readFactory(element);
   else {

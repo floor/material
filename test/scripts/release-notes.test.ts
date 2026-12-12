@@ -92,21 +92,26 @@ test("releaseNotes ends the section with the npm, docs and history footer", () =
   );
 });
 
-test("the real CHANGELOG has a section for the package's version", async () => {
+test("the real CHANGELOG has notes for the latest recorded stable release", async () => {
   const pkg = await Bun.file(new URL("../../package.json", import.meta.url)).json();
   const changelog = await Bun.file(new URL("../../CHANGELOG.md", import.meta.url)).text();
-  expect(changelogSection(changelog, pkg.version).length).toBeGreaterThan(0);
-  const intro = changelogSection(changelog, "3.0.0").split("### Security")[0];
+  // next can already declare the next stable release while its notes are still fragments.
+  const recorded = /^## \[(\d+\.\d+\.\d+)\]/m.exec(changelog)?.[1];
+  expect(recorded).toBeDefined();
+  expect(changelogSection(changelog, recorded!).length).toBeGreaterThan(0);
+  expect(Bun.semver.order(pkg.version.split("-")[0], recorded!)).toBeGreaterThanOrEqual(0);
+  const archive = await Bun.file(new URL("../../changelog/3.0.md", import.meta.url)).text();
+  const intro = changelogSection(archive, "3.0.0").split("### Security")[0];
   expect(intro).toContain("[Migrating from 0.10.x](https://github.com/floor/material/blob/v3.0.0/CHANGELOG.md#migrating-from-010x) in the changelog");
 });
 
 test("the stable release notes contain no internal ticket references", async () => {
-  const changelog = await Bun.file(new URL("../../CHANGELOG.md", import.meta.url)).text();
+  const changelog = await Bun.file(new URL("../../changelog/3.0.md", import.meta.url)).text();
   expect(changelogSection(changelog, "3.0.0")).not.toMatch(/FLO\x2d/);
 });
 
 test("3.0.0 includes every complete prerelease entry exactly once in its subsection", async () => {
-  const changelog = await Bun.file(new URL("../../CHANGELOG.md", import.meta.url)).text();
+  const changelog = await Bun.file(new URL("../../changelog/3.0.md", import.meta.url)).text();
   const entriesBySubsection = (section: string): Map<string, string[]> => {
     const sections = section.split(/^### (.+)$/m);
     const result = new Map<string, string[]>();

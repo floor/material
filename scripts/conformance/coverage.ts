@@ -229,13 +229,13 @@ function coverage(matrix: Matrix, inventory: Snapshot, review: Review) {
 }
 
 /** Derive the report from the records and reviewed token inventory. */
-export async function generateCoverage(): Promise<string> {
-  const [matrix, inventory, review] = await Promise.all([
-    readMatrix<Matrix["components"][number]["properties"][number]>(root),
+export async function generateCoverage(matrix?: Matrix): Promise<string> {
+  const [measured, inventory, review] = await Promise.all([
+    matrix ?? readMatrix<Matrix["components"][number]["properties"][number]>(root),
     Bun.file(snapshotPath).json() as Promise<Snapshot>,
     Bun.file(join(directory, "coverage-map.json")).json() as Promise<Review>,
   ]);
-  return coverage(matrix, inventory, review);
+  return coverage(measured, inventory, review);
 }
 
 if (import.meta.main) {

@@ -5,6 +5,7 @@
  */
 
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
+import { isServerDocument } from "../../core/dom/server-document";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
@@ -155,8 +156,10 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
   };
   setupDomStructure();
 
-  // Track scrolled state
+  // Track scrolled state. A caller who sets it before the first reading
+  // keeps that choice: the reading must not clear it on the next frame.
   let isScrolled = false;
+  let scrollStateChosen = false;
 
   // A scroll position becomes the scrolled state: the class, and onScroll,
   // once per change.
@@ -201,17 +204,39 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       const position = read();
       if (position !== undefined) applyScroll(position);
     };
-    // The first reading comes before the listener is added: it may call
-    // onScroll, and an error thrown there must leave nothing listening for a
-    // bar that was never returned.
-    const first = read();
-    if (first !== undefined) applyScroll(first);
-    listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
+    // The first reading is the position the page already has. In the browser
+    // it waits for the frame after creation, so a connected upgrade does not
+    // flush layout by reading the scroll position. The listener is added
+    // after that reading: onScroll may throw, and a bar that was never
+    // returned must leave nothing listening. The server has no frame and no
+    // layout, and a bare document has no animation frame, so the same steps
+    // run before create returns.
+    const view = owner.defaultView;
+    let listening = false;
+    let stopped = false;
+    const arm = (): void => {
+      if (stopped) return;
+      if (!scrollStateChosen) {
+        const first = read();
+        if (first !== undefined) applyScroll(first);
+      }
+      if (stopped) return;
+      listened.addEventListener("scroll", onTargetScroll, { capture: selected, passive: true });
+      listening = true;
+    };
+    const schedule = !isServerDocument(owner) && view
+      && typeof view.requestAnimationFrame === "function"
+      && typeof view.cancelAnimationFrame === "function"
+      ? view
+      : null;
+    const frame = schedule ? schedule.requestAnimationFrame(arm) : (arm(), 0);
 
     // Stop following on destroy
     const originalDestroy = withLifecycleComponent.lifecycle.destroy;
     withLifecycleComponent.lifecycle.destroy = () => {
-      listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
+      stopped = true;
+      schedule?.cancelAnimationFrame(frame);
+      if (listening) listened.removeEventListener("scroll", onTargetScroll, { capture: selected });
       originalDestroy();
     };
   }
@@ -278,6 +303,7 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     },
 
     setScrollState(scrolled: boolean) {
+      scrollStateChosen = true;
       isScrolled = scrolled;
 
       if (scrolled) {

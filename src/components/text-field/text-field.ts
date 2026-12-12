@@ -80,8 +80,6 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withSuffixText(baseConfig), // Add suffix text (if specified)
       withSupportingText(baseConfig), // Add supporting/helper text (if specified)
       withError(baseConfig), // Add error state management
-      // After withError: it reads the live supportingTextElement of the feature
-      // before it, which a spread in between would copy into a snapshot
       withCounter(baseConfig), // The character counter, while the input has a maxlength
       withDisabled(baseConfig), // Add disabled state management
       withPlacement(), // Add dynamic positioning for elements

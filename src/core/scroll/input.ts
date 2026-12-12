@@ -34,9 +34,9 @@ export interface DragSessionOptions {
    */
   shouldFollowLeave?: (event: PointerEvent) => boolean;
   /**
-   * The window the press is tracked on. Defaults to the window this module was
-   * created in, which is what the carousel engine has always listened on; a
-   * surface in another same-origin document passes its document's view.
+   * The window the press is tracked on. Defaults to the view of the pressed
+   * element's own document, so a factory created in one realm and mounted in a
+   * same-origin iframe tracks the iframe; a surface can pass its view instead.
    */
   view?: Window;
   /** Called when the press ends by release (pointerup, buttons=0 move, lost capture, blur, hidden). */
@@ -67,7 +67,7 @@ export interface DragSession {
 export const startDragSession = (options: DragSessionOptions): DragSession => {
   const { target, pointerId, pointerType, capture = true, allowTouchWithoutButtons = false } = options;
   const doc = target.ownerDocument;
-  const win = options.view ?? window;
+  const win = options.view ?? doc.defaultView ?? window;
   let active = true;
   let lastEvent: Event | undefined;
   const unlisten: Array<() => void> = [];

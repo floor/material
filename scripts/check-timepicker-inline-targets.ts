@@ -1,0 +1,221 @@
+/** Measure the reserved AM/PM and mode targets in a compact inline time picker. */
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, firefox, webkit, type Page } from "playwright";
+import * as sass from "sass";
+import type createTimePicker from "../src/components/timepicker";
+import { preupgradeSheet } from "../src/elements/styles";
+import { baseStyles } from "./style-manifest";
+
+const compile = (...entries: string[]) => sass.compileString(entries.map(name => `@use "${name}";`).join("\n"), {
+  loadPaths: [resolve("src/styles")], style: "compressed", logger: sass.Logger.silent,
+}).css;
+const sheets = {
+  ripple: compile("utilities/ripple"),
+  progress: compile("components/progress"),
+  button: compile("components/button"),
+  "icon-button": compile("components/icon-button"),
+  timepicker: compile("components/timepicker"),
+};
+const base = compile(...baseStyles);
+const beforeUpgrade = preupgradeSheet(compile("elements/timepicker"));
+const entry = resolve("timepicker-inline-targets-entry.ts");
+const bundle = await Bun.build({
+  entrypoints: [entry],
+  target: "browser",
+  format: "iife",
+  plugins: [{ name: "timepicker-inline-targets", setup(build) {
+    build.onResolve({ filter: /timepicker-inline-targets-entry\.ts$/ }, () => ({ path: entry }));
+    build.onLoad({ filter: /timepicker-inline-targets-entry\.ts$/ }, () => ({
+      contents: `
+        import createTimePicker from "./src/components/timepicker";
+        import { defineTimepicker, registerStyles } from "./src/elements";
+        registerStyles(${JSON.stringify(sheets)});
+        defineTimepicker();
+        window.createTimePicker = createTimePicker;
+      `,
+      loader: "ts",
+    }));
+  } }],
+});
+assert(bundle.success, String(bundle.logs));
+const code = await bundle.outputs[0]!.text();
+
+
+type Surface = "factory" | "element";
+type Mode = "scroll" | "input";
+type Direction = "ltr" | "rtl";
+
+async function mount(page: Page, surface: Surface, mode: Mode, dir: Direction) {
+  await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body><main style="width: 320px; margin: auto"></main></body></html>`);
+  await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
+  await page.addScriptTag({ content: code });
+  await page.evaluate(surface => {
+    const host = document.querySelector("main")!;
+    if (surface === "factory") {
+      const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
+      host.append(create({ format: "12h", value: "07:00", type: "scroll", inline: true }).element);
+    } else {
+      const picker = document.createElement("m-timepicker");
+      for (const [key, value] of Object.entries({ format: "12h", value: "07:00", type: "scroll", inline: "" })) {
+        picker.setAttribute(key, value);
+      }
+      host.append(picker);
+    }
+  }, surface);
+  if (mode === "input") await page.getByRole("button", { name: "Toggle input picker" }).click();
+}
+
+const reservationCases = (["12h", "24h"] as const).flatMap(format =>
+  (["scroll", "input"] as const).flatMap(mode =>
+    ([
+      { name: "labelled", attribute: 'label="Alarm"', headline: 24 },
+      { name: "no label", attribute: "", headline: 0 },
+      { name: "empty label", attribute: 'label=""', headline: 0 },
+    ] as const).map(({ name, attribute, headline }) => ({
+      name: `${format} ${mode} ${name}`,
+      markup: `<m-timepicker inline format="${format}" type="${mode}" value="07:00" ${attribute}></m-timepicker>`,
+      height: (format === "12h" ? 152 : 136) + headline,
+    })),
+  ),
+);
+reservationCases.push({
+  name: "closed dialog",
+  markup: '<m-timepicker label="Alarm" type="scroll" value="07:00"></m-timepicker>',
+  height: 0,
+});
+
+async function reservedHeight(page: Page) {
+  return page.evaluate(() => {
+    const start = document.querySelector("main")!.getBoundingClientRect().top;
+    const following = document.querySelector("#following")!.getBoundingClientRect().top;
+    return following - start;
+  });
+}
+
+const labelCases = ["Alarm", "CollaborativeScheduling CollaborativeScheduling", "CollaborativeScheduling CollaborativeScheduling CollaborativeScheduling"];
+
+async function checkLabelUpgrade(page: Page, format: "12h" | "24h", dir: Direction, label: string) {
+  await page.setContent(`<!doctype html><html dir="${dir}" data-theme="baseline"><body><main style="width:240px;margin:36px auto 0"><m-timepicker inline format="${format}" type="scroll" value="07:00" label="${label}"></m-timepicker><div id="following">Following content</div></main></body></html>`);
+  await page.addStyleTag({ content: base + beforeUpgrade });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await reservedHeight(page);
+  const first = await page.evaluate(script => {
+    const following = document.querySelector("#following")!;
+    const stage = document.querySelector("main")!;
+    const entry = document.createElement("script");
+    entry.textContent = script;
+    document.head.append(entry);
+    // Sample the frame in the same evaluation that defines the element.
+    return new Promise<number>(resolve => requestAnimationFrame(() => {
+      resolve(following.getBoundingClientRect().top - stage.getBoundingClientRect().top);
+    }));
+  }, code);
+  await page.locator("m-timepicker:defined").waitFor({ state: "attached" });
+  await page.evaluate(async () => {
+    for (const animation of document.getAnimations()) {
+      if (animation.effect?.getComputedTiming().endTime !== Infinity) await animation.finished;
+    }
+  });
+  const after = await reservedHeight(page);
+  const lines = await page.locator("m-timepicker .mtrl-time-picker__title").evaluate(title => {
+    const style = getComputedStyle(title);
+    return Math.round((title.getBoundingClientRect().height - parseFloat(style.paddingBottom)) / parseFloat(style.lineHeight));
+  });
+  return { before, first, after, lines };
+}
+
+const failures: string[] = [];
+const reservationFailures: string[] = [];
+let passed = 0;
+let reservationsPassed = 0;
+for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit })) {
+  const browser = await browserType.launch({ headless: true });
+  try {
+    for (const surface of ["factory", "element"] as const) {
+      for (const mode of ["scroll", "input"] as const) {
+        for (const dir of ["ltr", "rtl"] as const) {
+          const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+          const label = `${engine} ${surface} ${mode} ${dir}`;
+          try {
+            await mount(page, surface, mode, dir);
+            const buttons = page.getByRole("radiogroup", { name: "AM or PM" }).getByRole("radio")
+              .or(page.getByRole("button", { name: mode === "scroll" ? "Toggle input picker" : "Toggle scroll picker" }));
+            await buttons.first().waitFor();
+            const targets = await buttons.evaluateAll(options => options.map(option => {
+              const { width, height, left, top } = option.getBoundingClientRect();
+              const x = left + width / 2;
+              const y = top + height / 2;
+              const root = option.getRootNode() as Document | ShadowRoot;
+              // Sample a pixel inside the target edges so engines that round
+              // coordinates do not sample the neighbouring box at the seam.
+              const offsets = Array.from({ length: 48 }, (_, index) => 46 * index / 47 - 23);
+              const hitsAt = (x: number, y: number) => option.contains(root.elementFromPoint(x, y));
+              const hitWidth = offsets.filter(offset => hitsAt(x + offset, y)).length;
+              const hitHeight = offsets.filter(offset => hitsAt(x, y + offset)).length;
+              return { name: option.textContent?.trim() || option.getAttribute("aria-label"), width, height, top, hitWidth, hitHeight };
+            }));
+            assert.equal(targets.length, 3);
+            assert(targets.every(({ width, height, hitWidth, hitHeight }) =>
+              width >= 48 && height >= 48 && hitWidth === 48 && hitHeight === 48), JSON.stringify(targets));
+            for (let index = 1; index < targets.length; index++) {
+              const above = targets[index - 1]!;
+              assert(above.top + above.height <= targets[index]!.top, "targets must not overlap");
+            }
+            passed++;
+          } catch (error) {
+            failures.push(`${label}: ${(error as Error).message}`);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    }
+    for (const format of ["12h", "24h"] as const) {
+      for (const dir of ["ltr", "rtl"] as const) {
+        for (const [index, label] of labelCases.entries()) {
+          const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+          const name = `${engine} ${format} ${dir} ${index + 1} line(s) at 240 px`;
+          try {
+            const { before, first, after, lines } = await checkLabelUpgrade(page, format, dir, label);
+            const row = `${name}: ${before.toFixed(2)} → ${first.toFixed(2)} → ${after.toFixed(2)} px (first Δ ${(first - before).toFixed(2)}, settled Δ ${(after - before).toFixed(2)})`;
+            assert.equal(lines, index + 1, `${row}; label occupied ${lines} line(s)`);
+            assert(Math.abs(first - before) <= 0.5 && Math.abs(after - before) <= 0.5, row);
+            console.log(row);
+            reservationsPassed++;
+          } catch (error) {
+            reservationFailures.push(`${name}: ${(error as Error).message}`);
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    }
+    for (const { name, markup, height } of reservationCases) {
+      const page = await browser.newPage({ viewport: { width: 360, height: 640 }, reducedMotion: "reduce" });
+      try {
+        await page.setContent(`<!doctype html><html dir="ltr" data-theme="baseline"><body><main style="width: 320px; margin: auto">${markup}<div id="following">Following content</div></main></body></html>`);
+        await page.addStyleTag({ content: base + beforeUpgrade });
+        const before = await reservedHeight(page);
+        await page.addScriptTag({ content: code });
+        await page.locator("m-timepicker:defined").waitFor({ state: "attached" });
+        const after = await reservedHeight(page);
+        const row = `${engine} ${name}: expected ${height} px, ${before.toFixed(2)} → ${after.toFixed(2)} px`;
+        const matches = Math.abs(before - height) <= 0.5 && Math.abs(after - height) <= 0.5 && Math.abs(after - before) <= 0.5;
+        if (matches) {
+          console.log(row);
+          reservationsPassed++;
+        } else reservationFailures.push(row);
+      } finally {
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+for (const failure of failures) console.error(failure);
+console.log(`${passed}/${passed + failures.length} inline AM/PM and mode target cases passed.`);
+for (const failure of reservationFailures) console.error(failure);
+console.log(`${reservationsPassed}/${reservationsPassed + reservationFailures.length} pre-upgrade reservation cases passed.`);
+if (failures.length || reservationFailures.length) process.exitCode = 1;

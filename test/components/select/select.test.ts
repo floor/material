@@ -23,6 +23,7 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createSelect from '../../../src/components/select';
+import createMenu from '../../../src/components/menu';
 import { setIcons } from '../../../src/core/icons/registry';
 
 const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -129,5 +130,84 @@ describe('select: the icon registry', () => {
     expect(dropdownGlyph(next)).toBe('<i>later</i>');
     created.destroy();
     next.destroy();
+  });
+});
+
+const marks = (root: ParentNode): HTMLElement[] =>
+  Array.from(root.querySelectorAll<HTMLElement>('.mtrl-menu__item-check'));
+
+describe('select check and menu density', () => {
+  test('a select reserves a leading check on every option', async () => {
+    const select = createSelect({ label: 'Fruit', options, value: 'apple' });
+    document.body.appendChild(select.element);
+    select.open();
+    await after(200);
+    const items = menuItems(select.element);
+    expect(items.length).toBe(2);
+    expect(marks(select.element).length).toBe(items.length);
+    expect(items[0]?.classList.contains('mtrl-menu__item--selected')).toBe(true);
+    expect(select.element.querySelector('.mtrl-menu')?.classList.contains('mtrl-menu--indicator-check')).toBe(true);
+    select.destroy();
+  });
+
+  test('selected-indicator none leaves the options unmarked', async () => {
+    const select = createSelect({
+      label: 'Fruit',
+      options,
+      selectedIndicator: 'none',
+    });
+    document.body.appendChild(select.element);
+    select.open();
+    await after(200);
+    expect(marks(select.element).length).toBe(0);
+    expect(select.element.querySelector('.mtrl-menu')?.classList.contains('mtrl-menu--indicator-check')).toBe(false);
+    select.destroy();
+  });
+
+  test('menu density is the menu attribute and not the field density', async () => {
+    const select = createSelect({ label: 'Fruit', options, menuDensity: -2 });
+    document.body.appendChild(select.element);
+    select.open();
+    await after(200);
+    expect(select.element.getAttribute('density')).toBeNull();
+    expect(select.element.querySelector('.mtrl-menu')?.getAttribute('density')).toBe('-2');
+    select.destroy();
+  });
+
+  test('a menu stays unmarked until it asks for a check', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    const plain = createMenu({
+      opener,
+      items: [{ id: 'one', text: 'One' }, { id: 'two', text: 'Two' }],
+    });
+    expect(marks(plain.element).length).toBe(0);
+    expect(plain.element.hasAttribute('density')).toBe(false);
+    plain.destroy();
+
+    const checked = createMenu({
+      opener,
+      selectedIndicator: 'check',
+      density: -1,
+      items: [{ id: 'one', text: 'One' }, { id: 'two', text: 'Two' }],
+    });
+    expect(marks(checked.element).length).toBe(2);
+    expect(checked.element.getAttribute('density')).toBe('-1');
+    expect(checked.element.classList.contains('mtrl-menu--indicator-check')).toBe(true);
+    checked.destroy();
+  });
+
+  test('the deprecated dense row still carries its class beside a density step', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    const menu = createMenu({
+      opener,
+      dense: true,
+      density: -3,
+      items: [{ id: 'one', text: 'One' }],
+    });
+    expect(menu.element.classList.contains('mtrl-menu--dense')).toBe(true);
+    expect(menu.element.getAttribute('density')).toBe('-3');
+    menu.destroy();
   });
 });

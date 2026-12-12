@@ -6,7 +6,7 @@
 
 import { effectiveZoom } from "../../../core/dom/zoom";
 import { startDragSession, type DragSession } from "../../../core/scroll/input";
-import type { Core } from "./core";
+import type { Motion } from "../../../core/scroll/motion";
 
 /**
  * Whether a control that takes no text still uses the arrows, Home and End
@@ -30,7 +30,7 @@ const NOTCH_QUIET = 48;
 
 export interface InputOptions {
   viewport: HTMLElement;
-  core: Core;
+  core: Motion;
   axis: "x" | "y";
   /** 1, or -1 where the axis runs the other way: right to left */
   sign: () => number;
@@ -56,6 +56,8 @@ export interface InputOptions {
   onCross: (event: WheelEvent) => void;
 }
 
+const handleDragStart = (e: DragEvent): void => e.preventDefault();
+
 export const createInput = (options: InputOptions) => {
   const { viewport, core, axis, sign } = options;
   let origin = 0;
@@ -67,6 +69,7 @@ export const createInput = (options: InputOptions) => {
   /** The press is not a click */
   let swallow = false;
   let wheelTimer = 0;
+  let wheeling = false;
 
   // A pointer's travel is in zoomed pixels and the position in its own.
   const along = (e: PointerEvent): number => {
@@ -74,7 +77,11 @@ export const createInput = (options: InputOptions) => {
     return sign() * (origin + (at - origin) / zoom);
   };
   const across = (e: PointerEvent): number => axis === "x" ? e.clientY : e.clientX;
-  const endWheel = (): void => window.clearTimeout(wheelTimer);
+  const endWheel = (): void => {
+    wheeling = false;
+    window.clearTimeout(wheelTimer);
+    wheelTimer = 0;
+  };
 
   /** The press is over, whatever ended it: nothing of it stays. */
   const end = (): void => {
@@ -103,7 +110,7 @@ export const createInput = (options: InputOptions) => {
       end();
       endWheel();
     }
-    const moving = core.moving;
+    const moving = core.moving();
     options.onPress(e, primary);
     if (!primary || !options.takes((e.composedPath?.()[0] ?? e.target) as Element | null)) return;
     // A press that stops a movement is not a choice of what is under it.
@@ -125,7 +132,7 @@ export const createInput = (options: InputOptions) => {
       onCancel: () => drop(),
       onEnd: () => {
         // Nor in the core, when nothing that follows moves it.
-        if (core.pressed) core.lift(0);
+        if (core.pressed()) core.lift(0);
         if (dragging) options.onDrag((dragging = false));
       },
     });
@@ -135,7 +142,7 @@ export const createInput = (options: InputOptions) => {
     if (held === null) return;
     if (!core.move(held, along(e), across(e), e.timeStamp)) {
       // It went across: the page's gesture.
-      if (!core.pressed) drop();
+      if (!core.pressed()) drop();
       return;
     }
     if (!dragging) {
@@ -162,11 +169,10 @@ export const createInput = (options: InputOptions) => {
   // A key's click is not the press's.
   const handleKey = (): void => { swallow = false; };
   // What is inside is not dragged out, as with native scrolling.
-  const handleDragStart = (e: DragEvent): void => e.preventDefault();
 
   const handleWheel = (e: WheelEvent): void => {
     // With Ctrl it zooms the page.
-    if (e.ctrlKey || core.pressed) return;
+    if (e.ctrlKey || core.pressed()) return;
     const [delta, cross] = axis === "x" ? [e.deltaX, e.deltaY] : [e.deltaY, e.deltaX];
     if (Math.abs(delta) < Math.abs(cross)) {
       options.onCross(e);
@@ -175,41 +181,57 @@ export const createInput = (options: InputOptions) => {
     if (!delta || !options.onWheel()) return;
     e.preventDefault();
     endWheel();
+    wheeling = true;
     const way = sign() * Math.sign(delta);
     const travel = core.wheel(sign() * delta, e.deltaMode, e.timeStamp);
-    if (travel !== null) options.onTurn(travel);
-    else {
-      const goesOn = core.notched && !options.fine;
+    if (travel !== null) {
+      wheeling = false;
+      options.onTurn(travel);
+    } else {
+      const goesOn = core.notched() && !options.fine;
       // With nothing to land on it has come to rest all the same.
       wheelTimer = window.setTimeout(() => {
-        if (core.pressed || core.moving) return;
+        wheelTimer = 0;
+        wheeling = false;
+        if (core.pressed() || core.moving()) return;
         if (goesOn) options.onClicks(way);
         else options.onRelease(0);
       }, goesOn ? NOTCH_QUIET : WHEEL_QUIET);
     }
   };
 
-  const off: Array<() => void> = [];
-  const listen = (target: EventTarget, type: string, handler: (e: never) => void, how?: AddEventListenerOptions): void => {
-    target.addEventListener(type, handler as EventListener, how);
-    off.push(() => target.removeEventListener(type, handler as EventListener, how));
-  };
-  listen(viewport, "pointerdown", handleDown);
-  listen(viewport, "click", handleClick, { capture: true });
-  listen(viewport, "dragstart", handleDragStart);
-  listen(viewport, "wheel", handleWheel, { passive: false });
-  listen(window, "keydown", handleKey, { capture: true });
+  const clickOptions = { capture: true };
+  const wheelOptions: AddEventListenerOptions = { passive: false };
+  const keyOptions = { capture: true };
+  viewport.addEventListener("pointerdown", handleDown);
+  viewport.addEventListener("click", handleClick, clickOptions);
+  viewport.addEventListener("dragstart", handleDragStart);
+  viewport.addEventListener("wheel", handleWheel, wheelOptions);
+  const keyboardWindow = window;
+  keyboardWindow.addEventListener("keydown", handleKey, keyOptions);
+
+  let destroyed = false;
 
   return {
+    /** Whether a pixel-wheel gesture is still in flight or awaiting settle. */
+    wheeling(): boolean {
+      return wheeling;
+    },
     /** Ends a press and a wheel's gesture: something else moves the position. */
     end(): void {
       endWheel();
       end();
     },
     destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
       endWheel();
       end();
-      off.forEach((remove) => remove());
+      viewport.removeEventListener("pointerdown", handleDown);
+      viewport.removeEventListener("click", handleClick, clickOptions);
+      viewport.removeEventListener("dragstart", handleDragStart);
+      viewport.removeEventListener("wheel", handleWheel, wheelOptions);
+      keyboardWindow.removeEventListener("keydown", handleKey, keyOptions);
     },
   };
 };

@@ -11,12 +11,12 @@
   "text-field-enabled-false": "e3eed754da1307a940098457d2d8348149e40ae6d3c3b6b260b2422f746e8511",
   "text-field-disabled-omitted": "cd34ddc9a5cc57059580004f259e1effd2f1804730ad4c0f1f89faa2d2e72407",
   "text-field-disabled-false": "cd34ddc9a5cc57059580004f259e1effd2f1804730ad4c0f1f89faa2d2e72407",
-  "slider-enabled-omitted": "00cac30934b740273550c2c88cbd63b1d513b7e96a761a154f87419bd41e857d",
-  "slider-enabled-false": "00cac30934b740273550c2c88cbd63b1d513b7e96a761a154f87419bd41e857d",
-  "slider-disabled-omitted": "599e37d87e3075eff2cc98b2fb63609706f69c55db675e2824d8ed2131984d85",
-  "slider-disabled-false": "599e37d87e3075eff2cc98b2fb63609706f69c55db675e2824d8ed2131984d85",
-  "range-enabled-omitted": "23dcbb6fd4d0d5f5ee7b3081a9ac1d8904c4e16289fed2612d26f251bfae93f1",
-  "range-enabled-false": "23dcbb6fd4d0d5f5ee7b3081a9ac1d8904c4e16289fed2612d26f251bfae93f1",
-  "range-disabled-omitted": "c3f6de57bff810ae9ec71758132004b284e0016a518b6f591104559e9b495325",
-  "range-disabled-false": "c3f6de57bff810ae9ec71758132004b284e0016a518b6f591104559e9b495325"
+  "slider-enabled-omitted": "fed2dd77c60d9e0c759936c0a360b99f7eb4acc800aaafa91a3f4ceeb4cdc322",
+  "slider-enabled-false": "fed2dd77c60d9e0c759936c0a360b99f7eb4acc800aaafa91a3f4ceeb4cdc322",
+  "slider-disabled-omitted": "f0834d25ae11d831c091bf94ba1977aa978d4f7fd7283ac860f6884f23c3f1ef",
+  "slider-disabled-false": "f0834d25ae11d831c091bf94ba1977aa978d4f7fd7283ac860f6884f23c3f1ef",
+  "range-enabled-omitted": "6a1f47b28814c0fd7d038e83eb50860cccc41206978c3307c3bb5cbcfba346b0",
+  "range-enabled-false": "6a1f47b28814c0fd7d038e83eb50860cccc41206978c3307c3bb5cbcfba346b0",
+  "range-disabled-omitted": "5ac0e4e1d5c7c7242f0474ffc673527c318a8c230e875b6c6703ffe821381a02",
+  "range-disabled-false": "5ac0e4e1d5c7c7242f0474ffc673527c318a8c230e875b6c6703ffe821381a02"
 }

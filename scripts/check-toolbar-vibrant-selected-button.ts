@@ -13,7 +13,7 @@ const { page } = harness;
 const failures: string[] = [];
 const cases = [
   { variant: "floating", color: "vibrant", button: "tonal", expected: ["on-surface", "surface-container"] },
-  { variant: "floating", color: "standard", button: "tonal", expected: ["on-secondary", "secondary"] },
+  { variant: "floating", color: "standard", button: "tonal", expected: ["on-secondary-container", "secondary-container"] },
   { variant: "docked", color: "vibrant", button: "tonal", expected: ["on-secondary", "secondary"] },
   { variant: "floating", color: "vibrant", button: "filled", expected: ["on-primary", "primary"] },
 ] as const;

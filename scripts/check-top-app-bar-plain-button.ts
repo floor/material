@@ -23,7 +23,7 @@ import { resolve } from "node:path";
 import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
 import { baseElementsStyles } from "./style-manifest";
-import { assertRollbackBeats } from "./preupgrade-specificity";
+import { assertRollbackBeats, ruleSelectors, subjectShape } from "./preupgrade-specificity";
 
 const repoRoot = resolve(process.argv[2] ?? resolve(import.meta.dir, ".."));
 const compile = (source: string): string => sass.compileString(`@use "${source}";`, {
@@ -469,8 +469,11 @@ try {
   ).css;
   const shadowCss = compile("components/top-app-bar");
   const preupgradeCss = sass.compileString(`@use "elements/top-app-bar";`, sassOptions).css;
-  if (preupgradeCss.includes("::before") || preupgradeCss.includes("::after")) {
-    failures.push("pre-upgrade sheet styles a pseudo-element");
+  for (const selector of ruleSelectors(preupgradeCss)) {
+    const subject = subjectShape(selector);
+    if (subject.includes("::") && !subject.startsWith("host::")) {
+      failures.push(`pre-upgrade sheet styles a child pseudo-element: ${selector}`);
+    }
   }
   try {
     assertRollbackBeats(preupgradeCss);

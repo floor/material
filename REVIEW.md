@@ -26,7 +26,7 @@ declares it and the sheet that ships that rule to the consumer.
 
 ### A size row that lies
 
-The tables between the size markers in `README.md` and `npm-readme.md` must equal the packed
+The table between the size markers in `README.md` must equal the packed
 measurement. `scripts/check-readme.ts:104-110` compares each stated figure with
 `analysis/package-size.json` at the printed decimal and fails on a mismatch.
 

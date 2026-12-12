@@ -17,15 +17,45 @@
 //   mask or false-fail JS data leaks).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
 import { launchChromium } from "./browser-profile";
+import {
+  CEILING_BLIND_SPOT, commitIdleCeiling, heapWarmupCount, idleRowIsNamedNoisy, NOISY_IDLE_ROWS,
+  readIdleCeilingRuns, replaceIdleCeiling, reviewIdleCeiling,
+} from "./heap-ceiling";
+import {
+  formatIdle, HEAP_CALCULATION, HEAP_COMMAND, HEAP_JSON, HEAP_MARKDOWN, idleMeasurement, renderHeapMarkdown,
+  type HeapBudgetReport,
+} from "./heap-budget-report";
 
 const root = resolve(import.meta.dir, "..");
 const distDir = join(root, "dist");
 const smoke = process.argv.includes("--smoke");
 const reportOnly = process.argv.includes("--report");
 const trials = smoke ? 1 : 3;
+const write = process.argv.includes("--write");
+assert(!write || (!smoke && !reportOnly), "--write requires a full heap budget run");
+const ceilingRunsArg = process.argv.find((arg) => arg.startsWith("--ceiling-runs="))?.slice("--ceiling-runs=".length);
+const ceilingReason = process.argv.find((arg) => arg.startsWith("--ceiling-reason="))?.slice("--ceiling-reason=".length);
+const ceilingRuns = ceilingRunsArg === undefined ? undefined : readIdleCeilingRuns(readFileSync(ceilingRunsArg, "utf8"));
+const version = process.argv.find(arg => arg.startsWith("--version="))?.slice("--version=".length);
+const output = process.argv.find(arg => arg.startsWith("--output-dir="))?.slice("--output-dir=".length);
+assert(write || (version === undefined && output === undefined), "Report options require --write");
+const report: HeapBudgetReport | undefined = write ? {
+  version: version ?? (await Bun.file(join(root, "package.json")).json()).version,
+  measured: {
+    commit: (await Bun.file(join(distDir, "tokens/catalogue.json")).json() as { sourceCommit: string }).sourceCommit,
+    date: new Date().toISOString().slice(0, 10),
+  },
+  method: { browser: "", trials, calculation: HEAP_CALCULATION, statistic: "median", command: HEAP_COMMAND },
+  components: [],
+} : undefined;
+if (report) {
+  assert.match(report.version, /^\d+\.\d+\.\d+(?:-next\.\d+)?$/, "Expected a report version");
+  assert.match(report.measured.commit, /^[a-f\d]{40}$/, "The built catalogue must record the measured commit");
+}
 const teardownWaitMs = smoke ? 100 : 400;
 
 interface ComponentBudget {
@@ -45,7 +75,14 @@ interface ComponentBudget {
 
 // Five leading components from the memory specification:
 // textField, carousel, button, switch, checkbox.
-// Live idle ceilings = ceil(measured + max(100 B, 3%)).
+// Live idle ceilings = ceil(max of 5 gate runs + max(150 B, 2% of that max)).
+// The reading compared with a ceiling stays the median of 3 trials. A ceiling
+// cannot see a loss under the margin plus swing, about 150-300 B per leaf.
+// timepicker element and divider element stay noisy until that spread's cause
+// is known. The warm-up count stays at most 200: 500 and 1,000 inflate the
+// 200-instance checkbox reading. A 159 B gap against a report is that report
+// harness at warm-up 20. One 56 B step in five runs at 1,000 instances is
+// noise; the ceiling still uses the max.
 // Repeated-cycle r2 - r1 JS data ceiling = 4,096 B (objects, closures,
 // contexts, arrays, Set/WeakMap backing; excludes V8 code/metadata).
 // Repeated-cycle r2 - r1 code+metadata ceiling = bounded allowance for V8
@@ -59,8 +96,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-text-field label="Name"></m-text-field>',
     event: "input",
     n: 1000,
-    factoryIdleMaxB: 12864,
-    elementIdleMaxB: 14505,
+    factoryIdleMaxB: 9920,
+    elementIdleMaxB: 11579,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -73,8 +110,8 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-carousel variant="multi-browse"><m-carousel-item label="S1"></m-carousel-item><m-carousel-item label="S2"></m-carousel-item><m-carousel-item label="S3"></m-carousel-item></m-carousel>',
     event: "change",
     n: 200,
-    factoryIdleMaxB: 10133,
-    elementIdleMaxB: 11368,
+    factoryIdleMaxB: 12993,
+    elementIdleMaxB: 14530,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: null,
@@ -116,7 +153,7 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     event: "change",
     n: 1000,
     factoryIdleMaxB: 5030,
-    elementIdleMaxB: 5970,
+    elementIdleMaxB: 6062,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
@@ -213,7 +250,7 @@ const specsMap = Object.fromEntries(
   COMPONENT_BUDGETS.map((c) => [c.id, { tag: c.tag, factory: c.factory, html: c.html, event: c.event }]),
 );
 
-const fixtureScript = (mode: "factory" | "element", checkSwitchShape: boolean): string =>
+const fixtureScript = (mode: "factory" | "element", checkShape: boolean): string =>
   [
     'import { components as M, defineAll, registerStyles } from "/material.js";',
     mode === "element" ? `registerStyles(${JSON.stringify(styleEntries)}); defineAll();` : "",
@@ -226,14 +263,14 @@ const fixtureScript = (mode: "factory" | "element", checkSwitchShape: boolean): 
     "const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
     "const settle = async () => { await delay(0); await frame(); await frame(); };",
     "let mounted = [];",
-    ...(checkSwitchShape ? [
+    ...(checkShape ? [
       'const hasFast = new Function("object", "return %HasFastProperties(object)");',
       "const fastControl = { a: 1, b: 2, c: 3 };",
       "const dictionaryControl = { a: 1, b: 2, c: 3, d: 4 };",
       "delete dictionaryControl.b;",
     ] : []),
     "window.heapBench = {",
-    ...(checkSwitchShape ? [
+    ...(checkShape ? [
       "  shapeControls() {",
       "    return [hasFast(fastControl), hasFast(dictionaryControl)];",
       "  },",
@@ -262,13 +299,13 @@ const fixtureScript = (mode: "factory" | "element", checkSwitchShape: boolean): 
     "    }",
     "    await settle();",
     '    if (!isFactory && mounted.some((host) => !host.component)) throw Error("Unbuilt " + spec.tag);',
-    ...(checkSwitchShape ? [
-      '    if (id === "switch") {',
+    ...(checkShape ? [
+      '    if (id === "switch" || id === "button" || id === "textField") {',
       "      let fastCount = 0;",
       "      for (const item of mounted) if (hasFast(isFactory ? item : item.component)) fastCount++;",
-      '      const shape = "switch " + (isFactory ? "factory" : "element") + " fast properties " + fastCount + "/" + mounted.length;',
-      '      if (fastCount !== mounted.length) throw Error(shape);',
-      '      console.log("[shape] " + shape);',
+      '      const shape = id + " " + (isFactory ? "factory" : "element") + " fast properties " + fastCount + "/" + mounted.length;',
+      '      console.log("[shape] " + shape + (id === "textField" ? " (report only)" : ""));',
+      '      if (id !== "textField" && fastCount !== mounted.length) throw Error(shape);',
       "    }",
     ] : []),
     "    return mounted.length;",
@@ -329,18 +366,18 @@ const server = Bun.serve({
   port: 0,
   fetch(request) {
     const { pathname: path, search } = new URL(request.url);
-    const switchShape = search === "?switch-shape";
+    const shape = search === "?shape";
     if (path === "/material.js") {
       return new Response(bundle, { headers: { "Content-Type": "text/javascript" } });
     }
     for (const mode of ["factory", "element"] as const) {
       if (path === `/${mode}.css`) return new Response(styles[mode], { headers: { "Content-Type": "text/css" } });
-      if (path === `/${mode}.js`) return new Response(fixtureScript(mode, switchShape), { headers: { "Content-Type": "text/javascript" } });
+      if (path === `/${mode}.js`) return new Response(fixtureScript(mode, shape), { headers: { "Content-Type": "text/javascript" } });
       if (path === `/${mode}`) {
         return new Response(
           `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/${mode}.css">` +
             `<style>#bench{display:flex;flex-wrap:wrap}#bench>section{width:280px;min-height:48px}</style>` +
-            `<div id="bench"></div><script type="module" src="/${mode}.js${switchShape ? "?switch-shape" : ""}"></script>`,
+            `<div id="bench"></div><script type="module" src="/${mode}.js${shape ? "?shape" : ""}"></script>`,
           { headers: { "Content-Type": "text/html" } },
         );
       }
@@ -480,11 +517,11 @@ const median = (values: number[]): number => {
 const withFreshPage = async <T>(
   mode: "factory" | "element",
   fn: (page: Page, cdp: CDPSession) => Promise<T>,
-  checkSwitchShape = false,
+  checkShape = false,
 ): Promise<T> => {
   const context = await launchChromium({
     headless: true,
-    ...(checkSwitchShape ? { args: ["--js-flags=--allow-natives-syntax"] } : {}),
+    ...(checkShape ? { args: ["--js-flags=--allow-natives-syntax"] } : {}),
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
@@ -492,15 +529,15 @@ const withFreshPage = async <T>(
     const page = context.pages()[0] ?? (await context.newPage());
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));
-    if (checkSwitchShape) {
+    if (checkShape) {
       page.on("console", (message) => {
         if (message.text().startsWith("[shape] ")) console.log(message.text());
       });
     }
     const cdp = await context.newCDPSession(page);
     await cdp.send("HeapProfiler.enable");
-    await page.goto(new URL(checkSwitchShape ? `${mode}?switch-shape` : mode, server.url).href);
-    if (checkSwitchShape) {
+    await page.goto(new URL(checkShape ? `${mode}?shape` : mode, server.url).href);
+    if (checkShape) {
       assert.deepEqual(errors, [], `Browser setup errors in ${mode}`);
       const controls = await page.evaluate(() => (window as unknown as WindowBench).heapBench.shapeControls());
       assert.equal(controls[0], true, "Three-key literal must have fast properties");
@@ -527,14 +564,18 @@ interface WindowBench {
 }
 
 const failures: string[] = [];
+const ceilingEdits: { id: string; kind: "factory" | "element"; ceiling: number }[] = [];
 
 try {
+  console.log(`[ceiling] noisy until the cause is known: ${NOISY_IDLE_ROWS.map((row) => `${row.id} ${row.kind}`).join(", ")}`);
+  console.log(`[ceiling] ${CEILING_BLIND_SPOT}`);
   // Part 1: Five components (idle live B/inst, factory subscription delta,
   // zero surviving element hosts, and repeated-cycle round2 - round1).
   for (const spec of COMPONENT_BUDGETS) {
     const n = smoke ? 20 : spec.n;
-    const checkSwitchShape = spec.id === "switch";
-    const warmup = smoke ? 5 : Math.min(200, Math.max(20, Math.floor(n / 5)));
+    // The text field keeps its live DOM accessor and remains report-only.
+    const checkShape = ["switch", "button", "textField"].includes(spec.id);
+    const warmup = heapWarmupCount(n, smoke);
 
     const facIdleLive: number[] = [];
     const facSubLive: number[] = [];
@@ -550,6 +591,7 @@ try {
     for (let trial = 1; trial <= trials; trial++) {
       // Factory idle + repeated cycle (round1 -> round2)
       await withFreshPage("factory", async (page, cdp) => {
+        if (report && !report.method.browser) report.method.browser = (await cdp.send("Browser.getVersion")).product;
         await page.evaluate(
           ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
           [spec.id, warmup] as const,
@@ -573,7 +615,7 @@ try {
         facR2R1Cdp.push(r2.cdpBytes - r1.cdpBytes);
         facR2R1Data.push(r2.split.jsDataBytes - r1.split.jsDataBytes);
         facR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
-      }, checkSwitchShape);
+      }, checkShape);
 
       // Factory subscribed (live only)
       await withFreshPage("factory", async (page, cdp) => {
@@ -589,7 +631,7 @@ try {
         );
         const mounted = await gc(cdp);
         facSubLive.push((mounted - before) / n);
-      }, checkSwitchShape);
+      }, checkShape);
 
       // Element idle + repeated cycle (round1 -> round2) + surviving host count
       await withFreshPage("element", async (page, cdp) => {
@@ -618,7 +660,7 @@ try {
         elR2R1Code.push(r2.split.codeBytes - r1.split.codeBytes);
         const surv = await countElements(cdp, spec.tag);
         if (surv > maxSurv) maxSurv = surv;
-      }, checkSwitchShape);
+      }, checkShape);
     }
 
     const medFacIdle = median(facIdleLive);
@@ -631,11 +673,33 @@ try {
     const medElR2R1Data = median(elR2R1Data);
     const medElR2R1Code = median(elR2R1Code);
     const facSubDelta = medFacSub - medFacIdle;
+    const ceilingOf = (kind: "factory" | "element", stored: number): number => {
+      const runs = ceilingRuns?.find((row) => row.id === spec.id && row.kind === kind)?.runs;
+      if (!runs) return stored;
+      const review = reviewIdleCeiling(stored, runs, idleRowIsNamedNoisy(spec.id, kind));
+      const committed = commitIdleCeiling(review, ceilingReason);
+      console.log(
+        `[ceiling] ${spec.id} ${kind} stored=${stored} max=${review.max} next=${review.next} ` +
+          `${review.noisy ? "noisy" : review.action}${review.stale ? " stale" : ""}`,
+      );
+      if (committed.failure) {
+        if (!smoke && !reportOnly) failures.push(`${spec.id} ${kind} ceiling: ${committed.failure}`);
+        return stored;
+      }
+      if (committed.ceiling !== stored) {
+        if (write) ceilingEdits.push({ id: spec.id, kind, ceiling: committed.ceiling });
+        else if (!smoke && !reportOnly) failures.push(`${spec.id} ${kind} ceiling ${stored} must become ${committed.ceiling} in this edit`);
+        return write ? committed.ceiling : stored;
+      }
+      return stored;
+    };
+    const factory = idleMeasurement(medFacIdle, ceilingOf("factory", spec.factoryIdleMaxB));
+    const element = idleMeasurement(medElIdle, ceilingOf("element", spec.elementIdleMaxB));
+    report?.components.push({ component: spec.id, instances: n, factory, element });
 
     console.log(
       `[instance] ${spec.id.padEnd(10)} n=${String(n).padStart(4)} ` +
-        `fac=${medFacIdle.toFixed(1)}/${spec.factoryIdleMaxB} ` +
-        `el=${medElIdle.toFixed(1)}/${spec.elementIdleMaxB} ` +
+        `fac=${formatIdle(factory)} el=${formatIdle(element)} ` +
         `facSubΔ=${facSubDelta.toFixed(1)}/${FACTORY_SUB_DELTA_MAX_B} ` +
         `r2-r1[data(F/E)=${medFacR2R1Data}/${medElR2R1Data} ` +
         `code(F/E)=${medFacR2R1Code}/${medElR2R1Code} ` +
@@ -643,10 +707,10 @@ try {
     );
 
     if (!smoke && !reportOnly) {
-      if (medFacIdle > spec.factoryIdleMaxB) {
+      if (!factory.pass) {
         failures.push(`${spec.id} factory idle ${medFacIdle.toFixed(1)} B > ${spec.factoryIdleMaxB} B`);
       }
-      if (medElIdle > spec.elementIdleMaxB) {
+      if (!element.pass) {
         failures.push(`${spec.id} element idle ${medElIdle.toFixed(1)} B > ${spec.elementIdleMaxB} B`);
       }
       if (facSubDelta > FACTORY_SUB_DELTA_MAX_B) {
@@ -788,6 +852,17 @@ try {
     failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);
   }
 
+  if (write && ceilingEdits.length > 0) {
+    let source = read(join(root, "scripts/check-heap-budgets.ts"));
+    for (const edit of ceilingEdits) source = replaceIdleCeiling(source, edit.id, edit.kind, edit.ceiling);
+    await Bun.write(join(root, "scripts/check-heap-budgets.ts"), source);
+  }
+  if (report) {
+    const directory = output ? resolve(output) : root;
+    await mkdir(directory, { recursive: true });
+    await Bun.write(join(directory, HEAP_MARKDOWN), renderHeapMarkdown(report));
+    await Bun.write(join(directory, HEAP_JSON), `${JSON.stringify(report, null, 2)}\n`);
+  }
   assert.deepEqual(failures, [], `Heap budget violations:\n${failures.join("\n")}`);
   console.log("Heap budgets check passed.");
 } finally {

@@ -1,12 +1,25 @@
 // test/core/utils.theme.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
+import { snapshotGlobals, restoreGlobals } from "../dom-globals";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>");
+// The theme module captures its observer at import, so the swap has to happen
+// before the import below; snapshot immediately before the writes and put the
+// globals back when the file is done.
+const saved = snapshotGlobals(["window", "document", "MutationObserver", "getComputedStyle"]);
 (globalThis as any).window = dom.window;
 (globalThis as any).document = dom.window.document;
 (globalThis as any).MutationObserver = dom.window.MutationObserver;
 (globalThis as any).getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+
+afterAll(() => {
+  try {
+    dom.window.close();
+  } finally {
+    restoreGlobals(saved);
+  }
+});
 
 const { onThemeChange, getThemeColor } = await import("../../src/core/utils/theme");
 
@@ -16,14 +29,14 @@ describe("theme utils", () => {
   test("onThemeChange fires for data-theme set on <html> and on <body>", async () => {
     let calls = 0;
     const off = onThemeChange(() => calls++);
-    document.documentElement.setAttribute("data-theme", "ocean");
+    document.documentElement.setAttribute("data-theme", "vibrant");
     await tick();
     expect(calls).toBe(1);
     document.body.setAttribute("data-theme-mode", "dark");
     await tick();
     expect(calls).toBe(2);
     off();
-    document.documentElement.setAttribute("data-theme", "forest");
+    document.documentElement.setAttribute("data-theme", "expressive");
     await tick();
     expect(calls).toBe(2);
   });
@@ -34,7 +47,7 @@ describe("theme utils", () => {
     const offMain = onThemeChange(() => seen.push("main"));
     const offOther = onThemeChange(() => seen.push("other"), other);
     try {
-      other.documentElement.setAttribute("data-theme", "ocean");
+      other.documentElement.setAttribute("data-theme", "vibrant");
       await tick();
       expect(seen).toEqual(["other"]);
       document.body.setAttribute("data-theme-mode", "light");
@@ -44,7 +57,7 @@ describe("theme utils", () => {
       const offNew = onThemeChange(() => seen.push("new"), other);
       try {
         offOther();
-        other.documentElement.setAttribute("data-theme", "forest");
+        other.documentElement.setAttribute("data-theme", "expressive");
         await tick();
         expect(seen).toEqual(["other", "main", "new"]);
       } finally { offNew(); }
@@ -62,7 +75,7 @@ describe("theme utils", () => {
     card.setAttribute("data-theme-mode", "dark");
     await tick();
     expect(calls).toBe(1);
-    section.setAttribute("data-theme", "ocean");
+    section.setAttribute("data-theme", "vibrant");
     await tick();
     expect(calls).toBe(2);
     card.setAttribute("class", "unrelated");

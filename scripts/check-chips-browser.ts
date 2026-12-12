@@ -15,7 +15,10 @@ type ChipWindow = Window & {
 export async function checkChipSecondaryTargets(page: Page): Promise<void> {
   for (const dir of ["ltr", "rtl"] as const) {
     for (const variant of ["input", "filter"] as const) {
-      for (const [fromEnd, expected] of [[28, "secondary"], [32, "primary"]] as const) {
+      // Moving the 8dp label-to-icon padding into __remove/__trailing-action
+      // widens the secondary button to 34px (#1343), abutting __action cleanly
+      // at 34px from the inline end; probe 2px on each side.
+      for (const [fromEnd, expected] of [[32, "secondary"], [36, "primary"]] as const) {
         const point = await page.evaluate(({ dir, variant, fromEnd }) => {
           const { createInputChip, createFilterChip } = (window as unknown as ChipWindow).core;
           const host = document.createElement("div");
@@ -163,6 +166,8 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
       hitAbove: hit(p.left + 10, p.top - 2), hitBelow: hit(p.left + 10, p.bottom + 2),
       hitInside: hit(p.left + 10, p.top + 2),
       hitAboveRemove: hit(removeIcon.left + 9, removeIcon.top - 9),
+      hitBelowRemove: hit(removeIcon.left + 9, removeIcon.bottom + 9),
+      hitOutsideRemove: hit(removeIcon.left + 9, removeIcon.top - 16),
       hitInsideRemove: hit(removeIcon.left + 9, removeIcon.top - 5),
       firstFrame, removeRipples, actionRipples, dragged, motion,
     };
@@ -176,7 +181,10 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   }
   for (const hit of [painted.hitAbove, painted.hitBelow]) assert.match(hit, /mtrl-chip__action/, "a standalone primary action reaches outside the chip");
   assert.match(painted.hitInside, /mtrl-chip__action/, "the action reaches the top of the chip");
-  assert.doesNotMatch(painted.hitAboveRemove, /mtrl-chip__remove/, "standalone removal stays inside the chip");
+  for (const hit of [painted.hitAboveRemove, painted.hitBelowRemove]) {
+    assert.match(hit, /mtrl-chip__remove/, "a standalone remove target reaches outside the chip to 48px (#1054)");
+  }
+  assert.doesNotMatch(painted.hitOutsideRemove, /mtrl-chip__remove/, "the standalone remove target stops at 48px");
   assert.match(painted.hitInsideRemove, /mtrl-chip__remove/, "the remove target reaches the top of the chip");
   assert.equal(painted.firstFrame, 18, "a chip's first render does not animate its checkmark");
   assert.deepEqual(painted.motion.marked, true, "a change after creation animates");

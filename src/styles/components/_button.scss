@@ -130,16 +130,16 @@ $content-color: (
     }
   }
 
-  // Disabled: container on-surface 10%, label and icon on-surface-variant 38%
-  // (FilledButtonTokens.Disabled*)
+  // Disabled: container on-surface 10%, label and icon on-surface 38%
+  // (M3 md.comp.button.*.disabled.{label-text,icon}.color; Compose uses on-surface-variant)
   &:disabled {
     pointer-events: none;
-    color: t.alpha('on-surface-variant', 0.38);
+    color: t.alpha('on-surface', 0.38);
     background-color: t.alpha('on-surface', 0.1);
     box-shadow: none;
 
     .#{$component}__icon {
-      color: t.alpha('on-surface-variant', 0.38);
+      color: t.alpha('on-surface', 0.38);
     }
   }
 
@@ -170,6 +170,12 @@ $content-color: (
   &:active:not(:has(> .#{base.$prefix}-ripple))::before,
   &--active:not(:has(> .#{base.$prefix}-ripple))::before {
     opacity: f.get-state-opacity('pressed');
+  }
+
+  // Give the held ripple the state layer as soon as the wave starts.
+  &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))::before {
+    opacity: 0;
+    transition: none;
   }
 
   // Icon
@@ -462,8 +468,7 @@ $content-color: (
         border-color: transparent;
       }
 
-      // A round toggle takes its square token. A selected small square
-      // toggle takes CornerMedium (ButtonSmallTokens).
+      // Each selected toggle takes the opposite shape's size token.
       @each $size in $sizes {
         &.#{$component}--#{$size} {
           border-radius: var(--#{base.$prefix}-button-shape-selected, v.button('shape-square-#{$size}'));
@@ -471,10 +476,7 @@ $content-color: (
       }
 
       @each $size in $sizes {
-        $radius: v.shape('medium');
-        @if $size != s {
-          $radius: f.density(v.button('shape-round-#{$size}'), math.div(f.button-density-floor($size), 2), 2px);
-        }
+        $radius: f.density(v.button('shape-round-#{$size}'), math.div(f.button-density-floor($size), 2), 2px);
 
         &.#{$component}--square.#{$component}--#{$size} {
           border-radius: var(--#{base.$prefix}-button-shape-selected, #{$radius});
@@ -492,7 +494,7 @@ $content-color: (
     // Disabled keeps the common disabled roles whatever the selection
     &:disabled,
     &.#{$component}--selected:disabled {
-      color: t.alpha('on-surface-variant', 0.38);
+      color: t.alpha('on-surface', 0.38);
       background-color: t.alpha('on-surface', 0.1);
       border-color: t.alpha('outline-variant', 0.1);
       box-shadow: none;

@@ -107,8 +107,9 @@ describe("with showSeconds on", () => {
     const seconds = p.byType("second")!;
 
     expect(seconds.getAttribute("aria-label")).toBe("Second");
-    expect(seconds.min).toBe("0");
-    expect(seconds.max).toBe("59");
+    expect(seconds.getAttribute("role")).toBe("spinbutton");
+    expect(seconds.getAttribute("aria-valuemin")).toBe("0");
+    expect(seconds.getAttribute("aria-valuemax")).toBe("59");
     expect(seconds.getAttribute("inputmode")).toBe("numeric");
   });
 

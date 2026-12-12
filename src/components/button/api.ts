@@ -1,5 +1,4 @@
 import type { ButtonComponent, ButtonEvents } from "./types";
-import type { ProgressComponent } from "../progress/types";
 
 interface ComponentWithElements {
   element: HTMLElement;
@@ -24,7 +23,7 @@ interface ComponentWithElements {
     setSelected: (selected: boolean) => void;
     isSelected: () => boolean;
   };
-  progress?: ProgressComponent;
+  progressView?: Pick<ButtonComponent, "progress">;
   showProgress?: () => Promise<ComponentWithElements>;
   showProgressSync?: () => ComponentWithElements;
   hideProgress?: () => Promise<ComponentWithElements>;
@@ -99,7 +98,7 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
     disabled,
     lifecycle,
     getClass: component.getClass,
-    get progress() { return component.progress; },
+    progress: undefined,
     on: <K extends keyof ButtonEvents>(event: K, handler: ButtonEvents[K]) => {
       component.on(event, handler);
       return buttonComponent;
@@ -185,6 +184,7 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
   };
 
   if (component.showProgress) {
+    component.progressView = buttonComponent;
     buttonComponent.showProgress = async () => {
       await component.showProgress!();
       return buttonComponent;

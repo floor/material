@@ -25,6 +25,36 @@ describe("public configure-once Sass", () => {
   // and release verifier owns the combined hash for main, refreshed for
   // the date picker and text field pressed layers.
   // The selected chip shape, chip outline and top app bar action gap move that combined hash.
+  // The pre-upgrade field label clipping in elements/_field.scss moves the elements digest.
+  // The dialog and inline control targets and Standard dial spring in
+  // components/_timepicker.scss also move it.
+  // The dense section targets and their adjacent-row bounds in
+  // components/_drawer.scss also move it.
+  // The fine minute focus ring in components/_timepicker.scss moves it too.
+  // The standard list slot gaps in components/_list.scss also move it.
+  // The segmented control minimum and the 80 dp top alignment in
+  // components/_list.scss also move it.
+  // The dialog SSR merge refreshes the combined pin for the pre-upgrade
+  // scrim in components/_dialog.scss.
+  // The inline time picker reservation and wrapped labels in
+  // elements/_timepicker.scss refresh the pre-upgrade pins.
+  // The text field and select pre-upgrade styles in elements/_field.scss
+  // and elements/_text-field.scss refresh the elements digest.
+  // The segmented button logical corner radii in
+  // components/_segmented-button.scss refresh the combined pins.
+  // The logical RTL styles in components/_drawer.scss and
+  // components/_top-app-bar.scss refresh the combined pins.
+  // The opt-in pre-upgrade pane rules in components/_scaffold.scss
+  // are included in the stylesheet pin check.
+  // Compact row touch extensions in components/_list.scss move it too.
+  // The app bar pre-upgrade rules move the elements entry.
+  // The surface tint alias in themes/_base-theme.scss also moves the main entry.
+  // The XS connected inner/outer corner split in components/_button-group.scss moves main.
+  // The select-owned menu cap in components/_select.scss moves the main digest.
+  // The selected Small square uses the round token in components/_button.scss.
+  // The held button ripple rule in components/_button.scss moves main.
+  // The time picker period alignment in components/_timepicker.scss moves main.
+  // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
@@ -44,7 +74,7 @@ describe("public configure-once Sass", () => {
     expect(css.includes("[data-theme-contrast=high]")).toBe(false);
     expect(css).toContain("prefers-contrast");
     expect(css).toContain("[dir=rtl]");
-    const selective = compile(`${configure} @use "themes/ocean"; @use "components/button";
+    const selective = compile(`${configure} @use "themes/vibrant"; @use "components/button";
       @use "elements/button" as preupgrade-button;`);
     expect(selective).toContain("x-button:not(:defined)");
     expect(selective.includes("[data-theme-contrast=medium]")).toBe(false);

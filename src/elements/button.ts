@@ -14,6 +14,9 @@
  * after the label, as the factory's `iconPosition: "end"` does.
  *
  * Parts: `button`, `icon`, `label` (also `text`), `ripple`.
+ * The `button` part supports `position: static`, including `!important`. Its
+ * state layer, ripple and extended touch target stay aligned with the button.
+ * The part also honors author-set `absolute`, `fixed` and `sticky` positioning.
  *
  * @module elements
  */
@@ -37,7 +40,8 @@ const buttonSpec = {
   // display declaration it replaces is not shipped beside it (define.ts drops
   // it beside a bare :host display rule) — dead at equal specificity, it would
   // ride in every server-rendered root's inline sheet.
-  hostStyles: ":host{display:inline-flex;vertical-align:middle}",
+  // A zero translation anchors the overlays even when ::part(button) is static.
+  hostStyles: ":host{display:inline-flex;vertical-align:middle}button{translate:0}",
   attributes: {
     variant: { type: "string", config: "variant", update: (c, v) => void c.setVariant(String(v ?? "filled")) },
     size: { type: "string", config: "size", update: (c, v) => void c.setSize(String(v ?? "s")) },

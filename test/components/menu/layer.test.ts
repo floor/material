@@ -7,7 +7,8 @@
 // prototype, a flag per element and the toggle events the browser queues.
 // The browser half, stacking and styles, is in scripts/check-elements.ts.
 
-import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, jest } from "bun:test";
+import { installGlobals } from "../../dom-globals";
+import { describe, test, expect, afterAll, beforeEach, afterEach, jest } from "bun:test";
 import { advanceTimersByTime } from "../../utils/fake-clock";
 import { JSDOM } from "jsdom";
 import createMenu from "../../../src/components/menu";
@@ -17,7 +18,6 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
   url: "http://localhost/",
   pretendToBeVisual: true,
 });
-const g = globalThis as unknown as Record<string, unknown>;
 const globals: Record<string, unknown> = {
   window: dom.window,
   document: dom.window.document,
@@ -33,7 +33,6 @@ const globals: Record<string, unknown> = {
   requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
   cancelAnimationFrame: (frame: number) => clearTimeout(frame),
 };
-const previous: Record<string, unknown> = {};
 
 // `tasks.requestAnimationFrame` goes through `window.requestAnimationFrame`,
 // and jsdom's own keeps a counter of outstanding frames per window that
@@ -127,16 +126,10 @@ const ITEMS = [
 
 let menus: ReturnType<typeof createMenu>[];
 
-beforeAll(() => {
-  for (const [name, value] of Object.entries(globals)) {
-    previous[name] = g[name];
-    g[name] = value;
-  }
-});
-afterAll(() => {
-  for (const name of Object.keys(globals)) g[name] = previous[name];
-});
+let restoreDOM: (() => void) | undefined;
+afterAll(() => dom.window.close());
 beforeEach(() => {
+  restoreDOM = installGlobals(globals);
   jest.useFakeTimers();
   const open = currentlyOpenMenu();
   if (open) menuClosed(open);
@@ -145,15 +138,19 @@ beforeEach(() => {
   installPopover();
 });
 afterEach(() => {
-  // The real clock comes back even if a destroy() throws: a fake clock left
-  // installed makes the next file's real waits time out
   try {
-    menus.forEach((menu) => menu.destroy());
-    removePopover();
-    document.body.replaceChildren();
-    Reflect.deleteProperty(dom.window, "pageYOffset");
+    // The real clock comes back even if a destroy() throws: a fake clock left
+    // installed makes the next file's real waits time out
+    try {
+      menus.forEach((menu) => menu.destroy());
+      removePopover();
+      document.body.replaceChildren();
+      Reflect.deleteProperty(dom.window, "pageYOffset");
+    } finally {
+      jest.useRealTimers();
+    }
   } finally {
-    jest.useRealTimers();
+    restoreDOM?.();
   }
 });
 

@@ -7,6 +7,9 @@
         "id": "divider/colour/horizontal",
         "property": "Divider tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.divider.color"
+        ],
         "variant": "horizontal",
         "state": "rest",
         "density": 0,
@@ -50,9 +53,217 @@
         "issue": null
       },
       {
+        "id": "divider/colour/horizontal-inset/rest",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "horizontal-inset",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+        "issue": null
+      },
+      {
+        "id": "divider/colour/horizontal-middle-inset/rest",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "horizontal-middle-inset",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+        "issue": null
+      },
+      {
+        "id": "divider/colour/vertical-inset/rest",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "vertical-inset",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+        "issue": null
+      },
+      {
+        "id": "divider/colour/vertical-middle-inset/rest",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "vertical-middle-inset",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+        "issue": null
+      },
+      {
+        "id": "divider/colour/vertical/rest",
+        "property": "Divider tone",
+        "aspect": "colour",
+        "variant": "vertical",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io/components/divider/specs",
+          "section": "Tokens & specs · Divider · Divider color",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OutlineVariant",
+          "file": "DividerTokens.kt",
+          "symbol": "Color",
+          "line": 24,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DividerTokens.kt#L24",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "material": {
+          "value": "OutlineVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "The same default divider paint applies. The specification does not state a colour by orientation or inset variant.",
+        "issue": null
+      },
+      {
         "id": "divider/thickness/horizontal",
         "property": "Divider thickness",
         "aspect": "size",
+        "m3Tokens": [
+          "md.comp.divider.thickness"
+        ],
         "variant": "horizontal",
         "state": "rest",
         "density": 0,
@@ -114,7 +325,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "794dcc2733bbe69aa72d4cb6fbd83bd8fe70c27fa2158aa172a06752187fdab2",
-    "measurementHash": "c95cc995e339d190ac2b670e42377f0cbd5ace6a5783ef0cc964e214a1c0e628"
+    "inputHash": "c1ca53d5e7ccd4f2600bb7fbd544fd8a5deb191c88e4aa90a802b028f03fb53c",
+    "measurementHash": "9dc6cb3c52ab4494678908fc90462673d524b9153c0924863224d7240ae9091a"
   }
 }

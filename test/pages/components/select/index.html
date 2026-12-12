@@ -200,6 +200,26 @@ scenario(interaction, {
   },
 });
 
+const check = section(main, "Check and density");
+scenario(check, {
+  title: "Leading check",
+  lookFor: "the selected option and the one below it",
+  expected: "a 20px check in the leading slot of the selected option, and the same empty slot on the other option so the labels line up",
+  mount: (body) => mountSelect(body, "select-check", { value: "us" }),
+});
+scenario(check, {
+  title: "Menu density -2",
+  lookFor: "the open options",
+  expected: "each option is 40px, 8px shorter than the default 48px option, with the same 20px check",
+  mount: (body) => mountSelect(body, "select-density", { menuDensity: -2, value: "ca" }),
+});
+scenario(check, {
+  title: "No check",
+  lookFor: "the selected option",
+  expected: "the selected option has no leading check",
+  mount: (body) => mountSelect(body, "select-no-check", { selectedIndicator: "none", value: "mx" }),
+});
+
 const edge = section(main, "Edge cases");
 scenario(edge, {
   title: "Closed arrow",

@@ -5,6 +5,7 @@
 // must see the same thing, or a name deprecated at its declaration is pinned
 // as plain public and its later removal reads as unannounced.
 import { describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,16 +40,20 @@ const DIRECT = ["/** @deprecated The module's own declaration. */", "export cons
 describe("an export's deprecation, resolved through its declaration", () => {
   const exportsOf = async (entry: string, files: Record<string, string>) => {
     const directory = await mkdtemp(join(tmpdir(), "export-deprecation-"));
-    for (const [name, text] of Object.entries(files)) await writeFile(join(directory, name), text);
-    const program = ts.createProgram([join(directory, entry)], {
-      strict: true, skipLibCheck: true, noEmit: true,
-      target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    });
-    const checker = program.getTypeChecker();
-    const source = program.getSourceFile(join(directory, entry));
-    if (!source) throw new Error(`${entry} is not in the program`);
-    const symbols = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!);
-    return Object.fromEntries(symbols.map((symbol) => [symbol.name, deprecationOf(checker, symbol)]));
+    try {
+      for (const [name, text] of Object.entries(files)) await writeFile(join(directory, name), text);
+      const program = ts.createProgram([join(directory, entry)], {
+        strict: true, skipLibCheck: true, noEmit: true,
+        target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+      });
+      const checker = program.getTypeChecker();
+      const source = program.getSourceFile(join(directory, entry));
+      if (!source) throw new Error(`${entry} is not in the program`);
+      const symbols = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!);
+      return Object.fromEntries(symbols.map((symbol) => [symbol.name, deprecationOf(checker, symbol)]));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   };
   const read = () => exportsOf("index.ts", { "declaration.ts": DECLARATION, "index.ts": INDEX });
 

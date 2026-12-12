@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { TOOLTIP_DEFAULTS } from "./constants";
 import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { effectiveZoom } from "../../core/dom/zoom";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
@@ -35,7 +36,7 @@ interface ComponentWithElements {
  * @internal This is an internal utility for the Tooltip component
  */
 export const withAPI =
-  ({ lifecycle }: ApiOptions) =>
+  ({ lifecycle }: ApiOptions, labelOnly = false) =>
   (component: ComponentWithElements): TooltipComponent => {
     // Set up internal state
     let target: HTMLElement | null = null;
@@ -58,6 +59,8 @@ export const withAPI =
     const ownerDocument = component.element.ownerDocument;
     const supersededClass = `${component.getClass("tooltip")}--superseded`;
     let exitTimer: number | null = null;
+    let labelHovered = false;
+    if (labelOnly) component.element.style.pointerEvents = "none";
     const releaseActive = () => {
       if (activeTooltip.get(ownerDocument) === supersede) activeTooltip.delete(ownerDocument);
     };
@@ -69,16 +72,8 @@ export const withAPI =
 
     // aria-describedby is a list. Add and remove only this tooltip's id, so an
     // existing description survives and a previous target stops pointing here.
-    const describe = (el: HTMLElement) => {
-      const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-      if (!ids.includes(component.element.id)) ids.push(component.element.id);
-      el.setAttribute("aria-describedby", ids.join(" "));
-    };
-    const undescribe = (el: HTMLElement) => {
-      const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && id !== component.element.id);
-      if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
-      else el.removeAttribute("aria-describedby");
-    };
+    const describe = (el: HTMLElement) => addIdRef(el, "aria-describedby", component.element.id);
+    const undescribe = (el: HTMLElement) => removeIdRef(el, "aria-describedby", component.element.id);
 
     let arrowElement = config.caret === true ? document.createElement("div") : null;
     if (arrowElement) {
@@ -258,7 +253,23 @@ export const withAPI =
     };
     const handleTargetMouseLeave = () => {
       // A touch release can change the mouse hover target before its click.
-      if (touchExpiry === undefined) api.hide();
+      if (touchExpiry === undefined && !(labelOnly && target?.matches(":focus"))) api.hide();
+    };
+
+    // A visual copy of the trigger's name lets clicks reach controls below
+    // it. Track the painted box to keep it hoverable without hit testing it.
+    const handleLabelPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !target) return;
+      const { left, right, top, bottom } = component.element.getBoundingClientRect();
+      const hovering = (left <= event.clientX && event.clientX <= right && top <= event.clientY && event.clientY <= bottom)
+        || event.composedPath().includes(target);
+      if (hovering && hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      } else if (!hovering && labelHovered && !target.matches(":focus")) {
+        api.hide();
+      }
+      labelHovered = hovering;
     };
 
     // WCAG 1.4.13: the pointer can move from the target onto the tooltip and
@@ -275,7 +286,7 @@ export const withAPI =
 
     // WCAG 1.4.13: Escape dismisses the tooltip without moving focus
     const handleDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isVisible) api.hide(true);
+      if (event.key === "Escape" && (isVisible || (labelOnly && showTimer !== null))) api.hide(true);
     };
     // https://m3.material.io/components/tooltips/guidelines (2026-11-09):
     // "Tooltips shouldn't cover the parent element." A press hides any
@@ -331,7 +342,9 @@ export const withAPI =
     };
     // Keyboard dismissal is immediate. The 1.5 s wait is only after the pointer
     // leaves the target region; Escape already hides at once, and so does blur.
-    const handleTargetBlur = () => api.hide(true);
+    const handleTargetBlur = () => {
+      if (!labelOnly || (!labelHovered && !target?.matches(":hover"))) api.hide(true);
+    };
 
     // Create the API object
     const api: TooltipComponent = {
@@ -422,7 +435,7 @@ export const withAPI =
         // Remove events from old target
         if (target) {
           removeTargetEvents(target);
-          undescribe(target);
+          if (!labelOnly) undescribe(target);
         }
 
         // Set new target
@@ -430,7 +443,7 @@ export const withAPI =
         this.target = newTarget;
 
         // Set target's aria attributes
-        describe(target);
+        if (!labelOnly) describe(target);
 
         // A top-layer tooltip goes after its target, in the target's tree,
         // unless its owner already placed it
@@ -467,7 +480,11 @@ export const withAPI =
         }
 
         const showTooltip = () => {
-          if (!target || menuOpen()) return this;
+          showTimer = null;
+          if (!target || menuOpen()) {
+            if (labelOnly && !isVisible) document.removeEventListener("keydown", handleDocumentKeydown);
+            return this;
+          }
           if (compat) {
             arrowElement = compat.caret(target, component.element, arrowElement, config);
             offset = arrowElement ? DEFAULT_ARROW_SIZE : DEFAULT_OFFSET;
@@ -490,7 +507,7 @@ export const withAPI =
           activeTooltip.set(ownerDocument, supersede);
 
           // Show the tooltip
-          component.element.setAttribute("aria-hidden", "false");
+          if (!labelOnly) component.element.setAttribute("aria-hidden", "false");
           component.element.classList.add(
             `${component.getClass("tooltip")}--visible`
           );
@@ -506,11 +523,13 @@ export const withAPI =
           window.addEventListener("resize", handleWindowResize);
           window.addEventListener("scroll", handleWindowScroll, true);
           document.addEventListener("keydown", handleDocumentKeydown);
+          if (labelOnly) ownerDocument.addEventListener("pointermove", handleLabelPointerMove, true);
         };
 
         if (immediate) {
           showTooltip();
         } else {
+          if (labelOnly) document.addEventListener("keydown", handleDocumentKeydown);
           showTimer = window.setTimeout(showTooltip, showDelay);
         }
 
@@ -542,6 +561,10 @@ export const withAPI =
           window.removeEventListener("resize", handleWindowResize);
           window.removeEventListener("scroll", handleWindowScroll, true);
           document.removeEventListener("keydown", handleDocumentKeydown);
+          if (labelOnly) {
+            labelHovered = false;
+            ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
+          }
 
           // Keep the exiting surface available to a replacement until its
           // fade finishes. A native popover closes at the same point.
@@ -614,7 +637,7 @@ export const withAPI =
         // Remove target events
         if (target) {
           removeTargetEvents(target);
-          undescribe(target);
+          if (!labelOnly) undescribe(target);
         }
 
         // Remove window events
@@ -623,6 +646,7 @@ export const withAPI =
         document.removeEventListener("keydown", handleDocumentKeydown);
         document.removeEventListener("pointerup", release, true);
         document.removeEventListener("pointercancel", release, true);
+        if (labelOnly) ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
         component.element.removeEventListener("mouseenter", handleTooltipMouseEnter);
         component.element.removeEventListener("mouseleave", handleTooltipMouseLeave);
 

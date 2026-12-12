@@ -1,0 +1,8 @@
+// Both names share one selector in the combined pre-upgrade sheet.
+@use 'config' as c;
+@use 'shared-app-bar' as s;
+
+:is(#{c.tag('app-bar')}, #{c.tag('top-app-bar')}):not(:defined) {
+  @include s.bar;
+  @include s.fixed;
+}

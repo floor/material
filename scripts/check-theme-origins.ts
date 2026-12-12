@@ -34,9 +34,9 @@ import * as coreTheme from "../src/core/theme";
 /** The colours main computes (read from its committed theme sources, unchanged by this feature). */
 const MAIN = {
   baseline: { light: "#6750a4", dark: "#d0bcff", mediumLight: "#3c2d63", highLight: "#312259" },
-  desert: { light: "#7a580c", dark: "#edc06c" },
+  expressive: { light: "#006b5a", dark: "#79d7c0" },
   highcontrast: { light: "#312259", dark: "#f5edff" },
-  ocean: { light: "#006493", dark: "#8dcdff" },
+  vibrant: { light: "#6f19ff", dark: "#cfbcff" },
 } as const;
 
 const bundle = await Bun.build({
@@ -58,8 +58,8 @@ const server = Bun.serve({
     return new Response(
       `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/themes/baseline.css"><link rel="stylesheet" href="/themes/baseline-contrast.css">
-<link rel="stylesheet" href="/themes/desert.css"><link rel="stylesheet" href="/themes/highcontrast.css">
-<link rel="stylesheet" href="/themes/ocean.css">
+<link rel="stylesheet" href="/themes/expressive.css"><link rel="stylesheet" href="/themes/highcontrast.css">
+<link rel="stylesheet" href="/themes/vibrant.css">
 <style>body{margin:0;font-family:sans-serif;padding:16px}table{border-collapse:collapse;margin-bottom:16px}th,td{border:1px solid #888;padding:2px 8px;text-align:left}
 div[data-theme]{padding:8px 16px;margin:4px 0;border-radius:8px;background:var(--mtrl-sys-color-surface);color:var(--mtrl-sys-color-on-surface)}</style>
 </head><body><script type="module" src="/theme-origins.js"></script></body></html>`,
@@ -91,17 +91,14 @@ try {
     ...(record.secondary ? { secondary: record.secondary } : {}),
   }));
   assert.deepEqual(shown.rows, expectedRows, "the displayed rows differ from the API's records");
-  assert.equal(shown.rows.length, 20, "the page did not render twenty themes");
+  assert.equal(shown.rows.length, 10, "the page did not render ten themes");
   assert.equal(shown.baselineSeed, "#6750a4");
   checks += 3;
-  const autumn = shown.rows.find((row) => row.name === "autumn");
-  assert.equal(autumn?.seed, "not recorded", "autumn's seed is displayed as not recorded");
-  assert.notEqual(autumn?.seed, "#795548", "autumn must not display its fallback primary as a seed");
-  const desert = shown.rows.find((row) => row.name === "desert");
-  assert.equal(desert?.secondary, "#4a87c4", "desert carries its custom secondary seed");
+  const vibrant = shown.rows.find((row) => row.name === "vibrant");
+  assert.equal(vibrant?.variant, "vibrant", "vibrant carries its variant recipe");
   const highcontrast = shown.rows.find((row) => row.name === "highcontrast");
   assert.equal(highcontrast?.contrast, "1", "highcontrast carries contrast 1, not normalized to 0");
-  checks += 4;
+  checks += 2;
   for (const name of ["schemeToTokens", "THEME_ROLES", "cornerToken", "BASELINE_SEED", "THEME_ORIGINS"]) {
     assert.ok(shown.exports.includes(name), `the entry still exports ${name}`);
   }
@@ -157,13 +154,13 @@ try {
     if (name === "metadata-only") {
       assert.equal(chunks.length, 1, "the metadata import split into more than its entry chunk");
       assert.deepEqual(outputs.filter(output => output.type === "asset").map(asset => asset.name), [], "the metadata import retained an asset (CSS)");
-      assert.ok(code_.includes("authored"), "the metadata bundle lost the records");
-      assert.ok(code_.includes("006c9c"), "the metadata bundle lost ocean's seed");
+      assert.ok(code_.includes("fruit-salad"), "the metadata bundle lost the records");
+      assert.ok(code_.includes("6750a4"), "the metadata bundle lost the baseline seed");
       assert.ok(!code_.includes("node:"), "the metadata import retained a Node-only dependency");
       assert.ok(!code_.includes("--mtrl-sys-color"), "the metadata import retained theme CSS");
       assert.ok(sizes[name]!.gz < 1500, `metadata-only retained the colour engine (${sizes[name]!.gz} B gzipped; the engine is ~15 KB)`);
     } else {
-      assert.ok(!code_.includes("authored") && !code_.includes("006c9c"), `the ${name} graph acquired the origin metadata`);
+      assert.ok(!code_.includes("fruit-salad") && !code_.includes("6750a4"), `the ${name} graph acquired the origin metadata`);
     }
     checks++;
   }
@@ -179,23 +176,23 @@ console.log(JSON.stringify({
   records: Object.keys(m.THEME_ORIGINS).length,
   seed: m.BASELINE_SEED,
   tokens: typeof m.schemeToTokens,
-  autumn: m.THEME_ORIGINS.autumn.seed,
+  highcontrast: m.THEME_ORIGINS.highcontrast.contrast,
 }));`;
-  const unbundled: Record<string, { resolved: string; records: number; seed: string; tokens: string; autumn: unknown }> = {};
+  const unbundled: Record<string, { resolved: string; records: number; seed: string; tokens: string; highcontrast: unknown }> = {};
   for (const runtime of [["node", ["node", "--input-type=module", "-e", probe]], ["bun", ["bun", "-e", probe]]] as const) {
     const child = Bun.spawnSync([...runtime[1]], { cwd: directory, stdout: "pipe", stderr: "pipe" });
     assert.equal(child.exitCode, 0, `${runtime[0]} unbundled import failed:\n${child.stdout}\n${child.stderr}`);
     const read = JSON.parse(child.stdout.toString());
     unbundled[runtime[0]] = read;
-    assert.equal(read.records, 20, `${runtime[0]} read fewer than twenty records`);
+    assert.equal(read.records, 10, `${runtime[0]} read fewer than ten records`);
     assert.equal(read.seed, "#6750a4");
     assert.equal(read.tokens, "function");
-    assert.equal(read.autumn, null);
+    assert.equal(read.highcontrast, 1);
     checks += 4;
   }
   assert.equal(unbundled.node!.resolved, unbundled.bun!.resolved, "Node and Bun resolved the entry differently");
   checks++;
-  console.log(`Unbundled import (${unbundled.node!.resolved}): 20 records in Node and Bun, no document, no JSON attributes.`);
+  console.log(`Unbundled import (${unbundled.node!.resolved}): 10 records in Node and Bun, no document, no JSON attributes.`);
 
   console.log(
     `Passed ${checks} theme-origin checks: twenty records displayed from the API, authored nulls labelled, ` +

@@ -1,25 +1,30 @@
 // A chip set follows the m3.material.io chips' web roles. It is a grid with a
 // row of gridcell chips and one Tab stop; a one-action chip's cell is its focus
 // target and carries the selection, and a two-action chip keeps its two buttons.
+import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { createChips, createFilterChip, type ChipsConfig, type ChipsComponent } from "../../../src/components/chips";
 
 let dom: JSDOM;
 let instances: ChipsComponent[];
+let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "http://localhost/", pretendToBeVisual: true });
-  Object.assign(globalThis, {
+  restoreDOM = installGlobals({
     window: dom.window, document: dom.window.document,
     HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
     Event: dom.window.Event, MouseEvent: dom.window.MouseEvent, KeyboardEvent: dom.window.KeyboardEvent,
     getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
-  });
+  }, () => dom.window.close());
   instances = [];
 });
 afterEach(() => {
-  for (const chips of instances) { for (const chip of chips.getChips()) chip.destroy(); chips.destroy(); }
-  dom.window.close();
+  try {
+    for (const chips of instances) { for (const chip of chips.getChips()) chip.destroy(); chips.destroy(); }
+  } finally {
+    restoreDOM?.();
+  }
 });
 const mount = (config: ChipsConfig) => {
   const chips = createChips(config);

@@ -171,6 +171,29 @@ for (const variant of ["filled", "outlined"] as const) {
   });
 }
 
+for (const configured of [true, false]) {
+  test(`destroy removes ${configured ? "configured" : "later-added"} decorations in reverse feature order`, () => {
+    const field = mount(configured
+      ? { leadingIcon: ICON, trailingIcon: ICON, prefixText: "$", suffixText: "kg" }
+      : {});
+    if (!configured) {
+      field.setSuffixText("kg").setLeadingIcon(ICON).setTrailingIcon(ICON).setPrefixText("$");
+    }
+
+    const expected = [field.suffixTextElement!, field.prefixTextElement!, field.trailingIcon!, field.leadingIcon!];
+    const observer = new MutationObserver(() => {});
+    observer.observe(field.field, { childList: true });
+    try {
+      field.destroy();
+      const removed = observer.takeRecords().flatMap(({ removedNodes }) => Array.from(removedNodes));
+      expect(removed.filter(node => expected.some(slot => slot === node))).toEqual(expected);
+      expect(field.element.isConnected).toBe(false);
+    } finally {
+      observer.disconnect();
+    }
+  });
+}
+
 test("affix features keep plain properties through composition and the lifecycle receiver", () => {
   const config = { prefix: "site", componentName: "cash" };
   let receiver: unknown;

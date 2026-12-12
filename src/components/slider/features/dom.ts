@@ -69,7 +69,9 @@ export const withDom =
         container: container,
       });
 
-      element.style.left = `${((handleValue - min) / (max - min)) * 100}%`;
+      if (config.orientation !== "vertical") {
+        element.style.insetInlineStart = `${((handleValue - min) / (max - min)) * 100}%`;
+      }
       return element;
     };
 
@@ -87,7 +89,9 @@ export const withDom =
         container: container,
       });
 
-      element.style.left = `${((bubbleValue - min) / (max - min)) * 100}%`;
+      if (config.orientation !== "vertical") {
+        element.style.insetInlineStart = `${((bubbleValue - min) / (max - min)) * 100}%`;
+      }
       return element;
     };
 

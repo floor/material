@@ -134,7 +134,7 @@ describe("the publish-time Sass normalization", () => {
       expect(normalized).toContain(`${header}\n`);
       expect(normalized).not.toContain("material-color-utilities: do not edit");
     }
-    expect(generated).toBe(14);
+    expect(generated).toBe(9);
   });
 
   test("is idempotent", () => {

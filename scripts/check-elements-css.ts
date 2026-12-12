@@ -2,7 +2,7 @@
 // scripts/check-elements-css.ts
 /** Build first. Verify the CSS assets used by server-rendered element links. */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -143,8 +143,15 @@ for (const name of specs) {
 const whole = await readFile("dist/elements/preupgrade.css", "utf8");
 const wholeInner = inner(whole);
 assert(wholeInner.endsWith(rollback), "preupgrade.css does not end with the rollback rule");
-assert.equal(pieces.join("") + rollback, wholeInner, "Per-element rules differ from preupgrade.css");
-assertRollbackBeats(pieces.join(""));
+// The two standalone app bar files keep their own selectors. The combined
+// sheet shares their rules only if the two bodies are otherwise identical.
+const paired = ":is(m-app-bar,m-top-app-bar):not(:defined)";
+const appBar = pieces[specs.indexOf("app-bar")]!.replaceAll("m-app-bar:not(:defined)", paired);
+const topAppBar = pieces[specs.indexOf("top-app-bar")]!.replaceAll("m-top-app-bar:not(:defined)", paired);
+assert.equal(appBar, topAppBar, "The paired app bar rules must match each standalone stylesheet");
+const combined = specs.map((name, index) => name === "app-bar" ? appBar : name === "top-app-bar" ? "" : pieces[index]).join("");
+assert.equal(combined + rollback, wholeInner, "Per-element rules differ from preupgrade.css");
+assertRollbackBeats(combined);
 assert(rollback.length < repeatedAttributeBytes(highest.specificity[1]), "the repeated-attribute form is smaller");
 console.log(`pre-upgrade rollback: ${rollback.length} B; highest selector (${specificityText(highest.specificity)}) ${highest.selector}; repeated-attribute form ${repeatedAttributeBytes(highest.specificity[1])} B`);
 const order = cascadeLayerOrder();
@@ -195,6 +202,7 @@ try {
   }
 } finally {
   await server.close();
+  rmSync(consumer, { recursive: true, force: true });
 }
 
 // The selective style modules import their dependencies before their own CSS.
