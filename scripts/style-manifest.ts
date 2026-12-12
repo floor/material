@@ -64,6 +64,7 @@ export const componentStyles: Record<
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
   datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
+  "scroll-field": { source: "components/scroll-field", dependencies: [] },
   timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },

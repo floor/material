@@ -388,6 +388,14 @@
       "types": "./dist/components/text-field/constants.d.ts",
       "import": "./dist/components/text-field/constants.js"
     },
+    "./components/scroll-field": {
+      "types": "./dist/components/scroll-field/index.d.ts",
+      "import": "./dist/components/scroll-field/index.js"
+    },
+    "./components/scroll-field/constants": {
+      "types": "./dist/components/scroll-field/constants.d.ts",
+      "import": "./dist/components/scroll-field/constants.js"
+    },
     "./components/timepicker": {
       "types": "./dist/components/timepicker/index.d.ts",
       "import": "./dist/components/timepicker/index.js"
