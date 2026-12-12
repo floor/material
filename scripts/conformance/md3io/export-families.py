@@ -1,0 +1,717 @@
+import collections, hashlib, json, os, re, subprocess, sys
+
+WT = os.environ.get("M3_MATRIX_WORKTREE") or os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+REPO = WT
+OUT = os.environ.get("M3_EXPORT_OUT", "/tmp/md3io-6b-dry2")
+REF = os.environ.get("M3_MATRIX_REF", "origin/next")
+
+sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
+from generator_guard import classify, generator_failure  # noqa: E402
+from export_totals import gate_line, global_totals  # noqa: E402
+
+
+def fail(msg, code=2):
+    print(f"export-families: {msg}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def read_json(rel_path, expected_sha256=None):
+    full = os.path.join(WT, rel_path)
+    if not os.path.isfile(full):
+        fail(f"missing required committed input: {rel_path}")
+    raw = open(full, "rb").read()
+    if expected_sha256:
+        actual = hashlib.sha256(raw).hexdigest()
+        if actual != expected_sha256:
+            fail(f"sha256 mismatch for {rel_path}: expected {expected_sha256}, got {actual}")
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except Exception as e:
+        fail(f"invalid JSON in {rel_path}: {e}")
+
+
+# Required committed inputs — all verified inside the repository; missing inputs fail loudly.
+PINS = read_json("conformance/reference-pins.json")
+M3_PIN = (PINS.get("pins") or {}).get("m3AllComponents")
+if not M3_PIN or not M3_PIN.get("file") or not M3_PIN.get("sha256"):
+    fail("conformance/reference-pins.json is missing pins.m3AllComponents (file and sha256)")
+CATALOGUE = read_json(M3_PIN["file"], expected_sha256=M3_PIN["sha256"])
+FLUTTER_PIN = (PINS.get("pins") or {}).get("flutter")
+if not FLUTTER_PIN or not FLUTTER_PIN.get("file") or not FLUTTER_PIN.get("sha256"):
+    fail("conformance/reference-pins.json is missing pins.flutter (file and sha256)")
+FLUTTER_DOC = read_json(FLUTTER_PIN["file"], expected_sha256=FLUTTER_PIN["sha256"])
+COMPOSE_DOC = read_json("conformance/compose-tokens-1.5.0.json")
+COMPOSE = COMPOSE_DOC.get("files")
+if not isinstance(COMPOSE, dict) or not COMPOSE:
+    fail("conformance/compose-tokens-1.5.0.json has no files")
+
+rev_proc = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", REF], capture_output=True, text=True)
+if rev_proc.returncode != 0 or not rev_proc.stdout.strip():
+    fail(f"invalid M3_MATRIX_REF {REF!r}: {(rev_proc.stderr or '').strip()}")
+REF_SHA = rev_proc.stdout.strip()
+
+
+def token_classes():
+    """Three states must stay apart: measured rows, not-yet-measured (manual), not-measurable.
+    A component whose generator fails fails the whole export: a quiet not-yet-measured would
+    still reconcile, so the sums cannot catch it."""
+    try:
+        ids = subprocess.run(
+            ["bun", "scripts/conformance/token-generator.ts", "--list"],
+            cwd=WT, capture_output=True, text=True, check=True,
+        ).stdout.split()
+    except Exception as e:
+        fail(f"token_classes: generator unavailable: {e}", code=3)
+    fault = os.environ.get("M3_EXPORT_FAULT", "")
+
+    def run(cid):
+        generator_failure(cid, fault)
+        done = subprocess.run(
+            ["bun", "scripts/conformance/token-generator.ts", cid, "--json"],
+            cwd=WT, capture_output=True, text=True,
+        )
+        if done.returncode != 0:
+            raise RuntimeError((done.stderr or done.stdout or "exit %d" % done.returncode).strip().splitlines()[-1])
+        return json.loads(done.stdout)
+
+    return classify(ids, run)
+
+
+TOKEN_CLASS = token_classes()
+
+
+def resolver_classes():
+    """The resolver's catalogue carries the not-implemented rows the generator does not: a token
+    whose variant or API the library lacks, with the single issue that tracks it; the accepted
+    deviations the ruling covers, which stay in the denominator and leave measured."""
+    cls = {}
+    script = (
+        'import { resolveCatalogue } from "./scripts/conformance/reference-resolver";'
+        "const rows = resolveCatalogue();"
+        'console.log(JSON.stringify(rows.filter(r => r.state === "not-implemented" ||'
+        ' r.state === "accepted-deviation" ||'
+        ' (r.state === "not-applicable" && r.inDenominator === false))'
+        ".map(r => ({ token: r.token, cataloguePage: r.cataloguePage, state: r.state, issue: r.issue, issueKey: r.issueKey,"
+        " reasonCode: r.reasonCode, replacement: r.replacement, reason: r.reason }))));"
+    )
+    try:
+        out = subprocess.run(["bun", "-e", script], cwd=WT, capture_output=True, text=True, check=True).stdout
+        for r in json.loads(out):
+            entry = {
+                "issue": r.get("issue"),
+                "issueKey": r.get("issueKey"),
+                "state": r.get("state"),
+                "reasonCode": r.get("reasonCode"),
+                "replacement": r.get("replacement"),
+                "reason": r.get("reason"),
+            }
+            if r.get("cataloguePage"):
+                cls[(r["cataloguePage"], r["token"])] = entry
+            else:
+                cls[r["token"]] = entry
+    except Exception as e:
+        fail(f"resolver_classes: resolver unavailable: {e}", code=3)
+    return cls
+
+
+NOT_IMPLEMENTED = resolver_classes()
+
+ls_proc = subprocess.run(
+    ["git", "-C", REPO, "ls-tree", "--name-only", REF, "conformance/matrix/"],
+    capture_output=True, text=True,
+)
+if ls_proc.returncode != 0:
+    fail(f"failed to list conformance/matrix/ at {REF}: {ls_proc.stderr.strip()}")
+mat_files = [f.split("/")[-1] for f in ls_proc.stdout.split() if f.endswith(".json") and "matrix/index" not in f]
+if not mat_files:
+    fail(f"no matrix records found under conformance/matrix/ at {REF}")
+
+MAT = {}
+for f in mat_files:
+    show = subprocess.run(
+        ["git", "-C", REPO, "show", f"{REF}:conformance/matrix/{f}"],
+        capture_output=True, text=True,
+    )
+    if show.returncode != 0:
+        fail(f"failed to read conformance/matrix/{f} at {REF}: {show.stderr.strip()}")
+    MAT[f] = json.loads(show.stdout)
+
+ROW_INDEX = {}
+for _rec in MAT.values():
+    for _p in ((_rec.get("component") or {}).get("properties") or []):
+        if _p.get("id"):
+            ROW_INDEX[_p["id"]] = _p
+
+# A token can be measured in another component's record (a select token inside text-field.json,
+# for one). The family-local lookup below stays first; this index lets a token read the rows any
+# record carries, so a real measurement is not reported as not-yet-measured.
+GLOBAL_ROWS = {}
+for _rec in MAT.values():
+    for _p in ((_rec.get("component") or {}).get("properties") or []):
+        _toks = set()
+        _sec = (_p.get("spec") or {}).get("section") or ""
+        _m = re.search(r"(md\.[A-Za-z0-9_.\-]+)$", _sec)
+        if _m:
+            _toks.add(_m.group(1))
+        _st = (_p.get("spec") or {}).get("token")
+        if _st:
+            _toks.add(_st)
+        for _a in (_p.get("m3Tokens") or []):
+            _toks.add(_a)
+        for _t in _toks:
+            GLOBAL_ROWS.setdefault(_t, []).append(_p)
+
+MATRIX_ALIAS = {
+    "floating-action-button": "fab",
+    "icon-buttons": "icon-button",
+    "segmented-buttons": "segmented-button",
+    "button-groups": "button-group",
+    "cards": "card",
+    "toolbars": "toolbar",
+    "app-bars": "app-bar",
+    "bottom-sheets": "bottom-sheet",
+    "side-sheets": "side-sheet",
+    "date-pickers": "datepicker",
+    "time-pickers": "timepicker",
+    "progress-indicators": "progress",
+    "radio-button": "radio",
+    "text-fields": "text-field",
+}
+
+
+def matrix_for(slug):
+    name = MATRIX_ALIAS.get(slug, slug)
+    cands = [f for f in MAT if f[:-5] == name]
+    if not cands:
+        cands = [f for f in MAT if f[:-5] == name.rstrip("s")]
+    if not cands:
+        cands = [f for f in MAT if name.startswith(f[:-5]) or f[:-5].startswith(name)]
+    if not cands:
+        for f, d in MAT.items():
+            for p in d.get("component", {}).get("properties", []):
+                if slug.split("-")[0] in (p.get("spec", {}).get("url") or ""):
+                    cands = [f]
+                    break
+            if cands:
+                break
+    return MAT[cands[0]] if cands else None
+
+
+# Flutter tokens and pointer mapping from committed conformance/flutter-tokens-3.50.2.json
+FL = {}
+FL_MAP = {}
+for _fn, _entries in (FLUTTER_DOC.get("files") or {}).items():
+    for _k, _v in _entries.items():
+        if _k != "version":
+            FL.setdefault(_k, _v)
+for _fk, _m in ((FLUTTER_DOC.get("mapping") or {}).get("tokens") or {}).items():
+    for _tgt in (_m.get("targets") or []):
+        FL_MAP.setdefault(
+            _tgt,
+            {"value": FL.get(_fk), "status": "has-value" if _m.get("verdict") == "equal" else "differs-from-M3"},
+        )
+
+_WORD = re.compile(r"[A-Z][a-z0-9]*|[A-Z]+(?![a-z])")
+_MERGE = [
+    ("Label", "Text"), ("State", "Layer"), ("Shadow", "Color"), ("Icon", "Label"),
+    ("Between", "Space"), ("Leading", "Space"), ("Trailing", "Space"), ("Inner", "Corner"),
+    ("Corner", "Size"), ("Close", "Button"), ("List", "Item"), ("Leading", "Button"),
+    ("Trailing", "Button"), ("Leading", "Icon"), ("Trailing", "Icon"), ("Supporting", "Text"),
+    ("Text", "Field"), ("Active", "Indicator"), ("Period", "Selector"), ("Time", "Selector"),
+    ("Clock", "Dial"), ("Line", "Height"), ("Input", "Text"), ("Top", "Space"),
+    ("Range", "Selection"), ("Icon", "Button"),
+]
+
+
+def to_suffix(nm):
+    w = _WORD.findall(nm)
+    out = []
+    i = 0
+    while i < len(w):
+        if i + 2 < len(w) and (w[i], w[i + 1], w[i + 2]) == ("Icon", "Label", "Space"):
+            out.append("icon-label-space"); i += 3; continue
+        if i + 2 < len(w) and (w[i], w[i + 1], w[i + 2]) == ("Trailing", "Supporting", "Text"):
+            out.append("trailing-supporting-text"); i += 3; continue
+        if i + 2 < len(w) and (w[i], w[i + 1], w[i + 2]) == ("Icon", "Button", "Space"):
+            out.append("icon-button-space"); i += 3; continue
+        pair = next(((a, b) for a, b in _MERGE if a == w[i] and i + 1 < len(w) and b == w[i + 1]), None)
+        if pair:
+            out.append(w[i].lower() + "-" + w[i + 1].lower()); i += 2; continue
+        out.append(w[i].lower()); i += 1
+    s = ".".join(out)
+    for a, b in [
+        ("inner.hovered.corner.corner-size", "inner-corner.hovered.corner-size"),
+        ("inner.pressed.corner.corner-size", "inner-corner.pressed.corner-size"),
+        ("trailing.inner.selected.corner.corner-size.percent", "trailing-button.inner-corner.selected.corner-size"),
+        ("trailing.icon.size", "trailing-button.icon.size"),
+        ("outer.corner.corner-size.percent", "outer-corner.corner-size"),
+    ]:
+        s = s.replace(a, b)
+    return s.replace(".label.", ".label-text.").replace(".corner-size.percent", ".corner-size")
+
+
+def pascal(s):
+    return "".join(w[:1].upper() + w[1:] for w in re.split(r"[-_. ]", s) if w)
+
+
+CORNER = {
+    "CornerValueExtraSmall": "4dp",
+    "CornerValueSmall": "8dp",
+    "CornerValueMedium": "12dp",
+    "CornerValueLarge": "16dp",
+    "CornerValueExtraLarge": "28dp",
+    "CornerFull": None,
+}
+STATE_ORDER = {"enabled": 0, "hovered": 1, "focused": 2, "pressed": 3, "disabled": 4}
+SIZE_SET = {"xsmall", "small", "medium", "large", "xlarge"}
+
+
+def palette():
+    def hexc(v):
+        m = re.match(r"Color\(red = (\d+), green = (\d+), blue = (\d+)", str(v))
+        return "#%02X%02X%02X" % tuple(map(int, m.groups())) if m else None
+
+    pal = {k: hexc(v.get("value")) for k, v in COMPOSE.get("PaletteTokens.kt", {}).items()}
+
+    def scheme(nm):
+        return {
+            re.sub(r"[^a-z0-9]", "", k.lower()): pal.get(str(v.get("value")).split(".")[-1])
+            for k, v in COMPOSE.get(nm, {}).items()
+        }
+
+    return scheme("ColorLightTokens.kt"), scheme("ColorDarkTokens.kt")
+
+
+LIGHT, DARK = palette()
+
+FILES = {
+    "buttons": {"BaselineButtonTokens": "md.comp.button", "TonalButtonTokens": "md.comp.button.tonal", "FilledButtonTokens": "md.comp.filled-button", "ElevatedButtonTokens": "md.comp.elevated-button", "OutlinedButtonTokens": "md.comp.outlined-button", "TextButtonTokens": "md.comp.text-button", "FilledTonalButtonTokens": "md.comp.filled-tonal-button", "ButtonXSmallTokens": "md.comp.button.xsmall", "ButtonSmallTokens": "md.comp.button.small", "ButtonMediumTokens": "md.comp.button.medium", "ButtonLargeTokens": "md.comp.button.large", "ButtonXLargeTokens": "md.comp.button.xlarge"},
+    "icon-buttons": {"IconButtonTokens": "md.comp.icon-button", "FilledIconButtonTokens": "md.comp.filled-icon-button", "FilledTonalIconButtonTokens": "md.comp.filled-tonal-icon-button", "OutlinedIconButtonTokens": None, "XSmallIconButtonTokens": "md.comp.icon-button.xsmall", "SmallIconButtonTokens": "md.comp.icon-button.small", "MediumIconButtonTokens": "md.comp.icon-button.medium", "LargeIconButtonTokens": "md.comp.icon-button.large", "XLargeIconButtonTokens": "md.comp.icon-button.xlarge"},
+    "button-groups": {"ButtonGroupSmallTokens": "md.comp.button-group.standard.small", "ConnectedButtonGroupSmallTokens": "md.comp.button-group.connected.small"},
+    "split-button": {"SplitButtonXSmallTokens": "md.comp.split-button.xsmall", "SplitButtonSmallTokens": "md.comp.split-button.small", "SplitButtonMediumTokens": "md.comp.split-button.medium", "SplitButtonLargeTokens": "md.comp.split-button.large", "SplitButtonXLargeTokens": "md.comp.split-button.xlarge"},
+    "segmented-buttons": {"OutlinedSegmentedButtonTokens": "md.comp.outlined-segmented-button"},
+    "floating-action-button": {"FabBaselineTokens": "md.comp.fab", "FabPrimaryContainerTokens": "md.comp.fab.primary-container", "FabSecondaryContainerTokens": "md.comp.fab.secondary-container", "FabSmallTokens": "md.comp.fab.small", "FabMediumTokens": "md.comp.fab.medium", "FabLargeTokens": "md.comp.fab.large"},
+    "extended-fab": {"ExtendedFabPrimaryTokens": "md.comp.extended-fab.primary", "ExtendedFabSmallTokens": "md.comp.extended-fab.small", "ExtendedFabMediumTokens": "md.comp.extended-fab.medium", "ExtendedFabLargeTokens": "md.comp.extended-fab.large"},
+    "fab-menu": {"FabMenuBaselineTokens": "md.comp.fab-menu"},
+    "app-bars": {"AppBarTokens": "md.comp.app-bar", "AppBarSmallTokens": "md.comp.top-app-bar.small", "AppBarMediumTokens": "md.comp.top-app-bar.medium", "AppBarLargeTokens": "md.comp.top-app-bar.large", "AppBarMediumFlexibleTokens": "md.comp.app-bar.medium-flexible", "AppBarLargeFlexibleTokens": "md.comp.app-bar.large-flexible"},
+    "badges": {"BadgeTokens": "md.comp.badge"},
+    "bottom-sheets": {"SheetBottomTokens": "md.comp.sheet.bottom"},
+    "cards": {"ElevatedCardTokens": "md.comp.elevated-card", "FilledCardTokens": "md.comp.filled-card", "OutlinedCardTokens": "md.comp.outlined-card"},
+    "checkbox": {"CheckboxTokens": "md.comp.checkbox"},
+    "chips": {"AssistChipTokens": "md.comp.assist-chip", "ChipsTokens": "md.comp.chips", "FilterChipTokens": "md.comp.filter-chip", "InputChipTokens": "md.comp.input-chip", "SuggestionChipTokens": "md.comp.suggestion-chip"},
+    "date-pickers": {"DateInputModalTokens": "md.comp.date-input.modal", "DatePickerModalTokens": "md.comp.date-picker.modal"},
+    "dialogs": {"DialogTokens": "md.comp.dialog"},
+    "divider": {"DividerTokens": "md.comp.divider"},
+    "lists": {"ListTokens": "md.comp.list", "ReorderListTokens": "md.comp.list.reorder", "RevealListTokens": "md.comp.list.reveal", "ExpandedListTokens": "md.comp.list.expand"},
+    "loading-indicator": {"LoadingIndicatorTokens": "md.comp.loading-indicator"},
+    "menus": {"MenuTokens": "md.comp.menu", "StandardMenuTokens": "md.comp.menus.standard", "VibrantMenuTokens": "md.comp.menus.vibrant", "SegmentedMenuTokens": None},
+    "navigation-bar": {"NavigationBarTokens": "md.comp.navigation-bar", "NavigationBarHorizontalItemTokens": "md.comp.nav-bar.item.horizontal", "NavigationBarVerticalItemTokens": "md.comp.nav-bar.item.vertical"},
+    "navigation-drawer": {"NavigationDrawerTokens": "md.comp.navigation-drawer"},
+    "navigation-rail": {"NavigationRailBaselineItemTokens": "md.comp.nav-rail.item", "NavigationRailCollapsedTokens": "md.comp.nav-rail.collapsed", "NavigationRailColorTokens": "md.comp.nav-rail", "NavigationRailExpandedTokens": "md.comp.nav-rail.expanded", "NavigationRailHorizontalItemTokens": "md.comp.nav-rail.item.horizontal", "NavigationRailVerticalItemTokens": "md.comp.nav-rail.item.vertical"},
+    "progress-indicators": {"CircularProgressIndicatorTokens": "md.comp.circular-progress-indicator", "LinearProgressIndicatorTokens": "md.comp.linear-progress-indicator", "ProgressIndicatorTokens": "md.comp.progress-indicator"},
+    "radio-button": {"RadioButtonTokens": "md.comp.radio-button"},
+    "search": {"SearchBarTokens": "md.comp.search-bar", "SearchViewTokens": "md.comp.search-view"},
+    "sliders": {"SliderTokens": "md.comp.slider"},
+    "snackbar": {"SnackbarTokens": "md.comp.snackbar"},
+    "switch": {"SwitchTokens": "md.comp.switch"},
+    "tabs": {"PrimaryNavigationTabTokens": "md.comp.primary-navigation-tab", "SecondaryNavigationTabTokens": "md.comp.secondary-navigation-tab"},
+    "text-fields": {"FilledAutocompleteTokens": "md.comp.filled-autocomplete", "OutlinedAutocompleteTokens": "md.comp.outlined-autocomplete", "FilledTextFieldTokens": "md.comp.filled-text-field", "OutlinedTextFieldTokens": "md.comp.outlined-text-field"},
+    "time-pickers": {"TimeInputTokens": "md.comp.time-input", "TimePickerTokens": "md.comp.time-picker"},
+    "toolbars": {"DockedToolbarTokens": "md.comp.toolbar.docked", "FloatingToolbarTokens": "md.comp.toolbar.floating"},
+    "tooltips": {"PlainTooltipTokens": "md.comp.plain-tooltip", "RichTooltipTokens": "md.comp.rich-tooltip"},
+}
+
+SEM = [
+    (r"^button-group/button-height/(standard|connected)(?:/(?:round|square))?/(xs|s|m|l|xl)$", ["md.comp.button-group.{k}.{s5}.container.height"], ("k", "s")),
+    (r"^button-group/pressed-corner/(xs|s|m|l|xl)$", ["md.comp.button-group.connected.{s5}.pressed.inner-corner.corner-size"], ("s",)),
+    (r"^button-group/gap/connected$", ["md.comp.button-group.connected.%s.between-space" % z for z in ("xsmall", "small", "medium", "large", "xlarge")], ()),
+    (r"^button-group/gap/standard$", ["md.comp.button-group.standard.small.between-space"], ()),
+    (r"^button/container-height/tonal-baseline/rest$", ["md.comp.button.container.height"], ()),
+    (r"^button/icon-size/(?:tonal-)?baseline/rest$", ["md.comp.button.icon.size"], ()),
+    (r"^button/outline-width/outlined/(xs|s|m|l|xl)$", ["md.comp.button.{s5}.outlined.outline.width"], ("s",)),
+    (r"^card/state-layer-opacity/(elevated|filled|outlined)/(dragged|hover)$", ["md.comp.{k}-card.{st}.state-layer.opacity"], ("k", "st")),
+    (r"^checkbox/box-height/default$", ["md.comp.checkbox.container.height"], ()),
+    (r"^checkbox/box-width/default$", ["md.comp.checkbox.container.width"], ()),
+    (r"^chips/avatar-size/input$", ["md.comp.input-chip.with-avatar.avatar.size"], ()),
+    (r"^chips/avatar-corner/input$", ["md.comp.input-chip.with-avatar.avatar.shape"], ()),
+    (r"^chips/icon-size/assist$", ["md.comp.assist-chip.with-icon.icon.size"], ()),
+    (r"^chips/leading-padding-avatar/input$", ["md.comp.chips.input.with-avatar.padding.leading"], ()),
+    (r"^chips/leading-padding-with-icon/(assist|filter|suggestion)$", ["md.comp.chips.with-leading-icon.padding.leading"], ()),
+    (r"^chips/leading-padding/filter$", ["md.comp.chips.filter.padding.leading"], ()),
+    (r"^datepicker/container-height/docked-day/rest$", ["md.comp.date-picker.docked.date.container.height"], ()),
+    (r"^dialog/divider-height/basic$", ["md.comp.dialog.with-divider.divider.height"], ()),
+    (r"^extended-fab/icon-label-gap/(large|medium)$", ["md.comp.extended-fab.{k}.icon-label-space"], ("k",)),
+    (r"^list/divider-bottom-space/standard/rest$", ["md.comp.list.divider.bottom-space"], ()),
+    (r"^list/leading-space/standard/rest$", ["md.comp.list.list-item.leading-space"], ()),
+    (r"^list/label-left-padding$", ["md.comp.list.list-item.leading-space"], ()),
+    (r"^list/trailing-space/three-line/rest$", ["md.comp.list.list-item.trailing-space"], ()),
+    (r"^menu/divider-height/baseline/rest$", ["md.comp.menu.divider.height"], ()),
+    (r"^menu/item-height/baseline/rest$", ["md.comp.menu.list-item.container.height"], ()),
+    (r"^navigation-bar/container-height/vertical$", ["md.comp.navigation-bar.container.height"], ()),
+    (r"^navigation-rail/item-height/expanded$", ["md.comp.nav-rail.item.container.height"], ()),
+    (r"^search/trailing-icon/contained$", ["md.comp.search-bar.icon.size"], ()),
+    (r"^snackbar/height/single-line$", ["md.comp.snackbar.with-single-line.container.height"], ()),
+    (r"^snackbar/height/two-lines$", ["md.comp.snackbar.with-two-lines.container.height"], ()),
+    (r"^text-field/height/filled$", ["md.comp.filled-text-field.container.height"], ()),
+    (r"^tooltip/padding-horizontal/plain$", ["md.comp.plain-tooltip.padding.horizontal"], ()),
+    (r"^tooltip/padding-vertical/plain$", ["md.comp.plain-tooltip.padding.vertical"], ()),
+    (r"^tooltip/gap-trigger/plain/above$", ["md.comp.plain-tooltip.gap.trigger-tooltip"], ()),
+    (r"^toolbar/container-elevation/floating-horizontal-no-fab/rest$", ["md.comp.toolbar.floating.container.elevation"], ()),
+    (r"^app-bar/leading-icon-size/small$", ["md.comp.app-bar.small.icon.size"], ()),
+    (r"^app-bar/leading-inset/small$", ["md.comp.app-bar.leading-space"], ()),
+    (r"^top-app-bar/leading-space/small/rest$", ["md.comp.app-bar.leading-space"], ()),
+    (r"^top-app-bar/trailing-space/small/rest$", ["md.comp.app-bar.trailing-space"], ()),
+    (r"^split-button/gap/size-(xs|s|m|l|xl)$", ["md.comp.split-button.{s5}.between-space"], ("s",)),
+    (r"^bottom-sheet/container-colour/modal$", ["md.comp.sheet.bottom.docked.container.color"], ()),
+    (r"^bottom-sheet/container-elevation/modal$", ["md.comp.sheet.bottom.docked.modal.container.elevation"], ()),
+    (r"^bottom-sheet/container-elevation/standard$", ["md.comp.sheet.bottom.docked.standard.container.elevation"], ()),
+    (r"^bottom-sheet/corner/minimized-modal$", ["md.comp.sheet.bottom.docked.minimized.container.shape"], ()),
+    (r"^bottom-sheet/corner/modal-partial$", ["md.comp.sheet.bottom.docked.container.shape"], ()),
+    (r"^bottom-sheet/drag-handle-colour/modal$", ["md.comp.sheet.bottom.docked.drag-handle.color"], ()),
+    (r"^bottom-sheet/drag-handle-height/modal$", ["md.comp.sheet.bottom.docked.drag-handle.height"], ()),
+    (r"^bottom-sheet/drag-handle-width/modal$", ["md.comp.sheet.bottom.docked.drag-handle.width"], ()),
+    (r"^bottom-sheet/focus-indicator-colour/modal$", ["md.comp.sheet.bottom.focus.indicator.color"], ()),
+    (r"^bottom-sheet/focus-indicator-offset/modal$", ["md.comp.sheet.bottom.focus.indicator.outline.offset"], ()),
+    (r"^bottom-sheet/focus-indicator-thickness/modal$", ["md.comp.sheet.bottom.focus.indicator.thickness"], ()),
+]
+SIZE = {"xs": "xsmall", "s": "small", "m": "medium", "l": "large", "xl": "xlarge"}
+
+files_written = []
+FAMILY_TOKENS = []
+
+
+def build(slug, comp):
+    tokens = [t for t in (comp.get("tokens") or []) if (t.get("token") or "").startswith("md.comp.")]
+    if not tokens:
+        return False
+    page = comp.get("url") or f"https://m3.material.io/components/{slug}/specs"
+    active_names = {t["token"] for t in tokens}
+
+    rev = collections.defaultdict(set)
+    compose_stats = {"total": 0, "mappedDirect": 0, "mappedByPointer": 0, "unmapped": 0}
+    compose_unmapped = []
+    fileset = FILES.get(norm(slug))
+    if fileset is not None:
+        for stem, setname in fileset.items():
+            fn = stem + ".kt"
+            entries = COMPOSE.get(fn, {})
+            if setname is None:
+                for sym in entries:
+                    compose_stats["total"] += 1
+                    compose_stats["unmapped"] += 1
+                    compose_unmapped.append({"file": fn, "symbol": sym, "generated": None, "reason": "no M3 token set for this Compose file"})
+                continue
+            for sym in entries:
+                compose_stats["total"] += 1
+                gen = f"{setname}.{to_suffix(sym)}"
+                if gen in active_names:
+                    rev[gen].add(f"{stem}.{sym}")
+                    compose_stats["mappedDirect"] += 1
+                else:
+                    compose_stats["unmapped"] += 1
+                    compose_unmapped.append({"file": fn, "symbol": sym, "generated": gen, "reason": "no such active M3 token"})
+
+    mat = matrix_for(slug)
+    row_by_symbol = {}
+    sym_to_tokens = collections.defaultdict(set)
+    for tok, syms in rev.items():
+        for sy in syms:
+            sym_to_tokens[sy].add(tok)
+    row_tokens = {}
+    if mat:
+        for p in mat["component"]["properties"]:
+            cr = p.get("compose") or {}
+            sy = f"{cr['file'].replace('.kt', '')}.{cr['symbol']}" if cr.get("file") and cr.get("symbol") else None
+            toks = set()
+            m = re.search(r"(md\.[A-Za-z0-9_.\-]+)$", (p.get("spec", {}) or {}).get("section", "") or "")
+            if m and m.group(1) in active_names:
+                toks.add(m.group(1))
+            pm = re.search(r"(md\.[A-Za-z0-9_.\-]+)", p.get("property", "") or "")
+            if pm and pm.group(1) in active_names:
+                toks.add(pm.group(1))
+            st = (p.get("spec", {}) or {}).get("token")
+            if st and st in active_names:
+                toks.add(st)
+            for alias in (p.get("m3Tokens") or []):
+                if alias in active_names:
+                    toks.add(alias)
+            if sy and sy in sym_to_tokens:
+                toks |= sym_to_tokens[sy]
+            row_tokens[id(p)] = toks
+            if sy:
+                row_by_symbol.setdefault(sy, p)
+        for p in mat["component"]["properties"]:
+            rid = p.get("id", "")
+            extra = set()
+            for pat, templates, groups in SEM:
+                m = re.match(pat, rid)
+                if not m:
+                    continue
+                kw = {g: m.group(gi + 1) for gi, g in enumerate(groups)}
+                if "s" in kw:
+                    kw["s5"] = SIZE[kw["s"]]
+                for tpl in templates:
+                    extra.add(tpl.format(**kw) if kw else tpl)
+            extra = {t for t in extra if t in active_names}
+            if extra:
+                row_tokens[id(p)] |= extra
+
+    out = {
+        "schema": 4,
+        "family": norm(slug),
+        "source": CATALOGUE.get("source") or "https://m3.material.io",
+        "snapshot": M3_PIN["file"],
+        "read": CATALOGUE.get("read") or M3_PIN.get("read") or "2026-12-06",
+        "page": page,
+        "activeTokens": len(tokens),
+        "materialRef": REF,
+        "materialRefNote": os.environ.get("M3_REF_NOTE", ""),
+        "measured": {"material": {"version": REF_SHA, "date": CATALOGUE.get("read") or "2026-12-07"}},
+        "licence": "M3 reference values are cited to m3.material.io; derived fields come from token ids and values. No site content is copied.",
+        "tokens": [],
+    }
+    unmapped = []
+    for idx_in_family, t in enumerate(tokens):
+        n = t["token"]
+        set_name = t.get("set")
+        group = "size" if set_name in SIZE_SET else ("colour" if set_name else "common")
+        setg = {"group": group, "name": set_name, "component": norm(slug)}
+        state = t.get("stateGroup") or "enabled"
+        toggle = t.get("toggle") or "none"
+        kind = t.get("kind") or "dimension"
+        value = t.get("value")
+        colour = None
+        shape = None
+        if isinstance(value, str):
+            if value.startswith("md.sys.color."):
+                k2 = re.sub(r"[^a-z0-9]", "", value[len("md.sys.color."):].lower())
+                colour = {"role": value, "light": LIGHT.get(k2), "dark": DARK.get(k2)}
+            elif value.startswith("md.sys.shape."):
+                corner = pascal(".".join(value.split(".")[3:]))
+                shape = {"corner": corner, "size": CORNER.get(corner)}
+        syms = sorted(rev.get(n, []))
+        row = None
+        token_rows = []
+        if mat:
+            for rid, toks in row_tokens.items():
+                if n in toks:
+                    pp = next((candidate for candidate in mat["component"]["properties"] if id(candidate) == rid), None)
+                    if pp:
+                        token_rows.append(pp)
+        for _extra in GLOBAL_ROWS.get(n, []):
+            if _extra not in token_rows:
+                token_rows.append(_extra)
+        if token_rows:
+            def verdict(candidate_row):
+                spec = (candidate_row.get("status") or {}).get("spec")
+                if spec == "drift" and candidate_row.get("candidate") is not True:
+                    return 0
+                if spec == "drift":
+                    return 1
+                if spec == "match":
+                    return 2
+                return 3
+
+            row = min(token_rows, key=verdict)
+        if not row and n in TOKEN_CLASS:
+            planned = TOKEN_CLASS[n]
+            if planned.get("cid") and planned.get("key"):
+                row = ROW_INDEX.get(planned["cid"] + "/" + planned["key"])
+        mval = mres = None
+        mstatus = "no-value"
+        mreason = None
+        mise = None
+        if not row and n in TOKEN_CLASS:
+            mstate = TOKEN_CLASS[n]["state"]
+            mreason = TOKEN_CLASS[n].get("reason")
+            if mstate == "measured-planned":
+                mstate = "not-yet-measured"
+                mreason = "planned row has no record association"
+            mstatus = mstate
+        if row:
+            mv = row.get("material") or {}
+            mval = mv.get("value")
+            mres = (mv.get("resolved") or {}).get("radius")
+            st = (row.get("status") or {}).get("spec")
+            mstatus = {"match": "match", "drift": "differs", "no-value": "not-yet-measured"}.get(st, "not-yet-measured")
+            if st == "no-value":
+                mreason = "measured but no comparable value"
+            # A declared not-measurable token with no comparable reference value
+            # stays not-measurable: its row measures the library side only.
+            declared = TOKEN_CLASS.get(n) or {}
+            if declared.get("declared") and (row.get("spec") or {}).get("value") is None:
+                mstatus = "not-measurable"
+                mreason = declared.get("reason") or ""
+                mval = None
+                mres = None
+            if st == "drift" and row.get("candidate") is True:
+                mstatus = "drift-candidate"
+        if not row and n in TOKEN_CLASS and TOKEN_CLASS[n]["state"] == "not-applicable":
+            mstatus = TOKEN_CLASS[n]["state"]
+            mreason = TOKEN_CLASS[n].get("reason")
+            mval = None
+            mres = None
+        if not row and value is None and mstatus == "not-yet-measured":
+            mstatus = "no-value"
+            mreason = "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value)."
+            mval = None
+            mres = None
+        ni_entry = NOT_IMPLEMENTED.get((slug, n)) or NOT_IMPLEMENTED.get(n)
+        if ni_entry and ni_entry.get("state") == "not-applicable":
+            mstatus = "not-applicable"
+            mval = None
+            mres = None
+            mreason = ni_entry.get("reason") or "Deprecated in the M3 catalogue"
+            if ni_entry.get("replacement"):
+                mise = None
+        elif ni_entry and ni_entry.get("state") == "accepted-deviation":
+            mstatus = "accepted-deviation"
+            mval = None
+            mres = None
+            mreason = ni_entry.get("reason") or "Accepted deviation"
+            if ni_entry.get("issue"):
+                mise = "floor/material#%s" % ni_entry["issue"]
+        elif ni_entry:
+            mstatus = "not-implemented"
+            mval = None
+            mres = None
+            stated = ni_entry.get("reason")
+            mreason = stated if stated and stated != "The current M3 variant is missing from the library" else "the library does not implement this variant or API"
+            if ni_entry.get("issue"):
+                mise = "floor/material#%s" % ni_entry["issue"]
+        fval = None
+        fstatus = "no-value"
+        if n in FL:
+            fval = FL[n]
+            fstatus = "has-value"
+        elif n in FL_MAP:
+            fval = FL_MAP[n].get("value")
+            fstatus = FL_MAP[n].get("status", "has-value")
+        cval = None
+        cstatus = "no-value"
+        if syms:
+            cstatus = "has-value"
+            cval = syms[0]
+            rowc = None
+            for sy in syms:
+                if sy in row_by_symbol:
+                    rowc = row_by_symbol[sy]
+                    break
+            if rowc:
+                cval = (rowc.get("compose") or {}).get("value") or cval
+                cstatus = {"match": "match", "drift": "differs", "no-value": "no-value"}.get(
+                    (rowc.get("status") or {}).get("compose"), "no-value"
+                )
+        out["tokens"].append({
+            "key": n,
+            "component": norm(slug),
+            "set": setg,
+            "stateGroup": state,
+            "toggle": toggle,
+            "kind": kind,
+            "position": {"set": setg["name"], "orderInSet": idx_in_family, "stateOrder": STATE_ORDER.get(state, 0)},
+            "value": value,
+            "resolvedValue": mres,
+            "colour": colour,
+            "shape": shape,
+            "page": t.get("page") or page,
+            "read": t.get("read") or "2026-12-06",
+            "implementations": {
+                "material": {
+                    "value": mval,
+                    "resolved": mres,
+                    "status": mstatus,
+                    "method": ("declared" if mstatus in ("not-implemented", "not-applicable", "accepted-deviation") else "measured"),
+                    **({"reason": mreason} if mreason else {}),
+                    **({"issue": mise} if mise else {}),
+                },
+                "compose": {"value": cval, "status": cstatus, "method": "declared"},
+                "flutter": {"value": fval, "status": fstatus, "method": "declared"},
+            },
+        })
+    if mat:
+        for p in mat["component"]["properties"]:
+            mv = p.get("material") or {}
+            if mv.get("value") is None:
+                continue
+            if row_tokens.get(id(p)):
+                continue
+            prop = p.get("property") or ""
+            rid = p.get("id") or ""
+            if "density" in prop.lower() or "density" in rid.lower():
+                reason = "density scaling; the active M3 set carries no density token"
+            elif prop.strip().lower() in ("per-item size", "per-item visual variant", "per-item width option", "present", "absent"):
+                reason = "behaviour or configuration row, not a token measurement"
+            elif "focus" in prop.lower() and "indicator" in prop.lower():
+                reason = "composite focus indicator (colour, thickness, offset); no single M3 token"
+            elif "compat" in rid.lower():
+                reason = "3.16 compatibility row; the active M3 set no longer carries it"
+            else:
+                reason = "measured layout or behaviour row with no M3 token counterpart"
+            unmapped.append({"row": p.get("id"), "property": p.get("property"), "materialValue": mv.get("value"), "reason": reason})
+        out["measuredUnmappedRows"] = unmapped
+        rows_val = [p for p in mat["component"]["properties"] if (p.get("material") or {}).get("value") is not None]
+        mapped_rows = [p for p in rows_val if row_tokens.get(id(p))]
+        out["check"] = {
+            "rowsWithMaterialValue": len(rows_val),
+            "mappedRows": len(mapped_rows),
+            "unmappedRows": len(rows_val) - len(mapped_rows),
+            "materialTokens": sum(1 for tok in out["tokens"] if tok["implementations"]["material"]["status"] in ("match", "differs", "drift-candidate")),
+            "note": "mappedRows + unmappedRows == rowsWithMaterialValue; materialTokens can exceed mappedRows only when one row binds several alias tokens",
+        }
+    out["compose"] = {
+        "composeTokensTotal": compose_stats["total"],
+        "mappedDirect": compose_stats["mappedDirect"],
+        "mappedByPointer": compose_stats["mappedByPointer"],
+        "unmapped": compose_stats["unmapped"],
+        "check": {
+            "sum": (compose_stats["mappedDirect"] + compose_stats["mappedByPointer"] + compose_stats["unmapped"]) == compose_stats["total"],
+            "note": "mappedDirect + mappedByPointer + unmapped == composeTokensTotal",
+        },
+    }
+    if compose_unmapped:
+        out["composeUnmapped"] = compose_unmapped
+    FAMILY_TOKENS.append((norm(slug), out["tokens"]))
+    os.makedirs(OUT, exist_ok=True)
+    fn = os.path.join(OUT, f"{norm(slug)}-family.json")
+    json.dump(out, open(fn, "w"), indent=1)
+    files_written.append((
+        norm(slug),
+        len(tokens),
+        sum(1 for tok in out["tokens"] if tok["implementations"]["material"]["status"] == "match"),
+        sum(1 for tok in out["tokens"] if tok["implementations"]["material"]["status"] in ("match", "differs", "drift-candidate")),
+        sum(1 for tok in out["tokens"] if tok["implementations"]["compose"]["status"] != "no-value"),
+        sum(1 for tok in out["tokens"] if tok["implementations"]["flutter"]["status"] != "no-value"),
+    ))
+    return True
+
+
+components = CATALOGUE.get("components")
+if not isinstance(components, dict) or not components:
+    fail(f"{M3_PIN['file']} has no components")
+
+done = []
+skipped = []
+for slug in sorted(components):
+    if build(slug, components[slug]):
+        done.append(slug)
+    else:
+        skipped.append(slug)
+
+print("built", len(done), "skipped", len(skipped))
+for row in files_written:
+    print("%-24s active=%-4d mat=%-3d matMeasured=%-3d comp=%-3d fl=%d" % row)
+if skipped:
+    print("SKIPPED", skipped[:5])
+
+totals = global_totals(FAMILY_TOKENS)
+json.dump(
+    {"schema": 1, "note": "unique md.comp.* token keys across the per-family files", "totals": totals},
+    open(os.path.join(OUT, "totals.json"), "w"),
+    indent=1,
+)
+print(gate_line(totals))

@@ -37,7 +37,8 @@ export function planMatrixCases(reader: Reader) {
     for (const row of binding.rows) {
       const rowId = reader.matrixRowId(binding.id, row.key);
       if (rows.has(rowId)) throw new Error(`Duplicate matrix row id: ${rowId}`);
-      const ids = "widthPair" in row.probe ? [row.case, row.probe.widthPair] : [row.case];
+      const ids = "widthPair" in row.probe ? [row.case, row.probe.widthPair]
+        : "heightPair" in row.probe ? [row.case, row.probe.heightPair] : [row.case];
       const requested = ids.map(id => {
         const key = caseKey(binding.fixture, id);
         const plan = cases.get(key) ?? { fixture: binding.fixture, id, modes: new Set<Mode>() };

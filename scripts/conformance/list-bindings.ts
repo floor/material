@@ -1,4 +1,5 @@
 import type { Probe, RowSpec } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 
@@ -35,6 +36,9 @@ export const listCoverageSpecs: RowSpec[] = [
   ["leading-space/standard/rest", "Leading slot inset", "spacing", "standard/lines-1/density-0", { part: "leading", relativeTo: "row", inset: "left" }, "ListTokens.ItemLeadingSpace", "standard"],
   ["video-width/standard/rest", "Leading video width", "size", "standard/video", { part: "leading", box: "width" }, "ListTokens.ItemLeadingVideoWidth", "standard"],
   ["one-line-item-height/standard/rest", "One-line item height", "size", "standard/lines-1/density-0", { part: "row", box: "height" }, "ListTokens.ItemOneLineContainerHeight", "standard"],
+  // The unsuffixed container height is 56dp, the one-line length. The two-line and three-line tokens keep their own rows.
+  ["item-container-height/standard/rest", "Item container height", "size", "standard/lines-1/density-0", { part: "row", box: "height" }, undefined, "standard",
+    "md.comp.list.list-item.container.height", generatedTokenSpec("list", "md.comp.list.list-item.container.height")],
   ["small-video-height/standard/rest", "Small video height", "size", "standard/video", { part: "leading", box: "height" }, "ListTokens.ItemSmallLeadingVideoHeight", "standard"],
   ["small-video-width/standard/rest", "Small video width", "size", "standard/video", { part: "leading", box: "width" }, "ListTokens.ItemSmallLeadingVideoWidth", "standard"],
   ["three-line-item-height/standard/rest", "Three-line item height", "size", "standard/lines-3/density-0", { part: "row", box: "height" }, "ListTokens.ItemThreeLineContainerHeight", "standard"],

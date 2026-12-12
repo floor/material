@@ -56,11 +56,11 @@ try {
         const selected = host.locator('.mtrl-drawer__item[data-id="home"] .mtrl-drawer__item-label');
         const rest = host.locator('.mtrl-drawer__item[data-id="profile"] .mtrl-drawer__item-label');
         const weight = await selected.evaluate(el => getComputedStyle(el).fontWeight);
-        await host.evaluate(el => (el as HTMLElement).style.setProperty("--mtrl-drawer-selected-label-weight", "700"));
+        await host.evaluate(el => (el as HTMLElement).style.setProperty("--mtrl-drawer-selected-label-weight", "500"));
         const override = await selected.evaluate(el => getComputedStyle(el).fontWeight);
         const unselected = await rest.evaluate(el => getComputedStyle(el).fontWeight);
         console.log(`${engine.name()} ${id}: selected ${weight}, override ${override}, unselected ${unselected}`);
-        if (weight !== "500" || override !== "700" || unselected !== "500") failures.push(`${engine.name()} ${id}`);
+        if (weight !== "700" || override !== "500" || unselected !== "500") failures.push(`${engine.name()} ${id}`);
       }
     } finally {
       await browser.close();
@@ -69,4 +69,4 @@ try {
 } finally {
   server.stop(true);
 }
-assert.deepEqual(failures, [], "Selected label defaults to LabelLarge and the override applies only to the selected label");
+assert.deepEqual(failures, [], "Selected label defaults to LabelLargeProminent (700) and the override applies only to the selected label");

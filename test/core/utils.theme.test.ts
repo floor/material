@@ -29,14 +29,14 @@ describe("theme utils", () => {
   test("onThemeChange fires for data-theme set on <html> and on <body>", async () => {
     let calls = 0;
     const off = onThemeChange(() => calls++);
-    document.documentElement.setAttribute("data-theme", "ocean");
+    document.documentElement.setAttribute("data-theme", "vibrant");
     await tick();
     expect(calls).toBe(1);
     document.body.setAttribute("data-theme-mode", "dark");
     await tick();
     expect(calls).toBe(2);
     off();
-    document.documentElement.setAttribute("data-theme", "forest");
+    document.documentElement.setAttribute("data-theme", "expressive");
     await tick();
     expect(calls).toBe(2);
   });
@@ -47,7 +47,7 @@ describe("theme utils", () => {
     const offMain = onThemeChange(() => seen.push("main"));
     const offOther = onThemeChange(() => seen.push("other"), other);
     try {
-      other.documentElement.setAttribute("data-theme", "ocean");
+      other.documentElement.setAttribute("data-theme", "vibrant");
       await tick();
       expect(seen).toEqual(["other"]);
       document.body.setAttribute("data-theme-mode", "light");
@@ -57,7 +57,7 @@ describe("theme utils", () => {
       const offNew = onThemeChange(() => seen.push("new"), other);
       try {
         offOther();
-        other.documentElement.setAttribute("data-theme", "forest");
+        other.documentElement.setAttribute("data-theme", "expressive");
         await tick();
         expect(seen).toEqual(["other", "main", "new"]);
       } finally { offNew(); }
@@ -75,7 +75,7 @@ describe("theme utils", () => {
     card.setAttribute("data-theme-mode", "dark");
     await tick();
     expect(calls).toBe(1);
-    section.setAttribute("data-theme", "ocean");
+    section.setAttribute("data-theme", "vibrant");
     await tick();
     expect(calls).toBe(2);
     card.setAttribute("class", "unrelated");

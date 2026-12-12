@@ -1,0 +1,603 @@
+{
+ "schema": 1,
+ "source": "https://m3.material.io accessibility pages",
+ "read": "2026-12-06",
+ "cacheSnapshot": "2026-11-19_06-20-01",
+ "licence": "M3 accessibility guidance is cited to m3.material.io; rows carry the page URL, read date and page sha256; no page content is copied, only the extracted reference rows and the behaviour checklist.",
+ "note": "Values are reference rows (contrast ratios, text-scale settings, sizes); behaviour items are the interaction/labeling checklist. They are kept apart by design. Generated from the dated page snapshots; do not hand-edit.",
+ "components": {
+  "button": {
+   "url": "https://m3.material.io/components/buttons/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "5bf6a24c7bf949565a8b1b1c08a79b2fc3410c949ec90027dccb588c585ef43c",
+   "values": [
+    {
+     "id": "container-contrast",
+     "subject": "Enabled elevated, filled and tonal container versus background",
+     "comparison": "minimum",
+     "value": "3:1",
+     "unit": "ratio",
+     "context": "Enabled; default contrast guidance",
+     "section": "Interaction & style / Color contrast",
+     "source_url": "https://m3.material.io/components/buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "label-contrast",
+     "subject": "Enabled outlined and text label versus background",
+     "comparison": "minimum",
+     "value": "3:1",
+     "unit": "ratio",
+     "context": "Enabled; default contrast guidance",
+     "section": "Interaction & style / Color contrast",
+     "source_url": "https://m3.material.io/components/buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "text-scale",
+     "subject": "Text enlargement test setting",
+     "comparison": "at",
+     "value": "200",
+     "unit": "percent",
+     "context": "Android",
+     "section": "Interaction & style / 200% text size",
+     "source_url": "https://m3.material.io/components/buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "label-lines",
+     "subject": "Button label length at enlarged text setting",
+     "comparison": "maximum",
+     "value": "2",
+     "unit": "lines",
+     "context": "Android at 200% text size; single-tap alternative if truncated",
+     "section": "Interaction & style / 200% text size",
+     "source_url": "https://m3.material.io/components/buttons/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "tab",
+     "category": "keyboard",
+     "check": "Tab navigates to the button.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter activates the button.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "label",
+     "category": "name",
+     "check": "The accessible name matches the displayed label and may add necessary context.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "truncated-label",
+     "category": "access",
+     "check": "On Android, if the enlarged label is truncated, provide a one-tap way to access the full content.",
+     "section": "Interaction & style / 200% text size"
+    },
+    {
+     "id": "rapid-click",
+     "category": "interaction",
+     "check": "On web, consider the suggested motion treatment where rapid input would otherwise overlap animations.",
+     "section": "Interaction & style / Rapid clicks"
+    }
+   ]
+  },
+  "icon-button": {
+   "url": "https://m3.material.io/components/icon-buttons/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "74e1c7ef90accf62ea4bf78f6a761561ce96fe8073f18bc453e3b9f7585857a8",
+   "values": [
+    {
+     "id": "icon-contrast",
+     "subject": "Icon versus surface or background",
+     "comparison": "minimum",
+     "value": "3:1",
+     "unit": "ratio",
+     "context": "Icon paint; no container contrast pair copied from Button",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/icon-buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "nested-target",
+     "subject": "Each icon-button target",
+     "comparison": "minimum",
+     "value": "48",
+     "unit": "dp",
+     "context": "Also applies inside another component",
+     "section": "Layout & density",
+     "source_url": "https://m3.material.io/components/icon-buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "default-target",
+     "subject": "Icon-button target width and height",
+     "comparison": "minimum",
+     "value": "48 \u00d7 48",
+     "unit": "CSS px",
+     "context": "Default layout without opt-in density",
+     "section": "Layout & density / Avoid applying density by default",
+     "source_url": "https://m3.material.io/components/icon-buttons/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "density-control-target",
+     "subject": "Density option control target width and height",
+     "comparison": "minimum",
+     "value": "48 \u00d7 48",
+     "unit": "CSS px",
+     "context": "Control that lets the user choose a denser layout",
+     "section": "Layout & density / Avoid applying density by default",
+     "source_url": "https://m3.material.io/components/icon-buttons/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "tab",
+     "category": "keyboard",
+     "check": "Tab focuses an enabled icon button. The keyboard table qualifies this with non-disabled.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter activates an enabled icon button.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "action-name",
+     "category": "name",
+     "check": "Name the action the icon button performs.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "hover-tooltip",
+     "category": "tooltip",
+     "check": "On web, show a hover tooltip with a concise accessible label.",
+     "section": "Hover"
+    },
+    {
+     "id": "density-opt-in",
+     "category": "interaction",
+     "check": "Keep the denser icon-button layout opt-in and provide the user a way to choose it.",
+     "section": "Layout & density / Avoid applying density by default"
+    }
+   ]
+  },
+  "button-group": {
+   "url": "https://m3.material.io/components/button-groups/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "aaaf9925748a53599cba6579aae8fddb705169ecec8659bc2f89ad299319a31e",
+   "values": [
+    {
+     "id": "group-member-target",
+     "subject": "Target width and height of each button",
+     "comparison": "minimum",
+     "value": "48 \u00d7 48",
+     "unit": "dp",
+     "context": "Per member, including XS and S. The page asks for more inner padding without a numeric padding value.",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/button-groups/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "entry",
+     "category": "focus",
+     "check": "Initial Tab focus goes to the first button. The group container does not itself receive focus.",
+     "section": "Interaction & style / Initial focus"
+    },
+    {
+     "id": "tab-members",
+     "category": "keyboard",
+     "check": "The keyboard table lists Tab between buttons. Keep that reading alongside the prose instructions for entry and arrows.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "arrows",
+     "category": "keyboard",
+     "check": "Arrow keys navigate within the group.",
+     "section": "Interaction & style / Initial focus; Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter selects or activates the focused button.",
+     "section": "Interaction & style / Initial focus; Keyboard navigation"
+    },
+    {
+     "id": "selection",
+     "category": "state",
+     "check": "Assistive technology can tell which buttons are selected. No attribute name is stated.",
+     "section": "Use cases"
+    },
+    {
+     "id": "container-name",
+     "category": "name",
+     "check": "The group container needs no label.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "member-names",
+     "category": "name",
+     "check": "Name each member according to Button or Icon button guidance.",
+     "section": "Labeling elements"
+    }
+   ]
+  },
+  "split-button": {
+   "url": "https://m3.material.io/components/split-button/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "c2952087995a98a68093bebe4b7d11047c104e0aab82df71074c5810a3108213",
+   "values": [
+    {
+     "id": "both-targets",
+     "subject": "Target width and height of each of the leading and trailing buttons",
+     "comparison": "minimum",
+     "value": "48 \u00d7 48",
+     "unit": "dp",
+     "context": "Each half independently",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/split-button/accessibility",
+     "read_date": "2026-12-06"
+    },
+    {
+     "id": "short-target-height",
+     "subject": "Target height around the shorter visible button",
+     "comparison": "minimum",
+     "value": "48",
+     "unit": "dp",
+     "context": "XS and S",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/split-button/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "focus-order",
+     "category": "focus",
+     "check": "Focus reaches the leading button before the trailing button, subject to OS settings.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "tab-halves",
+     "category": "keyboard",
+     "check": "Tab moves between the buttons.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter activates the focused half.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "opened-items",
+     "category": "focus",
+     "check": "Assistive technology can navigate to items opened by the trailing button.",
+     "section": "Use cases"
+    },
+    {
+     "id": "leading-name",
+     "category": "name",
+     "check": "The leading half takes the common Button accessible name.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "trailing-name",
+     "category": "name",
+     "check": "The trailing name identifies the additional choices associated with the leading action.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "expanded-state",
+     "category": "state",
+     "check": "The trailing half communicates whether its menu is expanded or collapsed.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "opened-menu-label",
+     "category": "name",
+     "check": "Name the opened menu using the linked menu guidance.",
+     "section": "Labeling elements"
+    }
+   ]
+  },
+  "segmented-button": {
+   "url": "https://m3.material.io/components/segmented-buttons/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "c24f2b99200ddea786ca2b74d332a4ff390ddcba7d1583de9a90ffb10da295d8",
+   "values": [
+    {
+     "id": "outline-contrast",
+     "subject": "Outline versus background or surface",
+     "comparison": "minimum",
+     "value": "3:1",
+     "unit": "ratio",
+     "context": "Contrast distinguishes segments within the group",
+     "section": "Interaction & style / Color contrast",
+     "source_url": "https://m3.material.io/components/segmented-buttons/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "tab-entry",
+     "category": "keyboard",
+     "check": "Tab navigates to the control in the prose. The keyboard table refers to navigation between buttons.",
+     "section": "Interaction & style; Keyboard navigation"
+    },
+    {
+     "id": "arrows",
+     "category": "keyboard",
+     "check": "Arrow keys move between individual segments.",
+     "section": "Interaction & style; Keyboard navigation"
+    },
+    {
+     "id": "single-activate",
+     "category": "keyboard",
+     "check": "Space or Enter selects or unselects the focused segment in single-select mode.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "multi-activate",
+     "category": "keyboard",
+     "check": "Space or Enter can select an unselected segment or unselect a selected segment in multi-select mode. The page also lists selecting all without defining a separate shortcut.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "selection-cue",
+     "category": "state",
+     "check": "Use a checkmark as well as a colour change to distinguish selection.",
+     "section": "Color contrast"
+    },
+    {
+     "id": "first-focus",
+     "category": "focus",
+     "check": "Initial focus goes to the first logical segment in both modes regardless of selection. This is leftmost in LTR and rightmost in RTL.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "segment-names",
+     "category": "name",
+     "check": "Use the visible label where present and an action description for icon-only segments.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "single-semantics",
+     "category": "role",
+     "check": "Single select behaves as a radio group with at most one selected option. The page names Radiogroup.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "multi-semantics",
+     "category": "role",
+     "check": "Multi-select segments behave as checkboxes and permit more than one selection.",
+     "section": "Labeling elements"
+    }
+   ]
+  },
+  "fab": {
+   "url": "https://m3.material.io/components/floating-action-button/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "d86a9fca49111e7846b21093564942c1f14df1cdc397de9efc6011a766f7d6e5",
+   "values": [
+    {
+     "id": "icon-contrast",
+     "subject": "FAB icon versus its container",
+     "comparison": "minimum",
+     "value": "3:1",
+     "unit": "ratio",
+     "context": "FAB icon paint",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/floating-action-button/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "unavailable-action",
+     "category": "state",
+     "check": "Omit the FAB when its action is unavailable.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "priority",
+     "category": "focus",
+     "check": "Prioritize the FAB in focus order. The mobile app-bar \u2192 navigation-bar \u2192 FAB sequence is an example.",
+     "section": "Focus"
+    },
+    {
+     "id": "focus-tooltip",
+     "category": "tooltip",
+     "check": "Consider a tooltip on web when the FAB receives focus.",
+     "section": "Focus"
+    },
+    {
+     "id": "placement",
+     "category": "layout",
+     "check": "Prefer the trailing lower region on smaller screens and consider the upper leading region or rail on expanded screens, validating placement with users.",
+     "section": "Layout & position"
+    },
+    {
+     "id": "focus-obscuration",
+     "category": "focus",
+     "check": "The FAB must leave an actionable element\u2019s keyboard focus indicator visible even if it overlaps that element.",
+     "section": "Layout & position"
+    },
+    {
+     "id": "tab",
+     "category": "keyboard",
+     "check": "Tab focuses the FAB.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter performs the default action.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "action-name",
+     "category": "name",
+     "check": "The accessible label describes the FAB\u2019s action.",
+     "section": "Labeling elements"
+    }
+   ]
+  },
+  "extended-fab": {
+   "url": "https://m3.material.io/components/extended-fab/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "1beb1a0a16c745fecc1c0fe62059edccad4eb8da1d541a262cab148170d06cf6",
+   "values": [],
+   "behaviour": [
+    {
+     "id": "placement",
+     "category": "layout",
+     "check": "Consider the upper left or expanded rail on large web screens and the lower right on smaller screens.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "unobstructed",
+     "category": "layout",
+     "check": "Place the extended FAB within reach without obstructing other actionable elements.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "priority",
+     "category": "focus",
+     "check": "Prioritize it in focus order. The mobile app-bar \u2192 navigation-bar \u2192 extended FAB sequence is an example.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "single-focus-stop",
+     "category": "focus",
+     "check": "Treat the visible label and icon as one focusable element.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "tooltip",
+     "category": "tooltip",
+     "check": "A tooltip is optional because the visible label already describes the action.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "tab",
+     "category": "keyboard",
+     "check": "Tab focuses the extended FAB.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter activates it.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "label-icon-purpose",
+     "category": "name",
+     "check": "The icon and visible label express one consistent purpose.",
+     "section": "Labeling elements"
+    },
+    {
+     "id": "first-word",
+     "category": "name",
+     "check": "The accessible name starts with the same word as the visible label.",
+     "section": "Labeling elements"
+    }
+   ]
+  },
+  "fab-menu": {
+   "url": "https://m3.material.io/components/fab-menu/accessibility",
+   "read": "2026-12-06",
+   "cacheSnapshot": "2026-11-19_06-20-01",
+   "pageSha256": "849ffaa788f91b8549f7388b6c9b5bec838d694b23a4863513e13b8ebe214294",
+   "values": [
+    {
+     "id": "menu-element-target",
+     "subject": "Target width and height of FAB menu elements",
+     "comparison": "minimum",
+     "value": "48 \u00d7 48",
+     "unit": "dp",
+     "context": "Individual menu elements; prose gives 48 dp and the caption specifies 48 \u00d7 48 dp",
+     "section": "Interaction & style",
+     "source_url": "https://m3.material.io/components/fab-menu/accessibility",
+     "read_date": "2026-12-06"
+    }
+   ],
+   "behaviour": [
+    {
+     "id": "items-scroll",
+     "category": "interaction",
+     "check": "When scrolling is needed, items pass behind the close button.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "close-reachability",
+     "category": "focus",
+     "check": "The close button stays reachable and unobstructed, including on short screens.",
+     "section": "Interaction & style"
+    },
+    {
+     "id": "opening-focus",
+     "category": "focus",
+     "check": "When the FAB opens the menu, focus stays on its replacement close button.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "item-order",
+     "category": "focus",
+     "check": "Focus proceeds from the first to the last menu item after the close button.",
+     "section": "Initial focus"
+    },
+    {
+     "id": "tab-next",
+     "category": "keyboard",
+     "check": "Tab navigates to the next interactive element.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "activate",
+     "category": "keyboard",
+     "check": "Space or Enter activates the focused button or item.",
+     "section": "Keyboard navigation"
+    },
+    {
+     "id": "android-close",
+     "category": "role and state",
+     "check": "On Android the close button has a toggle-menu name, Button role, and expanded or collapsed state.",
+     "section": "Labeling elements / Android"
+    },
+    {
+     "id": "android-items",
+     "category": "name and role",
+     "check": "Android menu items use the displayed text for their names and have the Button role.",
+     "section": "Labeling elements / Android"
+    },
+    {
+     "id": "web-trigger",
+     "category": "name",
+     "check": "On web the FAB name describes the menu it opens. The page points to separate FAB and menu guidance for implementation.",
+     "section": "Labeling elements / Web"
+    }
+   ]
+  }
+ }
+}

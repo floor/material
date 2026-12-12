@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { FLING_SPEED, flingDistance, release } from "../../../../src/components/carousel/engine/release";
+import { FLING_SPEED, flingDistance, release } from "../../../../src/core/scroll/release";
 
 describe("carousel release motion (pure closed-form)", () => {
   test("throw: starts at the hand's exact speed (within 1%), only slows, monotone, exact end at T = 3 * gap / speed", () => {

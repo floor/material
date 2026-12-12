@@ -428,8 +428,8 @@ describe('progress', () => {
       const [x, y] = arc.points![0]!;
       return Math.hypot(x - 24, y - 24);
     };
-    // 48px: amplitude 1.6 * 48 / 40, radius 24 less half the 4px stroke less the amplitude
-    const amplitude = 1.92;
+    // 48px default wavy size: amplitude 1.6, radius 24 less half the 4px stroke less the amplitude
+    const amplitude = 1.6;
     const radius = 24 - 2 - amplitude;
     expect(startRadius(250)).toBeCloseTo(radius + amplitude, 4);
     expect(startRadius(750)).toBeCloseTo(radius - amplitude, 4);
@@ -446,7 +446,7 @@ describe('progress', () => {
     progress.destroy();
     frames = [];
     const [x, y] = arc.points![0]!;
-    const amplitude = 1.92;
+    const amplitude = 1.6;
     const radius = 24 - 2 - amplitude;
     expect(Math.abs(Math.hypot(x - 24, y - 24) - radius)).toBeCloseTo(amplitude * Math.sin(0.2 * Math.PI) ** 0.8, 4);
   });

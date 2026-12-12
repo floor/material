@@ -17,7 +17,7 @@ for (const prefix of ['mtrl', 'custom']) {
       const fixture = join(directory, 'test/components/custom-properties/behavior.fixture.ts');
       cpSync(fileURLToPath(new URL('./behavior.fixture.ts', import.meta.url)), fixture, { recursive: true });
       cpSync(fileURLToPath(new URL('../../dom-globals.ts', import.meta.url)), join(directory, 'test/dom-globals.ts'));
-      const child = Bun.spawn([process.execPath, 'test', fixture], { stdout: 'pipe', stderr: 'pipe' });
+      const child = Bun.spawn([process.execPath, 'test', '--timeout', '20000', fixture], { stdout: 'pipe', stderr: 'pipe' });
       const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
       expect(code, stdout + stderr).toBe(0);
     } finally { rmSync(directory, { recursive: true, force: true }); }

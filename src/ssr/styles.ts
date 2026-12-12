@@ -12,13 +12,14 @@ import type { RenderOptions } from "./render-element";
  */
 export const renderStyles = (spec: ElementSpec<ElementComponent>, options: RenderOptions, present?: ReadonlySet<string>): string => {
   const names = styleNames([...SHADOW_BASE_STYLES, ...spec.styles]);
+  const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
   if (options.styles === "link") {
     const base = options.cssBase.replace(/\/$/, "");
     // The opt-in segmented sheet already supplies its host rules.
     const sheets = spec.name === "segmented-button" ? names : [`hosts/${spec.name}`, ...names];
     return sheets.map(name => {
       const path = name === "compat-3.16" ? "../../compat/3.16.css" : `${name}.css`;
-      return `<link rel="stylesheet" href="${escapeAttribute(`${base}/${path}`)}">`;
+      return `<link rel="stylesheet"${nonceAttr} href="${escapeAttribute(`${base}/${path}`)}">`;
     }).join("");
   }
   const sources = [styleText(`host:${spec.name}`) ?? hostStyleText(spec), ...names.map(name => {
@@ -27,5 +28,5 @@ export const renderStyles = (spec: ElementSpec<ElementComponent>, options: Rende
     return text;
   })];
   const css = sources.join("\n");
-  return `<style>${rawText("style", present === undefined ? css : pruneStyles(css, present))}</style>`;
+  return `<style${nonceAttr}>${rawText("style", present === undefined ? css : pruneStyles(css, present))}</style>`;
 };

@@ -107,4 +107,83 @@ describe('datepicker field states', () => {
     expect(help(picker)).toBe('MM/DD/YYYY');
     expect(help(mount())).toBe('MM/DD/YYYY');
   });
+
+  test('error region takes role=alert while shown and drops it when cleared', () => {
+    const picker = mount({ required: true });
+    const errorEl = picker.element.querySelector<HTMLElement>('.mtrl-datepicker__error')!;
+    expect(errorEl.getAttribute('role')).toBeNull();
+
+    expect(picker.reportValidity()).toBe(false);
+    expect(errorEl.getAttribute('role')).toBe('alert');
+
+    picker.setValue(new Date(2026, 8, 15));
+    expect(errorEl.getAttribute('role')).toBeNull();
+
+    picker.input.value = 'not-a-date';
+    picker.input.dispatchEvent(new Event('change'));
+    expect(errorEl.getAttribute('role')).toBe('alert');
+
+    picker.clear();
+    expect(errorEl.getAttribute('role')).toBeNull();
+    picker.destroy();
+
+    const modal = mount({ variant: 'modal-input' });
+    modal.open();
+    const entry = modal.element.querySelector<HTMLInputElement>('[data-entry="start"]')!;
+    const entryError = modal.element.querySelector<HTMLElement>(`#${entry.id}-error`)!;
+    expect(entryError.getAttribute('role')).toBeNull();
+
+    entry.value = 'bad';
+    entry.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(entryError.getAttribute('role')).toBe('alert');
+
+    entry.value = '09/15/2026';
+    entry.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(entryError.getAttribute('role')).toBeNull();
+    modal.destroy();
+  });
+
+  test('error id is added and removed via addIdRef/removeIdRef so caller aria-describedby ids survive', () => {
+    const idsOf = (el: Element) => (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const picker = mount({ required: true });
+    const helpEl = picker.element.querySelector<HTMLElement>('.mtrl-datepicker__help')!;
+    const errorEl = picker.element.querySelector<HTMLElement>('.mtrl-datepicker__error')!;
+
+    expect(idsOf(picker.input)).toContain(helpEl.id);
+    expect(idsOf(picker.input)).not.toContain(errorEl.id);
+
+    picker.input.setAttribute('aria-describedby', `${picker.input.getAttribute('aria-describedby')} caller-note`);
+    expect(picker.reportValidity()).toBe(false);
+    expect(idsOf(picker.input)).toContain(helpEl.id);
+    expect(idsOf(picker.input)).toContain('caller-note');
+    expect(idsOf(picker.input)).toContain(errorEl.id);
+
+    picker.setValue(new Date(2026, 8, 15));
+    expect(idsOf(picker.input)).toContain(helpEl.id);
+    expect(idsOf(picker.input)).toContain('caller-note');
+    expect(idsOf(picker.input)).not.toContain(errorEl.id);
+    picker.destroy();
+
+    const modal = mount({ variant: 'modal-input' });
+    modal.open();
+    const entry = modal.element.querySelector<HTMLInputElement>('[data-entry="start"]')!;
+    const entryHelp = modal.element.querySelector<HTMLElement>(`#${entry.id}-help`)!;
+    const entryError = modal.element.querySelector<HTMLElement>(`#${entry.id}-error`)!;
+    expect(idsOf(entry)).toContain(entryHelp.id);
+    expect(idsOf(entry)).not.toContain(entryError.id);
+
+    entry.setAttribute('aria-describedby', `${entry.getAttribute('aria-describedby')} modal-caller-note`);
+    entry.value = 'bad';
+    entry.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(idsOf(entry)).toContain(entryHelp.id);
+    expect(idsOf(entry)).toContain('modal-caller-note');
+    expect(idsOf(entry)).toContain(entryError.id);
+
+    entry.value = '09/15/2026';
+    entry.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(idsOf(entry)).toContain(entryHelp.id);
+    expect(idsOf(entry)).toContain('modal-caller-note');
+    expect(idsOf(entry)).not.toContain(entryError.id);
+    modal.destroy();
+  });
 });

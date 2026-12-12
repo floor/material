@@ -29,6 +29,8 @@ import type { AppBarConfig } from '../../../src/components/top-app-bar';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const scrollPage = async (y: number) => {
+  // The listener and the first reading arrive on the frame after creation.
+  await wait(30);
   (dom.window as any).scrollY = y;
   Object.defineProperty(dom.window, 'pageYOffset', { value: y, configurable: true });
   dom.window.dispatchEvent(new dom.window.Event('scroll'));
@@ -129,9 +131,10 @@ describe('top app bar', () => {
     bar.destroy();
   });
 
-  test('setScrollState sets the scrolled state directly', () => {
+  test('setScrollState sets the scrolled state directly', async () => {
     const bar = createTopAppBar({ title: 'Inbox' });
     bar.setScrollState(true);
+    await wait(30);
     expect(bar.element.classList.contains('mtrl-top-app-bar--scrolled')).toBe(true);
     bar.setScrollState(false);
     expect(bar.element.classList.contains('mtrl-top-app-bar--scrolled')).toBe(false);
@@ -172,6 +175,8 @@ describe('top app bar following a scroll target', () => {
   };
   // jsdom lays nothing out: the scroll position is what the test says it is.
   const scrollTo = async (element: HTMLElement, top: number) => {
+    // The listener arrives on the frame after creation.
+    await wait(20);
     Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
     element.dispatchEvent(new dom.window.Event('scroll'));
     await wait(10);
@@ -213,10 +218,12 @@ describe('top app bar following a scroll target', () => {
     bar.destroy();
   });
 
-  test('a target that is already scrolled marks the bar when it is created', () => {
+  test('a target that is already scrolled marks the bar on the first frame', async () => {
     const target = scroller();
     Object.defineProperty(target, 'scrollTop', { value: 80, configurable: true });
     const bar = createTopAppBar({ title: 'Inbox', scrollTarget: target });
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await wait(30);
     expect(bar.element.classList.contains(SCROLLED)).toBe(true);
     bar.destroy();
   });
@@ -236,10 +243,12 @@ describe('top app bar following a scroll target', () => {
     bar.destroy();
   });
 
-  test('a selector whose element is already scrolled marks the bar when it is created', () => {
+  test('a selector whose element is already scrolled marks the bar on the first frame', async () => {
     const target = scroller('ready');
     Object.defineProperty(target, 'scrollTop', { value: 80, configurable: true });
     const bar = createTopAppBar({ title: 'Inbox', scrollTarget: '#ready' });
+    expect(bar.element.classList.contains(SCROLLED)).toBe(false);
+    await wait(30);
     expect(bar.element.classList.contains(SCROLLED)).toBe(true);
     bar.destroy();
   });
@@ -267,9 +276,10 @@ describe('top app bar following a scroll target', () => {
     expect(second.classList.contains(SCROLLED)).toBe(false);
   });
 
-  test('setScrollState still sets the state by hand', () => {
+  test('setScrollState still sets the state by hand', async () => {
     const bar = createTopAppBar({ title: 'Inbox', scrollTarget: scroller() });
     bar.setScrollState(true);
+    await wait(30);
     expect(bar.element.classList.contains(SCROLLED)).toBe(true);
     bar.destroy();
   });
@@ -288,6 +298,8 @@ describe('top app bar following a scroll target', () => {
 describe('app bar scroll target: the canonical name and the edges', () => {
   const SCROLLED = 'mtrl-top-app-bar--scrolled';
   const scrollTo = async (element: HTMLElement, top: number) => {
+    // The listener arrives on the frame after creation.
+    await wait(20);
     Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
     element.dispatchEvent(new dom.window.Event('scroll'));
     await wait(10);
@@ -415,7 +427,7 @@ describe('app bar scroll target: the canonical name and the edges', () => {
     }
   });
 
-  test('a selector: every listener the bar adds to the document is removed on destroy', () => {
+  test('a selector: every listener the bar adds to the document is removed on destroy', async () => {
     const live = new Set<unknown>();
     const add = document.addEventListener;
     const remove = document.removeEventListener;
@@ -429,6 +441,7 @@ describe('app bar scroll target: the canonical name and the edges', () => {
     } as typeof document.removeEventListener;
     try {
       const bar = createAppBar({ title: 'Inbox', scrollTarget: '#list' });
+      await wait(30);
       expect(live.size).toBe(1);
       bar.destroy();
       expect(live.size).toBe(0);
@@ -460,6 +473,8 @@ describe('app bar scroll target: the canonical name and the edges', () => {
 describe('app bar scroll target: one target, and nothing left behind', () => {
   const SCROLLED = 'mtrl-top-app-bar--scrolled';
   const scrollTo = async (element: HTMLElement, top: number) => {
+    // The listener arrives on the frame after creation.
+    await wait(20);
     Object.defineProperty(element, 'scrollTop', { value: top, configurable: true });
     element.dispatchEvent(new dom.window.Event('scroll'));
     await wait(10);
@@ -471,7 +486,7 @@ describe('app bar scroll target: one target, and nothing left behind', () => {
     return element;
   };
   /** Every scroll listener added and not removed while `run` runs, on the window, the document and any element. */
-  const scrollListenersLeft = (run: () => void): number => {
+  const scrollListenersLeft = async (run: () => Promise<void> | void): Promise<number> => {
     let live = 0;
     const targets = [dom.window, dom.window.EventTarget.prototype] as any[];
     const saved = targets.map((target) => [target.addEventListener, target.removeEventListener]);
@@ -487,7 +502,7 @@ describe('app bar scroll target: one target, and nothing left behind', () => {
       };
     });
     try {
-      run();
+      await run();
     } finally {
       targets.forEach((target, index) => {
         [target.addEventListener, target.removeEventListener] = saved[index]!;
@@ -538,34 +553,42 @@ describe('app bar scroll target: one target, and nothing left behind', () => {
   });
 
   for (const [form, target] of [['the element', (list: HTMLElement) => list], ['a selector', () => '#list']] as const) {
-    test(`${form}: an onScroll that throws on a target already scrolled leaves no scroll listener`, () => {
+    test(`${form}: an onScroll that throws on a target already scrolled leaves no scroll listener`, async () => {
       const list = scroller('list');
       list.id = 'list';
       Object.defineProperty(list, 'scrollTop', { value: 80, configurable: true });
-      let thrown: unknown;
-      const left = scrollListenersLeft(() => {
-        try {
-          createAppBar({ title: 'Inbox', scrollTarget: target(list), onScroll: () => { throw new Error('consumer'); } });
-        } catch (error) {
-          thrown = error;
-        }
+      const errors: unknown[] = [];
+      const onError = (event: Event): void => {
+        errors.push((event as ErrorEvent).error ?? (event as ErrorEvent).message);
+        event.preventDefault();
+      };
+      dom.window.addEventListener('error', onError);
+      const left = await scrollListenersLeft(async () => {
+        createAppBar({ title: 'Inbox', scrollTarget: target(list), onScroll: () => { throw new Error('consumer'); } });
+        await wait(30);
       });
-      expect(String(thrown)).toContain('consumer');
+      dom.window.removeEventListener('error', onError);
+      const reported = errors.map((error) => String(error)).join('\n');
+      expect(reported).toContain('consumer');
       expect(left).toBe(0);
     });
   }
 
   test('the window: an onScroll that throws on a page already scrolled leaves no scroll listener', async () => {
     await scrollPage(100);
-    let thrown: unknown;
-    const left = scrollListenersLeft(() => {
-      try {
-        createAppBar({ title: 'Inbox', onScroll: () => { throw new Error('consumer'); } });
-      } catch (error) {
-        thrown = error;
-      }
+    const errors: unknown[] = [];
+    const onError = (event: Event): void => {
+      errors.push((event as ErrorEvent).error ?? (event as ErrorEvent).message);
+      event.preventDefault();
+    };
+    dom.window.addEventListener('error', onError);
+    const left = await scrollListenersLeft(async () => {
+      createAppBar({ title: 'Inbox', onScroll: () => { throw new Error('consumer'); } });
+      await wait(30);
     });
-    expect(String(thrown)).toContain('consumer');
+    dom.window.removeEventListener('error', onError);
+    const reported = errors.map((error) => String(error)).join('\n');
+    expect(reported).toContain('consumer');
     expect(left).toBe(0);
   });
 

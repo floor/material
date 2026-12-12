@@ -293,7 +293,17 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     &:focus-visible,
     &:active {
       background-color: var(--#{$component}-item);
-      box-shadow: none;
+    }
+
+    // md.comp.fab-menu.{primary,secondary,tertiary}-container.list-item.{hovered,focused,pressed}.container.elevation:
+    // Level4 on hover, Level3 on focus and press.
+    &:hover {
+      @include m.elevation(4);
+    }
+
+    &:focus-visible,
+    &:active {
+      @include m.elevation(3);
     }
 
     &:active {

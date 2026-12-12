@@ -97,6 +97,22 @@ describe("the linear first frame", () => {
     expect(dot.getAttribute("style")).toContain("inset-block-start:2px");
     expect(dot.getAttribute("style")).toContain("inset-inline-end:2px");
   });
+
+  test("the wavy stop dot uses stroke width for its trailing inset, not wave height (#1052)", () => {
+    const thin = linearFirstFrame(document, {
+      strokeWidth: 4, height: 10, progress: 0.5, buffer: 0, indeterminate: false, wavy: true, showStop: true,
+    });
+    const thinDot = circles(thin).at(-1)!;
+    expect(thinDot.getAttribute("style")).toContain("inset-block-start:3px");
+    expect(thinDot.getAttribute("style")).toContain("inset-inline-end:0px");
+
+    const thick = linearFirstFrame(document, {
+      strokeWidth: 8, height: 14, progress: 0.5, buffer: 0, indeterminate: false, wavy: true, showStop: true,
+    });
+    const thickDot = circles(thick).at(-1)!;
+    expect(thickDot.getAttribute("style")).toContain("inset-block-start:5px");
+    expect(thickDot.getAttribute("style")).toContain("inset-inline-end:2px");
+  });
 });
 
 describe("the circular first frame", () => {

@@ -479,7 +479,6 @@ describe('dialog: open means it can be dismissed', () => {
     expect(seen).toEqual(['beforeopen', 'open', 'afteropen']);
     expect(dialog.element.classList.contains(VISIBLE)).toBe(true);
   });
-
   test('close() and destroy() in that window leave no document or window listener behind', async () => {
     const watched = watchDocument();
     try {

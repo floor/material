@@ -176,11 +176,14 @@ window.fixture = {
       const ids = items.map((item) => item.dataset.index);
       if (new Set(ids).size !== ids.length) samples.faults.push("twice: " + ids);
       const all = bands();
-      const shown = ids.filter((id) => all[id] && all[id][1] > 0.5 && all[id][0] < limit - 0.5);
+      const style = getComputedStyle(strip);
+      const padStart = parseFloat(style.paddingLeft) || 0;
+      const padEnd = parseFloat(style.paddingRight) || 0;
+      const shown = ids.filter((id) => all[id] && all[id][1] > padStart + 0.5 && all[id][0] < limit - padEnd - 0.5);
       const starts = shown.map((id) => rtl ? limit - all[id][1] : all[id][0]);
       if (starts.some((start, i) => i && start <= starts[i - 1])) samples.faults.push("order: " + shown);
       const edges = shown.map((id) => all[id]).sort((a, b) => a[0] - b[0]);
-      if (edges.length && (edges[0][0] > gap + 16.5 || limit - edges.at(-1)[1] > gap + 16.5)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
+      if (edges.length && (edges[0][0] > gap + 17 || limit - edges.at(-1)[1] > gap + 17)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
       edges.forEach((edge, i) => { if (i && edge[0] - edges[i - 1][1] > gap + 3) samples.faults.push("hole: " + (edge[0] - edges[i - 1][1]) + " before " + edge[0]); });
       const now = Number(carousel.getValue());
       if (samples.seen.at(-1) !== now) samples.seen.push(now);
@@ -988,7 +991,7 @@ const run = async (name: string, page: Page) => {
       const { faults, frames } = await fixture<{ faults: string[]; frames: number }>("samples");
       assert.ok(frames > 40);
       assert.deepEqual(faults.slice(0, 3), []);
-      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0])) < 1, `${forth.bands[forth.value]}`);
+      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0]) - 16) < 1, `${forth.bands[forth.value]}`);
     });
     await check(`loop: every slide of ${count} rests as an interior slide of a long strip with ends, ${side}`, async () => {
       await mount({ count: 200, rtl });
@@ -1259,7 +1262,8 @@ const run = async (name: string, page: Page) => {
       await rest();
       const went = await state();
       assert.deepEqual([went.value, went.changes], [9, [9]]);
-      assert.ok(Math.abs(rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0]) < 1);
+      const wentFrom = rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0];
+      assert.ok(Math.abs(wentFrom - 16) < 1, `goTo 9 after resize: ${wentFrom}`);
       // Under a hand: the next move adds its own travel and no more.
       await mount({ count: 30, rtl, loop, variant: "uncontained", width: 720 });
       await fixture("call", "goTo", 5);

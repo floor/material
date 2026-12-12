@@ -1,2 +1,8 @@
 // src/styles/abstract/_base.scss
 $prefix: 'mtrl';
+
+// Declare this on the theme scope so mode and contrast overrides of primary
+// also resolve the tint there.
+@mixin surface-tint {
+  --#{$prefix}-sys-color-surface-tint: var(--#{$prefix}-sys-color-primary);
+}

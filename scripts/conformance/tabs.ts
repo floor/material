@@ -36,6 +36,11 @@ const item = ".mtrl-tab:first-child";
 const parts = [
   { name: "container", selector: ".mtrl-tabs" },
   { name: "indicator", selector: ".mtrl-tabs__indicator" },
+  // The grammar part the active-indicator tokens name.
+  { name: "active-indicator", selector: ".mtrl-tabs__indicator" },
+  { name: "label-text", selector: `${item} .mtrl-button__text` },
+  { name: "state-layer", selector: item, pseudo: "::before" as const },
+
   { name: "divider", selector: ".mtrl-tabs__divider" },
   { name: "scroll", selector: ".mtrl-tabs__scroll" },
   { name: "label", selector: `${item} .mtrl-button__text` },
@@ -44,14 +49,21 @@ const parts = [
   { name: "second", selector: ".mtrl-tab:nth-child(2)" },
 ];
 
+const lightInteraction = ({ scheme, state }: NavigationCase) =>
+  scheme === "light" && (state === "hover" || state === "focus" || state === "pressed");
+const secondaryIconCase = (config: NavigationCase, density: number) => lightInteraction(config) ||
+  (config.scheme === "light" && config.direction === "ltr" && config.selected && config.state === "rest" && density === 0);
+
 await measureNavigation({
   component: "tabs", mount, item,
   variants: {
     "primary-stacked": { config: { variant: "primary", layout: "stacked" }, parts },
     "secondary-stacked": { config: { variant: "secondary", layout: "stacked" }, parts },
-    "primary-text": { config: { variant: "primary", layout: "text" }, parts, geometryOnly: true },
+    "primary-text": { config: { variant: "primary", layout: "text", group: "with-label-text" }, parts, geometryOnly: true },
+    "primary-layer": { config: { variant: "primary", layout: "stacked", toggle: true }, parts, include: lightInteraction },
+    "secondary-icon": { config: { variant: "secondary", layout: "icon", group: "with-icon" }, parts, include: secondaryIconCase },
     "secondary-text": { config: { variant: "secondary", layout: "text" }, parts, geometryOnly: true },
-    "primary-icon": { config: { variant: "primary", layout: "icon" }, parts, geometryOnly: true },
+    "primary-icon": { config: { variant: "primary", layout: "icon", group: "with-icon" }, parts, geometryOnly: true },
     "primary-scroll": { config: { variant: "primary", layout: "stacked", scrollable: true }, parts, geometryOnly: true },
   },
 });

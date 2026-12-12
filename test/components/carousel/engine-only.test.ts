@@ -50,7 +50,7 @@ const mount = (options: CarouselConfig = {}) => {
 /** What the page holds of a carousel: the slides in it and where they are */
 const held = (carousel: { element: HTMLElement; slides: { getElements: () => HTMLElement[] } }) => ({
   slides: carousel.slides.getElements().map((el) => `${el.dataset.index} ${el.style.transform}`),
-  scroller: (carousel.element.querySelector(".mtrl-carousel__scroller") as HTMLElement).style.overflow,
+  scroller: (carousel.element.querySelector(".mtrl-carousel__scroller") as HTMLElement).style.overflowX,
   snaps: carousel.element.querySelectorAll(".mtrl-carousel__snap").length,
 });
 

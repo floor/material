@@ -127,7 +127,7 @@ try {
   const members = compileSource(`@use "sass:meta"; @use "material/src/styles/config";
     .probe { @each $name, $value in meta.module-variables("config") { --#{$name}: #{meta.inspect($value)}; } }`);
   assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 5, "Only the five switches are public; maps are deferred");
-  const selective = compileSource(`${config} @use "material/src/styles/themes/ocean";
+  const selective = compileSource(`${config} @use "material/src/styles/themes/vibrant";
     @use "material/src/styles/components/button"; @use "material/src/styles/elements/button" as preupgrade-button; ${probe}`);
   assert(selective.includes("x-button:not(:defined)") && selective.includes("--type: true") && selective.includes("--spring: true"));
   assert(!selective.includes("[data-theme-contrast=medium]") && !selective.includes("[data-theme-contrast=high]"));
@@ -258,7 +258,16 @@ try {
     packedBytes += shipped.length;
   }
   assert(packedBytes < checkoutBytes, "The packed Sass is not smaller than the checkout's: the publish-time normalization did not run");
-  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, and ${INTERNAL.length} internal partials are absent.`);
+  const distCssFiles = files.filter(path => path.startsWith("dist/") && path.endsWith(".css"));
+  assert(distCssFiles.length > 0, "Expected shipped CSS files under dist/");
+  for (const path of distCssFiles) {
+    const fullPath = join(directory, "node_modules", "material", path);
+    const css = await Bun.file(fullPath).text();
+    assert(!/@container[^{]*var\(/i.test(css), `${path} contains var() inside an @container condition`);
+    const built = await Bun.build({ entrypoints: [fullPath], target: "browser" });
+    assert(built.success, `${path} failed bun build: ${built.logs.map(log => log.message).join("; ")}`);
+  }
+  console.log(`Passed styles package: ${ENTRIES.length} public Sass entries compile from the packed tarball to the checkout's own CSS, ${distCssFiles.length} dist CSS files bundle cleanly without var() in @container, and ${INTERNAL.length} internal partials are absent.`);
 } finally {
   await fixture.cleanup();
 }

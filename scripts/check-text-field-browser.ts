@@ -76,7 +76,10 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
       const field = createTextField({ label: "Email", variant: "outlined", value: "a@b.c" });
       const label = field.element.querySelector("label")!;
       // Exercise the same fractional width in both engines, independent of fonts.
+      // The floated inset reads the sizer, so the copy has to be the same width.
       label.style.width = `${width}px`;
+      const sizer = field.element.querySelector(".mtrl-text-field__sizer");
+      if (sizer instanceof HTMLElement) sizer.style.width = `${width}px`;
       wrapper.append(field.element);
       stage.append(wrapper);
       return { direction, width, field, label };
