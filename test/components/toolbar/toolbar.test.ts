@@ -316,6 +316,26 @@ describe("toolbar overflow", () => {
     expect(destroyed).toBe(1);
   });
 
+  test("overflowIcon replaces the icon while the default accessible name remains", () => {
+    const t = make({
+      items: icons("A"),
+      overflow: () => null,
+      overflowIcon: '<svg viewBox="0 0 24 24" data-icon="more"><path d="M3 3h18v18H3z"/></svg>',
+    });
+    expect(t.overflowButton?.querySelector('svg[data-icon="more"]')).not.toBeNull();
+    expect(t.overflowButton?.getAttribute("aria-label")).toBe("More options");
+  });
+
+  test("omitting overflowIcon keeps the default mark and overflowLabel names it", () => {
+    const t = make({
+      items: icons("A"),
+      overflow: () => null,
+      overflowLabel: "Overflow actions",
+    });
+    expect(t.overflowButton?.querySelector("path")?.getAttribute("d")).toContain("M12 8c1.1");
+    expect(t.overflowButton?.getAttribute("aria-label")).toBe("Overflow actions");
+  });
+
   test("no overflow, no button", () => {
     expect(make({ items: icons("A") }).overflowButton).toBeNull();
   });
