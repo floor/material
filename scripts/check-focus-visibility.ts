@@ -167,9 +167,17 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               const maxSlideWidth = slide
                 ? Math.max(...[...el.closest(".mtrl-carousel")!.querySelectorAll<HTMLElement>(".mtrl-carousel__item")].map(item => item.getBoundingClientRect().width))
                 : 0;
+              const imgRect = slide ? (el.querySelector<HTMLElement>(".mtrl-carousel__image") ?? el).getBoundingClientRect() : null;
               const n = (v: string) => parseFloat(v) || 0;
               const box = pseudo ? { top: rect.top + n(ring.top), right: rect.right - n(ring.right), bottom: rect.bottom - n(ring.bottom), left: rect.left + n(ring.left) }
                 : { top: rect.top - width - offset, right: rect.right + width + offset, bottom: rect.bottom + width + offset, left: rect.left - width - offset };
+              const ringInner = pseudo
+                ? { top: box.top + width, right: box.right - width, bottom: box.bottom - width, left: box.left + width }
+                : { top: rect.top - offset, right: rect.right + offset, bottom: rect.bottom + offset, left: rect.left - offset };
+              const ringOverlapsImage = Boolean(imgRect && (
+                ringInner.left > imgRect.left + .5 || ringInner.right < imgRect.right - .5 ||
+                ringInner.top > imgRect.top + .5 || ringInner.bottom < imgRect.bottom - .5
+              ));
               const clipping: string[] = [];
               let anc: Element | null = ringElement.parentElement ?? ((ringElement.getRootNode() as ShadowRoot).host ?? null);
               while (anc && anc !== document.documentElement) {
@@ -191,7 +199,8 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
                 color: pseudo ? ring.borderTopColor : ring.outlineColor, background: cs.backgroundColor,
                 parentBackground: el.parentElement ? getComputedStyle(el.parentElement).backgroundColor : "", shadow: cs.boxShadow, surfaceColor,
                 clipping, occluded, clipPath: cs.clipPath, pseudo: Boolean(pseudo),
-                isSlide: slide, isButton, slideWidth: rect.width, maxSlideWidth };
+                isSlide: slide, isButton, slideWidth: rect.width, maxSlideWidth,
+                outlineOffset: offset, ringOverlapsImage };
             }, { i, kind });
             const problems: string[] = [];
             if (!measure.focused || measure.width < 2 || measure.style !== "solid") problems.push(`missing ring ${JSON.stringify(measure)}`);
@@ -200,6 +209,9 @@ export async function checkFocusVisibility(page: Page, only?: readonly string[])
               if (measure.clipping.length) problems.push(`clipped ${measure.clipping.join(", ")}`);
             } else if (measure.clipping.some(s => s.startsWith("self:"))) problems.push(`clipped ${measure.clipping.join(", ")}`);
             if (kind === "carousel" && measure.isSlide && (preFocusCompacted || measure.slideWidth < measure.maxSlideWidth - 1)) compactedChecks++;
+            if (kind === "carousel" && measure.isSlide && (measure.pseudo || measure.outlineOffset < 0 || measure.ringOverlapsImage)) {
+              problems.push(`slide ring must sit outside imagery (pseudo=${measure.pseudo}, outlineOffset=${measure.outlineOffset}px, overlaps=${measure.ringOverlapsImage})`);
+            }
             if (["split-button", "button-group", "navigation-bar", "snackbar"].includes(kind) && measure.occluded) problems.push("sibling paints over ring");
             if (kind === "toolbar" && mode !== "forced-colors") {
               const background = mode === "light" ? "rgb(234, 221, 255)" : "rgb(79, 55, 139)";
