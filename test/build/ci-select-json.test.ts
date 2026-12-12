@@ -93,7 +93,8 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 19 of 208 checks",
+      "the fast tier for carousel: 23 of 208 checks",
+      "  elements-a [chromium]: elements:check:a",
       "  heap-budgets [chromium]: heap-budgets:check",
       "  components-a [chromium firefox webkit]: core:check carousel:check",
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
@@ -111,6 +112,9 @@ describe("select --json", () => {
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
       "  components-b [chromium webkit]: consumer:check",
       "  zoom-shadow [chromium firefox webkit]: zoom-shadow:check",
+      "  ssr-a [chromium]: ssr:check:a",
+      "  ssr-b [firefox webkit]: ssr:check:b",
+      "  ssr-upgrade [chromium webkit]: ssr-upgrade:check",
       "",
     ].join("\n");
     expect(cli("src/components/carousel/engine/core.ts\n")).toBe(expected);
