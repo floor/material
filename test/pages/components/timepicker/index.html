@@ -40,9 +40,9 @@ scenario(states, {
 
 let inputPicker;
 scenario(states, {
-  title: "Focused time input fields",
-  lookFor: "Open the input picker, click a field, then Tab through hours, minutes, and seconds.",
-  expected: "Clicking a field shows only the M3 2 px Primary outline (no outer ring); Tabbing adds the 3 px Secondary focus ring 2 px outside the field.",
+  title: "M3 outline on selected typing field",
+  lookFor: "Open the input picker and click the hours, minutes, or seconds field.",
+  expected: "Clicking a field shows only the M3 2 px Primary outline (no outer focus ring).",
   mount: (body) => {
     const open = document.createElement("button");
     open.type = "button";
@@ -55,7 +55,30 @@ scenario(states, {
   },
   measure: () => {
     const field = inputPicker.dialogElement.querySelector('input[type="text"]:focus');
-    if (!field) return "Focus a time field to measure its border, shadow, and ring.";
+    if (!field) return "Click a time field to measure its M3 outline and ring.";
+    const style = getComputedStyle(field);
+    return `Border ${style.borderTopWidth} · shadow ${style.boxShadow} · ring ${style.outlineStyle} ${style.outlineWidth} at ${style.outlineOffset}`;
+  },
+});
+
+let keyboardRingPicker;
+scenario(states, {
+  title: "Keyboard focus ring on typing fields",
+  lookFor: "Open the input picker and Tab through hours, minutes, and seconds (or press Space/Enter on the type toggle).",
+  expected: "Keyboard focus shows the M3 2 px Primary outline plus the 3 px Secondary focus ring 2 px outside the field.",
+  mount: (body) => {
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open input picker for keyboard Tab";
+    keyboardRingPicker = createTimePicker({
+      title: "Enter time", type: "input", format: "12h", value: "14:30",
+    });
+    open.addEventListener("click", () => keyboardRingPicker.open());
+    body.append(open, keyboardRingPicker.element);
+  },
+  measure: () => {
+    const field = keyboardRingPicker.dialogElement.querySelector('input[type="text"]:focus');
+    if (!field) return "Tab into a time field to measure its M3 outline and 3 px ring.";
     const style = getComputedStyle(field);
     return `Border ${style.borderTopWidth} · shadow ${style.boxShadow} · ring ${style.outlineStyle} ${style.outlineWidth} at ${style.outlineOffset}`;
   },
@@ -63,9 +86,9 @@ scenario(states, {
 
 let scrollTogglePicker;
 scenario(states, {
-  title: "Scroll picker toggled to typing",
+  title: "Scroll picker toggled to typing by pointer",
   lookFor: "Click the keyboard toggle to switch into typing, then Tab into a field.",
-  expected: "After clicking the toggle, only the M3 2 px Primary outline shows (no extra outer ring); the 3 px Secondary ring at 2 px offset appears only on Tab or keyboard toggle activation.",
+  expected: "No outer ring after clicking the toggle (only the M3 2 px Primary outline); the 3 px Secondary ring at 2 px offset appears only on Tab or keyboard toggle activation.",
   mount: (body) => {
     scrollTogglePicker = createTimePicker({
       type: "scroll", inline: true, format: "12h", value: "14:30",
