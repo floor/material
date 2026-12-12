@@ -65,7 +65,7 @@ export const componentStyles: Record<
   radios: { source: "components/radios", dependencies: [] },
   datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
   "scroll-field": { source: "components/scroll-field", dependencies: [] },
-  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"] },
+  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button", "scroll-field"] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },
