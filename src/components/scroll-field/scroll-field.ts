@@ -32,6 +32,10 @@ const WHEEL_SETTLE_MS = 110;
 const TYPEAHEAD_MS = 700;
 const DEFAULT_SLOP_MOUSE = 4;
 const DEFAULT_SLOP_TOUCH = 8;
+/** Row-scale friction for Compose's spline fling (1 = carousel pages). */
+const ROW_FLING_FRICTION = 3.2;
+/** Cap throw speed (px/s) so fast flicks stay consistent across browser event cadences. */
+const MAX_FLING_SPEED = 3200;
 
 const isObjectItem = (item: ScrollFieldItem): item is { value: ScrollFieldPrimitive; label?: string; disabled?: boolean } =>
   typeof item === "object" && item !== null && "value" in item;
@@ -470,12 +474,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         return;
       }
 
-      const velocity = speed ?? 0;
+      const rawVelocity = speed ?? 0;
+      const velocity = Math.sign(rawVelocity) * Math.min(Math.abs(rawVelocity), MAX_FLING_SPEED);
       const stops = buildStops();
       const pos = motion.position();
       let landing = stops.nearest(pos);
       if (Math.abs(velocity) >= FLING_SPEED) {
-        landing = nearestToEnd(stops, pos, velocity, flingDistance(velocity));
+        landing = nearestToEnd(stops, pos, velocity, flingDistance(velocity, ROW_FLING_FRICTION));
       }
       const p = pitch();
       const landingIdx = loop ? modulo(Math.round(landing / p), items.length) : Math.max(0, Math.min(items.length - 1, Math.round(landing / p)));
