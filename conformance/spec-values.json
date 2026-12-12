@@ -13084,11 +13084,14 @@
   "section": "Tokens & specs · md.comp.snackbar.action.label-text.font",
   "read": "2026-12-06"
  },
- "fab/m3/fab/container/shape": {
+ "fab/container-corner/default": {
   "value": "CornerLarge",
   "url": "https://m3.material.io/components/floating-action-button/specs",
   "section": "Tokens & specs · md.comp.fab.container.shape",
-  "read": "2026-12-06"
+  "read": "2026-12-06",
+  "resolved": {
+   "radius": "16dp"
+  }
  },
  "fab/m3/fab/small/container/height": {
   "value": "40dp",

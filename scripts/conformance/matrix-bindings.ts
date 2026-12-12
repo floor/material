@@ -644,6 +644,7 @@ export const bindings: FixtureBinding[] = [
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
     ...fabGeometry,
+    ["container-corner/default", "Container corner radius", "shape", "size/default/rest", corner("root"), "FabBaselineTokens.ContainerShape", "default"],
     ...fabBindings,
   ]),
   fixture("fab-menu", "FAB menu", [
