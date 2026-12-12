@@ -162,4 +162,79 @@ describe('withLifecycle', () => {
 
     expect(mountHandler).not.toHaveBeenCalled();
   });
+
+  test('a subscription made after mount does not replay the mount', () => {
+    const enhanced = withLifecycle()(component);
+    enhanced.lifecycle.mount();
+    const late = mock(() => {});
+    enhanced.lifecycle.onMount(late);
+    // The mount that already happened is not replayed, and unmount clears the
+    // channel as it always has, so the late subscriber never fires.
+    expect(late).not.toHaveBeenCalled();
+    enhanced.lifecycle.unmount();
+    enhanced.lifecycle.mount();
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  test('a handler unsubscribing another during unmount does not change that unmount', () => {
+    const enhanced = withLifecycle()(component);
+    const calls: string[] = [];
+    const second = () => { calls.push('second'); };
+    let remove: () => void = () => {};
+    enhanced.lifecycle.onUnmount(() => { calls.push('first'); remove(); });
+    remove = enhanced.lifecycle.onUnmount(second);
+    enhanced.lifecycle.mount();
+    enhanced.lifecycle.unmount();
+    expect(calls).toEqual(['first', 'second']);
+  });
+
+  test('a throwing unmount handler is reported and the rest still run', () => {
+    const enhanced = withLifecycle()(component);
+    const logged = mock(() => {});
+    const original = console.error;
+    console.error = logged;
+    const calls: string[] = [];
+    try {
+      enhanced.lifecycle.onUnmount(() => { calls.push('first'); throw new Error('boom'); });
+      enhanced.lifecycle.onUnmount(() => { calls.push('second'); });
+      enhanced.lifecycle.mount();
+      enhanced.lifecycle.unmount();
+    } finally {
+      console.error = original;
+    }
+    expect(calls).toEqual(['first', 'second']);
+    expect(logged).toHaveBeenCalledTimes(1);
+  });
+
+  test('a component without element and destroy still gets a working lifecycle', () => {
+    const detached = withLifecycle()({});
+    const mounts: number[] = [];
+    detached.lifecycle.onMount(() => mounts.push(1));
+    detached.lifecycle.mount();
+    expect(detached.lifecycle.isMounted()).toBe(true);
+    detached.lifecycle.unmount();
+    expect(detached.lifecycle.isMounted()).toBe(false);
+    detached.lifecycle.destroy();
+    expect(mounts).toEqual([1]);
+  });
+
+  test('destroy twice runs the unmount handlers once', () => {
+    const enhanced = withLifecycle()(component);
+    const unmountHandler = mock(() => {});
+    enhanced.lifecycle.onUnmount(unmountHandler);
+    enhanced.lifecycle.mount();
+    enhanced.lifecycle.destroy();
+    enhanced.lifecycle.destroy();
+    expect(unmountHandler).toHaveBeenCalledTimes(1);
+  });
+
+  test('a subscription after destroy is inert and returned unsubscribe is safe', () => {
+    const enhanced = withLifecycle()(component);
+    enhanced.lifecycle.destroy();
+    const handler = mock(() => {});
+    const remove = enhanced.lifecycle.onMount(handler);
+    remove();
+    enhanced.lifecycle.mount();
+    expect(handler).not.toHaveBeenCalled();
+  });
 });
