@@ -385,6 +385,10 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
             focusedItemIndex >= 0 &&
             items[focusedItemIndex].classList.contains(
               `${component.getClass("menu__item--submenu")}`,
+            ) &&
+            // A disabled item does not open its submenu, as a click does not
+            !items[focusedItemIndex].classList.contains(
+              `${component.getClass("menu__item--disabled")}`,
             )
           ) {
             const itemElement = items[focusedItemIndex];
@@ -409,6 +413,10 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
             focusedItemIndex >= 0 &&
             items[focusedItemIndex].classList.contains(
               `${component.getClass("menu__item--submenu")}`,
+            ) &&
+            // A disabled item does not open its submenu, as a click does not
+            !items[focusedItemIndex].classList.contains(
+              `${component.getClass("menu__item--disabled")}`,
             )
           ) {
             // Get the correct menu item data
