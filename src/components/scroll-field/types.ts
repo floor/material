@@ -46,8 +46,21 @@ export interface ScrollFieldConfig {
   error?: boolean | string;
   /** Optional formatter turning a value into its displayed text. */
   format?: (value: ScrollFieldPrimitive) => string;
+  /** Optional accessible text formatter for aria-valuetext (defaults to formatted label). */
+  ariaValueText?: (value: ScrollFieldPrimitive) => string;
   /** Optional predicate dynamically restricting which values may be selected. */
   isAllowed?: (value: ScrollFieldPrimitive) => boolean;
+  /** Whether Space/Enter activates direct input mode (default `true`). */
+  activateOnKey?: boolean;
+  /** Optional class and CSS-variable overrides for composite hosts (e.g. time picker). */
+  classes?: {
+    field?: string;
+    list?: string;
+    item?: string;
+    label?: string;
+    offsetVar?: string;
+    pitchVar?: string;
+  };
   /** Optional CSS class prefix (default `"mtrl"`). */
   prefix?: string;
   /** Optional extra CSS class name(s) on the root element. */
@@ -78,6 +91,12 @@ export interface ScrollFieldComponent {
   setDisabled(disabled: boolean): void;
   getError(): string | boolean;
   setError(error: boolean | string): void;
+  /** Whether a pointer press, drag, spring, or throw is currently active. */
+  moving(): boolean;
+  /** Ends active motion; if `finish` is true, snaps to nearest allowed stop and commits, else restores last settled value. */
+  stop(finish: boolean): void;
+  /** Re-syncs allowed bounds and redraws items (e.g. when external min/max constraints change). */
+  refresh(): void;
   on(event: "input" | "change", handler: (detail: ScrollFieldChangeDetail) => void): () => void;
   focus(): void;
   destroy(): void;

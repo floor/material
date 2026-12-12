@@ -71,7 +71,15 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const cls = (part?: string) => (part ? `${base}__${part}` : base);
 
   const format = config.format ?? ((v: ScrollFieldPrimitive) => String(v));
+  const ariaValueText = config.ariaValueText ?? format;
   const isAllowed = config.isAllowed ?? (() => true);
+  const activateOnKey = config.activateOnKey ?? true;
+  const fieldClass = config.classes?.field ?? cls();
+  const listClass = config.classes?.list ?? cls("list");
+  const itemClass = config.classes?.item ?? cls("item");
+  const labelClass = config.classes?.label ?? cls("label");
+  const offsetVar = config.classes?.offsetVar ?? `--${base}-offset`;
+  const pitchVar = config.classes?.pitchVar ?? `--${base}-pitch`;
   const loop = config.loop ?? SCROLL_FIELD_DEFAULTS.loop;
   const requestedSize = config.size ?? SCROLL_FIELD_DEFAULTS.size;
   const sizing = config.sizing ?? SCROLL_FIELD_DEFAULTS.sizing;
@@ -119,7 +127,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // Interactive scroll field container (anatomy parts 1 & 4).
   const field = document.createElement("div");
-  field.className = cls();
+  field.className = fieldClass;
   field.id = fieldId;
   field.setAttribute("role", "spinbutton");
   field.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
@@ -128,15 +136,15 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // Cropped scrolling viewport (anatomy parts 2 & 3).
   const list = document.createElement("div");
-  list.className = cls("list");
+  list.className = listClass;
   list.setAttribute("aria-hidden", "true");
   field.append(list);
 
   const pool = Array.from({ length: ROWS }, () => {
     const row = document.createElement("div");
-    row.className = cls("item");
+    row.className = itemClass;
     const label = document.createElement("span");
-    label.className = cls("label");
+    label.className = labelClass;
     row.append(label);
     list.append(row);
     return { element: row, label, row: NaN };
@@ -175,13 +183,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const pitch = (): number => {
-    const style = view().getComputedStyle(field);
-    const declared = Number.parseFloat(style.getPropertyValue(`--${base}-pitch`));
-    if (Number.isFinite(declared) && declared > 0) return declared;
     const first = pool[0]!.element.getBoundingClientRect();
     const second = pool[1]!.element.getBoundingClientRect();
     const drawn = Math.abs(first.top - second.top);
-    return drawn > 0 ? drawn : FALLBACK_PITCH;
+    if (drawn > 0) return drawn;
+    const style = view().getComputedStyle(field);
+    const declared = Number.parseFloat(style.getPropertyValue(pitchVar));
+    return Number.isFinite(declared) && declared > 0 ? declared : FALLBACK_PITCH;
   };
 
   const buildStops = (): Stops => {
@@ -233,7 +241,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       field.setAttribute("aria-valuemax", String(items.length - 1));
       field.setAttribute("aria-valuenow", String(current));
     }
-    field.setAttribute("aria-valuetext", item.label);
+    field.setAttribute("aria-valuetext", ariaValueText(item.value));
   };
 
   const syncVisualAttrs = (): void => {
@@ -266,6 +274,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   let lastEmittedIndex = current;
+  let lastSettledIndex = current;
   let settleEmitsChange = false;
 
   const draw = (): void => {
@@ -293,7 +302,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       }
       slot.element.toggleAttribute("data-disabled", !itemAllowed(idx));
       slot.element.toggleAttribute("data-selected", row === centre);
-      slot.element.style.setProperty(`--${base}-offset`, String(Number((row - at).toFixed(4))));
+      slot.element.style.setProperty(offsetVar, String(Number((row - at).toFixed(4))));
     }
     const clampedIndex = loop ? modulo(centre, count) : Math.max(0, Math.min(count - 1, centre));
     if (clampedIndex !== current || !field.hasAttribute("aria-valuenow")) {
@@ -326,6 +335,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         motion.rebase(idx * p);
       }
       current = idx;
+      lastSettledIndex = idx;
       syncAria();
       if (settleEmitsChange) {
         settleEmitsChange = false;
@@ -467,6 +477,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       return;
     }
     wheelTimer = setTimeout(() => {
+      wheelTimer = undefined;
       const stops = buildStops();
       const target = stops.nearest(motion.position());
       const idx = loop ? modulo(Math.round(target / p), items.length) : Math.max(0, Math.min(items.length - 1, Math.round(target / p)));
@@ -570,7 +581,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     } else if (ev.key === "End") {
       ev.preventDefault();
       goToIndex(items.length - 1, true, -1, true);
-    } else if (ev.key === "Enter" || ev.key === " ") {
+    } else if (activateOnKey && (ev.key === "Enter" || ev.key === " ")) {
       ev.preventDefault();
       setMode("input", { focus: true });
     } else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
@@ -662,6 +673,25 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     setDisabled,
     getError: () => errorState,
     setError,
+    moving: () => motion.moving() || motion.pressed() || wheelTimer !== undefined,
+    stop(finish) {
+      clearTimeout(wheelTimer);
+      wheelTimer = undefined;
+      dragSession?.end();
+      field.removeAttribute("data-dragging");
+      if (finish) {
+        const p = pitch();
+        const row = Math.round(motion.destination() / p);
+        const idx = loop ? modulo(row, items.length) : Math.max(0, Math.min(items.length - 1, row));
+        goToIndex(idx, false, 0, true);
+      } else {
+        goToIndex(lastSettledIndex, false, 0, false);
+      }
+    },
+    refresh() {
+      syncAria();
+      draw();
+    },
     on(event, handler) {
       listeners[event].add(handler);
       return () => { listeners[event].delete(handler); };

@@ -118,6 +118,7 @@ scenario(sizes, {
     body.id = "sf-fill";
     sfFill = createScrollField({ values: range(0, 100, 5), value: 50, sizing: "fill", label: "Fill width (120dp height)" });
     sfFill.element.style.setProperty("--mtrl-scroll-field-container-height", "120px");
+    sfFill.element.style.setProperty("--mtrl-scroll-field-pitch", "64px");
     body.append(sfFill.element);
     attachReadout(body, sfFill, "fill");
   },

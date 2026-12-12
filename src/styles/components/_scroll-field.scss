@@ -25,7 +25,11 @@ $minimum-target: v.button('touch-target');
   --#{$component}-container-3-digits-min-width: 120px;
   --#{$component}-container-4-digits-min-width: 186px;
   --#{$component}-items-gap: 16px;
-  --#{$component}-pitch: 64px;
+  // At the 200dp default height, an 82px pitch places row ±1 at 100 ± 82 = 18/182px
+  // (52px line-box spans -8..44px and 156..208px), visually cropping inactive values
+  // at the container edges (m3.material.io/components/scroll-fields/guidelines:153)
+  // while leaving the 16dp gap to the 64px active value.
+  --#{$component}-pitch: 82px;
   --#{$component}-item-selected-color: #{t.color('on-surface')};
   --#{$component}-item-unselected-color: #{t.color('outline')};
   --#{$component}-state-layer-color: #{t.color('on-surface')};

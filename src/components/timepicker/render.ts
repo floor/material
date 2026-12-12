@@ -11,7 +11,7 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
-import { createScrollField, type ScrollField } from "./scroll";
+import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -93,7 +93,7 @@ export const renderTimePicker = (
   const scrollMode = config.type === TIME_PICKER_TYPE.SCROLL;
   const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL;
   const disabled = config.disabled === true;
-  const scrolls: Partial<Record<DialSelector, ScrollField>> = {};
+  const scrolls: Partial<Record<DialSelector, ScrollFieldComponent>> = {};
   // The fields and their separators: a box of their own, kept left to right in
   // any direction, as a time is written (Compose); the AM/PM selector follows the
   // page's direction beside it.
@@ -117,7 +117,8 @@ export const renderTimePicker = (
       field.textContent = padZero(value);
       field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
     } else if (scrollMode) {
-      scrolls[unit]?.update(value);
+      scrolls[unit]?.setValue(value);
+      scrolls[unit]?.refresh();
     } else {
       (field as HTMLInputElement).value = padZero(value);
       field.setAttribute("aria-valuenow", String(value));
@@ -135,25 +136,36 @@ export const renderTimePicker = (
       const by = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
       const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
         .filter(item => item % by === 0 || item === value);
+      const tpCls = (name: string) => `${config.prefix}-time-picker__${name}`;
       const scroll = scrolls[unit] = createScrollField({
         prefix: config.prefix,
-        unit,
-        label: NAME[unit],
+        ariaLabel: NAME[unit],
         values,
         value,
-        text: item => nameFor(unit, config.format, item),
-        allowed: item => canReach(unit, item),
-        onSelect: (item, final) => selectFromScroll(unit, item, final),
-        onLost: () => { stopFields(false); refresh(); },
-        onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
+        loop: true,
+        disabled,
+        activateOnKey: false,
+        format: item => padZero(Number(item)),
+        ariaValueText: item => nameFor(unit, config.format, Number(item)),
+        isAllowed: item => canReach(unit, Number(item)),
+        classes: {
+          field: `${tpCls("scroll-field")} ${tpCls(unit === "hour" ? "hours" : `${unit}s`)}`,
+          list: tpCls("scroll-list"),
+          item: tpCls("scroll-item"),
+          label: tpCls("scroll-label"),
+          offsetVar: `--${config.prefix}-time-picker-offset`,
+          pitchVar: `--${config.prefix}-time-picker-pitch`,
+        },
+        onInput: ({ value: next }) => selectFromScroll(unit, Number(next), false),
+        onChange: ({ value: next }) => selectFromScroll(unit, Number(next), true),
       });
-      if (disabled) {
-        scroll.element.tabIndex = -1;
-        scroll.element.setAttribute("aria-disabled", "true");
-      }
-      wrapper.appendChild(scroll.element);
+      scroll.fieldElement.setAttribute("data-type", unit);
+      scroll.fieldElement.setAttribute("data-digits", String(String(Math.max(...values)).length));
+      // Time picker hides the embedded input (it uses its own input-mode toggle).
+      scroll.inputElement.remove();
+      wrapper.appendChild(scroll.fieldElement);
       selectors.appendChild(wrapper);
-      return scroll.element as HTMLDivElement;
+      return scroll.fieldElement as HTMLDivElement;
     }
     if (dialMode) {
       const radio = document.createElement("button");
@@ -849,6 +861,7 @@ export const renderTimePicker = (
   return {
     stop: stopFields,
     dispose: () => {
+      for (const field of Object.values(scrolls)) field.destroy();
       for (const control of actionControls) ripple.unmount(control);
     },
   };
