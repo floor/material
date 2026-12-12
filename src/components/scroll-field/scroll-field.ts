@@ -6,7 +6,7 @@
 
 import { startDragSession, type DragSession } from "../../core/scroll/input";
 import { nearestToEnd } from "../../core/scroll/landing";
-import { createMotion } from "../../core/scroll/motion";
+import { createMotion, WHEEL_NOTCH } from "../../core/scroll/motion";
 import { FLING_SPEED, SETTLE_RATE, flingDistance, release } from "../../core/scroll/release";
 import { endlessStops, finiteStops, modulo, type Stops } from "../../core/scroll/track";
 import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_NAME, SCROLL_FIELD_PREFIX } from "./constants";
@@ -423,6 +423,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (disabled) return;
     field.setAttribute("data-pointer", "");
     if (mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
+    clearTimeout(wheelTimer);
+    wheelTimer = undefined;
     pitch();
     dragSession?.end();
     dragStartY = down.clientY;
@@ -507,21 +509,42 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // Mouse wheel notches and trackpad scrolling via core/scroll/motion.
   let wheelTimer: ReturnType<typeof setTimeout> | undefined;
+  let wheelGestureTime: number | null = null;
+  let wheelNotchSize = 0;
   const onWheel = (ev: WheelEvent): void => {
-    if (disabled || mode !== "scroll") return;
+    if (disabled || mode !== "scroll" || ev.ctrlKey || !ev.deltaY) return;
     if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
     ev.preventDefault();
     clearTimeout(wheelTimer);
+    wheelTimer = undefined;
     const p = pitch();
-    const lineStep = motion.wheel(ev.deltaY, ev.deltaMode, ev.timeStamp);
-    if (lineStep !== null) {
-      stepBy(Math.sign(lineStep));
+
+    // Line/page wheel modes are always discrete steps (no raw pixel jump).
+    if (ev.deltaMode !== 0) {
+      wheelGestureTime = ev.timeStamp;
+      wheelNotchSize = 0;
+      const steps = ev.deltaMode === 2 ? 3 : Math.max(1, Math.round(Math.abs(ev.deltaY) / 3));
+      stepBy(Math.sign(ev.deltaY) * steps);
       return;
     }
-    if (motion.notched()) {
-      stepBy(Math.sign(ev.deltaY));
-      return;
+
+    // Classify pixel-mode wheel: discrete notches (>= WHEEL_NOTCH and consistent
+    // multiples) step smoothly on core/scroll's spring without a raw pixel jump.
+    if (wheelGestureTime === null || ev.timeStamp - wheelGestureTime > 100) {
+      wheelNotchSize = Math.abs(ev.deltaY) >= WHEEL_NOTCH ? Math.abs(ev.deltaY) : 0;
     }
+    wheelGestureTime = ev.timeStamp;
+    if (wheelNotchSize > 0) {
+      const notches = Math.abs(ev.deltaY) / wheelNotchSize;
+      if (notches > 0.5 && Math.abs(notches - Math.round(notches)) <= 0.02) {
+        stepBy(Math.sign(ev.deltaY) * Math.max(1, Math.round(notches)));
+        return;
+      }
+      wheelNotchSize = 0;
+    }
+
+    // Continuous trackpad pixel scrolling tracks 1:1 and settles cleanly on rest.
+    motion.wheel(ev.deltaY, 0, ev.timeStamp);
     wheelTimer = setTimeout(() => {
       wheelTimer = undefined;
       const stops = buildStops();
