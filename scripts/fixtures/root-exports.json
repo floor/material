@@ -384,6 +384,11 @@
     "status": "public"
   },
   {
+    "name": "createScrollField",
+    "kind": "value",
+    "status": "public"
+  },
+  {
     "name": "createSearch",
     "kind": "value",
     "status": "public"
@@ -854,6 +859,51 @@
   },
   {
     "name": "SchemeToTokensOptions",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldChangeDetail",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldComponent",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldItem",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldMode",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldOption",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldPrimitive",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldSize",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "ScrollFieldSizing",
     "kind": "type",
     "status": "public"
   },

@@ -22,6 +22,10 @@ export interface MotionOptions {
   onFrame: () => void;
   /** A movement has come to its end */
   onRest: () => void;
+  /** Optional owning window for RAF/performance in same-origin iframes (defaults to window). */
+  view?: () => Window;
+  /** Minimum sample span (ms) before handSpeed looks back past the 100ms window (default 20). */
+  minSpeedSpan?: number;
 }
 
 /** Travel (px) before a press is a drag */
@@ -44,6 +48,8 @@ export const createMotion = (options: MotionOptions) => {
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
   let pointer: number | null = null;
   let locked = false;
+  let pressSlop = SLOP;
+  let pressAbsorbSlop = false;
   let startAlong = 0;
   let startAcross = 0;
   let lastAlong = 0;
@@ -67,9 +73,11 @@ export const createMotion = (options: MotionOptions) => {
     return bounds ? Math.max(bounds[0], Math.min(bounds[1], value)) : value;
   };
 
+  const hostWindow = (): Window => options.view?.() ?? window;
+
   /** Stops where it is. */
   const cancel = (): void => {
-    if (frame) window.cancelAnimationFrame(frame);
+    if (frame) hostWindow().cancelAnimationFrame(frame);
     frame = 0;
     velocity = 0;
     clock = null;
@@ -105,12 +113,12 @@ export const createMotion = (options: MotionOptions) => {
         cancel();
         position = clamp(target);
       } else {
-        frame = window.requestAnimationFrame(tick);
+        frame = hostWindow().requestAnimationFrame(tick);
       }
       options.onFrame();
       if (over) rest();
     };
-    frame = window.requestAnimationFrame(tick);
+    frame = hostWindow().requestAnimationFrame(tick);
   };
 
   /** Goes to a position on a spring; a spring already running keeps its speed. */
@@ -152,8 +160,9 @@ export const createMotion = (options: MotionOptions) => {
     phase = "moving";
     // The release's own clock, read when the frame runs: the frame's time can
     // be earlier than the release.
-    const releasedAt = window.performance.now();
-    const elapsed = (): number => Math.max(0, (window.performance.now() - releasedAt) / 1000);
+    const win = hostWindow();
+    const releasedAt = win.performance.now();
+    const elapsed = (): number => Math.max(0, (win.performance.now() - releasedAt) / 1000);
     releaseSpeed = () => (motion.at(elapsed() + 1e-3) - motion.at(elapsed())) / 1e-3;
     const step = (): boolean => {
       const t = elapsed();
@@ -176,7 +185,7 @@ export const createMotion = (options: MotionOptions) => {
     const latest = trail[trail.length - 1]!;
     let from = trail.find(([time]) => now - time <= SAMPLE)!;
     // A burst of samples that share their time: the last few that do span some.
-    if (latest[0] - from[0] < 20) from = trail[Math.max(0, trail.length - 8)]!;
+    if (latest[0] - from[0] < (options.minSpeedSpan ?? 20)) from = trail[Math.max(0, trail.length - 8)]!;
     const span = latest[0] - from[0];
     const speed = span > 0 ? ((from[1] - latest[1]) / span) * 1000 : 0;
     return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));
@@ -207,24 +216,33 @@ export const createMotion = (options: MotionOptions) => {
       target += by;
     },
     /** A locked press that goes across the axis is the page's. */
-    press(id: number, along: number, across: number, time: number, lock: boolean): void {
+    press(id: number, along: number, across: number, time: number, lock: boolean, slop = SLOP, absorbSlop = false): void {
       cancel();
       pointer = id;
       locked = lock;
+      pressSlop = slop;
+      pressAbsorbSlop = absorbSlop;
       startAlong = lastAlong = along;
       startAcross = across;
       trail = [[time, along]];
       phase = "pending";
+    },
+    /** Appends extra coalesced pointer samples to the velocity trail. */
+    sample(id: number, along: number, time: number): void {
+      if (id !== pointer) return;
+      trail.push([time, along]);
+      if (trail.length > 80) trail.shift();
     },
     /** Returns whether the position follows this pointer. */
     move(id: number, along: number, across: number, time: number): boolean {
       if (id !== pointer) return false;
       trail.push([time, along]);
       if (trail.length > 80) trail.shift();
-      if (phase === "pending") {
+      const wasPending = phase === "pending";
+      if (wasPending) {
         const forward = Math.abs(along - startAlong);
         const sideways = Math.abs(across - startAcross);
-        if ((locked ? Math.max(forward, sideways) : forward) < SLOP) return false;
+        if ((locked ? Math.max(forward, sideways) : forward) < pressSlop) return false;
         // Across: the press is over.
         if (locked && sideways > forward * LOCK) {
           phase = "idle";
@@ -232,6 +250,9 @@ export const createMotion = (options: MotionOptions) => {
           return false;
         }
         phase = "tracking";
+      }
+      if (wasPending && pressAbsorbSlop) {
+        lastAlong = startAlong + Math.sign(along - startAlong) * pressSlop;
       }
       position = clamp(position + lastAlong - along);
       lastAlong = along;

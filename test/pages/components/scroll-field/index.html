@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Scroll field</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .sf-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .sf-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sf-readout {
+    margin: 10px 0 0;
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--mtrl-sys-color-on-surface-variant);
+  }
+  .sf-themes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+  }
+  .sf-theme-card {
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--mtrl-sys-color-surface-container);
+    color: var(--mtrl-sys-color-on-surface);
+  }
+  .sf-theme-card > p.sf-theme-label {
+    margin: 0 0 10px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
+import { createScrollField } from "../../../../dist/components/scroll-field/index.js";
+
+const main = await initPage({ name: "scroll-field" });
+
+const range = (from, to, step = 1) => {
+  const out = [];
+  for (let v = from; v <= to; v += step) out.push(Number(v.toFixed(4)));
+  return out;
+};
+const pad2 = (v) => String(v).padStart(2, "0");
+
+const readField = (sf) => {
+  const selected = sf.fieldElement.querySelector(".mtrl-scroll-field__item[data-selected]");
+  const offset = selected?.style.getPropertyValue("--mtrl-scroll-field-offset").trim() || "0";
+  const rect = sf.fieldElement.getBoundingClientRect();
+  return `value=${sf.getValue()} · mode=${sf.getMode()} · offset=${offset} · ${Math.round(rect.width)}×${Math.round(rect.height)}px`;
+};
+
+const attachReadout = (body, sf, id) => {
+  const readout = document.createElement("p");
+  readout.className = "sf-readout";
+  readout.setAttribute("data-sf-readout", id);
+  readout.setAttribute("aria-live", "polite");
+  const update = () => {
+    const text = readField(sf);
+    readout.textContent = text;
+    return text;
+  };
+  sf.on("input", update);
+  sf.on("change", update);
+  sf.fieldElement.addEventListener("pointerup", () => requestAnimationFrame(update), { passive: true });
+  sf.fieldElement.addEventListener("wheel", () => requestAnimationFrame(update), { passive: true });
+  sf.fieldElement.addEventListener("keyup", () => requestAnimationFrame(update));
+  sf.fieldElement.addEventListener("click", () => requestAnimationFrame(update));
+  body.append(readout);
+  update();
+  return update;
+};
+
+// ------------------------------------------------------------------ Sizes & layout
+const sizes = section(main, "Sizes and layout");
+
+let sfSmall;
+let sfMedium;
+let sfLarge;
+scenario(sizes, {
+  title: "Small (100dp), Medium (120dp), and Large (186dp)",
+  lookFor: "Compare the three M3 size presets (1–2, 3, and 4 digits) and their 16/16/24dp inline padding and 16dp corner radius.",
+  expected: "Min widths are 100px (small), 120px (medium, per md.comp.scroll-field.container-3-digits.min-width), and 186px (large); height is 200px (120px min); inactive values are cropped at the container edges.",
+  mount: (body) => {
+    body.id = "sf-sizes";
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    sfSmall = createScrollField({ values: range(1, 59), value: 24, format: pad2, size: "small", label: "Small (1–2 digits)" });
+    sfMedium = createScrollField({ values: range(100, 240, 5), value: 150, size: "medium", label: "Medium (3 digits)" });
+    sfLarge = createScrollField({ values: range(1000, 2400, 50), value: 1600, size: "large", label: "Large (4 digits)" });
+    row.append(sfSmall.element, sfMedium.element, sfLarge.element);
+    body.append(row);
+    attachReadout(body, sfSmall, "size-small");
+    attachReadout(body, sfMedium, "size-medium");
+    attachReadout(body, sfLarge, "size-large");
+  },
+  measure: () => `S: ${readField(sfSmall)} | M: ${readField(sfMedium)} | L: ${readField(sfLarge)}`,
+});
+
+let sfFill;
+scenario(sizes, {
+  title: "Fill container and custom fixed height (120dp min)",
+  lookFor: "Resize the window to watch the fill-width field stretch, with container height set to the 120dp minimum.",
+  expected: "The field fills its container width while staying >= 120px tall with inactive values cropped at the edges.",
+  mount: (body) => {
+    body.id = "sf-fill";
+    sfFill = createScrollField({ values: range(0, 100, 5), value: 50, sizing: "fill", label: "Fill width (120dp height)" });
+    sfFill.element.style.setProperty("--mtrl-scroll-field-container-height", "120px");
+    sfFill.element.style.setProperty("--mtrl-scroll-field-pitch", "64px");
+    body.append(sfFill.element);
+    attachReadout(body, sfFill, "fill");
+  },
+  measure: () => readField(sfFill),
+});
+
+// ------------------------------------------------------------------ Value types & looping
+const valuesSec = section(main, "Value types and looping");
+
+let sfDecimals;
+let sfUnits;
+let sfMonths;
+scenario(valuesSec, {
+  title: "Decimals (2.7) and string values (L, oz, Nov)",
+  lookFor: "Scroll the decimal amount, unit (L, oz, mL, cups), and month (Jan–Dec) fields.",
+  expected: "Decimals and strings render cleanly, snap to vertical centre, and settle at offset 0.",
+  mount: (body) => {
+    body.id = "sf-types";
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    sfDecimals = createScrollField({ values: range(0.5, 5.0, 0.1), value: 2.7, format: (v) => Number(v).toFixed(1), size: "medium", label: "Amount" });
+    sfUnits = createScrollField({ values: ["L", "oz", "mL", "gal"], value: "L", size: "small", label: "Unit" });
+    sfMonths = createScrollField({ values: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], value: "Nov", loop: true, size: "medium", label: "Month (loop)" });
+    row.append(sfDecimals.element, sfUnits.element, sfMonths.element);
+    body.append(row);
+    attachReadout(body, sfDecimals, "decimals");
+    attachReadout(body, sfUnits, "units");
+    attachReadout(body, sfMonths, "months");
+  },
+  measure: () => `${sfDecimals.getValue()} ${sfUnits.getValue()} · ${sfMonths.getValue()}`,
+});
+
+let sfWrap;
+scenario(valuesSec, {
+  title: "Wrap from last value to first (looping)",
+  lookFor: "Step down once from 23 → 00, then step back up from 00 → 23.",
+  expected: "Looping wraps seamlessly across the boundary and settles at offset 0.",
+  mount: (body) => {
+    body.id = "sf-wrap";
+    sfWrap = createScrollField({ values: range(0, 23), value: 23, format: pad2, loop: true, size: "small", label: "Hours (00–23)" });
+    body.append(sfWrap.element);
+    attachReadout(body, sfWrap, "wrap");
+  },
+  measure: () => readField(sfWrap),
+});
+
+// ------------------------------------------------------------------ Motion & interaction
+const motionSec = section(main, "Swipe, drag, throw, wheel, and tap");
+
+let sfMotion;
+scenario(motionSec, {
+  title: "Drag, touch swipe, throw (fling), wheel, trackpad, and tap neighbour",
+  lookFor: "Drag with the mouse, flick to throw, scroll with wheel or trackpad, or click the inactive value above or below.",
+  expected: "Motion runs on core/scroll: drag tracks 1:1, throws glide and snap to centre, wheel notches step by 1, neighbour tap steps to that value, and offset settles to 0.",
+  mount: (body) => {
+    body.id = "sf-motion";
+    sfMotion = createScrollField({ values: range(0, 59), value: 30, format: pad2, loop: true, size: "small", label: "Minutes" });
+    body.append(sfMotion.element);
+    attachReadout(body, sfMotion, "motion");
+  },
+  measure: () => readField(sfMotion),
+});
+
+// ------------------------------------------------------------------ Keyboard & text input
+const kbSec = section(main, "Keyboard, text-input swap, and errors");
+
+let sfKb;
+scenario(kbSec, {
+  title: "Keyboard navigation, Tab focus ring, and Space/Enter activation",
+  lookFor: "Tab from the button before the field. Press Arrow Up/Down, Page Up/Down, Home, End, then press Space or Enter to activate direct input (Escape returns to scroll).",
+  expected: "The 3px Secondary focus ring appears only on keyboard Tab. Space/Enter activates the 2px Primary active outline with cursor. Arrows select values.",
+  mount: (body) => {
+    body.id = "sf-keyboard";
+    const controls = document.createElement("div");
+    controls.className = "sf-controls";
+    const before = document.createElement("button");
+    before.type = "button";
+    before.textContent = "Before field (Tab from here)";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = "Toggle scroll / text input";
+    controls.append(before, toggle);
+    body.append(controls);
+    sfKb = createScrollField({ values: range(0, 100), value: 42, size: "medium", label: "Heart rate" });
+    toggle.addEventListener("click", (ev) => sfKb.toggleMode({ focus: true, pointer: ev.detail > 0 }));
+    body.append(sfKb.element);
+    attachReadout(body, sfKb, "keyboard");
+  },
+  measure: () => {
+    const s = getComputedStyle(sfKb.fieldElement);
+    const pointer = sfKb.fieldElement.hasAttribute("data-pointer");
+    return `${readField(sfKb)} · outline=${s.outlineWidth} ${s.outlineStyle} · pointer=${pointer}`;
+  },
+});
+
+let sfStringInput;
+scenario(kbSec, {
+  title: "Text-input swap, string autocomplete, and error below field",
+  lookFor: "Click Toggle input, type 'n' (autocompletes to 'Nov'), press Enter. Then type 'xyz' and blur to trigger an error below the field.",
+  expected: "Initial character autocompletes matching string values; invalid input highlights the value in Error colour and displays the error message below the field.",
+  mount: (body) => {
+    body.id = "sf-input";
+    const controls = document.createElement("div");
+    controls.className = "sf-controls";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.textContent = "Toggle text input";
+    const errBtn = document.createElement("button");
+    errBtn.type = "button";
+    errBtn.textContent = "Toggle error";
+    controls.append(toggle, errBtn);
+    body.append(controls);
+    sfStringInput = createScrollField({
+      values: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      value: "Nov",
+      size: "medium",
+      label: "Month",
+    });
+    toggle.addEventListener("click", (ev) => sfStringInput.toggleMode({ focus: true, pointer: ev.detail > 0 }));
+    errBtn.addEventListener("click", () => sfStringInput.setError(sfStringInput.getError() ? false : "Enter a valid month"));
+    body.append(sfStringInput.element);
+    attachReadout(body, sfStringInput, "string-input");
+  },
+  measure: () => `${readField(sfStringInput)} · error=${String(sfStringInput.getError())}`,
+});
+
+// ------------------------------------------------------------------ 8 states, targets, high contrast & themes
+const statesSec = section(main, "All 8 M3 states, targets, forced colours, RTL, and themes");
+
+let sfStates = [];
+scenario(statesSec, {
+  title: "All 8 M3 states (inactive & active × enabled, hovered, focused, disabled)",
+  lookFor: "Inspect all 8 M3 states side by side: hover (0.08 on-surface), focus (0.10 on-surface + 3dp Secondary ring at +2dp offset), active (2dp Primary outline, Primary value & caret), and disabled (0.38, active outline on-surface at 0.38).",
+  expected: "All 8 states match the M3 scroll-fields spec tokens without double borders on pointer focus.",
+  mount: (body) => {
+    body.id = "sf-8-states";
+    const defs = [
+      { label: "1. Enabled (inactive)", mode: "scroll" },
+      { label: "2. Hovered (inactive)", mode: "scroll", state: "hovered" },
+      { label: "3. Focused (inactive)", mode: "scroll", state: "focused" },
+      { label: "4. Disabled (inactive)", mode: "scroll", disabled: true },
+      { label: "5. Enabled (active)", mode: "input" },
+      { label: "6. Hovered (active)", mode: "input", state: "hovered" },
+      { label: "7. Focused (active)", mode: "input", state: "focused" },
+      { label: "8. Disabled (active)", mode: "input", disabled: true, forceActive: true },
+    ];
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    sfStates = defs.map((d) => {
+      const sf = createScrollField({
+        values: range(1, 12),
+        value: 7,
+        format: pad2,
+        mode: d.mode,
+        disabled: Boolean(d.disabled),
+        size: "small",
+        label: d.label,
+      });
+      if (d.state) sf.fieldElement.setAttribute("data-state", d.state);
+      if (d.forceActive) {
+        sf.fieldElement.setAttribute("data-active", "");
+        sf.fieldElement.setAttribute("data-mode", "input");
+      }
+      row.append(sf.element);
+      return sf;
+    });
+    body.append(row);
+    attachReadout(body, sfStates[0], "states-matrix");
+  },
+  measure: () => {
+    const f = getComputedStyle(sfStates[2].fieldElement);
+    const a = getComputedStyle(sfStates[4].fieldElement);
+    const i = getComputedStyle(sfStates[4].inputElement);
+    return `8 states mounted · focused ring=${f.outlineWidth} @ ${f.outlineOffset} · active boxShadow=${a.boxShadow !== "none"} · caret=${i.caretColor}`;
+  },
+});
+
+let sfTargets;
+scenario(statesSec, {
+  title: "48dp minimum targets for inactive values (120dp min-height)",
+  lookFor: "Click or tap above or below the 120dp visual box (inside the extended ::before hit zone).",
+  expected: "The ::before hit target extends outside the 120dp box so each inactive row maintains >= 48px target height, and tapping it steps to that neighbour.",
+  mount: (body) => {
+    body.id = "sf-targets";
+    sfTargets = createScrollField({ values: range(1, 24), value: 12, format: pad2, loop: true, size: "small", label: "120dp min-height" });
+    sfTargets.element.style.setProperty("--mtrl-scroll-field-container-height", "120px");
+    sfTargets.element.style.setProperty("--mtrl-scroll-field-pitch", "64px");
+    sfTargets.element.style.marginBlock = "24px";
+    body.append(sfTargets.element);
+    attachReadout(body, sfTargets, "targets-48dp");
+  },
+  measure: () => {
+    const box = sfTargets.fieldElement.getBoundingClientRect();
+    const before = getComputedStyle(sfTargets.fieldElement, "::before");
+    const extTop = Math.abs(Number.parseFloat(before.top) || 0);
+    const inactiveTarget = Math.round((box.height - 64) / 2 + extTop);
+    return `${readField(sfTargets)} · inactive target=${inactiveTarget}px (>= 48px)`;
+  },
+});
+
+let sfContrastScroll;
+let sfContrastInput;
+scenario(statesSec, {
+  title: "Forced colours (high contrast: outlined containers)",
+  lookFor: "Enable forced-colors: active in DevTools and inspect both the scroll and direct-input fields.",
+  expected: "Both containers keep a visible system-colour outline (1px CanvasText in scroll mode, 2px Highlight in active input mode).",
+  mount: (body) => {
+    body.id = "sf-forced-colors";
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    sfContrastScroll = createScrollField({ values: range(1, 12), value: 7, format: pad2, size: "small", label: "Scroll (HC)" });
+    sfContrastInput = createScrollField({ values: range(1, 12), value: 7, format: pad2, mode: "input", size: "small", label: "Direct input (HC)" });
+    row.append(sfContrastScroll.element, sfContrastInput.element);
+    body.append(row);
+    attachReadout(body, sfContrastScroll, "forced-colors");
+  },
+  measure: () => `scroll: ${readOutline(sfContrastScroll.fieldElement)} · input: ${readOutline(sfContrastInput.fieldElement)}`,
+});
+
+let sfRtl;
+let sfLight;
+let sfDark;
+scenario(statesSec, {
+  title: "RTL, reduced motion, and light/dark themes",
+  lookFor: "Compare RTL paired fields and Light vs Dark baseline themes. Enable prefers-reduced-motion: reduce to verify instant snap.",
+  expected: "Container uses Surface container lowest, inactive values Outline, active value On surface, selected active Primary in both light and dark themes; RTL aligns labels and errors to inline-start.",
+  mount: (body) => {
+    body.id = "sf-env";
+    const rtlBox = document.createElement("div");
+    rtlBox.dir = "rtl";
+    rtlBox.className = "sf-row";
+    rtlBox.style.marginBottom = "16px";
+    sfRtl = createScrollField({ values: range(10, 40), value: 22, size: "small", label: "RTL (°C)", error: "خارج النطاق" });
+    rtlBox.append(sfRtl.element);
+    body.append(rtlBox);
+
+    const grid = document.createElement("div");
+    grid.className = "sf-themes";
+    for (const mode of ["light", "dark"]) {
+      const card = document.createElement("div");
+      card.className = "sf-theme-card";
+      card.setAttribute("data-theme", "baseline");
+      if (mode === "dark") card.setAttribute("data-theme-mode", "dark");
+      const label = document.createElement("p");
+      label.className = "sf-theme-label";
+      label.textContent = mode === "light" ? "Light theme" : "Dark theme";
+      card.append(label);
+      const sf = createScrollField({ values: range(0, 59), value: mode === "light" ? 15 : 45, format: pad2, loop: true, size: "small", label: mode });
+      card.append(sf.element);
+      attachReadout(card, sf, `theme-${mode}`);
+      if (mode === "light") sfLight = sf;
+      else sfDark = sf;
+      grid.append(card);
+    }
+    body.append(grid);
+  },
+  measure: () => `rtl=${sfRtl.getValue()} | light=${sfLight.getValue()} | dark=${sfDark.getValue()}`,
+});
+</script>
+</body>
+</html>

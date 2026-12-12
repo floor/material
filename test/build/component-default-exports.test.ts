@@ -8,6 +8,7 @@ const factories: Record<string, string> = {
   'drawer': 'createNavigationDrawer',
   'loading-indicator': 'createLoadingIndicator',
   'timepicker': 'createTimePicker',
+  'scroll-field': 'createScrollField',
   'tooltip': 'createTooltip',
   'extended-fab': 'createExtendedFab',
   'card': 'createCard',

@@ -33,11 +33,15 @@ export const REST_SPEED = 5;
 const FLING_RATE = Math.log(0.78) / Math.log(0.9);
 const FLING_DECELERATION = 0.015 * 9.80665 * 39.37 * 160 * 0.84;
 
-/** How far Compose's spline decay carries a speed, at unit density. */
-export const flingDistance = (velocity: number): number => {
+/**
+ * How far Compose's spline decay carries a speed, at unit density.
+ * `friction` scales the deceleration (1 = carousel pages; >1 = tighter row stops).
+ */
+export const flingDistance = (velocity: number, friction = 1): number => {
   const speed = Math.abs(velocity);
   if (!(speed > 0)) return 0;
-  const raw = FLING_DECELERATION * Math.exp((FLING_RATE / (FLING_RATE - 1)) * Math.log((0.35 * speed) / FLING_DECELERATION));
+  const decel = FLING_DECELERATION * friction;
+  const raw = decel * Math.exp((FLING_RATE / (FLING_RATE - 1)) * Math.log((0.35 * speed) / decel));
   return Number.isFinite(raw) && raw < 1e150 ? raw : 1e150;
 };
 

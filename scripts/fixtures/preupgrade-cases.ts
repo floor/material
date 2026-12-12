@@ -101,6 +101,10 @@ export const cases: PreupgradeCase[] = [
   c("progress", "default", `<m-progress value="40" aria-label="Upload"></m-progress>`),
   c("progress", "variant=circular", `<m-progress variant="circular" value="40" aria-label="Upload"></m-progress>`),
   c("loading-indicator", "default", `<m-loading-indicator aria-label="Loading"></m-loading-indicator>`),
+  c("scroll-field", "default", `<m-scroll-field min="0" max="59" value="30" aria-label="Minutes"></m-scroll-field>`),
+  c("scroll-field", "size=medium", `<m-scroll-field size="medium" values="Jan,Feb,Mar,Apr" value="Feb" aria-label="Month"></m-scroll-field>`),
+  c("scroll-field", "size=large", `<m-scroll-field size="large" min="2020" max="2030" value="2026" aria-label="Year"></m-scroll-field>`),
+  c("scroll-field", "sizing=fill", `<m-scroll-field sizing="fill" min="0" max="59" value="15" aria-label="Minutes"></m-scroll-field>`),
   c("badge", "default", `<m-badge label="3"></m-badge>`),
   // A multi-digit label is as wide as the badge's on upgrade: the pre-upgrade
   // rule draws it from the label attribute.

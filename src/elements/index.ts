@@ -49,6 +49,7 @@ import { bottomSheetElement, defineBottomSheet } from "./bottom-sheet";
 import { sideSheetElement, defineSideSheet } from "./side-sheet";
 import { datepickerElement, defineDatepicker } from "./datepicker";
 import { timepickerElement, defineTimepicker } from "./timepicker";
+import { scrollFieldElement, defineScrollField } from "./scroll-field";
 import { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
 
 export { defineElement, DEFAULT_PREFIX, SHADOW_BASE_STYLES } from "./define";
@@ -154,6 +155,8 @@ export { datepickerElement, defineDatepicker } from "./datepicker";
 export type { DatepickerSpec, DatepickerElement, DatepickerElementComponent } from "./datepicker";
 export { timepickerElement, defineTimepicker } from "./timepicker";
 export type { TimepickerSpec, TimepickerElement, TimepickerElementComponent } from "./timepicker";
+export { scrollFieldElement, defineScrollField } from "./scroll-field";
+export type { ScrollFieldSpec, ScrollFieldElement } from "./scroll-field";
 export { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
 export type { SearchSpec, SearchElement, SearchSuggestionAttributes, SearchElementComponent, SearchElementEvents } from "./search";
 
@@ -200,6 +203,7 @@ export const elements = {
   sideSheet: sideSheetElement,
   datepicker: datepickerElement,
   timepicker: timepickerElement,
+  scrollField: scrollFieldElement,
   search: searchElement,
 } as const;
 
@@ -276,5 +280,6 @@ export const defineAll = (options?: DefineOptions): void => {
   defineSideSheet(options);
   defineDatepicker(options);
   defineTimepicker(options);
+  defineScrollField(options);
   defineSearch(options);
 };

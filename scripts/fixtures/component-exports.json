@@ -4810,6 +4810,125 @@
       "status": "public"
     }
   ],
+  "scroll-field": [
+    {
+      "name": "createScrollField",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_MODES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_NAME",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_PREFIX",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_SIZES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldChangeDetail",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldItem",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldOption",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldPrimitive",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSizing",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scroll-field/constants": [
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_MODES",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_NAME",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_PREFIX",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_SIZES",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",

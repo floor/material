@@ -1,0 +1,302 @@
+// src/styles/components/_scroll-field.scss
+//
+// M3 Expressive Scroll Field (m3.material.io/components/scroll-fields/specs).
+// Every visual token reads through a component custom property mapped to M3
+// system colour, shape, type, state, and motion tokens (no raw colour/shape
+// literals). Medium min-width follows md.comp.scroll-field.container-3-digits.min-width
+// (120dp; guidelines text's 144dp is recorded as a spec conflict).
+
+@use 'sass:map';
+@use '../abstract/base' as base;
+@use '../abstract/variables' as v;
+@use '../abstract/mixins' as m;
+@use '../abstract/functions' as f;
+@use '../abstract/theme' as t;
+
+$component: '#{base.$prefix}-scroll-field';
+$minimum-target: v.button('touch-target');
+
+.#{$component}__root {
+  // Component tokens (md.comp.scroll-field.*, conformance/m3-tokens-all-components-2026-12-07.json)
+  --#{$component}-container-color: #{t.color('surface-container-lowest')};
+  --#{$component}-container-shape: #{f.get-shape('large')};
+  --#{$component}-container-height: 200px;
+  --#{$component}-container-min-height: 120px;
+  --#{$component}-container-2-digits-min-width: 100px;
+  --#{$component}-container-3-digits-min-width: 120px;
+  --#{$component}-container-4-digits-min-width: 186px;
+  --#{$component}-items-gap: 16px;
+  // At the 200dp default height, an 82px pitch places row ±1 at 100 ± 82 = 18/182px
+  // (52px line-box spans -8..44px and 156..208px), visually cropping inactive values
+  // at the container edges (m3.material.io/components/scroll-fields/guidelines:153)
+  // while leaving the 16dp gap to the 64px active value.
+  --#{$component}-pitch: 82px;
+  --#{$component}-item-selected-color: #{t.color('on-surface')};
+  --#{$component}-item-unselected-color: #{t.color('outline')};
+  --#{$component}-state-layer-color: #{t.color('on-surface')};
+  --#{$component}-hovered-state-layer-opacity: var(--#{base.$prefix}-sys-state-hover-state-layer-opacity, 0.08);
+  --#{$component}-focused-state-layer-opacity: var(--#{base.$prefix}-sys-state-focus-state-layer-opacity, 0.1);
+  --#{$component}-focused-indicator-color: #{t.color('secondary')};
+  --#{$component}-focused-indicator-thickness: 3px;
+  --#{$component}-focused-indicator-outer-offset: 2px;
+  --#{$component}-active-container-outline-color: #{t.color('primary')};
+  --#{$component}-active-container-outline-width: 2px;
+  --#{$component}-active-item-selected-color: #{t.color('primary')};
+  --#{$component}-active-caret-color: #{t.color('primary')};
+  --#{$component}-container-disabled-opacity: 0.38;
+  --#{$component}-item-disabled-opacity: 0.38;
+  --#{$component}-active-container-disabled-outline-color: #{t.color('on-surface')};
+  --#{$component}-active-container-disabled-outline-opacity: 0.38;
+  --#{$component}-active-item-selected-disabled-color: #{t.color('on-surface')};
+  --#{$component}-error-color: #{t.color('error')};
+
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  vertical-align: top;
+
+  &[data-sizing='fill'] {
+    display: flex;
+    inline-size: 100%;
+  }
+}
+
+.#{$component}__caption {
+  @include m.typography('label-medium');
+  color: t.color('on-surface-variant');
+  text-align: start;
+}
+
+.#{$component} {
+  --#{$component}-min-width: var(--#{$component}-container-2-digits-min-width);
+  --#{$component}-inline-padding: 16px;
+
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--#{$component}-min-width);
+  min-block-size: var(--#{$component}-container-min-height);
+  block-size: var(--#{$component}-container-height);
+  padding-inline: var(--#{$component}-inline-padding);
+  border-radius: var(--#{$component}-container-shape);
+  background-color: var(--#{$component}-container-color);
+  touch-action: pan-x pinch-zoom;
+  cursor: pointer;
+  outline: none;
+
+  &[data-size='small'] {
+    --#{$component}-min-width: var(--#{$component}-container-2-digits-min-width);
+    --#{$component}-inline-padding: 16px;
+  }
+
+  &[data-size='medium'] {
+    --#{$component}-min-width: var(--#{$component}-container-3-digits-min-width);
+    --#{$component}-inline-padding: 16px;
+  }
+
+  &[data-size='large'] {
+    --#{$component}-min-width: var(--#{$component}-container-4-digits-min-width);
+    --#{$component}-inline-padding: 24px;
+  }
+
+  .#{$component}__root[data-sizing='fill'] & {
+    inline-size: 100%;
+  }
+
+  // Extend block-wise hit target so inactive rows maintain >= 48dp target height
+  // (m3.material.io/components/scroll-fields/accessibility, "Targets").
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-container-height) - var(--#{$component}-pitch)) / 2));
+  }
+
+  // State layer (hover 0.08, focus 0.10) painted inside the container radius.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--#{$component}-state-layer-color);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &:hover:not([data-disabled])::after,
+  &[data-state='hovered']:not([data-disabled])::after {
+    opacity: var(--#{$component}-hovered-state-layer-opacity);
+  }
+
+  // Focus ring (3dp Secondary at +2dp outer offset) + 0.10 state layer:
+  // gated on keyboard modality (never shown on pointer focus, matching #1582).
+  &:focus-visible:not([data-disabled]):not([data-pointer]),
+  &:has(.#{$component}__input:focus-visible):not([data-disabled]):not([data-pointer]),
+  &[data-state='focused']:not([data-disabled]) {
+    outline: var(--#{$component}-focused-indicator-thickness) solid var(--#{$component}-focused-indicator-color);
+    outline-offset: var(--#{$component}-focused-indicator-outer-offset);
+
+    &::after {
+      opacity: var(--#{$component}-focused-state-layer-opacity);
+    }
+  }
+
+  // Active / direct-input state: 2dp Primary container outline.
+  &[data-active] {
+    box-shadow: inset 0 0 0 var(--#{$component}-active-container-outline-width) var(--#{$component}-active-container-outline-color);
+    cursor: text;
+    touch-action: auto;
+
+    &::before {
+      pointer-events: none;
+    }
+  }
+
+  // Error highlight on the container and active value.
+  &[data-error] {
+    box-shadow: inset 0 0 0 var(--#{$component}-active-container-outline-width) var(--#{$component}-error-color);
+  }
+
+  &[data-dragging] {
+    cursor: grabbing;
+  }
+
+  // Disabled state (inactive & active): container/items at 0.38; active outline
+  // on-surface at 0.38 without double-multiplying container opacity.
+  &[data-disabled] {
+    background-color: color-mix(in srgb, var(--#{$component}-container-color) calc(var(--#{$component}-container-disabled-opacity) * 100%), transparent);
+    cursor: default;
+    touch-action: auto;
+
+    &::before {
+      pointer-events: none;
+    }
+
+    &[data-active] {
+      box-shadow: inset 0 0 0 var(--#{$component}-active-container-outline-width)
+        color-mix(in srgb, var(--#{$component}-active-container-disabled-outline-color) calc(var(--#{$component}-active-container-disabled-outline-opacity) * 100%), transparent);
+    }
+  }
+}
+
+.#{$component}__list {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  .#{$component}[data-mode='input'] & {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .#{$component}[data-disabled] & {
+    pointer-events: none;
+    touch-action: auto;
+  }
+}
+
+.#{$component}__item {
+  --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset, 0), -1 * var(--#{$component}-offset, 0)));
+  position: absolute;
+  inset-inline: var(--#{$component}-inline-padding);
+  top: calc(50% - (var(--#{$component}-pitch) - var(--#{$component}-items-gap)) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--#{$component}-pitch) - var(--#{$component}-items-gap));
+  transform: translateY(calc(var(--#{$component}-offset, 0) * var(--#{$component}-pitch)));
+  pointer-events: none;
+}
+
+$unselected-size: map.get(v.$typescale, 'display-medium', 'font-size');
+$unselected-line-height: map.get(v.$typescale, 'display-medium', 'line-height');
+$unselected-weight: map.get(v.$typescale, 'display-medium', 'font-weight');
+$selected-size: map.get(v.$typescale, 'display-large', 'font-size');
+$selected-line-height: map.get(v.$typescale, 'display-large', 'line-height');
+$selected-weight: map.get(v.$typescale, 'label-large', 'font-weight');
+
+.#{$component}__label {
+  @include m.typography('display-large');
+  // Display Medium (inactive) -> Display Large Emphasized (active), derived from $typescale tokens.
+  font-size: calc(#{$unselected-size} + (#{$selected-size} - #{$unselected-size}) * var(--#{$component}-near));
+  line-height: calc(#{$unselected-line-height} + (#{$selected-line-height} - #{$unselected-line-height}) * var(--#{$component}-near));
+  letter-spacing: 0;
+  font-weight: #{$unselected-weight};
+  white-space: nowrap;
+  color: color-mix(
+    in srgb,
+    var(--#{$component}-item-selected-color) calc(var(--#{$component}-near) * 100%),
+    var(--#{$component}-item-unselected-color)
+  );
+
+  [data-selected] > & {
+    font-weight: #{$selected-weight};
+  }
+
+  .#{$component}[data-error] [data-selected] > & {
+    color: var(--#{$component}-error-color);
+  }
+
+  [data-disabled] > &,
+  .#{$component}[data-disabled] & {
+    opacity: var(--#{$component}-item-disabled-opacity);
+  }
+}
+
+.#{$component}__input {
+  @include m.typography('display-large');
+  display: none;
+  box-sizing: border-box;
+  inline-size: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: center;
+  color: var(--#{$component}-active-item-selected-color);
+  caret-color: var(--#{$component}-active-caret-color);
+  font-weight: 500;
+  outline: none;
+
+  .#{$component}[data-mode='input'] & {
+    display: block;
+  }
+
+  .#{$component}[data-error] & {
+    color: var(--#{$component}-error-color);
+    caret-color: var(--#{$component}-error-color);
+  }
+
+  .#{$component}[data-disabled] & {
+    color: var(--#{$component}-active-item-selected-disabled-color);
+    opacity: var(--#{$component}-item-disabled-opacity);
+  }
+}
+
+.#{$component}__error {
+  @include m.typography('body-small');
+  margin: 0;
+  padding-inline: 4px;
+  color: var(--#{$component}-error-color);
+  text-align: start;
+}
+
+// High contrast mode: outlined containers (m3.material.io/components/scroll-fields/specs).
+@media (forced-colors: active) {
+  .#{$component} {
+    border: 1px solid CanvasText;
+
+    &[data-active] {
+      border: 2px solid Highlight;
+    }
+
+    &[data-disabled] {
+      border-color: GrayText;
+    }
+  }
+}

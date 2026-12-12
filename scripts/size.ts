@@ -80,6 +80,7 @@ export const COMPONENTS = [
   { name: "split-button", imports: ["createSplitButton"] },
   { name: "radios", imports: ["createRadios"] },
   { name: "search", imports: ["createSearch"] },
+  { name: "scroll-field", imports: ["createScrollField"] },
   // Rootless opt-in entry: imported from material/components/segmented-button.
   { name: "segmented-button", imports: ["createSegmentedButton"], entry: "src/components/segmented-button/index.ts" },
   { name: "select", imports: ["createSelect"] },
@@ -110,6 +111,7 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
   // (menu/inner, its symbol module, is the only menu module still initial).
   "split-button": ["button"],
   toolbar: ["button", "icon-button"],
+  timepicker: ["scroll-field"],
   "fab-menu": ["button", "fab"],
 };
 

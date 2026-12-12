@@ -49,6 +49,7 @@ export { BottomSheet } from "./bottom-sheet";
 export { SideSheet } from "./side-sheet";
 export { Datepicker } from "./datepicker";
 export { Timepicker } from "./timepicker";
+export { ScrollField } from "./scroll-field";
 export { Search } from "./search";
 export { Tab } from "./tab";
 export { Radio } from "./radio";

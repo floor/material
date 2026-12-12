@@ -1,6 +1,74 @@
+import type { ScrollFieldComponent, ScrollFieldConfig } from "../../src/components/scroll-field/types";
 import type { TimePickerComponent, TimePickerConfig } from "../../src/components/timepicker/types";
 import { fieldProperties, part, runFieldFixture } from "./field-fixture";
 import type { Case, State } from "./measure";
+
+type StandaloneConfig = {
+  scheme?: "light" | "dark";
+  size: "small" | "medium" | "large";
+  mode?: "scroll" | "input";
+  disabled?: boolean;
+  disabledItems?: boolean;
+};
+
+const mountStandalone: Case["mount"] = (mtrl, host, data) => {
+  const { size, mode = "scroll", disabled = false, disabledItems = false } = data as StandaloneConfig;
+  const page = window as Window & { fixtureStandaloneScrollField?: ScrollFieldComponent };
+  page.fixtureStandaloneScrollField?.destroy();
+  const create = mtrl.createScrollField as unknown as (settings: ScrollFieldConfig) => ScrollFieldComponent;
+  const values = size === "large"
+    ? [1000, 1200, 1400, 1600, 1800]
+    : size === "medium"
+      ? [100, 120, 140, 160, 180]
+      : disabledItems
+        ? [10, { value: 11, disabled: true }, 12, { value: 13, disabled: true }, 14]
+        : [10, 11, 12, 13, 14];
+  const sf = create({
+    values,
+    value: size === "large" ? 1400 : size === "medium" ? 140 : 12,
+    size,
+    mode,
+    disabled,
+    ariaLabel: `Scroll field (${size})`,
+  });
+  page.fixtureStandaloneScrollField = sf;
+  host.append(sf.element);
+};
+
+export const standaloneScrollFieldCases: Case[] = [
+  { id: "small/rest/light", config: { size: "small", scheme: "light" }, state: "rest" as State },
+  { id: "medium/rest/light", config: { size: "medium", scheme: "light" }, state: "rest" as State },
+  { id: "large/rest/light", config: { size: "large", scheme: "light" }, state: "rest" as State },
+  { id: "small/hover/light", config: { size: "small", scheme: "light" }, state: "hover" as State },
+  { id: "small/focus-visible/light", config: { size: "small", scheme: "light" }, state: "focus-visible" as State },
+  { id: "small/disabled/light", config: { size: "small", scheme: "light", disabled: true }, state: "rest" as State },
+  { id: "small/disabled-items/light", config: { size: "small", scheme: "light", disabledItems: true }, state: "rest" as State },
+  { id: "active/rest/light", config: { size: "small", scheme: "light", mode: "input" }, state: "rest" as State },
+  { id: "active/disabled/light", config: { size: "small", scheme: "light", mode: "input", disabled: true }, state: "rest" as State },
+].map(({ id, config, state }) => {
+  const target = ".mtrl-scroll-field";
+  const selected = `${target} .mtrl-scroll-field__item[data-selected]`;
+  const other = `${target} .mtrl-scroll-field__item:not([data-selected], [data-disabled])`;
+  return {
+    id,
+    mount: mountStandalone,
+    config,
+    scheme: config.scheme,
+    state,
+    before: 180,
+    parts: [
+      part("container", target),
+      part("active-container", `${target}[data-active]`),
+      part("scroll-list", `${target} .mtrl-scroll-field__list`),
+      part("selected-label", `${selected} .mtrl-scroll-field__label`),
+      part("unselected-label", `${other} .mtrl-scroll-field__label`),
+      part("disabled-label", `${target} [data-disabled] .mtrl-scroll-field__label`),
+      part("input", `${target} .mtrl-scroll-field__input`),
+    ],
+    properties: [...fieldProperties, "caretColor", "outlineOffset", "transform"],
+    stateProbe: { target: { selector: target, document: true } },
+  };
+});
 
 type ScrollConfig = { scheme?: "light" | "dark"; seconds?: boolean; bounded?: boolean; unit: "hour" | "minute" | "second" };
 
@@ -60,6 +128,10 @@ for (const state of ["rest", "hover", "focus-visible", "pressed", "dragged"] as 
 add("minute/rest", { unit: "minute" });
 add("second/rest", { unit: "second", seconds: true });
 add("minute/disabled-items", { unit: "minute", bounded: true });
-await runFieldFixture("timepicker", cases, id => ["container", "scroll-list", "selected-label",
-  ...(id === "minute/disabled-items" ? ["disabled-label"] : []),
-]);
+await runFieldFixture("scroll-field", [...standaloneScrollFieldCases, ...cases], id => {
+  if (id.startsWith("active/")) return ["container", "active-container", "input"];
+  if (id.startsWith("small/") || id.startsWith("medium/") || id.startsWith("large/")) {
+    return ["container", "scroll-list", "selected-label", ...(id === "small/disabled-items/light" ? ["disabled-label"] : [])];
+  }
+  return ["container", "scroll-list", "selected-label", ...(id === "minute/disabled-items" ? ["disabled-label"] : [])];
+}, true);

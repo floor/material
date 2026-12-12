@@ -29,11 +29,11 @@ const server = Bun.serve({
     const path = new URL(request.url).pathname;
     if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
     if (path.startsWith("/dist/")) {
-      if (path === "/dist/components/timepicker/scroll.js") {
+      if (path === "/dist/components/scroll-field/scroll-field.js") {
         const source = await Bun.file(root + path).text();
-        const release = "const target = nearest(Math.round(at + hand * THROW));";
-        assert.equal(source.split(release).length, 2, "locate the built release calculation");
-        return new Response(source.replace(release, release + "\nwindow.throwRelease = { at, target, speed: hand * size * 1000 };"), {
+        const anchor = "const rel = release({";
+        assert.equal(source.split(anchor).length, 2, "locate the built release calculation");
+        return new Response(source.replace(anchor, "window.throwRelease = { at: pos / p, target: landing / p, speed: velocity };\n" + anchor), {
           headers: { "content-type": "text/javascript" },
         });
       }

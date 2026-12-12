@@ -49,6 +49,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createTabs` | `tabs` | `badge`, `progress`, `button`, `tabs` |
 | `createTextField` | `text-field` | `text-field` |
 | `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
+| `createScrollField` | `scroll-field` | `scroll-field` |
 | `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
 | `createTooltip` | `tooltip` | `tooltip` |
 | `createTopAppBar` | `top-app-bar` | `top-app-bar` |

@@ -52,6 +52,7 @@ export { default as createSwitch } from "./switch";
 export { default as createTabs } from "./tabs";
 export { createTab } from "./tabs/tab";
 export { default as createTextField } from "./text-field";
+export { default as createScrollField } from "./scroll-field";
 export { default as createTimePicker } from "./timepicker";
 export { default as createToolbar } from "./toolbar";
 export { default as createTopAppBar, createAppBar } from "./top-app-bar";
@@ -271,6 +272,19 @@ export type {
   TextFieldVariant,
   TextFieldComponent,
 } from "./text-field/types";
+
+// ScrollField
+export type {
+  ScrollFieldConfig,
+  ScrollFieldComponent,
+  ScrollFieldItem,
+  ScrollFieldOption,
+  ScrollFieldPrimitive,
+  ScrollFieldSize,
+  ScrollFieldSizing,
+  ScrollFieldMode,
+  ScrollFieldChangeDetail,
+} from "./scroll-field/types";
 
 // Timepicker
 export type { TimePickerConfig, TimePickerComponent } from "./timepicker/types";
