@@ -2625,20 +2625,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnPrimaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#21005D",
+            "dark": "#EADDFF",
+            "seed": "#005138"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/focus/outline/width",
@@ -2664,15 +2665,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/m3/time-input/time-input-field/hover/label-text/color",
@@ -9232,15 +9234,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/active-item-selected-color",
@@ -10753,7 +10756,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9a4dab37dcca53dae85b4686b83327d41c3962d20f5bf682723496b066c651ad",
-    "measurementHash": "1bca3aa2032c128555d44a75aa61d05135b63bc6779bd01c40fb30b05179450f"
+    "inputHash": "ac2bea3836d4eda0b83dffbce6a42e55a734a8dee935c4c89181baa244d08205",
+    "measurementHash": "156b20ba4bc8f4b08a3047a94f2eb03c6e4080193518816f3b11d51eafb7df21"
   }
 }
