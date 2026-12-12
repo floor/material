@@ -35,7 +35,7 @@ const DEFAULT_SLOP_TOUCH = 8;
 /** Row-scale friction for Compose's spline fling (1 = carousel pages). */
 const ROW_FLING_FRICTION = 3.2;
 /** Cap throw speed (px/s) so fast flicks stay consistent across browser event cadences. */
-const MAX_FLING_SPEED = 3200;
+const MAX_FLING_SPEED = 2400;
 
 const isObjectItem = (item: ScrollFieldItem): item is { value: ScrollFieldPrimitive; label?: string; disabled?: boolean } =>
   typeof item === "object" && item !== null && "value" in item;
