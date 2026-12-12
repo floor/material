@@ -22,17 +22,12 @@ const tables: ComponentTables = {
     "focused.indicator": "container",
   },
   cases: [
-    { prefix: "container-2-digits", case: "small/rest/light" },
-    { prefix: "container-3-digits", case: "medium/rest/light" },
-    { prefix: "container-4-digits", case: "large/rest/light" },
-    { prefix: "active.container.disabled", case: "active/disabled/light" },
-    { prefix: "active.item.selected.disabled", case: "active/disabled/light" },
-    { prefix: "active", case: "active/rest/light" },
-    { prefix: "hovered", case: "small/hover/light" },
-    { prefix: "focused", case: "small/focus-visible/light" },
-    { prefix: "container.disabled", case: "small/disabled/light" },
-    { prefix: "item.disabled", case: "small/disabled-items/light" },
-    { prefix: "", case: "small/rest/light" },
+    { match: { state: "hover" }, fixtureCase: "small/hover/light" },
+    { match: { state: "focus" }, fixtureCase: "small/focus-visible/light" },
+    { match: { state: "disabled", selected: true }, fixtureCase: "active/disabled/light" },
+    { match: { state: "disabled" }, fixtureCase: "small/disabled/light" },
+    { match: { selected: true }, fixtureCase: "active/rest/light" },
+    { match: {}, fixtureCase: "small/rest/light" },
   ],
   manual: [
     {

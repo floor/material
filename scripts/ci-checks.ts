@@ -46,7 +46,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-02": ["scaffold-a", "scaffold-b", "chip-hit-target", "shadow-host"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
   "container-04": ["select-opening-keys", "slider", "listbox"],
-  "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets", "text-field-preupgrade", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap"],
+  "container-01": ["forced-colors-edges", "form-control-state", "timepicker-scroll", "timepicker-dial-targets", "scroll-field", "text-field-preupgrade", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],

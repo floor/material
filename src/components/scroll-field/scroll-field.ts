@@ -69,7 +69,7 @@ const inferSize = (items: readonly NormalizedItem[], explicit: ScrollFieldSize):
   return "small";
 };
 
-export const createScrollField = (config: ScrollFieldConfig): ScrollFieldComponent => {
+export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }): ScrollFieldComponent => {
   const prefix = config.prefix ?? SCROLL_FIELD_PREFIX;
   const base = `${prefix}-${SCROLL_FIELD_NAME}`;
   const cls = (part?: string) => (part ? `${base}__${part}` : base);
@@ -82,8 +82,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const listClass = config.classes?.list ?? cls("list");
   const itemClass = config.classes?.item ?? cls("item");
   const labelClass = config.classes?.label ?? cls("label");
-  const offsetVar = config.classes?.offsetVar ?? `--${base}-offset`;
-  const pitchVar = config.classes?.pitchVar ?? `--${base}-pitch`;
+  const offsetVar = config.classes?.offsetVar ?? `--${prefix}-${SCROLL_FIELD_NAME}-offset`;
+  const pitchVar = config.classes?.pitchVar ?? `--${prefix}-${SCROLL_FIELD_NAME}-pitch`;
   const loop = config.loop ?? SCROLL_FIELD_DEFAULTS.loop;
   const requestedSize = config.size ?? SCROLL_FIELD_DEFAULTS.size;
   const sizing = config.sizing ?? SCROLL_FIELD_DEFAULTS.sizing;
@@ -100,10 +100,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       return { value: entry, label: format(entry), disabled: false };
     });
 
-  let items = normalize(config.values);
-  if (items.length === 0) {
-    throw new Error("createScrollField requires at least one value");
-  }
+  let items = normalize(config.values?.length ? config.values : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
   let disabled = Boolean(config.disabled ?? SCROLL_FIELD_DEFAULTS.disabled);
   let errorState: boolean | string = config.error ?? SCROLL_FIELD_DEFAULTS.error;
@@ -187,13 +184,14 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const readPitch = (): number => {
-    const style = view().getComputedStyle(field);
-    const declared = Number.parseFloat(style.getPropertyValue(pitchVar));
+    const win = view();
+    const style = win.getComputedStyle?.(field);
+    const declared = style ? Number.parseFloat(style.getPropertyValue(pitchVar)) : NaN;
     if (Number.isFinite(declared) && declared > 0) return declared;
     // Fallback: minimum positive vertical spacing between visible slots (order-independent across pool wraps).
     const tops: number[] = [];
     for (const slot of pool) {
-      if (!slot.element.hidden) {
+      if (!slot.element.hidden && typeof slot.element.getBoundingClientRect === "function") {
         const top = slot.element.getBoundingClientRect().top;
         if (Number.isFinite(top)) tops.push(top);
       }

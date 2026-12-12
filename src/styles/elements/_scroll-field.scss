@@ -10,17 +10,17 @@
   border-radius: 16px;
   overflow: hidden;
   color: transparent;
-}
 
-@include c.host('scroll-field', '[size="medium"]') {
-  min-width: 120px;
-}
+  &[size="medium"] {
+    min-width: 120px;
+  }
 
-@include c.host('scroll-field', '[size="large"]') {
-  min-width: 186px;
-}
+  &[size="large"] {
+    min-width: 186px;
+  }
 
-@include c.host('scroll-field', '[sizing="fill"]') {
-  display: flex;
-  width: 100%;
+  &[sizing="fill"] {
+    display: flex;
+    width: 100%;
+  }
 }

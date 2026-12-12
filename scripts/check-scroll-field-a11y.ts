@@ -234,13 +234,13 @@ const runEngine = async (engine: "Chromium" | "WebKit", page: Page): Promise<voi
 };
 
 {
-  const browser = await launchChromium();
-  const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  const context = await launchChromium();
   const page = await context.newPage();
+  await page.setViewportSize({ width: 1000, height: 700 });
   try {
     await runEngine("Chromium", page);
   } finally {
-    await browser.close();
+    await context.close();
   }
 }
 

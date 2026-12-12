@@ -1874,6 +1874,60 @@
       "\"light\""
     ]
   },
+  "ScrollFieldConfig.error": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "string"
+    ]
+  },
+  "ScrollFieldConfig.inputMode": {
+    "kind": "union",
+    "members": [
+      "\"decimal\"",
+      "\"numeric\"",
+      "\"text\""
+    ]
+  },
+  "ScrollFieldItem": {
+    "kind": "union",
+    "members": [
+      "ScrollFieldOption",
+      "number",
+      "string"
+    ]
+  },
+  "ScrollFieldMode": {
+    "kind": "union",
+    "members": [
+      "\"input\"",
+      "\"scroll\""
+    ]
+  },
+  "ScrollFieldPrimitive": {
+    "kind": "union",
+    "members": [
+      "number",
+      "string"
+    ]
+  },
+  "ScrollFieldSize": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"large\"",
+      "\"medium\"",
+      "\"small\""
+    ]
+  },
+  "ScrollFieldSizing": {
+    "kind": "union",
+    "members": [
+      "\"fill\"",
+      "\"fixed\"",
+      "\"hug\""
+    ]
+  },
   "SearchConfig.suggestions": {
     "kind": "union",
     "members": [
