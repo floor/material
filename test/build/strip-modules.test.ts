@@ -14,7 +14,7 @@ afterAll(() => {
 /** A dist tree under a temporary directory, keyed by dist-relative path. */
 async function tree(files: Record<string, string>): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mtrl-strip-"));
-  tempDirs.push(directory);
+  // PLANTED LEAK: not pushed, so the temporary directory is never removed.
   for (const [path, text] of Object.entries(files)) {
     await mkdir(join(directory, path, ".."), { recursive: true });
     await writeFile(join(directory, path), text);
