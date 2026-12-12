@@ -398,7 +398,9 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let dragStartY = 0;
 
   const onPointerDown = (down: PointerEvent): void => {
-    if (disabled || mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
+    if (disabled) return;
+    field.setAttribute("data-pointer", "");
+    if (mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
     dragSession?.end();
     dragStartY = down.clientY;
     const slop = down.pointerType === "mouse" ? DEFAULT_SLOP_MOUSE : DEFAULT_SLOP_TOUCH;
@@ -558,6 +560,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const onInputKeyDown = (ev: KeyboardEvent): void => {
+    field.removeAttribute("data-pointer");
     if (ev.key === "Enter") {
       ev.preventDefault();
       if (commitInputText()) setMode("scroll", { focus: true });
@@ -581,6 +584,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // Keyboard navigation in scroll mode (accessibility/page.md:34-38).
   const onFieldKeyDown = (ev: KeyboardEvent): void => {
+    field.removeAttribute("data-pointer");
     if (disabled || field.getAttribute("aria-disabled") === "true" || mode !== "scroll") return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === "ArrowDown") {
@@ -626,9 +630,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     }
   };
 
-  const setMode = (next: ScrollFieldMode, options?: { focus?: boolean }): void => {
+  const setMode = (next: ScrollFieldMode, options?: { focus?: boolean; pointer?: boolean }): void => {
     if (disabled && next === "input") return;
     mode = next;
+    if (options?.pointer) field.setAttribute("data-pointer", "");
+    else field.removeAttribute("data-pointer");
     syncVisualAttrs();
     if (mode === "input") {
       motion.cancel();
@@ -659,9 +665,15 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     syncVisualAttrs();
   };
 
+  const onFocusOut = (ev: FocusEvent): void => {
+    const next = ev.relatedTarget as Node | null;
+    if (!next || !field.contains(next)) field.removeAttribute("data-pointer");
+  };
+
   field.addEventListener("pointerdown", onPointerDown);
   field.addEventListener("wheel", onWheel, { passive: false });
   field.addEventListener("keydown", onFieldKeyDown);
+  field.addEventListener("focusout", onFocusOut);
   input.addEventListener("input", onInputTyping);
   input.addEventListener("keydown", onInputKeyDown);
   input.addEventListener("blur", onInputBlur);
@@ -742,6 +754,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       field.removeEventListener("pointerdown", onPointerDown);
       field.removeEventListener("wheel", onWheel);
       field.removeEventListener("keydown", onFieldKeyDown);
+      field.removeEventListener("focusout", onFocusOut);
       input.removeEventListener("input", onInputTyping);
       input.removeEventListener("keydown", onInputKeyDown);
       input.removeEventListener("blur", onInputBlur);

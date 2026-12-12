@@ -44,6 +44,7 @@
 <body>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
+import { readOutline } from "../../shared/forced-colors.js";
 import { createScrollField } from "../../../../dist/components/scroll-field/index.js";
 
 const main = await initPage({ name: "scroll-field" });
@@ -203,11 +204,15 @@ scenario(kbSec, {
     controls.append(before, toggle);
     body.append(controls);
     sfKb = createScrollField({ values: range(0, 100), value: 42, size: "medium", label: "Heart rate" });
-    toggle.addEventListener("click", () => sfKb.toggleMode({ focus: true }));
+    toggle.addEventListener("click", (ev) => sfKb.toggleMode({ focus: true, pointer: ev.detail > 0 }));
     body.append(sfKb.element);
     attachReadout(body, sfKb, "keyboard");
   },
-  measure: () => readField(sfKb),
+  measure: () => {
+    const s = getComputedStyle(sfKb.fieldElement);
+    const pointer = sfKb.fieldElement.hasAttribute("data-pointer");
+    return `${readField(sfKb)} · outline=${s.outlineWidth} ${s.outlineStyle} · pointer=${pointer}`;
+  },
 });
 
 let sfStringInput;
@@ -233,7 +238,7 @@ scenario(kbSec, {
       size: "medium",
       label: "Month",
     });
-    toggle.addEventListener("click", () => sfStringInput.toggleMode({ focus: true }));
+    toggle.addEventListener("click", (ev) => sfStringInput.toggleMode({ focus: true, pointer: ev.detail > 0 }));
     errBtn.addEventListener("click", () => sfStringInput.setError(sfStringInput.getError() ? false : "Enter a valid month"));
     body.append(sfStringInput.element);
     attachReadout(body, sfStringInput, "string-input");
@@ -241,28 +246,97 @@ scenario(kbSec, {
   measure: () => `${readField(sfStringInput)} · error=${String(sfStringInput.getError())}`,
 });
 
-// ------------------------------------------------------------------ 8 states & themes
-const statesSec = section(main, "States, RTL, reduced motion, and themes");
+// ------------------------------------------------------------------ 8 states, targets, high contrast & themes
+const statesSec = section(main, "All 8 M3 states, targets, forced colours, RTL, and themes");
 
-let sfDisabled;
-let sfActiveDisabled;
+let sfStates = [];
 scenario(statesSec, {
-  title: "Disabled (inactive & active) and active states",
-  lookFor: "Inspect enabled inactive, enabled active (2px Primary outline), disabled inactive (0.38 opacity), and disabled active.",
-  expected: "Disabled fields take no focus or drag and show 0.38 opacity; active fields show the 2px Primary outline and Primary value/caret.",
+  title: "All 8 M3 states (inactive & active × enabled, hovered, focused, disabled)",
+  lookFor: "Inspect all 8 M3 states side by side: hover (0.08 on-surface), focus (0.10 on-surface + 3dp Secondary ring at +2dp offset), active (2dp Primary outline, Primary value & caret), and disabled (0.38, active outline on-surface at 0.38).",
+  expected: "All 8 states match the M3 scroll-fields spec tokens without double borders on pointer focus.",
   mount: (body) => {
-    body.id = "sf-states";
+    body.id = "sf-8-states";
+    const defs = [
+      { label: "1. Enabled (inactive)", mode: "scroll" },
+      { label: "2. Hovered (inactive)", mode: "scroll", state: "hovered" },
+      { label: "3. Focused (inactive)", mode: "scroll", state: "focused" },
+      { label: "4. Disabled (inactive)", mode: "scroll", disabled: true },
+      { label: "5. Enabled (active)", mode: "input" },
+      { label: "6. Hovered (active)", mode: "input", state: "hovered" },
+      { label: "7. Focused (active)", mode: "input", state: "focused" },
+      { label: "8. Disabled (active)", mode: "input", disabled: true, forceActive: true },
+    ];
     const row = document.createElement("div");
     row.className = "sf-row";
-    const active = createScrollField({ values: range(1, 12), value: 7, format: pad2, mode: "input", size: "small", label: "Active (input)" });
-    sfDisabled = createScrollField({ values: range(1, 12), value: 7, format: pad2, disabled: true, size: "small", label: "Disabled (scroll)" });
-    sfActiveDisabled = createScrollField({ values: range(1, 12), value: 7, format: pad2, mode: "input", disabled: true, size: "small", label: "Disabled (active)" });
-    sfActiveDisabled.fieldElement.setAttribute("data-active", "");
-    row.append(active.element, sfDisabled.element, sfActiveDisabled.element);
+    sfStates = defs.map((d) => {
+      const sf = createScrollField({
+        values: range(1, 12),
+        value: 7,
+        format: pad2,
+        mode: d.mode,
+        disabled: Boolean(d.disabled),
+        size: "small",
+        label: d.label,
+      });
+      if (d.state) sf.fieldElement.setAttribute("data-state", d.state);
+      if (d.forceActive) {
+        sf.fieldElement.setAttribute("data-active", "");
+        sf.fieldElement.setAttribute("data-mode", "input");
+      }
+      row.append(sf.element);
+      return sf;
+    });
     body.append(row);
-    attachReadout(body, active, "state-active");
+    attachReadout(body, sfStates[0], "states-matrix");
   },
-  measure: () => `disabled=${sfDisabled.isDisabled()}`,
+  measure: () => {
+    const f = getComputedStyle(sfStates[2].fieldElement);
+    const a = getComputedStyle(sfStates[4].fieldElement);
+    const i = getComputedStyle(sfStates[4].inputElement);
+    return `8 states mounted · focused ring=${f.outlineWidth} @ ${f.outlineOffset} · active boxShadow=${a.boxShadow !== "none"} · caret=${i.caretColor}`;
+  },
+});
+
+let sfTargets;
+scenario(statesSec, {
+  title: "48dp minimum targets for inactive values (120dp min-height)",
+  lookFor: "Click or tap above or below the 120dp visual box (inside the extended ::before hit zone).",
+  expected: "The ::before hit target extends outside the 120dp box so each inactive row maintains >= 48px target height, and tapping it steps to that neighbour.",
+  mount: (body) => {
+    body.id = "sf-targets";
+    sfTargets = createScrollField({ values: range(1, 24), value: 12, format: pad2, loop: true, size: "small", label: "120dp min-height" });
+    sfTargets.element.style.setProperty("--mtrl-scroll-field-container-height", "120px");
+    sfTargets.element.style.setProperty("--mtrl-scroll-field-pitch", "64px");
+    sfTargets.element.style.marginBlock = "24px";
+    body.append(sfTargets.element);
+    attachReadout(body, sfTargets, "targets-48dp");
+  },
+  measure: () => {
+    const box = sfTargets.fieldElement.getBoundingClientRect();
+    const before = getComputedStyle(sfTargets.fieldElement, "::before");
+    const extTop = Math.abs(Number.parseFloat(before.top) || 0);
+    const inactiveTarget = Math.round((box.height - 64) / 2 + extTop);
+    return `${readField(sfTargets)} · inactive target=${inactiveTarget}px (>= 48px)`;
+  },
+});
+
+let sfContrastScroll;
+let sfContrastInput;
+scenario(statesSec, {
+  title: "Forced colours (high contrast: outlined containers)",
+  lookFor: "Enable forced-colors: active in DevTools and inspect both the scroll and direct-input fields.",
+  expected: "Both containers keep a visible system-colour outline (1px CanvasText in scroll mode, 2px Highlight in active input mode).",
+  mount: (body) => {
+    body.id = "sf-forced-colors";
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    sfContrastScroll = createScrollField({ values: range(1, 12), value: 7, format: pad2, size: "small", label: "Scroll (HC)" });
+    sfContrastInput = createScrollField({ values: range(1, 12), value: 7, format: pad2, mode: "input", size: "small", label: "Direct input (HC)" });
+    row.append(sfContrastScroll.element, sfContrastInput.element);
+    body.append(row);
+    attachReadout(body, sfContrastScroll, "forced-colors");
+  },
+  measure: () => `scroll: ${readOutline(sfContrastScroll.fieldElement)} · input: ${readOutline(sfContrastInput.fieldElement)}`,
 });
 
 let sfRtl;

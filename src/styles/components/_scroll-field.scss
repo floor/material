@@ -124,12 +124,16 @@ $minimum-target: v.button('touch-target');
     pointer-events: none;
   }
 
-  &:hover:not([data-disabled])::after {
+  &:hover:not([data-disabled])::after,
+  &[data-state='hovered']:not([data-disabled])::after {
     opacity: var(--#{$component}-hovered-state-layer-opacity);
   }
 
-  &:focus-visible:not([data-disabled]),
-  &:has(.#{$component}__input:focus-visible):not([data-disabled]) {
+  // Focus ring (3dp Secondary at +2dp outer offset) + 0.10 state layer:
+  // gated on keyboard modality (never shown on pointer focus, matching #1582).
+  &:focus-visible:not([data-disabled]):not([data-pointer]),
+  &:has(.#{$component}__input:focus-visible):not([data-disabled]):not([data-pointer]),
+  &[data-state='focused']:not([data-disabled]) {
     outline: var(--#{$component}-focused-indicator-thickness) solid var(--#{$component}-focused-indicator-color);
     outline-offset: var(--#{$component}-focused-indicator-outer-offset);
 
@@ -158,9 +162,10 @@ $minimum-target: v.button('touch-target');
     cursor: grabbing;
   }
 
-  // Disabled state (inactive & active).
+  // Disabled state (inactive & active): container/items at 0.38; active outline
+  // on-surface at 0.38 without double-multiplying container opacity.
   &[data-disabled] {
-    opacity: var(--#{$component}-container-disabled-opacity);
+    background-color: color-mix(in srgb, var(--#{$component}-container-color) calc(var(--#{$component}-container-disabled-opacity) * 100%), transparent);
     cursor: default;
     touch-action: auto;
 
@@ -230,7 +235,8 @@ $minimum-target: v.button('touch-target');
     color: var(--#{$component}-error-color);
   }
 
-  [data-disabled] > & {
+  [data-disabled] > &,
+  .#{$component}[data-disabled] & {
     opacity: var(--#{$component}-item-disabled-opacity);
   }
 }
@@ -260,6 +266,7 @@ $minimum-target: v.button('touch-target');
 
   .#{$component}[data-disabled] & {
     color: var(--#{$component}-active-item-selected-disabled-color);
+    opacity: var(--#{$component}-item-disabled-opacity);
   }
 }
 

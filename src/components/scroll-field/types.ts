@@ -87,8 +87,8 @@ export interface ScrollFieldComponent {
   setValue(value: ScrollFieldPrimitive, options?: { animate?: boolean }): void;
   setValues(values: readonly ScrollFieldItem[]): void;
   getMode(): ScrollFieldMode;
-  setMode(mode: ScrollFieldMode, options?: { focus?: boolean }): void;
-  toggleMode(options?: { focus?: boolean }): ScrollFieldMode;
+  setMode(mode: ScrollFieldMode, options?: { focus?: boolean; pointer?: boolean }): void;
+  toggleMode(options?: { focus?: boolean; pointer?: boolean }): ScrollFieldMode;
   isDisabled(): boolean;
   setDisabled(disabled: boolean): void;
   getError(): string | boolean;
