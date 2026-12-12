@@ -441,6 +441,9 @@ export const createTimePickerAPI = (
     
     // Handle toggle type button click (between the input and the dial or scroll fields)
     if (target.closest(part('toggle-type'))) {
+      // Capture modality before setType() re-renders: in Chromium, removing
+      // the focused toggle button fires focusout with relatedTarget === null.
+      const byPointer = pointerActive;
       const newType = config.type === TIME_PICKER_TYPE.INPUT
         ? config.alternate ?? TIME_PICKER_TYPE.DIAL
         : TIME_PICKER_TYPE.INPUT;
@@ -449,7 +452,7 @@ export const createTimePickerAPI = (
       // The re-render replaced the toggle; keep focus where the person pressed,
       // or on the hour field when they switched to typing.
       const next = newType === TIME_PICKER_TYPE.INPUT ? dialogElement.querySelector<HTMLInputElement>(part('hours')) : dialogElement.querySelector<HTMLElement>(part('toggle-type'));
-      if (pointerActive && next instanceof HTMLInputElement) next.setAttribute('data-pointer', '');
+      if (byPointer && next instanceof HTMLInputElement) next.setAttribute('data-pointer', '');
       next?.focus();
       if (next instanceof HTMLInputElement) next.select();
     }
