@@ -68,6 +68,117 @@ const attachGhosts = (box, carousel) => {
   draw();
 };
 
+// Real photographs (6 landscapes, 4 portraits, interleaved) from photos/.
+// Credits and Unsplash license details live in photos/CREDITS.md.
+const photoSlides = [
+  { image: "photos/1011.jpg", alt: "Landscape photograph by Roberto Nickson (Picsum #1011)", w: 840, h: 520 },
+  { image: "photos/10.jpg", alt: "Portrait photograph by Paul Jarvis (Picsum #10)", w: 800, h: 960 },
+  { image: "photos/1036.jpg", alt: "Landscape photograph by Wolfgang Lutz (Picsum #1036)", w: 720, h: 480 },
+  { image: "photos/100.jpg", alt: "Portrait photograph by Tina Rataj (Picsum #100)", w: 800, h: 960 },
+  { image: "photos/452.jpg", alt: "Wide landscape photograph by Desi Mendoza (Picsum #452)", w: 720, h: 360 },
+  { image: "photos/1021.jpg", alt: "Portrait photograph by Frances Gunn (Picsum #1021)", w: 800, h: 960 },
+  { image: "photos/1067.jpg", alt: "Landscape photograph by Kevin Young (Picsum #1067)", w: 840, h: 600 },
+  { image: "photos/1037.jpg", alt: "Portrait photograph by Jordan McQueen (Picsum #1037)", w: 800, h: 960 },
+  { image: "photos/1080.jpg", alt: "Landscape photograph by veeterzy (Picsum #1080)", w: 840, h: 640 },
+  { image: "photos/145.jpg", alt: "Landscape photograph by Lucas Boesche (Picsum #145)", w: 840, h: 520 },
+];
+
+const attachSizeReadout = (carousel, label) => {
+  const readout = document.createElement("output");
+  readout.style.cssText = "display:block;font-family:monospace;font-size:12px;margin-top:8px";
+  const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+  const update = () => {
+    const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
+    const parts = items.slice(0, 4).map((el) => {
+      const ir = el.getBoundingClientRect();
+      const mr = el.querySelector(".mtrl-carousel__image")?.getBoundingClientRect();
+      return `#${el.getAttribute("data-index")}: item ${ir.width.toFixed(0)}×${ir.height.toFixed(0)}, img ${mr ? `${mr.width.toFixed(0)}×${mr.height.toFixed(0)}` : "—"}`;
+    });
+    readout.textContent = `[${label}] ${parts.join(" | ")}`;
+  };
+  scroller?.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+  new ResizeObserver(() => requestAnimationFrame(update)).observe(carousel.element);
+  requestAnimationFrame(update);
+  return readout;
+};
+
+const photosSection = section(main, "Photos");
+const photoLayouts = [
+  {
+    name: "multi-browse",
+    title: "Photos — Multi-browse",
+    lookFor: "Large, medium, and small photo slots; drag or scroll and watch the images stay unscaled while their masks change.",
+    expected: "Item mask widths transition across keylines while each <img> keeps a constant laid-out size.",
+    boxCss: "width:720px;max-width:100%;height:320px",
+    options: () => ({ variant: "multi-browse", slides: photoSlides.map(({ image, alt }) => ({ image, alt })) }),
+  },
+  {
+    name: "hero",
+    title: "Photos — Hero",
+    lookFor: "One large hero photo with a small trailing preview; scroll through landscapes and portraits.",
+    expected: "The hero item mask shifts smoothly while each <img> keeps its laid-out size without zooming.",
+    boxCss: "width:720px;max-width:100%;height:320px",
+    options: () => ({ variant: "hero", slides: photoSlides.map(({ image, alt }) => ({ image, alt })) }),
+  },
+  {
+    name: "hero-center",
+    title: "Photos — Centred hero",
+    lookFor: "One centred hero photo flanked by small previews on both sides.",
+    expected: "Item masks adjust around the centred hero while every <img> stays at its laid-out size.",
+    boxCss: "width:720px;max-width:100%;height:320px",
+    options: () => ({ variant: "hero-center", slides: photoSlides.map(({ image, alt }) => ({ image, alt })) }),
+  },
+  {
+    name: "uncontained",
+    title: "Photos — Uncontained",
+    lookFor: "Uniform-width photo cards scrolling to the container edge.",
+    expected: "Neither item boxes nor <img> sizes change while scrolling.",
+    boxCss: "width:720px;max-width:100%;height:280px",
+    options: () => ({ variant: "uncontained", itemWidth: 240, slides: photoSlides.map(({ image, alt }) => ({ image, alt })) }),
+  },
+  {
+    name: "uncontained-multi-aspect",
+    title: "Photos — Uncontained multi-aspect",
+    lookFor: "Interleaved landscapes and portraits sized to their real aspect ratios (from 5:6 portraits to 2:1 wide landscapes).",
+    expected: "Each photo keeps its natural aspect-ratio width; neither item boxes nor <img> sizes change on scroll.",
+    boxCss: "width:720px;max-width:100%;height:260px",
+    options: () => ({
+      variant: "uncontained",
+      slides: photoSlides.map(({ image, alt, w, h }) => ({
+        image,
+        alt,
+        width: Math.round((w / h) * 244),
+      })),
+    }),
+  },
+  {
+    name: "full-screen",
+    title: "Photos — Full-screen",
+    lookFor: "Edge-to-edge vertical photo paging.",
+    expected: "Each photo fills the viewport without resizing on vertical scroll.",
+    boxCss: "width:420px;max-width:100%;height:560px",
+    options: () => ({ variant: "full-screen", slides: photoSlides.map(({ image, alt }) => ({ image, alt })) }),
+  },
+];
+
+for (const layout of photoLayouts) {
+  let readoutEl;
+  scenario(photosSection, {
+    title: layout.title,
+    lookFor: layout.lookFor,
+    expected: layout.expected,
+    mount: (body) => {
+      const box = document.createElement("div");
+      box.style.cssText = layout.boxCss;
+      const carousel = createCarousel(layout.options());
+      box.append(carousel.element);
+      readoutEl = attachSizeReadout(carousel, layout.name);
+      body.append(box, readoutEl);
+    },
+    measure: () => readoutEl?.textContent || "Scroll the carousel to measure item and image sizes.",
+  });
+}
+
 const variants = section(main, "Variants & sizes");
 scenario(variants, {
   title: "Standard carousel with ghost lines",
