@@ -12,6 +12,7 @@
 
 import { describe, test, expect, beforeEach, mock } from 'bun:test';
 import { withLifecycle } from '../../../../src/core/compose/features/lifecycle';
+import type { BaseComponent } from '../../../../src/core/compose/component';
 import '../../../setup'; // Import the jsdom setup
 
 describe('withLifecycle', () => {
@@ -207,7 +208,7 @@ describe('withLifecycle', () => {
   });
 
   test('a component without element and destroy still gets a working lifecycle', () => {
-    const detached = withLifecycle()({});
+    const detached = withLifecycle()({} as BaseComponent);
     const mounts: number[] = [];
     detached.lifecycle.onMount(() => mounts.push(1));
     detached.lifecycle.mount();
