@@ -238,7 +238,8 @@ export const createMotion = (options: MotionOptions) => {
       if (id !== pointer) return false;
       trail.push([time, along]);
       if (trail.length > 80) trail.shift();
-      if (phase === "pending") {
+      const wasPending = phase === "pending";
+      if (wasPending) {
         const forward = Math.abs(along - startAlong);
         const sideways = Math.abs(across - startAcross);
         if ((locked ? Math.max(forward, sideways) : forward) < pressSlop) return false;
@@ -249,9 +250,9 @@ export const createMotion = (options: MotionOptions) => {
           return false;
         }
         phase = "tracking";
-        if (pressAbsorbSlop) {
-          lastAlong = startAlong + Math.sign(along - startAlong) * pressSlop;
-        }
+      }
+      if (wasPending && pressAbsorbSlop) {
+        lastAlong = startAlong + Math.sign(along - startAlong) * pressSlop;
       }
       position = clamp(position + lastAlong - along);
       lastAlong = along;
