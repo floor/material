@@ -51,7 +51,7 @@ const boxes = (carousel) => {
   const vertical = carousel.element.classList.contains("mtrl-carousel--vertical");
   const out = {};
   for (const item of carousel.element.querySelectorAll(".mtrl-carousel__item")) {
-    if (getComputedStyle(item).visibility === "hidden") continue;
+    if (getComputedStyle(item).visibility === "hidden" || item.hasAttribute("data-offscreen")) continue;
     const box = item.getBoundingClientRect();
     const inset = /^inset\\(([^)]*?)( round|\\))/.exec(item.style.clipPath)?.[1].trim().split(/\\s+/).map(parseFloat) ?? [0, 0];
     const cut = vertical ? inset[0] : inset[1] ?? 0;
