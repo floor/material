@@ -495,6 +495,55 @@ scenario(edge, {
   },
 });
 
+// --------------------------------------------------------- Image size stability (#1595)
+let stabilityCarousel;
+const stabilityReadout = document.createElement("output");
+stabilityReadout.style.cssText = "display:block;font-family:monospace;font-size:12px;margin-top:8px";
+scenario(section(main, "Image size stability"), {
+  title: "Live item mask and image sizes during scroll (#1595)",
+  lookFor: "Drag, wheel-scroll, or switch layouts (multi-browse, hero, hero-center, uncontained, full-screen) and watch the item and <img> dimensions.",
+  expected: "In multi-browse and hero, only the item mask changes width while each <img> keeps its laid-out size. In uncontained and full-screen, neither the item nor the <img> changes size.",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px";
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;max-width:100%;height:320px";
+    const mountVariant = (variant) => {
+      stabilityCarousel?.destroy();
+      box.replaceChildren();
+      box.style.height = variant === "full-screen" ? "480px" : "320px";
+      stabilityCarousel = createCarousel({
+        variant,
+        slides,
+        ...(variant === "uncontained" ? { itemWidth: 240 } : {}),
+      });
+      box.append(stabilityCarousel.element);
+      const scroller = stabilityCarousel.element.querySelector(".mtrl-carousel__scroller");
+      const update = () => {
+        const items = [...stabilityCarousel.element.querySelectorAll(".mtrl-carousel__item")];
+        const parts = items.slice(0, 4).map((el) => {
+          const ir = el.getBoundingClientRect();
+          const mr = el.querySelector(".mtrl-carousel__image")?.getBoundingClientRect();
+          return `#${el.getAttribute("data-index")}: item ${ir.width.toFixed(0)}×${ir.height.toFixed(0)}, img ${mr ? `${mr.width.toFixed(0)}×${mr.height.toFixed(0)}` : "—"}`;
+        });
+        stabilityReadout.textContent = `[${variant}] ${parts.join(" | ")}`;
+      };
+      scroller?.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+      requestAnimationFrame(update);
+    };
+    for (const variant of ["multi-browse", "hero", "hero-center", "uncontained", "full-screen"]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = variant;
+      btn.onclick = () => mountVariant(variant);
+      controls.append(btn);
+    }
+    body.append(controls, box, stabilityReadout);
+    mountVariant("multi-browse");
+  },
+  measure: () => stabilityReadout.textContent || "Scroll the carousel to measure item and image sizes.",
+});
+
 // --------------------------------------------------------- Zoom fallback
 mountCarouselZoomFallback(section(main, "Zoom fallback"));
 </script>
