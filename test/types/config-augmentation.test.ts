@@ -8,6 +8,7 @@
 // types; it reads every augmented member, so the program fails to compile if a
 // legacy name stops being an interface, or a factory stops taking it.
 import { describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,16 +66,20 @@ void barComponent.consumerAppBarMethod;
 describe("a consumer's module augmentation of the legacy types", () => {
   test("compiles, and both factories and the new aliases take the augmented types", async () => {
     const directory = await mkdtemp(join(tmpdir(), "config-augmentation-"));
-    const entry = join(directory, "consumer.ts");
-    await writeFile(entry, CONSUMER);
-    const options = {
-      strict: true, skipLibCheck: true, noEmit: true,
-      target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Bundler,
-      baseUrl: root,
-    } satisfies ts.CompilerOptions;
-    const program = ts.createProgram([entry], options);
-    const diagnostics = ts.getPreEmitDiagnostics(program);
-    expect(diagnostics.map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))).toEqual([]);
+    try {
+      const entry = join(directory, "consumer.ts");
+      await writeFile(entry, CONSUMER);
+      const options = {
+        strict: true, skipLibCheck: true, noEmit: true,
+        target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        baseUrl: root,
+      } satisfies ts.CompilerOptions;
+      const program = ts.createProgram([entry], options);
+      const diagnostics = ts.getPreEmitDiagnostics(program);
+      expect(diagnostics.map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"))).toEqual([]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   }, 60_000);
 });

@@ -1,14 +1,21 @@
 // test/build/syntax-floor.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { parse } from "acorn";
 import { checkSyntaxFloor } from "../../scripts/syntax-floor";
 
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+});
+
 /** A dist tree under a temporary directory, keyed by dist-relative path. */
 async function tree(files: Record<string, string>): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mtrl-syntax-"));
+  tempDirs.push(directory);
   for (const [path, text] of Object.entries(files)) {
     await mkdir(join(directory, path, ".."), { recursive: true });
     await writeFile(join(directory, path), text);
