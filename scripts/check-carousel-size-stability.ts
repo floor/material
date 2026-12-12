@@ -94,6 +94,7 @@ interface LayoutSpec {
   hostHeight: number;
   itemWidth?: number;
   slideWidths?: number[];
+  dir?: "ltr" | "rtl";
 }
 
 const LAYOUTS: readonly LayoutSpec[] = [
@@ -103,6 +104,7 @@ const LAYOUTS: readonly LayoutSpec[] = [
   { name: "uncontained", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, itemWidth: 240 },
   { name: "uncontained-multi-aspect", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, slideWidths: [280, 180, 320, 200, 260, 220] },
   { name: "full-screen", variant: "full-screen", vertical: true, fixedItemBox: true, hostWidth: 420, hostHeight: 600 },
+  { name: "multi-browse-rtl", variant: "multi-browse", vertical: false, fixedItemBox: false, hostWidth: 720, hostHeight: 320, dir: "rtl" },
 ];
 
 interface ItemTrack {
@@ -118,6 +120,10 @@ interface ItemTrack {
   maxImgH: number;
   minImgShift: number;
   maxImgShift: number;
+  minContentLeft: number;
+  maxContentLeft: number;
+  minContentRight: number;
+  maxContentRight: number;
 }
 
 const TOLERANCE_PX = 1.0;
@@ -134,6 +140,7 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
     await page.addScriptTag({ content: client });
 
     await page.evaluate(({ spec, baseUrl }) => {
+      if (spec.dir) document.documentElement.setAttribute("dir", spec.dir);
       const host = document.createElement("div");
       host.id = "host";
       host.style.cssText = `width:${spec.hostWidth}px;height:${spec.hostHeight}px;margin:16px`;
@@ -179,6 +186,8 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
           if (!img) continue;
           const mr = img.getBoundingClientRect();
           if (mr.width <= 0 || mr.height <= 0) continue;
+          const content = item.querySelector<HTMLElement>(".mtrl-carousel__content");
+          const cr = content?.getBoundingClientRect();
           const index = Number(item.getAttribute("data-index"));
           const prev = tracks.get(index);
           if (!prev) {
@@ -190,6 +199,8 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
               minImgW: mr.width, maxImgW: mr.width,
               minImgH: mr.height, maxImgH: mr.height,
               minImgShift: mr.left - ir.left, maxImgShift: mr.left - ir.left,
+              minContentLeft: cr ? cr.left - ir.left : 0, maxContentLeft: cr ? cr.left - ir.left : 0,
+              minContentRight: cr ? cr.right - ir.right : 0, maxContentRight: cr ? cr.right - ir.right : 0,
             });
           } else {
             prev.samples += 1;
@@ -203,6 +214,12 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
             prev.maxImgH = Math.max(prev.maxImgH, mr.height);
             prev.minImgShift = Math.min(prev.minImgShift, mr.left - ir.left);
             prev.maxImgShift = Math.max(prev.maxImgShift, mr.left - ir.left);
+            if (cr) {
+              prev.minContentLeft = Math.min(prev.minContentLeft, cr.left - ir.left);
+              prev.maxContentLeft = Math.max(prev.maxContentLeft, cr.left - ir.left);
+              prev.minContentRight = Math.min(prev.minContentRight, cr.right - ir.right);
+              prev.maxContentRight = Math.max(prev.maxContentRight, cr.right - ir.right);
+            }
           }
         }
       };
@@ -284,6 +301,19 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
         failures.push(
           `${engine} ${spec.name} item #${t.index}: <img> resized during scroll ` +
           `(W ${t.minImgW.toFixed(1)}..${t.maxImgW.toFixed(1)}, H ${t.minImgH.toFixed(1)}..${t.maxImgH.toFixed(1)})`,
+        );
+      }
+      // The content frame is pinned at the item's physical left in both
+      // directions, so it must cover the box from its left to its right edge:
+      // in RTL a signed offset would leave the leading inset px without scrim.
+      if (!spec.vertical && t.maxContentLeft > TOLERANCE_PX) {
+        failures.push(
+          `${engine} ${spec.name} item #${t.index}: content block starts ${t.maxContentLeft.toFixed(1)}px inside the box (left edge uncovered)`,
+        );
+      }
+      if (!spec.vertical && t.minContentRight < -TOLERANCE_PX) {
+        failures.push(
+          `${engine} ${spec.name} item #${t.index}: content block ends ${(-t.minContentRight).toFixed(1)}px short of the box's right edge`,
         );
       }
       // Full-screen's keyline is the vertical clip: the image stays on the item.

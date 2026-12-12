@@ -153,12 +153,13 @@ $component: '#{base.$prefix}-carousel';
   }
 
   // The content is laid out at the placement size like the image, cropped by
-  // the mask; anchored to the item's physical left so the signed offset reads
-  // the same in either direction. (#1595)
+  // the mask. It is pinned to the item's physical left and pulled left by the
+  // inset in both directions: the image's in-flow overflow changes side in
+  // RTL, the content's pin does not. (#1595)
   &:not(&--vertical) &__content {
     right: auto;
     width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
-    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
+    transform: translateX(calc(-1 * var(--#{base.$prefix}-carousel-mask-inset, 0px)));
   }
 
   // Text over the image fades out as the item shrinks
