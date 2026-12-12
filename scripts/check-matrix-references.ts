@@ -142,7 +142,7 @@ export type ReferenceCoverage = { token: number; tokenValues: number; shapeRadii
 
 type SpecCitation = Matrix["components"][number]["properties"][number]["spec"];
 
-function specCitationProblems(id: string, spec: SpecCitation, pages: Record<string, string[]>, m3Token?: string): ReferenceProblem[] {
+export function specCitationProblems(id: string, spec: SpecCitation, pages: Record<string, string[]>, m3Token?: string): ReferenceProblem[] {
   const problems: ReferenceProblem[] = [];
   const slug = componentUrl.exec(spec.url)?.[1];
   if (slug && !componentSlugs.has(slug)) {
@@ -159,8 +159,15 @@ function specCitationProblems(id: string, spec: SpecCitation, pages: Record<stri
       problems.push({ row: id, problem: `spec citation does not match the pinned M3 token ${m3Token}` });
     }
   } else {
+    // An unbound row may cite the pinned token its section names, even when the page index does not list it.
+    const token = /^Tokens & specs · (md\.\S+)$/.exec(spec.section.trim())?.[1];
+    const generated = token ? generatedTokenSpec(id.split("/")[0]!, token) : undefined;
+    const citesGenerated = generated !== undefined && generated.value === spec.value && generated.url === spec.url &&
+      generated.section === spec.section && generated.read === spec.read;
     const accepted = pages[spec.url];
-    if (!accepted) problems.push({ row: id, problem: `spec.url has no canonical section index: ${spec.url}` });
+    if (citesGenerated) {
+      // The pinned spine carries this token; its citation is validated like an m3Token row.
+    } else if (!accepted) problems.push({ row: id, problem: `spec.url has no canonical section index: ${spec.url}` });
     else if (!accepted.includes(spec.section.trim())) {
       problems.push({ row: id, problem: `spec.section is not on the canonical page: ${JSON.stringify(spec.section)}` });
     }
