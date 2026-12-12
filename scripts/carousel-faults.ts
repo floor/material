@@ -9,6 +9,9 @@ import type { BunPlugin } from "bun";
 /** A file, a text in it, and what the fault puts there */
 export type Fault = [file: RegExp, from: string, to: string];
 
+/** A fault: one edit, or several edits that must all be planted together. */
+export type FaultSet = Fault | readonly Fault[];
+
 const ENGINE = /carousel\/engine\/windowed\.ts$/;
 /** `carousel.element.__strip()`: the strip's position, and the stop of a slide near it, in the strip's own pixels. */
 const PROBE: Fault = [ENGINE, "  const announce = createAnnouncer(element);",
@@ -23,11 +26,12 @@ const edit = (text: string, [, from, to]: Fault, what: string, path: string): st
  * The plugin that plants MUTATE's fault and, with `probe`, the strip's probe; none when there is
  * nothing to plant. An unknown fault, or a text that is not in its file once, stops the check.
  */
-export const plantFault = (faults: Record<string, Fault>, { probe = false } = {}): BunPlugin[] => {
+export const plantFault = (faults: Record<string, FaultSet>, { probe = false } = {}): BunPlugin[] => {
   const name = process.env.MUTATE;
   const fault = name ? faults[name] : undefined;
   if (name && !fault) throw new Error(`no fault ${name}; there are ${Object.keys(faults).join(", ")}`);
-  const edits: Array<[Fault, string]> = [...(fault ? [[fault, `fault ${name}`] as [Fault, string]] : []), ...(probe ? [[PROBE, "probe"] as [Fault, string]] : [])];
+  const planted: Fault[] = !fault ? [] : Array.isArray(fault[0]) ? [...(fault as readonly Fault[])] : [fault as Fault];
+  const edits: Array<[Fault, string]> = [...planted.map((one): [Fault, string] => [one, `fault ${name}`]), ...(probe ? [[PROBE, "probe"] as [Fault, string]] : [])];
   if (!edits.length) return [];
   return [{
     name: "carousel-check",
@@ -36,9 +40,10 @@ export const plantFault = (faults: Record<string, Fault>, { probe = false } = {}
       for (const source of new Set(edits.map(([[file]]) => file.source))) {
         build.onLoad({ filter: new RegExp(source) }, async ({ path }) => {
           let text = await Bun.file(path).text();
+          let said = false;
           for (const [one, what] of edits) if (one[0].source === source) {
             text = edit(text, one, what, path);
-            if (one === fault) console.log(`MUTATE ${name}: planted in ${path.split("/src/").pop()}`);
+            if (!said && planted.includes(one)) { said = true; console.log(`MUTATE ${name}: planted in ${path.split("/src/").pop()}`); }
           }
           return { contents: text, loader: "ts" };
         });
