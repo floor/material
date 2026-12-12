@@ -182,14 +182,36 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     return Boolean(item && !item.disabled && isAllowed(item.value));
   };
 
-  const pitch = (): number => {
-    const first = pool[0]!.element.getBoundingClientRect();
-    const second = pool[1]!.element.getBoundingClientRect();
-    const drawn = Math.abs(first.top - second.top);
-    if (drawn > 0) return drawn;
+  const readPitch = (): number => {
     const style = view().getComputedStyle(field);
     const declared = Number.parseFloat(style.getPropertyValue(pitchVar));
-    return Number.isFinite(declared) && declared > 0 ? declared : FALLBACK_PITCH;
+    if (Number.isFinite(declared) && declared > 0) return declared;
+    // Fallback: minimum positive vertical spacing between visible slots (order-independent across pool wraps).
+    const tops: number[] = [];
+    for (const slot of pool) {
+      if (!slot.element.hidden) {
+        const top = slot.element.getBoundingClientRect().top;
+        if (Number.isFinite(top)) tops.push(top);
+      }
+    }
+    tops.sort((a, b) => a - b);
+    let minGap = Infinity;
+    for (let i = 1; i < tops.length; i++) {
+      const gap = tops[i]! - tops[i - 1]!;
+      if (gap > 1 && gap < minGap) minGap = gap;
+    }
+    return Number.isFinite(minGap) ? minGap : FALLBACK_PITCH;
+  };
+
+  let lastPitch = FALLBACK_PITCH;
+  const pitch = (): number => {
+    const p = readPitch();
+    if (p !== lastPitch && lastPitch > 0) {
+      const ratio = p / lastPitch;
+      lastPitch = p;
+      motion.rebase(motion.position() * ratio);
+    }
+    return p;
   };
 
   const buildStops = (): Stops => {
@@ -316,7 +338,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const motion = createMotion({
-    bounds: () => (loop ? null : [0, Math.max(0, (items.length - 1) * pitch())]),
+    bounds: () => (loop ? null : [0, Math.max(0, (items.length - 1) * readPitch())]),
     reducedMotion,
     connected: () => field.isConnected,
     view,
@@ -401,6 +423,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (disabled) return;
     field.setAttribute("data-pointer", "");
     if (mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
+    pitch();
     dragSession?.end();
     dragStartY = down.clientY;
     const slop = down.pointerType === "mouse" ? DEFAULT_SLOP_MOUSE : DEFAULT_SLOP_TOUCH;
@@ -681,7 +704,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   // Initial sync & position.
   syncVisualAttrs();
   input.value = items[current]!.label;
-  motion.jump(current * pitch());
+  lastPitch = readPitch();
+  motion.jump(current * lastPitch);
 
   return {
     element: root,
