@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { pinnedSourceDp } from "../../scripts/check-matrix-references";
+import { pinnedSourceDp, specCitationProblems } from "../../scripts/check-matrix-references";
+import { appendGeneratedRows, generateComponentRows, generatedTokenSpec } from "../../scripts/conformance/token-generator";
+import type { RowBinding } from "../../scripts/conformance/matrix-types";
 
 test("reads the numeric value of the cited declaration", () => {
   expect(pinnedSourceDp("    public val HorizontalSpacing: Dp = 8.0.dp", "HorizontalSpacing", "chips/element-gap/assist")).toBe("8dp");
@@ -50,4 +52,27 @@ test("reads the dp literal before rounding in the portrait time picker layout", 
   expect(pinnedSourceDp(declaration, "portTitleTopPadding", row)).toBe("24dp");
   expect(pinnedSourceDp(declaration, "portActionsBottomPadding", row)).toBeUndefined();
   expect(pinnedSourceDp(declaration, "portTitleTopPadding", "dialog/container-padding/basic")).toBeUndefined();
+});
+
+test("accepts an unbound citation of a pinned composite token that the page index does not list", () => {
+  const spec = generatedTokenSpec("chips", "md.comp.chips.label-text.type");
+  expect(spec).toBeDefined();
+  const pages = { [spec!.url]: ["Measurements", "Tokens & specs · md.comp.chips.label-text"] };
+  expect(specCitationProblems("chips/label-type/family", spec!, pages)).toEqual([]);
+  expect(specCitationProblems("chips/label-type/family", { ...spec!, value: "LabelSmall" }, pages)).not.toEqual([]);
+});
+
+test("an unbound font-family row does not displace the generated identity row of its composite token", () => {
+  const generated = generateComponentRows("chips").rows;
+  const identity = generated.find(row => row.m3Token === "md.comp.chips.label-text.type");
+  expect(identity).toBeDefined();
+  const spec = generatedTokenSpec("chips", "md.comp.chips.label-text.type")!;
+  const family: RowBinding = {
+    key: "chips/label-type/family", property: "Label type · font family", aspect: "typography",
+    case: identity!.case, probe: identity!.probe, spec,
+  };
+  const rows = appendGeneratedRows([family], generated);
+  expect(rows.filter(row => row.key === "chips/label-type/family")).toHaveLength(1);
+  expect(rows.find(row => row.key === identity!.key)?.m3Token).toBe("md.comp.chips.label-text.type");
+  expect(rows.filter(row => row.m3Token === "md.comp.chips.label-text.type")).toHaveLength(1);
 });
