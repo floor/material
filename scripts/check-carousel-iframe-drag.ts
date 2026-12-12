@@ -180,14 +180,23 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
 
         // A button-up move in the parent, outside the iframe, must not move a
         // session the element's document already ended.
-        // Wait for the release glide to come to rest before the parent move.
+        // Wait for the release glide to come to rest before the parent move:
+        // require 3 consecutive unchanged 100 ms samples within a 5 s bound
+        // so a single frame stall under CI load cannot exit early (#1609).
         const rest = async () => {
+          const deadline = Date.now() + 5000;
           let last = await readSurface(page, surface);
-          for (let attempt = 0; attempt < 40; attempt++) {
+          let stable = 0;
+          while (Date.now() < deadline) {
             await page.waitForTimeout(100);
             const next = await readSurface(page, surface);
-            if (next === last) return next;
-            last = next;
+            if (next === last) {
+              stable++;
+              if (stable >= 3) return next;
+            } else {
+              stable = 0;
+              last = next;
+            }
           }
           return last;
         };

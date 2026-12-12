@@ -20,8 +20,8 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip */
-  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, clip: string | null] | null;
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset, clip */
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number, clip: string | null] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -111,6 +111,13 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
   host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
   const fadeProperty = `--${config.prefix}-carousel-fade`;
+  // The visible keyline is narrower than the item's placement size while an
+  // item moves through a contained layout. The content is laid out at the
+  // placement size and shifted by this inset, so the mask crops it instead of
+  // scaling it (#1595). The offset carries the sign: the shift is towards the
+  // inline start of the strip.
+  const maskInsetProperty = `--${config.prefix}-carousel-mask-inset`;
+  const maskOffsetProperty = `--${config.prefix}-carousel-mask-offset`;
 
   let records: SlideRecord[] = [];
   /** The slides in the page, in order */
@@ -212,7 +219,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN, NaN, null];
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN, null];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -233,34 +240,52 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       setInnerTabIndex(element, hidden === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
-    // told[0] is that edge. told[1] is its span: start and inset can move by the
-    // same amount and leave the edge where it is while the width changes.
+    // told[0] is that edge and told[1] its span, which the clip leaves in
+    // full-screen: start and inset can move by the same amount and leave the
+    // edge where it is while the width changes.
     const visual = start + inset;
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
     const end = visual + span;
+    // Full-screen is one edge-to-edge item that scrolls vertically: its box is
+    // the placement size, and the keyline is shown by the clip, as it was
+    // before the focus-ring change. A box that shrank with the keyline would
+    // resize the item and its image on every frame. (#1595)
+    const edge = vertical ? start : visual;
+    const boxSpan = vertical ? layout.itemSize : span;
+    // What paints of the box inside the strip: the keyline the clip leaves.
+    const paintStart = visual;
+    const paintSpan = vertical ? Math.max(0, layout.itemSize - inset * 2) : span;
     // At rest in a looping uncontained strip, clip any wrapped item's suffix
     // that intersects the leading [0, leadingBand) padding band (#1523).
     const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
       ? Math.min(span, end)
       : 0;
-    if (told[0] !== visual || told[1] !== span) {
-      told[0] = visual;
-      told[1] = span;
+    if (told[0] !== paintStart || told[1] !== paintSpan) {
+      told[0] = paintStart;
+      told[1] = paintSpan;
       const origin = vertical ? 0 : record.origin ?? 0;
-      element.style.transform = transformOf(visual - origin, sign, vertical);
-      element.style[vertical ? "height" : "width"] = `${span}px`;
+      element.style.transform = transformOf(edge - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${boxSpan}px`;
       element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
-    // An off-screen slide is clipped to nothing; otherwise the leading band's
-    // clip stands. One source for the property, so hiding always wins.
+    if (told[5] !== inset) {
+      told[5] = inset;
+      element.style.setProperty(maskInsetProperty, `${inset}px`);
+      element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
+    }
+    // An off-screen slide is clipped to nothing and stays in the tree (#1587);
+    // otherwise full-screen's keyline clip or the leading band's clip stands.
+    // One source for the property, so hiding always wins.
     const clip = hidden
       ? "inset(50%)"
-      : leadClip > 0
-        ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
-        : "";
-    if (told[4] !== leadClip || told[5] !== clip) {
+      : vertical
+        ? (inset > 0 ? `inset(${inset}px 0px)` : "")
+        : leadClip > 0
+          ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
+          : "";
+    if (told[4] !== leadClip || told[6] !== clip) {
       told[4] = leadClip;
-      told[5] = clip;
+      told[6] = clip;
       element.style.clipPath = clip;
     }
     if (told[2] !== fade) {

@@ -17,8 +17,11 @@ the sha256-verified M3 catalogue and Flutter token pins, `conformance/compose-to
 and `conformance/matrix/*.json` at `M3_MATRIX_REF`) and fails loudly if any required input is missing,
 its pin sha256 does not match, or the token generator / reference resolver fails.
 
-It writes `totals.json` next to the family files and prints the gate-log totals line. Those global
-totals count each unique `md.comp.*` token key once across all family pages (measured once if any
+It writes `totals.json` next to the family files and prints the gate-log totals line. `totals.json`
+carries top-level `material` (`commit`, and `branch` when known from `M3_MATERIAL_BRANCH` or a named
+`M3_MATRIX_REF`; omitted on a detached `HEAD` or bare SHA) and `generatedAt` (ISO-8601 UTC; set
+`M3_EXPORT_GENERATED_AT` in the publisher so `totals.json` and `head.json` share the same timestamp).
+Those global totals count each unique `md.comp.*` token key once across all family pages (measured once if any
 family page measured it):
 
 `denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation`

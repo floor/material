@@ -23,7 +23,6 @@ const mapRows = (rows: BindingRow[]): RowSpec[] => rows.map(
 );
 
 export const fabBindings: RowSpec[] = mapRows([
-  ["m3/fab/container/shape", "Container shape", "shape", "primary-container/default/rest", corner("root"), "FabBaselineTokens.ContainerShape", undefined, "md.comp.fab.container.shape"],
   ["m3/fab/small/container/height", "Small container height", "size", "size/small/rest", height("root"), "FabSmallTokens.ContainerHeight", "small", "md.comp.fab.small.container.height"],
   ["m3/fab/small/container/width", "Small container width", "size", "size/small/rest", width("root"), "FabSmallTokens.ContainerWidth", "small", "md.comp.fab.small.container.width"],
   ["m3/fab/small/container/shape", "Small container shape", "shape", "size/small/rest", corner("root"), "FabSmallTokens.ContainerShape", "small", "md.comp.fab.small.container.shape"],
