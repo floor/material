@@ -154,6 +154,18 @@ print(json.dumps(global_totals(families)))`);
       }
 
       const totalsDoc = JSON.parse(readFileSync(join(outDir, "totals.json"), "utf8"));
+      const expectedCommit = Bun.spawnSync(["git", "-C", repo, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+      const expectedBranch = Bun.spawnSync(["git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+      expect(totalsDoc.material.commit).toBe(expectedCommit);
+      expect(totalsDoc.material.commit).toMatch(/^[0-9a-f]{40}$/i);
+      if (expectedBranch && expectedBranch !== "HEAD") {
+        expect(totalsDoc.material.branch).toBe(expectedBranch);
+      } else {
+        expect("branch" in totalsDoc.material).toBe(false);
+      }
+      expect(totalsDoc.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/);
+      expect(Number.isNaN(Date.parse(totalsDoc.generatedAt))).toBe(false);
+
       const totals = totalsDoc.totals;
       expect(totals.measured).toBe(totals.match + totals.candidate + totals.differs);
       expect(totals.denominator).toBe(
@@ -201,6 +213,54 @@ print(json.dumps(global_totals(families)))`);
       );
     } finally {
       rmSync(outDir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("stamps explicit M3_MATERIAL_BRANCH and M3_EXPORT_GENERATED_AT, and omits branch on a bare SHA ref", () => {
+    const expectedCommit = Bun.spawnSync(["git", "-C", repo, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    const explicitOut = mkdtempSync(join(tmpdir(), "md3io-export-stamp-explicit-"));
+    const detachedOut = mkdtempSync(join(tmpdir(), "md3io-export-stamp-detached-"));
+    try {
+      const stampTime = "2026-12-12T18:30:00Z";
+      const explicit = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+        cwd: repo,
+        env: {
+          ...process.env,
+          M3_EXPORT_OUT: explicitOut,
+          M3_MATRIX_WORKTREE: repo,
+          M3_MATRIX_REF: expectedCommit,
+          M3_MATERIAL_BRANCH: "next",
+          M3_EXPORT_GENERATED_AT: stampTime,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(explicit.exitCode, explicit.stderr.toString()).toBe(0);
+      const explicitDoc = JSON.parse(readFileSync(join(explicitOut, "totals.json"), "utf8"));
+      expect(explicitDoc.material).toEqual({ commit: expectedCommit, branch: "next" });
+      expect(explicitDoc.generatedAt).toBe(stampTime);
+
+      const envWithoutBranch = { ...process.env };
+      delete envWithoutBranch.M3_MATERIAL_BRANCH;
+      delete envWithoutBranch.M3_EXPORT_GENERATED_AT;
+      const detached = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+        cwd: repo,
+        env: {
+          ...envWithoutBranch,
+          M3_EXPORT_OUT: detachedOut,
+          M3_MATRIX_WORKTREE: repo,
+          M3_MATRIX_REF: expectedCommit,
+        },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(detached.exitCode, detached.stderr.toString()).toBe(0);
+      const detachedDoc = JSON.parse(readFileSync(join(detachedOut, "totals.json"), "utf8"));
+      expect(detachedDoc.material).toEqual({ commit: expectedCommit });
+      expect("branch" in detachedDoc.material).toBe(false);
+    } finally {
+      rmSync(explicitOut, { recursive: true, force: true });
+      rmSync(detachedOut, { recursive: true, force: true });
     }
   }, 30_000);
 
