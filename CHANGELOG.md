@@ -35,6 +35,7 @@ Older releases:
 
 ### Fixed
 
+- **Carousel**: Item images keep their size (full-screen's photo stays on its item) while the keyline mask changes; focus rings stay outside. (#1595)
 - **Carousel**: Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order. (#1587)
 - **Carousel**: A slide's `data:image/` URL paints; the image was refused as an unsafe URL. (#1490)
 - **Bottom sheet**: Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open. (#1474)

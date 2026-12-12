@@ -5,6 +5,12 @@
     {
       "type": "Fixed",
       "component": "Carousel",
+      "summary": "Item images keep their size (full-screen's photo stays on its item) while the keyline mask changes; focus rings stay outside.",
+      "pr": 1595
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
       "summary": "Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order.",
       "pr": 1587
     },
