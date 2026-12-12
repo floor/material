@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -153,7 +154,20 @@ print(json.dumps(global_totals(families)))`);
         }
       }
 
-      const totalsDoc = JSON.parse(readFileSync(join(outDir, "totals.json"), "utf8"));
+      const totalsBytes = readFileSync(join(outDir, "totals.json"));
+      const totalsDoc = JSON.parse(totalsBytes.toString("utf8"));
+      const expectedCommit = Bun.spawnSync(["git", "-C", repo, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+      const expectedBranch = Bun.spawnSync(["git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+      expect(totalsDoc.material).toEqual({ commit: expectedCommit, branch: expectedBranch });
+      expect(totalsDoc.material.commit).toMatch(/^[0-9a-f]{40}$/i);
+      expect(totalsDoc.material.branch.length).toBeGreaterThan(0);
+      expect(totalsDoc.generatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/);
+      expect(Number.isNaN(Date.parse(totalsDoc.generatedAt))).toBe(false);
+      // Re-hashing the written totals.json matches the bytes on disk (head.json hash contract).
+      const expectedSha = createHash("sha256").update(totalsBytes).digest("hex");
+      expect(expectedSha).toMatch(/^[0-9a-f]{64}$/);
+      expect(createHash("sha256").update(readFileSync(join(outDir, "totals.json"))).digest("hex")).toBe(expectedSha);
+
       const totals = totalsDoc.totals;
       expect(totals.measured).toBe(totals.match + totals.candidate + totals.differs);
       expect(totals.denominator).toBe(

@@ -1,4 +1,4 @@
-import collections, hashlib, json, os, re, subprocess, sys
+import collections, datetime, hashlib, json, os, re, subprocess, sys
 
 WT = os.environ.get("M3_MATRIX_WORKTREE") or os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
 REPO = WT
@@ -53,6 +53,25 @@ rev_proc = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", REF], cap
 if rev_proc.returncode != 0 or not rev_proc.stdout.strip():
     fail(f"invalid M3_MATRIX_REF {REF!r}: {(rev_proc.stderr or '').strip()}")
 REF_SHA = rev_proc.stdout.strip()
+
+
+def resolve_branch(repo, ref):
+    if ref == "HEAD":
+        p = subprocess.run(["git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
+        if p.returncode == 0 and p.stdout.strip():
+            return p.stdout.strip()
+        return "HEAD"
+    if ref.startswith("refs/heads/"):
+        return ref[len("refs/heads/"):]
+    if ref.startswith("refs/remotes/"):
+        parts = ref[len("refs/remotes/"):].split("/", 1)
+        return parts[1] if len(parts) == 2 else parts[0]
+    if ref.startswith("origin/"):
+        return ref[len("origin/"):]
+    return ref
+
+
+REF_BRANCH = os.environ.get("M3_MATERIAL_BRANCH") or resolve_branch(REPO, REF)
 
 
 def token_classes():
@@ -709,9 +728,23 @@ if skipped:
     print("SKIPPED", skipped[:5])
 
 totals = global_totals(FAMILY_TOKENS)
-json.dump(
-    {"schema": 1, "note": "unique md.comp.* token keys across the per-family files", "totals": totals},
-    open(os.path.join(OUT, "totals.json"), "w"),
-    indent=1,
+generated_at = (
+    os.environ.get("M3_EXPORT_GENERATED_AT")
+    or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 )
+totals_path = os.path.join(OUT, "totals.json")
+with open(totals_path, "w", encoding="utf-8") as totals_file:
+    json.dump(
+        {
+            "schema": 1,
+            "note": "unique md.comp.* token keys across the per-family files",
+            "material": {"commit": REF_SHA, "branch": REF_BRANCH},
+            "generatedAt": generated_at,
+            "totals": totals,
+        },
+        totals_file,
+        indent=1,
+    )
+with open(totals_path, "rb") as totals_bytes:
+    totals_sha256 = hashlib.sha256(totals_bytes.read()).hexdigest()
 print(gate_line(totals))
