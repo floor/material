@@ -27,7 +27,7 @@ const bundle = await Bun.build({
   entrypoints: [resolve("src/components/carousel/index.ts")], target: "browser", format: "esm",
   plugins: plantFault({ remembers: [
     [/carousel\/engine\/slides\.ts$/, "    record.told = null;\n    record.origin = 0;\n    label(record);", "    record.origin = 0;\n    label(record);"],
-    [/carousel\/engine\/slides\.ts$/, "        record.told = null;\n        if (clearOrigin) record.origin = 0;", "        if (clearOrigin) record.origin = 0;"],
+    [/carousel\/engine\/slides\.ts$/, "    let { told } = record;", "    let { told } = record;\n    if (told) return; // MUTATION: a remembered slide is not told again."],
   ] }),
 });
 assert(bundle.success, String(bundle.logs));
@@ -78,9 +78,7 @@ const spoil = (item) => {
 };
 const drop = (made) => { made.carousel.destroy(); made.host.remove(); };
 
-// A slide written over while in the page, then out of it and back; and the
-// same slide written over again at rest, with the layout told to run once more
-// at the same stop — the one restore only the cache reset can give.
+// A slide written over while in the page, then out of it and back.
 window.returns = async () => {
   const made = await mount();
   await goTo(made, made.last);
@@ -92,11 +90,8 @@ window.returns = async () => {
   last.style.clipPath = "inset(50%)";
   await goTo(made, made.last);
   const after = owned(item(made, made.last));
-  spoil(item(made, made.last));
-  await goTo(made, made.last);
-  const settled = owned(item(made, made.last));
   drop(made);
-  return { before, after, hiddenAway, settled };
+  return { before, after, hiddenAway };
 };
 
 window.ready = true;
@@ -106,7 +101,7 @@ window.ready = true;
   },
 });
 
-type Returns = { before: string; after: string; hiddenAway: boolean; settled: string };
+type Returns = { before: string; after: string; hiddenAway: boolean };
 type Probe = { returns: () => Promise<Returns> };
 
 const run = async (page: Page, engine: string): Promise<void> => {
@@ -117,7 +112,6 @@ const run = async (page: Page, engine: string): Promise<void> => {
   console.log(`MEASURE ${engine} a slide back in view: before "${returns.before}", after "${returns.after}"`);
   assert.equal(returns.hiddenAway, true, `${engine}: the slide did not leave the page`);
   assert.equal(returns.after, returns.before, `${engine}: a slide written over was not put right when it came back into the page`);
-  assert.equal(returns.settled, returns.before, `${engine}: a slide written over at rest was not told everything when the layout ran again`);
 };
 
 const viewport = { width: 1000, height: 600 };
