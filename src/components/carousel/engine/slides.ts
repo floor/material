@@ -211,7 +211,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       // reaches it as "N of M" — so its paint is clipped, not its visibility.
       // Taking it out of the tab order keeps Tab on what is on screen.
       // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
-      element.style.clipPath = hidden ? "inset(50%)" : "";
+      element.toggleAttribute("data-offscreen", hidden === 1);
       if (hidden) element.setAttribute("tabindex", "-1");
       else element.setAttribute("tabindex", "0");
     }

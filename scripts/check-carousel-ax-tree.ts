@@ -79,6 +79,7 @@ window.read = () => {
       band: Math.round((Math.max(0, Math.min(end, box.width)) - Math.max(start, 0)) * 100) / 100,
       visibility: s.visibility,
       display: s.display,
+      offscreen: el.hasAttribute("data-offscreen"),
       clipPath: s.clipPath,
       tabindex: el.getAttribute("tabindex"),
     };
@@ -121,12 +122,12 @@ const check = async (engine: "chromium" | "webkit", width: number, reduced: bool
       }
       // The component clips an off-screen item to nothing; that is the item
       // the Tab order must skip. Anything drawn is a tab stop.
-      const wantTab = /inset\(50%\)/.test(item.clipPath) ? "-1" : "0";
+      const wantTab = item.offscreen ? "-1" : "0";
       if (item.tabindex !== wantTab) {
-        failures.push(`${label}: item ${item.index + 1} has tabindex ${JSON.stringify(item.tabindex)} with clip ${item.clipPath}, wanted ${wantTab}`);
+        failures.push(`${label}: item ${item.index + 1} has tabindex ${JSON.stringify(item.tabindex)} offscreen=${item.offscreen} clip ${item.clipPath}, wanted ${wantTab}`);
       }
     }
-    console.log(`${label}: tree ${JSON.stringify(named)}; ${items.map((i) => `#${i.index + 1} band ${i.band} clip ${i.clipPath} tab ${i.tabindex}`).join(", ")}`);
+    console.log(`${label}: tree ${JSON.stringify(named)}; ${items.map((i) => `#${i.index + 1} band ${i.band} offscreen ${i.offscreen} clip ${i.clipPath} tab ${i.tabindex}`).join(", ")}`);
     await page.close();
   } finally {
     await ctx.close();
