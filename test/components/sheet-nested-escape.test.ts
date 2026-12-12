@@ -52,6 +52,7 @@ const pressEscape = (target: EventTarget = document.body): KeyboardEvent => {
 interface Sheet {
   element: HTMLElement;
   open: () => unknown;
+  close: () => unknown;
   isOpen: () => boolean;
   destroy: () => void;
 }
@@ -72,7 +73,7 @@ afterEach(() => {
   }
 });
 
-const sheetKinds: Array<[string, (options: { variant: "standard" | "modal" }) => Sheet]> = [
+const sheetKinds: Array<[string, (options: { variant: "standard" | "modal"; closeOnEscape?: boolean }) => Sheet]> = [
   ["bottom sheet", (options) => createBottomSheet({ title: "Share", ...options }) as unknown as Sheet],
   ["side sheet", (options) => createSideSheet({ title: "Share", ...options }) as unknown as Sheet],
 ];
