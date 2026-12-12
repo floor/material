@@ -55,7 +55,7 @@ try {
             field: getComputedStyle(field).direction,
             widths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
             colors: [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor],
-            borderStyle: style.borderTopStyle, outlineStyle: style.outlineStyle,
+            borderStyle: style.borderTopStyle, boxShadow: style.boxShadow, outlineStyle: style.outlineStyle,
             outlineWidth: style.outlineWidth, outlineColor: style.outlineColor,
             outlineOffset: style.outlineOffset, size: [box.width, box.height],
           };
@@ -67,12 +67,11 @@ try {
           rest.page === direction && focused.page === direction && rest.dir === null && focused.dir === null &&
           rest.dialog === direction && focused.dialog === direction &&
           rest.field === "ltr" && focused.field === "ltr" &&
-          rest.widths.every(width => width === "0px") &&
-          focused.widths.every(width => width === "2px") &&
-          focused.colors.every(color => color === expected.primary) &&
-          focused.borderStyle === "solid" && (focused.outlineStyle === "none" || focused.outlineWidth === "0px") &&
+          rest.widths.every(width => width === "0px") && rest.boxShadow === "none" &&
+          focused.widths.every(width => width === "0px") && focused.boxShadow === "none" &&
+          (focused.outlineStyle === "none" || focused.outlineWidth === "0px") &&
           rest.size.every((value, index) => value === focused.size[index]);
-        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | page=${focused?.page} dialog=${focused?.dialog} field=${focused?.field} | rest ${rest?.widths[0]} | focused=${focused?.focused} ${focused?.widths[0]} ${focused?.colors[0]}, expected 2px Primary (${expected.primary}) | ring ${focused?.outlineStyle} ${focused?.outlineWidth}, expected none on a click (not ${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
+        const line = `${engine} ${direction} ${mode} ${format} ${part}: ${pass ? "PASS" : "FAIL"} | page=${focused?.page} dialog=${focused?.dialog} field=${focused?.field} | rest ${rest?.widths[0]} | focused=${focused?.focused} border ${focused?.widths[0]} shadow ${focused?.boxShadow}, expected 0px / none | ring ${focused?.outlineStyle} ${focused?.outlineWidth}, expected none on a click (not ${expected.secondary}) | box ${rest?.size.join("×")} → ${focused?.size.join("×")}`;
         console.log(line);
         if (!pass) failures.push(line);
       }

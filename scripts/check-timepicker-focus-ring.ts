@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
-// Input mode, hour field. A click paints the 2dp field outline and no ring.
-// Typing a digit into that full field still paints no ring, and the value stays 02.
-// Selecting both digits and typing 9 replaces them. Pasting 123 leaves at most two digits.
-// Tab paints that outline and the 3dp ring 2dp outside it.
-// https://m3.material.io/components/time-pickers/specs read 2026-12-11.
-// md.comp.time-input.time-input-field.focus.outline.width is 2dp.
-// md.comp.time-input.focus.indicator.thickness is 3dp, offset 2dp, keyboard only.
+// Input mode, hour and minute fields. No field border or inset shadow in any
+// state (rest, pointer focus, keyboard focus); the caret and selection show
+// the field is editable. A click and typing paint no focus ring. Tab paints
+// the 3dp Secondary focus ring 2dp outside the field (keyboard :focus-visible).
+// https://m3.material.io/components/time-pickers/specs read 2026-12-12:
+// md.comp.time-pickers.focused.indicator.thickness (md.sys.state.focus-indicator.thickness = 3dp),
+// md.comp.time-pickers.focused.indicator.outline.offset (md.sys.state.focus-indicator.outer-offset = 2dp),
+// md.comp.time-pickers.focused.indicator.color (md.sys.color.secondary).
+// Owner decision (2026-12-10, #1527): no field border in input mode.
 //
 //   bun run scripts/check-timepicker-focus-ring.ts
 import assert from "node:assert/strict";
@@ -60,28 +62,34 @@ type Stroke = {
   active: boolean;
   borders: string[];
   borderStyle: string;
+  boxShadow: string;
   outlineStyle: string;
   outlineWidth: string;
   outlineOffset: string;
 };
 
-const readHour = (page: Page) => page.locator(".mtrl-time-picker__hours[type=text]").evaluate((field): Stroke => {
+const readField = (page: Page, selector: string) => page.locator(selector).evaluate((field): Stroke => {
   const style = getComputedStyle(field);
   return {
     active: document.activeElement === field,
     borders: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
     borderStyle: style.borderTopStyle,
+    boxShadow: style.boxShadow,
     outlineStyle: style.outlineStyle,
     outlineWidth: style.outlineWidth,
     outlineOffset: style.outlineOffset,
   };
 });
 
-const outlined = (stroke: Stroke): boolean =>
-  stroke.borderStyle === "solid" && stroke.borders.every((width) => width === "2px");
+const noBorder = (stroke: Stroke): boolean =>
+  (stroke.borderStyle === "none" || stroke.borders.every((width) => width === "0px")) &&
+  stroke.boxShadow === "none";
 
 const noRing = (stroke: Stroke): boolean =>
   stroke.outlineStyle === "none" || stroke.outlineWidth === "0px";
+
+const hasRing = (stroke: Stroke): boolean =>
+  stroke.outlineStyle === "solid" && stroke.outlineWidth === "3px" && stroke.outlineOffset === "2px";
 
 const failures: string[] = [];
 
@@ -101,28 +109,38 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
       document.body.append(picker.element);
       picker.open();
     });
-    const hour = page.locator(".mtrl-time-picker__hours[type=text]");
+    const hourSelector = ".mtrl-time-picker__hours[type=text]";
+    const minuteSelector = ".mtrl-time-picker__minutes[type=text]";
+    const hour = page.locator(hourSelector);
+    const minute = page.locator(minuteSelector);
     await hour.waitFor();
 
-    // Pointer focus. Open() focuses the hour from script, so click the minute
-    // first and then the hour: the hour's focus comes from the pointer.
-    await page.locator(".mtrl-time-picker__minutes[type=text]").click();
+    // Rest state (neither field focused): no border, no shadow, no ring.
+    await page.locator(".mtrl-time-picker__confirm").focus();
+    const restHour = await settle(page, { read: () => readField(page, hourSelector) });
+    const restMinute = await settle(page, { read: () => readField(page, minuteSelector) });
+
+    // Pointer focus on minute, then hour: no border, no shadow, no ring.
+    await minute.click();
+    const clickedMinute = await settle(page, { read: () => readField(page, minuteSelector) });
     await hour.click();
-    const clicked = await settle(page, { read: () => readHour(page) });
+    const clicked = await settle(page, { read: () => readField(page, hourSelector) });
 
     // The hour is already two digits. The extra digit is refused, and the
     // pointer mark keeps the ring off.
     await page.keyboard.press("9");
-    const typed = await settle(page, { read: () => readHour(page) });
+    const typed = await settle(page, { read: () => readField(page, hourSelector) });
     const typedValue = await hour.inputValue();
 
-    // Keyboard focus. Confirm is the last tab stop; Tab wraps onto the hour.
+    // Keyboard focus. Confirm is the last tab stop; Tab wraps onto the hour, then minute.
     await page.locator(".mtrl-time-picker__confirm").focus();
     let tabbed: Stroke | undefined;
     for (let step = 0; step < 8 && !tabbed?.active; step++) {
       await page.keyboard.press("Tab");
-      tabbed = await settle(page, { read: () => readHour(page) });
+      tabbed = await settle(page, { read: () => readField(page, hourSelector) });
     }
+    await page.keyboard.press("Tab");
+    const tabbedMinute = await settle(page, { read: () => readField(page, minuteSelector) });
 
     // Replacing the selection is a normal edit: both digits selected, then 9.
     await hour.evaluate((el) => {
@@ -168,16 +186,20 @@ const check = async (context: BrowserContext, engine: string): Promise<void> => 
       }),
     });
 
-    const clickOk = !!clicked && clicked.active && outlined(clicked) && noRing(clicked);
-    const typeOk = !!typed && typed.active && outlined(typed) && noRing(typed) && typedValue === "02";
-    const tabOk = !!tabbed && tabbed.active && outlined(tabbed)
-      && tabbed.outlineStyle === "solid" && tabbed.outlineWidth === "3px" && tabbed.outlineOffset === "2px";
+    const restOk = !!restHour && !restHour.active && noBorder(restHour) && noRing(restHour)
+      && !!restMinute && !restMinute.active && noBorder(restMinute) && noRing(restMinute);
+    const clickOk = !!clicked && clicked.active && noBorder(clicked) && noRing(clicked)
+      && !!clickedMinute && clickedMinute.active && noBorder(clickedMinute) && noRing(clickedMinute);
+    const typeOk = !!typed && typed.active && noBorder(typed) && noRing(typed) && typedValue === "02";
+    const tabOk = !!tabbed && tabbed.active && noBorder(tabbed) && hasRing(tabbed)
+      && !!tabbedMinute && tabbedMinute.active && noBorder(tabbedMinute) && hasRing(tabbedMinute);
     const replaceOk = replacedValue === "9" || replacedValue === "09";
     const pasteOk = !!pasted && pasted.seen === "123" && pasted.value.length <= 2 && /^\d*$/.test(pasted.value);
-    console.log(`${engine} click ${JSON.stringify(clicked)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tab ${JSON.stringify(tabbed)} replace ${JSON.stringify(replacedValue)} paste ${JSON.stringify(pasted)}`);
-    if (!clickOk) failures.push(`${engine} click: expected a 2px outline and no ring, got ${JSON.stringify(clicked)}`);
-    if (!typeOk) failures.push(`${engine} type: expected the hour to stay 02 with a 2px outline and no ring, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
-    if (!tabOk) failures.push(`${engine} tab: expected a 2px outline and a 3px ring at +2px, got ${JSON.stringify(tabbed)}`);
+    console.log(`${engine} restH ${JSON.stringify(restHour)} clickH ${JSON.stringify(clicked)} clickM ${JSON.stringify(clickedMinute)} type ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)} tabH ${JSON.stringify(tabbed)} tabM ${JSON.stringify(tabbedMinute)} replace ${JSON.stringify(replacedValue)} paste ${JSON.stringify(pasted)}`);
+    if (!restOk) failures.push(`${engine} rest: expected no border and no ring, got H=${JSON.stringify(restHour)} M=${JSON.stringify(restMinute)}`);
+    if (!clickOk) failures.push(`${engine} click: expected no border and no ring, got H=${JSON.stringify(clicked)} M=${JSON.stringify(clickedMinute)}`);
+    if (!typeOk) failures.push(`${engine} type: expected the hour to stay 02 with no border and no ring, got ${JSON.stringify(typed)} value ${JSON.stringify(typedValue)}`);
+    if (!tabOk) failures.push(`${engine} tab: expected no border and a 3px ring at +2px, got H=${JSON.stringify(tabbed)} M=${JSON.stringify(tabbedMinute)}`);
     if (!replaceOk) failures.push(`${engine} replace: expected the selected hour to become 9, got ${JSON.stringify(replacedValue)}`);
     if (!pasteOk) failures.push(`${engine} paste: expected at most 2 digits after pasting 123, got ${JSON.stringify(pasted)}`);
     assert.deepEqual(errors, []);
