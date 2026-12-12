@@ -143,10 +143,13 @@ $component: '#{base.$prefix}-carousel';
   }
 
   // Full-screen keeps its item box at the placement size (the engine shows the
-  // keyline with the clip), so its image is simply the box. (#1595)
+  // keyline with the clip), so its image is simply the box: the keyline is a
+  // vertical clip, and a sideways shift of the mask would leave the item's
+  // surface showing beside the photo. (#1595)
   &--vertical &__image {
     width: 100%;
     height: 100%;
+    transform: none;
   }
 
   // The content is laid out at the placement size like the image, cropped by

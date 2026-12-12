@@ -116,6 +116,8 @@ interface ItemTrack {
   maxImgW: number;
   minImgH: number;
   maxImgH: number;
+  minImgShift: number;
+  maxImgShift: number;
 }
 
 const TOLERANCE_PX = 1.0;
@@ -187,6 +189,7 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
               minItemH: ir.height, maxItemH: ir.height,
               minImgW: mr.width, maxImgW: mr.width,
               minImgH: mr.height, maxImgH: mr.height,
+              minImgShift: mr.left - ir.left, maxImgShift: mr.left - ir.left,
             });
           } else {
             prev.samples += 1;
@@ -198,6 +201,8 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
             prev.maxImgW = Math.max(prev.maxImgW, mr.width);
             prev.minImgH = Math.min(prev.minImgH, mr.height);
             prev.maxImgH = Math.max(prev.maxImgH, mr.height);
+            prev.minImgShift = Math.min(prev.minImgShift, mr.left - ir.left);
+            prev.maxImgShift = Math.max(prev.maxImgShift, mr.left - ir.left);
           }
         }
       };
@@ -279,6 +284,14 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
         failures.push(
           `${engine} ${spec.name} item #${t.index}: <img> resized during scroll ` +
           `(W ${t.minImgW.toFixed(1)}..${t.maxImgW.toFixed(1)}, H ${t.minImgH.toFixed(1)}..${t.maxImgH.toFixed(1)})`,
+        );
+      }
+      // Full-screen's keyline is the vertical clip: the image stays on the item.
+      // A sideways shift of the mask would show the item's surface beside the photo.
+      if (spec.vertical && Math.max(Math.abs(t.minImgShift), Math.abs(t.maxImgShift)) > TOLERANCE_PX) {
+        failures.push(
+          `${engine} ${spec.name} item #${t.index}: <img> shifted sideways ` +
+          `(${t.minImgShift.toFixed(1)}..${t.maxImgShift.toFixed(1)}px off the item)`,
         );
       }
     }
