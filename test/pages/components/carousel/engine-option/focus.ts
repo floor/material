@@ -48,12 +48,11 @@ const core = window.__core, stops = () => window.__stops();
 const read = (name) => { const value = core[name]; return typeof value === "function" ? value.call(core) : value; };
 const indexOf = (node) => { const item = node?.closest?.(".mtrl-carousel__item"); return item ? Number(item.dataset.index) : null; };
 // The painted span along the axis inside the strip, after the clip.
-// The sides may reach past the box (a negative inset), for the focus ring.
 const span = (item) => {
   if (!item) return null;
   if (item.style.visibility === "hidden") return 0;
   const r = item.getBoundingClientRect(), v = strip.getBoundingClientRect();
-  const m = /inset\\((-?[\\d.]+)(?:px)? (-?[\\d.]+)(?:px)?/.exec(item.style.clipPath);
+  const m = /inset\\(([\\d.]+)(?:px)? ([\\d.]+)(?:px)?/.exec(item.style.clipPath);
   const inset = m ? Number(vertical ? m[1] : m[2]) : 0;
   const [from, to, lo, hi] = vertical ? [r.top, r.bottom, v.top, v.bottom] : [r.left, r.right, v.left, v.right];
   return Math.round(Math.max(0, Math.min(to - inset, hi) - Math.max(from + inset, lo)));

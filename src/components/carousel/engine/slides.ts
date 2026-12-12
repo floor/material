@@ -28,9 +28,6 @@ export interface SlideRecord {
 
 export const PREVIEW_STYLE = "data-mtrl-carousel-preview";
 
-/** The focus ring's reach past the visible item: a 3dp ring at the 2dp outer offset. */
-const FOCUS_RING_ROOM = 6;
-
 const transformOf = (start: number, sign: number, vertical: boolean): string =>
   vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
 const insetOf = (inset: number, vertical: boolean): string => vertical ? `${inset}px 0` : `0 ${inset}px`;
@@ -279,12 +276,10 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     // An off-screen slide is clipped to nothing and stays in the tree (#1587);
     // otherwise full-screen's keyline clip or the leading band's clip stands.
     // One source for the property, so hiding always wins.
-    // The keyline clip keeps 6px either side, the focus ring's reach (3dp ring
-    // at 2dp offset), so a focused slide it cuts does not lose its ring.
     const clip = hidden
       ? "inset(50%)"
       : vertical
-        ? (inset > 0 ? `inset(${inset}px -${FOCUS_RING_ROOM}px)` : "")
+        ? (inset > 0 ? `inset(${inset}px 0px)` : "")
         : leadClip > 0
           ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
           : "";
