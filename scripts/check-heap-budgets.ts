@@ -97,7 +97,7 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     event: "input",
     n: 1000,
     factoryIdleMaxB: 9875,
-    elementIdleMaxB: 11645,
+    elementIdleMaxB: 11579,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
     factoryR2R1CodeMaxB: 32768,
