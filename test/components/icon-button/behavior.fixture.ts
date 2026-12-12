@@ -240,6 +240,18 @@ test('a default button carries the round class so the selected morph applies to 
   expect(button.element.matches(`.${root}--selected.${root}--round`)).toBe(true);
 });
 
+test('a round button that goes square and back keeps the round class', () => {
+  const button = make();
+  button.setShape('square');
+  expect(button.element.classList.contains(`${root}--square`)).toBe(true);
+  expect(button.element.classList.contains(`${root}--round`)).toBe(false);
+  expect(button.getShape()).toBe('square');
+  expect(button.setShape('round')).toBe(button);
+  expect(button.element.classList.contains(`${root}--round`)).toBe(true);
+  expect(button.element.classList.contains(`${root}--square`)).toBe(false);
+  expect(button.getShape()).toBe('round');
+});
+
 const tooltip = () => document.querySelector<HTMLElement>('.mtrl-tooltip');
 const enter = (button: ReturnType<typeof createIconButton>) =>
   button.element.dispatchEvent(new dom.window.MouseEvent('mouseenter'));
