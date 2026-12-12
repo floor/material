@@ -321,6 +321,15 @@ export const onModalEscape = (
 // The open standard sheets that close on Escape from the document
 const openSheets = new Set<HTMLElement>();
 
+/** Whether `node` sits inside `ancestor`, crossing shadow root boundaries. */
+const isInside = (ancestor: Node, node: Node): boolean => {
+  for (let cur: Node | null = node; cur; ) {
+    if (cur === ancestor) return true;
+    cur = cur.parentNode ?? shadowHost(cur);
+  }
+  return false;
+};
+
 /** Records whether a standard sheet that closes on Escape is open. */
 export const setSheetOpen = (element: HTMLElement, open: boolean): void => {
   if (open) openSheets.add(element);
@@ -329,8 +338,20 @@ export const setSheetOpen = (element: HTMLElement, open: boolean): void => {
 
 /**
  * Whether an open modal on the Escape stack, or an open standard sheet, sits
- * inside `element`. That one takes the Escape, so `element` must not close too.
+ * inside `element` (crossing shadow roots). That one takes the Escape, so
+ * `element` must not close too. Disconnected standard sheets are pruned so a
+ * sheet removed without close/destroy neither leaks nor blocks an outer sheet.
  */
-export const escapeTakenInside = (element: HTMLElement): boolean =>
-  escapes.some((entry) => entry.e !== element && element.contains(entry.e)) ||
-  [...openSheets].some((sheet) => sheet !== element && element.contains(sheet));
+export const escapeTakenInside = (element: HTMLElement): boolean => {
+  if (escapes.some((entry) => entry.e !== element && entry.e.isConnected && isInside(element, entry.e))) {
+    return true;
+  }
+  for (const sheet of openSheets) {
+    if (!sheet.isConnected) {
+      openSheets.delete(sheet);
+      continue;
+    }
+    if (sheet !== element && isInside(element, sheet)) return true;
+  }
+  return false;
+};

@@ -44,7 +44,7 @@ const installDialog = (): void => {
 
 /** Escape as a key press from `target`, bubbling as the browser delivers it. */
 const pressEscape = (target: EventTarget = document.body): KeyboardEvent => {
-  const event = new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  const event = new dom.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, composed: true });
   target.dispatchEvent(event);
   return event;
 };
@@ -146,6 +146,37 @@ for (const [name, create] of sheetKinds) {
       expect([parent.isOpen(), child.isOpen()]).toEqual([true, false]);
       pressEscape(parent.element);
       expect([parent.isOpen(), child.isOpen()]).toEqual([false, false]);
+      child.destroy();
+      parent.destroy();
+    });
+
+    test("a nested modal inside a shadow root closes without closing the parent", () => {
+      const parent = create({ variant: "standard" });
+      document.body.append(parent.element);
+      parent.open();
+      const host = document.createElement("div");
+      const shadow = host.attachShadow({ mode: "open" });
+      parent.element.append(host);
+      const child = create({ variant: "modal" });
+      shadow.append(child.element);
+      child.open();
+      pressEscape(child.element);
+      expect([parent.isOpen(), child.isOpen()]).toEqual([true, false]);
+      child.destroy();
+      parent.destroy();
+    });
+
+    test("a detached nested standard sheet is pruned and does not block parent Escape", () => {
+      const parent = create({ variant: "standard" });
+      document.body.append(parent.element);
+      parent.open();
+      const child = create({ variant: "standard" });
+      parent.element.append(child.element);
+      child.open();
+      // Remove without calling close() or destroy().
+      child.element.remove();
+      pressEscape(parent.element);
+      expect(parent.isOpen()).toBe(false);
       child.destroy();
       parent.destroy();
     });
