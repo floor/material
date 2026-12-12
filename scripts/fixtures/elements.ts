@@ -77,7 +77,8 @@ Object.assign((window as unknown as { mtrl: object }).mtrl, { createTooltip });
 // The date and time pickers, for the parity checks of <m-datepicker> and <m-timepicker>.
 import createDatePicker from "../../dist/components/datepicker/index.js";
 import createTimePicker from "../../dist/components/timepicker/index.js";
-Object.assign((window as unknown as { mtrl: object }).mtrl, { createDatePicker, createTimePicker });
+import createScrollField from "../../dist/components/scroll-field/index.js";
+Object.assign((window as unknown as { mtrl: object }).mtrl, { createDatePicker, createTimePicker, createScrollField });
 
 // Global component defaults, for the check that an element's nested parts
 // carry their stylesheet (<m-dialog>'s buttons from the defaults), and

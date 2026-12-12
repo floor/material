@@ -755,6 +755,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     fieldElement: field,
     inputElement: input,
     getValue: () => items[current]!.value,
+    getValues: () => items.map((item) => item.value),
     getIndex: () => current,
     setValue(value, options) {
       const idx = items.findIndex((item) => item.value === value);
@@ -808,6 +809,9 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     on(event, handler) {
       listeners[event].add(handler);
       return () => { listeners[event].delete(handler); };
+    },
+    off(event, handler) {
+      listeners[event].delete(handler);
     },
     focus() {
       if (disabled) return;

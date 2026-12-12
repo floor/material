@@ -1,0 +1,26 @@
+// src/styles/elements/_scroll-field.scss
+// <m-scroll-field> before upgrade: reserves its default M3 200dp container box.
+@use 'config' as c;
+
+@include c.host('scroll-field') {
+  display: inline-flex;
+  vertical-align: top;
+  min-width: 100px;
+  min-height: 200px;
+  border-radius: 16px;
+  overflow: hidden;
+  color: transparent;
+}
+
+@include c.host('scroll-field', '[size="medium"]') {
+  min-width: 120px;
+}
+
+@include c.host('scroll-field', '[size="large"]') {
+  min-width: 186px;
+}
+
+@include c.host('scroll-field', '[sizing="fill"]') {
+  display: flex;
+  width: 100%;
+}

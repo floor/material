@@ -83,6 +83,7 @@ export interface ScrollFieldComponent {
   /** Direct text input element used in `"input"` mode. */
   readonly inputElement: HTMLInputElement;
   getValue(): ScrollFieldPrimitive;
+  getValues(): readonly ScrollFieldPrimitive[];
   getIndex(): number;
   setValue(value: ScrollFieldPrimitive, options?: { animate?: boolean }): void;
   setValues(values: readonly ScrollFieldItem[]): void;
@@ -100,6 +101,7 @@ export interface ScrollFieldComponent {
   /** Re-syncs allowed bounds and redraws items (e.g. when external min/max constraints change). */
   refresh(): void;
   on(event: "input" | "change", handler: (detail: ScrollFieldChangeDetail) => void): () => void;
+  off(event: "input" | "change", handler: (detail: ScrollFieldChangeDetail) => void): void;
   focus(): void;
   destroy(): void;
 }

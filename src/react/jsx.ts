@@ -74,6 +74,7 @@ declare module "react" {
       "m-side-sheet": Tag<import("../elements/side-sheet").SideSheetSpec, import("../elements/side-sheet").SideSheetElement>;
       "m-datepicker": Tag<import("../elements/datepicker").DatepickerSpec, import("../elements/datepicker").DatepickerElement>;
       "m-timepicker": Tag<import("../elements/timepicker").TimepickerSpec, import("../elements/timepicker").TimepickerElement>;
+      "m-scroll-field": Tag<import("../elements/scroll-field").ScrollFieldSpec, import("../elements/scroll-field").ScrollFieldElement>;
       "m-search": Tag<import("../elements/search").SearchSpec, import("../elements/search").SearchElement>;
       "m-tab": Tag<typeof import("../elements/tabs").tabDeclaration, HTMLElement>;
       "m-radio": Tag<typeof import("../elements/radios").radioDeclaration, HTMLElement>;
