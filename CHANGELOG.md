@@ -31,6 +31,33 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.1] - 2026-12-12
+
+### Changed
+
+- **Carousel**: Its scroll motion now lives in the shared scroll core, with no change in behaviour. (#1505)
+- **Tooltip**: Badge and tooltip share the core aria-describedby id-list helper. (#1499)
+- **Dialog**: Modal overlays share the core focus-trap helper for Tab wrapping and focus return. (#1499)
+- **Carousel**: Carousel, date picker, and search share the core live-region helper. (#1499)
+
+### Fixed
+
+- **Carousel**: Looping uncontained strips clip the wrapped item at rest, keeping scroll bleed. (#1523)
+- **Time picker**: Keyboard focus draws the 3dp ring 2dp outside the field's 2dp outline. (#1527)
+- **Date picker**: Input errors take `role="alert"` while shown and keep caller `aria-describedby` ids. (#1561)
+- **Time picker**: An input field stays at two digits when another digit is typed. (#1570)
+- **Carousel**: Reduced-motion hero carousels keep all items the same size with the next item partially shown at the container edge. (#1573)
+- **Time picker**: Clicking the type toggle into typing keeps only the M3 2dp field outline; the 3dp focus ring appears only on keyboard focus. (#1582)
+- **Button group**: Standard pressed width uses the expressive fast spatial spring (damping 0.6, stiffness 800). Button group specs read 2026-12-11. (#1552)
+- **Carousel**: 16px on both sides, surface items, level 1 hover, state layers, a 2px focus offset, a medium item, and square full-screen corners. (#1544)
+- **Carousel**: An item short of the end keeps its own snap, and the 16px padding is measured once. (#1548)
+- **Menu**: Right Arrow on a disabled item no longer opens its submenu. (#1463)
+- **Navigation rail**: modal rails now contain Tab focus across shadow-hosted controls and restore focus to the opener when closed. (#1560)
+- **Select**: A held Enter opens or chooses once and no longer reopens the listbox while it repeats. (#1478)
+- **Slider**: The inset icon now sits at the Expressive padding, 6dp at M and L and 8dp at XL. (#1547)
+- **Time picker**: The 3- and 4-digit scroll field widths (120dp/186dp) now reach the field the picker renders. (#1354)
+- **Time picker**: The scroll field draws its disabled, focus, item-gap and label-type tokens and the 3/4-digit widths. (#1543)
+
 ## [3.18.0] - 2026-12-10
 
 ### Added
@@ -388,7 +415,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.1...HEAD
+[3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
 [3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4
 [3.17.3]: https://github.com/floor/material/compare/v3.17.2...v3.17.3
