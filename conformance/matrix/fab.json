@@ -4,6 +4,49 @@
     "name": "FAB",
     "properties": [
       {
+        "id": "fab/container-corner/default",
+        "property": "Container corner radius",
+        "aspect": "shape",
+        "m3Tokens": [
+          "md.comp.fab.container.shape"
+        ],
+        "variant": "default",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/floating-action-button/specs",
+          "section": "Tokens & specs · md.comp.fab.container.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "16dp"
+          }
+        },
+        "compose": {
+          "value": "CornerLarge",
+          "file": "FabBaselineTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L27",
+          "resolved": {
+            "radius": "16.0dp all corners"
+          }
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "fab/container-height/default",
         "property": "Container height",
         "aspect": "size",
@@ -343,45 +386,6 @@
           "compose": "no-value"
         },
         "note": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
-        "issue": null
-      },
-      {
-        "id": "fab/m3/fab/container/shape",
-        "property": "Container shape",
-        "aspect": "shape",
-        "m3Token": "md.comp.fab.container.shape",
-        "case": "primary-container/default/rest",
-        "element": "root",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "CornerLarge",
-          "url": "https://m3.material.io/components/floating-action-button/specs",
-          "section": "Tokens & specs · md.comp.fab.container.shape",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": "CornerLarge",
-          "file": "FabBaselineTokens.kt",
-          "symbol": "ContainerShape",
-          "line": 27,
-          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabBaselineTokens.kt#L27",
-          "resolved": {
-            "radius": "16.0dp all corners"
-          }
-        },
-        "material": {
-          "value": "CornerLarge",
-          "engines": null,
-          "resolved": {
-            "radius": "16px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "match"
-        },
-        "note": "",
         "issue": null
       },
       {
@@ -6798,7 +6802,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b455301226771ef0145f51785c2038a0241b3bd10c62e626dc38b52bb443355a",
-    "measurementHash": "9e82fc76baa136f71203c3b75bf3bf1fe865ebf8ed62dd7f493dee9f2ea19a5a"
+    "inputHash": "d33a278fa358de3820421f3889766583707560a4770715d78e4b66831b4e3218",
+    "measurementHash": "14efb3eaf2de2de69c69cac482f989a7844ece95403ab3c30d05e58617cd3e2c"
   }
 }
