@@ -205,7 +205,6 @@ const setupCombobox = (
   let lastTyped = 0;
   let connected = false;
   let queued: KeyboardEvent[] = [];
-  let suppressEnterRepeat = false;
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -324,7 +323,7 @@ const setupCombobox = (
     const opening = queued;
     for (const event of opening) {
       if (queued !== opening) return;
-      handleKeydown(event, true);
+      handleKeydown(event);
     }
     if (queued === opening) queued = [];
   };
@@ -361,7 +360,7 @@ const setupCombobox = (
     pending = "selected";
   });
 
-  function handleKeydown(e: KeyboardEvent, replayed = false): void {
+  function handleKeydown(e: KeyboardEvent): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
@@ -422,12 +421,11 @@ const setupCombobox = (
         return;
       case "Enter":
         e.preventDefault();
-        if (!e.repeat) suppressEnterRepeat = false;
-        if (isOpen) {
-          // A held Enter can outlive the open whose queued key chose an option.
-          if (replayed) suppressEnterRepeat = true;
-          commit(e);
-        } else if (!suppressEnterRepeat) open("selected", e);
+        // A held Enter repeats. Only the first press opens or chooses; a
+        // repeat must not choose and then reopen the listbox.
+        if (e.repeat) return;
+        if (isOpen) commit(e);
+        else open("selected", e);
         return;
       case "Escape":
         if (!isOpen) return;
