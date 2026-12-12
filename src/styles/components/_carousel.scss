@@ -123,10 +123,32 @@ $component: '#{base.$prefix}-carousel';
 
   &__image {
     display: block;
-    width: 100%;
     height: 100%;
     object-fit: cover;
     pointer-events: none;
+    // The image is laid out at the item's placement size and shifted by the
+    // mask inset, so the box (the visible keyline) crops it instead of scaling
+    // it while the item moves through a contained layout. (#1595)
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    // The base reset caps images at the box width; this one is wider than its
+    // box on purpose, and the box crops it. (#1595)
+    max-width: none;
+    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
+  }
+
+  &--vertical &__image {
+    width: 100%;
+    max-width: none;
+    transform: none;
+  }
+
+  // The content is laid out at the placement size like the image, cropped by
+  // the mask; anchored to the item's physical left so the signed offset reads
+  // the same in either direction. (#1595)
+  &:not(&--vertical) &__content {
+    right: auto;
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
   }
 
   // Text over the image fades out as the item shrinks

@@ -20,8 +20,8 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip */
-  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number] | null;
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset */
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -95,6 +95,13 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
   host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
   const fadeProperty = `--${config.prefix}-carousel-fade`;
+  // The visible keyline is narrower than the item's placement size while an
+  // item moves through a contained layout. The content is laid out at the
+  // placement size and shifted by this inset, so the mask crops it instead of
+  // scaling it (#1595). The offset carries the sign: the shift is towards the
+  // inline start of the strip.
+  const maskInsetProperty = `--${config.prefix}-carousel-mask-inset`;
+  const maskOffsetProperty = `--${config.prefix}-carousel-mask-offset`;
 
   let records: SlideRecord[] = [];
   /** The slides in the page, in order */
@@ -196,7 +203,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN, NaN];
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -227,6 +234,11 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style.transform = transformOf(visual - origin, sign, vertical);
       element.style[vertical ? "height" : "width"] = `${span}px`;
       element.style.setProperty(insetProperty, insetOf(0, vertical));
+    }
+    if (told[5] !== inset) {
+      told[5] = inset;
+      element.style.setProperty(maskInsetProperty, `${inset}px`);
+      element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
     }
     if (told[4] !== leadClip) {
       told[4] = leadClip;
