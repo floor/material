@@ -92,7 +92,7 @@
     "components/carousel/engine/slides.js": "4a81e910f457cacce16bd0beca10c35cf91c5e8c3dafd783d3778dd0352fac66",
     "components/carousel/engine/windowed.js": "4f62fb8a9d74680636322bc5a29a8b830165e17e194abbbbb0c0c6cc1097008c",
     "components/carousel/engines.js": "8eb1ca9ec8f3f767c90fdabe5f5c23903d50413d9fff326ca33834523e854a18",
-    "components/carousel/features/slides.js": "7069480007b8c46f931228fe8dae7055f52a59fd5ecf41c422080be26e4d19a9",
+    "components/carousel/features/slides.js": "927c0bdc80d5273a74af05478f6a4b1d1f81371c8136a43c116e687e72a15981",
     "components/carousel/index.js": "f8a00febd950f5dade0e77edcf1b1362a58afc354af2352ac11a5b2ba36fd007",
     "components/carousel/keylines.js": "9e914ac11a33a8bc7a41257d8217fdaaca8c2244f2dbe59882422a247ac7cc89",
     "components/carousel/strategy.js": "fe26166a86820bb3d4ccaa6a7091a2c35b8be001666d0ff17ec78c552a8be71b",
