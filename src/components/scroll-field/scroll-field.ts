@@ -159,8 +159,8 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
   input.type = "text";
   input.id = `${fieldId}-input`;
   input.className = cls("input");
-  input.autocomplete = "off";
-  input.spellcheck = false;
+  input.setAttribute("autocomplete", "off");
+  input.setAttribute("spellcheck", "false");
   input.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
   field.append(input);
 
@@ -281,7 +281,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     field.tabIndex = disabled || mode === "input" ? -1 : 0;
     input.disabled = disabled;
     input.tabIndex = disabled || mode !== "input" ? -1 : 0;
-    input.inputMode = config.inputMode ?? inferInputMode(items);
+    input.setAttribute("inputmode", config.inputMode ?? inferInputMode(items));
 
     const hasError = Boolean(errorState);
     field.toggleAttribute("data-error", hasError);
