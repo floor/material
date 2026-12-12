@@ -429,6 +429,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (mode !== "scroll" || !down.isPrimary || down.button !== 0) return;
     clearTimeout(wheelTimer);
     wheelTimer = undefined;
+    wheelTarget = null;
     pitch();
     dragSession?.end();
     dragStartY = down.clientY;
@@ -518,6 +519,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let wheelTimer: ReturnType<typeof setTimeout> | undefined;
   let wheelGestureTime: number | null = null;
   let wheelNotchSize = 0;
+  let wheelTarget: number | null = null;
   const onWheel = (ev: WheelEvent): void => {
     if (disabled || mode !== "scroll" || ev.ctrlKey || !ev.deltaY) return;
     if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
@@ -530,6 +532,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (ev.deltaMode !== 0) {
       wheelGestureTime = ev.timeStamp;
       wheelNotchSize = 0;
+      wheelTarget = null;
       const steps = ev.deltaMode === 2 ? 3 : Math.max(1, Math.round(Math.abs(ev.deltaY) / 3));
       stepBy(Math.sign(ev.deltaY) * steps);
       return;
@@ -539,27 +542,35 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     // multiples) step smoothly on core/scroll's spring without a raw pixel jump.
     if (wheelGestureTime === null || ev.timeStamp - wheelGestureTime > 100) {
       wheelNotchSize = Math.abs(ev.deltaY) >= WHEEL_NOTCH ? Math.abs(ev.deltaY) : 0;
+      wheelTarget = null;
     }
     wheelGestureTime = ev.timeStamp;
     if (wheelNotchSize > 0) {
       const notches = Math.abs(ev.deltaY) / wheelNotchSize;
       if (notches > 0.5 && Math.abs(notches - Math.round(notches)) <= 0.02) {
+        wheelTarget = null;
         stepBy(Math.sign(ev.deltaY) * Math.max(1, Math.round(notches)));
         return;
       }
       wheelNotchSize = 0;
     }
 
-    // Continuous trackpad pixel scrolling tracks 1:1 and settles cleanly on rest.
-    motion.wheel(ev.deltaY, 0, ev.timeStamp);
+    // Continuous trackpad pixel scrolling: accumulate target and follow smoothly
+    // on core/scroll's critically damped spring (no raw chunk jumps), then settle.
+    const nextRaw = (wheelTarget ?? motion.position()) + ev.deltaY;
+    wheelTarget = loop ? nextRaw : Math.max(0, Math.min((items.length - 1) * p, nextRaw));
+    settleEmitsChange = false;
+    motion.moveTo(wheelTarget, SETTLE_RATE);
     wheelTimer = setTimeout(() => {
       wheelTimer = undefined;
+      const goal = wheelTarget ?? motion.position();
+      wheelTarget = null;
       const stops = buildStops();
-      const target = stops.nearest(motion.position());
+      const target = stops.nearest(goal);
       const idx = loop ? modulo(Math.round(target / p), items.length) : Math.max(0, Math.min(items.length - 1, Math.round(target / p)));
       const allowedIdx = nearestAllowedIndex(idx, Math.sign(ev.deltaY));
       settleEmitsChange = true;
-      motion.moveTo(stops.of(allowedIdx, motion.position()), SETTLE_RATE);
+      motion.moveTo(stops.of(allowedIdx, goal), SETTLE_RATE);
     }, WHEEL_SETTLE_MS);
   };
 
@@ -778,6 +789,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     stop(finish) {
       clearTimeout(wheelTimer);
       wheelTimer = undefined;
+      wheelTarget = null;
       dragSession?.end();
       field.removeAttribute("data-dragging");
       if (finish) {
