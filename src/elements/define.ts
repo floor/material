@@ -396,6 +396,11 @@ const write = (host: HTMLElement, name: string, type: AttributeType, value: unkn
 
 const CLASS_PREFIX = `${PREFIX}-`;
 
+/** Shared empties: an element that never used them allocates nothing. */
+const noop = (): void => {};
+const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
+const noCleanup: ReadonlyArray<() => void> = [];
+
 /**
  * A node's part names: its BEM classes without the prefix, a block class by
  * its block (`mtrl-button` is `button`, `mtrl-ripple` is `ripple`) and an
@@ -444,14 +449,16 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     component: C | null = null;
     readonly internals: ElementInternals | null;
 
-    #pending = new Map<string, unknown>();
+    /** Values set before the component exists; allocated on the first one. */
+    #pending: Map<string, unknown> | null = null;
     #restoreState: string | null = null;
     #kept: Upgrade | null = null;
     #silent = 0;
     /** The model was changed by the user or by script: its attributes no longer move it. */
     #dirty = false;
-    #cleanup: Array<() => void> = [];
-    #unfollow: () => void = () => {};
+    /** Teardown callbacks, allocated on the first one. */
+    #cleanup: Array<() => void> | null = null;
+    #unfollow: () => void = noop;
     #observer: MutationObserver | null = null;
     #parts: MutationObserver | null = null;
     #slot: HTMLSlotElement | null = null;
@@ -508,7 +515,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         if (this.isConnected) return;
         // Keep dirty form models on the host until its next build.
         if (spec.form && this.#dirty && this.component) {
-          for (const name of backed) this.#pending.set(name, this.getProperty(name));
+          for (const name of backed) this.#queue(name, this.getProperty(name));
         }
         this.#teardown();
       });
@@ -541,7 +548,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     formResetCallback(): void {
       // Attributes are the defaults: rebuilding from them is the reset.
       this.#dirty = false;
-      this.#pending.clear();
+      this.#pending = null;
       this.#rebuild(false);
     }
 
@@ -565,7 +572,12 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     getProperty(name: string): unknown {
       const property = spec.properties?.[name];
       if (!property) return undefined;
-      return this.component ? property.get(this.component) : this.#pending.get(name);
+      return this.component ? property.get(this.component) : this.#pending?.get(name);
+    }
+
+    /** Holds a value until the component exists to receive it. */
+    #queue(name: string, value: unknown): void {
+      (this.#pending ??= new Map()).set(name, value);
     }
 
     setProperty(name: string, value: unknown): void {
@@ -573,7 +585,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (!property) return;
       if (backed.includes(name)) this.#dirty = true;
       if (!this.component) {
-        this.#pending.set(name, value);
+        this.#queue(name, value);
         return;
       }
       this.#quietly(() => property.set(this.component as C, value));
@@ -640,9 +652,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       }
       Object.assign(config, spec.config?.(this));
       for (const [name, property] of Object.entries(spec.properties ?? {})) {
-        if (property.config && this.#pending.has(name)) {
-          config[property.config] = this.#pending.get(name);
-          this.#pending.delete(name);
+        const pending = this.#pending;
+        if (property.config && pending?.has(name)) {
+          config[property.config] = pending.get(name);
+          pending.delete(name);
         }
       }
       return config;
@@ -707,21 +720,21 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         };
         if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") Object.assign(handler, { __h: this });
         events.on?.(event, handler);
-        this.#cleanup.push(() => events.off?.(event, handler));
+        (this.#cleanup ??= []).push(() => events.off?.(event, handler));
       }
       for (const event of spec.form?.events ?? []) {
         if (spec.events?.[event]) continue;
         const handler = (): void => this.#syncForm();
         events.on?.(event, handler);
-        this.#cleanup.push(() => events.off?.(event, handler));
+        (this.#cleanup ??= []).push(() => events.off?.(event, handler));
       }
 
       // Properties set before creation that did not go into the config.
-      for (const [name, value] of this.#pending) {
+      for (const [name, value] of this.#pending ?? noEntries) {
         const property = spec.properties?.[name];
         if (property) this.#quietly(() => property.set(component, value));
       }
-      this.#pending.clear();
+      this.#pending = null;
       if (this.#restoreState !== null) {
         const state = this.#restoreState;
         this.#restoreState = null;
@@ -737,11 +750,11 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
           if (event.composedPath()[0] === this) spec.form?.activate?.(component);
         };
         this.addEventListener("click", onClick);
-        this.#cleanup.push(() => this.removeEventListener("click", onClick));
+        (this.#cleanup ??= []).push(() => this.removeEventListener("click", onClick));
       }
 
       const cleanup = spec.setup?.(this, component);
-      if (cleanup) this.#cleanup.push(cleanup);
+      if (cleanup) (this.#cleanup ??= []).push(cleanup);
 
       if (!staticServer || !isServerMount(this)) {
         // A definition in <head> runs before the parser reaches the template.
@@ -834,7 +847,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       attempt(() => observer?.disconnect());
       attempt(() => parts?.disconnect());
       attempt(this.#unfollow);
-      for (const cleanup of this.#cleanup.splice(0)) attempt(cleanup);
+      for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(cleanup);
+      this.#cleanup = null;
       if (component) {
         attempt(() => component.destroy());
         attempt(() => component.element.remove());
@@ -852,7 +866,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       if (this.component && keepState) {
         for (const [name, property] of Object.entries(spec.properties ?? {})) {
           if (!this.#dirty && backed.includes(name)) continue;
-          this.#pending.set(name, property.get(this.component));
+          this.#queue(name, property.get(this.component));
         }
       }
       this.#teardown();
