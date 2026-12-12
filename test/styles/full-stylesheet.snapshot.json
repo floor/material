@@ -2238,6 +2238,7 @@
     ".mtrl-time-picker--inline",
     ".mtrl-time-picker__action-buttons",
     ".mtrl-time-picker__actions",
+    ".mtrl-time-picker__actions .mtrl-time-picker__toggle-type,.mtrl-time-picker__actions .mtrl-time-picker__cancel,.mtrl-time-picker__actions .mtrl-time-picker__confirm",
     ".mtrl-time-picker__content",
     ".mtrl-time-picker__dial",
     ".mtrl-time-picker__dial-centre",

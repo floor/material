@@ -503,6 +503,18 @@ $_standard-default-spatial: 325ms v.spring-linear((
     gap: 8px;
   }
 
+  // The 48dp target for the mode toggle, Cancel and OK in the dial and input
+  // modes; the visuals stay at their size inside it. Scoped to the footer, so
+  // the inline picker's toggle, which sits beside its field, is unchanged.
+  &__actions {
+    .#{$component}__toggle-type,
+    .#{$component}__cancel,
+    .#{$component}__confirm {
+      min-width: $minimum-target;
+      min-height: $minimum-target;
+    }
+  }
+
   // Responsive adjustments
   @media (max-width: 599px) {
     &__dialog {
