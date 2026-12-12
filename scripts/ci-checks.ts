@@ -187,10 +187,12 @@ export const GROUPS: readonly Group[] = [
 ];
 
 /**
- * The components a check covers: folders of src/components. A check that is
- * not listed here tests the library as a whole (every element, the adapters,
- * the tokens, server rendering) and runs in the full matrix only, except for
- * the smoke set.
+ * The components a check covers, tagged by hand for the component's own checks.
+ * A check not listed here is mapped by `checkExercises`, derived from the code:
+ * it runs for a component change when it explicitly names the component (an
+ * import, a stylesheet, a test page, an element tag, a fixture). A check that
+ * reaches components only through the library/elements index, or names none at
+ * all, runs in the full matrix only (next, nightly, pre-cut).
  */
 export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel:check": ["carousel"],
@@ -507,7 +509,7 @@ export const checksOfScript = (file: string, scripts: Readonly<Record<string, st
  * What one changed file asks for: nothing (a document, a unit test, a pin
  * another job verifies), some checks, a component, or the full matrix.
  */
-export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>):
+export const classify = (file: string, components: ReadonlySet<string>, scripts: Readonly<Record<string, string>>, elements?: ElementIndex):
   { kind: "none" } | { kind: "full"; why: string } | { kind: "component"; name: string } | { kind: "checks"; checks: string[] } => {
   if (NEUTRAL.has(file)) return { kind: "none" };
   // README.md holds examples a browser check runs.
@@ -515,9 +517,14 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   if (file.endsWith(".md") || file.startsWith("docs/") || file.startsWith(".changes/") || file.startsWith(".github/ISSUE_TEMPLATE/")) return { kind: "none" };
   // Unit tests run whole in their own job.
   if (file.startsWith("test/")) return { kind: "none" };
-  // A component's own folder and its stylesheet. Its custom element
-  // (src/elements/<name>.ts) is not here: only the checks of the whole
-  // library exercise the elements, so that file runs the full matrix.
+  // A component's own folder, its stylesheet and its custom element
+  // (src/elements/<name>.ts, mapped through the element index). Every check
+  // exercising the component — including the whole-library ones — is picked.
+  const element = /^src\/elements\/[^/]+\.ts$/.exec(file);
+  if (element && elements) {
+    const name = elements.byFile.get(file);
+    if (name) return { kind: "component", name };
+  }
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
   const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
@@ -585,6 +592,131 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
   return imports;
 };
 
+/**
+ * The custom element tags to the component they wrap, read from src/elements:
+ * each element file maps its tags (`"m-carousel"`) to its class and imports its
+ * component (`../components/carousel/…`). `byFile` keys `src/elements/<name>.ts`.
+ */
+export interface ElementIndex {
+  byTag: ReadonlyMap<string, string>;
+  byFile: ReadonlyMap<string, string>;
+}
+
+export const elementIndex = async (components: ReadonlySet<string>): Promise<ElementIndex> => {
+  const byTag = new Map<string, string>();
+  const byFile = new Map<string, string>();
+  for await (const file of new Bun.Glob("*.ts").scan({ cwd: "src/elements" })) {
+    if (file === "index.ts") continue;
+    const path = `src/elements/${file}`;
+    const text = await Bun.file(path).text();
+    const component = /["']\.\.\/components\/([^/"']+)\//.exec(text)?.[1];
+    if (!component || !components.has(component)) continue;
+    byFile.set(path, component);
+    for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
+  }
+  return { byTag, byFile };
+};
+
+/**
+ * The components each check exercises, derived from the code rather than listed
+ * by hand. A check's package.json command names its scripts; those scripts and
+ * every module under scripts/ they import, bundle or spawn (check-*.ts,
+ * *-entry.ts, fixtures) are scanned for:
+ *  - component imports `src/components/<name>/…` and built `dist/components/<name>/…`
+ *  - component stylesheets `src/styles/components/_<name>.scss`
+ *  - test pages `test/pages/components/<name>/…`
+ *  - element tags `m-<name>`, resolved through the element index
+ *
+ * A check that reaches a component only through the library or elements index
+ * (the barrel every element is registered in) exercises the library as a whole:
+ * it is NOT picked per pull request — it runs in the full sweep on next,
+ * nightly and before every cut. Only explicit references count.
+ */
+/**
+ * Scripts that are whole-library barrels, build/size tooling, or metadata
+ * registries rather than component checks/fixtures. Scanning them would pull
+ * in every component (or unrelated check scripts cited as documentation/hash
+ * inputs) instead of the components a check explicitly exercises.
+ */
+const SKIP_EXERCISE_MODULES = new Set([
+  "scripts/fixtures/elements.ts",
+  "scripts/build.ts",
+  "scripts/build-styles.ts",
+  "scripts/style-manifest.ts",
+  "scripts/size.ts",
+  "scripts/generate-token-catalogue.ts",
+  "scripts/generate-adapters.ts",
+  "scripts/token-catalogue/checks.ts",
+  "scripts/conformance/matrix-inputs.ts",
+]);
+
+export const checkExercises = async (
+  scripts: Readonly<Record<string, string>>,
+  components: ReadonlySet<string>,
+  elements: ElementIndex,
+): Promise<Map<string, ReadonlySet<string>>> => {
+  // Per scripts/ file, the components it names explicitly.
+  const refsOfFile = new Map<string, Set<string>>();
+  const refsOf = async (rawPath: string): Promise<Set<string>> => {
+    const path = posix.normalize(rawPath);
+    // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
+    // dist/ reference is a component ref, already collected by the patterns above.
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
+      return new Set();
+    }
+    let refs = refsOfFile.get(path);
+    if (!refs) {
+      refs = new Set();
+      refsOfFile.set(path, refs); // set before recursing: cycles stop here
+      const text = await Bun.file(path).text();
+      for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
+        const component = elements.byTag.get(`m-${match[1]!}`);
+        if (component) refs.add(component);
+      }
+      // Local modules: relative imports (extension optional), root-relative
+      // script references, and spawned scripts named through a template
+      // (`scripts/check-ssr-${part}.ts` → every scripts/check-ssr-*.ts).
+      // Their refs merge into this file's: the memoized object is complete
+      // when this call returns, cycles see the partial one.
+      const locals: string[] = [];
+      for (const match of text.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) {
+        const target = posix.join(posix.dirname(path), match[1]!);
+        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
+      }
+      for (const match of text.matchAll(/["'](scripts\/[\w./-]+\.ts)["']/g)) locals.push(match[1]!);
+      for (const match of text.matchAll(/["'](test\/fixtures\/[\w./-]+?)(?:\.ts)?["']/g)) {
+        const target = match[1]!;
+        locals.push(target.endsWith(".ts") ? target : `${target}.ts`);
+      }
+      for (const match of text.matchAll(/scripts\/([\w.-]+)\$\{[^}]*\}\.ts/g)) {
+        for await (const file of new Bun.Glob(`scripts/${match[1]!}*.ts`).scan({ cwd: "." })) locals.push(file);
+      }
+      for (const target of locals) {
+        for (const name of await refsOf(target)) refs.add(name);
+      }
+    }
+    return refs;
+  };
+  const exercises = new Map<string, ReadonlySet<string>>();
+  for (const check of everyCheck()) {
+    const covered = new Set<string>();
+    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
+      const file = `scripts/${match[1]!}`;
+      const arg = match[2];
+      // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
+      // menu-dense-padding, card-actions-gap) run only that named case (tagged in
+      // COVERS), not the full check-elements suite.
+      if (file === "scripts/check-elements.ts" && arg && arg !== "a" && arg !== "b") continue;
+      for (const name of await refsOf(file)) covered.add(name);
+    }
+    if (covered.size) exercises.set(check, covered);
+  }
+  return exercises;
+};
+
 /** The components that import any of `names`, directly or through other components. */
 export const dependentsOf = (names: ReadonlySet<string>, imports: Imports): Set<string> => {
   const reached = new Set(names);
@@ -621,9 +753,16 @@ export interface SelectInput {
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
   imports: Imports;
+  /** The element tags/files to their component, from `elementIndex`. */
+  elements?: ElementIndex;
+  /** The components each check exercises, from `checkExercises`. */
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports }: SelectInput): Selection => {
+const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
+const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
+
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -647,7 +786,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const checks = new Set<string>();
   const changed = new Set<string>();
   for (const file of files) {
-    const asked = classify(file, components, scripts);
+    const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
@@ -663,6 +802,12 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
+  }
+  // The checks that explicitly exercise a touched component, derived from
+  // the code. Checks that reach components only through the library or elements
+  // index stay in the full sweep (next, nightly, pre-cut), not per PR.
+  for (const [check, covered] of exercises) {
+    if ([...covered].some((name) => touched.has(name))) checks.add(check);
   }
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
@@ -697,6 +842,7 @@ if (import.meta.main && process.argv[2] === "select") {
   const files = list && existsSync(list) ? readFileSync(list, "utf8").split("\n").filter(Boolean) : undefined;
   const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
   const components = await componentFolders();
+  const elements = await elementIndex(components);
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -708,6 +854,8 @@ if (import.meta.main && process.argv[2] === "select") {
     components,
     scripts,
     imports: await componentImports(components),
+    elements,
+    exercises: await checkExercises(scripts, components, elements),
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
