@@ -290,11 +290,114 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
   }
 };
 
+const runWindowResize = async (context: BrowserContext, engine: string): Promise<void> => {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(10_000);
+  try {
+    await page.setViewportSize({ width: 900, height: 750 });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: client });
+
+    await page.evaluate((url) => {
+      const host = document.createElement("div");
+      host.style.cssText = "width:100%;height:320px";
+      document.body.append(host);
+      const slides = Array.from({ length: 6 }, (_, i) => ({
+        image: `${url}img/${i}.svg`,
+        title: `Slide ${i + 1}`,
+        alt: `Slide ${i + 1}`,
+      }));
+      const c = (window as unknown as {
+        createCarousel: (cfg: object) => { element: HTMLElement };
+      }).createCarousel({ variant: "multi-browse", slides });
+      host.append(c.element);
+    }, baseUrl);
+
+    await page.waitForFunction(() => {
+      const imgs = [...document.querySelectorAll<HTMLImageElement>(".mtrl-carousel__image")];
+      return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth === 640 && img.naturalHeight === 480);
+    });
+    // Resize window 900 -> 640 and let ResizeObserver settle.
+    await page.setViewportSize({ width: 640, height: 750 });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+
+    await page.evaluate(() => {
+      const tracks = new Map<number, { minImgW: number; maxImgW: number; minImgH: number; maxImgH: number }>();
+      const sample = () => {
+        const scroller = document.querySelector<HTMLElement>(".mtrl-carousel__scroller");
+        if (!scroller) return;
+        const sb = scroller.getBoundingClientRect();
+        for (const item of scroller.querySelectorAll<HTMLElement>(".mtrl-carousel__item")) {
+          const style = getComputedStyle(item);
+          if (style.visibility === "hidden" || style.display === "none" || item.hasAttribute("data-offscreen")) continue;
+          const ir = item.getBoundingClientRect();
+          if (ir.width <= 0 || ir.right <= sb.left + 0.5 || ir.left >= sb.right - 0.5) continue;
+          const img = item.querySelector<HTMLImageElement>(".mtrl-carousel__image");
+          if (!img) continue;
+          const mr = img.getBoundingClientRect();
+          if (mr.width <= 0 || mr.height <= 0) continue;
+          const index = Number(item.getAttribute("data-index"));
+          const prev = tracks.get(index);
+          if (!prev) tracks.set(index, { minImgW: mr.width, maxImgW: mr.width, minImgH: mr.height, maxImgH: mr.height });
+          else {
+            prev.minImgW = Math.min(prev.minImgW, mr.width);
+            prev.maxImgW = Math.max(prev.maxImgW, mr.width);
+            prev.minImgH = Math.min(prev.minImgH, mr.height);
+            prev.maxImgH = Math.max(prev.maxImgH, mr.height);
+          }
+        }
+      };
+      let running = true;
+      const tick = () => { sample(); if (running) requestAnimationFrame(tick); };
+      sample();
+      requestAnimationFrame(tick);
+      (window as unknown as { __stopResizeSampler: () => Array<[number, { minImgW: number; maxImgW: number; minImgH: number; maxImgH: number }]> }).__stopResizeSampler = () => {
+        running = false;
+        sample();
+        return [...tracks.entries()].sort((a, b) => a[0] - b[0]);
+      };
+    });
+
+    await page.evaluate(async () => {
+      const scroller = document.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      for (const frac of [0.2, 0.5, 0.8, 0.3, 0.0]) {
+        scroller.scrollLeft = Math.round(max * frac);
+        await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      }
+    });
+    await page.waitForTimeout(250);
+    const entries = await page.evaluate(() =>
+      (window as unknown as { __stopResizeSampler: () => Array<[number, { minImgW: number; maxImgW: number; minImgH: number; maxImgH: number }]> }).__stopResizeSampler(),
+    );
+    let maxImgDelta = 0;
+    for (const [index, t] of entries) {
+      const d = Math.max(t.maxImgW - t.minImgW, t.maxImgH - t.minImgH);
+      maxImgDelta = Math.max(maxImgDelta, d);
+      if (d > TOLERANCE_PX) {
+        failures.push(
+          `${engine} window-resize multi-browse item #${index}: <img> resized during scroll after resize ` +
+          `(W ${t.minImgW.toFixed(1)}..${t.maxImgW.toFixed(1)}, H ${t.minImgH.toFixed(1)}..${t.maxImgH.toFixed(1)})`,
+        );
+      }
+    }
+    console.log(`${engine} window-resize(900->640) multi-browse: items=${entries.length} maxImgΔ=${maxImgDelta.toFixed(1)}px`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+};
+
 const options = { viewport: { width: 900, height: 750 }, reducedMotion: "no-preference" } as const;
 try {
   const chromium = await launchChromium({ headless: true, ...options });
   try {
     for (const spec of LAYOUTS) await runLayout(chromium, "chromium", spec);
+    await runWindowResize(chromium, "chromium");
   } finally {
     await chromium.close();
   }
@@ -303,6 +406,7 @@ try {
     const webkitContext = await webkitBrowser.newContext(options);
     try {
       for (const spec of LAYOUTS) await runLayout(webkitContext, "webkit", spec);
+      await runWindowResize(webkitContext, "webkit");
     } finally {
       await webkitContext.close();
     }
