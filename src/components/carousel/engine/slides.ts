@@ -207,7 +207,13 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const hidden = offscreen && !shown ? 1 : 0;
     if (told[3] !== hidden) {
       told[3] = hidden;
-      element.style.visibility = hidden ? "hidden" : "";
+      // #1587: an off-screen slide stays in the accessibility tree — the reader
+      // reaches it as "N of M" — so its paint is clipped, not its visibility.
+      // Taking it out of the tab order keeps Tab on what is on screen.
+      // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
+      element.style.clipPath = hidden ? "inset(50%)" : "";
+      if (hidden) element.setAttribute("tabindex", "-1");
+      else element.setAttribute("tabindex", "0");
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge. told[1] is its span: start and inset can move by the
