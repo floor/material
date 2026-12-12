@@ -81,6 +81,12 @@ $component: '#{base.$prefix}-carousel';
     will-change: transform, clip-path;
     user-select: none;
 
+    // An off-screen item stays in the accessibility tree, so its paint is
+    // clipped away instead of its visibility. The engine sets that clip inline,
+    // beside the leading-band clip it has to yield to; `data-offscreen` marks
+    // the item for tests and for readers of the DOM. (#1587)
+    // https://m3.material.io/components/carousel/accessibility read 2026-12-12.
+
     // md.comp.carousel-item.hover.container.elevation is Level1.
     // Rest, focus and pressed stay Level0.
     // https://m3.material.io/components/carousel/specs

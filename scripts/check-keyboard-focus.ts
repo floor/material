@@ -562,11 +562,14 @@ async function mountAllDemos(page: Page): Promise<void> {
     mark(carousel.element.querySelector("a.mtrl-carousel__button"), "carousel-cta-button");
     const primaryWidth = slides[0].getBoundingClientRect().width;
     const scrollerRect = carousel.element.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
-    const compactedSlide = slides.slice(1).find(s => s.style.clipPath.includes("inset"))
-      ?? slides.slice(1).find(s => {
-        const r = s.getBoundingClientRect();
-        return r.width > 0 && r.width < primaryWidth - 1 && r.left >= scrollerRect.left && r.right <= scrollerRect.right;
-      })
+    // The compacted item, wholly inside the strip. A clipped slide's ring is
+    // cut by the strip on purpose (that is the M3 peek), so the clip-path
+    // fallback must not outrank a slide the reader can see whole. (#1587)
+    const compactedSlide = slides.slice(1).find(s => {
+      const r = s.getBoundingClientRect();
+      return r.width > 0 && r.width < primaryWidth - 1 && r.left >= scrollerRect.left && r.right <= scrollerRect.right;
+    })
+      ?? slides.slice(1).find(s => s.style.clipPath.includes("inset"))
       ?? slides[slides.length - 1];
     mark(compactedSlide, "carousel-slide-compacted");
 

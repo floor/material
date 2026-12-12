@@ -20,7 +20,7 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset */
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset, clip */
   told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number, clip: string | null] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
@@ -61,6 +61,22 @@ const check = (slide: CarouselSlide): CarouselSlide => {
   }
   return slide;
 };
+/** What a slide holds that can take focus: put it out of the tab order while the slide is off screen. */
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (off) {
+      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
+      el.setAttribute("tabindex", "-1");
+    } else if (el.dataset.axTab !== undefined) {
+      const previous = el.dataset.axTab;
+      if (previous) el.setAttribute("tabindex", previous);
+      else el.removeAttribute("tabindex");
+      delete el.dataset.axTab;
+    }
+  }
+};
+
 const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
 const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
@@ -214,7 +230,14 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const hidden = offscreen && !shown ? 1 : 0;
     if (told[3] !== hidden) {
       told[3] = hidden;
-      element.style.visibility = hidden ? "hidden" : "";
+      // #1587: an off-screen slide stays in the accessibility tree — the reader
+      // reaches it as "N of M" — so its paint is clipped, not its visibility.
+      // It and whatever it holds leave the tab order while off screen, so Tab
+      // stays on what is on screen, and come back when it is drawn again.
+      // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
+      element.toggleAttribute("data-offscreen", hidden === 1);
+      element.setAttribute("tabindex", hidden ? "-1" : "0");
+      setInnerTabIndex(element, hidden === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge. told[1] is its span: start and inset can move by the
@@ -246,11 +269,16 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style.setProperty(maskInsetProperty, `${inset}px`);
       element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
     }
-    const clip = vertical
-      ? (inset > 0 ? `inset(${inset}px 0px)` : "")
-      : leadClip > 0
-        ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
-        : "";
+    // An off-screen slide is clipped to nothing and stays in the tree (#1587);
+    // otherwise full-screen's keyline clip or the leading band's clip stands.
+    // One source for the property, so hiding always wins.
+    const clip = hidden
+      ? "inset(50%)"
+      : vertical
+        ? (inset > 0 ? `inset(${inset}px 0px)` : "")
+        : leadClip > 0
+          ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
+          : "";
     if (told[4] !== leadClip || told[6] !== clip) {
       told[4] = leadClip;
       told[6] = clip;
