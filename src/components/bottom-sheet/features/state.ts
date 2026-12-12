@@ -9,10 +9,12 @@ import {
 } from "../constants";
 import { createFocusTrap } from "../../../core/dom/focus";
 import {
+  escapeTakenInside,
   hideFromTopLayer,
   inertOutside,
   onModalEscape,
   onTopLayerClose,
+  setSheetOpen,
   sheetInert,
   showInTopLayer,
   type ModalEscape,
@@ -52,6 +54,13 @@ export const withState =
     /** Undoes the inert page of a modal sheet outside the top layer */
     let restorePage: (() => void) | undefined;
     let escape: ModalEscape | undefined;
+
+    // A standard sheet on the document keeps its open state on the Escape
+    // registry, so a sheet that contains it leaves the key press to it
+    const standard = !top && !isModal;
+    const trackOpen = (): void => {
+      if (standard) setSheetOpen(element, state !== BOTTOM_SHEET_STATES.HIDDEN);
+    };
 
     // A modal sheet's place among the open modals, while it is open: Escape
     // is a key press handled there, for the topmost one, in both layers
@@ -118,6 +127,7 @@ export const withState =
       const previous = state;
       state = next;
       applyState(next);
+      trackOpen();
       syncFullHeight();
       component.emit(BOTTOM_SHEET_EVENTS.STATE_CHANGE, { state: next, previous });
     };
@@ -127,7 +137,8 @@ export const withState =
         event.key !== "Escape" ||
         state === BOTTOM_SHEET_STATES.HIDDEN ||
         !config.closeOnEscape ||
-        !event.composedPath().includes(element)
+        !event.composedPath().includes(element) ||
+        escapeTakenInside(element)
       )
         return;
       event.preventDefault();
@@ -182,6 +193,7 @@ export const withState =
     }
 
     applyState(state);
+    trackOpen();
     syncFullHeight();
     if (state !== BOTTOM_SHEET_STATES.HIDDEN) onStack(true);
     const onResize = (): void => {
@@ -218,6 +230,7 @@ export const withState =
           boxObserver?.disconnect();
           view?.removeEventListener("resize", onResize);
           document.removeEventListener("keydown", handleKeydown);
+          setSheetOpen(element, false);
           structure.scrim?.removeEventListener("click", handleScrimClick);
           element.removeEventListener("click", handleScrimClick);
           focusTrap.destroy();

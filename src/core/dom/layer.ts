@@ -317,3 +317,20 @@ export const onModalEscape = (
   }, 0);
   return entry;
 };
+
+// The open standard sheets that close on Escape from the document
+const openSheets = new Set<HTMLElement>();
+
+/** Records whether a standard sheet that closes on Escape is open. */
+export const setSheetOpen = (element: HTMLElement, open: boolean): void => {
+  if (open) openSheets.add(element);
+  else openSheets.delete(element);
+};
+
+/**
+ * Whether an open modal on the Escape stack, or an open standard sheet, sits
+ * inside `element`. That one takes the Escape, so `element` must not close too.
+ */
+export const escapeTakenInside = (element: HTMLElement): boolean =>
+  escapes.some((entry) => entry.e !== element && element.contains(entry.e)) ||
+  [...openSheets].some((sheet) => sheet !== element && element.contains(sheet));
