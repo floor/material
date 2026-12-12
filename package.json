@@ -730,6 +730,7 @@
     "carousel-layout-padding-webkit:check": "bun run scripts/check-carousel-layout-padding.ts --engine=webkit",
     "carousel-uncontained-widths:check": "bun run scripts/check-carousel-uncontained-widths.ts",
     "carousel-loop-inset:check": "bun run scripts/check-carousel-loop-inset.ts",
+    "carousel-ax-tree:check": "bun run scripts/check-carousel-ax-tree.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
