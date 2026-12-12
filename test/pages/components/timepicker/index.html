@@ -40,9 +40,9 @@ scenario(states, {
 
 let inputPicker;
 scenario(states, {
-  title: "Focused time input border",
-  lookFor: "Open the input picker and Tab through hours, minutes, and seconds.",
-  expected: "Each focused field has a 2 px Primary border and a separate 3 px Secondary ring.",
+  title: "Focused time input fields",
+  lookFor: "Open the input picker, click a field, then Tab through hours, minutes, and seconds.",
+  expected: "No field border or inset shadow in any state; caret and selection show editability; a 3 px Secondary ring at 2 px offset appears only on keyboard focus (never on click).",
   mount: (body) => {
     const open = document.createElement("button");
     open.type = "button";
@@ -55,9 +55,9 @@ scenario(states, {
   },
   measure: () => {
     const field = inputPicker.dialogElement.querySelector('input[type="text"]:focus');
-    if (!field) return "Focus a time field to measure its border and ring.";
+    if (!field) return "Focus a time field to measure its border, shadow, and ring.";
     const style = getComputedStyle(field);
-    return `Border ${style.borderTopWidth} ${style.borderTopColor} · ring ${style.outlineWidth} ${style.outlineColor}`;
+    return `Border ${style.borderTopWidth} · shadow ${style.boxShadow} · ring ${style.outlineStyle} ${style.outlineWidth} at ${style.outlineOffset}`;
   },
 });
 
