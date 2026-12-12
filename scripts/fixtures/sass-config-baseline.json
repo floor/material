@@ -196,7 +196,7 @@
     "components/menu/deferred.js": "8e67107e55ddc30840b424759dac03f330072c48d69239f85ac6cb2e3dfd9c42",
     "components/menu/features/controller.js": "ca30ed5b5e0512a6524694f2255a1b5f5462deb838d3959cd860421cc9812b67",
     "components/menu/features/index.js": "a4a2c82976e6d4015eb443250ab97133b35aa0fda1e288e1df10946d045eafc1",
-    "components/menu/features/keyboard.js": "56c42c52deb930a5998e69e97a0ff321cbe23d9bf0ac82ec548a66a05ae353a5",
+    "components/menu/features/keyboard.js": "d9bbe87f4d95cdbc5a1f443427e2d8a970f328ea3641f6176eab8de179d86a37",
     "components/menu/features/layer.js": "8dcb70bfcdd6ebdb506b230f152af761531f2cb9658901b9a6ac9b999589ef8b",
     "components/menu/features/loader.js": "3623f25f641deb5ee81036176b71184f778fa4a92fcec9fc099951636a86a99a",
     "components/menu/features/opener.js": "bededa8d71d580c8f8dc944bab25defe47ddd7da61414a8a7ad6c66e08cdd232",
