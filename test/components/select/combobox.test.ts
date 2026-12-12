@@ -345,3 +345,18 @@ test("the explicit accessible name belongs to the select input even when it equa
     select.destroy();
   }
 });
+
+describe('a held Enter on a select as a combobox', () => {
+  test('opens once and neither chooses nor reopens while the key repeats', async () => {
+    const { select, input } = await mount({ value: 's' });
+    const opens = mock((_event: unknown) => {});
+    select.on('open', opens);
+    await press(input, 'Enter');
+    await press(input, 'Enter', { repeat: true });
+    await press(input, 'Enter', { repeat: true });
+    await press(input, 'Enter', { repeat: true });
+    await settle();
+    expect(opens).toHaveBeenCalledTimes(1);
+    expect(select.getValue()).toBe('s');
+  });
+});
