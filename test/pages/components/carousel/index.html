@@ -83,23 +83,16 @@ const photoSlides = [
   { image: "photos/145.jpg", alt: "Landscape photograph by Lucas Boesche (Picsum #145)", w: 840, h: 520 },
 ];
 
-const attachSizeReadout = (carousel, label) => {
-  const readout = document.createElement("output");
-  readout.style.cssText = "display:block;font-family:monospace;font-size:12px;margin-top:8px";
-  const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
-  const update = () => {
-    const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
-    const parts = items.slice(0, 4).map((el) => {
-      const ir = el.getBoundingClientRect();
-      const mr = el.querySelector(".mtrl-carousel__image")?.getBoundingClientRect();
-      return `#${el.getAttribute("data-index")}: item ${ir.width.toFixed(0)}×${ir.height.toFixed(0)}, img ${mr ? `${mr.width.toFixed(0)}×${mr.height.toFixed(0)}` : "—"}`;
-    });
-    readout.textContent = `[${label}] ${parts.join(" | ")}`;
-  };
-  scroller?.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
-  new ResizeObserver(() => requestAnimationFrame(update)).observe(carousel.element);
-  requestAnimationFrame(update);
-  return readout;
+const readSizes = (carousel, label) => {
+  if (!carousel) return "not mounted";
+  const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
+  if (!items.length) return `[${label}] pending`;
+  const parts = items.slice(0, 4).map((el) => {
+    const ir = el.getBoundingClientRect();
+    const mr = el.querySelector(".mtrl-carousel__image")?.getBoundingClientRect();
+    return `#${el.getAttribute("data-index")}: item ${ir.width.toFixed(0)}×${ir.height.toFixed(0)}, img ${mr ? `${mr.width.toFixed(0)}×${mr.height.toFixed(0)}` : "—"}`;
+  });
+  return `[${label}] ${parts.join(" | ")}`;
 };
 
 const photosSection = section(main, "Photos");
@@ -162,7 +155,7 @@ const photoLayouts = [
 ];
 
 for (const layout of photoLayouts) {
-  let readoutEl;
+  let carousel;
   scenario(photosSection, {
     title: layout.title,
     lookFor: layout.lookFor,
@@ -170,12 +163,11 @@ for (const layout of photoLayouts) {
     mount: (body) => {
       const box = document.createElement("div");
       box.style.cssText = layout.boxCss;
-      const carousel = createCarousel(layout.options());
+      carousel = createCarousel(layout.options());
       box.append(carousel.element);
-      readoutEl = attachSizeReadout(carousel, layout.name);
-      body.append(box, readoutEl);
+      body.append(box);
     },
-    measure: () => readoutEl?.textContent || "Scroll the carousel to measure item and image sizes.",
+    measure: () => readSizes(carousel, layout.name),
   });
 }
 
