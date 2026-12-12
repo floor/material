@@ -22,6 +22,8 @@ export interface MotionOptions {
   onFrame: () => void;
   /** A movement has come to its end */
   onRest: () => void;
+  /** Optional owning window for RAF/performance in same-origin iframes (defaults to window). */
+  view?: () => Window;
 }
 
 /** Travel (px) before a press is a drag */
@@ -44,6 +46,7 @@ export const createMotion = (options: MotionOptions) => {
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
   let pointer: number | null = null;
   let locked = false;
+  let pressSlop = SLOP;
   let startAlong = 0;
   let startAcross = 0;
   let lastAlong = 0;
@@ -67,9 +70,11 @@ export const createMotion = (options: MotionOptions) => {
     return bounds ? Math.max(bounds[0], Math.min(bounds[1], value)) : value;
   };
 
+  const hostWindow = (): Window => options.view?.() ?? window;
+
   /** Stops where it is. */
   const cancel = (): void => {
-    if (frame) window.cancelAnimationFrame(frame);
+    if (frame) hostWindow().cancelAnimationFrame(frame);
     frame = 0;
     velocity = 0;
     clock = null;
@@ -105,12 +110,12 @@ export const createMotion = (options: MotionOptions) => {
         cancel();
         position = clamp(target);
       } else {
-        frame = window.requestAnimationFrame(tick);
+        frame = hostWindow().requestAnimationFrame(tick);
       }
       options.onFrame();
       if (over) rest();
     };
-    frame = window.requestAnimationFrame(tick);
+    frame = hostWindow().requestAnimationFrame(tick);
   };
 
   /** Goes to a position on a spring; a spring already running keeps its speed. */
@@ -152,8 +157,9 @@ export const createMotion = (options: MotionOptions) => {
     phase = "moving";
     // The release's own clock, read when the frame runs: the frame's time can
     // be earlier than the release.
-    const releasedAt = window.performance.now();
-    const elapsed = (): number => Math.max(0, (window.performance.now() - releasedAt) / 1000);
+    const win = hostWindow();
+    const releasedAt = win.performance.now();
+    const elapsed = (): number => Math.max(0, (win.performance.now() - releasedAt) / 1000);
     releaseSpeed = () => (motion.at(elapsed() + 1e-3) - motion.at(elapsed())) / 1e-3;
     const step = (): boolean => {
       const t = elapsed();
@@ -207,14 +213,21 @@ export const createMotion = (options: MotionOptions) => {
       target += by;
     },
     /** A locked press that goes across the axis is the page's. */
-    press(id: number, along: number, across: number, time: number, lock: boolean): void {
+    press(id: number, along: number, across: number, time: number, lock: boolean, slop = SLOP): void {
       cancel();
       pointer = id;
       locked = lock;
+      pressSlop = slop;
       startAlong = lastAlong = along;
       startAcross = across;
       trail = [[time, along]];
       phase = "pending";
+    },
+    /** Appends extra coalesced pointer samples to the velocity trail. */
+    sample(id: number, along: number, time: number): void {
+      if (id !== pointer) return;
+      trail.push([time, along]);
+      if (trail.length > 80) trail.shift();
     },
     /** Returns whether the position follows this pointer. */
     move(id: number, along: number, across: number, time: number): boolean {
@@ -224,7 +237,7 @@ export const createMotion = (options: MotionOptions) => {
       if (phase === "pending") {
         const forward = Math.abs(along - startAlong);
         const sideways = Math.abs(across - startAcross);
-        if ((locked ? Math.max(forward, sideways) : forward) < SLOP) return false;
+        if ((locked ? Math.max(forward, sideways) : forward) < pressSlop) return false;
         // Across: the press is over.
         if (locked && sideways > forward * LOCK) {
           phase = "idle";
