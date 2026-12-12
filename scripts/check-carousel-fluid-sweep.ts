@@ -156,7 +156,7 @@ const read = ({ widths, dirs, live, zoom, fixture }: { widths: number[]; dirs: s
       if (!(node instanceof HTMLElement)) return [];
       const rect = node.getBoundingClientRect();
       const style = getComputedStyle(node);
-      if (style.display === "none" || style.visibility === "hidden" || rect.width <= 0 || rect.height <= 0) return [];
+      if (style.display === "none" || style.visibility === "hidden" || node.hasAttribute("data-offscreen") || rect.width <= 0 || rect.height <= 0) return [];
       const content = node.querySelector('[class$="__content"]');
       const painted = getComputedStyle(content ?? node);
       return [{
