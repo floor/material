@@ -235,7 +235,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge. told[1] is its span: start and inset can move by the
     // same amount and leave the edge where it is while the width changes.
-    const visual = start + inset;
+    const visual = start + inset + 2; // MUTATION: proof that the drift checks still catch painted movement.
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
     const end = visual + span;
     // At rest in a looping uncontained strip, clip any wrapped item's suffix
