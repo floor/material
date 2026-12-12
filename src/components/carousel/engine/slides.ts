@@ -21,7 +21,7 @@ export interface SlideRecord {
   occurrence: number;
   element: HTMLElement | null;
   /** What the element was last told: visible edge, span, fade, hidden, leading-band clip */
-  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number] | null;
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, clip: string | null] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -61,6 +61,22 @@ const check = (slide: CarouselSlide): CarouselSlide => {
   }
   return slide;
 };
+/** What a slide holds that can take focus: put it out of the tab order while the slide is off screen. */
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (off) {
+      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
+      el.setAttribute("tabindex", "-1");
+    } else if (el.dataset.axTab !== undefined) {
+      const previous = el.dataset.axTab;
+      if (previous) el.setAttribute("tabindex", previous);
+      else el.removeAttribute("tabindex");
+      delete el.dataset.axTab;
+    }
+  }
+};
+
 const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
 const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
@@ -196,7 +212,7 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN, NaN];
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, null];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -209,11 +225,12 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       told[3] = hidden;
       // #1587: an off-screen slide stays in the accessibility tree — the reader
       // reaches it as "N of M" — so its paint is clipped, not its visibility.
-      // Taking it out of the tab order keeps Tab on what is on screen.
+      // It and whatever it holds leave the tab order while off screen, so Tab
+      // stays on what is on screen, and come back when it is drawn again.
       // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
       element.toggleAttribute("data-offscreen", hidden === 1);
-      if (hidden) element.setAttribute("tabindex", "-1");
-      else element.setAttribute("tabindex", "0");
+      element.setAttribute("tabindex", hidden ? "-1" : "0");
+      setInnerTabIndex(element, hidden === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge. told[1] is its span: start and inset can move by the
@@ -234,11 +251,17 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style[vertical ? "height" : "width"] = `${span}px`;
       element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
-    if (told[4] !== leadClip) {
-      told[4] = leadClip;
-      element.style.clipPath = leadClip > 0
+    // An off-screen slide is clipped to nothing; otherwise the leading band's
+    // clip stands. One source for the property, so hiding always wins.
+    const clip = hidden
+      ? "inset(50%)"
+      : leadClip > 0
         ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
         : "";
+    if (told[4] !== leadClip || told[5] !== clip) {
+      told[4] = leadClip;
+      told[5] = clip;
+      element.style.clipPath = clip;
     }
     if (told[2] !== fade) {
       told[2] = fade;
