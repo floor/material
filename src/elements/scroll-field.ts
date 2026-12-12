@@ -178,6 +178,18 @@ const scrollFieldSpec = {
     disable: (c, disabled) => c.setDisabled(disabled),
   },
   methods: ["focus", "setMode", "toggleMode", "stop", "refresh"] as const,
+  setup: (_host, c) => {
+    // The inner <input>'s native composed `input`/`change` events would reach
+    // the page beside the element's own CustomEvents: stop them at the shadow root.
+    const stop = (event: Event): void => event.stopPropagation();
+    const input = c.inputElement;
+    input.addEventListener("input", stop);
+    input.addEventListener("change", stop);
+    return () => {
+      input.removeEventListener("input", stop);
+      input.removeEventListener("change", stop);
+    };
+  },
 } satisfies ElementSpec<ScrollFieldComponent>;
 
 export const scrollFieldElement = defineElement<ScrollFieldComponent>(scrollFieldSpec);

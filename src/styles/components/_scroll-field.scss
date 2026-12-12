@@ -6,6 +6,7 @@
 // literals). Medium min-width follows md.comp.scroll-field.container-3-digits.min-width
 // (120dp; guidelines text's 144dp is recorded as a spec conflict).
 
+@use 'sass:map';
 @use '../abstract/base' as base;
 @use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
@@ -213,13 +214,20 @@ $minimum-target: v.button('touch-target');
   pointer-events: none;
 }
 
+$unselected-size: map.get(v.$typescale, 'display-medium', 'font-size');
+$unselected-line-height: map.get(v.$typescale, 'display-medium', 'line-height');
+$unselected-weight: map.get(v.$typescale, 'display-medium', 'font-weight');
+$selected-size: map.get(v.$typescale, 'display-large', 'font-size');
+$selected-line-height: map.get(v.$typescale, 'display-large', 'line-height');
+$selected-weight: map.get(v.$typescale, 'label-large', 'font-weight');
+
 .#{$component}__label {
   @include m.typography('display-large');
-  // Display Medium (45/52) inactive → Display Large Emphasized (57/64) active.
-  font-size: calc(45px + 12px * var(--#{$component}-near));
-  line-height: calc(52px + 12px * var(--#{$component}-near));
+  // Display Medium (inactive) -> Display Large Emphasized (active), derived from $typescale tokens.
+  font-size: calc(#{$unselected-size} + (#{$selected-size} - #{$unselected-size}) * var(--#{$component}-near));
+  line-height: calc(#{$unselected-line-height} + (#{$selected-line-height} - #{$unselected-line-height}) * var(--#{$component}-near));
   letter-spacing: 0;
-  font-weight: 400;
+  font-weight: #{$unselected-weight};
   white-space: nowrap;
   color: color-mix(
     in srgb,
@@ -228,7 +236,7 @@ $minimum-target: v.button('touch-target');
   );
 
   [data-selected] > & {
-    font-weight: 500;
+    font-weight: #{$selected-weight};
   }
 
   .#{$component}[data-error] [data-selected] > & {

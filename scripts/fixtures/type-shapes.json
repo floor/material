@@ -1924,8 +1924,7 @@
     "kind": "union",
     "members": [
       "\"fill\"",
-      "\"fixed\"",
-      "\"hug\""
+      "\"fixed\""
     ]
   },
   "SearchConfig.suggestions": {

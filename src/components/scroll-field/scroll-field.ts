@@ -72,7 +72,21 @@ const inferSize = (items: readonly NormalizedItem[], explicit: ScrollFieldSize):
   return "small";
 };
 
-export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }): ScrollFieldComponent => {
+/** @internal Composite-host plumbing used by Time Picker; not part of the public ScrollFieldConfig. */
+export interface ScrollFieldInternalConfig extends ScrollFieldConfig {
+  activateOnKey?: boolean;
+  onTypedComplete?: () => void;
+  classes?: {
+    field?: string;
+    list?: string;
+    item?: string;
+    label?: string;
+    offsetVar?: string;
+    pitchVar?: string;
+  };
+}
+
+export const createInternalScrollField = (config: ScrollFieldInternalConfig = { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }): ScrollFieldComponent => {
   const prefix = config.prefix ?? SCROLL_FIELD_PREFIX;
   const base = `${prefix}-${SCROLL_FIELD_NAME}`;
   const cls = (part?: string) => (part ? `${base}__${part}` : base);
@@ -251,7 +265,6 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
   const emit = (kind: "input" | "change"): void => {
     const d = detail();
     for (const fn of listeners[kind]) fn(d);
-    field.dispatchEvent(new CustomEvent(kind, { bubbles: true, detail: d }));
   };
 
   const syncAria = (): void => {
@@ -332,7 +345,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
       slot.element.style.setProperty(offsetVar, String(Number((row - at).toFixed(4))));
     }
     const clampedIndex = loop ? modulo(centre, count) : Math.max(0, Math.min(count - 1, centre));
-    if (clampedIndex !== current || !field.hasAttribute("aria-valuenow")) {
+    if (itemAllowed(clampedIndex) && (clampedIndex !== current || !field.hasAttribute("aria-valuenow"))) {
       current = clampedIndex;
       syncAria();
       if (current !== lastEmittedIndex) {
@@ -743,7 +756,11 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     } else if (ev.key.length === 1) {
       clearTimeout(autocompleteTimer);
       typeahead += ev.key;
-      const idx = matchTyped(typeahead);
+      let idx = matchTyped(typeahead);
+      if (idx < 0 && typeahead.length > 1) {
+        typeahead = ev.key;
+        idx = matchTyped(typeahead);
+      }
       if (idx >= 0) {
         goToIndex(idx, false, 0, true);
         if (config.onTypedComplete && /^\d+$/.test(typeahead)) {
@@ -851,11 +868,13 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     setError,
     moving: () => motion.moving() || motion.pressed() || wheelTimer !== undefined,
     stop(finish) {
+      const wasMoving = motion.moving() || motion.pressed() || wheelTimer !== undefined;
       clearTimeout(wheelTimer);
       wheelTimer = undefined;
       wheelTarget = null;
       dragSession?.end();
       field.removeAttribute("data-dragging");
+      if (!wasMoving) return;
       if (finish) {
         const p = pitch();
         const row = Math.round(motion.destination() / p);
@@ -897,5 +916,8 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
     },
   };
 };
+
+export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }): ScrollFieldComponent =>
+  createInternalScrollField(config);
 
 export default createScrollField;

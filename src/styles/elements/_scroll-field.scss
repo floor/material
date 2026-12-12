@@ -1,5 +1,6 @@
 // src/styles/elements/_scroll-field.scss
 // <m-scroll-field> before upgrade: reserves its default M3 200dp container box.
+@use '../abstract/functions' as f;
 @use 'config' as c;
 
 @include c.host('scroll-field') {
@@ -7,7 +8,7 @@
   vertical-align: top;
   min-width: 100px;
   min-height: 200px;
-  border-radius: 16px;
+  border-radius: f.get-shape('large');
   overflow: hidden;
   color: transparent;
 

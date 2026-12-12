@@ -12,7 +12,7 @@ export type ScrollFieldItem = ScrollFieldPrimitive | ScrollFieldOption;
 
 export type ScrollFieldSize = "small" | "medium" | "large" | "auto";
 
-export type ScrollFieldSizing = "hug" | "fill" | "fixed";
+export type ScrollFieldSizing = "fill" | "fixed";
 
 export type ScrollFieldMode = "scroll" | "input";
 
@@ -26,13 +26,13 @@ export interface ScrollFieldChangeDetail {
 export interface ScrollFieldConfig {
   /** Ordered list of selectable values (numbers, decimals, strings, or option objects). */
   values: readonly ScrollFieldItem[];
-  /** Initially selected value. Defaults to the first value. */
+  /** Initially selected value. Defaults to the first value when omitted or not present in `values`. */
   value?: ScrollFieldPrimitive;
   /** Whether the list loops infinitely from last value to first. Default `false`. */
   loop?: boolean;
   /** Width preset: small (100dp), medium (120dp), large (186dp), or auto-inferred from label length. */
   size?: ScrollFieldSize;
-  /** Container layout behaviour: hug contents, fill available width, or fixed size. */
+  /** Container layout behaviour: fill available width or fixed size. */
   sizing?: ScrollFieldSizing;
   /** Initial interaction mode: `"scroll"` or direct `"input"`. Default `"scroll"`. */
   mode?: ScrollFieldMode;
@@ -50,19 +50,6 @@ export interface ScrollFieldConfig {
   ariaValueText?: (value: ScrollFieldPrimitive) => string;
   /** Optional predicate dynamically restricting which values may be selected. */
   isAllowed?: (value: ScrollFieldPrimitive) => boolean;
-  /** Whether Space/Enter activates direct input mode (default `true`). */
-  activateOnKey?: boolean;
-  /** Optional callback fired when a typed numeric prefix uniquely identifies a value (cannot be extended). */
-  onTypedComplete?: () => void;
-  /** Optional class and CSS-variable overrides for composite hosts (e.g. time picker). */
-  classes?: {
-    field?: string;
-    list?: string;
-    item?: string;
-    label?: string;
-    offsetVar?: string;
-    pitchVar?: string;
-  };
   /** Optional CSS class prefix (default `"mtrl"`). */
   prefix?: string;
   /** Optional extra CSS class name(s) on the root element. */
@@ -85,6 +72,7 @@ export interface ScrollFieldComponent {
   getValue(): ScrollFieldPrimitive;
   getValues(): readonly ScrollFieldPrimitive[];
   getIndex(): number;
+  /** Sets the selected value. No-op when `value` is not present in `values`. */
   setValue(value: ScrollFieldPrimitive, options?: { animate?: boolean }): void;
   setValues(values: readonly ScrollFieldItem[]): void;
   getMode(): ScrollFieldMode;

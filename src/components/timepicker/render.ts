@@ -11,7 +11,8 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
-import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
+import { createInternalScrollField } from "../scroll-field/scroll-field";
+import type { ScrollFieldComponent } from "../scroll-field/types";
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -117,8 +118,11 @@ export const renderTimePicker = (
       field.textContent = padZero(value);
       field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
     } else if (scrollMode) {
-      scrolls[unit]?.setValue(value);
-      scrolls[unit]?.refresh();
+      const sf = scrolls[unit];
+      if (sf && !sf.moving()) {
+        sf.setValue(value);
+        sf.refresh();
+      }
     } else {
       (field as HTMLInputElement).value = padZero(value);
       field.setAttribute("aria-valuenow", String(value));
@@ -137,7 +141,7 @@ export const renderTimePicker = (
       const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
         .filter(item => item % by === 0 || item === value);
       const tpCls = (name: string) => `${config.prefix}-time-picker__${name}`;
-      const scroll = scrolls[unit] = createScrollField({
+      const scroll = scrolls[unit] = createInternalScrollField({
         prefix: config.prefix,
         ariaLabel: NAME[unit],
         values,
