@@ -38,6 +38,7 @@ const ROW_FLING_FRICTION = 3.2;
 const ROW_FLING_ROWS_PER_SEC = 5;
 /** Cap throw speed (px/s) so fast flicks stay consistent across browser event cadences. */
 const MAX_FLING_SPEED = 2400;
+let scrollFieldIds = 0;
 
 const isObjectItem = (item: ScrollFieldItem): item is { value: ScrollFieldPrimitive; label?: string; disabled?: boolean } =>
   typeof item === "object" && item !== null && "value" in item;
@@ -119,7 +120,7 @@ export const createScrollField = (config: ScrollFieldConfig = { values: [0, 1, 2
   root.setAttribute("data-sizing", sizing);
 
   let captionEl: HTMLLabelElement | null = null;
-  const fieldId = `${base}-${Math.random().toString(36).slice(2, 9)}`;
+  const fieldId = `${base}-${++scrollFieldIds}`;
   if (config.label) {
     captionEl = document.createElement("label");
     captionEl.className = cls("caption");
