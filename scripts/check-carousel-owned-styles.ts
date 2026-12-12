@@ -25,7 +25,7 @@ import { plantFault } from "./carousel-faults";
 
 const bundle = await Bun.build({
   entrypoints: [resolve("src/components/carousel/index.ts")], target: "browser", format: "esm",
-  plugins: plantFault({ remembers: [/carousel\/engine\/slides\.ts$/, "    record.told = null;\n    label(record);", "    label(record);"] }),
+  plugins: plantFault({ remembers: [/carousel\/engine\/slides\.ts$/, "    record.told = null;\n    record.origin = 0;\n    label(record);", "    record.origin = 0;\n    label(record);"] }),
 });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
@@ -83,7 +83,7 @@ window.returns = async () => {
   const before = owned(last);
   spoil(last);
   await goTo(made, made.away);
-  const hiddenAway = !last.isConnected || last.hasAttribute("data-offscreen") || /inset\(50%/.test(last.style.clipPath);
+  const hiddenAway = !last.isConnected || last.hasAttribute("data-offscreen") || /inset\\(50%/.test(last.style.clipPath);
   last.style.clipPath = "inset(50%)";
   await goTo(made, made.last);
   const after = owned(item(made, made.last));
