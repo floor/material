@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.2] - 2026-12-12
+
+### Fixed
+
+- **Carousel**: Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order. (#1587)
+- **Carousel**: A slide's `data:image/` URL paints; the image was refused as an unsafe URL. (#1490)
+- **Bottom sheet**: Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open. (#1474)
+
 ## [3.18.1] - 2026-12-12
 
 ### Changed
@@ -415,7 +423,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.2...HEAD
+[3.18.2]: https://github.com/floor/material/compare/v3.18.1...v3.18.2
 [3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
 [3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4

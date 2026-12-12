@@ -1,120 +1,24 @@
 {
-  "version": "3.18.1",
+  "version": "3.18.2",
   "date": "2026-12-12",
   "entries": [
     {
-      "type": "Changed",
+      "type": "Fixed",
       "component": "Carousel",
-      "summary": "Its scroll motion now lives in the shared scroll core, with no change in behaviour.",
-      "pr": 1505
-    },
-    {
-      "type": "Changed",
-      "component": "Tooltip",
-      "summary": "Badge and tooltip share the core aria-describedby id-list helper.",
-      "pr": 1499
-    },
-    {
-      "type": "Changed",
-      "component": "Dialog",
-      "summary": "Modal overlays share the core focus-trap helper for Tab wrapping and focus return.",
-      "pr": 1499
-    },
-    {
-      "type": "Changed",
-      "component": "Carousel",
-      "summary": "Carousel, date picker, and search share the core live-region helper.",
-      "pr": 1499
+      "summary": "Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order.",
+      "pr": 1587
     },
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Looping uncontained strips clip the wrapped item at rest, keeping scroll bleed.",
-      "pr": 1523
+      "summary": "A slide's `data:image/` URL paints; the image was refused as an unsafe URL.",
+      "pr": 1490
     },
     {
       "type": "Fixed",
-      "component": "Time picker",
-      "summary": "Keyboard focus draws the 3dp ring 2dp outside the field's 2dp outline.",
-      "pr": 1527
-    },
-    {
-      "type": "Fixed",
-      "component": "Date picker",
-      "summary": "Input errors take `role=\"alert\"` while shown and keep caller `aria-describedby` ids.",
-      "pr": 1561
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "An input field stays at two digits when another digit is typed.",
-      "pr": 1570
-    },
-    {
-      "type": "Fixed",
-      "component": "Carousel",
-      "summary": "Reduced-motion hero carousels keep all items the same size with the next item partially shown at the container edge.",
-      "pr": 1573
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "Clicking the type toggle into typing keeps only the M3 2dp field outline; the 3dp focus ring appears only on keyboard focus.",
-      "pr": 1582
-    },
-    {
-      "type": "Fixed",
-      "component": "Button group",
-      "summary": "Standard pressed width uses the expressive fast spatial spring (damping 0.6, stiffness 800). Button group specs read 2026-12-11.",
-      "pr": 1552
-    },
-    {
-      "type": "Fixed",
-      "component": "Carousel",
-      "summary": "16px on both sides, surface items, level 1 hover, state layers, a 2px focus offset, a medium item, and square full-screen corners.",
-      "pr": 1544
-    },
-    {
-      "type": "Fixed",
-      "component": "Carousel",
-      "summary": "An item short of the end keeps its own snap, and the 16px padding is measured once.",
-      "pr": 1548
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Right Arrow on a disabled item no longer opens its submenu.",
-      "pr": 1463
-    },
-    {
-      "type": "Fixed",
-      "component": "Navigation rail",
-      "summary": "modal rails now contain Tab focus across shadow-hosted controls and restore focus to the opener when closed.",
-      "pr": 1560
-    },
-    {
-      "type": "Fixed",
-      "component": "Select",
-      "summary": "A held Enter opens or chooses once and no longer reopens the listbox while it repeats.",
-      "pr": 1478
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "The inset icon now sits at the Expressive padding, 6dp at M and L and 8dp at XL.",
-      "pr": 1547
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "The 3- and 4-digit scroll field widths (120dp/186dp) now reach the field the picker renders.",
-      "pr": 1354
-    },
-    {
-      "type": "Fixed",
-      "component": "Time picker",
-      "summary": "The scroll field draws its disabled, focus, item-gap and label-type tokens and the 3/4-digit widths.",
-      "pr": 1543
+      "component": "Bottom sheet",
+      "summary": "Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open.",
+      "pr": 1474
     }
   ]
 }
