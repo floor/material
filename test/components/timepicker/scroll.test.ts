@@ -19,22 +19,53 @@ g.cancelAnimationFrame = () => {};
 (dom.window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
-import { createScrollField } from "../../../src/components/timepicker/scroll";
+import { createScrollField } from "../../../src/components/scroll-field";
 import { createTimePicker } from "../../../src/components/timepicker";
 
 const key = (target: HTMLElement, name: string): void => {
   target.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 };
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const padZero = (n: number): string => String(n).padStart(2, "0");
 
-const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
+const field = (over: {
+  unit?: string;
+  values?: number[];
+  value?: number;
+  allowed?: (value: number) => boolean;
+  onTyped?: () => void;
+} = {}) => {
   const picked: Array<[number, boolean]> = [];
+  const values = over.values ?? range(1, 12);
   const made = createScrollField({
-    prefix: "mtrl", unit: "hour", label: "Hour", values: range(1, 12), value: 7,
-    text: value => `${value} o'clock`, allowed: () => true, onSelect: (value, final) => picked.push([value, final]), ...over,
+    prefix: "mtrl",
+    ariaLabel: "Hour",
+    values,
+    value: over.value ?? 7,
+    loop: true,
+    activateOnKey: false,
+    format: v => padZero(Number(v)),
+    ariaValueText: v => `${v} o'clock`,
+    isAllowed: over.allowed ? v => over.allowed!(Number(v)) : () => true,
+    onChange: ({ value }) => picked.push([Number(value), true]),
+    onTypedComplete: over.onTyped,
+    classes: {
+      field: "mtrl-time-picker__scroll-field",
+      list: "mtrl-time-picker__scroll-list",
+      item: "mtrl-time-picker__scroll-item",
+      label: "mtrl-time-picker__scroll-label",
+      offsetVar: "--mtrl-time-picker-offset",
+      pitchVar: "--mtrl-time-picker-pitch",
+    },
   });
-  document.body.replaceChildren(made.element);
-  return { ...made, picked, now: () => Number(made.element.getAttribute("aria-valuenow")) };
+  made.fieldElement.setAttribute("data-digits", String(String(Math.max(...values)).length));
+  document.body.replaceChildren(made.fieldElement);
+  return {
+    element: made.fieldElement,
+    update: (v: number) => made.setValue(v),
+    picked,
+    now: () => Number(made.fieldElement.getAttribute("aria-valuenow")),
+  };
 };
 
 describe("the scroll field", () => {

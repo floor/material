@@ -52,6 +52,8 @@ export interface ScrollFieldConfig {
   isAllowed?: (value: ScrollFieldPrimitive) => boolean;
   /** Whether Space/Enter activates direct input mode (default `true`). */
   activateOnKey?: boolean;
+  /** Optional callback fired when a typed numeric prefix uniquely identifies a value (cannot be extended). */
+  onTypedComplete?: () => void;
   /** Optional class and CSS-variable overrides for composite hosts (e.g. time picker). */
   classes?: {
     field?: string;

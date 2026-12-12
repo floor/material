@@ -356,22 +356,41 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     }
   };
 
-  const stepBy = (delta: number): void => {
+  const stepBy = (delta: number, animate = true): void => {
     if (disabled || mode !== "scroll") return;
     const p = pitch();
+    const count = items.length;
     const fromRow = Math.round(motion.destination() / p);
-    const targetRow = loop
+    const dir = Math.sign(delta) || 1;
+    let targetRow = loop
       ? fromRow + delta
-      : Math.max(0, Math.min(items.length - 1, fromRow + delta));
-    const idx = loop ? modulo(targetRow, items.length) : targetRow;
-    const allowedIdx = nearestAllowedIndex(idx, Math.sign(delta));
-    if (!loop && allowedIdx === current) return;
+      : Math.max(0, Math.min(count - 1, fromRow + delta));
+    let idx = loop ? modulo(targetRow, count) : targetRow;
+    if (!itemAllowed(idx)) {
+      // Continue in the requested direction past disallowed values (wrapping if loop).
+      let found = -1;
+      for (let step = 1; step < count; step++) {
+        const candidate = targetRow + dir * step;
+        if (!loop && (candidate < 0 || candidate >= count)) break;
+        const cIdx = loop ? modulo(candidate, count) : candidate;
+        if (itemAllowed(cIdx)) {
+          targetRow = candidate;
+          found = cIdx;
+          break;
+        }
+      }
+      if (found < 0) return;
+      idx = found;
+    }
+    if (!loop && idx === current) return;
     settleEmitsChange = true;
     const stops = buildStops();
-    const nextPos = loop && itemAllowed(idx)
-      ? targetRow * p
-      : stops.of(allowedIdx, motion.destination());
-    motion.moveTo(nextPos, SETTLE_RATE);
+    const nextPos = loop ? targetRow * p : stops.of(idx, motion.destination());
+    if (animate && !reducedMotion()) {
+      motion.moveTo(nextPos, SETTLE_RATE);
+    } else {
+      motion.jump(nextPos);
+    }
   };
 
   // Pointer drag + throw + tap on inactive neighbour above/below.
@@ -562,33 +581,47 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   // Keyboard navigation in scroll mode (accessibility/page.md:34-38).
   const onFieldKeyDown = (ev: KeyboardEvent): void => {
-    if (disabled || mode !== "scroll") return;
+    if (disabled || field.getAttribute("aria-disabled") === "true" || mode !== "scroll") return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === "ArrowDown") {
       ev.preventDefault();
-      stepBy(1);
+      stepBy(1, false);
     } else if (ev.key === "ArrowUp") {
       ev.preventDefault();
-      stepBy(-1);
+      stepBy(-1, false);
     } else if (ev.key === "PageDown") {
       ev.preventDefault();
-      stepBy(10);
+      stepBy(Math.min(10, Math.max(1, items.length - 1)), false);
     } else if (ev.key === "PageUp") {
       ev.preventDefault();
-      stepBy(-10);
+      stepBy(-Math.min(10, Math.max(1, items.length - 1)), false);
     } else if (ev.key === "Home") {
       ev.preventDefault();
-      goToIndex(0, true, 1, true);
+      const first = items.findIndex((_, i) => itemAllowed(i));
+      if (first >= 0) goToIndex(first, false, 1, true);
     } else if (ev.key === "End") {
       ev.preventDefault();
-      goToIndex(items.length - 1, true, -1, true);
+      let last = -1;
+      for (let i = items.length - 1; i >= 0; i--) if (itemAllowed(i)) { last = i; break; }
+      if (last >= 0) goToIndex(last, false, -1, true);
     } else if (activateOnKey && (ev.key === "Enter" || ev.key === " ")) {
       ev.preventDefault();
       setMode("input", { focus: true });
-    } else if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    } else if (ev.key.length === 1) {
       clearTimeout(autocompleteTimer);
       typeahead += ev.key;
       const idx = matchTyped(typeahead);
-      if (idx >= 0) goToIndex(idx, true, 0, true);
+      if (idx >= 0) {
+        goToIndex(idx, false, 0, true);
+        if (config.onTypedComplete && /^\d+$/.test(typeahead)) {
+          const canExtend = items.some((item, i) => itemAllowed(i) && String(item.value).length > typeahead.length && String(item.value).startsWith(typeahead));
+          if (!canExtend) {
+            typeahead = "";
+            config.onTypedComplete();
+            return;
+          }
+        }
+      }
       autocompleteTimer = setTimeout(() => { typeahead = ""; }, TYPEAHEAD_MS);
     }
   };

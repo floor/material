@@ -158,6 +158,7 @@ export const renderTimePicker = (
         },
         onInput: ({ value: next }) => selectFromScroll(unit, Number(next), false),
         onChange: ({ value: next }) => selectFromScroll(unit, Number(next), true),
+        onTypedComplete: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
       });
       scroll.fieldElement.setAttribute("data-type", unit);
       scroll.fieldElement.setAttribute("data-digits", String(String(Math.max(...values)).length));
