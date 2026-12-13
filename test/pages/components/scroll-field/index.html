@@ -12,9 +12,6 @@
 </style>
 </head>
 <body>
-<header id="tp-header"></header>
-<div id="tp-toolbar"></div>
-<main id="tp-main"></main>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createScrollField } from "../../../../dist/components/scroll-field/index.js";
@@ -22,13 +19,12 @@ import { defineScrollField } from "../../../../dist/elements/scroll-field.js";
 import "../../../../dist/elements/css/scroll-field.js";
 
 defineScrollField();
-await initPage({ name: "scroll-field" });
-const main = document.getElementById("tp-main");
+const main = await initPage({ name: "scroll-field" });
 
 // 1. Sizes & Value Types (numbers, decimals, strings)
 const basics = section(main, "Value types & sizes");
 scenario(basics, {
-  title: "Numbers (loop), decimals (finite), strings (finite)",
+  title: "Numbers (loop), decimals (finite), strings (loop)",
   lookFor: "small (100dp), medium (120dp), large (186dp); drag, throw, wheel, click neighbour, or click centre / press Enter for text input",
   expected: "smooth snap to centre, active value darker/larger, inactive rows cropped at container edges",
   mount: (body) => {
@@ -73,6 +69,27 @@ scenario(basics, {
     row.append(hours.element, liters.element, month.element);
     body.append(row, out);
     sync();
+  },
+});
+
+let longField;
+scenario(basics, {
+  title: "10,000 values on a finite track",
+  lookFor: "Throw the list or press Home and End to jump between the limits.",
+  expected: "The selection stops at 1 and 10000. Only nearby rows are mounted.",
+  mount: (body) => {
+    longField = createScrollField({
+      label: "Row",
+      values: Array.from({ length: 10000 }, (_, i) => i + 1),
+      value: 5000,
+      loop: false,
+      size: "large",
+    });
+    body.append(longField.element);
+  },
+  measure: () => {
+    const mounted = longField.element.querySelectorAll(".mtrl-scroll-field__item").length;
+    return `Row ${longField.getValue()} of 10000 · ${mounted} rows mounted`;
   },
 });
 
@@ -123,9 +140,9 @@ scenario(states, {
 });
 
 // 3. Custom Element <m-scroll-field>
-const elSec = section(main, "Custom element <m-scroll-field>");
+const elSec = section(main, "Custom element &lt;m-scroll-field&gt;");
 scenario(elSec, {
-  title: "Declarative <m-scroll-field> with loop & units",
+  title: "Declarative &lt;m-scroll-field&gt; with loop & units",
   lookFor: "declarative element matches factory appearance and interaction",
   expected: "value property reflects scrolled/typed selection",
   mount: (body) => {
