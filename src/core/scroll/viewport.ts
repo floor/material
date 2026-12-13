@@ -64,6 +64,7 @@ export const createInput = (options: InputOptions) => {
   let zoom = 1;
   /** The pointer of the press, and its active window-level drag session */
   let held: number | null = null;
+  let heldType = "";
   let session: DragSession | undefined;
   let dragging = false;
   /** The press is not a click */
@@ -101,7 +102,8 @@ export const createInput = (options: InputOptions) => {
   };
 
   const handleDown = (e: PointerEvent): void => {
-    // Another finger is not a press of this one's.
+    // Mouse and touch can both be primary, even with the same pointer ID.
+    if (held !== null && heldType !== e.pointerType) return;
     if (!e.isPrimary || options.enabled?.() === false) return;
     // Another button, or Control, which on a Mac opens a menu: not a drag.
     const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === "mouse");
@@ -120,6 +122,7 @@ export const createInput = (options: InputOptions) => {
     origin = axis === "x" ? e.clientX : e.clientY;
     zoom = effectiveZoom(viewport) || 1;
     held = e.pointerId;
+    heldType = e.pointerType;
     // A finger or a pen across the axis pans the page. A mouse does not: its
     // flicks are the strip's at any angle.
     core.press(held, along(e), across(e), e.timeStamp, e.pointerType !== "mouse");
@@ -127,6 +130,7 @@ export const createInput = (options: InputOptions) => {
     session = startDragSession({
       target: viewport,
       pointerId: held,
+      pointerType: heldType,
       capture: options.capture,
       allowTouchWithoutButtons: options.allowTouchWithoutButtons,
       onMove: follow,
