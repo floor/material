@@ -114,6 +114,40 @@ describe("synthetic scroll engine", () => {
     }
   });
 
+  test("a primary touch sharing the mouse ID cannot steal or end an active mouse drag", () => {
+    const dom = new JSDOM("<div></div>", { pretendToBeVisual: true });
+    const target = dom.window.document.querySelector("div")!;
+    const { engine } = create(loop, px => px);
+    const drags: boolean[] = [];
+    attachScrollInput(engine, target, { capture: false, onDrag: active => drags.push(active) });
+    const send = (type: string, pointerType: string, clientY: number) => {
+      const event = new dom.window.MouseEvent(type, {
+        bubbles: true, clientY, button: 0, buttons: type === "pointerup" ? 0 : 1,
+      });
+      target.dispatchEvent(Object.assign(event, { pointerId: 5, pointerType, isPrimary: true }));
+    };
+    try {
+      send("pointerdown", "mouse", 100);
+      send("pointermove", "mouse", 60);
+      expect(engine.tracking()).toBe(true);
+      const held = engine.position();
+      send("pointerdown", "touch", 30);
+      send("pointermove", "touch", 5);
+      send("pointerup", "touch", 5);
+      expect(engine.tracking()).toBe(true);
+      expect(engine.position()).toBe(held);
+      expect(drags).toEqual([true]);
+      send("pointermove", "mouse", 50);
+      expect(engine.position()).toBe(held + 10);
+      send("pointerup", "mouse", 50);
+      expect(engine.pressed()).toBe(false);
+      expect(drags).toEqual([true, false]);
+    } finally {
+      engine.destroy();
+      dom.window.close();
+    }
+  });
+
   test("null snap permits a free finish between rows and destroy prevents further motion", () => {
     const { engine, rests } = create(loop, () => null);
     engine.rebase(loop, 137.5);
