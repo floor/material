@@ -910,6 +910,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     },
     getValues: () => items,
     setValues: (nextValues) => {
+      suppressRestChange = false;
+      engine.stop("cancel");
       const prevVal = items[currentIndex]?.value;
       items = nextValues.map(normalizeItem);
       windowRevision++;

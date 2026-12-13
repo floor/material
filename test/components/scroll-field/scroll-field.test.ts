@@ -501,4 +501,16 @@ describe("createScrollField", () => {
     expect(minInput.inputMode).toBe("numeric");
     mins.destroy();
   });
+
+  test("setValues cancels an in-flight animated gesture before rebasing", () => {
+    const sf = mount({
+      values: [1, 2, 3, 4, 5],
+      value: 1,
+    });
+    sf.setIndex(4, { animate: true });
+    sf.setValues(["A", "B", "C"]);
+    sf.stop(true);
+    expect(sf.getValue()).toBe("A");
+    sf.destroy();
+  });
 });
