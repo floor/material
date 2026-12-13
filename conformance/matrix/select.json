@@ -3016,7 +3016,7 @@
           "value": "OnSurface",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -3063,7 +3063,7 @@
           "value": "0.08",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.filled-select.text-field.error.hover.state-layer.opacity",
-          "read": "2026-12-13"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -3100,7 +3100,7 @@
           "value": "OnSurface",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -3147,7 +3147,7 @@
           "value": "0.08",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.filled-select.text-field.hover.state-layer.opacity",
-          "read": "2026-12-13"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -4212,7 +4212,7 @@
           "value": "OnSurface",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.outlined-select.text-field.error.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -4259,7 +4259,7 @@
           "value": "0.08",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.outlined-select.text-field.error.hover.state-layer.opacity",
-          "read": "2026-12-13"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -4296,7 +4296,7 @@
           "value": "OnSurface",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.outlined-select.text-field.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -4343,7 +4343,7 @@
           "value": "0.08",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.outlined-select.text-field.hover.state-layer.opacity",
-          "read": "2026-12-13"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -7923,7 +7923,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e1fc6dbd68011e549be607d99dd8b2018fd31464e783e2c5e6b7ebf4c3958be0",
-    "measurementHash": "1a7c7b890acbc64d2b924ca5d612c6b17a873dd9d85d1f660b0910804cb148b4"
+    "inputHash": "a9bfb7ed8e34afa9fe96e7327d9973e7bd599a83caf5ebbd7dcbb89889c00cae",
+    "measurementHash": "af619ed49e5a6042f476cb4d38d818d49099505aace279cb18ed2ff3d7b7b65a"
   }
 }

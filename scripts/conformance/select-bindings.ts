@@ -301,7 +301,7 @@ const selectHoverStateLayerSpecs: RowSpec[] = (["filled", "outlined"] as const).
         value: metric === "color" ? "OnSurface" : "0.08",
         url: "https://m3.material.io/components/text-fields/specs",
         section: `Tokens & specs · ${token}`,
-        read: "2026-12-13",
+        read: "2026-12-06",
       };
       const probe: Probe = metric === "color"
         ? { part: "input", style: "backgroundImage", gradientLayer: true }
