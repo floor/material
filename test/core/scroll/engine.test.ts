@@ -75,7 +75,7 @@ describe("synthetic scroll engine", () => {
         quietMs: 0, notchMs: 0, pitch: () => 12,
         step: (event, pitch) => event.deltaMode === 1 ? { delta: pitch!, notched: true } : null,
       },
-      snap: (px, _, intent) => { notches.push(!!intent.notch); return px; },
+      snap: (px, _, intent) => { notches.push(!!intent.notch); return intent.projected; },
       onFrame: () => {}, onRest: () => {},
     });
     attachScrollInput(engine, target, { sign: () => -1 });
@@ -86,6 +86,28 @@ describe("synthetic scroll engine", () => {
       }
       expect(engine.position()).toBe(-15);
       expect(notches).toEqual([true, false]);
+    } finally {
+      engine.destroy();
+      dom.window.close();
+    }
+  });
+
+  test("notches arriving before a frame add to the destination without jumping", () => {
+    const dom = new JSDOM("<div></div>", { pretendToBeVisual: true });
+    const target = dom.window.document.querySelector("div")!;
+    const engine = createScrollEngine({
+      axis: "y", track: loop, connected: () => true, reducedMotion: () => false,
+      wheel: { quietMs: 110, notchMs: 160, step: () => ({ delta: 52, notched: true }) },
+      snap: (_, __, intent) => intent.projected,
+      onFrame: () => {}, onRest: () => {},
+    });
+    attachScrollInput(engine, target);
+    try {
+      for (let i = 0; i < 10; i++) target.dispatchEvent(new dom.window.WheelEvent("wheel", { deltaY: 100 }));
+      expect(engine.position()).toBe(0);
+      expect(engine.destination()).toBe(520);
+      engine.stop("finish");
+      expect(engine.position()).toBe(520);
     } finally {
       engine.destroy();
       dom.window.close();

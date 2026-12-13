@@ -42,7 +42,7 @@ export interface ScrollEngineOptions {
 }
 
 export type ScrollInputHooks = Partial<Pick<InputOptions,
-  "sign" | "takes" | "onPress" | "onDrag" | "onCatch" | "onWheel" | "enabled" | "onTap" | "onLost" | "capture" | "allowTouchWithoutButtons">> & {
+  "sign" | "takes" | "onPress" | "onDrag" | "onCatch" | "onWheel" | "enabled" | "onTap" | "onLost" | "capture" | "followCaptureLoss" | "allowTouchWithoutButtons">> & {
   crossWheel?: () => boolean;
   extent?: () => number;
 };
@@ -149,7 +149,8 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     turn.time = -Infinity;
     const binding = createInput({
       viewport, core: motion, axis,
-      capture: hooks.capture, allowTouchWithoutButtons: hooks.allowTouchWithoutButtons, step: wheel.step,
+      capture: hooks.capture, followCaptureLoss: hooks.followCaptureLoss,
+      allowTouchWithoutButtons: hooks.allowTouchWithoutButtons, step: wheel.step,
       sign: hooks.sign ?? (() => 1), takes: hooks.takes ?? enabled,
       enabled: hooks.enabled, onTap: hooks.onTap, onLost: hooks.onLost,
       onPress: (event, primary) => {
@@ -166,9 +167,9 @@ export function createScrollEngine(options: ScrollEngineOptions) {
         return hooks.onWheel?.() ?? true;
       },
       onClicks: (way) => letGo(0, "wheel", way),
-      onTurn: (travel) => {
-        const px = motion.position();
-        const stop = snap(px, 0, { cause: "step", direction: direction(travel), projected: px + travel });
+      onTurn: (travel, accumulate) => {
+        const px = accumulate ? motion.destination() : motion.position();
+        const stop = snap(px, 0, { cause: "step", direction: direction(travel), projected: px + travel, notch: accumulate });
         if (stop === null) motion.moveTo(motion.destination() + travel);
         else {
           motion.moveTo(stop);
