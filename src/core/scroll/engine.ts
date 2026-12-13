@@ -1,75 +1,232 @@
-// src/core/scroll/engine.ts
-//
-// The one headless scroll engine: input sessions, release velocity, motion
-// (spring, decay, glide), track (finite bounds or loop) and the frame scheduler
-// in one place. A component plugs in a snap strategy as a pure function; the
-// engine knows nothing of what it moves — no element, no layout, no component.
-//
-// Contract: briefs/scroll-engine-contract.md (2026-12-13).
+// Synthetic scrolling in logical CSS pixels. A loop stays unwrapped so a
+// renderer can distinguish two occurrences of the same item.
+import { createMotion } from "./motion";
+import { FLING_SPEED, flingDistance, release } from "./release";
+import { createInput, type InputOptions } from "./viewport";
 
-import { createMotion, type Motion } from "./motion";
-
-export type ScrollAxis = "x" | "y";
-export type ScrollTrackKind = "finite" | "loop";
-
+export type Track = { kind: "finite"; bounds: readonly [number, number] }
+  | { kind: "loop"; period: number };
+export type Cause = "drag" | "wheel" | "step" | "api";
+export interface Intent {
+  cause: Cause;
+  projected: number;
+  direction: -1 | 0 | 1;
+  /** A notched burst, or vertical wheel input routed to a horizontal track. */
+  notch?: boolean;
+  lone?: number | null;
+  cross?: boolean;
+  fresh?: boolean;
+}
+export type Snap = (px: number, pxPerSecond: number, intent: Intent) => number | null;
 export interface ScrollEngineOptions {
-  axis: ScrollAxis;
-  /** finite: the position is clamped to the bounds; loop: it wraps by the owner's period */
-  track: ScrollTrackKind;
-  /** The snap strategy: where a release at (position, velocity) lands. */
-  snap: (position: number, velocity: number) => number;
-  /** Where the position can go; null when it has no ends */
-  bounds: () => readonly [start: number, end: number] | null;
+  axis: "x" | "y";
+  track: Track;
+  /** Return null to coast without snapping. */
+  snap: Snap;
+  project?: (px: number, pxPerSecond: number) => number;
+  wheel: {
+    quietMs: number;
+    notchMs: number;
+    pitch?: () => number;
+    notchGlide?: number;
+    crossRate?: number;
+    yieldAtEdge?: boolean;
+  };
   reducedMotion: () => boolean;
-  /** Whether a movement goes on: not once what it moves has left the page */
   connected: () => boolean;
-  /** The position has changed: draw it */
-  onFrame: (position: number) => void;
-  /** A movement has come to its end */
-  onRest: (position: number) => void;
+  onFrame: (px: number) => void;
+  onTarget?: (px: number, cause: Cause) => void;
+  onRest: (px: number) => void;
+  onCancel?: () => void;
 }
 
-export interface ScrollEngine extends Motion {
-  readonly axis: ScrollAxis;
-  readonly track: ScrollTrackKind;
-  /** The component's snap strategy, evaluated at (position, velocity). */
-  snapAt(position: number, velocity: number): number;
-  /** Programmatic move: instant (jump) or animated (spring) to `target`. */
-  scrollTo(target: number, opts?: { instant?: boolean; rate?: number }): void;
-  /** Stops where it is. */
-  stop(): void;
-  /** Binds a component's input policy to a target element; returns nothing, detach removes it. */
-  attachInput(target: HTMLElement, bind: (engine: ScrollEngine, target: HTMLElement) => () => void): void;
-  detachInput(target: HTMLElement): void;
-}
+export type ScrollInputHooks = Partial<Pick<InputOptions,
+  "sign" | "takes" | "onPress" | "onDrag" | "onCatch" | "onWheel" | "enabled" | "onTap" | "onLost">> & {
+  crossWheel?: () => boolean;
+  extent?: () => number;
+};
 
-export const createScrollEngine = (options: ScrollEngineOptions): ScrollEngine => {
+export const projectFling = (px: number, speed: number): number =>
+  Math.abs(speed) < FLING_SPEED ? px : px + Math.sign(speed) * flingDistance(speed);
+
+const direction = (value: number): -1 | 0 | 1 => value < 0 ? -1 : value > 0 ? 1 : 0;
+const noop = (): void => {};
+const enabled = (): boolean => true;
+
+export function createScrollEngine(options: ScrollEngineOptions) {
+  const { axis, wheel, snap, project = projectFling } = options;
+  let track = options.track;
+  let view: Window | null = null;
+  let input: ReturnType<typeof createInput> | undefined;
+  let destroyed = false;
+  let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
+  const bounds = () => track.kind === "finite" ? track.bounds : null;
+  const clamp = (px: number) => track.kind === "loop" ? px : Math.max(track.bounds[0], Math.min(track.bounds[1], px));
   const motion = createMotion({
-    bounds: options.bounds,
+    view: () => view ?? window, bounds,
     reducedMotion: options.reducedMotion,
     connected: options.connected,
     onFrame: () => options.onFrame(motion.position()),
     onRest: () => options.onRest(motion.position()),
   });
-  const bindings = new Map<HTMLElement, () => void>();
-  const engine: ScrollEngine = {
-    ...motion,
-    axis: options.axis,
-    track: options.track,
-    snapAt: (position, velocity) => options.snap(position, velocity),
-    scrollTo: (target, opts) => {
-      if (opts?.instant) motion.jump(target);
-      else motion.moveTo(target, opts?.rate);
+  const detach = (): void => {
+    input?.destroy();
+    input = undefined;
+    motion.cancel();
+    view = null;
+  };
+  const endInput = (): void => {
+    turn.time = -Infinity;
+    input?.end();
+  };
+  const throwTo = (landing: number | null, velocity: number): void => {
+    const [start, end] = bounds() ?? [-Infinity, Infinity];
+    const plan = release({ position: motion.position(), velocity, landing, start, end });
+    motion.letGo(plan, landing);
+  };
+  const letGo = (speed: number, cause: "drag" | "wheel", notch = 0): void => {
+    const position = motion.position();
+    const stop = snap(position, speed, {
+      cause, projected: project(position, speed), direction: direction(notch || speed),
+      notch: notch !== 0, lone: motion.lone(),
+    });
+    if (stop === null) {
+      if (speed) throwTo(null, speed);
+      else options.onRest(position);
+      return;
+    }
+    const target = clamp(stop);
+    const gap = target - position;
+    if (gap) {
+      const velocity = notch && wheel.notchGlide
+        ? Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / wheel.notchGlide)
+        : speed;
+      throwTo(target, velocity);
+    }
+    options.onTarget?.(target, cause);
+    if (!gap && !motion.moving()) options.onRest(position);
+  };
+
+  const scrollTo = (px: number, mode: "animate" | "jump" = "animate"): void => {
+    if (destroyed) return;
+    endInput();
+    if (mode === "jump") motion.jump(px);
+    else motion.moveTo(px);
+    options.onTarget?.(clamp(px), "api");
+  };
+
+  // Geometry changes in the middle of a release keep its instantaneous speed.
+  // A coordinate shift alone preserves the original clock and curve.
+  const rebase = (next: Track, px: number, target?: number | null | "jump"): void => {
+    if (destroyed) return;
+    track = next;
+    if (target === "jump") {
+      motion.jump(px);
+      return;
+    }
+    const velocity = motion.releaseSpeed();
+    const destination = motion.destination();
+    const delta = clamp(px) - motion.position();
+    motion.rebase(px);
+    turn.start += delta;
+    turn.target += delta;
+    if (motion.moving()) {
+      if (velocity === null) motion.moveTo(target ?? destination + delta);
+      else if (target != null) throwTo(target, velocity);
+    }
+    options.onFrame(motion.position());
+  };
+
+  const atEdge = (delta: number, reach = 0): boolean => {
+    const limits = bounds();
+    return !!limits && (delta < 0 ? motion.position() <= limits[0] + reach : motion.position() >= limits[1] - reach);
+  };
+  const attach = (viewport: HTMLElement, hooks: ScrollInputHooks): (() => void) => {
+    if (destroyed) return noop;
+    if (input) detach();
+    view = viewport.ownerDocument?.defaultView ?? window;
+    turn.time = -Infinity;
+    const binding = createInput({
+      viewport, core: motion, axis,
+      sign: hooks.sign ?? (() => 1), takes: hooks.takes ?? enabled,
+      enabled: hooks.enabled, onTap: hooks.onTap, onLost: hooks.onLost,
+      onPress: (event, primary) => {
+        if (primary) turn.time = -Infinity;
+        hooks.onPress?.(event, primary);
+      },
+      onCatch: hooks.onCatch ?? noop, onDrag: hooks.onDrag ?? noop,
+      onRelease: (speed, wheelEnd) => letGo(speed, wheelEnd ? "wheel" : "drag"),
+      quietMs: wheel.quietMs, notchMs: wheel.notchMs, pitch: wheel.pitch,
+      fine: !wheel.notchGlide,
+      yieldAtEdge: wheel.yieldAtEdge ? atEdge : undefined,
+      onWheel: () => {
+        turn.time = -Infinity;
+        return hooks.onWheel?.() ?? true;
+      },
+      onClicks: (way) => letGo(0, "wheel", way),
+      onTurn: (travel) => {
+        const px = motion.position();
+        const stop = snap(px, 0, { cause: "step", direction: direction(travel), projected: px + travel });
+        if (stop === null) motion.moveTo(motion.destination() + travel);
+        else {
+          motion.moveTo(stop);
+          options.onTarget?.(clamp(stop), "step");
+        }
+      },
+      onCross: (event) => {
+        if (!hooks.crossWheel?.()) return;
+        const delta = axis === "x" ? event.deltaY : event.deltaX;
+        if (!delta || atEdge(delta, 1)) return;
+        event.preventDefault();
+        input?.end();
+        const way = direction(delta);
+        const fresh = event.timeStamp - turn.time >= wheel.quietMs || way !== turn.way;
+        if (way !== turn.way) motion.cancel();
+        if (fresh) turn = { time: 0, way, start: motion.position(), delta: 0, target: motion.position() };
+        turn.time = event.timeStamp;
+        const unit = event.deltaMode === 1 ? parseFloat(view!.getComputedStyle(viewport).lineHeight) || 16
+          : event.deltaMode === 2 ? hooks.extent?.() ?? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
+        turn.delta += delta * unit;
+        const projected = clamp(turn.start + turn.delta);
+        const stop = snap(turn.start, 0, { cause: "wheel", direction: way, cross: true, fresh, projected }) ?? projected;
+        if (way * (stop - turn.target) > 0) {
+          turn.target = stop;
+          motion.moveTo(stop, wheel.crossRate);
+          options.onTarget?.(stop, "wheel");
+        }
+      },
+    });
+    input = binding;
+    return () => {
+      if (input !== binding) return;
+      detach();
+    };
+  };
+
+  return {
+    position: motion.position, destination: motion.destination,
+    moving: motion.moving, pressed: motion.pressed, tracking: motion.tracking,
+    wheeling: () => !!input?.wheeling(),
+    scrollTo, rebase, attach, endInput,
+    stop(mode: "finish" | "cancel" = "cancel"): void {
+      if (destroyed) return;
+      endInput();
+      if (mode === "finish") {
+        const px = motion.destination();
+        motion.jump(snap(px, 0, { cause: "api", projected: px, direction: 0 }) ?? px);
+      } else {
+        motion.cancel();
+        options.onCancel?.();
+      }
     },
-    stop: () => motion.cancel(),
-    attachInput: (target, bind) => {
-      bindings.get(target)?.();
-      bindings.set(target, bind(engine, target));
-    },
-    detachInput: (target) => {
-      bindings.get(target)?.();
-      bindings.delete(target);
+    destroy(): void {
+      if (destroyed) return;
+      destroyed = true;
+      detach();
     },
   };
-  return engine;
-};
+}
+
+export type ScrollEngine = ReturnType<typeof createScrollEngine>;
+export const attachScrollInput = (engine: ScrollEngine, viewport: HTMLElement, hooks: ScrollInputHooks = {}): (() => void) =>
+  engine.attach(viewport, hooks);

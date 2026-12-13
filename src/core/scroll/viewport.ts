@@ -1,27 +1,12 @@
-// src/components/carousel/engine/input.ts
+// src/core/scroll/viewport.ts
 //
 // What the hand and the wheel do to a core, on any viewport and either axis.
 // It knows nothing of what is inside: its owner says which presses are its
 // own, where a release lands and what a click of the wheel is worth.
 
-import { effectiveZoom } from "../../../core/dom/zoom";
-import { startDragSession, type DragSession } from "../../../core/scroll/input";
-import type { Motion } from "../../../core/scroll/motion";
-
-/**
- * Whether a control that takes no text still uses the arrows, Home and End
- * itself: a select, a range or a radio button changes its value with them,
- * and a media player with controls seeks.
- */
-export const keepsArrows = (element: Element | null): boolean => {
-  const name = element?.localName;
-  if (name === "select") return true;
-  if (name === "input") {
-    const type = (element as HTMLInputElement).type;
-    return type === "range" || type === "radio";
-  }
-  return (name === "video" || name === "audio") && (element as Element).hasAttribute("controls");
-};
+import { effectiveZoom } from "../dom/zoom";
+import { startDragSession, type DragSession } from "./input";
+import type { Motion } from "./motion";
 
 /** This long (ms) without a wheel event ends its gesture. */
 export const WHEEL_QUIET = 120;
@@ -30,6 +15,13 @@ const NOTCH_QUIET = 48;
 
 export interface InputOptions {
   viewport: HTMLElement;
+  quietMs?: number;
+  notchMs?: number;
+  pitch?: () => number;
+  onTap?: (event: PointerEvent) => void;
+  onLost?: () => void;
+  enabled?: () => boolean;
+  yieldAtEdge?: (delta: number) => boolean;
   core: Motion;
   axis: "x" | "y";
   /** 1, or -1 where the axis runs the other way: right to left */
@@ -43,7 +35,7 @@ export interface InputOptions {
   /** A press has become a drag, or the drag is over */
   onDrag: (dragging: boolean) => void;
   /** The hand has let go at a speed; none for a press that ends without a release */
-  onRelease: (speed: number) => void;
+  onRelease: (speed: number, wheelEnd?: boolean) => void;
   /** A wheel event along the axis is about to move it. False leaves it to the page. */
   onWheel: () => boolean;
   /** There is nothing to land on: what a wheel moves stays where it is */
@@ -60,6 +52,7 @@ const handleDragStart = (e: DragEvent): void => e.preventDefault();
 
 export const createInput = (options: InputOptions) => {
   const { viewport, core, axis, sign } = options;
+  const view = viewport.ownerDocument?.defaultView ?? window;
   let origin = 0;
   let zoom = 1;
   /** The pointer of the press, and its active window-level drag session */
@@ -79,7 +72,7 @@ export const createInput = (options: InputOptions) => {
   const across = (e: PointerEvent): number => axis === "x" ? e.clientY : e.clientX;
   const endWheel = (): void => {
     wheeling = false;
-    window.clearTimeout(wheelTimer);
+    view.clearTimeout(wheelTimer);
     wheelTimer = 0;
   };
 
@@ -96,12 +89,13 @@ export const createInput = (options: InputOptions) => {
     core.lift(0);
     swallow = false;
     end();
-    options.onRelease(0);
+    if (options.onLost && !viewport.isConnected) options.onLost();
+    else options.onRelease(0);
   };
 
   const handleDown = (e: PointerEvent): void => {
     // Another finger is not a press of this one's.
-    if (!e.isPrimary) return;
+    if (!e.isPrimary || options.enabled?.() === false) return;
     // Another button, or Control, which on a Mac opens a menu: not a drag.
     const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === "mouse");
     swallow = false;
@@ -128,7 +122,7 @@ export const createInput = (options: InputOptions) => {
       pointerId: held,
       onMove: follow,
       shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
-      onLift: (event) => lift(event.timeStamp),
+      onLift: lift,
       onCancel: () => drop(),
       onEnd: () => {
         // Nor in the core, when nothing that follows moves it.
@@ -154,11 +148,14 @@ export const createInput = (options: InputOptions) => {
     e.preventDefault();
   };
   /** Lets go at the hand's speed. */
-  const lift = (time: number): void => {
+  const lift = (event: Event): void => {
     if (held === null) return;
-    const speed = core.lift(time) ?? 0;
+    const speed = core.lift(event.timeStamp);
     end();
-    options.onRelease(speed);
+    if (options.onLost && !viewport.isConnected) options.onLost();
+    else if (speed === null && event.type === "pointerup" && options.onTap) {
+      options.onTap(event as PointerEvent);
+    } else options.onRelease(speed ?? 0);
   };
   const handleClick = (e: MouseEvent): void => {
     if (!swallow) return;
@@ -172,31 +169,37 @@ export const createInput = (options: InputOptions) => {
 
   const handleWheel = (e: WheelEvent): void => {
     // With Ctrl it zooms the page.
-    if (e.ctrlKey || core.pressed()) return;
+    if (e.ctrlKey || core.pressed() || options.enabled?.() === false) return;
     const [delta, cross] = axis === "x" ? [e.deltaX, e.deltaY] : [e.deltaY, e.deltaX];
     if (Math.abs(delta) < Math.abs(cross)) {
       options.onCross(e);
       return;
     }
-    if (!delta || !options.onWheel()) return;
+    if (!delta || options.yieldAtEdge?.(sign() * delta) || !options.onWheel()) return;
     e.preventDefault();
     endWheel();
     wheeling = true;
     const way = sign() * Math.sign(delta);
-    const travel = core.wheel(sign() * delta, e.deltaMode, e.timeStamp);
+    const pitch = options.pitch?.();
+    const scale = e.deltaMode === 1 ? pitch : e.deltaMode === 2 ? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
+    const travel = pitch === undefined
+      ? core.wheel(sign() * delta, e.deltaMode, e.timeStamp)
+      : core.wheel(sign() * delta * (scale ?? 1), 0, e.timeStamp);
     if (travel !== null) {
       wheeling = false;
       options.onTurn(travel);
     } else {
       const goesOn = core.notched() && !options.fine;
       // With nothing to land on it has come to rest all the same.
-      wheelTimer = window.setTimeout(() => {
+      const quiet = options.quietMs ?? WHEEL_QUIET;
+      const notch = options.notchMs ?? (goesOn ? NOTCH_QUIET : quiet);
+      wheelTimer = view.setTimeout(() => {
         wheelTimer = 0;
         wheeling = false;
         if (core.pressed() || core.moving()) return;
         if (goesOn) options.onClicks(way);
-        else options.onRelease(0);
-      }, goesOn ? NOTCH_QUIET : WHEEL_QUIET);
+        else options.onRelease(0, true);
+      }, core.notched() ? notch : quiet);
     }
   };
 
@@ -207,7 +210,7 @@ export const createInput = (options: InputOptions) => {
   viewport.addEventListener("click", handleClick, clickOptions);
   viewport.addEventListener("dragstart", handleDragStart);
   viewport.addEventListener("wheel", handleWheel, wheelOptions);
-  const keyboardWindow = window;
+  const keyboardWindow = view;
   keyboardWindow.addEventListener("keydown", handleKey, keyOptions);
 
   let destroyed = false;

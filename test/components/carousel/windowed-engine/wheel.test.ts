@@ -6,7 +6,7 @@ import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createMotion } from "../../../../src/core/scroll/motion";
-import { createInput } from "../../../../src/components/carousel/engine/input";
+import { createInput } from "../../../../src/core/scroll/viewport";
 
 let dom: JSDOM;
 // bun test shares one global object across files: put the swapped realm back
