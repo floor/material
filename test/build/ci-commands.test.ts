@@ -11,7 +11,7 @@ import { browserShards, GROUPS } from "../../scripts/ci-checks";
 // to this list in the same change.
 const COMMANDS = [
   // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check", "matrix:provenance",
+  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
   "bun test",
   // build, and the checks that read the built package

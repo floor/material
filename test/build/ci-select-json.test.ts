@@ -50,14 +50,14 @@ const sorted = (values: readonly string[]): string[] => [...new Set(values)].sor
 
 describe("select --json", () => {
   test("a fast pick prints the human picks once each, sorted", () => {
-    const result = pick(["src/components/carousel/scroll.ts"]);
+    const result = pick(["src/components/carousel/engine/scroll.ts"]);
     expect(result.full).toBe(false);
     const picks = selectionPicks(result);
     expect(picks.length).toBeGreaterThan(0);
     expect(picks).toEqual([...picks].sort());
     expect(new Set(picks).size).toBe(picks.length);
     expect(picks).toEqual(sorted(result.matrix.flatMap((group) => [...group.checks])));
-    expect(cli("src/components/carousel/scroll.ts\n", ["--json"]))
+    expect(cli("src/components/carousel/engine/scroll.ts\n", ["--json"]))
       .toBe(`${JSON.stringify({ picks })}\n`);
   });
 
@@ -83,7 +83,7 @@ describe("select --json", () => {
   test("every pick is an existing package script in TeamCLI's token alphabet", () => {
     const token = /^[A-Za-z0-9._:@/-]+$/;
     const picks = [
-      ...selectionPicks(pick(["src/components/carousel/scroll.ts"])),
+      ...selectionPicks(pick(["src/components/carousel/engine/scroll.ts"])),
       ...selectionPicks(pick(["src/core/compose/component.ts"])),
       ...NO_BROWSER_BASELINE,
     ];
@@ -126,7 +126,7 @@ describe("select --json", () => {
       "  layout-count [chromium]: layout-count:check",
       "",
     ].join("\n");
-    expect(cli("src/components/carousel/scroll.ts\n")).toBe(expected);
-    expect(cli("src/components/carousel/scroll.ts\n", ["--json"]).startsWith('{"picks":')).toBe(true);
+    expect(cli("src/components/carousel/engine/scroll.ts\n")).toBe(expected);
+    expect(cli("src/components/carousel/engine/scroll.ts\n", ["--json"]).startsWith('{"picks":')).toBe(true);
   });
 });
