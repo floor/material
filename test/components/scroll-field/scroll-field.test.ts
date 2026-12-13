@@ -403,4 +403,17 @@ describe("createScrollField", () => {
     key(container, "ArrowDown");
     expect(changes).toEqual([]);
   });
+
+  test("mode='input' at start populates input.value immediately", () => {
+    const sf = mount({
+      values: Array.from({ length: 24 }, (_, i) => i),
+      value: 9,
+      mode: "input",
+      format: (v) => String(v).padStart(2, "0"),
+    });
+    const input = sf.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+    expect(sf.getMode()).toBe("input");
+    expect(input.value).toBe("09");
+    sf.destroy();
+  });
 });

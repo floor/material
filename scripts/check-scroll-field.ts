@@ -120,16 +120,43 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
       small.setMode("input");
       const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!).boxShadow;
 
+      // Claim (1): mode='input' at start renders its formatted value immediately
+      const startInput = createScrollField({ values: [0, 9, 15], value: 9, mode: "input", format: (v: unknown) => String(v).padStart(2, "0") });
+      host.append(startInput.element);
+      const startInputVal = (startInput.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement).value;
+      startInput.destroy();
+
+      // Claim (4): error state colours the active [data-selected] label with error colour (distinct from default on-surface)
+      const normalColor = getComputedStyle(medium.element.querySelector("[data-selected] > .mtrl-scroll-field__label")!).color;
+      const errField = createScrollField({ values: [0, 1, 2], value: 1, error: "Bad value" });
+      host.append(errField.element);
+      const errColor = getComputedStyle(errField.element.querySelector("[data-selected] > .mtrl-scroll-field__label")!).color;
+      errField.destroy();
+
+      // Claim (5): <m-scroll-field value="15"> matches string "15" in zero-padded string array
+      const { defineScrollField } = (window as unknown as { __m: { defineScrollField: () => void } }).__m;
+      defineScrollField();
+      const strEl = document.createElement("m-scroll-field") as HTMLElement & { value?: unknown };
+      strEl.setAttribute("values", '["00","15","30","45"]');
+      strEl.setAttribute("value", "15");
+      host.append(strEl);
+      const strElVal = strEl.value;
+      const strElSelected = strEl.shadowRoot?.querySelector("[data-selected]")?.textContent?.trim() ?? "";
+      strEl.remove();
+
       small.destroy();
       medium.destroy();
       large.destroy();
-      return { smallW, medW, largeW, itemH, activeShadow };
+      return { smallW, medW, largeW, itemH, activeShadow, startInputVal, normalColor, errColor, strElVal, strElSelected };
     });
     check(geom.smallW === 100, `${engine} geom: small width ${geom.smallW}, expected 100`);
     check(geom.medW === 120, `${engine} geom: medium width ${geom.medW}, expected 120`);
     check(geom.largeW === 186, `${engine} geom: large width ${geom.largeW}, expected 186`);
     check(geom.itemH === 68, `${engine} geom: item height ${geom.itemH}, expected 68`);
     check(geom.activeShadow.includes("inset") && geom.activeShadow.includes("2px"), `${engine} geom: active outline boxShadow ${JSON.stringify(geom.activeShadow)}, expected inset 2px`);
+    check(geom.startInputVal === "09", `${engine} input-start: initial input.value=${JSON.stringify(geom.startInputVal)}, expected "09"`);
+    check(geom.errColor !== geom.normalColor, `${engine} error-color: active label color ${geom.errColor} matched normal ${geom.normalColor}`);
+    check(geom.strElVal === "15" && geom.strElSelected === "15", `${engine} string-attr: value=${JSON.stringify(geom.strElVal)} selected=${JSON.stringify(geom.strElSelected)}, expected "15"`);
 
     // Interactive loop field: wheel, drag, loop wrap, text-input mode
     await page.evaluate(() => {
