@@ -210,7 +210,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!focused) return undefined;
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
-    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
+    const pins = focused || keyTarget ? [focused, beside(-1), beside(1), keyTarget] : [];
+    const changed = slides.draw(layout, core.position(), sign(), pins,
       previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip(), size);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");

@@ -80,6 +80,10 @@ const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
 
 const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
+const slot = (key: SlideRecord): Slot<SlideRecord> => ({ key, index: key.index, occurrence: key.occurrence });
+const unmount = (element: HTMLElement): void => element.remove();
+const dispose = (_: HTMLElement, { key }: Slot<SlideRecord>): void => { key.element = null; };
+
 const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
 
 // The element layer annotates these nodes with parts after the slide renderer runs.
@@ -143,7 +147,6 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     element.setAttribute("aria-label", nameOf(record));
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
-  const slot = (key: SlideRecord): Slot<SlideRecord> => ({ key, index: key.index, occurrence: key.occurrence });
   const seed: [Slot<SlideRecord>, HTMLElement][] = [];
   if (adopted) {
     for (const element of adopted) {
@@ -173,8 +176,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       label(record);
       return record.element;
     },
-    unmount(element) { element.remove(); },
-    dispose(_, { key: record }) { record.element = null; },
+    unmount, dispose,
     order(nodes, fixed) {
       if (!nodes.length) return;
       // Insert on each side so the focused slide never leaves the document.
@@ -364,7 +366,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         if (clearOrigin) record.origin = 0;
       }
     },
-    clear: strip.clear,
+    clear: () => strip.clear(),
     // The public slides API still exposes the last frame after teardown.
     destroy: () => strip.destroy(true),
   };
