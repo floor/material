@@ -482,6 +482,17 @@ test("nested picker and dialog tokens use the fixture for their actual family an
   });
 });
 
+test("baseline menu tokens use baseline cases and preserve explicit selections", () => {
+  const menu = generateComponentRows("menu").rows;
+  const row = (suffix: string) => menu.find(entry => entry.m3Token === `md.comp.menu.list-item.${suffix}`);
+  expect(row("container.height")?.case).toBe("baseline/light/unselected/rest");
+  expect(row("focus.label-text.color")?.case).toBe("baseline/light/unselected/focus");
+  expect(row("pressed.state-layer.color")?.case).toBe("baseline/light/unselected/pressed");
+  expect(row("with-leading-icon.hover.icon.color")?.case).toBe("baseline/light/unselected/hover");
+  expect(row("selected.label-text.color")?.case).toBe("baseline/light/selected/rest");
+  expect(row("selected.with-leading-icon.leading-icon.color")?.case).toBe("baseline/light/selected/rest");
+});
+
 test("menu colour sets and list content resolve to the matching fixture parts", () => {
   const menu = generateComponentRows("menu").rows;
   const listResult = generateComponentRows("list");

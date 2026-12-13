@@ -3,7 +3,7 @@ import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const itemBackground: Probe = { part: "item", style: "backgroundColor", backgroundUnder: "root" };
-const layerOpacity: Probe = { part: "layer", read: "opacity", paint: "backgroundColor" };
+const activeLayerOpacity: Probe = { part: "submenuLayer", read: "opacity", paint: "backgroundColor" };
 
 const cite = (token: string): SpecReference => {
   const spec = generatedTokenSpec("menu", token);
@@ -150,11 +150,11 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["trailing-supporting-text-colour/vibrant/rest", "Trailing supporting text colour", "colour", "vibrant/coverage/unselected/rest", css("shortcut", "color"), "VibrantMenuTokens.ItemTrailingSupportingTextColor", "vibrant"],
   // The item paints label-large. The citation is the pinned family.
   cited("md.comp.menu.list-item.label-text.font", "List item label font", "typography", "baseline/light/unselected/rest", css("label", "fontFamily"), "baseline"),
-  // "active" is the hover layer on the item's ::before. Colour and opacity are that paint.
-  cited("md.comp.menus.standard.menu-item.active.state-layer.color", "Active state layer colour", "colour", "standard/light/unselected/hover", css("layer", "backgroundColor"), "standard"),
-  cited("md.comp.menus.standard.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "standard/light/unselected/hover", layerOpacity, "standard"),
-  cited("md.comp.menus.vibrant.menu-item.active.state-layer.color", "Active state layer colour", "colour", "vibrant/light/unselected/hover", css("layer", "backgroundColor"), "vibrant"),
-  cited("md.comp.menus.vibrant.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "vibrant/light/unselected/hover", layerOpacity, "vibrant"),
+  // The active layer is the paint on the trigger whose submenu is open.
+  cited("md.comp.menus.standard.menu-item.active.state-layer.color", "Active state layer colour", "colour", "standard/submenu-active", css("submenuLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "standard/submenu-active", activeLayerOpacity, "standard"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.color", "Active state layer colour", "colour", "vibrant/submenu-active", css("submenuLayer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "vibrant/submenu-active", activeLayerOpacity, "vibrant"),
   // The citation is the family. The coverage item paints the label, supporting text and shortcut.
   cited("md.comp.menus.menu-item.label-text.font", "Menu item label font", "typography", "standard/coverage/unselected/rest", css("label", "fontFamily"), "standard"),
   cited("md.comp.menus.menu-item.supporting-text.font", "Menu item supporting text font", "typography", "standard/coverage/unselected/rest", css("itemSupport", "fontFamily"), "standard"),
