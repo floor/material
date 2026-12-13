@@ -71,7 +71,10 @@ export const switches: Switch[] = [
   { name: "wheelAnyAxis", row: 14, product: "a wheel mostly across is the page's", other: "any deltaX is the strip's", proof: [{ names: ["a wheel mostly across"], by: "positions", with: ["wheelStays"] }, { names: ["a wheel mostly across"], by: "refused" }],
     edits: [[input, "if (Math.abs(delta) < Math.abs(cross)) {", "if (!delta) {"]] },
   { name: "wheelStays", row: 14, product: "fine wheel deltas come to rest on a stop", other: "they stay where they end", proof: [{ names: ["fine wheel deltas, then silence"], by: "positions" }],
-    edits: [[input, "        else options.onRelease(0);", "        else void options;"]] },
+    edits: [
+      [input, "    if (options.onWheelTurn) {\n", "    if (false && options.onWheelTurn) {\n"],
+      [input, "        else options.onRelease(0);", "        else void options;"],
+    ] },
 ];
 
 /** What the base has and a switch cannot give it: each stays the engine's. */

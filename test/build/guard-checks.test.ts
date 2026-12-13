@@ -442,6 +442,7 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-catalogue-identity.ts",
       "scripts/check-class-names.ts",
       "scripts/check-combined-stylesheet-pins.ts",
+      "scripts/check-commit-messages.ts",
       "scripts/check-comparators.ts",
       "scripts/check-declaration-docs.ts",
       "scripts/check-declaration-exports.ts",

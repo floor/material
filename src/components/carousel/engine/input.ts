@@ -44,8 +44,12 @@ export interface InputOptions {
   onDrag: (dragging: boolean) => void;
   /** The hand has let go at a speed; none for a press that ends without a release */
   onRelease: (speed: number) => void;
+  /** A press released within the slop without dragging. Return true to suppress release snap and click. */
+  onTap?: (event: PointerEvent) => boolean;
   /** A wheel event along the axis is about to move it. False leaves it to the page. */
   onWheel: () => boolean;
+  /** A snapping surface can consume the whole turn before pixel tracking. */
+  onWheelTurn?: (event: WheelEvent, delta: number) => void;
   /** There is nothing to land on: what a wheel moves stays where it is */
   fine: boolean;
   /** A wheel's line or page asks to go this far */
@@ -128,7 +132,7 @@ export const createInput = (options: InputOptions) => {
       pointerId: held,
       onMove: follow,
       shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
-      onLift: (event) => lift(event.timeStamp),
+      onLift: (event) => lift(event),
       onCancel: () => drop(),
       onEnd: () => {
         // Nor in the core, when nothing that follows moves it.
@@ -154,11 +158,12 @@ export const createInput = (options: InputOptions) => {
     e.preventDefault();
   };
   /** Lets go at the hand's speed. */
-  const lift = (time: number): void => {
+  const lift = (event: Event): void => {
     if (held === null) return;
-    const speed = core.lift(time) ?? 0;
+    const speed = core.lift(event.timeStamp);
     end();
-    options.onRelease(speed);
+    if (speed === null && event.type === "pointerup" && options.onTap?.(event as PointerEvent)) { swallow = false; return; }
+    options.onRelease(speed ?? 0);
   };
   const handleClick = (e: MouseEvent): void => {
     if (!swallow) return;
@@ -178,7 +183,12 @@ export const createInput = (options: InputOptions) => {
       options.onCross(e);
       return;
     }
-    if (!delta || !options.onWheel()) return;
+    if (!delta) return;
+    if (options.onWheelTurn) {
+      options.onWheelTurn(e, sign() * delta);
+      return;
+    }
+    if (!options.onWheel()) return;
     e.preventDefault();
     endWheel();
     wheeling = true;
