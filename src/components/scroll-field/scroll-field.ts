@@ -259,7 +259,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   let lastPitch: number = SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
   const pitch = (): number => {
-    const h = rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0;
+    const win = element.ownerDocument.defaultView;
+    const cssPitch = element.isConnected && win
+      ? parseFloat(win.getComputedStyle(element).getPropertyValue(`--${prefix}-scroll-field-pitch`))
+      : 0;
+    const h = cssPitch > 0 ? cssPitch : (rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0);
     const measured = h > 0 ? h : lastPitch;
     if (measured !== lastPitch) {
       const prev = lastPitch;
