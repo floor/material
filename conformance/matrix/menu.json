@@ -5584,8 +5584,8 @@
         "property": "Active state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.active.state-layer.color",
-        "case": "standard/light/unselected/hover",
-        "element": "layer",
+        "case": "standard/submenu-active",
+        "element": "submenuLayer",
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -5628,8 +5628,8 @@
         "property": "Active state layer opacity",
         "aspect": "other",
         "m3Token": "md.comp.menus.standard.menu-item.active.state-layer.opacity",
-        "case": "standard/light/unselected/hover",
-        "element": "layer",
+        "case": "standard/submenu-active",
+        "element": "submenuLayer",
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -5662,7 +5662,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.focused.state-layer.color",
-        "case": "standard/light/selected/focus",
+        "case": "standard/light/unselected/focus",
         "element": "layer",
         "variant": "standard",
         "state": "rest",
@@ -5686,28 +5686,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/focused/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.focused.state-layer.opacity",
-        "case": "standard/light/selected/focus",
+        "case": "standard/light/unselected/focus",
         "element": "layer",
         "variant": "standard",
         "state": "rest",
@@ -5741,7 +5740,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.hovered.state-layer.color",
-        "case": "standard/light/selected/hover",
+        "case": "standard/light/unselected/hover",
         "element": "layer",
         "variant": "standard",
         "state": "hover",
@@ -5765,28 +5764,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/hovered/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.hovered.state-layer.opacity",
-        "case": "standard/light/selected/hover",
+        "case": "standard/light/unselected/hover",
         "element": "layer",
         "variant": "standard",
         "state": "hover",
@@ -5820,7 +5818,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.pressed.state-layer.color",
-        "case": "standard/light/selected/pressed",
+        "case": "standard/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "standard",
         "state": "pressed",
@@ -5844,28 +5842,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.pressed.state-layer.opacity",
-        "case": "standard/light/selected/pressed",
+        "case": "standard/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "standard",
         "state": "pressed",
@@ -6133,8 +6130,8 @@
         "property": "Active state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.active.state-layer.color",
-        "case": "vibrant/light/unselected/hover",
-        "element": "layer",
+        "case": "vibrant/submenu-active",
+        "element": "submenuLayer",
         "variant": "vibrant",
         "state": "hover",
         "density": 0,
@@ -6157,29 +6154,28 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/active/state-layer/opacity",
         "property": "Active state layer opacity",
         "aspect": "other",
         "m3Token": "md.comp.menus.vibrant.menu-item.active.state-layer.opacity",
-        "case": "vibrant/light/unselected/hover",
-        "element": "layer",
+        "case": "vibrant/submenu-active",
+        "element": "submenuLayer",
         "variant": "vibrant",
         "state": "hover",
         "density": 0,
@@ -6212,7 +6208,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.focused.state-layer.color",
-        "case": "vibrant/light/selected/focus",
+        "case": "vibrant/light/unselected/focus",
         "element": "layer",
         "variant": "vibrant",
         "state": "rest",
@@ -6236,28 +6232,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/focused/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.focused.state-layer.opacity",
-        "case": "vibrant/light/selected/focus",
+        "case": "vibrant/light/unselected/focus",
         "element": "layer",
         "variant": "vibrant",
         "state": "rest",
@@ -6291,7 +6286,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.hovered.state-layer.color",
-        "case": "vibrant/light/selected/hover",
+        "case": "vibrant/light/unselected/hover",
         "element": "layer",
         "variant": "vibrant",
         "state": "hover",
@@ -6315,28 +6310,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/hovered/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.hovered.state-layer.opacity",
-        "case": "vibrant/light/selected/hover",
+        "case": "vibrant/light/unselected/hover",
         "element": "layer",
         "variant": "vibrant",
         "state": "hover",
@@ -6370,7 +6364,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.pressed.state-layer.color",
-        "case": "vibrant/light/selected/pressed",
+        "case": "vibrant/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "vibrant",
         "state": "pressed",
@@ -6394,28 +6388,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.pressed.state-layer.opacity",
-        "case": "vibrant/light/selected/pressed",
+        "case": "vibrant/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "vibrant",
         "state": "pressed",
@@ -8156,7 +8149,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "28221573e6d29555bf882454d03355a55737000e87472fd523d2e7cada7e0f6d",
-    "measurementHash": "edb7a37812f9730c12d1119ca213301b4f7a4c09ded53b29efe5c75bfc9e4426"
+    "inputHash": "aae9de8b04e69d3ac89ddd9d4bb127382fc1566adfa4110d38a69d1ce279e412",
+    "measurementHash": "4f224e1ef45f1e797fa0983ddaf7b2c0222a4a1d30b25a1e8db41e4a5f4fb028"
   }
 }
