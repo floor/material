@@ -553,7 +553,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     currentIndex = targetIdx;
     lastReportedIndex = targetIdx;
     syncAria();
-    if (changed) emit("change", true);
     if (reducedMotion()) {
       suppressRestChange = false;
       engine.rebase(trackOf(p), targetIdx * p);
@@ -561,6 +560,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       suppressRestChange = true;
       engine.scrollTo(stepRow * p, "animate");
     }
+    if (changed) emit("change", true);
   };
 
   const stepBy = (delta: number): void => {
