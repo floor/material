@@ -1,5 +1,6 @@
 // src/components/timepicker/_styles.scss
 @use 'sass:map';
+@use 'sass:meta';
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -8,6 +9,12 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+// Keep the embedded field private to the picker. Standalone fields load
+// their own opt-in sheet and do not enter the default layer order.
+:where(.#{$component}__time-input-field) {
+  @include meta.load-css('scroll-field');
+}
+
 $minimum-target: v.button('touch-target');
 $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 // Compose StandardMotionTokens.kt:24–25 at 08ec699d: damping 0.9, stiffness 700.

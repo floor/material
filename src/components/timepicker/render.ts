@@ -12,6 +12,7 @@ import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
 import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
+import { scrollValues } from "./scroll";
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -131,11 +132,7 @@ export const renderTimePicker = (
     wrapper.className = `${config.prefix}-time-picker__time-input-field`;
     let field: TimeField;
     if (scrollMode) {
-      // Minutes and seconds off the step are not in the list; the time the
-      // picker starts on is, on the step or not.
-      const by = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
-      const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
-        .filter(item => item % by === 0 || item === value);
+      const values = scrollValues(min, max, value, unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1);
       const scroll = scrolls[unit] = createScrollField({
         prefix: config.prefix,
         ariaLabel: NAME[unit],
