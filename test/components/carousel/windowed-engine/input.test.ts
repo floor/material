@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createMotion } from "../../../../src/core/scroll/motion";
 import { endlessStops } from "../../../../src/core/scroll/track";
-import { createInput } from "../../../../src/components/carousel/engine/input";
+import { createInput } from "../../../../src/core/scroll/viewport";
 import { FLING_SPEED, flingDistance } from "../../../../src/core/scroll/release";
 
 let dom: JSDOM;

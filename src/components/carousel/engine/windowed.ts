@@ -12,23 +12,12 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH } from "../../../core/scroll/motion";
-import { createScrollEngine } from "../../../core/scroll/engine";
-import { tabNeighbor } from "./focus";
+import { attachScrollInput, createScrollEngine } from "../../../core/scroll/engine";
+import { REST_DISTANCE } from "../../../core/scroll/release";
+import { carouselPreset, trackFor } from "./scroll";
+import { tabNeighbor, keepsArrows } from "./focus";
 import { type Layout, createLayout } from "./geometry";
-import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
-import { ahead as landingAhead } from "../../../core/scroll/landing";
-import { FLING_SPEED, REST_DISTANCE, flingDistance, release } from "../../../core/scroll/release";
 import { type SlideRecord, createSlides } from "./slides";
-
-/** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
-const WHEEL_REACH = 1;
-/** One notch alone, from rest on a stop, lands on one it has passed by less than this (px), the smallest of them: it always goes on. */
-const NOTCH_REACH = WHEEL_NOTCH;
-/** How long (s) a wheel's notch takes from where it put the strip to a stop */
-const NOTCH_GLIDE = 0.3;
-/** The spring of the `wheel` option, as in native scrolling (rad/s) */
-const WHEEL_RATE = 12;
 
 export type InitialCarouselRender =
   | { size: number; elements?: never; style?: never }
@@ -205,7 +194,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const band = leadingBand();
     if (!band) return 0;
     if (previewSize === undefined) {
-      if (core.moving() || core.tracking() || input?.wheeling()) return 0;
+      if (core.moving() || core.tracking() || core.wheeling()) return 0;
       const position = core.position();
       if (Math.abs(position - layout!.stops.nearest(position)) > REST_DISTANCE) return 0;
     }
@@ -268,14 +257,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const core = createScrollEngine({
     axis: vertical ? "y" : "x",
-    track: config.loop ? "loop" : "finite",
-    // Keylines are the carousel's snap strategy: nearest at rest, a fling lands
-    // where its speed carries it.
-    snap: (position, velocity) => {
-      if (!layout) return position;
-      return Math.abs(velocity) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, velocity, flingDistance(velocity));
+    track: trackFor(null),
+    ...carouselPreset(() => layout, single, snap),
+    onTarget: (target, cause) => {
+      // API navigation already knows the exact slide, including shared stops.
+      if (!layout || cause === "api") return;
+      pending = core.moving();
+      if (cause === "wheel") told = false;
+      select(indexAt(target));
     },
-    bounds: () => layout ? layout.stops.bounds : [0, 0],
     reducedMotion: reduced,
     connected: () => scroller.isConnected,
     onFrame: () => {
@@ -320,7 +310,6 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const rebuild = (measuredSize?: number, measuredRtl?: boolean): void => {
     hold();
     const moving = core.moving();
-    const releaseSpeed = core.releaseSpeed();
     const prevRtl = rtl;
     rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
@@ -336,8 +325,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     index = selected && selected.index >= 0 ? selected.index : Math.min(index, Math.max(0, count - 1));
     selected = records[index] ?? null;
     slides.invalidate(!previewStyle && rtl !== prevRtl);
+    const track = trackFor(layout);
     if (!count) slides.clear();
-    if (layout) {
+    if (!layout) {
+      core.rebase(track, 0, "jump");
+    } else {
       const { stops } = layout;
       const held = anchor && anchor.record.index >= 0 ? anchor : null;
       const at = stops.of(held ? held.record.index : index, 0);
@@ -345,13 +337,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       const landing = pending ? stops.of(index, position) : null;
       if (core.tracking() || (moving && position !== landing)) {
         // What moves it goes on from there, at its speed, to its slide's stop.
-        core.rebase(position);
-        draw();
-        if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination());
-        else if (moving && landing !== null) throwTo(landing, releaseSpeed!);
+        core.rebase(track, position, landing);
       } else {
         pending = true;
-        core.jump(position);
+        core.rebase(track, position, "jump");
       }
     }
     if (layout && previewStyle) {
@@ -377,48 +366,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   // ── Movement ────────────────────────────────────────────────
 
-  /** Goes to a stop on a spring, and reports it once. */
-  const travel = (stop: number, rate?: number): void => {
-    pending = true;
-    core.moveTo(stop, rate);
-  };
-  const travelTo = (stop: number, rate?: number): void => {
-    travel(stop, rate);
-    select(indexAt(stop));
-  };
-  /** A page ahead or more, at a speed or by a distance; one in hero and full-screen. */
-  const ahead = (from: number, way: number, distance: number): number =>
-    landingAhead(layout!.stops, from, way, single ? 0 : distance);
-
-  /** Throws the strip to a stop, or to where its speed takes it. */
-  const throwTo = (landing: number | null, velocity: number): void => {
-    const [start, end] = layout!.stops.bounds ?? [-Infinity, Infinity];
-    core.letGo(release({ position: core.position(), velocity, landing, start, end }), landing);
-  };
-
-  /** Lets the strip go at a speed. */
-  const letGo = (speed: number): void => {
-    if (!layout) return;
-    const position = core.position();
-    if (!snap) {
-      pending = false;
-      if (speed) throwTo(null, speed);
-      else settled();
-      return;
-    }
-    const stop = core.snapAt(position, speed);
-    pending = true;
-    if (stop !== position) throwTo(stop, speed);
-    select(indexAt(stop));
-    if (stop === position) settled();
-  };
-
   /** Goes to a slide, or the next one in a direction, round a strip without ends. */
   const go = (to: number, way = 0): void => {
     epoch++;
-    turn.time = -Infinity;
-    // It takes the strip from a hand that is dragging it.
-    input?.end();
+    core.endInput();
     const count = slides.records.length;
     if (!count) return;
     resize();
@@ -427,7 +378,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (layout) {
       const { stops } = layout;
       const near = core.destination();
-      travel(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+      pending = true;
+      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
     } else anchor = null;
     select(target);
   };
@@ -537,48 +489,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   // ── Hand and wheel ──────────────────────────────────────────
 
   let wheel = !!config.wheel;
-  /** A turn of the vertical wheel: where it started, how far it has come, where it is going */
-  let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
-
-  /** The `wheel` option: the deltas of a gesture add up, and go to the stop they reach. */
-  const turnWheel = (e: WheelEvent): void => {
-    if (!wheel || vertical || !layout || !e.deltaY) return;
-    resize();
-    const { stops } = layout;
-    const position = core.position();
-    const way = Math.sign(e.deltaY);
-    // At either end the page scrolls.
-    if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
-    e.preventDefault();
-    input?.end();
-    const fresh = e.timeStamp - turn.time >= WHEEL_QUIET || way !== turn.way;
-    if (way !== turn.way) core.cancel();
-    if (fresh) turn = { time: 0, way, start: position, delta: 0, target: position };
-    turn.time = e.timeStamp;
-    const unit = e.deltaMode === 1
-      ? parseFloat(window.getComputedStyle(scroller).lineHeight) || 16
-      : e.deltaMode === 2 ? size : 1;
-    turn.delta += e.deltaY * unit;
-    const wanted = turn.start + turn.delta;
-    const destination = stops.bounds ? Math.max(stops.bounds[0], Math.min(stops.bounds[1], wanted)) : wanted;
-    const reach = fresh ? WHEEL_REACH : 0;
-    let stop = stops.before(turn.start);
-    while (way * (stop - destination) < -reach || way * (stop - turn.start) <= 0) {
-      const next = stops.next(stop, way);
-      if (next === undefined) break;
-      stop = next;
-    }
-    if (way * (stop - turn.target) > 0) {
-      turn.target = stop;
-      told = false;
-      travelTo(stop, WHEEL_RATE);
-    }
-  };
-
-  const input = previewSize === undefined ? createInput({
-    viewport: scroller,
-    core,
-    axis: vertical ? "y" : "x",
+  const detach = previewSize === undefined ? attachScrollInput(core, scroller, {
     sign,
     // A control that is moved or typed in keeps its gesture.
     takes: (target) => !!layout && !isTextEditable(target) && !keepsArrows(target),
@@ -586,7 +497,6 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       // The focus another button gives does not move the strip.
       ignorePointerFocus = !primary;
       if (!primary) return;
-      turn.time = -Infinity;
       pending = false;
       resize();
     },
@@ -609,39 +519,19 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         ignorePointerFocus = true;
       }
     },
-    onRelease: letGo,
     onWheel: () => {
       if (!layout) return false;
       resize();
-      turn.time = -Infinity;
       pending = false;
       told = false;
       return true;
     },
-    fine: !snap,
-    onTurn: (travelled) => {
-      // A strip about to rest on a stop is on it, or a click would go to where it already goes.
-      if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
-      else core.moveTo(core.destination() + travelled);
+    crossWheel: () => {
+      if (!wheel || vertical || !layout) return false;
+      resize();
+      return !!layout;
     },
-    onClicks: (way) => {
-      if (!layout) return;
-      const { stops } = layout;
-      const position = core.position();
-      const lone = core.lone();
-      const reach = lone !== null && Math.abs(stops.nearest(lone) - lone) < WHEEL_REACH ? NOTCH_REACH : WHEEL_REACH;
-      let stop = stops.before(position);
-      // The last one passed, this way.
-      if (way < 0 && stop < position) stop = stops.next(stop, 1) ?? stop;
-      for (let next: number | undefined = stop; next !== undefined && way * (position - stop) >= reach; next = stops.next(stop, way)) stop = next;
-      const gap = stop - position;
-      pending = true;
-      // From where the notches put it, losing speed all the way.
-      if (gap) throwTo(stop, Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / NOTCH_GLIDE));
-      select(indexAt(stop));
-      if (!gap) settled();
-    },
-    onCross: turnWheel,
+    extent: () => size,
   }) : undefined;
 
   // ── Wiring ──────────────────────────────────────────────────
@@ -650,7 +540,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const resources = getCleanup(component);
   const clickOptions = { capture: true };
   const keyOptions = { capture: true };
-  if (input) {
+  if (detach) {
     scroller.addEventListener("keydown", handleKeyDown);
     scroller.addEventListener("focusin", handleFocusIn);
     scroller.addEventListener("focusout", handleFocusOut);
@@ -678,11 +568,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     resources.add(() => {
       unobserveResize?.();
       unobserveDirection?.();
-      input.destroy();
-      core.cancel();
+      detach();
     });
   }
 
+  resources.add(() => core.destroy());
   rebuild();
   if (previewSize !== undefined && layout) {
     // The detached server host cannot see the direction of the eventual document.

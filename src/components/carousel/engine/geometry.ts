@@ -59,6 +59,7 @@ export interface Placement {
 }
 
 export interface Layout {
+  period?: number;
   itemSize: number;
   stops: Stops;
   /**
@@ -195,6 +196,7 @@ const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOp
   };
   return {
     itemSize: widest,
+    period: endless ? period : undefined,
     stops: endless ? {
       bounds: null,
       of: (index, near) => {
@@ -253,6 +255,7 @@ const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions)
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,
+    period: endless ? count * pitch : undefined,
     stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
     range: (position) => endless
       ? between((position - padding - itemSize) / pitch, (position - padding + size) / pitch, count)
@@ -327,6 +330,7 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   const out = { size: 0, center: 0 };
   return {
     itemSize,
+    period: endless ? count * pitch : undefined,
     stops: endless ? endlessStops(count, pitch) : finite(),
     range: (position) => {
       const [lead, trail] = extent(keylinesAt(position + atStart), size);
@@ -386,6 +390,7 @@ const reducedHero = ({ config, gap, size, count, loop }: LayoutOptions): Layout 
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,
+    period: endless ? count * pitch : undefined,
     stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
     range: (position) => endless
       ? between((position - itemSize) / pitch, (position + size) / pitch, count)

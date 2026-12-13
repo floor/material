@@ -13,6 +13,8 @@
 import { REST_DISTANCE, REST_SPEED, SETTLE_RATE, type ReleaseMotion } from "./release";
 
 export interface MotionOptions {
+  /** The input viewport's clock, including when mounted inside a frame. */
+  view?: () => Window;
   /** Where the position can go; null when it has no ends */
   bounds: () => readonly [start: number, end: number] | null;
   reducedMotion: () => boolean;
@@ -39,6 +41,7 @@ const WHEEL_GAP = 100;
 export const WHEEL_NOTCH = 30;
 
 export const createMotion = (options: MotionOptions) => {
+  const view = options.view ?? (() => window);
   let position = 0;
   let velocity = 0;
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
@@ -69,7 +72,7 @@ export const createMotion = (options: MotionOptions) => {
 
   /** Stops where it is. */
   const cancel = (): void => {
-    if (frame) window.cancelAnimationFrame(frame);
+    if (frame) view().cancelAnimationFrame(frame);
     frame = 0;
     velocity = 0;
     clock = null;
@@ -105,12 +108,12 @@ export const createMotion = (options: MotionOptions) => {
         cancel();
         position = clamp(target);
       } else {
-        frame = window.requestAnimationFrame(tick);
+        frame = view().requestAnimationFrame(tick);
       }
       options.onFrame();
       if (over) rest();
     };
-    frame = window.requestAnimationFrame(tick);
+    frame = view().requestAnimationFrame(tick);
   };
 
   /** Goes to a position on a spring; a spring already running keeps its speed. */
@@ -152,8 +155,8 @@ export const createMotion = (options: MotionOptions) => {
     phase = "moving";
     // The release's own clock, read when the frame runs: the frame's time can
     // be earlier than the release.
-    const releasedAt = window.performance.now();
-    const elapsed = (): number => Math.max(0, (window.performance.now() - releasedAt) / 1000);
+    const releasedAt = view().performance.now();
+    const elapsed = (): number => Math.max(0, (view().performance.now() - releasedAt) / 1000);
     releaseSpeed = () => (motion.at(elapsed() + 1e-3) - motion.at(elapsed())) / 1e-3;
     const step = (): boolean => {
       const t = elapsed();
