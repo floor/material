@@ -39,7 +39,7 @@ const bundle = await Bun.build({
           }
           window.hits = [];
           document.addEventListener("pointerdown", e => {
-            window.hits.push(Number(e.composedPath()[0].closest(".mtrl-carousel__item")?.dataset.index));
+            window.hits.push(Number(e.composedPath()[0].closest(".mtrl-carousel__item")?.dataset.index ?? -1));
           }, true);
         `, loader: "ts",
       }));
@@ -92,6 +92,21 @@ for (const name of ["chromium", "webkit"]) {
       const advances = hits.length === 3 && hits.every((index, i) => index > (hits[i - 1] ?? 0));
       const forward = result.positions.length > 3 && result.positions.every((px, i, all) => px >= (all[i - 1] ?? 0));
       if (!advances || !forward || result.value !== hits[2] || Number(result.focus) !== hits[2]) failed = true;
+      // Between the last visible slide and the edge, a second press can
+      // hit padding. The first click's target must remain selected.
+      const strip = await page.locator(".mtrl-carousel__scroller").boundingBox();
+      assert.ok(strip);
+      const y = strip.y + strip.height / 2;
+      await page.mouse.click(strip.x + strip.width - 30, y);
+      await page.clock.runFor(80);
+      await page.mouse.click(strip.x + strip.width - 4, y);
+      await page.clock.runFor(1200);
+      const edge = await page.evaluate(() => {
+        const fixture = window as unknown as { carousel: { getValue(): number }; hits: number[] };
+        return { hits: fixture.hits.slice(-2), value: fixture.carousel.getValue() };
+      });
+      console.log(name, "slide then padding", edge);
+      if (edge.hits[0]! <= hits[2]! || edge.hits[1] !== -1 || edge.value !== edge.hits[0]) failed = true;
       await page.close();
     }
   } finally {

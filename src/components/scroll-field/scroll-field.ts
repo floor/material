@@ -506,9 +506,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       }
       caughtOnPress = false;
       if (disabled || mode === "input") return false;
+      if (!ev.composedPath().includes(container)) return false;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
       if (!hit || hit.dataset.index === undefined) {
-        if (retarget) return false;
+        if (retarget) return "resume";
         const rect = container.getBoundingClientRect();
         if (rect.height > 0) {
           stepBy(ev.clientY < rect.top + rect.height / 2 ? -1 : 1);

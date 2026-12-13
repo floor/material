@@ -242,6 +242,32 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     check(resC.focused, `${engine} unit 2x: expected focus on unit container`);
     check(unitMonotonic, `${engine} unit 2x: reversed mid-motion`);
 
+    // A fixed second click can land just below the departing last row.
+    // Draw the first frame at t=0 so the 80 ms sample is in blank space.
+    const unitBox = (await page.locator("#unit .mtrl-scroll-field__container").boundingBox())!;
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        __unit: { setIndex(index: number, opts: { force: boolean }): void };
+        __hits: { unit: number[] };
+      };
+      w.__unit.setIndex(0, { force: true });
+      w.__hits.unit.length = 0;
+    });
+    const fixedClick = () => page.mouse.click(unitBox.x + unitBox.width / 2, unitBox.y + 0.85 * unitBox.height);
+    await fixedClick();
+    await stepAndRecord("#unit", 0);
+    const beforeBlank = await stepAndRecord("#unit", 80);
+    await fixedClick();
+    const afterBlank = await stepAndRecord("#unit", 800);
+    const blank = await page.evaluate(() => {
+      const w = window as unknown as { __unit: { getValue(): unknown }; __hits: { unit: number[] } };
+      return { value: w.__unit.getValue(), hits: w.__hits.unit };
+    });
+    console.log(engine, "fixed 85% at 80 ms", blank, beforeBlank.at(-1), afterBlank[0]);
+    check(blank.hits.join(",") === "1,-1", `${engine} expected °C then empty space, got ${blank.hits}`);
+    check(blank.value === "°C", `${engine} blank second tap lost °C`);
+    check(afterBlank[0]! > beforeBlank.at(-1)!, `${engine} blank second tap interrupted the spring`);
+
     // (d) Held press (160 ms) on a wheel-moving field still stops motion and settles on held row
     const holdBox = (await page.locator("#hold .mtrl-scroll-field__container").boundingBox())!;
     const holdX = holdBox.x + holdBox.width / 2;

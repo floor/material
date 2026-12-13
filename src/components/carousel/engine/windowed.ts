@@ -515,11 +515,16 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!retarget) return false;
       // The window sees a shadow host as the target. Find the slide in this
       // strip, including when a nested control received the release.
-      const item = event.composedPath().find(node => (node as Node).parentNode === layer);
+      const path = event.composedPath();
+      if (!path.includes(scroller)) return false;
+      const item = path.find(node => (node as Node).parentNode === layer);
       const record = slides.recordOf(item);
-      if (!record) return false;
       caught = false;
       ignorePointerFocus = false;
+      if (!record) {
+        pending = true;
+        return "resume";
+      }
       go(record.index, 0, true);
       return;
     },
