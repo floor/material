@@ -441,7 +441,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     track: trackOf(lastPitch),
     snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),
     project: (px, speed) => (Math.abs(speed) < 180 ? px : px + speed * 0.15),
-    wheel: { quietMs: 110, notchMs: 160, pitch, step: mapWheelStep },
+    // A row is a value. Continuous turns reach the nearest row by distance,
+    // while counted clicks accumulate from the spring destination.
+    wheel: {
+      quietMs: 110, notchMs: 160, pitch, step: mapWheelStep,
+      turn: { threshold: 3, carryMs: 0 },
+    },
     reducedMotion,
     connected: () => element.isConnected,
     onFrame: (pos) => renderAt(pos),

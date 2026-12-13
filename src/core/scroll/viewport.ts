@@ -45,6 +45,8 @@ export interface InputOptions {
   onRelease: (speed: number, wheelEnd?: boolean) => void;
   /** A wheel event along the axis is about to move it. False leaves it to the page. */
   onWheel: () => boolean;
+  /** A snapping surface can consume the whole turn before pixel tracking. */
+  onWheelTurn?: (event: WheelEvent, delta: number) => void;
   /** There is nothing to land on: what a wheel moves stays where it is */
   fine: boolean;
   /** A wheel's line or page asks to go this far */
@@ -189,14 +191,19 @@ export const createInput = (options: InputOptions) => {
       options.onCross(e);
       return;
     }
-    if (!delta || options.yieldAtEdge?.(sign() * delta) || !options.onWheel()) return;
+    if (!delta || options.yieldAtEdge?.(sign() * delta)) return;
+    const pitch = options.pitch?.();
+    const mapped = options.step?.(e, pitch);
+    if (options.onWheelTurn && !mapped?.notched) {
+      options.onWheelTurn(e, sign() * (mapped?.delta ?? delta));
+      return;
+    }
+    if (!options.onWheel()) return;
     e.preventDefault();
     endWheel();
     wheeling = true;
     const way = sign() * Math.sign(delta);
-    const pitch = options.pitch?.();
     const scale = e.deltaMode === 1 ? pitch : e.deltaMode === 2 ? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
-    const mapped = options.step?.(e, pitch);
     // Retarget the spring from its destination. A burst can deliver another
     // click before the previous one has rendered even a single frame.
     if (mapped?.notched) {

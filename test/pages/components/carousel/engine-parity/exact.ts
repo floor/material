@@ -1,7 +1,7 @@
 // The reference predates the shared engine. Replay the six captured throws and
 // six boundary cases on the same virtual clock, without trimming idle frames.
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { replayBundle } from "./builds";
 import { open, serve } from "./driver";
 import { checkWheel } from "./wheel";
@@ -10,6 +10,15 @@ import streams from "./exact-streams.json";
 
 const server = serve({ engineReplay: await replayBundle() });
 try {
+  const safari = await webkit.launch();
+  try {
+    const page = await safari.newPage({ viewport: { width: 1200, height: 700 }, reducedMotion: "no-preference" });
+    assert.ok(server.port);
+    await open(page, server.port, "engineReplay");
+    await checkWheel(page, baseline.unit);
+  } finally {
+    await safari.close();
+  }
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, reducedMotion: "no-preference" });
@@ -38,7 +47,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(streams.length, 12);
     assert.equal(samples, 1826);
-    console.log(`carousel parity vs ${baseline.revision.slice(0, 9)} — 12/12, ${samples} samples, maximum difference 0 px`);
+    console.log(`carousel parity (10 vs ${baseline.revision.slice(0, 9)}, 2 wheel turns) — 12/12, ${samples} samples, maximum difference 0 px`);
   } finally {
     await browser.close();
   }

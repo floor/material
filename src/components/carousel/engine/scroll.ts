@@ -1,8 +1,7 @@
 // The 1 December preset. The carousel supplies geometry and stop selection.
 // The synthetic engine owns the gesture, clocks, release and spring.
 import { projectFling, type Snap, type Track } from "../../../core/scroll/engine";
-import { ahead } from "../../../core/scroll/landing";
-import { WHEEL_NOTCH } from "../../../core/scroll/motion";
+import { ahead, nearestToEnd } from "../../../core/scroll/landing";
 import { FLING_SPEED, flingDistance } from "../../../core/scroll/release";
 import type { Layout } from "./geometry";
 
@@ -27,21 +26,16 @@ export const carouselPreset = (read: () => Layout | null, single: boolean, snap:
       return stop;
     }
     if (!snap) return null;
-    if (intent.notch) {
-      // One notch alone from a stop always goes on to the next.
-      const lone = intent.lone;
-      const reach = lone != null && Math.abs(stops.nearest(lone) - lone) < 1 ? WHEEL_NOTCH : 1;
-      let stop = stops.before(position);
-      if (way < 0 && stop < position) stop = stops.next(stop, 1) ?? stop;
-      for (let next: number | undefined = stop; next !== undefined && way * (position - stop) >= reach; next = stops.next(stop, way)) stop = next;
-      return stop;
-    }
+    if (intent.turn) return nearestToEnd(stops, position, way, Math.abs(projected - position));
     if (intent.cause === "step") return ahead(stops, position + way, way, single ? 0 : Math.abs(projected - position));
     return Math.abs(speed) < FLING_SPEED ? stops.nearest(position)
       : ahead(stops, position, speed, single ? 0 : flingDistance(speed));
   };
   return {
     snap: choose, project: projectFling,
-    wheel: { quietMs: 120, notchMs: snap ? 48 : 120, notchGlide: snap ? 0.3 : undefined, crossRate: 12 },
+    wheel: {
+      quietMs: 120, notchMs: 120, crossRate: 12,
+      turn: snap ? { threshold: 3, carryMs: 250, rate: 12 } : undefined,
+    },
   };
 };

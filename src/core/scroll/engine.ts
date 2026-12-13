@@ -11,9 +11,9 @@ export interface Intent {
   cause: Cause;
   projected: number;
   direction: -1 | 0 | 1;
-  /** A notched burst, or vertical wheel input routed to a horizontal track. */
+  /** An exact step count, a continuous turn or a routed cross-axis wheel. */
   notch?: boolean;
-  lone?: number | null;
+  turn?: boolean;
   cross?: boolean;
   fresh?: boolean;
 }
@@ -29,7 +29,8 @@ export interface ScrollEngineOptions {
     notchMs: number;
     pitch?: () => number;
     step?: InputOptions["step"];
-    notchGlide?: number;
+    /** Project a continuous along-axis gesture onto stops, in CSS pixels. */
+    turn?: { threshold: number; carryMs: number; rate?: number };
     crossRate?: number;
     yieldAtEdge?: boolean;
   };
@@ -61,6 +62,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
   let input: ReturnType<typeof createInput> | undefined;
   let destroyed = false;
   let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
+  let along = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0, speed: 0, active: false };
   const bounds = () => track.kind === "finite" ? track.bounds : null;
   const clamp = (px: number) => track.kind === "loop" ? px : Math.max(track.bounds[0], Math.min(track.bounds[1], px));
   const motion = createMotion({
@@ -77,7 +79,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     view = null;
   };
   const endInput = (): void => {
-    turn.time = -Infinity;
+    along.time = turn.time = -Infinity;
     input?.end();
   };
   const throwTo = (landing: number | null, velocity: number): void => {
@@ -85,11 +87,10 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     const plan = release({ position: motion.position(), velocity, landing, start, end });
     motion.letGo(plan, landing);
   };
-  const letGo = (speed: number, cause: "drag" | "wheel", notch = 0): void => {
+  const letGo = (speed: number, cause: "drag" | "wheel"): void => {
     const position = motion.position();
     const stop = snap(position, speed, {
-      cause, projected: project(position, speed), direction: direction(notch || speed),
-      notch: notch !== 0, lone: motion.lone(),
+      cause, projected: project(position, speed), direction: direction(speed),
     });
     if (stop === null) {
       if (speed) throwTo(null, speed);
@@ -99,10 +100,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     const target = clamp(stop);
     const gap = target - position;
     if (gap) {
-      const velocity = notch && wheel.notchGlide
-        ? Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / wheel.notchGlide)
-        : speed;
-      throwTo(target, velocity);
+      throwTo(target, speed);
     }
     options.onTarget?.(target, cause);
     if (!gap && !motion.moving()) options.onRest(position);
@@ -129,6 +127,8 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     const destination = motion.destination();
     const delta = clamp(px) - motion.position();
     motion.rebase(px);
+    along.start += delta;
+    along.target += delta;
     turn.start += delta;
     turn.target += delta;
     if (motion.moving()) {
@@ -146,7 +146,8 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     if (destroyed) return noop;
     if (input) detach();
     view = viewport.ownerDocument?.defaultView ?? window;
-    turn.time = -Infinity;
+    along.time = turn.time = -Infinity;
+    const policy = wheel.turn;
     const binding = createInput({
       viewport, core: motion, axis,
       capture: hooks.capture, followCaptureLoss: hooks.followCaptureLoss,
@@ -154,19 +155,54 @@ export function createScrollEngine(options: ScrollEngineOptions) {
       sign: hooks.sign ?? (() => 1), takes: hooks.takes ?? enabled,
       enabled: hooks.enabled, onTap: hooks.onTap, onLost: hooks.onLost,
       onPress: (event, primary) => {
-        if (primary) turn.time = -Infinity;
+        if (primary) along.time = turn.time = -Infinity;
         hooks.onPress?.(event, primary);
       },
       onCatch: hooks.onCatch ?? noop, onDrag: hooks.onDrag ?? noop,
       onRelease: (speed, wheelEnd) => letGo(speed, wheelEnd ? "wheel" : "drag"),
       quietMs: wheel.quietMs, notchMs: wheel.notchMs, pitch: wheel.pitch,
-      fine: !wheel.notchGlide,
+      fine: true,
+      onWheelTurn: policy && ((event, delta) => {
+        const unit = event.deltaMode === 1 ? 16
+          : event.deltaMode === 2 ? hooks.extent?.() ?? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
+        const pixels = delta * unit;
+        const way = direction(pixels);
+        const elapsed = event.timeStamp - along.time;
+        if (elapsed >= wheel.quietMs || way !== along.way) {
+          const start = motion.position();
+          along = { time: event.timeStamp, way, start, delta: 0, target: start, speed: 0, active: false };
+        } else {
+          // Smooth the rate in px/ms, bounding coalesced events to an 8 ms interval.
+          along.speed += 0.3 * (pixels / Math.max(8, elapsed) - along.speed);
+        }
+        along.time = event.timeStamp;
+        along.delta += pixels;
+        if (Math.abs(along.delta) < policy.threshold) {
+          event.preventDefault();
+          return;
+        }
+        const projected = clamp(along.start + along.delta + along.speed * policy.carryMs);
+        const stop = snap(along.start, 0, { cause: "wheel", direction: way, turn: true, projected });
+        if (stop === null) return;
+        const advance = way * (stop - along.target) > 0;
+        if (advance && hooks.onWheel?.() === false) return;
+        event.preventDefault();
+        if (!advance) return;
+        turn.time = -Infinity;
+        // Reject noise before interrupting an active release. A new direction
+        // must never inherit the old spring's velocity.
+        if (!along.active && way * (motion.destination() - motion.position()) < 0) motion.cancel();
+        along.active = true;
+        along.target = stop;
+        motion.moveTo(stop, policy.rate);
+        options.onTarget?.(stop, "wheel");
+      }),
       yieldAtEdge: wheel.yieldAtEdge ? atEdge : undefined,
       onWheel: () => {
-        turn.time = -Infinity;
+        along.time = turn.time = -Infinity;
         return hooks.onWheel?.() ?? true;
       },
-      onClicks: (way) => letGo(0, "wheel", way),
+      onClicks: () => letGo(0, "wheel"),
       onTurn: (travel, accumulate) => {
         const px = accumulate ? motion.destination() : motion.position();
         const stop = snap(px, 0, { cause: "step", direction: direction(travel), projected: px + travel, notch: accumulate });
@@ -182,6 +218,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
         if (!delta || atEdge(delta, 1)) return;
         event.preventDefault();
         input?.end();
+        along.time = -Infinity;
         const way = direction(delta);
         const fresh = event.timeStamp - turn.time >= wheel.quietMs || way !== turn.way;
         if (way !== turn.way) motion.cancel();
