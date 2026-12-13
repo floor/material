@@ -98,7 +98,9 @@ const FAMILIES = {
 type Lab = typeof FAMILIES[keyof typeof FAMILIES];
 
 function labOf(agent: string): Lab | undefined {
-  const match = /^([A-Za-z0-9][A-Za-z0-9._ -]*) · [A-Za-z][A-Za-z -]*$/.exec(agent);
+  // AGENTS.md documents both "Model · role" and "Model · effort · role"; the
+  // model before the first middle dot names the lab either way.
+  const match = /^([A-Za-z0-9][A-Za-z0-9._ -]*) · (?:[A-Za-z][A-Za-z -]* · )?[A-Za-z][A-Za-z -]*$/.exec(agent);
   if (!match) return;
   const families = match[1]!.toLowerCase().split(/[ -]+/);
   const family = families[0] as keyof typeof FAMILIES;
