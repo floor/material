@@ -75,6 +75,13 @@ const queryItem = (idx) => {
   return root.querySelector('.mtrl-carousel__item[data-index="' + idx + '"]');
 };
 
+window.itemRect = (idx) => {
+  const el = queryItem(idx);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { left: r.left, right: r.right, top: r.top, height: r.height, width: r.width };
+};
+
 window.itemCenter = (idx) => {
   const el = queryItem(idx);
   if (!el) return null;
@@ -191,18 +198,22 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
   const stillAt = await page.evaluate(() => (window as unknown as { readState: () => { x0: number | null } }).readState().x0);
   assert.ok(heldAt !== null && stillAt !== null && Math.abs(stillAt - heldAt) < 1,
     `${name}: press without release should catch and hold still (heldAt=${heldAt}, stillAt=${stillAt})`);
-  await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
   await page.mouse.up();
+  await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
   await page.waitForTimeout(500);
   const { trace: holdTrace, clicks: holdClicks } = await page.evaluate(() => (window as unknown as { stopTrace: () => { trace: Array<{ t: number; value: number; x0: number | null }>; clicks: string[] } }).stopTrace());
   const holdXs = holdTrace.map((f) => f.x0).filter((x): x is number => x !== null);
-  const firstStep = holdXs.length >= 2 ? Math.abs(holdXs[1]! - holdXs[0]!) : 0;
-  assert.ok(firstStep < 25, `${name}: release after 160ms hold should not jump at stale speed (firstStep=${firstStep.toFixed(2)}px)`);
+  let maxAfterReleaseStep = 0;
+  for (let i = 1; i < holdXs.length; i++) {
+    const step = Math.abs(holdXs[i]! - holdXs[i - 1]!);
+    if (step > maxAfterReleaseStep) maxAfterReleaseStep = step;
+  }
+  assert.ok(maxAfterReleaseStep < 25, `${name}: release after 160ms hold should not jump at stale speed (maxAfterReleaseStep=${maxAfterReleaseStep.toFixed(2)}px)`);
   assert.deepEqual(holdClicks, [], `${name}: release after 160ms hold is a catch, not a retarget click (clicks=${JSON.stringify(holdClicks)})`);
 
   // Case 3: clicking the same destination while its click-initiated spring is
   // still near the start resumes to that destination instead of snapping back.
-  await page.evaluate(() => (window as unknown as { mount: () => Promise<void> }).mount());
+  await page.evaluate(() => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount("factory"));
   const firstPt = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
   assert.ok(firstPt);
   await page.mouse.click(firstPt.x, firstPt.y);
@@ -214,6 +225,34 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
   const sameFinal = await page.evaluate(() => (window as unknown as { readState: () => { value: number; active: string | null } }).readState());
   assert.equal(sameFinal.value, 1, `${name}: re-clicking same destination should finish at 1, got ${sameFinal.value}`);
   assert.equal(sameFinal.active, "1", `${name}: re-clicking same destination should focus 1, got ${sameFinal.active}`);
+
+  // Case 4: a short tap on blank space inside the scroller (gap between items)
+  // during a click-initiated spring resumes to the original target without reversing.
+  await page.evaluate(() => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount("factory"));
+  const target3 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(3));
+  assert.ok(target3);
+  await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
+  await page.mouse.click(target3.x, target3.y);
+  await page.waitForTimeout(60);
+  const gapPt = await page.evaluate(() => {
+    const r0 = (window as unknown as { itemRect: (i: number) => { left: number; right: number; top: number; height: number } | null }).itemRect(0);
+    const r1 = (window as unknown as { itemRect: (i: number) => { left: number; right: number; top: number; height: number } | null }).itemRect(1);
+    if (!r0 || !r1 || r1.left <= r0.right) return null;
+    return { x: (r0.right + r1.left) / 2, y: r0.top + r0.height / 2 };
+  });
+  assert.ok(gapPt, `${name}: expected a visible gap between items 0 and 1`);
+  await page.mouse.click(gapPt.x, gapPt.y);
+  await page.waitForTimeout(700);
+  const { trace: gapTrace } = await page.evaluate(() => (window as unknown as { stopTrace: () => { trace: Array<{ t: number; value: number; x0: number | null }> } }).stopTrace());
+  const gapFinal = await page.evaluate(() => (window as unknown as { readState: () => { value: number; active: string | null } }).readState());
+  const gapXs = gapTrace.map((f) => f.x0).filter((x): x is number => x !== null);
+  let gapReversal = 0;
+  for (let i = 1; i < gapXs.length; i++) {
+    const rev = gapXs[i]! - gapXs[i - 1]!;
+    if (rev > gapReversal) gapReversal = rev;
+  }
+  assert.equal(gapFinal.value, 3, `${name}: blank-space gap tap should keep target 3, got ${gapFinal.value}`);
+  assert.ok(gapReversal < 1, `${name}: blank-space gap tap should resume without reversing (gapReversal=${gapReversal.toFixed(2)}px)`);
 };
 
 const failures: string[] = [];

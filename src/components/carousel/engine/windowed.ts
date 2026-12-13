@@ -642,10 +642,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (path && !path.includes(scroller)) return false;
       const item = path?.find((node) => (node as Node).parentNode === layer) ?? e.target;
       const record = slides.recordOf(item as EventTarget | null);
-      if (!record) return false;
       caught = false;
       ignorePointerFocus = false;
       told = true;
+      if (!record) {
+        go(index, 0, true, true);
+        draw();
+        return true;
+      }
       go(record.index, 0, true, true);
       if (record.element && !record.element.contains(activeElement())) {
         const previous = keyTarget;
