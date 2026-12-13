@@ -106,11 +106,11 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     if (!gap && !motion.moving()) options.onRest(position);
   };
 
-  const scrollTo = (px: number, mode: "animate" | "jump" = "animate"): void => {
+  const scrollTo = (px: number, mode: "animate" | "jump" | "tap" = "animate"): void => {
     if (destroyed) return;
     endInput();
     if (mode === "jump") motion.jump(px);
-    else motion.moveTo(px);
+    else motion.moveTo(px, undefined, mode === "tap");
     options.onTarget?.(clamp(px), "api");
   };
 

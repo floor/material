@@ -25,7 +25,8 @@ export interface InputOptions {
   /** Ignore coordinates carried by lostpointercapture when only moves count. */
   followCaptureLoss?: boolean;
   allowTouchWithoutButtons?: boolean;
-  onTap?: (event: PointerEvent) => void;
+  /** A tap can continue an item spring. Return false for the ordinary release. */
+  onTap?: (event: PointerEvent, retarget: boolean) => void | false;
   onLost?: () => void;
   enabled?: () => boolean;
   yieldAtEdge?: (delta: number) => boolean;
@@ -118,7 +119,7 @@ export const createInput = (options: InputOptions) => {
     const moving = core.moving();
     options.onPress(e, primary);
     if (!primary || !options.takes((e.composedPath?.()[0] ?? e.target) as Element | null)) return;
-    // A press that stops a movement is not a choice of what is under it.
+    // Suppress a catch unless the release retargets an item spring.
     swallow = moving;
     if (moving) options.onCatch(e);
     origin = axis === "x" ? e.clientX : e.clientY;
@@ -166,11 +167,14 @@ export const createInput = (options: InputOptions) => {
   /** Lets go at the hand's speed. */
   const lift = (event: Event): void => {
     if (held === null) return;
-    const speed = core.lift(event.timeStamp);
+    const tap = event.type === "pointerup" && !!options.onTap;
+    const speed = core.lift(event.timeStamp, tap);
     end();
     if (options.onLost && !viewport.isConnected) options.onLost();
-    else if (speed === null && event.type === "pointerup" && options.onTap) {
-      options.onTap(event as PointerEvent);
+    else if (speed === null && tap) {
+      const retarget = core.interruptedTap();
+      if (options.onTap!(event as PointerEvent, retarget) === false) options.onRelease(0);
+      else if (retarget) swallow = false;
     } else options.onRelease(speed ?? 0);
   };
   const handleClick = (e: MouseEvent): void => {
