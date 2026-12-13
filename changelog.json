@@ -1,36 +1,12 @@
 {
-  "version": "3.18.3",
+  "version": "3.18.4",
   "date": "2026-12-13",
   "entries": [
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1).",
-      "pr": 1618
-    },
-    {
-      "type": "Fixed",
-      "component": "Carousel",
-      "summary": "Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1).",
+      "summary": "Full-screen items have rounded corners again by default (square since 3.18.1).",
       "pr": 1620
-    },
-    {
-      "type": "Fixed",
-      "component": "Tooltip",
-      "summary": "The z-index scale now places tooltips (1100) above modal overlays (1000).",
-      "pr": 1611
-    },
-    {
-      "type": "Fixed",
-      "component": "Tabs",
-      "summary": "The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable.",
-      "pr": 1471
-    },
-    {
-      "type": "Fixed",
-      "component": "Tooltip",
-      "summary": "The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute.",
-      "pr": 911
     }
   ]
 }
