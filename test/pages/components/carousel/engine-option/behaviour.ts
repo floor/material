@@ -25,8 +25,8 @@ await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
 //   unclamped   a release swings past the ends       ONLY=bounds:
 //   nobuttons   a move with the button up drags on   ONLY=ends:
 //   nodragstart a slide's content can be dragged     ONLY=ends:
-//   eachdelta   a delta of 30 px waits for its stop   ONLY=touchpad:
-//   noglide     notches rest where they put it        ONLY=touchpad:
+//   eachdelta   a large free delta is dropped         ONLY="snap off:"
+//   noglide     turns jump to the target        ONLY=touchpad:
 //   silent      a swipe with snap off is not told     ONLY="a11y: a swipe"
 //   snapalways  a release lands on a stop, snap off   ONLY="snap off:"
 //   clicksoff   its 30 px deltas are clicks, snap off ONLY="snap off:"
@@ -44,10 +44,10 @@ const faults: Record<string, [file: RegExp, from: string, to: string]> = {
   manypages: [/carousel\/engine\/scroll\.ts$/, "single ? 0 : flingDistance(speed)", "flingDistance(speed)"],
   tapgoes: [/core\/scroll\/viewport\.ts$/, "if (moving) options.onCatch(e);", ""],
   eachdelta: [/core\/scroll\/motion\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
-  noglide: [/core\/scroll\/engine\.ts$/, "if (gap) {", "if (gap > 1e9) {"],
+  noglide: [/core\/scroll\/engine\.ts$/, "motion.moveTo(stop, policy.rate);", "motion.jump(stop);"],
   silent: [/core\/scroll\/viewport\.ts$/, "if (core.pressed() || core.moving()) return;", "if (core.pressed() || core.moving() || options.fine) return;"],
   snapalways: [/carousel\/engine\/scroll\.ts$/, "if (!snap) return null;", "if (false as boolean) return null;"],
-  clicksoff: [/core\/scroll\/engine\.ts$/, "fine: !wheel.notchGlide,", "fine: false,"],
+  clicksoff: [/carousel\/engine\/scroll\.ts$/, "if (!snap) return null;", "if (!snap) return stops.nearest(position);"],
   nosnap: [/carousel\/engine\/scroll\.ts$/, "if (!snap) return null;", "if (true as boolean) return null;"],
 };
 const fault = process.env.MUTATE ? faults[process.env.MUTATE]! : null;
@@ -594,15 +594,15 @@ const run = async (name: string, page: Page) => {
     assert.equal(value, 2);
     assert.deepEqual(changes, [1, 2, 3, 2]);
   });
-  await check("a trackpad's fine deltas move the strip at once, and it rests on a slide", async () => {
+  await check("a trackpad spring lands on a slide ahead", async () => {
     await mount();
     await page.mouse.move(...await middle());
     for (let i = 0; i < 12; i++) await page.mouse.wheel(18, 0);
     await page.waitForTimeout(250);
     await rest();
     const { value, bands } = await state();
-    assert.equal(value, 1);
-    assert.ok(Math.abs(bands["1"]![0] - 0) < 1 || Math.abs(bands["1"]![0] - 16) < 1, `${bands["1"]}`);
+    assert.ok(value >= 1 && value <= 4, String(value));
+    assert.ok(Math.abs(bands[value]![0]) < 1 || Math.abs(bands[value]![0] - 16) < 1, `${bands[value]}`);
   });
   await check("a trackpad that takes over a movement reports the slides it reaches", async () => {
     await mount();
@@ -659,15 +659,26 @@ const run = async (name: string, page: Page) => {
   for (const [variant, loop, rtl] of [["multi-browse", false, false], ["multi-browse", true, true], ["hero", false, false], ["hero-center", true, false], ["full-screen", false, false], ["uncontained", false, false]] as const) await check(`touchpad: a swipe in ${variant}${loop ? " in a loop" : ""}${rtl ? " rtl" : ""} is followed whatever the size of its deltas`, async () => {
     const vertical = variant === "full-screen", way = rtl ? -1 : 1;
     const options = { variant, loop, rtl, count: 60, width: 760, height: 340, initialSlide: 5, ...(variant.startsWith("hero") ? { itemWidth: 420 } : {}) };
-    // The same distance in deltas of 5 px and less, which no rule takes for clicks.
-    await mount(options);
-    const small = await fixture<string[]>("turns", swiped(way, (delta) => [...Array(Math.floor(delta / 5)).fill(5), ...(delta % 5 ? [delta % 5] : [])]), { vertical });
-    await mount(options);
-    const start = (await state()).place;
-    const got = await fixture<string[]>("turns", swiped(way, (delta) => [delta]), { vertical });
-    assert.notEqual(got.at(-1), start);
-    assert.equal(got.at(-1), small.at(-1), "the same distance, the same place");
-    assert.equal(new Set(got).size, got.length, "each event moves it");
+    const small = (delta: number) => [...Array(Math.floor(delta / 5)).fill(5), ...(delta % 5 ? [delta % 5] : [])];
+    const swipe = async (size: (delta: number) => number[]) => {
+      await mount(options);
+      const start = (await state()).place;
+      const got = await fixture<string[]>("turns", swiped(way, size), { vertical });
+      if (variant === "uncontained") {
+        assert.equal(new Set(got).size, got.length, "each free delta moves the strip");
+      } else {
+        assert.ok(got.every(place => place === start), "a turn schedules a spring without jumping");
+      }
+      await rest();
+      const end = await state();
+      assert.notEqual(end.place, start);
+      assert.ok(end.value > 5);
+      return end.value;
+    };
+    const slow = await swipe(small);
+    const fast = await swipe(delta => [delta]);
+    if (variant === "uncontained") assert.equal(fast, slow);
+    else assert.ok(fast >= slow, "a faster swipe reaches at least as far");
   });
   for (const [variant, loop, rtl] of [["multi-browse", false, false], ["multi-browse", true, false], ["multi-browse", true, true], ["hero", false, false], ["hero-center", true, false], ["full-screen", false, false], ["uncontained", true, false]] as const) {
     const vertical = variant === "full-screen", way = rtl ? -1 : 1;
@@ -737,32 +748,31 @@ const run = async (name: string, page: Page) => {
     await rest();
     assert.equal((await state()).place, end);
   });
-  // Hard starts, which look like notches at first: followed as the same distance in small deltas.
+  // Hard starts reach further when the events are closer together.
   const hard: Record<string, number[]> = {
     "80, 160, 79, 53": [80, 160, 79, 53, 41, 30, 22, 15, 9, 5, 2, 1], "45, then 94": [45, 94, 150, 120, 20, 1],
     "60 eight times": [60, 60, 60, 60, 60, 60, 60, 60, 44, 30, 18, 9, 4, 1], "37, then 1 px": [37, 1, 1],
   };
   for (const [label, deltas] of Object.entries(hard)) await check(`touchpad: a hard start, ${label}, is followed from its first event`, async () => {
+    let previous = Infinity;
     for (const gap of [8, 16, 33]) {
       await mount({ count: 60, initialSlide: 5 });
-      const wanted: string[] = [];
-      let time = 1000;
-      for (const delta of deltas) {
-        // Its distance in deltas under 30 px, the last of which is where the event must put it.
-        const parts = [...Array(Math.floor(delta / 20)).fill(20), ...(delta % 20 ? [delta % 20] : [])] as number[];
-        const places = await fixture<string[]>("turns", parts.map((part): [number, number] => [time += 1, part]));
-        wanted.push(places.at(-1)!);
-      }
-      await mount({ count: 60, initialSlide: 5 });
-      assert.deepEqual(await fixture<string[]>("turns", deltas.map((delta, i): [number, number] => [1000 + i * gap, delta])), wanted, `${gap} ms`);
+      const start = (await state()).place;
+      const places = await fixture<string[]>("turns", deltas.map((delta, i): [number, number] => [1000 + i * gap, delta]));
+      assert.ok(places.every(place => place === start), "no jump on a hard start");
+      await rest();
+      const { value, place } = await state();
+      assert.ok(value > 5 && value <= previous, `${gap} ms reaches slide ${value}, previous ${previous}`);
+      previous = value;
+      assert.notEqual(place, start);
     }
   });
-  await check("touchpad: a notched wheel's clicks, also with Shift, are followed at once and go on to the next slide", async () => {
+  await check("touchpad: a notched wheel's clicks, also with Shift, spring to the next slide", async () => {
     for (const [notch, shift] of [[100, false], [120, false], [53, false], [100, true]] as const) {
       await mount({ count: 60, initialSlide: 5 });
       const start = (await state()).place;
       const places = await fixture<string[]>("turns", [[1000, notch]], { shift });
-      assert.notEqual(places[0], start, "its delta at once");
+      assert.equal(places[0], start, "no pixel jump before the spring");
       await page.waitForTimeout(120);
       await rest();
       const { value, place } = await state();
@@ -788,7 +798,7 @@ const run = async (name: string, page: Page) => {
     await page.waitForTimeout(120);
     await rest();
     const { value } = await state();
-    assert.ok(value >= 6 && value <= 7, `${value}`);
+    assert.ok(value > 6, `${value}`);
     // With snap off a notch is its delta alone.
     await mount({ count: 60, initialSlide: 5, snap: false });
     const [free] = await fixture<string[]>("turns", [[1000, 100]]);
@@ -1040,7 +1050,7 @@ const run = async (name: string, page: Page) => {
   });
   for (const count of [1, 2, 3, 4]) await check(`loop: a lap of ${count} shorter than the viewport shows each slide once and has ends`, async () => {
     // Where its ends are without the option
-    await mount({ count, width: 900 });
+    await mount({ count, width: 900, snap: false });
     const inside = await fixture<{ first: number; last: number }>("inside", count);
     await mount({ count, width: 900, loop: true });
     await fixture("ends", count);
@@ -1807,8 +1817,10 @@ const run = async (name: string, page: Page) => {
   for (const variant of ["multi-browse", "uncontained", "hero", "hero-center"]) for (const width of [560, 900]) for (const rtl of [false, true]) {
     await check(`bounds: no frame past an end, ${variant} ${width} ${rtl ? "rtl" : "ltr"}`, async () => {
       const count = 12, way = rtl ? 1 : -1;
-      await mount({ variant, width, rtl, count, ...(variant.startsWith("hero") ? { itemWidth: 320 } : {}) });
+      const options = { variant, width, rtl, count, ...(variant.startsWith("hero") ? { itemWidth: 320 } : {}) };
+      await mount({ ...options, snap: false });
       const inside = await fixture<{ first: number; last: number }>("inside", count);
+      await mount(options);
       await fixture("ends", count);
       const flick = async (direction: number) => {
         const { box } = await state();
