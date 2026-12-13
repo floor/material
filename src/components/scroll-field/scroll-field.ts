@@ -885,6 +885,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       if (isEngineMoving() && !opts?.force) return api;
       if (items.length === 0) return api;
       const target = nearestAllowedIndex(index);
+      // A forced value replaces the pending step. Rebasing a running spring
+      // would carry its remaining distance into the new selection.
+      if (opts?.force) {
+        suppressRestChange = false;
+        engine.stop("cancel");
+      }
       currentIndex = target;
       lastReportedIndex = target;
       const p = pitch();
