@@ -18,6 +18,7 @@ import type {
   ScrollFieldMode,
   ScrollFieldOption,
   ScrollFieldSize,
+  ScrollFieldValue,
 } from "./types";
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
@@ -75,6 +76,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (!item || item.disabled) return false;
     return allowPredicate ? allowPredicate(item.value) : true;
   };
+  const hasAllowedItem = (): boolean => items.some((_, idx) => isIndexAllowed(idx));
 
   const clampOrWrapIndex = (rawIndex: number): number => {
     const count = items.length;
@@ -114,7 +116,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   let currentIndex = resolveInitialIndex();
   let lastReportedIndex = currentIndex;
-  let preEditIndex = currentIndex;
+  let preEditValue: ScrollFieldValue | undefined = items[currentIndex]?.value;
   let suppressRestChange = false;
   let caughtOnPress = false;
   let lastWheelStamp = -Infinity;
@@ -455,6 +457,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         config.onLost?.();
         return;
       }
+      if (!hasAllowedItem()) return;
       const p = pitch();
       const settledRow = Math.round(pos / p);
       const settledIdx = nearestAllowedIndex(settledRow);
@@ -476,7 +479,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     capture: false,
     followCaptureLoss: false,
     allowTouchWithoutButtons: true,
-    enabled: () => !disabled && mode !== "input" && items.length > 0,
+    enabled: () => !disabled && mode !== "input" && hasAllowedItem(),
     onPress: () => {
       caughtOnPress = false;
     },
@@ -784,7 +787,14 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
-      const restored = items[preEditIndex] ? preEditIndex : nearestAllowedIndex(0);
+      const matchPre = preEditValue !== undefined
+        ? items.findIndex((item, idx) => item.value === preEditValue && isIndexAllowed(idx))
+        : -1;
+      const restored = matchPre >= 0
+        ? matchPre
+        : isIndexAllowed(currentIndex)
+          ? currentIndex
+          : nearestAllowedIndex(currentIndex);
       currentIndex = restored;
       lastReportedIndex = restored;
       const p = pitch();
@@ -825,7 +835,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     mode = nextMode;
     if (isEngineMoving()) engine.stop("finish");
     if (mode === "input") {
-      preEditIndex = currentIndex;
+      preEditValue = items[currentIndex]?.value;
       const cur = items[currentIndex];
       input.value = cur ? formatValue(cur) : "";
       syncRootClasses();
