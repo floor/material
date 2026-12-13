@@ -10,6 +10,8 @@ export interface DragSessionOptions {
   target: HTMLElement;
   /** Pointer id of the active press. */
   pointerId: number;
+  /** Optional pointerType guard (an engine can reuse a pointerId across mouse and touch). */
+  pointerType?: string;
   /**
    * Listen in the capture phase on window/document/target (default `true`,
    * matching the carousel engine). Set `false` when target-level bubble
@@ -51,8 +53,6 @@ export interface DragSessionOptions {
 export interface DragSession {
   /** Removes all press listeners, runs `onEnd`, and releases pointer capture if still held. */
   end: () => void;
-  /** A second press of another type reused this session's pointer ID. */
-  refuse: (type: string) => void;
 }
 
 /**
@@ -65,25 +65,17 @@ export interface DragSession {
  * flicks gliding and prevents stuck drags.
  */
 export const startDragSession = (options: DragSessionOptions): DragSession => {
-  const { target, pointerId, capture = true, allowTouchWithoutButtons = false } = options;
+  const { target, pointerId, pointerType, capture = true, allowTouchWithoutButtons = false } = options;
   const doc = target.ownerDocument;
   const win = options.view ?? doc.defaultView ?? window;
   let active = true;
   let lastEvent: Event | undefined;
   const unlisten: Array<() => void> = [];
 
-  // An up or cancel may have a missing or different type. Only a second
-  // pointerdown can establish that a competing stream owns that type.
-  let refused: Set<string> | undefined;
-  const matches = (event: PointerEvent): boolean => {
-    if (event.pointerId !== pointerId) return false;
-    if (!refused?.has(event.pointerType)) return true;
-    if (event.type === "pointerup" || event.type === "pointercancel") {
-      refused.delete(event.pointerType);
-      lastEvent = event; // The same event can bubble from the target to the window.
-    }
-    return false;
-  };
+  // A cancellation can omit the type. A different named device can share
+  // the ID even when its press happened outside the viewport.
+  const matches = (event: PointerEvent): boolean =>
+    event.pointerId === pointerId && (pointerType === undefined || !event.pointerType || event.pointerType === pointerType);
 
   const claim = (event: Event): boolean => {
     if (!active || event === lastEvent) return false;
@@ -163,10 +155,5 @@ export const startDragSession = (options: DragSessionOptions): DragSession => {
   on(win, "blur", (event: Event) => { if (event.target === win && claim(event)) leave(event); }, true);
   on(doc, "visibilitychange", (event: Event) => { if (doc.visibilityState === "hidden" && claim(event)) leave(event); }, true);
 
-  return {
-    end,
-    refuse(type) {
-      if (type) (refused ??= new Set()).add(type);
-    },
-  };
+  return { end };
 };
