@@ -396,9 +396,9 @@ describe("windowedEngine", () => {
     expect(carousel.getValue()).toBe(10 + slides);
     expect(place(10 + slides)).toBe(start);
   });
-  // Past the quiet gap each turn starts at the displayed position. While the
-  // spring is still short of the first stop a small turn targets it again.
-  for (const [size, count] of [[100, 2], [53, 3], [120, 2], [-100, 2]] as const) test(`${count} turns of ${size} px 150 ms apart reset speed`, () => {
+  // Past the quiet gap a same-direction turn starts from the running spring's
+  // destination, so each spaced notch advances a stop of its own.
+  for (const [size, count] of [[100, 2], [53, 3], [120, 2], [-100, 2]] as const) test(`${count} turns of ${size} px 150 ms apart advance one stop each`, () => {
     const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     settle();
@@ -412,7 +412,23 @@ describe("windowedEngine", () => {
       }
     }
     settle();
-    expect(carousel.getValue()).toBe(10 + Math.sign(size));
+    expect(carousel.getValue()).toBe(10 + count * Math.sign(size));
+  });
+  test("a wheel turn during goTo starts from the current position, not goTo's destination", () => {
+    const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
+    const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
+    settle();
+    carousel.goTo(30);
+    // Advance a few frames so the strip is moving toward 30 but still near 10.
+    for (let i = 0; i < 3; i++) {
+      const batch = frames;
+      frames = [];
+      now += 15;
+      for (const frame of batch) frame(now);
+    }
+    notch(strip, 18);
+    settle();
+    expect(carousel.getValue()).toBeLessThan(30);
   });
   test("at an end a notch does nothing, and with snap off it is its delta alone", async () => {
     const carousel = create({ initialSlide: 39 });
