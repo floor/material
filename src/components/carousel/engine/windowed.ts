@@ -210,7 +210,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
     const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
-      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip());
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip(), size);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -572,7 +572,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     });
   }
 
-  resources.add(() => core.destroy());
+  resources.add(() => {
+    core.destroy();
+    slides.destroy();
+  });
   rebuild();
   if (previewSize !== undefined && layout) {
     // The detached server host cannot see the direction of the eventual document.
