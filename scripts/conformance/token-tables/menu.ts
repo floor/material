@@ -28,6 +28,12 @@ const tables: ComponentTables = {
     { match: { state: "rest", variant: "standard" }, fixtureCase: "standard/light/unselected/rest" },
     { match: { state: "rest", scope: "submenu" }, fixtureCase: "baseline/light/unselected/rest" },
     { match: { state: "focus-visible" }, fixtureCase: "probe-gap/baseline/focus-indicator" },
+    // Standard and vibrant state-layer tokens declare selected states separately.
+    ...(["standard", "vibrant"] as const).flatMap(variant => states.map(([state, name]) => ({
+      match: { variant, state, group: "menu-item" },
+      properties: ["state-layer.color", "state-layer.opacity"],
+      fixtureCase: `${variant}/light/unselected/${name}`,
+    }))),
     ...colours.flatMap(variant => toggles.flatMap(toggle => states.map(([state, name]) => ({
       match: { variant, toggle, state, group: "menu-item" },
       fixtureCase: `${variant ?? "standard"}/light/${toggle ?? "selected"}/${name}`,
