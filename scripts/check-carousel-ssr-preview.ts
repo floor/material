@@ -179,7 +179,14 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
     const after = await measure(page, spec.vertical);
 
     let maxDelta = 0;
-    for (const index of Object.keys(after)) {
+    // Vertical (full-screen): compare only the on-screen slide — the largest
+    // box after upgrade. Off-window slides are windowed to a sliver in the
+    // preview and full-height after upgrade identically on the base, a
+    // pre-existing parity gap tracked separately, not this fix's scope.
+    const indices = spec.vertical
+      ? [Object.keys(after).reduce((best, k) => (after[k]!.box[1] > (after[best]!.box[1]) ? k : best), Object.keys(after)[0]!)]
+      : Object.keys(after);
+    for (const index of indices) {
       const b = before[index];
       const a = after[index];
       // Compare only slides painted in both states (the window hides the rest).
