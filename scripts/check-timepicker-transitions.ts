@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { mkdir } from "node:fs/promises";
+import { webkit } from "playwright";
 
 import { launchChromium } from "./browser-profile";
 import * as sass from "sass";
@@ -16,9 +17,10 @@ assert(built.success, String(built.logs));
 const css = sass.compileString([...baseStyles, "components/timepicker"].map(s => `@use "${s}";`).join("\n"), {
   loadPaths: [resolve("src/styles")], logger: sass.Logger.silent,
 }).css;
-const browser = await launchChromium({ headless: true });
+const engine = process.argv.includes("--webkit") ? "webkit" : "chromium";
+const browser = engine === "webkit" ? await webkit.launch() : (await launchChromium({ headless: true })).browser()!;
 try {
-  const page = await browser.browser()!.newPage({ viewport: { width: 850, height: 850 }, reducedMotion: "no-preference" });
+  const page = await browser.newPage({ viewport: { width: 850, height: 850 }, reducedMotion: "no-preference" });
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.setContent('<!doctype html><html data-theme="baseline"><head></head><body></body></html>');
@@ -225,8 +227,34 @@ try {
       check(`${mode}/${value}: new destination takes shortest rendered path`, Math.abs(sample.target - sample.before) <= 180.1);
       check(`${mode}/${value}: retarget has active hand motion`, sample.active);
       await page.waitForTimeout(delay); // stays: the transition's own timing is what this check asserts
-      const visible = await face.evaluate(el => parseFloat(getComputedStyle(el).getPropertyValue("--mtrl-time-picker-angle")));
-      check(`${mode}/${value}: visible hand moves toward new number`, Math.abs(nearest) < 0.1 || (visible - sample.before) * nearest > 0);
+      // The first read can still be the starting angle under load. Confirm the
+      // direction on two rendered samples while keeping the click chain live.
+      const visible = await face.evaluate((el, { before, nearest }) => {
+        const read = () => parseFloat(getComputedStyle(el).getPropertyValue("--mtrl-time-picker-angle"));
+        if (Math.abs(nearest) < 0.1) return read();
+
+        return new Promise<number | null>(done => {
+          let previousDirection = Math.sign(read() - before);
+          let frame: number;
+          const sample = () => {
+            const angle = read();
+            const direction = Math.sign(angle - before);
+            if (direction !== 0 && direction === previousDirection) {
+              clearTimeout(timeout);
+              done(angle);
+              return;
+            }
+            previousDirection = direction;
+            frame = requestAnimationFrame(sample);
+          };
+          const timeout = setTimeout(() => {
+            cancelAnimationFrame(frame);
+            done(null);
+          }, 325);
+          frame = requestAnimationFrame(sample);
+        });
+      }, { before: sample.before, nearest });
+      check(`${mode}/${value}: visible hand moves toward new number`, Math.abs(nearest) < 0.1 || (visible !== null && (visible - sample.before) * nearest > 0));
       console.log(`retarget/${mode}/${value}/${delay}ms: ${JSON.stringify({ ...sample, visible, nearest })}`);
       await face.evaluate(el => el.removeAttribute("data-motion-sample"));
       check(`${mode}/${value}: click chain keeps selected mode`, await face.getAttribute("aria-label") === (mode === "hour" ? "Hour" : "Minute"));
@@ -240,6 +268,6 @@ try {
   const artifacts = resolve("tmp/timepicker-transitions");
   await mkdir(artifacts, { recursive: true });
   await Bun.write(resolve(artifacts, `${process.env.TIMEPICKER_MOTION_LABEL ?? "run"}.json`), JSON.stringify(markup));
-  console.log(`Timepicker motion checks: ${checks}; failures: ${JSON.stringify(failures)}`);
+  console.log(`Timepicker motion checks (${engine}): ${checks}; failures: ${JSON.stringify(failures)}`);
   assert.deepEqual(failures, [], "timepicker transitions match input source and motion preference");
 } finally { await browser.close(); }
