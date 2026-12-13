@@ -365,7 +365,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       }
     },
     clear: strip.clear,
-    destroy: strip.destroy,
+    // The public slides API still exposes the last frame after teardown.
+    destroy: () => strip.destroy(true),
   };
 };
 
