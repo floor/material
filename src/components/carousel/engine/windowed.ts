@@ -674,7 +674,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!way) return;
       const elapsed = event.timeStamp - along.time;
       if (elapsed >= WHEEL_QUIET || way !== along.way) {
-        const start = core.position();
+        const position = core.position();
+        const destination = core.destination();
+        const start = way * (destination - position) > 0 ? destination : position;
         along = { time: event.timeStamp, way, start, delta: 0, target: start, speed: 0, active: false };
       } else {
         // Smooth the rate in px/ms, bounding coalesced events to an 8 ms interval.

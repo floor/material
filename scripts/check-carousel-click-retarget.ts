@@ -94,7 +94,16 @@ window.readState = () => {
 
 window.startTrace = () => {
   window._trace = [];
+  window._clicks = [];
   window._tracing = true;
+  const root = currentHost?.shadowRoot ?? document;
+  const scroller = root.querySelector(".mtrl-carousel__scroller");
+  const onClick = (e) => {
+    const item = e.target?.closest?.(".mtrl-carousel__item");
+    if (item) window._clicks.push(item.dataset.index);
+  };
+  scroller?.addEventListener("click", onClick);
+  window._stopClick = () => scroller?.removeEventListener("click", onClick);
   const start = performance.now();
   const tick = () => {
     const s = window.readState();
@@ -106,7 +115,8 @@ window.startTrace = () => {
 
 window.stopTrace = () => {
   window._tracing = false;
-  return window._trace;
+  window._stopClick?.();
+  return { trace: window._trace, clicks: window._clicks };
 };
 
 window.ready = true;
@@ -146,7 +156,7 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       if (idx < 3) await page.waitForTimeout(120);
     }
     await page.waitForTimeout(900);
-    const trace = await page.evaluate(() => (window as unknown as { stopTrace: () => Array<{ t: number; value: number; x0: number | null }> }).stopTrace());
+    const { trace, clicks } = await page.evaluate(() => (window as unknown as { stopTrace: () => { trace: Array<{ t: number; value: number; x0: number | null }>; clicks: string[] } }).stopTrace());
     const finalState = await page.evaluate(() => (window as unknown as { readState: () => { value: number; x0: number | null; active: string | null } }).readState());
 
     // Check monotonic left movement of slide 0 (x0 decreases as we advance 0 -> 1 -> 2 -> 3).
@@ -156,10 +166,11 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
       const rev = xs[i]! - xs[i - 1]!;
       if (rev > maxReversal) maxReversal = rev;
     }
-    console.log(`${name}/${mode} 3x click (120ms): finalValue=${finalState.value}, activeElement=${finalState.active}, frames=${trace.length}, maxReversal=${maxReversal.toFixed(2)}px`);
+    console.log(`${name}/${mode} 3x click (120ms): finalValue=${finalState.value}, activeElement=${finalState.active}, clicks=${JSON.stringify(clicks)}, frames=${trace.length}, maxReversal=${maxReversal.toFixed(2)}px`);
 
     assert.equal(finalState.value, 3, `${name}/${mode}: expected active slide 3 after 3 clicks, got ${finalState.value}`);
     assert.equal(finalState.active, "3", `${name}/${mode}: expected activeElement data-index="3", got ${finalState.active}`);
+    assert.deepEqual(clicks, ["1", "2", "3"], `${name}/${mode}: browser click events should reach retargeted slides, got ${JSON.stringify(clicks)}`);
     assert.ok(maxReversal < 1, `${name}/${mode}: rapid clicks should retarget without reversing (maxReversal=${maxReversal.toFixed(2)}px)`);
   }
 

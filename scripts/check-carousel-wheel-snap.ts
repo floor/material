@@ -225,6 +225,9 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
   const strong = await replay(swipe(32));
   const late = await replay([...swipe(32), { dx: 1, t: 954 }]);
   const stray = await replay(train([1]));
+  const notches150 = await replay(train([100, 100, 100, 100], 150));
+  const notches250 = await replay(train([100, 100, 100, 100], 250));
+  const notches400 = await replay(train([100, 100, 100, 100], 400));
   const unit = mouse.pitch;
 
   console.log(`${name} wheel replay (pitch=${unit.toFixed(3)}):`, {
@@ -233,6 +236,9 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     strong: Number(strong.end.toFixed(3)),
     late: Number(late.end.toFixed(3)),
     stray: Number(stray.end.toFixed(3)),
+    notches150: Number(notches150.end.toFixed(3)),
+    notches250: Number(notches250.end.toFixed(3)),
+    notches400: Number(notches400.end.toFixed(3)),
   });
 
   for (const [label, trace] of [["mouse", mouse], ["gentle", gentle], ["strong", strong]] as const) {
@@ -247,6 +253,10 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
   assert.ok(strong.end > gentle.end + 1, `${name} strong: advances past gentle (${strong.end} vs ${gentle.end})`);
   assert.deepEqual(late.rest, strong.rest, `${name} late: a stray pixel after 250 ms cannot restart a settle`);
   assert.ok(stray.positions.every((px) => Math.abs(px) < 0.01), `${name} stray: one pixel at rest never displaces the strip`);
+  for (const [gap, trace] of [[150, notches150], [250, notches250], [400, notches400]] as const) {
+    assert.ok(Math.abs(trace.end - 4 * unit) < 2,
+      `${name} 4x100px@${gap}ms: expected 4 stops (${(4 * unit).toFixed(2)}), got ${trace.end.toFixed(2)} (value=${trace.value})`);
+  }
 };
 
 const failures: string[] = [];

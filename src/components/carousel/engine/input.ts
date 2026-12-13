@@ -162,7 +162,7 @@ export const createInput = (options: InputOptions) => {
     if (held === null) return;
     const speed = core.lift(event.timeStamp);
     end();
-    if (speed === null && event.type === "pointerup" && options.onTap?.(event as PointerEvent)) { swallow = true; return; }
+    if (speed === null && event.type === "pointerup" && options.onTap?.(event as PointerEvent)) { swallow = false; return; }
     options.onRelease(speed ?? 0);
   };
   const handleClick = (e: MouseEvent): void => {
