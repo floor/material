@@ -58,7 +58,9 @@ export const openingPreview = (
         + `${vertical ? `transform:${transformOf(visual, 1, true)}!important;` : `${inlinePlacement(visual)};`}`
         + `clip-path:none!important;`
         + `--${prefix}-carousel-inset:${insetOf(0, vertical)}!important;`
-        + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
+        + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important;`
+        + `--${prefix}-carousel-mask-inset:0px!important;`
+        + `--${prefix}-carousel-mask-offset:0px!important}`);
     }
     rules.push("}");
   }
