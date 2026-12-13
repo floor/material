@@ -172,7 +172,7 @@ export const createInput = (options: InputOptions) => {
     end();
     if (options.onLost && !viewport.isConnected) options.onLost();
     else if (speed === null && tap) {
-      const retarget = core.interruptedTap();
+      const retarget = core.tapActive();
       if (options.onTap!(event as PointerEvent, retarget) === false) options.onRelease(0);
       else if (retarget) swallow = false;
     } else options.onRelease(speed ?? 0);

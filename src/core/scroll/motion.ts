@@ -200,7 +200,7 @@ export const createMotion = (options: MotionOptions) => {
     /** The speed of a release that is running, or null. Calls the closure, not this method. */
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
-    interruptedTap() { return interrupted !== null; },
+    tapActive() { return tapSpring || interrupted !== null; },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>

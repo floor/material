@@ -1,14 +1,18 @@
 #!/usr/bin/env bun
 /**
- * Repeated clicks on non-selected scroll-field items (Chromium and WebKit).
+ * Deterministic repeated-click check for Scroll Field (Chromium and WebKit).
  *
- * Verifies:
- *  1. Clicking the item below 3 times, 120 ms apart, smoothly retargets without
- *     stopping/restarting and lands 3 rows down (72 -> 75) with focus on the field.
- *  2. Clicking a 2-item field's non-selected option ("°C") twice while moving
- *     lands on "°C" (never snapping back to "°F") in scroll mode.
- *  3. A held press on a moving field (pointerdown held 150 ms before release)
- *     still catches and stops the motion on the held row.
+ * Uses a virtual rAF clock so server CPU load or engine frame cadence cannot
+ * cause timing drift, records actual pointerdown hit indices, and verifies:
+ *  1. Temp (60..80, start 72): clicking rows 73, 74, 75 spaced 120 ms apart
+ *     advances monotonically without stalling, lands on 75 in scroll mode,
+ *     and keeps focus on the field container.
+ *  2. Unit (["°F", "°C"], start "°F"): clicking "°C" twice (80 ms apart, while
+ *     the first tap spring is mid-flight) hits "°C" both times, advances
+ *     monotonically to "°C" (never snapping back to "°F") in scroll mode,
+ *     and keeps focus on the field container.
+ *  3. Held press (160 ms) on a wheel-moving field still stops motion while
+ *     held and settles on the held row on release.
  *
  *   bun run scripts/check-scroll-field-repeat.ts
  */
@@ -38,7 +42,35 @@ const jsText = await built.outputs[0]!.text();
 const html = `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>
 body { margin: 24px; font-family: sans-serif; display: flex; gap: 32px; }
 ${css}
-</style></head><body>
+</style>
+<script>
+// Virtual rAF + performance.now clock for deterministic frame stepping.
+(() => {
+  let now = 1000;
+  let nextId = 1;
+  const queue = new Map();
+  Object.defineProperty(performance, "now", { configurable: true, value: () => now });
+  window.requestAnimationFrame = (cb) => {
+    const id = nextId++;
+    queue.set(id, cb);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    queue.delete(id);
+  };
+  window.__step = (totalMs, stepMs = 16, onFrame) => {
+    const frames = Math.max(1, Math.ceil(totalMs / stepMs));
+    for (let i = 0; i < frames; i++) {
+      now += Math.min(stepMs, totalMs - i * stepMs);
+      const batch = [...queue.entries()];
+      queue.clear();
+      for (const [, cb] of batch) cb(now);
+      if (onFrame) onFrame(now);
+    }
+  };
+})();
+</script>
+</head><body>
 <div id="temp"></div>
 <div id="unit"></div>
 <div id="hold"></div>
@@ -68,6 +100,28 @@ window.__hold = createScrollField({
   size: "small",
 });
 document.getElementById("hold").append(window.__hold.element);
+
+window.__hits = { temp: [], unit: [] };
+document.querySelector("#temp").addEventListener("pointerdown", (e) => {
+  const item = e.target instanceof Element ? e.target.closest(".mtrl-scroll-field__item") : null;
+  window.__hits.temp.push(item ? Number(item.dataset.index) : -1);
+}, true);
+document.querySelector("#unit").addEventListener("pointerdown", (e) => {
+  const item = e.target instanceof Element ? e.target.closest(".mtrl-scroll-field__item") : null;
+  window.__hits.unit.push(item ? Number(item.dataset.index) : -1);
+}, true);
+
+window.__pos = (hostSel) => {
+  const host = document.querySelector(hostSel);
+  const sel = host.querySelector("[data-selected]");
+  if (!sel) return NaN;
+  const idx = Number(sel.dataset.index);
+  const m = sel.style.transform.match(/translate3d\\(0(?:px)?,\\s*([-\\d.]+)px/);
+  const dy = m ? Number(m[1]) : 0;
+  const h = sel.getBoundingClientRect().height || 68;
+  return Number((idx - dy / h).toFixed(4));
+};
+
 window.__ready = true;
 </script></body></html>`;
 
@@ -96,102 +150,99 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     const page = await ctx.newPage();
     await page.goto(`http://127.0.0.1:${server.port}/`, { waitUntil: "networkidle" });
     await page.waitForFunction(() => Boolean((window as unknown as Record<string, unknown>).__ready));
-    await page.waitForTimeout(100);
 
-    const sampleFrames = (hostSel: string, durationMs: number) =>
-      page.evaluate(({ hostSel, durationMs }) => new Promise<{ positions: number[]; stops: number }>((resolve) => {
-        const host = document.querySelector(hostSel)!;
-        const positions: number[] = [];
-        const start = performance.now();
-        const read = () => {
-          const sel = host.querySelector<HTMLElement>("[data-selected]");
-          if (!sel) return NaN;
-          const idx = Number(sel.dataset.index);
-          const m = sel.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/);
-          const dy = m ? Number(m[1]) : 0;
-          const h = sel.getBoundingClientRect().height || 68;
-          return Number((idx - dy / h).toFixed(3));
-        };
-        const tick = () => {
-          positions.push(read());
-          if (performance.now() - start < durationMs) requestAnimationFrame(tick);
-          else {
-            const firstMove = positions.findIndex((v, i) => i > 0 && Math.abs(v - positions[0]!) > 0.01);
-            const last = positions[positions.length - 1]!;
-            let lastMove = positions.length - 1;
-            while (lastMove > 0 && Math.abs(positions[lastMove]! - last) < 0.005) lastMove--;
-            let stops = 0;
-            if (firstMove > 0 && lastMove > firstMove) {
-              for (let i = firstMove + 1; i <= lastMove; i++) {
-                if (Math.abs(positions[i]! - positions[i - 1]!) < 0.002) stops++;
-              }
-            }
-            resolve({ positions, stops });
-          }
-        };
-        requestAnimationFrame(tick);
-      }), { hostSel, durationMs });
-
-    // (b) Temp: click the next items below (73, 74, 75) 3 times, 120 ms apart
-    const tempBox = (await page.locator("#temp .mtrl-scroll-field__container").boundingBox())!;
-    const clickRow = async (hostSel: string, box: { x: number; y: number; width: number; height: number }, idx: number) => {
-      const pt = await page.evaluate(({ hostSel, box, idx }) => {
-        const el = document.querySelector<HTMLElement>(`${hostSel} .mtrl-scroll-field__item[data-index="${idx}"]`);
-        if (!el) return { x: box.x + box.width / 2, y: box.y + box.height - 12 };
-        const r = el.getBoundingClientRect();
-        const top = Math.max(r.top + 4, box.y + 4);
-        const bottom = Math.min(r.bottom - 4, box.y + box.height - 4);
-        return { x: box.x + box.width / 2, y: (top + bottom) / 2 };
-      }, { hostSel, box, idx });
+    const clickVisibleRow = async (hostSel: string, idx: number): Promise<void> => {
+      const pt = await page.evaluate(({ hostSel, idx }) => {
+        const container = document.querySelector<HTMLElement>(`${hostSel} .mtrl-scroll-field__container`)!;
+        const box = container.getBoundingClientRect();
+        const item = document.querySelector<HTMLElement>(`${hostSel} .mtrl-scroll-field__item[data-index="${idx}"]`);
+        if (!item) throw new Error(`Row ${idx} not mounted in ${hostSel}`);
+        const r = item.getBoundingClientRect();
+        const top = Math.max(r.top + 4, box.top + 4);
+        const bottom = Math.min(r.bottom - 4, box.bottom - 4);
+        if (bottom <= top) throw new Error(`Row ${idx} not visible inside container in ${hostSel}`);
+        const x = box.left + box.width / 2;
+        const y = (top + bottom) / 2;
+        const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>(".mtrl-scroll-field__item");
+        if (hit?.dataset.index !== String(idx)) {
+          throw new Error(`elementFromPoint at (${x},${y}) hit ${hit?.dataset.index ?? "none"}, expected ${idx}`);
+        }
+        return { x, y };
+      }, { hostSel, idx });
       await page.mouse.click(pt.x, pt.y);
     };
 
-    const framesPromiseB = sampleFrames("#temp", 950);
-    await page.waitForTimeout(30);
-    for (const targetIdx of [13, 14, 15]) {
-      await clickRow("#temp", tempBox, targetIdx);
-      if (targetIdx < 15) await page.waitForTimeout(120);
-    }
-    const framesB = await framesPromiseB;
-    await page.waitForTimeout(450);
+    const stepAndRecord = (hostSel: string, totalMs: number): Promise<number[]> =>
+      page.evaluate(({ hostSel, totalMs }) => {
+        const w = window as unknown as {
+          __step: (ms: number, step?: number, cb?: () => void) => void;
+          __pos: (sel: string) => number;
+        };
+        const out: number[] = [];
+        w.__step(totalMs, 16, () => out.push(w.__pos(hostSel)));
+        return out;
+      }, { hostSel, totalMs });
+
+    // (b) Temp: click 73 (idx 13), step 120 ms, click 74 (idx 14), step 120 ms, click 75 (idx 15), step 800 ms
+    const tempPositions: number[] = [];
+    await clickVisibleRow("#temp", 13);
+    tempPositions.push(...await stepAndRecord("#temp", 120));
+    await clickVisibleRow("#temp", 14);
+    tempPositions.push(...await stepAndRecord("#temp", 120));
+    await clickVisibleRow("#temp", 15);
+    tempPositions.push(...await stepAndRecord("#temp", 800));
+
     const resB = await page.evaluate(() => {
-      const sf = (window as unknown as { __temp: { getValue: () => unknown; getMode: () => string } }).__temp;
+      const w = window as unknown as {
+        __temp: { getValue: () => unknown; getMode: () => string };
+        __hits: { temp: number[] };
+      };
       return {
-        value: sf.getValue(),
-        mode: sf.getMode(),
+        value: w.__temp.getValue(),
+        mode: w.__temp.getMode(),
+        hits: w.__hits.temp,
         focused: document.activeElement === document.querySelector("#temp .mtrl-scroll-field__container"),
       };
     });
-    check(resB.value === 75, `${engine} temp 3x: expected 75, got ${resB.value} (midStops=${framesB.stops})`);
+    const tempMonotonic = tempPositions.every((p, i) => i === 0 || p >= tempPositions[i - 1]! - 0.001);
+    // Mid-motion check across the first 18 frames (288 ms): must keep advancing with 0 stalls
+    const tempMidStalls = tempPositions.slice(1, 18).filter((p, i) => Math.abs(p - tempPositions[i]!) < 0.001).length;
+    check(resB.hits.join(",") === "13,14,15", `${engine} temp 3x: expected hits [13,14,15], got [${resB.hits}]`);
+    check(resB.value === 75, `${engine} temp 3x: expected 75, got ${resB.value}`);
     check(resB.mode === "scroll", `${engine} temp 3x: expected scroll mode, got ${resB.mode}`);
     check(resB.focused, `${engine} temp 3x: expected focus on temp container`);
-    check(framesB.stops <= 1, `${engine} temp 3x: choppy mid-motion stops=${framesB.stops}`);
+    check(tempMonotonic, `${engine} temp 3x: reversed mid-motion`);
+    check(tempMidStalls === 0, `${engine} temp 3x: mid-motion stalls=${tempMidStalls}`);
 
-    // (c) Unit: click °C twice, 80 ms apart
-    const unitBox = (await page.locator("#unit .mtrl-scroll-field__container").boundingBox())!;
-    const unitBelowX = unitBox.x + unitBox.width / 2;
-    const unitBelowY = unitBox.y + unitBox.height / 2 + 68;
+    // (c) Unit: click °C (idx 1), step 80 ms (mid-flight), click °C (idx 1) again, step 800 ms
+    const unitPositions: number[] = [];
+    await clickVisibleRow("#unit", 1);
+    unitPositions.push(...await stepAndRecord("#unit", 80));
+    const unitMidPos = unitPositions[unitPositions.length - 1]!;
+    await clickVisibleRow("#unit", 1);
+    unitPositions.push(...await stepAndRecord("#unit", 800));
 
-    const framesPromiseC = sampleFrames("#unit", 750);
-    await page.waitForTimeout(30);
-    await page.mouse.click(unitBelowX, unitBelowY);
-    await page.waitForTimeout(80);
-    await page.mouse.click(unitBelowX, unitBelowY);
-    const framesC = await framesPromiseC;
-    await page.waitForTimeout(450);
     const resC = await page.evaluate(() => {
-      const sf = (window as unknown as { __unit: { getValue: () => unknown; getMode: () => string } }).__unit;
+      const w = window as unknown as {
+        __unit: { getValue: () => unknown; getMode: () => string };
+        __hits: { unit: number[] };
+      };
       return {
-        value: sf.getValue(),
-        mode: sf.getMode(),
+        value: w.__unit.getValue(),
+        mode: w.__unit.getMode(),
+        hits: w.__hits.unit,
         focused: document.activeElement === document.querySelector("#unit .mtrl-scroll-field__container"),
       };
     });
-    check(resC.value === "°C", `${engine} unit 2x: expected °C, got ${resC.value} (midStops=${framesC.stops})`);
+    const unitMonotonic = unitPositions.every((p, i) => i === 0 || p >= unitPositions[i - 1]! - 0.001);
+    check(unitMidPos > 0.05 && unitMidPos < 0.95, `${engine} unit 2x: second click was not mid-flight (pos=${unitMidPos})`);
+    check(resC.hits.join(",") === "1,1", `${engine} unit 2x: expected hits [1,1], got [${resC.hits}]`);
+    check(resC.value === "°C", `${engine} unit 2x: expected °C, got ${resC.value}`);
     check(resC.mode === "scroll", `${engine} unit 2x: expected scroll mode, got ${resC.mode}`);
     check(resC.focused, `${engine} unit 2x: expected focus on unit container`);
+    check(unitMonotonic, `${engine} unit 2x: reversed mid-motion`);
 
-    // (d) Held press (150 ms) on a moving field still stops it
+    // (d) Held press (160 ms) on a wheel-moving field still stops motion and settles on held row
     const holdBox = (await page.locator("#hold .mtrl-scroll-field__container").boundingBox())!;
     const holdX = holdBox.x + holdBox.width / 2;
     const holdY = holdBox.y + holdBox.height / 2 + 68;
@@ -203,33 +254,19 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
         list.dispatchEvent(ev);
       }
     });
-    await page.waitForTimeout(80);
+    await stepAndRecord("#hold", 80);
     await page.mouse.move(holdX, holdY);
     await page.mouse.down();
-    const heldAt = await page.evaluate(() => {
-      const sel = document.querySelector<HTMLElement>("#hold [data-selected]")!;
-      const idx = Number(sel.dataset.index);
-      const m = sel.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/);
-      const dy = m ? Number(m[1]) : 0;
-      const h = sel.getBoundingClientRect().height || 68;
-      return idx - dy / h;
-    });
-    await page.waitForTimeout(160);
-    const heldAfter = await page.evaluate(() => {
-      const sel = document.querySelector<HTMLElement>("#hold [data-selected]")!;
-      const idx = Number(sel.dataset.index);
-      const m = sel.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/);
-      const dy = m ? Number(m[1]) : 0;
-      const h = sel.getBoundingClientRect().height || 68;
-      return idx - dy / h;
-    });
+    const heldAt = await page.evaluate(() => (window as unknown as { __pos: (s: string) => number }).__pos("#hold"));
+    await stepAndRecord("#hold", 160);
+    const heldAfter = await page.evaluate(() => (window as unknown as { __pos: (s: string) => number }).__pos("#hold"));
     await page.mouse.up();
-    await page.waitForTimeout(450);
+    await stepAndRecord("#hold", 640);
     const settledVal = await page.evaluate(() => (window as unknown as { __hold: { getValue: () => number } }).__hold.getValue());
-    check(Math.abs(heldAfter - heldAt) < 0.05, `${engine} hold: moved while held (${heldAt.toFixed(2)} -> ${heldAfter.toFixed(2)})`);
-    check(settledVal === ((Math.round(heldAt) % 24) + 24) % 24, `${engine} hold: expected settle near ${Math.round(heldAt)}, got ${settledVal}`);
+    check(Math.abs(heldAfter - heldAt) < 0.001, `${engine} hold: moved while held (${heldAt} -> ${heldAfter})`);
+    check(settledVal === ((Math.round(heldAt) % 24) + 24) % 24, `${engine} hold: expected ${Math.round(heldAt)}, got ${settledVal}`);
 
-    console.log(`${engine}: temp=${resB.value} (stops=${framesB.stops}) unit=${resC.value} (stops=${framesC.stops}) hold=${settledVal}`);
+    console.log(`${engine}: temp=${resB.value} hits=[${resB.hits}] stalls=${tempMidStalls} | unit=${resC.value} hits=[${resC.hits}] mid=${unitMidPos.toFixed(2)} | hold=${settledVal}`);
   } finally {
     await ctx.close();
     if (browser) await browser.close();

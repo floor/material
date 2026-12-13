@@ -132,7 +132,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     turn.start += delta;
     turn.target += delta;
     if (motion.moving()) {
-      if (velocity === null) motion.moveTo(target ?? destination + delta);
+      if (velocity === null) motion.moveTo(target ?? destination + delta, undefined, motion.tapActive());
       else if (target != null) throwTo(target, velocity);
     }
     options.onFrame(motion.position());
