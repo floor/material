@@ -28,7 +28,7 @@ import { plantFault } from "./carousel-faults";
 const entry = resolve("scripts/carousel-zoom-drag-entry.ts");
 const bundle = await Bun.build({
   entrypoints: [entry], target: "browser", format: "esm", minify: true,
-  plugins: plantFault({ unzoomed: [/core\/scroll\/viewport\.ts$/, "return sign() * (origin + (at - origin) / zoom);", "return sign() * at;"] }),
+  plugins: plantFault({ unzoomed: [/carousel\/engine\/input\.ts$/, "return sign() * (origin + (at - origin) / zoom);", "return sign() * at;"] }),
 });
 assert(bundle.success, String(bundle.logs));
 const js = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");

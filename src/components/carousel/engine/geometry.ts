@@ -1,4 +1,4 @@
-// src/components/carousel/geometry.ts
+// src/components/carousel/engine/geometry.ts
 //
 // Where the strip can stop and where each slide is drawn, for a container, a
 // number of slides and a layout. The keylines and the strategy are the
@@ -6,8 +6,8 @@
 // native scrolling ends: the last slide flush with the trailing edge. A strip
 // without ends keeps the interior keylines from end to end.
 
-import type { CarouselConfig, CarouselVariant } from "./types";
-import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "./constants";
+import type { CarouselConfig, CarouselVariant } from "../types";
+import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../constants";
 import {
   type KeylineList,
   type KeylineRules,
@@ -16,7 +16,7 @@ import {
   cappedKeylines,
   fullScreenKeylines,
   focalCount,
-} from "./keylines";
+} from "../keylines";
 import {
   type Strategy,
   createStrategy,
@@ -24,8 +24,8 @@ import {
   snapPositionOffset,
   maxScrollOffset,
   placeItemInto,
-} from "./strategy";
-import { finiteStops, endlessStops, modulo, type Stops } from "../../core/scroll/track";
+} from "../strategy";
+import { finiteStops, endlessStops, modulo, type Stops } from "../../../core/scroll/track";
 
 /** Slides mounted beyond the last one that can show, on each side. */
 const OVERSCAN = 4;

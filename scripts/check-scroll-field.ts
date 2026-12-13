@@ -45,12 +45,12 @@ const server = Bun.serve({
       const dir = url.searchParams.get("dir") === "rtl" ? "rtl" : "ltr";
       return new Response(
         `<!doctype html><html lang="en" dir="${dir}" data-theme="baseline"><head><meta charset="utf-8">` +
-        `<link rel="stylesheet" href="/dist/styles.css">` +
+        `<link rel="stylesheet" href="/dist/styles.css"><link rel="stylesheet" href="/dist/styles/scroll-field.css">` +
         `<style>body{margin:24px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}</style>` +
         `</head><body><div id="host"></div>` +
         `<script type="module">
           import { createScrollField } from "/dist/components/scroll-field/index.js";
-          import { defineScrollField } from "/dist/elements/scroll-field.js";
+          import { defineScrollField } from "/dist/components/scroll-field/element.js";
           import "/dist/elements/css/scroll-field.js";
           window.__m = { createScrollField, defineScrollField };
         </script></body></html>`,
@@ -60,10 +60,10 @@ const server = Bun.serve({
     if (path === "/ssr.html") {
       return new Response(
         `<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8">` +
-        `<link rel="stylesheet" href="/dist/styles.css"></head><body>` +
+        `<link rel="stylesheet" href="/dist/styles.css"><link rel="stylesheet" href="/dist/styles/scroll-field.css"></head><body>` +
         `<div id="ssr-host">${ssrMarkup}</div>` +
         `<script type="module">
-          import { defineScrollField } from "/dist/elements/scroll-field.js";
+          import { defineScrollField } from "/dist/components/scroll-field/element.js";
           import "/dist/elements/css/scroll-field.js";
           window.__defineScrollField = defineScrollField;
         </script></body></html>`,

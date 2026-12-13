@@ -113,7 +113,7 @@ describe("the scroll field", () => {
   });
 
   test("the keys pass over values that cannot be picked", () => {
-    const { element, now } = field({ value: 9, allowed: value => value >= 9 && value <= 11 });
+    const { element, now } = field({ value: 9, allowed: value => typeof value === "number" && value >= 9 && value <= 11 });
     key(element, "ArrowUp");
     expect(now()).toBe(11);
     key(element, "ArrowDown");

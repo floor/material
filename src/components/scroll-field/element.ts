@@ -1,10 +1,10 @@
-// src/elements/scroll-field.ts
+// src/components/scroll-field/element.ts
 /**
  * `<m-scroll-field>`: standalone Material 3 Scroll Field custom element.
  *
  * @module elements
  */
-import createScrollField from "../components/scroll-field";
+import createScrollField from "./scroll-field";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -13,8 +13,8 @@ import type {
   ScrollFieldSize,
   ScrollFieldSizing,
   ScrollFieldValue,
-} from "../components/scroll-field/types";
-import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
+} from "./types";
+import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "../../elements/define";
 
 const parseValuesAttr = (raw: string | null): ScrollFieldItem[] => {
   if (!raw) return [];

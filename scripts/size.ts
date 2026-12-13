@@ -61,7 +61,7 @@ export const COMPONENTS = [
   { name: "button-group", imports: ["createButtonGroup"] },
   { name: "card", imports: ["createCard"] },
   { name: "carousel", imports: ["createCarousel"] },
-  { name: "scroll-field", imports: ["createScrollField"] },
+  { name: "scroll-field", imports: ["createScrollField"], entry: "src/components/scroll-field/index.ts" },
   { name: "checkbox", imports: ["createCheckbox"] },
   { name: "chips", imports: ["createFilterChip", "createChips"] },
   { name: "datepicker", imports: ["createDatePicker"] },

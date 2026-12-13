@@ -1,9 +1,9 @@
 // The 1 December preset. The carousel supplies geometry and stop selection.
 // The synthetic engine owns the gesture, clocks, release and spring.
-import { projectFling, type Snap, type Track } from "../../core/scroll/engine";
-import { ahead } from "../../core/scroll/landing";
-import { WHEEL_NOTCH } from "../../core/scroll/motion";
-import { FLING_SPEED, flingDistance } from "../../core/scroll/release";
+import { projectFling, type Snap, type Track } from "../../../core/scroll/engine";
+import { ahead } from "../../../core/scroll/landing";
+import { WHEEL_NOTCH } from "../../../core/scroll/motion";
+import { FLING_SPEED, flingDistance } from "../../../core/scroll/release";
 import type { Layout } from "./geometry";
 
 export const trackFor = (layout: Layout | null): Track =>
