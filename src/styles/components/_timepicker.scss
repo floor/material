@@ -671,91 +671,33 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 }
 
-// A scroll field: a few rows, placed by their distance from the centre.
-// The inner .mtrl-time-picker__scroll-list clips the scrolling rows to the
-// visual box (120dp dialog / 136dp inline), while ::before extends the hit
-// area block-wise so the adjacent inactive rows each reach M3's 48dp minimum
-// target height without changing the visual field height or row pitch
-// (m3.material.io/components/time-pickers/accessibility, "Targets").
+// Mounted standalone scroll field inside expressive time picker: configure its
+// height, item height, and gap through scroll-field's CSS custom properties,
+// and extend the hit area block-wise so adjacent inactive rows reach M3's 48dp
+// minimum target height without changing the visual field height or row pitch.
 .#{$component}__scroll-field {
+  --#{base.$prefix}-scroll-field-height: var(--#{$component}-field-height);
+  --#{base.$prefix}-scroll-field-items-gap: var(--#{$component}-item-gap);
+  --#{base.$prefix}-scroll-field-item-height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
+  gap: 0;
   position: relative;
   box-sizing: border-box;
-  touch-action: pan-x pinch-zoom;
-  cursor: pointer;
 
   &::before {
     content: '';
     position: absolute;
     inset-inline: 0;
     inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
+    pointer-events: none;
   }
 
-  &[data-dragging] { cursor: grabbing; }
+  .#{base.$prefix}-scroll-field__container {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0;
+  }
 }
 
-.#{$component}__scroll-list {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  border-radius: inherit;
-  touch-action: pan-x pinch-zoom;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.#{$component}__scroll-item {
-  --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset), -1 * var(--#{$component}-offset)));
-  position: absolute;
-  inset-inline: 0;
-  top: calc(50% - (var(--#{$component}-pitch) - var(--#{$component}-item-gap)) / 2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
-  transform: translateY(calc(var(--#{$component}-offset) * var(--#{$component}-pitch)));
-  pointer-events: none;
-}
-
-// Unselected, Display Medium in outline; at the centre, Display Large
-// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). There each value
-// springs from one to the other; here size and colour are its distance from the
-// centre, so they follow the finger and nothing is left to play at rest. The
-// label is always set at the large size and scaled: a changing font size moves
-// the digits on whole pixels. It is taller than its row and overlaps the
-// neighbours, as there.
-.#{$component}__scroll-label {
-  @include m.typography('display-large');
-  // Display Medium 45sp/52dp at rest unwinds to Display Large 57sp/64dp in
-  // the centre, tracking 0 at both ends: the two label-text tokens, with
-  // size and line height following the row's distance from the centre.
-  font-size: calc(45px + 12px * var(--#{$component}-near));
-  line-height: calc(52px + 12px * var(--#{$component}-near));
-  letter-spacing: 0;
-  font-weight: 400;
-  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near) * 100%), t.color('outline'));
-
-  [data-selected] > & { font-weight: 500; }
-  [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
-}
-
-.#{$component}__scroll-field[aria-disabled="true"] {
-  // md.comp.scroll-field.container.disabled.opacity = 0.38 and
-  // md.comp.scroll-field.item.disabled.opacity = 0.38: the box fades and the
-  // label carries its own 0.38, the two tokens the specs name.
-  opacity: 0.38;
-  cursor: default;
-  touch-action: auto;
-
-  &::before { pointer-events: none; }
-  .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
-  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
-}
-
-// md.comp.scroll-field.container-3-digits.min-width = 120dp and
-// container-4-digits.min-width = 186dp (scroll-fields tokens, 2026-11-19);
-// the renderer marks the widest value's digit count on the field. The inline
-// and dialog containers read this variable for their field min-width, so the
-// token holds on the field the picker renders without !important.
 .#{$component}__scroll-field[data-digits="3"] { --#{$component}-digit-min-width: 120px; }
 .#{$component}__scroll-field[data-digits="4"] { --#{$component}-digit-min-width: 186px; }
 
@@ -786,7 +728,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
   // Three fields at 320px are narrower than two digits of Display Large.
   @media (max-width: 359.98px) {
-    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [type="text"]) { font-size: 45px; }
+    &:has(.#{$component}__seconds) {
+      --#{base.$prefix}-scroll-field-active-font-size: 45px;
+      [type="text"] { font-size: 45px; }
+    }
   }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
   :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
