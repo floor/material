@@ -10,6 +10,10 @@ import { launchChromium } from "./browser-profile";
 const css = compileString('@use "themes/baseline"; @use "base/reset"; @use "components/carousel";', {
   loadPaths: [resolve("src/styles")], style: "compressed",
 }).css;
+const sheets = {
+  carousel: css,
+  ripple: compileString('@use "utilities/ripple";', { loadPaths: [resolve("src/styles")], style: "compressed" }).css,
+};
 const bundle = await Bun.build({
   entrypoints: ["repeat.ts"], target: "browser", format: "iife",
   plugins: [{
@@ -19,15 +23,23 @@ const bundle = await Bun.build({
       plugin.onLoad({ filter: /\/repeat\.ts$/ }, () => ({
         contents: `
           import { createCarousel } from "./src/components/carousel";
-          const carousel = createCarousel({
-            variant: "multi-browse", snap: true,
-            slides: Array.from({ length: 30 }, (_, i) => ({ label: "Slide " + i })),
-          });
-          document.body.appendChild(carousel.element);
-          window.carousel = carousel;
+          import { defineCarousel } from "./src/elements/carousel";
+          import { registerStyles } from "./src/elements/styles";
+          registerStyles(${JSON.stringify(sheets)});
+          defineCarousel();
+          const el = document.querySelector("m-carousel");
+          if (el) window.carousel = { getValue: () => el.index };
+          else {
+            const carousel = createCarousel({
+              variant: "multi-browse", snap: true,
+              slides: Array.from({ length: 30 }, (_, i) => ({ label: "Slide " + i })),
+            });
+            document.body.appendChild(carousel.element);
+            window.carousel = carousel;
+          }
           window.hits = [];
           document.addEventListener("pointerdown", e => {
-            window.hits.push(Number(e.target.closest(".mtrl-carousel__item")?.dataset.index));
+            window.hits.push(Number(e.composedPath()[0].closest(".mtrl-carousel__item")?.dataset.index));
           }, true);
         `, loader: "ts",
       }));
@@ -46,33 +58,42 @@ for (const name of ["chromium", "webkit"]) {
   const browser = name === "webkit" ? await webkit.launch() : undefined;
   const context = browser ? await browser.newContext() : await launchChromium();
   try {
-    const page = await context.newPage();
-    await page.setContent(`<!doctype html><style>${css}body{width:1050px;height:250px;margin:0}</style><body></body>`);
-    await page.addScriptTag({ content: js });
-    await page.waitForSelector(".mtrl-carousel__item", { timeout: 3500 });
-    for (let i = 0; i < 3; i++) {
-      if (i) await page.waitForTimeout(120);
-      const { x, y } = await page.evaluate(() => {
-        const box = document.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
-        const y = box.top + box.height / 2;
-        for (let x = box.right - 20; x > box.left; x -= 4) {
-          if (document.elementFromPoint(x, y)?.closest(".mtrl-carousel__item")) return { x, y };
-        }
-        throw new Error("no visible slide");
+    for (const element of [false, true]) {
+      const page = await context.newPage();
+      await page.clock.install();
+      const markup = element ? '<m-carousel variant="multi-browse" snap style="display:block;width:100%;height:100%">' +
+        '<m-carousel-item label="Slide"></m-carousel-item>'.repeat(30) + '</m-carousel>' : "";
+      await page.setContent(`<!doctype html><style>${css}body{width:1050px;height:250px;margin:0}</style><body>${markup}</body>`);
+      await page.addScriptTag({ content: js });
+      await page.waitForSelector(".mtrl-carousel__item", { timeout: 3500 });
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      for (let i = 0; i < 3; i++) {
+        if (i) await page.clock.runFor(120);
+        const { x, y } = await page.evaluate(() => {
+          const root = document.querySelector("m-carousel")?.shadowRoot ?? document;
+          const box = root.querySelector(".mtrl-carousel__scroller")!.getBoundingClientRect();
+          const y = box.top + box.height / 2;
+          for (let x = box.right - 20; x > box.left; x -= 4) {
+            if (root.elementFromPoint(x, y)?.closest(".mtrl-carousel__item")) return { x, y };
+          }
+          throw new Error("no visible slide");
+        });
+        await page.mouse.click(x, y);
+      }
+      await page.clock.runFor(1200);
+      const result = await page.evaluate(() => {
+        const fixture = window as unknown as { carousel: { getValue(): number }; framesSeen: number[]; hits: number[] };
+        const root = document.querySelector("m-carousel")?.shadowRoot ?? document;
+        return { hits: fixture.hits, value: fixture.carousel.getValue(), focus: root.activeElement?.closest<HTMLElement>(".mtrl-carousel__item")?.dataset.index,
+          positions: fixture.framesSeen.map(p => Math.round(p * 100) / 100) };
       });
-      await page.mouse.click(x, y);
+      const { hits } = result;
+      console.log(name, element ? "element" : "factory", JSON.stringify(result));
+      const advances = hits.length === 3 && hits.every((index, i) => index > (hits[i - 1] ?? 0));
+      const forward = result.positions.length > 3 && result.positions.every((px, i, all) => px >= (all[i - 1] ?? 0));
+      if (!advances || !forward || result.value !== hits[2] || Number(result.focus) !== hits[2]) failed = true;
+      await page.close();
     }
-    await page.waitForTimeout(1200);
-    const result = await page.evaluate(() => {
-      const fixture = window as unknown as { carousel: { getValue(): number }; framesSeen: number[]; hits: number[] };
-      return { hits: fixture.hits, value: fixture.carousel.getValue(), focus: document.activeElement?.closest<HTMLElement>(".mtrl-carousel__item")?.dataset.index,
-        positions: fixture.framesSeen.map(p => Math.round(p * 100) / 100) };
-    });
-    const { hits } = result;
-    console.log(name, JSON.stringify(result));
-    const advances = hits.length === 3 && hits.every((index, i) => index > (hits[i - 1] ?? 0));
-    const forward = result.positions.length > 3 && result.positions.every((px, i, all) => px >= (all[i - 1] ?? 0));
-    if (!advances || !forward || result.value !== hits[2] || Number(result.focus) !== hits[2]) failed = true;
   } finally {
     await context.close();
     await browser?.close();
