@@ -192,21 +192,32 @@ async function measureTooltipBehavior() {
       const t = document.querySelector(".first-tooltip")!.getBoundingClientRect();
       return t.top >= a.bottom ? { side: "below", gap: t.top - a.bottom } : { side: "above", gap: a.top - t.bottom };
     });
-    const hide = page.evaluate(() => new Promise<number>(resolve => {
+    // Return the promise inside a handle so setup finishes before the mouse moves.
+    const hide = await page.evaluateHandle(() => ({ delay: new Promise<number>((resolve, reject) => {
       const tip = document.querySelector(".first-tooltip")!;
       const anchor = document.querySelector("#first-anchor")!;
-      anchor.addEventListener("mouseleave", () => {
+      let observer: MutationObserver | undefined;
+      const onLeave = () => {
         const start = performance.now();
-        const observer = new MutationObserver(() => {
+        observer = new MutationObserver(() => {
           if (tip.classList.contains("mtrl-tooltip--visible")) return;
-          observer.disconnect();
+          clearTimeout(timer);
+          observer?.disconnect();
           resolve(performance.now() - start);
         });
         observer.observe(tip, { attributes: true, attributeFilter: ["class"] });
-      }, { once: true });
-    }));
-    await page.mouse.move(0, 0);
-    const hideDelay = await hide;
+      };
+      const timer = setTimeout(() => {
+        anchor.removeEventListener("mouseleave", onLeave);
+        observer?.disconnect();
+        reject(new Error("Timed out waiting for tooltip to hide after mouseleave"));
+      }, 5000);
+      anchor.addEventListener("mouseleave", onLeave, { once: true });
+    }) }));
+    const [hideDelay] = await Promise.all([
+      hide.evaluate(({ delay }) => delay),
+      page.mouse.move(0, 0),
+    ]).finally(() => hide.dispose());
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
     await page.waitForSelector(selector);
     await page.locator("#second-anchor").hover();

@@ -11,7 +11,8 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
-import { createScrollField, type ScrollField } from "./scroll";
+import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
+import { scrollValues } from "./scroll";
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -93,7 +94,7 @@ export const renderTimePicker = (
   const scrollMode = config.type === TIME_PICKER_TYPE.SCROLL;
   const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL;
   const disabled = config.disabled === true;
-  const scrolls: Partial<Record<DialSelector, ScrollField>> = {};
+  const scrolls: Partial<Record<DialSelector, ScrollFieldComponent>> = {};
   // The fields and their separators: a box of their own, kept left to right in
   // any direction, as a time is written (Compose); the AM/PM selector follows the
   // page's direction beside it.
@@ -117,6 +118,7 @@ export const renderTimePicker = (
       field.textContent = padZero(value);
       field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
     } else if (scrollMode) {
+      scrolls[unit]?.syncBounds();
       scrolls[unit]?.update(value);
     } else {
       (field as HTMLInputElement).value = padZero(value);
@@ -130,30 +132,29 @@ export const renderTimePicker = (
     wrapper.className = `${config.prefix}-time-picker__time-input-field`;
     let field: TimeField;
     if (scrollMode) {
-      // Minutes and seconds off the step are not in the list; the time the
-      // picker starts on is, on the step or not.
-      const by = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
-      const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
-        .filter(item => item % by === 0 || item === value);
+      const values = scrollValues(min, max, value, unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1);
       const scroll = scrolls[unit] = createScrollField({
         prefix: config.prefix,
-        unit,
-        label: NAME[unit],
+        ariaLabel: NAME[unit],
         values,
         value,
-        text: item => nameFor(unit, config.format, item),
-        allowed: item => canReach(unit, item),
-        onSelect: (item, final) => selectFromScroll(unit, item, final),
+        loop: true,
+        textInput: false,
+        disabled,
+        sizing: config.inline ? "fill" : "hug",
+        format: item => padZero(Number(item)),
+        text: item => nameFor(unit, config.format, Number(item)),
+        allowed: item => canReach(unit, Number(item)),
+        onSelect: (item, final) => selectFromScroll(unit, Number(item), final),
         onLost: () => { stopFields(false); refresh(); },
         onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
+        class: `${config.prefix}-time-picker__scroll-field ${config.prefix}-time-picker__${CLASS[unit]}`,
       });
-      if (disabled) {
-        scroll.element.tabIndex = -1;
-        scroll.element.setAttribute("aria-disabled", "true");
-      }
+      const spinbutton = (scroll.element.querySelector('[role="spinbutton"]') ?? scroll.element) as HTMLDivElement;
+      spinbutton.setAttribute("data-type", unit);
       wrapper.appendChild(scroll.element);
       selectors.appendChild(wrapper);
-      return scroll.element as HTMLDivElement;
+      return spinbutton;
     }
     if (dialMode) {
       const radio = document.createElement("button");
@@ -786,7 +787,7 @@ export const renderTimePicker = (
       timeValue.seconds = value;
     }
     // Another field still moves: the time is whole when both have come to rest.
-    if (!final || Object.values(scrolls).some(field => field.moving())) return;
+    if (!final || Object.entries(scrolls).some(([other, field]) => other !== unit && field.isMoving())) return;
     const previousValue = started;
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
@@ -840,7 +841,7 @@ export const renderTimePicker = (
   // time; otherwise the time is what it was before they moved.
   function stopFields(finish: boolean): boolean {
     const all = Object.values(scrolls);
-    const moved = all.some(field => field.moving()) || started !== null;
+    const moved = all.some(field => field.isMoving()) || started !== null;
     for (const field of all) field.stop(finish);
     if (!finish && scrollMode && started) Object.assign(timeValue, started);
     if (scrollMode) started = null;
@@ -849,6 +850,7 @@ export const renderTimePicker = (
   return {
     stop: stopFields,
     dispose: () => {
+      for (const field of Object.values(scrolls)) field.destroy();
       for (const control of actionControls) ripple.unmount(control);
     },
   };

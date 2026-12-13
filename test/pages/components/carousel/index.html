@@ -7,17 +7,13 @@
 <link rel="stylesheet" href="../../shared/harness.css">
 </head>
 <body>
-<header id="tp-header"></header>
-<div id="tp-toolbar"></div>
-<main id="tp-main"></main>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createCarousel } from "../../../../dist/components/carousel/index.js";
 import { defineCarousel } from "../../../../dist/elements/carousel.js";
 import "../../../../dist/elements/css/carousel.js";
 import { mountCarouselZoomFallback } from "./zoom-fallback.js";
-await initPage({ name: "carousel" });
-const main = document.getElementById("tp-main");
+const main = await initPage({ name: "carousel" });
 
 // Served files, not data: URLs: the component refuses a src whose scheme is
 // not an allowed navigable one (core/utils/url.ts), and a `data:` image is
@@ -67,6 +63,52 @@ const attachGhosts = (box, carousel) => {
   new ResizeObserver(draw).observe(box);
   draw();
 };
+
+scenario(section(main, "Scroll engine"), {
+  title: "Compare layouts and track ends",
+  lookFor: "Drag, flick or wheel through 100 slides. Full-screen moves vertically. Each change of layout or track starts at slide 1.",
+  expected: "Previous stops at slide 1 on a finite track and wraps to slide 100 on a loop.",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.className = "tp-row";
+    controls.style.marginBottom = "12px";
+    controls.innerHTML = `
+      <label>Layout <select>
+        <option>multi-browse</option><option>uncontained</option><option>hero</option>
+        <option>hero-center</option><option>full-screen</option>
+      </select></label>
+      <label><input type="checkbox"> Loop</label>
+      <button type="button">Previous</button><button type="button">Next</button>
+      <output></output>`;
+    const layout = controls.querySelector("select");
+    const loop = controls.querySelector("input");
+    const [prev, next] = controls.querySelectorAll("button");
+    const output = controls.querySelector("output");
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;max-width:100%";
+    body.append(controls, box);
+    const numbered = Array.from({ length: 100 }, (_, i) => ({
+      image: `engine/slide/${i}.svg`, alt: `Slide ${i + 1}`,
+    }));
+    let carousel;
+    const mount = () => {
+      carousel?.destroy();
+      const variant = layout.value;
+      box.style.height = variant === "full-screen" ? "480px" : "320px";
+      carousel = createCarousel({ variant, slides: numbered, loop: loop.checked, wheel: true });
+      box.replaceChildren(carousel.element);
+      const update = () => {
+        output.value = `${loop.checked ? "Loop" : "Finite"} · Slide ${carousel.getCurrentSlide() + 1} of ${numbered.length}`;
+      };
+      carousel.on("change", update);
+      update();
+    };
+    prev.onclick = () => carousel.prev();
+    next.onclick = () => carousel.next();
+    controls.onchange = mount;
+    mount();
+  },
+});
 
 const variants = section(main, "Variants & sizes");
 scenario(variants, {

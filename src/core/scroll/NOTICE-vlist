@@ -1,4 +1,4 @@
-The synthetic motion in core.ts is adapted from vlist
+The synthetic motion in motion.ts is adapted from vlist
 (https://github.com/floor/vlist, commit 56651dbd, 3.8.13), files
 src/synthetic/driver.ts, src/synthetic/handler.ts and src/synthetic/motion.ts.
 

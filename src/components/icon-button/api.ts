@@ -200,9 +200,9 @@ export const withAPI =
         shapes.forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
-        if (shape !== "round") {
-          component.element.classList.add(`${baseClass}--${shape}`);
-        }
+        // The round class is always added: the per-size radii and the
+        // selected/pressed morph are keyed on it (see config.ts).
+        component.element.classList.add(`${baseClass}--${shape}`);
         return iconButtonComponent;
       },
 

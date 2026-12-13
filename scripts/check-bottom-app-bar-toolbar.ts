@@ -99,10 +99,11 @@ try {
   // measured legacy size pinned separately from the opt-in entry.
   // Deferring the first scroll reading moved this entry from 13,236 to 13,361 raw bytes.
   // Updating the shared touch state in place moved it from 13,361 to 13,374 raw bytes.
+  // Making the lifecycle emitter lazy moved it from 13,374 to 13,432 raw bytes.
   check(!Buffer.from(rootBefore).includes("createBottomAppBarToolbar"), "the base revision leaks the opt-in marker into its root graph");
   check(!Buffer.from(rootAfter).includes("createBottomAppBarToolbar"), "opt-in marker leaked into root");
   check(Buffer.from(optIn).includes("createBottomAppBarToolbar"), "positive opt-in graph control is missing");
-  check(legacyAfter.length === 13_374, "legacy entry raw bytes");
+  check(legacyAfter.length === 13_432, "legacy entry raw bytes");
   console.log(JSON.stringify({ graphs: report.graphs, changedDefaults: changed }));
 
   const pageBuild = async (name: string, installed: string, source: string) => {

@@ -34,13 +34,12 @@ const tables: ComponentTables = {
     "md.comp.fab.medium.container.height": "fab/container-height/medium",
     "md.comp.fab.medium.container.width": "fab/container-width/medium",
     "md.comp.fab.medium.icon.size": "fab/icon-size/medium",
+    "md.comp.fab.container.shape": "fab/container-corner/default",
     "md.comp.fab.large.container.height": "fab/container-height/large",
     "md.comp.fab.large.container.width": "fab/container-width/large",
     "md.comp.fab.large.icon.size": "fab/icon-size/large",
   },
-  manual: [
-    { suffix: "md.comp.fab.container.shape", reason: "The regular FAB needs a case match that restricts the missing size and variant so unsupported styles cannot fall back to it." },
-  ],
+  manual: [],
 };
 
 export default tables;

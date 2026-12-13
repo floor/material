@@ -31,6 +31,45 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.6] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination. (#1651)
+- **Carousel**: The wheel goes to a slide without pulling back or stalling. (#1648)
+- **Icon button**: [@jay23606](https://github.com/jay23606) fixed `setShape("round")`, so the round class, radii and pressed morph apply again. (#1597)
+
+## [3.18.5] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: The SSR preview keeps the real mask inset under reduced motion, so the first paint matches the upgraded element. (#1615)
+
+## [3.18.4] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Full-screen items have rounded corners again by default (square since 3.18.1). (#1620)
+
+## [3.18.3] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1). (#1618)
+- **Carousel**: Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1). (#1620)
+- **Tooltip**: The z-index scale now places tooltips (1100) above modal overlays (1000). (#1611)
+- **Tabs**: The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable. (#1471)
+- **Tooltip**: The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute. (#911)
+
+## [3.18.2] - 2026-12-12
+
+### Fixed
+
+- **Carousel**: Item images keep their size (full-screen's photo stays on its item) while the keyline mask changes; focus rings stay outside. (#1595)
+- **Carousel**: Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order. (#1587)
+- **Carousel**: A slide's `data:image/` URL paints; the image was refused as an unsafe URL. (#1490)
+- **Bottom sheet**: Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open. (#1474)
+
 ## [3.18.1] - 2026-12-12
 
 ### Changed
@@ -415,7 +454,12 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.6...HEAD
+[3.18.6]: https://github.com/floor/material/compare/v3.18.5...v3.18.6
+[3.18.5]: https://github.com/floor/material/compare/v3.18.4...v3.18.5
+[3.18.4]: https://github.com/floor/material/compare/v3.18.3...v3.18.4
+[3.18.3]: https://github.com/floor/material/compare/v3.18.2...v3.18.3
+[3.18.2]: https://github.com/floor/material/compare/v3.18.1...v3.18.2
 [3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
 [3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4
