@@ -106,6 +106,12 @@ $menu: "#{base.$prefix}-menu";
         }
     }
 
+    // Filled select keeps the 2dp focused active indicator
+    // (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp).
+    &.#{$field}--filled .#{$field}__field::before {
+        height: 2px;
+    }
+
     // Outlined select tokens (M3 Text field - Select, outlined):
     // SurfaceContainerHighest container, 3dp focus outline, 16sp populated label line-height.
     $floating-line-height: m.typography-value("body-small", "line-height", 16px);

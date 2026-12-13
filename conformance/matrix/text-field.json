@@ -377,14 +377,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L130"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The filled text field follows the 3dp focus-indicator thickness token.",
         "issue": null
       },
       {
@@ -5138,15 +5138,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/focus/input-text/color",
@@ -6849,16 +6850,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/hover/state-layer/color",
@@ -9390,15 +9390,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/supporting-text/color",
@@ -10984,7 +10985,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary.",
         "issue": null,
         "candidate": true
       },
@@ -11012,16 +11013,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/input-text/font",
@@ -12063,14 +12063,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L910"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "Compose uses a 2 dp border, matching the token in the released 1.5.0 artifact.",
+        "note": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
         "issue": null
       },
       {
@@ -14678,7 +14678,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c9b81721e8d64ded5bd6964264581a254bef9c0801b489bb9e51e3b858fb4015",
-    "measurementHash": "f913f4bcb44269ecd48c3f702bd29d501255a87725f8569107dc2b4695d8a286"
+    "inputHash": "ad8d35d58ae8ecfe46b0ce7cb7a6051b934ef09ee0d4afdd142808810a130843",
+    "measurementHash": "64faac4684cc5667b1ab9449a310729620f4d6f031b31354e6fd56ef5a2d2b40"
   }
 }

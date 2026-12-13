@@ -561,7 +561,7 @@
     "elements/css/search.js": "6656f724ac0038a633939cec05a02ce100e469693ef2341077163aca4bd2fab9",
     "elements/css/segmented-button.css": "6e896d1eea5c1833ada8423b32e8ce2b0037703c1fb5579b5b5545775b8d5c7f",
     "elements/css/segmented-button.js": "4900991e37ac01a95698ef42a9e1d87c4aa8489920ab7ce540cca6bf13793465",
-    "elements/css/select.css": "a5be92d43c742d7c346cae79fdfaf3357ab3190831c0aba2fe33aad70d1f69b7",
+    "elements/css/select.css": "f8d21ef15cda5cb79a276a9dbecd0f8a78969d83cc1827c68ebe5ec76b7a0e12",
     "elements/css/select.js": "70f8e4880a3767407ed4d8aeddcd4e2fa3e1d45f7ef129479622e34a8a4d356c",
     "elements/css/side-sheet.css": "ddfdee860cd2599ca98753e2f946779bb2214bbc43059bfae39c7d437a6fc278",
     "elements/css/side-sheet.js": "b85aaaee0bb90707ee87a80162d293c17d9f9405d8aaddf21fbf5aad3f3460a4",
@@ -575,7 +575,7 @@
     "elements/css/switch.js": "7ff8c20adc9db669d91bf5f3f650734a7ea2c38375f6962bd2afd80144f898a9",
     "elements/css/tabs.css": "c5f64b727238ef6ba1f7cd7cf4fc8390d1e23b3600824102e7e0c68a6fff2f7c",
     "elements/css/tabs.js": "928ef53805a14675bd4fbd13be82529fb5370f51dcebaed673d3bb8203ee05e7",
-    "elements/css/text-field.css": "cfec7d1a3e193e46eec69cc1af361bf4f2f55cd9a9041acfb0dba3f3b726bbe4",
+    "elements/css/text-field.css": "784f0c7a286817e66cd6a387ce6387831daa450138889a56abefde3777dc6e75",
     "elements/css/text-field.js": "085c018d4bb5f152a5b8f7f0057b82af3ab1b273ae7d40a8ed9dbf80fbef3e60",
     "elements/css/timepicker.css": "66c0333e3ce48d5cbddceeeed16f428756101234c796bc0c9237818995199cd4",
     "elements/css/timepicker.js": "0450d7aff90e7394af851520572861d8691dfc57e0a90fe5c56cd1f46b14664b",
@@ -852,7 +852,7 @@
     "styles/search.js": "4d6d6fdaefe9b834defb657e336babb1a828f59218a322901a9346353e5bab45",
     "styles/segmented-button.css": "3bd5b56ede293f288131a8f2ee7228d6f76865a9c2fdf3593f2abdb404daf9e6",
     "styles/segmented-button.js": "4eb0d2fbe9515d27a7a45fc892ed949653ba76b676387bf448885971e4086a94",
-    "styles/select.css": "368f53d60d8c7cabd5b757f55f766bfb346bdbbfb1acda777484d3476d814c82",
+    "styles/select.css": "31c3684ec88fe1f5fe1338cdffe02ac05e300bf0d53e2baa07ab1e7c2b4641ff",
     "styles/select.js": "54dfa83ffb48113f7cd26a3ed8e8c918cde39c7b8cd0664f73c93e573a1164ac",
     "styles/side-sheet.css": "9f02c4bbb2fc144559bdd5ec070ba9a13a5736679d0bb57c835055e1e5415363",
     "styles/side-sheet.js": "915ac3c8733538d053d697209362a2ed1b9dc61714368344d42c7406707f63b5",
@@ -866,7 +866,7 @@
     "styles/switch.js": "b6ca55454059746af9dbd0e69d09c827f34307c6239354760c8c39ab9810675c",
     "styles/tabs.css": "09064892cb16181cceecb67f74c394f2fa9245083865fe41c83632584e6b3685",
     "styles/tabs.js": "9d122845a64acdb484538b478baa24cb161c3bab8066269995490a62cd8361ba",
-    "styles/text-field.css": "1be8d2b4b2345dd5e3709bdb462f2588f618bb50d7010ca6fa47b095aefaf489",
+    "styles/text-field.css": "bdb5c7c35f1dd818854f2a0259685d35620e53ae7c1e5361ad96b672b7f526bb",
     "styles/text-field.js": "c197834be9b3537de4f8c63b7def585660ef563255b605a7f6b51dd60c398b9f",
     "styles/timepicker.css": "bbdd7ecf5b716ac7c3346f22490d66337231f3fbfee25d1ace9c958e9db30399",
     "styles/timepicker.js": "078ed7c837d2feebf7c025dd8beb03249c8f3aa02fd7a7eadb939f19da6469f4",
@@ -1032,7 +1032,7 @@
       }
     ],
     "modes": {
-      "inline": "90dc673af6efd99ba0b185d18d7d5266b998c1f624d310616d2ff721c1167f42",
+      "inline": "88f535756d5512bcb027741929181f23f83a54cd162aa386d36d38e09d75282f",
       "link": "818c525256f46d1eb81da8fb94df845287b2488ce7eb77071ba719af6db5f0cd"
     },
     "random": "constant 0.123456 during the synthetic render fixture only"
