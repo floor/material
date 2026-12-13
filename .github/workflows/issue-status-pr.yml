@@ -1,0 +1,32 @@
+name: Issue status (PR)
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, ready_for_review, converted_to_draft, closed]
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Record pull request event
+        run: |
+          node --input-type=module <<'JS'
+          import { readFile, writeFile } from 'node:fs/promises';
+          const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const { number, head } = event.pull_request;
+          if (!Number.isSafeInteger(number) || number < 1 || !/^[0-9a-f]{40}$/.test(head?.sha)) {
+            throw new Error('Invalid pull request metadata');
+          }
+          await writeFile('pr-event.json', JSON.stringify({ number, action: event.action, head: head.sha }));
+          JS
+
+      - name: Upload pull request event
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: issue-status-pr
+          path: pr-event.json
+          if-no-files-found: error
+          retention-days: 1
