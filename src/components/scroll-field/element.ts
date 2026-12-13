@@ -35,8 +35,23 @@ const parseValuesAttr = (raw: string | null): ScrollFieldItem[] => {
   });
 };
 
-const parseValueAttr = (raw: string | null): ScrollFieldValue | undefined => {
+const itemValue = (item: ScrollFieldItem): ScrollFieldValue =>
+  typeof item === "string" || typeof item === "number" ? item : item.value;
+
+const resolveValueAttr = (raw: string | null, items: readonly ScrollFieldItem[]): ScrollFieldValue | undefined => {
   if (raw === null) return undefined;
+  if (items.length > 0) {
+    for (const item of items) {
+      if (itemValue(item) === raw) return raw;
+    }
+    const num = Number(raw);
+    if (raw !== "" && !Number.isNaN(num)) {
+      for (const item of items) {
+        if (itemValue(item) === num) return num;
+      }
+    }
+    return raw;
+  }
   const num = Number(raw);
   return raw !== "" && !Number.isNaN(num) ? num : raw;
 };
@@ -54,7 +69,7 @@ const scrollFieldSpec = {
     value: {
       type: "string",
       update: (c, v) => {
-        const parsed = parseValueAttr(v == null ? null : String(v));
+        const parsed = resolveValueAttr(v == null ? null : String(v), c.getValues());
         if (parsed !== undefined) c.setValue(parsed);
       },
     },
@@ -105,9 +120,10 @@ const scrollFieldSpec = {
   config: (host) => {
     const rawValues = host.getAttribute("values");
     const rawValue = host.getAttribute("value");
+    const values = parseValuesAttr(rawValues);
     return {
-      values: parseValuesAttr(rawValues),
-      ...(rawValue !== null ? { value: parseValueAttr(rawValue) } : {}),
+      values,
+      ...(rawValue !== null ? { value: resolveValueAttr(rawValue, values) } : {}),
       size: (host.getAttribute("size") as ScrollFieldSize | null) ?? "auto",
       sizing: (host.getAttribute("sizing") as ScrollFieldSizing | null) ?? "hug",
     };
