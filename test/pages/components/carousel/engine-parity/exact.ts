@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { replayBundle } from "./builds";
 import { open, serve } from "./driver";
+import { checkWheel } from "./wheel";
 import baseline from "./exact-frames.json";
 import streams from "./exact-streams.json";
 
@@ -16,6 +17,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     assert.ok(server.port, "Expected an HTTP port for the replay");
     await open(page, server.port, "engineReplay");
+    await checkWheel(page, baseline.unit);
     assert.deepEqual(streams.map(stream => stream.name).sort(), Object.keys(baseline.runs).sort());
     let samples = 0;
     for (const stream of streams) {
