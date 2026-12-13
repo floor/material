@@ -108,8 +108,35 @@ Both the factory root element and `<m-scroll-field>` dispatch bubbling `CustomEv
 
 ## Keyboard
 
-- `ArrowDown` / `ArrowUp`: step by one allowed item.
-- `PageDown` / `PageUp`: jump by 10 items.
-- `Home` / `End`: jump to first / last allowed item.
-- `Enter` / `Space`: enter text-input mode (when `allowTextInput` is enabled); `Enter` inside input commits and returns to scroll mode; `Escape` cancels and restores the previous value.
+- `Tab`: move focus into and out of the field ([M3 Scroll Fields — Accessibility](https://m3.material.io/components/scroll-fields/accessibility)).
+- `ArrowDown` / `ArrowUp`: step by one allowed item ([M3 Scroll Fields — Accessibility](https://m3.material.io/components/scroll-fields/accessibility)).
+- `Enter` / `Space`: enter text-input mode when `textInput` is enabled ([M3 Scroll Fields — Accessibility](https://m3.material.io/components/scroll-fields/accessibility)); `Enter` inside input commits and returns to scroll mode; `Escape` cancels and restores the previous value.
+- `PageDown` / `PageUp`: jump by 10 items (clamped below one turn on shorter lists).
+- `Home` / `End`: jump to the first / last allowed item.
 - Printable keys in scroll mode: incremental typeahead matching formatted labels or values.
+
+## Material 3 specification alignment
+
+### Specified by Material 3
+
+- **Container sizes** ([Specs](https://m3.material.io/components/scroll-fields/specs)): `small` (1–2 digits, 100 dp), `large` (4 digits, 186 dp), and `medium` (3 digits, 120 dp via token `md.comp.scroll-field.container-3-digits.min-width`; note that the [Guidelines](https://m3.material.io/components/scroll-fields/guidelines) prose states 144 dp — the component follows the specs token table).
+- **States** ([Specs](https://m3.material.io/components/scroll-fields/specs)): enabled, hovered, focused, and disabled across inactive and active (text-input) states.
+- **Error presentation** ([Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): error message shown below the field, highlighting the invalid active value.
+- **Keyboard & text-input keyboards** ([Accessibility](https://m3.material.io/components/scroll-fields/accessibility), [Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): `Tab`, `Space`/`Enter`, `ArrowUp`/`ArrowDown`, and numeric/standard virtual keyboard hints (`inputMode`).
+
+### Beyond M3
+
+The following are library additions not specified by Material 3:
+
+- `size: "auto"` (automatic width selection from item labels).
+- Per-value `disabled` / `isAllowed` filtering.
+- Mouse wheel and trackpad scrolling.
+- Continuous `loop` wrapping.
+- `PageUp` / `PageDown` (10-item jumps), `Home` / `End`, `Escape` restoring the pre-edit value, and printable-key typeahead in scroll mode.
+- Decimal numeric values.
+- `role="spinbutton"` on the scroll container.
+
+### Known differences from M3
+
+- **Entering text-input mode:** this component allows clicking the active row or pressing `Enter`/`Space` directly on the field, whereas Material 3 pairs the field with a keyboard toggle button or separate text field.
+- **Inline string autocomplete:** Material 3 describes string auto-complete on the first character in text-input mode; this is tracked for a follow-up.
