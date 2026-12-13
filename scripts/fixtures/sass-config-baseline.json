@@ -354,7 +354,7 @@
     "components/toolbar/config.js": "b390dd064a782e3c84dbe7d1941806dda4b6271aa93c05b5c1b6cf6f63e04470",
     "components/toolbar/constants.js": "f77d6f482ca70f0d1159a1b6944c3b6a26ecce10b8a42520cbd9cc533e9b26a3",
     "components/toolbar/index.js": "5b3fcb5945b0c6929ba82007b32349eccf7d3ca3aee6c75357c1461d526ae1ec",
-    "components/toolbar/toolbar.js": "6d6cb871f7aef55f3163f76ed0dad7d02253d1710645945b4f3875cf119bae34",
+    "components/toolbar/toolbar.js": "730cffbb78563ba24a38cdadb934d3b232c70b736e2a69bedfbf5d28838ec82a",
     "components/tooltip/api.js": "7789b5cb7c2766ac857878a7e2463a39e0d48100d37ec2cd01c1dd02f3648266",
     "components/tooltip/config.js": "6ff232f5af2e695e826d600fd6951ffadf7f0d5eaeb6db53748132b77ddb8619",
     "components/tooltip/constants.js": "6db03df18674bb1438939fbf3175054098d3fcb50b2064e8d40f9a128285fcc2",
