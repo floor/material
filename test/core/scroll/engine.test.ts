@@ -97,6 +97,9 @@ describe("synthetic scroll engine", () => {
       send("pointerup");
       reference.scrollTo(100);
       for (let ms = 0; ms <= 96; ms += 16) step(ms);
+      // Measuring the strip between taps must keep the original gesture.
+      engine.rebase(loop, engine.position() + 8);
+      reference.rebase(loop, reference.position() + 8);
       const frozen = engine.position();
       send("pointerdown");
       expect(engine.moving()).toBe(false);

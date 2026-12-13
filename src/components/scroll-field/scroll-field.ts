@@ -271,7 +271,9 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       : 0;
     const h = cssPitch > 0 ? cssPitch : (rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0);
     const measured = h > 0 ? h : lastPitch;
-    if (Math.abs(measured - lastPitch) > 0.5) {
+    // Translated bounding boxes can jitter by a few millionths of a pixel.
+    // Keep the track and its rendered rows on the same pitch between changes.
+    if (Math.abs(measured - lastPitch) > 0.001) {
       const prev = lastPitch;
       lastPitch = measured;
       if (!(engine.moving() || engine.pressed() || engine.wheeling())) {
@@ -280,7 +282,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         engine.rebase(trackOf(measured), (engine.position() / prev) * measured);
       }
     }
-    return measured;
+    return lastPitch;
   };
 
   const reducedMotion = (): boolean => {

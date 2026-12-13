@@ -59,9 +59,9 @@ ${css}
     queue.delete(id);
   };
   window.__step = (totalMs, stepMs = 16, onFrame) => {
-    const frames = Math.max(1, Math.round(totalMs / stepMs));
+    const frames = Math.max(1, Math.ceil(totalMs / stepMs));
     for (let i = 0; i < frames; i++) {
-      now += stepMs;
+      now += Math.min(stepMs, totalMs - i * stepMs);
       const batch = [...queue.entries()];
       queue.clear();
       for (const [, cb] of batch) cb(now);
@@ -183,12 +183,12 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
         return out;
       }, { hostSel, totalMs });
 
-    // (b) Temp: click 73 (idx 13), step 112 ms, click 74 (idx 14), step 112 ms, click 75 (idx 15), step 800 ms
+    // (b) Temp: click 73 (idx 13), step 120 ms, click 74 (idx 14), step 120 ms, click 75 (idx 15), step 800 ms
     const tempPositions: number[] = [];
     await clickVisibleRow("#temp", 13);
-    tempPositions.push(...await stepAndRecord("#temp", 112));
+    tempPositions.push(...await stepAndRecord("#temp", 120));
     await clickVisibleRow("#temp", 14);
-    tempPositions.push(...await stepAndRecord("#temp", 112));
+    tempPositions.push(...await stepAndRecord("#temp", 120));
     await clickVisibleRow("#temp", 15);
     tempPositions.push(...await stepAndRecord("#temp", 800));
 
