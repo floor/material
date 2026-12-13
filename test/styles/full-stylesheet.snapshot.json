@@ -1246,6 +1246,7 @@
     ".mtrl-list__item :is(button,input,select,textarea,a,[contenteditable=true],[data-list-control]):not(.mtrl-list__action)",
     ".mtrl-list__item+.mtrl-list__item>.mtrl-list__action",
     ".mtrl-list__item--disabled.mtrl-list__item--selected",
+    ".mtrl-list__item--disabled>.mtrl-list__action:disabled::before",
     ".mtrl-list__item--disabled>.mtrl-list__text,.mtrl-list__item--disabled>.mtrl-list__radio,.mtrl-list__item--disabled>.mtrl-list__leading,.mtrl-list__item--disabled>.mtrl-list__trailing",
     ".mtrl-list__item--disabled>.mtrl-list__text>.mtrl-list__headline,.mtrl-list__item--disabled>.mtrl-list__text>.mtrl-list__overline,.mtrl-list__item--disabled>.mtrl-list__text>.mtrl-list__supporting,.mtrl-list__item--disabled>.mtrl-list__leading,.mtrl-list__item--disabled>.mtrl-list__trailing",
     ".mtrl-list__item--selected",
