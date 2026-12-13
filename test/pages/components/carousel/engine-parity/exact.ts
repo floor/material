@@ -47,7 +47,7 @@ try {
     assert.deepEqual(errors, []);
     assert.equal(streams.length, 12);
     assert.equal(samples, 1826);
-    console.log(`carousel parity (10 vs ${baseline.revision.slice(0, 9)}, 2 wheel turns) — 12/12, ${samples} samples, maximum difference 0 px`);
+    console.log(`carousel parity (10 vs ${baseline.referenceRevision.slice(0, 9)}, 2 wheel turns vs ${baseline.wheelRevision.slice(0, 9)}) — 12/12, ${samples} samples, maximum difference 0 px`);
   } finally {
     await browser.close();
   }

@@ -28,6 +28,8 @@ export interface MotionOptions {
 
 /** Travel (px) before a press is a drag */
 const SLOP = 6;
+/** A stationary hold catches the strip instead of reusing an old velocity. */
+const TAP_HOLD = 150;
 /** A press that moves this much more across the axis is not for it, when it is locked */
 const LOCK = 1.2;
 const MAX_VELOCITY = 8000;
@@ -35,17 +37,12 @@ const MAX_VELOCITY = 8000;
 const SAMPLE = 100;
 /** An unseen end this long (ms) after the last sample says nothing of the hand. */
 const LATE = 250;
-/** A wheel silent for this long (ms) starts again from rest, and is read again. */
-const WHEEL_GAP = 100;
-/** A gesture whose first pixel delta is from here on may be a wheel's notches. */
-export const WHEEL_NOTCH = 30;
-
 export const createMotion = (options: MotionOptions) => {
   const view = options.view ?? (() => window);
   let position = 0;
   let velocity = 0;
   let tapSpring = false;
-  let interrupted: { speed: number; since: number | null } | null = null;
+  let interrupted: { speed: number; since: number | null; time: number } | null = null;
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
   let pointer: number | null = null;
   let locked = false;
@@ -56,11 +53,6 @@ export const createMotion = (options: MotionOptions) => {
   let frame = 0;
   /** The time a spring was last drawn at: a spring that takes over loses none */
   let clock: number | null = null;
-  let wheelTime: number | null = null;
-  /** The first delta of a gesture that may be notches, or 0 */
-  let notch = 0;
-  /** Where a gesture of one event so far began at rest, or null */
-  let lone: number | null = null;
   /** The speed of a release's motion, while it runs */
   let releaseSpeed: (() => number) | null = null;
   /** How far the position has been moved under it */
@@ -201,6 +193,7 @@ export const createMotion = (options: MotionOptions) => {
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
     tapActive() { return tapSpring || interrupted !== null; },
+    endTap() { interrupted = null; },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
@@ -221,7 +214,7 @@ export const createMotion = (options: MotionOptions) => {
     press(id: number, along: number, across: number, time: number, lock: boolean): void {
       // Stop on contact. Only a second item tap can inherit this spring,
       // never a drag, a wheel turn or a press catching a throw.
-      const resume = tapSpring ? { speed: velocity, since: clock } : null;
+      const resume = tapSpring ? { speed: velocity, since: clock, time } : null;
       cancel();
       interrupted = resume;
       pointer = id;
@@ -256,29 +249,17 @@ export const createMotion = (options: MotionOptions) => {
     /** Ends a press, and returns the hand's speed if it was a drag, else null. */
     lift(time: number, tap = false): number | null {
       const dragged = phase === "tracking";
-      if (!tap || dragged) interrupted = null;
+      if (!tap || dragged || (interrupted && time - interrupted.time >= TAP_HOLD)) interrupted = null;
       pointer = null;
       phase = "idle";
       return dragged ? handSpeed(time) : null;
     },
-    /** Whether the wheel's gesture looks like notches: each a whole number of its first one, which is not small. */
-    notched() { return notch > 0; },
-    lone() { return lone; },
     /**
      * A turn of the wheel along the axis. Pixels move it at once. Lines and
      * pages return how far they ask to go, for a stop to be found.
      */
-    wheel(delta: number, mode: number, time: number): number | null {
-      lone = null;
-      if (wheelTime === null || time - wheelTime > WHEEL_GAP) {
-        if (phase === "idle") lone = position;
-        if (wheelTime !== null) cancel();
-        notch = mode || Math.abs(delta) < WHEEL_NOTCH ? 0 : Math.abs(delta);
-      }
-      wheelTime = time;
+    wheel(delta: number, mode: number): number | null {
       if (mode === 0) {
-        const notches = Math.abs(delta) / notch;
-        if (!(notches > 0.5 && Math.abs(notches - Math.round(notches)) <= 0.02)) notch = 0;
         cancel();
         position = clamp(position + delta);
         options.onFrame();

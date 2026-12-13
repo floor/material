@@ -1,7 +1,7 @@
 // test/components/carousel/windowed-engine/wheel.test.ts
 //
-// Every pixel of a wheel is followed at once. What looks like a wheel with notches
-// then goes on to a stop, when no more of it comes; lines and pages are clicks.
+// Free strips follow pixel events immediately. Snapping strips project the
+// turn in the engine before this path (see engine-parity/wheel.ts).
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
@@ -40,21 +40,17 @@ afterEach(() => {
 
 const PITCH = 287;
 type Wheel = [t: number, delta: number];
-interface Strip { sign?: number; axis?: "x" | "y"; fine?: boolean; bounds?: [number, number] | null; mode?: number; shift?: boolean; start?: number; between?: (at: { core: ReturnType<typeof createMotion>; input: ReturnType<typeof createInput> }) => void }
-/** The strip after each event, with a frame every ms between them and for a second after; `clicks` are lines and pages, `ended` the notches that are over */
-const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bounds = null, mode = 0, shift = false, start = 0, between }: Strip = {}) => {
+interface Strip { sign?: number; axis?: "x" | "y"; bounds?: [number, number] | null; mode?: number; shift?: boolean; start?: number; between?: (at: { core: ReturnType<typeof createMotion>; input: ReturnType<typeof createInput> }) => void }
+/** The strip after each event, with a frame every ms between them and for a second after. */
+const turn = (events: readonly Wheel[], { sign = 1, axis = "x", bounds = null, mode = 0, shift = false, start = 0, between }: Strip = {}) => {
   const viewport = dom.window.document.querySelector("#strip") as unknown as HTMLElement;
   const clicks: number[] = [];
-  const ended: Array<[t: number, way: number, at: number]> = [], released: number[] = [];
+  const released: number[] = [];
   const core = createMotion({ bounds: () => bounds, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   core.jump(start);
   const input = createInput({
     viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {}, onDrag: () => {}, onRelease: () => { released.push(now); },
-    onClicks: (way) => {
-      ended.push([now, way, core.position()]);
-      core.jump((way > 0 ? Math.ceil(core.position() / PITCH) : Math.floor(core.position() / PITCH)) * PITCH);
-    },
-    onWheel: () => true, fine, onCross: () => {},
+    onWheel: () => true, onCross: () => {},
     onTurn: (travel) => {
       clicks.push(travel);
       core.moveTo((Math.floor(core.position() / PITCH) + Math.sign(travel)) * PITCH);
@@ -85,7 +81,7 @@ const turn = (events: readonly Wheel[], { sign = 1, axis = "x", fine = false, bo
   const last = core.position();
   until(events[events.length - 1]![0] + 1000);
   input.destroy();
-  return { steps, clicks, ended, released, last, core };
+  return { steps, clicks, released, last, core };
 };
 const sum = (events: readonly Wheel[]): number => events.reduce((total, [, delta]) => total + delta, 0);
 
@@ -115,25 +111,25 @@ describe("a trackpad's gesture", () => {
     ["a second swipe in the tail of the first", [...swipe({}).filter(([t]) => t <= 500), ...swipe({ at: 560 })]],
   ];
   for (const [name, events] of streams) for (const [where, strip] of [
-    ["left to right", {}], ["right to left", { sign: -1 }], ["down", { axis: "y" }], ["with nothing to land on", { fine: true }],
+    ["left to right", {}], ["right to left", { sign: -1 }], ["down", { axis: "y" }], ["bounded", { bounds: [-1e6, 1e6] }],
   ] as Array<[string, Strip]>) test(`${name}, ${where}: each event moves the strip by its delta`, () => {
-    const { steps, clicks, ended, last } = turn(events, strip);
+    const { steps, clicks, last } = turn(events, strip);
     for (const { t, delta, before, at } of steps) expect([t, at - before]).toEqual([t, (strip.sign ?? 1) * delta]);
-    expect([clicks, ended]).toEqual([[], []]);
+    expect(clicks).toEqual([]);
     expect(last).toBe((strip.sign ?? 1) * sum(events));
   });
   test("at an end it stays there", () => {
     expect(turn(swipe({}), { bounds: [0, 500], start: 300 }).core.position()).toBe(500);
   });
 
-  // One that starts with a hard delta may be a notch until another is no whole number of it.
+  // A hard start still tracks every pixel on a free strip.
   const hard: Array<[string, number[]]> = [
     ["80, 160, 79, 53", [80, 160, 79, 53, 41, 30, 22, 15, 9, 5, 2, 1]], ["45, then 94", [45, 94, 150, 120, 20, 1]], ["37, then 1 px", [37, 1, 1]],
     ["40, 80, 120, then 90", [40, 80, 120, 90, 12]], ["60 eight times", [...Array(8).fill(60), 44, 30, 18, 9, 4, 1]], ["-55, then -120", [-55, -120, -20]],
     ["45, then back by 30", [45, -30, -3]],
   ];
   for (const [name, deltas] of hard) for (const dt of [8, 16, 33]) for (const [where, strip] of [["", {}], [", right to left", { sign: -1 }], [", down", { axis: "y" }]] as Array<[string, Strip]>) test(`a hard start, ${name}, ${dt} ms apart${where}: no event moves it by more than its delta, and no frame by anything`, () => {
-    const { steps, ended, last, released } = turn(deltas.map((delta, i): Wheel => [i * dt, delta]), { ...strip, start: 1000 });
+    const { steps, last, released } = turn(deltas.map((delta, i): Wheel => [i * dt, delta]), { ...strip, start: 1000 });
     let at = 1000;
     for (const step of steps) {
       // Where the one before left it, so nothing moved between them.
@@ -142,52 +138,41 @@ describe("a trackpad's gesture", () => {
       expect([step.t, step.at]).toEqual([step.t, at]);
     }
     expect(last).toBe(at);
-    expect(ended).toEqual([]);
     expect(released.length).toBe(1);
   });
 });
 
-describe("a wheel with notches", () => {
-  for (const notch of [53, 100, 120, -100]) for (const [count, gap] of [[1, 0], [2, 16], [2, 40], [3, 12], [3, 40]] as const) test(`${count} of ${notch} px${gap ? `, ${gap} ms apart` : ""}: followed at once, and on to a stop after 48 ms of silence`, () => {
+describe("free scrolling", () => {
+  for (const notch of [53, 100, 120, -100]) for (const [count, gap] of [[1, 0], [2, 16], [2, 40], [3, 12], [3, 40]] as const) test(`${count} turns of ${notch} px at ${gap} ms release once`, () => {
     const events = Array.from({ length: count }, (_, i): Wheel => [i * gap, notch]);
-    const { steps, ended, clicks, released, core, last } = turn(events, { start: 5740 });
+    const { steps, clicks, released, core } = turn(events, { start: 5740 });
     for (const { before, at } of steps) expect(at - before).toBe(notch);
-    expect(last).toBe(5740 + count * notch);
-    const way = Math.sign(notch);
-    expect(ended).toEqual([[(count - 1) * gap + 48, way, 5740 + count * notch]]);
-    expect([clicks, released]).toEqual([[], []]);
-    expect(core.position()).toBeCloseTo(5740 + way * Math.ceil(Math.abs(count * notch) / PITCH) * PITCH, 0);
+    expect(clicks).toEqual([]);
+    expect(released).toEqual([(count - 1) * gap + 120]);
+    expect(core.position()).toBe(5740 + count * notch);
   });
-  test("150 ms apart each goes on to a stop of its own", () => {
-    const { ended, core } = turn([0, 150, 300].map((t): Wheel => [t, 100]));
-    expect(ended.map(([t, way]) => [t, way])).toEqual([[48, 1], [198, 1], [348, 1]]);
-    expect(core.position()).toBeCloseTo(3 * PITCH, 0);
+  test("turns 150 ms apart are released separately", () => {
+    const { released, core } = turn([0, 150, 300].map((t): Wheel => [t, 100]));
+    expect(released).toEqual([120, 270, 420]);
+    expect(core.position()).toBe(300);
   });
   test("two notches in one event, and one back", () => {
-    const { steps, ended } = turn([[0, 100], [20, 200], [40, 100], [60, -100]]);
+    const { steps, released } = turn([[0, 100], [20, 200], [40, 100], [60, -100]]);
     expect(steps.map(({ before, at }) => at - before)).toEqual([100, 200, 100, -100]);
-    expect(ended).toEqual([[108, -1, 300]]);
+    expect(released).toEqual([180]);
   });
-  test("with Shift, which makes it a horizontal one", () => {
-    expect(turn([[0, 100], [40, 100]], { shift: true }).ended).toEqual([[88, 1, 200]]);
-  });
-  test("fractions of a zoomed page's pixel are still its notch", () => {
-    expect(turn([[0, 90.909], [40, 90.908], [80, 181.818]]).ended.length).toBe(1);
-  });
-  test("under 30 px, or with nothing to land on, it is followed and that is all", () => {
-    expect(turn([[0, 29]]).ended).toEqual([]);
-    const { ended, core } = turn([[0, 120], [40, 120]], { fine: true });
-    expect(ended).toEqual([]);
-    expect(core.position()).toBe(240);
+  test("Shift and fractional pixels preserve distance", () => {
+    expect(turn([[0, 100], [40, 100]], { shift: true }).last).toBe(200);
+    expect(turn([[0, 90.909], [40, 90.908], [80, 181.818]]).last).toBeCloseTo(363.635);
   });
   test("what something else has moved since is left alone", () => {
-    const { ended, core } = turn([[0, 100], [400, 4]], { between: ({ core, input }) => { input.end(); core.jump(5000); } });
-    expect(ended).toEqual([]);
+    const { released, core } = turn([[0, 100], [400, 4]], { between: ({ core, input }) => { input.end(); core.jump(5000); } });
+    expect(released).toEqual([520]);
     expect(core.position()).toBe(5004);
   });
   for (const mode of [1, 2]) test(`deltas in mode ${mode} are clicks whatever their size`, () => {
-    const { clicks, ended } = turn([[0, 3], [40, 3], [60, 1]], { mode });
+    const { clicks, released } = turn([[0, 3], [40, 3], [60, 1]], { mode });
     expect(clicks.length).toBe(3);
-    expect(ended).toEqual([]);
+    expect(released).toEqual([]);
   });
 });

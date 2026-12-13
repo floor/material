@@ -243,6 +243,54 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     check(committed.changes === 1, `${engine} input: change count ${committed.changes}, expected 1`);
     check(errors.length === 0, `${engine} LTR errors: ${errors.join("; ")}`);
 
+    // Repeated clicks at the same point on the small element, including
+    // a scaled, looping two-digit minute field. Keep the viewport clock fixed.
+    const demo = await ctx.newPage();
+    await demo.clock.install();
+    await demo.goto(`${baseUrl}/harness.html`, { waitUntil: "networkidle" });
+    await demo.evaluate(() => {
+      (window as unknown as { __m: { defineScrollField(): void } }).__m.defineScrollField();
+      const host = document.getElementById("host")!;
+      host.style.cssText = "display:flex;gap:100px";
+      const field = (label: string, values: (string | number)[], value: string) => {
+        const el = document.createElement("m-scroll-field");
+        el.setAttribute("label", label);
+        el.setAttribute("values", JSON.stringify(values));
+        el.setAttribute("size", "small");
+        el.setAttribute("value", value);
+        if (label === "Minute") {
+          el.setAttribute("loop", "");
+          el.style.cssText = "scale:1.48571;transform-origin:top left";
+        }
+        host.append(el);
+      };
+      field("Minute", Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")), "15");
+      field("Temp", Array.from({ length: 51 }, (_, i) => i + 50), "72");
+      field("Unit", ["°F", "°C"], "°F");
+    });
+    await demo.clock.pauseAt(await demo.evaluate(() => Date.now() + 1000));
+    for (const [label, expected, gap] of [["Minute", "18", 120], ["Temp", "75", 120], ["Unit", "°C", 80]] as const) {
+      const field = demo.locator(`m-scroll-field[label="${label}"] [role=spinbutton]`);
+      const box = await field.boundingBox();
+      assert.ok(box);
+      const geometry = await field.evaluate(el => {
+        const row = el.querySelector("[data-selected]")!;
+        const box = row.getBoundingClientRect();
+        return [box.height, row.nextElementSibling!.getBoundingClientRect().top - box.top] as const;
+      });
+      const count = label === "Unit" ? 2 : 3;
+      for (let i = 0; i < count; i++) {
+        if (i) await demo.clock.runFor(gap);
+        await demo.mouse.click(box.x + box.width / 2, box.y + box.height * 0.85);
+      }
+      await demo.clock.runFor(1500);
+      const value = await field.getAttribute("aria-valuetext");
+      console.log(engine, label, "row height and pitch", geometry, "settled on", value);
+      check(Math.abs(geometry[0] - geometry[1]) < 0.1, `${engine} ${label}: pitch mismatches row height ${geometry}`);
+      check(value === expected, `${engine} ${label}: expected ${expected}, got ${value}`);
+    }
+    await demo.close();
+
     // 2. CSS-inherited RTL
     await page.goto(`${baseUrl}/harness.html?dir=rtl`, { waitUntil: "networkidle" });
     await page.waitForFunction(() => Boolean((window as unknown as Record<string, unknown>).__m));

@@ -39,6 +39,28 @@ afterAll(() => {
 });
 
 describe("createScrollField", () => {
+  test("a forced value replaces a pending keyboard step before text editing", () => {
+    const sf = mount({
+      values: Array.from({ length: 24 }, (_, i) => i),
+      value: 0, loop: true, format: value => String(value).padStart(2, "0"),
+    });
+    const container = sf.element.querySelector(".mtrl-scroll-field__container")!;
+    const input = sf.element.querySelector("input")!;
+    try {
+      // All three calls run before the first animation frame.
+      key(container, "ArrowDown");
+      let changes = 0;
+      sf.element.addEventListener("change", () => changes++);
+      sf.setIndex(9, { force: true });
+      key(container, "Enter");
+      expect(input.value).toBe("09");
+      expect(sf.getValue()).toBe(9);
+      expect(changes).toBe(0);
+    } finally {
+      sf.destroy();
+    }
+  });
+
   test("options, sizes, sizing, label, disabled, and error state", () => {
     const sf = mount({
       label: "Volume",

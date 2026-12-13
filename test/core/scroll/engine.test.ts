@@ -10,7 +10,7 @@ const create = (track: Track, snap: Snap, reduced = true) => {
   let cancelled = 0;
   const engine = createScrollEngine({
     axis: "y", track, snap,
-    wheel: { quietMs: 100, notchMs: 120 },
+    wheel: { quietMs: 100 },
     connected: () => true, reducedMotion: () => reduced,
     onFrame: px => frames.push(px), onRest: px => rests.push(px), onCancel: () => cancelled++,
   });
@@ -78,8 +78,9 @@ describe("synthetic scroll engine", () => {
       queue.clear();
       callbacks.forEach(callback => callback(ms));
     };
-    const send = (type: string, clientY = 50) => {
+    const send = (type: string, clientY = 50, time = 10) => {
       const event = new win.MouseEvent(type, { bubbles: true, clientY, buttons: type === "pointerup" ? 0 : 1 });
+      Object.defineProperty(event, "timeStamp", { value: time });
       target.dispatchEvent(Object.assign(event, { pointerId: 7, pointerType: "mouse", isPrimary: true }));
     };
     const { engine, rests } = create(loop, px => px, false);
@@ -119,10 +120,41 @@ describe("synthetic scroll engine", () => {
       send("pointerdown");
       send("pointerup");
       expect(taps).toEqual([false, true, false]);
+      send("pointerdown");
+      send("pointerup", 50, 2010);
+      expect(taps).toEqual([false, true, false, false]);
     } finally {
       engine.destroy();
       reference.destroy();
       win.close();
+    }
+  });
+
+  test("an unmeasured viewport leaves a projected wheel event to the page", () => {
+    const dom = new JSDOM("<div></div>");
+    const target = dom.window.document.querySelector("div")!;
+    let measured = false;
+    const engine = createScrollEngine({
+      axis: "x", track: loop, connected: () => true, reducedMotion: () => true,
+      wheel: { quietMs: 120, turn: { threshold: 3, carryMs: 250 } },
+      snap: () => measured ? 100 : 0, onFrame: () => {}, onRest: () => {},
+    });
+    let enabled = false;
+    attachScrollInput(engine, target, { onWheel: () => measured = enabled });
+    try {
+      const turn = (deltaX: number) => {
+        const event = new dom.window.WheelEvent("wheel", { deltaX, cancelable: true });
+        target.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(turn(1)).toBe(false);
+      expect(turn(50)).toBe(false);
+      enabled = true;
+      expect(turn(50)).toBe(true);
+      expect(engine.position()).toBe(100);
+    } finally {
+      engine.destroy();
+      dom.window.close();
     }
   });
 
@@ -133,7 +165,7 @@ describe("synthetic scroll engine", () => {
     const engine = createScrollEngine({
       axis: "y", track: loop, connected: () => true, reducedMotion: () => true,
       wheel: {
-        quietMs: 0, notchMs: 0, pitch: () => 12,
+        quietMs: 0, pitch: () => 12,
         step: (event, pitch) => event.deltaMode === 1 ? { delta: pitch!, notched: true } : null,
       },
       snap: (px, _, intent) => { notches.push(!!intent.notch); return intent.projected; },
@@ -158,7 +190,7 @@ describe("synthetic scroll engine", () => {
     const target = dom.window.document.querySelector("div")!;
     const engine = createScrollEngine({
       axis: "y", track: loop, connected: () => true, reducedMotion: () => false,
-      wheel: { quietMs: 110, notchMs: 160, step: () => ({ delta: 52, notched: true }) },
+      wheel: { quietMs: 110, step: () => ({ delta: 52, notched: true }) },
       snap: (_, __, intent) => intent.projected,
       onFrame: () => {}, onRest: () => {},
     });
