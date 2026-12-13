@@ -1,0 +1,28 @@
+import { expect, test } from "bun:test";
+
+const { YAML } = Bun as unknown as { YAML: { parse(text: string): { on?: unknown } } };
+const knownSchedules = new Map([
+  ["cache.yml", [{ cron: "47 2 * * *" }]], // Keep dependency caches warm.
+  ["ci.yml", [{ cron: "17 3 * * *" }]], // Run the overnight browser matrix.
+  ["combined-stylesheet-pins.yml", [{ cron: "19 3 * * *" }]], // Check published stylesheet pins.
+  ["heap-budgets.yml", [{ cron: "37 3 * * *" }]], // Monitor overnight heap budgets.
+]);
+
+test("workflows use no pull_request_target or new schedules", async () => {
+  const violations: string[] = [];
+  const workflows = new Bun.Glob("*.y*ml");
+  for await (const name of workflows.scan(".github/workflows")) {
+    const { on } = YAML.parse(await Bun.file(`.github/workflows/${name}`).text());
+    const triggers = typeof on === "string" ? [on]
+      : Array.isArray(on) ? on
+      : on && typeof on === "object" ? Object.keys(on) : [];
+    if (triggers.includes("pull_request_target")) violations.push(`${name}: pull_request_target`);
+    if (triggers.includes("schedule")) {
+      const schedule = (on as Record<string, unknown>).schedule;
+      if (!knownSchedules.has(name) || !Bun.deepEquals(schedule, knownSchedules.get(name))) {
+        violations.push(`${name}: new or changed schedule`);
+      }
+    }
+  }
+  expect(violations.sort()).toEqual([]);
+});
