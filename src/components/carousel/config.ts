@@ -8,8 +8,7 @@ import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "./constants";
 
 export const defaultConfig: CarouselConfig = {
   variant: CAROUSEL_DEFAULTS.VARIANT,
-  // The corner is resolved once the variant is known: full-screen is square
-  // unless a radius is authored, and an authored 28 must stay 28.
+  cornerRadius: CAROUSEL_DEFAULTS.CORNER_RADIUS,
   initialSlide: CAROUSEL_DEFAULTS.INITIAL_SLIDE,
   minSmallItemWidth: CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH,
   maxSmallItemWidth: CAROUSEL_DEFAULTS.MAX_SMALL_ITEM_WIDTH,

@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.4] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Full-screen items have rounded corners again by default (square since 3.18.1). (#1620)
+
 ## [3.18.3] - 2026-12-13
 
 ### Fixed
@@ -434,7 +440,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.3...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.4...HEAD
+[3.18.4]: https://github.com/floor/material/compare/v3.18.3...v3.18.4
 [3.18.3]: https://github.com/floor/material/compare/v3.18.2...v3.18.3
 [3.18.2]: https://github.com/floor/material/compare/v3.18.1...v3.18.2
 [3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
