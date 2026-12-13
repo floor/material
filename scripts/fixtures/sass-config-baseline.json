@@ -392,7 +392,7 @@
     "core/compose/features/textinput.js": "c724ae97946d505a8e180ebf8fc832979bb854ddc09efe678a459196e8cce9f8",
     "core/compose/features/textlabel.js": "8c9744eb8f41be9c51d4cd458ace41a019afd6f96bcbd64ac0ff1f0023c510ac",
     "core/compose/features/throttle.js": "38351cdb0e45472acdcb394a03c27fd32641399a8306fb9b8d68554846452cbe",
-    "core/compose/features/track.js": "12017ea088eae0242f34535470082bd6d0f72a21617d19293a645982d992d91b",
+    "core/compose/features/track.js": "a3fe1d697898451d783663f6fe0fd0c77ef325591be1ed4d8bce57634a084628",
     "core/compose/features/variant.js": "fb51f5a9ad07ce54111f205475a50a6e57b10a4c7b179aca7640b0894e792c50",
     "core/compose/features/withEvents.js": "47923c4e78670c3f9aba69f2e766efbeedccd2ff94695e604101965d4ad2ccdc",
     "core/compose/index.js": "1cfbff8ab7a463b3234344ed12520e39553ea437ed1bc48bd19e67d78fe3a4eb",
