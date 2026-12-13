@@ -72,6 +72,9 @@ window.unit = async () => { await mount({ landing: "A" }); return current.unit; 
 window.run = async (stream, landing, unit) => {
   await mount({ ...stream, landing });
   const decisions = [], positions = [], prevented = {};
+  const exact = window.__probe;
+  const selection = [], rest = [];
+  let resize = null;
   const field = document.createElement("input");
   step = capturedAt = -1;
   captured.clear();
@@ -83,8 +86,20 @@ window.run = async (stream, landing, unit) => {
     if (!field.isConnected) throw new Error("the field is not in the page");
     window.__decide = (value) => decisions.push(value);
     const { left, top } = current.target.getBoundingClientRect();
-    const note = () => positions.push(current.read());
+    if (exact) window.__rest = () => rest.push([performance.now(), exact.selected()]);
+    const note = () => {
+      positions.push(current.read());
+      if (exact) selection.push(exact.selected());
+    };
     const event = (step, index) => {
+      if (step.type === "resize") {
+        const sample = () => [current.target.clientWidth, window.__core.moving(), current.read()];
+        const before = sample();
+        document.querySelector("#host>div").style.width = step.width + "px";
+        exact.resize();
+        resize = [before, sample()];
+        return;
+      }
       if (step.type === "next") { current.next(); return; }
       if (step.type === "click" || step.type === "dragstart" || step.type === "wheel") {
         const init = { bubbles: true, cancelable: true, composed: true, detail: 1, clientX: left + step.x, clientY: top + 100, deltaX: step.dx, deltaY: step.dy };
@@ -125,7 +140,8 @@ window.run = async (stream, landing, unit) => {
       }
       note();
     }
-  } finally { fake(false); }
+  } finally { fake(false); window.__rest = undefined; }
+  if (exact) return { decisions, positions, captured: capturedAt, prevented, resize, selection, rest, moving: window.__core.moving() };
   return { decisions, positions, captured: capturedAt, prevented };
 };
 window.ready = true;

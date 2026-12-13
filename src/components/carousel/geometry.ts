@@ -255,7 +255,6 @@ const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions)
   const snaps = (): number[] => Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(i * pitch, end));
   return {
     itemSize,
-    period: endless ? count * pitch : undefined,
     stops: endless ? endlessStops(count, pitch) : finiteStops(snaps(), end, pitch),
     range: (position) => endless
       ? between((position - padding - itemSize) / pitch, (position - padding + size) / pitch, count)
@@ -411,7 +410,9 @@ export const createLayout = (options: LayoutOptions): Layout | null => {
   if (options.variant === CAROUSEL_VARIANTS.UNCONTAINED) {
     const widths = options.widths;
     if (widths && widths.length === options.count) return uncontainedWidths(options, widths);
-    return uncontained(options);
+    const layout = uncontained(options);
+    if (!layout.stops.bounds) layout.period = options.count * (layout.itemSize + options.gap);
+    return layout;
   }
   if (options.reduced && (options.variant === CAROUSEL_VARIANTS.HERO || options.variant === CAROUSEL_VARIANTS.HERO_CENTER)) {
     return reducedHero(options);
