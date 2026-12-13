@@ -416,4 +416,52 @@ describe("createScrollField", () => {
     expect(input.value).toBe("09");
     sf.destroy();
   });
+
+  test("Escape restores by value and never restores a disabled item after setValues", () => {
+    const sf = mount({
+      values: [1, 2],
+      value: 1,
+    });
+    const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+    const input = sf.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+
+    // Enter edit mode at value 1 (index 0)
+    key(container, "Enter");
+    expect(sf.getMode()).toBe("input");
+    expect(sf.getValue()).toBe(1);
+
+    // Replace values so index 0 is disabled (3) and index 1 is allowed (4)
+    sf.setValues([{ value: 3, disabled: true }, 4]);
+    expect(sf.getValue()).toBe(4);
+
+    // Escape must not restore disabled 3 via stale index 0; falls back to current allowed 4
+    key(input, "Escape");
+    expect(sf.getMode()).toBe("scroll");
+    expect(sf.getValue()).toBe(4);
+    sf.destroy();
+  });
+
+  test("wheel moves nothing and emits nothing when every value is disabled", async () => {
+    const changes: unknown[] = [];
+    const inputs: unknown[] = [];
+    const sf = mount({
+      values: [
+        { value: 1, disabled: true },
+        { value: 2, disabled: true },
+      ],
+      onInput: (e) => inputs.push(e.value),
+      onChange: (e) => changes.push(e.value),
+    });
+    const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+    const initial = sf.getValue();
+
+    const WheelEventCtor = (globalThis as unknown as { WheelEvent?: typeof WheelEvent }).WheelEvent ?? dom.window.WheelEvent;
+    container.dispatchEvent(new WheelEventCtor("wheel", { deltaY: 120, bubbles: true, cancelable: true }));
+    await new Promise((r) => setTimeout(r, 200));
+
+    expect(sf.getValue()).toBe(initial);
+    expect(inputs).toEqual([]);
+    expect(changes).toEqual([]);
+    sf.destroy();
+  });
 });
