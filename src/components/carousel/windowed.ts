@@ -1,19 +1,19 @@
-// src/components/carousel/engine/windowed.ts
+// src/components/carousel/windowed.ts
 //
 // The carousel's engine. Nothing scrolls natively: one position is moved by the
 // hand, the wheel, the keys and the API, and the slides near it are placed from
 // the carousel's own keylines.
 
-import type { CarouselConfig, CarouselEngine } from "../types";
-import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../constants";
-import { resolveLayoutDefaults } from "../config";
-import { cornerToken } from "../../../core/theme/shape";
-import { getCleanup } from "../../../core/compose/cleanup";
-import { withLifecycle } from "../../../core/compose/features/lifecycle";
-import { isTextEditable } from "../../../core/dom/roving";
+import type { CarouselConfig, CarouselEngine } from "./types";
+import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "./constants";
+import { resolveLayoutDefaults } from "./config";
+import { cornerToken } from "../../core/theme/shape";
+import { getCleanup } from "../../core/compose/cleanup";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { isTextEditable } from "../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { attachScrollInput, createScrollEngine } from "../../../core/scroll/engine";
-import { REST_DISTANCE } from "../../../core/scroll/release";
+import { attachScrollInput, createScrollEngine } from "../../core/scroll/engine";
+import { REST_DISTANCE } from "../../core/scroll/release";
 import { carouselPreset, trackFor } from "./scroll";
 import { tabNeighbor, keepsArrows } from "./focus";
 import { type Layout, createLayout } from "./geometry";

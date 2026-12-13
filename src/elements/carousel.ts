@@ -40,8 +40,8 @@
 
 import { shadowHost } from "../core/dom/shadow-host";
 import { buildCarousel } from "../components/carousel/carousel";
-import { PREVIEW_STYLE } from "../components/carousel/engine/slides";
-import type { InitialCarouselRender } from "../components/carousel/engine/windowed";
+import { PREVIEW_STYLE } from "../components/carousel/slides";
+import type { InitialCarouselRender } from "../components/carousel/windowed";
 import { markStaticServerMount } from "./lifecycle";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
 import type { CarouselChangePayload, CarouselComponent, CarouselConfig, CarouselSlide } from "../components/carousel/types";

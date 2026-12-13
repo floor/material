@@ -5,8 +5,8 @@ import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { installGlobals } from "../../dom-globals";
 import { createSlideElement } from "../../../src/components/carousel/features/slides";
-import { createSlides } from "../../../src/components/carousel/engine/slides";
-import type { Layout, Placement } from "../../../src/components/carousel/engine/geometry";
+import { createSlides } from "../../../src/components/carousel/slides";
+import type { Layout, Placement } from "../../../src/components/carousel/geometry";
 
 let restore: (() => void) | undefined;
 

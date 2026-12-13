@@ -12,7 +12,7 @@ html,body,#host{height:100%;margin:0}body{overflow:hidden;background:#eee7f5}#ho
   const params = new URLSearchParams(location.search);
   if (params.get("build") === "engine-product" && params.get("productCurve") === "hybrid") {
     const assets = new URL("../../../../../dist/", location.href);
-    const release = new URL("components/carousel/engine/release.js", assets);
+    const release = new URL("core/scroll/release.js", assets);
     const map = document.createElement("script");
     map.type = "importmap";
     map.textContent = JSON.stringify({ imports: {

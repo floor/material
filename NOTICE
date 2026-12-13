@@ -31,7 +31,7 @@ Copyright Google LLC and Apache-2.0 notice pointing to this NOTICE file.
 
 Carousel windowed engine (material/components/carousel/windowed-engine)
 
-The motion in src/components/carousel/engine/core.ts is adapted from vlist
+The motion in src/core/scroll/motion.ts is adapted from vlist
 (https://github.com/floor/vlist, commit 56651dbd, 3.8.13). The shipped file
 under dist/ carries a one-line notice pointing to this NOTICE file. vlist is
 licensed under the MIT License:
