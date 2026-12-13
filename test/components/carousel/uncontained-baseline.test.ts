@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { createLayout, type Layout, type LayoutOptions } from "../../../src/components/carousel/engine/geometry";
+import { createLayout, type Layout, type LayoutOptions } from "../../../src/components/carousel/geometry";
 import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../../../src/components/carousel/constants";
 
 const UNCONTAINED_SOURCE = `const uncontained = ({ config, gap, padding, size, count, loop }: LayoutOptions): Layout => {
@@ -85,7 +85,7 @@ const sample = (layout: Layout, count: number): { itemSize: number; bounds: Layo
 
 describe("uncontained layout baseline", () => {
   test("the uniform uncontained function is the one at next d7b298b76", () => {
-    const source = readFileSync(resolve(import.meta.dir, "../../../src/components/carousel/engine/geometry.ts"), "utf8");
+    const source = readFileSync(resolve(import.meta.dir, "../../../src/components/carousel/geometry.ts"), "utf8");
     expect(source.includes(UNCONTAINED_SOURCE)).toBe(true);
   });
 

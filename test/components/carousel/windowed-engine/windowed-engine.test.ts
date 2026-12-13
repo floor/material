@@ -43,7 +43,7 @@ afterEach(() => {
 import { createCarousel, type CarouselConfig } from "../../../../src/components/carousel";
 import { windowedEngine } from "../../../../src/components/carousel/windowed-engine";
 import { ahead, nearestToEnd, wholePages } from "../../../../src/core/scroll/landing";
-import { createLayout } from "../../../../src/components/carousel/engine/geometry";
+import { createLayout } from "../../../../src/components/carousel/geometry";
 import { endlessStops, finiteStops, stopBefore } from "../../../../src/core/scroll/track";
 
 const slides = (count: number) => Array.from({ length: count }, (_, i) => ({ title: `Slide ${i + 1}` }));

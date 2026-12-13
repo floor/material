@@ -5,8 +5,8 @@
 import { describe, test, expect } from 'bun:test';
 import { JSDOM } from 'jsdom';
 import { installGlobals } from '../../dom-globals';
-import { createSlides } from '../../../src/components/carousel/engine/slides';
-import type { Layout } from '../../../src/components/carousel/engine/geometry';
+import { createSlides } from '../../../src/components/carousel/slides';
+import type { Layout } from '../../../src/components/carousel/geometry';
 import {
   KeylineRules,
   multiBrowseKeylines,
@@ -23,7 +23,7 @@ import {
   placeItem,
   placeItemInto,
 } from '../../../src/components/carousel/strategy';
-import { createLayout, type Placement } from '../../../src/components/carousel/engine/geometry';
+import { createLayout, type Placement } from '../../../src/components/carousel/geometry';
 
 const rules: KeylineRules = { minSmallSize: 40, maxSmallSize: 56, anchorSize: 10, mediumLargeThreshold: 0.85 };
 

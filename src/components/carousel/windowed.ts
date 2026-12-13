@@ -1,19 +1,19 @@
-// src/components/carousel/engine/windowed.ts
+// src/components/carousel/windowed.ts
 //
 // The carousel's engine. Nothing scrolls natively: one position is moved by the
 // hand, the wheel, the keys and the API, and the slides near it are placed from
 // the carousel's own keylines.
 
-import type { CarouselConfig, CarouselEngine } from "../types";
-import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../constants";
-import { resolveLayoutDefaults } from "../config";
-import { cornerToken } from "../../../core/theme/shape";
-import { getCleanup } from "../../../core/compose/cleanup";
-import { withLifecycle } from "../../../core/compose/features/lifecycle";
-import { isTextEditable } from "../../../core/dom/roving";
+import type { CarouselConfig, CarouselEngine } from "./types";
+import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "./constants";
+import { resolveLayoutDefaults } from "./config";
+import { cornerToken } from "../../core/theme/shape";
+import { getCleanup } from "../../core/compose/cleanup";
+import { withLifecycle } from "../../core/compose/features/lifecycle";
+import { isTextEditable } from "../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { attachScrollInput, createScrollEngine } from "../../../core/scroll/engine";
-import { REST_DISTANCE } from "../../../core/scroll/release";
+import { attachScrollInput, createScrollEngine } from "../../core/scroll/engine";
+import { REST_DISTANCE } from "../../core/scroll/release";
 import { carouselPreset, trackFor } from "./scroll";
 import { tabNeighbor, keepsArrows } from "./focus";
 import { type Layout, createLayout } from "./geometry";
@@ -210,7 +210,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
     const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
-      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip());
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip(), size);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -572,7 +572,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     });
   }
 
-  resources.add(() => core.destroy());
+  resources.add(() => {
+    core.destroy();
+    slides.destroy();
+  });
   rebuild();
   if (previewSize !== undefined && layout) {
     // The detached server host cannot see the direction of the eventual document.
