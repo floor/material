@@ -229,20 +229,31 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
   // Case 4: a short tap on blank space inside the scroller (gap between items)
   // during a click-initiated spring resumes to the original target without reversing.
   await page.evaluate(() => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount("factory"));
+  // Keep the native click on the sampled gap even if a browser round trip
+  // takes longer than one frame. Advance the spring only between inputs.
+  await page.clock.install();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
   const target3 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(3));
   assert.ok(target3);
   await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
   await page.mouse.click(target3.x, target3.y);
-  await page.waitForTimeout(60);
+  await page.clock.runFor(60);
   const gapPt = await page.evaluate(() => {
     const r0 = (window as unknown as { itemRect: (i: number) => { left: number; right: number; top: number; height: number } | null }).itemRect(0);
     const r1 = (window as unknown as { itemRect: (i: number) => { left: number; right: number; top: number; height: number } | null }).itemRect(1);
     if (!r0 || !r1 || r1.left <= r0.right) return null;
+    window.addEventListener("pointerdown", (event) => {
+      const path = event.composedPath();
+      const inScroller = path.some(node => node instanceof Element && node.matches(".mtrl-carousel__scroller"));
+      const onItem = path.some(node => node instanceof Element && node.matches(".mtrl-carousel__item"));
+      document.body.dataset.gapHit = String(inScroller && !onItem);
+    }, { capture: true, once: true });
     return { x: (r0.right + r1.left) / 2, y: r0.top + r0.height / 2 };
   });
   assert.ok(gapPt, `${name}: expected a visible gap between items 0 and 1`);
   await page.mouse.click(gapPt.x, gapPt.y);
-  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => document.body.dataset.gapHit), "true", `${name}: pointerdown must hit the scroller gap`);
+  await page.clock.runFor(700);
   const { trace: gapTrace } = await page.evaluate(() => (window as unknown as { stopTrace: () => { trace: Array<{ t: number; value: number; x0: number | null }> } }).stopTrace());
   const gapFinal = await page.evaluate(() => (window as unknown as { readState: () => { value: number; active: string | null } }).readState());
   const gapXs = gapTrace.map((f) => f.x0).filter((x): x is number => x !== null);
