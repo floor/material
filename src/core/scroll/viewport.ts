@@ -20,6 +20,8 @@ export interface InputOptions {
   pitch?: () => number;
   /** Map a wheel event to CSS pixels before axis reversal. Null keeps the default. */
   step?: (event: WheelEvent, pitch: number | undefined) => { delta: number; notched?: boolean } | null;
+  /** Set false to let target observers run before the window handles release. */
+  capture?: boolean;
   allowTouchWithoutButtons?: boolean;
   onTap?: (event: PointerEvent) => void;
   onLost?: () => void;
@@ -123,6 +125,7 @@ export const createInput = (options: InputOptions) => {
     session = startDragSession({
       target: viewport,
       pointerId: held,
+      capture: options.capture,
       allowTouchWithoutButtons: options.allowTouchWithoutButtons,
       onMove: follow,
       shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
