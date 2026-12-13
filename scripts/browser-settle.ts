@@ -20,7 +20,8 @@
  * 2. every scroller has stopped — a `scrollTo({behavior: "smooth"})` or a fling
  *    is no Web Animations animation, so the document's scroller and every
  *    scroll container in the target's subtree, open shadow roots included, are
- *    read once per frame until two consecutive frames agree, capped at 2 s;
+ *    checked for three quiet frame intervals. At the 2 s deadline an idle
+ *    document can also pass a final position and event check;
  * 3. the reading passed as `read` is taken once per frame until two consecutive
  *    frames agree, capped at 1 s.
  *
@@ -239,15 +240,23 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       const started = Date.now();
       let previous = await sample();
       let stable = 0;
+      let idle = true;
       try {
         for (;;) {
           const next = await sample();
           const quiet = next.position === previous.position && next.events === previous.events;
+          idle &&= quiet;
           stable = quiet ? stable + 1 : 0;
           // Three quiet frames: a scroll that has not begun yet starts within
           // the first, and a compositor-driven one keeps firing events.
           if (stable >= 3) return "settled";
-          if (Date.now() - started > cap) return `scrolling:${next.position}`;
+          if (Date.now() - started > cap) {
+            // A delayed frame can consume the whole budget. Only a document
+            // that never moved or fired a scroll event can take this shortcut.
+            const position = read();
+            if (idle && events === 0 && position === next.position) return "settled";
+            return `scrolling:${position}`;
+          }
           previous = next;
         }
       } finally {
