@@ -16,6 +16,7 @@
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createScrollField } from "../../../../dist/components/scroll-field/index.js";
 import { defineScrollField } from "../../../../dist/elements/scroll-field.js";
+import "../../../../dist/elements/css/scroll-field.js";
 
 defineScrollField();
 const main = await initPage({ name: "scroll-field" });
@@ -65,6 +66,7 @@ scenario(basics, {
     const sync = () => {
       out.textContent = `hour=${hours.getValue()} (${hours.getMode()}) | volume=${liters.getValue()} (${liters.getMode()}) | month=${month.getValue()} (${month.getMode()})`;
     };
+    for (const field of [hours, liters, month]) field.on("mode", sync);
     row.append(hours.element, liters.element, month.element);
     body.append(row, out);
     sync();
