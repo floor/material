@@ -79,7 +79,7 @@ const parts = [
   part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label"),
   part("scroll", `${piece("scroll-field")} .mtrl-scroll-field__container`),
   part("scrollSelectedItem", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected]`),
-  part("scrollNextItem", `${piece("scroll-field")} .mtrl-scroll-field__item:not([data-selected])`),
+  part("scrollNextItem", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected] + .mtrl-scroll-field__item`),
   part("scrollSelectedLabel", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label`),
   part("scrollUnselectedLabel", `${piece("scroll-field")} .mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label`),
   part("scrollUnselectedPainted", "[data-scroll-unselected-painted]"),

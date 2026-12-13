@@ -37,7 +37,7 @@ window.mount = () => {
     const row = hours.querySelector("[data-selected]");
     const m = row.style.transform.match(/translate3d\\(0(?:px)?,\\s*([-\\d.]+)px/);
     const dy = m ? Number(m[1]) : 0;
-    const pitch = row.getBoundingClientRect().height || 60;
+    const pitch = parseFloat(getComputedStyle(hours).getPropertyValue("--mtrl-time-picker-pitch")) || 60;
     return Number(row.textContent) % 12 - dy / pitch;
   };
   list.addEventListener("pointerdown", (ev) => {
