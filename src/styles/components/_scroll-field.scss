@@ -39,7 +39,7 @@ $component: '#{base.$prefix}-scroll-field';
     padding-inline: var(--#{base.$prefix}-scroll-field-padding-inline, 16px);
     border-radius: v.shape('large');
     background-color: t.color('surface-container-lowest');
-    overflow: clip;
+    overflow: visible;
     cursor: pointer;
     user-select: none;
     touch-action: none;
@@ -94,6 +94,8 @@ $component: '#{base.$prefix}-scroll-field';
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow: clip;
+    border-radius: inherit;
   }
 
   &__item {

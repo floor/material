@@ -378,7 +378,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       node.element.setAttribute("aria-disabled", isDisabledRow ? "true" : "false");
     });
 
-    if (count > 0) {
+    if (count > 0 && !suppressRestChange) {
       const nextIndex = clampOrWrapIndex(centreRow);
       if (nextIndex !== currentIndex && isIndexAllowed(nextIndex)) {
         currentIndex = nextIndex;
@@ -434,12 +434,18 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const isEngineMoving = (): boolean =>
     engine.moving() || engine.pressed() || engine.wheeling();
 
-  const detachEngine = attachScrollInput(engine, list, {
+  const detachEngine = attachScrollInput(engine, container, {
     enabled: () => !disabled && mode !== "input" && items.length > 0,
     onTap: (ev) => {
       if (disabled || mode === "input") return;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
-      if (!hit || hit.dataset.index === undefined) return;
+      if (!hit || hit.dataset.index === undefined) {
+        const rect = container.getBoundingClientRect();
+        if (rect.height > 0) {
+          stepBy(ev.clientY < rect.top + rect.height / 2 ? -1 : 1);
+        }
+        return;
+      }
       const hitIdx = Number(hit.dataset.index);
       if (hitIdx === currentIndex) {
         if (allowTextInput) setMode("input");
@@ -457,6 +463,15 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     },
     onLost: () => config.onLost?.(),
   });
+
+  const resizeObserver = typeof ResizeObserver === "function"
+    ? new ResizeObserver(() => {
+        if (element.isConnected && mode !== "input") {
+          renderAt(engine.position());
+        }
+      })
+    : null;
+  resizeObserver?.observe(container);
 
   // --- Input modality tracking (keyboard-only focus ring) ---
   const onPointerDownModality = (): void => {
@@ -602,7 +617,17 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const onContainerKeyDown = (e: KeyboardEvent): void => {
-    if (disabled || mode === "input" || e.target === input) return;
+    if (
+      disabled ||
+      mode === "input" ||
+      e.target === input ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      container.getAttribute("aria-disabled") === "true"
+    ) {
+      return;
+    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       stepBy(1);
@@ -859,6 +884,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     },
     destroy: () => {
       if (typeTimer) clearTimeout(typeTimer);
+      resizeObserver?.disconnect();
       detachEngine();
       engine.destroy();
       rowWindow.destroy();
