@@ -7481,6 +7481,43 @@
         "issue": null
       },
       {
+        "id": "chips/m3/chips/padding/vertical",
+        "property": "Padding vertical · md.comp.chips.padding.vertical",
+        "aspect": "spacing",
+        "m3Token": "md.comp.chips.padding.vertical",
+        "case": "assist/rest",
+        "element": "label",
+        "m3Tokens": [
+          "md.comp.chips.padding.vertical"
+        ],
+        "variant": "flat",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/chips/specs",
+          "section": "Tokens & specs · md.comp.chips.padding.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "chips/m3/chips/pressed/container/shape",
         "property": "Container shape",
         "aspect": "shape",
@@ -15514,7 +15551,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -15601,7 +15638,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses open-source Roboto, sans-serif rather than proprietary Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -15644,7 +15681,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -15687,7 +15724,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -15730,7 +15767,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -21354,7 +21391,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6bd45270022dd250f514e64046f919ccfe6911d58961895918e531f64462011c",
-    "measurementHash": "bd19af3ecc8866e00f990c05a2ad3921656de05724d20696361594f41e5499fa"
+    "inputHash": "38f30eec98de9ca72f4a27776610ee8182cfacccf461f48e5a8650826e72a5fc",
+    "measurementHash": "2cfb50a882618fbcf8e92e037579db1369d15422d800bc2ef584ba0397b8c2a3"
   }
 }

@@ -12950,6 +12950,12 @@
   "section": "Tokens & specs · md.comp.chips.gap.horizontal",
   "read": "2026-12-06"
  },
+ "chips/m3/chips/padding/vertical": {
+  "value": "6dp",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.padding.vertical",
+  "read": "2026-12-06"
+ },
  "chips/probe/chips/label-type": {
   "value": "LabelLarge",
   "url": "https://m3.material.io/components/chips/specs",

@@ -3782,19 +3782,19 @@
   "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant when dragged; the library keeps baseline Primary matching FilterChipTokens.UnselectedDraggedLeadingIconColor."
  },
  "chips/probe/assist/label-font": {
-  "reason": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  },
  "chips/probe/filter/label-font": {
-  "reason": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  },
  "chips/probe/input/label-font": {
-  "reason": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  },
  "chips/probe/suggestion/label-font": {
-  "reason": "The web theme ships the open-source Roboto, sans-serif font stack rather than Google's proprietary Google Sans Text family; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  },
  "chips/probe/chips/label-type": {
-  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses open-source Roboto, sans-serif rather than proprietary Google Sans Text; all four individual LabelLarge metrics match."
+  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match."
  },
  "chips/shared-label": {
   "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual LabelLarge metric tokens match."
