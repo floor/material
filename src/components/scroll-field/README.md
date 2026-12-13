@@ -2,12 +2,13 @@
 
 A standalone Material 3 scroll field (`createScrollField` and `<m-scroll-field>`) for selecting values from a finite or looping list via vertical drag, wheel, keyboard navigation, or direct text input.
 
-Spec: [Material 3 Scroll Fields](https://m3.material.io/components/scroll-fields)
+See [Material 3 Scroll Fields](https://m3.material.io/components/scroll-fields)
 
 ## Factory API
 
 ```ts
-import { createScrollField } from "material";
+import { createScrollField } from "material/components/scroll-field";
+import "material/styles/scroll-field";
 
 const hours = createScrollField({
   label: "Hour",
@@ -60,7 +61,16 @@ document.body.append(hours.element);
 - `on(event, handler)` / `off(event, handler)`
 - `destroy()`
 
-## Custom Element (`<m-scroll-field>`)
+## Custom element (`<m-scroll-field>`)
+
+The field is opt-in. Import its shadow styles and register it explicitly.
+
+```ts
+import { defineScrollField } from "material/components/scroll-field/element";
+import "material/elements/css/scroll-field";
+
+defineScrollField();
+```
 
 ```html
 <m-scroll-field

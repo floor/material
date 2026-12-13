@@ -23,6 +23,8 @@ import { baseSide, editsOf, switches } from "./switches";
 process.chdir(root);
 const RECORDED = resolve(import.meta.dir, "recorded.json");
 const names = (process.env.ENGINES ?? "chromium").split(",");
+// The exact Chromium traces run alongside the cross-browser prototype comparison.
+if (names.includes("chromium") && !process.env.SOURCE) await import("./exact");
 const landings = (process.env.LANDING ?? "A,B").split(",") as Array<"A" | "B">;
 const wanted = streams.filter(({ name }) => !process.env.ONLY || name.includes(process.env.ONLY));
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
