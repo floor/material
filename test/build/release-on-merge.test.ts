@@ -1,5 +1,8 @@
 // test/build/release-on-merge.test.ts
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   detectLab,
   parseCommitAuthorLab,
@@ -257,6 +260,54 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
     expect(rollbackStep?.run).toContain("npm latest drifted before rollback");
   });
 
+  test("rollback handles multi-megabyte registry metadata and stops before npm on drift", async () => {
+    const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
+      jobs: Record<string, { steps: Array<{ name?: string; run?: string }> }>;
+    };
+    const step = workflow.jobs["rollback-latest"]!.steps.find((s) => s.name === "Roll back npm latest dist-tag");
+    if (!step?.run) throw new Error("Missing rollback step");
+    const directory = await mkdtemp(join(tmpdir(), "material-rollback-"));
+    try {
+      const fixture = join(directory, "registry.json");
+      // The registry repeats the package's export map for every published version.
+      const exports = Object.fromEntries(Array.from({ length: 250 }, (_, i) =>
+        [`./component-${i}`, `./dist/components/component-${i}/index.js`]));
+      const versions = Object.fromEntries(Array.from({ length: 184 }, (_, i) => {
+        const version = `3.${Math.floor(i / 10)}.${i % 10}`;
+        return [version, { name: "material", version, exports }];
+      }));
+      const bytes = await Bun.write(fixture, JSON.stringify({ "dist-tags": { latest: "3.18.3" }, versions }));
+      expect(bytes).toBeGreaterThan(2_000_000);
+      const script = [
+        'curl() { if [ "$1" = "-o" ]; then cat "$FIXTURE" > "$2"; else cat "$FIXTURE"; fi; }',
+        'npm() { echo "npm $*"; }',
+        step.run,
+      ].join("\n");
+      const run = (from: string) => Bun.spawnSync(["bash", "-eo", "pipefail", "-c", script], {
+        cwd: directory,
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          RUNNER_TEMP: directory,
+          GITHUB_STEP_SUMMARY: join(directory, "summary.md"),
+          FIXTURE: fixture,
+          PKG_NAME: "material",
+          TARGET_VERSION: "3.18.2",
+          FROM_VERSION: from,
+        },
+      });
+      const valid = run("3.18.3");
+      expect(valid.exitCode).toBe(0);
+      expect(valid.stdout.toString().trim()).toBe("npm dist-tag add material@3.18.2 latest");
+      const stale = run("3.18.4");
+      expect(stale.exitCode).not.toBe(0);
+      expect(stale.stderr?.toString()).toContain("npm latest drifted before rollback");
+      expect(stale.stdout.toString()).toBe("");
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   test("pins environment: npm-publish on every job that writes to npm with OIDC", async () => {
     const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
       jobs: Record<string, {
@@ -284,6 +335,7 @@ describe("verifyReleaseOnMerge", () => {
     const { input, evidence } = makeFixture();
     const res = await verifyReleaseOnMerge(input, evidence);
     expect(res).toMatchObject({ release: true, ok: true, version: "3.18.4", priorLatest: "3.18.3", pull: 1630, run: 901, head: PR_HEAD_SHA });
+    expect(res).toMatchObject({ message: expect.stringContaining("matches the tested merge tree of PR #1630") });
   });
 
   test("passes for a +1 minor bump (3.18.3 -> 3.19.0)", async () => {

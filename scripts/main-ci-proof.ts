@@ -335,22 +335,22 @@ export async function verifyReleasePrTreeCi(target: PublishTarget, evidence: Pub
   }
   const [pull] = candidates;
   const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence);
-  if (!verified.ok) return verified;
+  if (verified.ok === false) return verified;
   return {
     ok: true as const,
     run: verified.run,
     pull: pull!.number,
     head: pull!.head.sha,
     tree: verified.tree,
-    message: `tree-identical to release PR #${pull!.number} head ${pull!.head.sha}: CI ${verified.run} green`,
+    message: `Tagged tree matches the tested merge tree of release PR #${pull!.number} (head ${pull!.head.sha}, CI ${verified.run} green).`,
   };
 }
 
 /**
  * Verify that the tagged commit has a full green CI run before publishing:
  * 1. For a stable tag, a green full CI run (`ci-ok` + build, package, browser,
- *    and comparator) on the merged release PR's exact head when the tagged
- *    commit's tree hash equals that head's tree hash.
+ *    and comparator) on the release PR when the tagged tree matches the
+ *    tested merge tree for that exact head.
  * 2. Otherwise, fall back to a green push-to-main run that actually ran build,
  *    package, browser, and comparator (or a green covered push-to-main run
  *    whose verified covering run actually ran all four).

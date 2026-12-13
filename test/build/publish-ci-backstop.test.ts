@@ -435,7 +435,7 @@ describe("publish.yml release-PR tree-identical shortcut", () => {
       GITHUB_STEP_SUMMARY: summaryPath,
     });
     expect(res.code).toBe(0);
-    const expected = `tree-identical to release PR #1622 head ${PR_HEAD_SHA}: CI 501 green`;
+    const expected = `Tagged tree matches the tested merge tree of release PR #1622 (head ${PR_HEAD_SHA}, CI 501 green).`;
     expect(res.out).toContain(expected);
     expect(readFileSync(summaryPath, "utf8")).toContain(expected);
   });

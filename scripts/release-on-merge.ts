@@ -111,6 +111,8 @@ export interface IssueComment {
  * login (`floor`, `drjonze`). Comments are scanned in chronological order: a
  * later team `Changes requested at <exactHeadSha>` supersedes any earlier
  * approval at that SHA.
+ * Team members share a GitHub account. We accept the signed comment as proof
+ * of the reviewer's lab because GitHub authenticates only the shared login.
  */
 export function verifyCrossLabSign(
   comments: readonly IssueComment[],
@@ -349,7 +351,7 @@ export async function verifyReleaseOnMerge(
       // Keep primary ciResult reason.
     }
   }
-  if (!ciResult.ok) {
+  if (ciResult.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${ciResult.reason}` };
   }
 
@@ -369,14 +371,14 @@ export async function verifyReleaseOnMerge(
   }
   const comments = await evidence.comments(pull!.number);
   const sign = verifyCrossLabSign(comments, pull!.head.sha, author.lab, input.teamLogins);
-  if (!sign.ok) {
+  if (sign.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: cross-lab sign failed (${sign.reason})` };
   }
 
   // 3. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
   const currentLatest = await evidence.npmLatest(input.packageName);
   const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
-  if (!bump.ok) {
+  if (bump.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
   }
 
@@ -397,7 +399,7 @@ export async function verifyReleaseOnMerge(
     run: ciResult.run,
     tree: mergeCommit.tree.sha,
     reviewer: `${sign.login} (${sign.model})`,
-    message: `tree-identical to PR #${ciPull} head ${ciHead} (release PR #${pull!.number}): CI ${ciResult.run} green; signed by ${sign.login} (${sign.reviewerLab} != ${author.lab}); ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
+    message: `Release PR #${pull!.number} matches the tested merge tree of PR #${ciPull} (head ${ciHead}, CI ${ciResult.run} green). Signed by ${sign.login} (${sign.reviewerLab} != ${author.lab}). ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
   };
 }
 
@@ -469,7 +471,7 @@ async function runVerifyCli(requireRelease: boolean): Promise<void> {
     liveEvidence(GITHUB_REPOSITORY),
   );
 
-  if (!result.release) {
+  if (result.release === false) {
     console.log(`Skipping automatic release: ${result.reason}`);
     if (GITHUB_OUTPUT) await appendFile(GITHUB_OUTPUT, "release=false\n");
     return;
@@ -500,7 +502,7 @@ async function runRollbackCli(target: string): Promise<void> {
   const latest = meta["dist-tags"]?.latest ?? "";
   const versions = Object.keys(meta.versions ?? {});
   const check = verifyRollbackVersion(target, latest, versions);
-  if (!check.ok) {
+  if (check.ok === false) {
     console.error(`::error::Rollback refused: ${check.reason}`);
     if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, `Rollback refused: ${check.reason}\n`);
     process.exitCode = 1;

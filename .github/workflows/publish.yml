@@ -1002,12 +1002,13 @@ jobs:
           TARGET_VERSION: ${{ needs.rollback-verify.outputs.version }}
           FROM_VERSION: ${{ needs.rollback-verify.outputs.from }}
         run: |
-          meta="$(curl -fsS --retry 3 "https://registry.npmjs.org/$PKG_NAME")"
-          META="$meta" TARGET="$TARGET_VERSION" FROM="$FROM_VERSION" node -e '
-            const data = JSON.parse(process.env.META);
+          # Registry metadata can exceed the runner's per-variable size limit.
+          curl -o "$RUNNER_TEMP/meta.json" -fsS --retry 3 "https://registry.npmjs.org/$PKG_NAME"
+          node -e '
+            const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
             const live = data["dist-tags"]?.latest ?? "";
-            const target = process.env.TARGET;
-            const from = process.env.FROM;
+            const target = process.env.TARGET_VERSION;
+            const from = process.env.FROM_VERSION;
             const parse = (s) => {
               const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(s);
               return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
@@ -1026,6 +1027,6 @@ jobs:
               console.error(`rollback target ${target} is not strictly earlier than live latest ${live}`);
               process.exit(1);
             }
-          '
+          ' < "$RUNNER_TEMP/meta.json"
           npm dist-tag add "$PKG_NAME@$TARGET_VERSION" latest
           echo "Rolled back $PKG_NAME latest: $FROM_VERSION -> $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"
