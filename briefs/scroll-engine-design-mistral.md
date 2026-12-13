@@ -138,3 +138,45 @@ Overall size SHRINKS: one motion implementation instead of two.
 - **Public API freeze risk**: new API ships in 3.19 minor on next only.
   *Recommendation:* land the engine internal first (no public surface), then the
   element in the same minor.
+
+## 8. Owner addendum: virtualisation in the shared engine, and the future list
+
+**(1) A generic `core/scroll` window layer.** Today only the carousel virtualises
+(`carousel/engine/slides.ts`: records are data; only items inside the window get an
+element; the focused item is pinned; a leaving item loses its element). The engine
+gains a window layer, not the component:
+
+```ts
+interface WindowLayerOptions {
+  /** count of items and their sizes: uniform pitch, or a sizes() accessor for variable */
+  count: number;
+  extent: () => number;                    // viewport length along the axis
+  sizes?: () => readonly number[];         // variable sizes (carousel keylines, list rows)
+  range: (position: number) => readonly [first: number, last: number]; // window from position+extent+sizes
+  mount: (index: number) => void;          // an item enters the window
+  unmount: (index: number) => void;        // an item leaves it (recycle hook = same callback pair)
+  pin?: (index: number) => boolean;        // pinned items never unmount (focus)
+  loop?: boolean;                          // loop tracks: occurrences wrap by period
+  ssr?: { limit: number };                 // server preview window (carousel preview.ts pattern)
+}
+```
+
+The engine calls `range(position)` each `onFrame`, diffs against the mounted set,
+and fires `mount`/`unmount` (pins excepted). `slides.ts` becomes a consumer: its
+`reconcile(first, last, endless, pins)` maps to `range`+`mount`/`unmount`, with
+variable sizes from keylines. The scroll field uses the same layer for long value
+lists (uniform pitch, `range` = position/rowHeight .. +extent). SSR keeps the
+carousel's existing preview-window behavior via `ssr.limit`.
+
+**(2) Fit check for the material list.** A vertical list of thousands of rows is:
+`axis: "y"`, `track: "finite"`, variable `sizes()` (measured row heights),
+`snap: (pos) => pos` (free scrolling, no snap), window layer for rows, input =
+default wheel/touchpad/keys. The API fits **unchanged**: no-snap is just an
+identity `snap`, free scrolling is `track: "finite"` without landing, and
+wheel/touchpad feel comes from the engine's existing gesture code.
+What moves: the list's row pool becomes the window layer; its own scroll handling
+deletes. Slice: after slice 2 (scroll field proves the layer), as its own PR into
+next. Risk to carousel feel: none from the API (carousel already uses this layer
+with keyline snap); the risk is only if the window diff runs per frame with
+expensive `sizes()` — mitigate by caching sizes and re-running `range` on
+resize/collection change, not per frame.
