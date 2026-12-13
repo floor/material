@@ -13123,12 +13123,6 @@
   "section": "Tokens & specs · md.comp.fab-menu.close-button.between-space",
   "read": "2026-12-06"
  },
- "extended-fab/m3/extended-fab/label-text": {
-  "value": "LabelLarge",
-  "url": "https://m3.material.io/components/extended-fab/specs",
-  "section": "Tokens & specs · md.comp.extended-fab.label-text",
-  "read": "2026-12-06"
- },
  "badge/m3/badge/large/label-text/font": {
   "value": "Google Sans Text",
   "url": "https://m3.material.io/components/badges/specs",

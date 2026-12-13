@@ -301,11 +301,15 @@
     },
     "ExtendedFabPrimaryTokens.kt": {
       "unmeasured": [
+        "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
         "LoweredHoverContainerElevation",
         "LoweredPressedContainerElevation"
-      ]
+      ],
+      "unmeasuredNotes": {
+        "LabelTextFont": "Deprecated baseline extended FAB LabelLarge typography is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671)."
+      }
     },
     "ExtendedFabSmallTokens.kt": {
       "unmeasured": []
