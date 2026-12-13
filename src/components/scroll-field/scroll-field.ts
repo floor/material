@@ -22,16 +22,24 @@ import type {
 } from "./types";
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
+let nextFieldId = 0;
 
 const normalizeItem = (item: ScrollFieldItem): ScrollFieldOption =>
   typeof item === "string" || typeof item === "number" ? { value: item } : item;
+
+const NUMERIC_RE = /^-?\d+(\.\d+)?$/;
 
 const inferInputMode = (items: readonly ScrollFieldOption[]): ScrollFieldInputMode => {
   if (items.length === 0) return "text";
   let hasDecimal = false;
   for (const item of items) {
-    if (typeof item.value !== "number") return "text";
-    if (!Number.isInteger(item.value)) hasDecimal = true;
+    if (typeof item.value === "number") {
+      if (!Number.isInteger(item.value)) hasDecimal = true;
+    } else if (NUMERIC_RE.test(item.value.trim())) {
+      if (item.value.includes(".")) hasDecimal = true;
+    } else {
+      return "text";
+    }
   }
   return hasDecimal ? "decimal" : "numeric";
 };
@@ -165,10 +173,16 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     element.className = `${cls()} ${modCls(size)} ${modCls(sizing)}${mode === "input" ? ` ${modCls("active")}` : ""}${disabled ? ` ${modCls("disabled")}` : ""}${errorState ? ` ${modCls("error")}` : ""}${extra}`;
   };
 
+  const fieldUid = ++nextFieldId;
+  const labelId = `${prefix}-scroll-field-label-${fieldUid}`;
+  const inputId = `${prefix}-scroll-field-input-${fieldUid}`;
+
   let labelEl: HTMLLabelElement | null = null;
   if (config.label) {
     labelEl = document.createElement("label");
     labelEl.className = cls("field-label");
+    labelEl.id = labelId;
+    labelEl.htmlFor = inputId;
     labelEl.textContent = config.label;
     element.append(labelEl);
   }
@@ -176,7 +190,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const container = document.createElement("div");
   container.className = cls("container");
   container.setAttribute("role", "spinbutton");
-  container.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
+  if (config.ariaLabel) {
+    container.setAttribute("aria-label", config.ariaLabel);
+  } else if (labelEl) {
+    container.setAttribute("aria-labelledby", labelId);
+  } else {
+    container.setAttribute("aria-label", "Scroll field");
+  }
   container.tabIndex = disabled ? -1 : 0;
   element.append(container);
 
@@ -245,10 +265,18 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const input = document.createElement("input");
   input.className = cls("input");
+  input.id = inputId;
   input.type = "text";
+  input.size = 1;
   input.autocomplete = "off";
   input.spellcheck = false;
-  input.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
+  if (config.ariaLabel) {
+    input.setAttribute("aria-label", config.ariaLabel);
+  } else if (labelEl) {
+    input.setAttribute("aria-labelledby", labelId);
+  } else {
+    input.setAttribute("aria-label", "Scroll field");
+  }
   container.append(input);
 
   const errorEl = document.createElement("div");
@@ -289,7 +317,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const syncAria = (): void => {
     const item = items[currentIndex];
     if (item) {
-      const numeric = typeof item.value === "number" ? item.value : currentIndex;
+      const numeric = typeof item.value === "number" ? item.value : currentIndex + 1;
       container.setAttribute("aria-valuenow", String(numeric));
       container.setAttribute("aria-valuetext", spokenValue(item));
     } else {
@@ -341,8 +369,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       container.setAttribute("aria-valuemin", String(hasReachable ? reachMin : allMin));
       container.setAttribute("aria-valuemax", String(hasReachable ? reachMax : allMax));
     } else {
-      container.setAttribute("aria-valuemin", "0");
-      container.setAttribute("aria-valuemax", String(Math.max(0, items.length - 1)));
+      container.setAttribute("aria-valuemin", "1");
+      container.setAttribute("aria-valuemax", String(items.length));
     }
   };
 
@@ -731,7 +759,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   container.addEventListener("keydown", onContainerKeyDown);
 
   // --- Direct text-input mode ---
-  const commitInput = (exitMode: boolean): void => {
+  const commitInput = (exitMode: boolean, restoreFocus = exitMode): void => {
     const match = findTypedMatch(input.value);
     if (match >= 0) {
       currentIndex = match;
@@ -742,7 +770,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncAria();
       if (exitMode) {
         setMode("scroll");
-        container.focus();
+        if (restoreFocus) container.focus();
       }
       emit("change", true);
       config.onTyped?.();
@@ -752,7 +780,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         const cur = items[currentIndex];
         input.value = cur ? formatValue(cur) : "";
         setMode("scroll");
-        container.focus();
+        if (restoreFocus) container.focus();
       }
     }
   };
@@ -815,7 +843,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const onInputBlur = (): void => {
-    if (mode === "input") commitInput(false);
+    if (mode === "input") commitInput(true, false);
   };
 
   input.addEventListener("input", onInputEvent);
@@ -883,6 +911,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     },
     getValues: () => items,
     setValues: (nextValues) => {
+      suppressRestChange = false;
+      engine.stop("cancel");
       const prevVal = items[currentIndex]?.value;
       items = nextValues.map(normalizeItem);
       windowRevision++;
@@ -894,6 +924,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       const p = pitch();
       engine.rebase(trackOf(p), currentIndex * p);
       syncAria();
+      input.value = items[currentIndex] ? formatValue(items[currentIndex]!) : "";
       return api;
     },
     getMode: () => mode,
@@ -928,6 +959,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         currentIndex = next;
         lastReportedIndex = next;
         engine.rebase(trackOf(p), next * p);
+        if (items[next]) input.value = formatValue(items[next]!);
       } else {
         renderAt(engine.position());
       }
