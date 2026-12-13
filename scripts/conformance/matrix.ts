@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
 import { concurrencyLine, resolveFixtureConcurrency } from "./concurrency";
+import { readAllDriftConfirmations } from "./drift-confirmations";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
@@ -522,15 +523,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   // A generated difference is a candidate until a hand check confirms it real;
-  // the confirmed ids live with the records so the mark survives a rebind.
-  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
-    .catch(() => ({ confirmed: [] as (string | { id: string; issue?: string })[] })) as
-      { confirmed?: (string | { id: string; issue?: string })[] };
-  const confirmedDrifts = new Map<string, string | undefined>();
-  for (const entry of confirmations.confirmed ?? []) {
-    if (typeof entry === "string") confirmedDrifts.set(entry, undefined);
-    else if (entry?.id) confirmedDrifts.set(entry.id, entry.issue);
-  }
+  // per-component confirmed ids live under conformance/drift-confirmations/<id>.json
+  // so parallel PRs do not collide and the mark survives a rebind.
+  const confirmedDrifts = await readAllDriftConfirmations(root);
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();

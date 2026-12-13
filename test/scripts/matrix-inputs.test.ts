@@ -76,6 +76,13 @@ test("editing one row reference only stales that row's component record", () => 
   expect(await changed()).toEqual(["badge"]);
 }));
 
+test("editing one component's drift confirmations only stales that component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/drift-confirmations/badge.json", JSON.stringify({
+    confirmed: [{ id: "badge/height", issue: "https://github.com/floor/material/issues/1" }],
+  }));
+  expect(await changed()).toEqual(["badge"]);
+}));
+
 test("changing the shared Compose pin still stales all component records", () => withComponentInputs(async ({ write, changed }) => {
   const compose = { ...reference.reference.compose, commit: "d".repeat(40) };
   await write("conformance/reference.json", JSON.stringify({ ...reference, reference: { compose } }));
