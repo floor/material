@@ -13,7 +13,7 @@ import { withServerScope } from "./server-dom";
 import { attributesText, escapeAttribute, serializeNode } from "./serialize";
 import { renderedClasses } from "./prune-styles";
 import { renderStyles } from "./styles";
-import { openingPreview, serverCarouselSize } from "../components/carousel/preview";
+import { openingPreview, serverCarouselSize } from "../components/carousel/engine/preview";
 import { circularFirstFrame, linearFirstFrame } from "../components/progress/features/first-frame";
 import { loadingFirstFrame } from "../components/loading-indicator/features/first-frame";
 

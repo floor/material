@@ -13,7 +13,7 @@ const entry = await Bun.build({
       contents: compile(await Bun.file(path).text(), { filename: path, generate: "client" }).js.code,
       loader: "js",
     }));
-    build.onLoad({ filter: /\/carousel\/windowed\.js$/ }, async ({ path }) => {
+    build.onLoad({ filter: /\/carousel\/engine\/windowed\.js$/ }, async ({ path }) => {
       const original = await Bun.file(path).text();
       // Observe the actual position even when the nearest selected slide is the
       // same as it would be after snapping. Leave release and drawing alone.

@@ -12,7 +12,7 @@ export type Fault = [file: RegExp, from: string, to: string];
 /** A fault: one edit, or several edits that must all be planted together. */
 export type FaultSet = Fault | readonly Fault[];
 
-const ENGINE = /carousel\/windowed\.ts$/;
+const ENGINE = /carousel\/engine\/windowed\.ts$/;
 /** `carousel.element.__strip()`: the strip's position, and the stop of a slide near it, in the strip's own pixels. */
 const PROBE: Fault = [ENGINE, "  const announce = createAnnouncer(element);",
   "  (element as any).__strip = () => ({ position: core.position(), stop: (index: number) => layout ? layout.stops.of(index, core.position()) : 0 });\n  const announce = createAnnouncer(element);"];
