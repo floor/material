@@ -7,6 +7,7 @@
  */
 import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
 import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
+import { createWindow, uniformRange, type WindowPlan } from "../../core/scroll/window";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -179,14 +180,62 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   list.setAttribute("aria-hidden", "true");
   container.append(list);
 
-  const pool = Array.from({ length: SCROLL_FIELD_DEFAULTS.VISIBLE_ROWS }, () => {
-    const row = document.createElement("div");
-    row.className = cls("item");
-    const textSpan = document.createElement("span");
-    textSpan.className = cls("label");
-    row.append(textSpan);
-    list.append(row);
-    return { element: row, label: textSpan, rowIndex: NaN };
+  type RowNode = { element: HTMLDivElement; label: HTMLSpanElement };
+  let windowRevision = 0;
+
+  const rowWindow = createWindow<string, RowNode>({
+    keep: SCROLL_FIELD_DEFAULTS.VISIBLE_ROWS + 3,
+    mount: (slot, reusable) => {
+      const node: RowNode = reusable ?? (() => {
+        const row = document.createElement("div");
+        row.className = cls("item");
+        const textSpan = document.createElement("span");
+        textSpan.className = cls("label");
+        row.append(textSpan);
+        return { element: row, label: textSpan };
+      })();
+      const item = items[slot.index]!;
+      node.element.dataset.index = String(slot.index);
+      node.element.setAttribute("role", "option");
+      const isDisabledRow = !isIndexAllowed(slot.index);
+      node.element.toggleAttribute("data-disabled", isDisabledRow);
+      node.element.setAttribute("aria-disabled", isDisabledRow ? "true" : "false");
+      node.element.removeAttribute("data-selected");
+      node.element.setAttribute("aria-selected", "false");
+      const text = formatValue(item);
+      if (node.label.textContent !== text) node.label.textContent = text;
+      return node;
+    },
+    order: (nodes, fixed) => {
+      const desired = nodes.map((n) => n.element);
+      const anchor = fixed?.element.parentNode === list ? fixed.element : null;
+      if (!anchor) {
+        for (const el of desired) list.append(el);
+        return;
+      }
+      const anchorIdx = desired.indexOf(anchor);
+      for (let i = anchorIdx - 1; i >= 0; i--) {
+        const el = desired[i]!;
+        const next = desired[i + 1]!;
+        if (el.nextSibling !== next) list.insertBefore(el, next);
+      }
+      for (let i = anchorIdx + 1; i < desired.length; i++) {
+        const el = desired[i]!;
+        const prev = desired[i - 1]!;
+        if (prev.nextSibling !== el) list.insertBefore(el, prev.nextSibling);
+      }
+    },
+    unmount: (node) => {
+      node.element.remove();
+      node.element.removeAttribute("data-selected");
+      node.element.removeAttribute("data-disabled");
+      node.element.removeAttribute("aria-selected");
+      node.element.removeAttribute("aria-disabled");
+      delete node.element.dataset.index;
+    },
+    dispose: (node) => {
+      node.element.remove();
+    },
   });
 
   const input = document.createElement("input");
@@ -210,7 +259,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let engine: ScrollEngine | undefined;
   let lastPitch: number = SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
   const pitch = (): number => {
-    const h = pool[0]?.element.getBoundingClientRect().height ?? 0;
+    const h = rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0;
     const measured = h > 0 ? h : SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
     if (measured !== lastPitch) {
       const prev = lastPitch;
@@ -282,35 +331,31 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const renderAt = (positionPx: number): void => {
     const p = pitch();
-    const rowFloat = positionPx / p;
+    const actualPx = engine ? engine.position() : positionPx;
+    const rowFloat = actualPx / p;
     const centreRow = Math.round(rowFloat);
     const count = items.length;
-    const half = Math.floor(SCROLL_FIELD_DEFAULTS.VISIBLE_ROWS / 2);
+    const visibleExtent = 3 * p;
+    const windowPx = actualPx - p;
+    const plan: WindowPlan<string> = {
+      count,
+      revision: windowRevision,
+      loop,
+      identity: "occurrence",
+      key: (index) => `${windowRevision}:${index}`,
+      range: uniformRange(p, 1),
+    };
 
-    for (let i = 0; i < pool.length; i++) {
-      const slot = pool[i]!;
-      const offset = i - half;
-      const targetRow = centreRow + offset;
-      const outOfBounds = count === 0 || (!loop && (targetRow < 0 || targetRow >= count));
-      if (outOfBounds) {
-        slot.element.style.visibility = "hidden";
-        slot.element.removeAttribute("data-selected");
-        slot.element.removeAttribute("data-disabled");
-        continue;
-      }
-      const idx = clampOrWrapIndex(targetRow);
-      const item = items[idx]!;
-      slot.element.style.visibility = "";
-      slot.rowIndex = targetRow;
-      slot.element.dataset.index = String(idx);
-      const dy = (targetRow - rowFloat) * p;
-      slot.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
-      const text = formatValue(item);
-      if (slot.label.textContent !== text) slot.label.textContent = text;
-      const isSelected = targetRow === centreRow;
-      slot.element.toggleAttribute("data-selected", isSelected);
-      slot.element.toggleAttribute("data-disabled", !isIndexAllowed(idx));
-    }
+    rowWindow.update(plan, windowPx, visibleExtent, [], (node, slot) => {
+      const dy = (slot.occurrence - rowFloat) * p;
+      node.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      const isSelected = slot.occurrence === centreRow;
+      node.element.toggleAttribute("data-selected", isSelected);
+      node.element.setAttribute("aria-selected", isSelected ? "true" : "false");
+      const isDisabledRow = !isIndexAllowed(slot.index);
+      node.element.toggleAttribute("data-disabled", isDisabledRow);
+      node.element.setAttribute("aria-disabled", isDisabledRow ? "true" : "false");
+    });
 
     if (count > 0) {
       const nextIndex = clampOrWrapIndex(centreRow);
@@ -629,6 +674,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     setValues: (nextValues) => {
       const prevVal = items[currentIndex]?.value;
       items = nextValues.map(normalizeItem);
+      windowRevision++;
       const found = prevVal !== undefined ? items.findIndex((it) => it.value === prevVal) : -1;
       currentIndex = found >= 0 ? nearestAllowedIndex(found) : nearestAllowedIndex(0);
       lastReportedIndex = currentIndex;
@@ -661,6 +707,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       return api;
     },
     syncBounds: () => {
+      windowRevision++;
       syncBounds();
       const p = pitch();
       if (items.length > 0 && !isIndexAllowed(currentIndex)) {
@@ -691,6 +738,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       if (typeTimer) clearTimeout(typeTimer);
       detachEngine();
       engine.destroy();
+      rowWindow.destroy();
       container.removeEventListener("pointerdown", onPointerDownModality);
       container.removeEventListener("keydown", onKeyDownModality);
       container.removeEventListener("focus", onContainerFocus);
