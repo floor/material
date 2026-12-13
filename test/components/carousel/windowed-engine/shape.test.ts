@@ -6,7 +6,7 @@ import { test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
 import { createMotion } from "../../../../src/core/scroll/motion";
-import { createSlides } from "../../../../src/components/carousel/engine/slides";
+import { createSlides } from "../../../../src/components/carousel/slides";
 import type { CarouselConfig } from "../../../../src/components/carousel/types";
 
 const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "notched", "lone"] as const;

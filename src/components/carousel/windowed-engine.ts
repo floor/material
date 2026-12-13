@@ -4,7 +4,7 @@
 // engine: what the entry exports is accepted and changes nothing.
 
 import type { CarouselEngineFactory } from "./types";
-import { windowed } from "./engine/windowed";
+import { windowed } from "./windowed";
 
 export type { CarouselEngineFactory } from "./types";
 export { registerCarouselEngine } from "./engines";

@@ -1,14 +1,14 @@
-// src/components/carousel/engine/slides.ts
+// src/components/carousel/slides.ts
 //
 // The windowed renderer: every record is data, and only the slides near the
 // position have an element. A slide that leaves the window takes its element
 // out of the page with it, and the last ones out are kept as they are: a
 // slide that comes back soon has its picture decoded and its content alive.
 
-import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
-import { createSlideElement } from "../features/slides";
-import { getHTMLPolicy } from "../../../core/dom/html";
-import { createWindow, type Slot } from "../../../core/scroll/window";
+import type { CarouselConfig, CarouselSlide, SlidesAPI } from "./types";
+import { createSlideElement } from "./features/slides";
+import { getHTMLPolicy } from "../../core/dom/html";
+import { createWindow, type Slot } from "../../core/scroll/window";
 import type { Layout, Placement } from "./geometry";
 
 /** Slides out of the window whose elements are kept */
