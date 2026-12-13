@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.18.2",
+  "version": "3.19.0",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -732,6 +732,8 @@
     "carousel-uncontained-widths:check": "bun run scripts/check-carousel-uncontained-widths.ts",
     "carousel-loop-inset:check": "bun run scripts/check-carousel-loop-inset.ts",
     "carousel-ax-tree:check": "bun run scripts/check-carousel-ax-tree.ts",
+    "carousel-offscreen-sliver:check": "bun run scripts/check-carousel-offscreen-sliver.ts",
+    "carousel-clipped-corners:check": "bun run scripts/check-carousel-clipped-corners.ts",
     "carousel-size-stability:check": "bun run scripts/check-carousel-size-stability.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
