@@ -188,8 +188,8 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
         mount();
       } else menu.open();
     },
-    // Focus goes back to the anchor when it was in the menu, not otherwise
-    hide: (): void => void menu.close(undefined, menu.element.matches(":focus-within")),
+    // Submenus sit beside the main surface in the same shadow root.
+    hide: (): void => void menu.close(undefined, host.shadowRoot?.activeElement != null),
     toggle: (event?: Event): MenuComponent => {
       findPending(menu);
       return toggle(event);
