@@ -168,22 +168,22 @@ export async function updateIssueStatus(
       if (current.pull_request || current.status?.name === status) continue;
       const completedOnMain = status === "Done" && pull?.base.ref === "main" && current.state_reason === "completed";
       if (current.state !== "open" && !completedOnMain) continue;
-      const close = status === "Done" && pull && pull.base.ref !== "main";
-      if (close) {
-        const sha = pull.merge_commit_sha;
+      const closingPull = status === "Done" && pull?.base.ref !== "main" ? pull : undefined;
+      if (closingPull) {
+        const sha = closingPull.merge_commit_sha;
         if (!sha || !/^[0-9a-f]{40}$/.test(sha)) throw new Error("Missing merge SHA");
-        const base = pull.base.ref;
+        const base = closingPull.base.ref;
         if (!mergeComment) {
-          const release = await releaseFor(pull, sha, request);
-          mergeComment = `Merged into \`${base}\` in #${pull.number} (${sha}). It ships in ${release}.`;
+          const release = await releaseFor(closingPull, sha, request);
+          mergeComment = `Merged into \`${base}\` in #${closingPull.number} (${sha}). It ships in ${release}.`;
         }
       }
-      const updated = await api<Issue>(path, "PATCH", close
+      const updated = await api<Issue>(path, "PATCH", closingPull
         ? { status, state: "closed", state_reason: "completed" }
         : { status });
       if (updated.status?.name !== status) throw new Error(`API did not confirm ${status} on #${number}`);
       // A failed close can be retried without posting the release note twice.
-      if (close) await api(`${path}/comments`, "POST", { body: mergeComment });
+      if (closingPull) await api(`${path}/comments`, "POST", { body: mergeComment });
       console.log(`#${number} → ${status}`);
     } catch (error) {
       // A broken reference should not prevent updates to the other linked issues.
