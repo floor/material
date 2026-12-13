@@ -28,9 +28,15 @@ name: Release
 
 on:
   push:
-    branches: [next]
+    branches: [main, next]
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing published stable version earlier than current npm latest to roll back to (e.g. 3.18.2)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -654,3 +660,262 @@ jobs:
           done
           echo "::error::Expected latest=$latest and next=$VERSION with matching integrity and provenance; saw ${tags:-no registry response}"
           exit 1
+
+  # Automatic stable publish on merge into `main` when a PR labelled `release`
+  # merges (OD-20261213-04). Verifies tree-identical green full CI (on the
+  # release PR head or a merged fix PR head with the same tree), cross-lab sign
+  # by a hard-coded team login, +1 patch/+1 minor bump over npm latest (major
+  # and prerelease refused), and a CHANGELOG.md section, then builds and packs
+  # the tarball with no OIDC token around.
+  release-verify:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      checks: read
+    outputs:
+      release: ${{ steps.gate.outputs.release }}
+      version: ${{ steps.gate.outputs.version }}
+      name: ${{ steps.gate.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+
+      - name: Verify release-on-merge gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEAM_LOGINS: "floor,drjonze"
+        run: bun scripts/release-on-merge.ts verify
+
+      - if: steps.gate.outputs.release == 'true'
+        run: bun install --frozen-lockfile
+
+      - if: steps.gate.outputs.release == 'true'
+        run: bun run build
+
+      - name: Verify the combined stylesheet pins
+        if: steps.gate.outputs.release == 'true'
+        run: bun run combined-stylesheet-pins:check
+
+      - name: Matrix provenance
+        if: steps.gate.outputs.release == 'true'
+        run: bun run matrix:provenance
+
+      - name: Stage the published tree
+        if: steps.gate.outputs.release == 'true'
+        run: bun scripts/stage-package.ts
+
+      - name: The published manifest and README
+        if: steps.gate.outputs.release == 'true'
+        working-directory: .package-stage
+        run: |
+          npm pkg delete scripts eslintConfig typedocOptions
+
+      - name: Pack the tarball
+        if: steps.gate.outputs.release == 'true'
+        working-directory: .package-stage
+        run: npm pack --pack-destination ..
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.gate.outputs.release == 'true'
+        with:
+          name: release-package
+          path: material-*.tgz
+          if-no-files-found: error
+
+  # Publishes the tarball built by release-verify with npm trusted publishing
+  # (OIDC bound to this publish.yml workflow file; no checkout, no secrets).
+  release-publish:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: release-verify
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-package
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@11.21.0
+
+      - name: Publish the tarball
+        env:
+          EXPECTED_VERSION: ${{ needs.release-verify.outputs.version }}
+        run: |
+          tgz="$(ls material-*.tgz)"
+          version="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "the tarball holds $version, not $EXPECTED_VERSION" >&2
+            exit 1
+          fi
+          case "$version" in
+            *-*)
+              echo "release-publish refuses prerelease $version" >&2
+              exit 1
+              ;;
+          esac
+          npm publish "$tgz" --provenance --access public --tag latest
+
+      - name: Move the next dist-tag after a stable publish
+        run: |
+          set +e
+          tgz="$(ls material-*.tgz)"
+          name="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+          version="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          if ! tags="$(curl -fsS --retry 3 "https://registry.npmjs.org/-/package/$name/dist-tags")"; then
+            echo "::warning title=next dist-tag::Could not read dist-tags for $name after publishing $version."
+            exit 0
+          fi
+          next="$(printf '%s' "$tags" | node -e 'const tags = JSON.parse(require("fs").readFileSync(0, "utf8")); process.stdout.write(typeof tags.next === "string" ? tags.next : "")')"
+          if [ -z "$next" ]; then
+            exit 0
+          fi
+          status=0
+          NEXT="$next" VERSION="$version" node -e '
+            const parse = (text) => {
+              const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(text);
+              if (!match) return null;
+              return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(".") : [] };
+            };
+            const compare = (left, right) => {
+              for (let i = 0; i < 3; i += 1) {
+                if (left.core[i] !== right.core[i]) return left.core[i] < right.core[i] ? -1 : 1;
+              }
+              if (left.pre.length === 0) return right.pre.length === 0 ? 0 : 1;
+              if (right.pre.length === 0) return -1;
+              for (let i = 0; i < Math.min(left.pre.length, right.pre.length); i += 1) {
+                const a = left.pre[i], b = right.pre[i];
+                const numeric = /^\d+$/;
+                if (numeric.test(a) && numeric.test(b)) {
+                  if (Number(a) !== Number(b)) return Number(a) < Number(b) ? -1 : 1;
+                } else if (numeric.test(a)) return -1;
+                else if (numeric.test(b)) return 1;
+                else if (a !== b) return a < b ? -1 : 1;
+              }
+              return left.pre.length === right.pre.length ? 0 : (left.pre.length < right.pre.length ? -1 : 1);
+            };
+            const next = parse(process.env.NEXT);
+            const version = parse(process.env.VERSION);
+            if (!next || !version) process.exit(2);
+            process.exit(compare(next, version) < 0 ? 0 : 1);
+          ' || status=$?
+          if [ "$status" -eq 0 ]; then
+            if npm dist-tag add "$name@$version" next; then
+              echo "Moved next from $next to $version." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning title=next dist-tag::npm refused to move next from $next to $version."
+            fi
+          fi
+          exit 0
+
+  release-dist-tags:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: [release-verify, release-publish]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: The next dist-tag must not be behind the published version
+        run: bun run check:dist-tags "${{ needs.release-verify.outputs.version }}"
+
+  release-github:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: [release-verify, release-publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Tag and create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-verify.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "The release $tag exists; nothing to do."
+            exit 0
+          fi
+          bun scripts/release-notes.ts "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
+
+  # Roll back npm `latest` via workflow_dispatch (OD-20261213-04).
+  # Verifies against the npm registry that `inputs.version` is an existing
+  # published stable version strictly earlier than current `latest`, then moves
+  # only the `latest` dist-tag via npm trusted publishing (OIDC).
+  rollback-verify:
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.check.outputs.name }}
+      version: ${{ steps.check.outputs.version }}
+      from: ${{ steps.check.outputs.from }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify rollback target against npm registry
+        id: check
+        env:
+          TARGET_VERSION: ${{ inputs.version }}
+        run: bun scripts/release-on-merge.ts rollback "$TARGET_VERSION"
+
+  rollback-latest:
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch'
+    needs: rollback-verify
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@11.21.0
+
+      - name: Roll back npm latest dist-tag
+        env:
+          PKG_NAME: ${{ needs.rollback-verify.outputs.name }}
+          TARGET_VERSION: ${{ needs.rollback-verify.outputs.version }}
+          FROM_VERSION: ${{ needs.rollback-verify.outputs.from }}
+        run: |
+          npm dist-tag add "$PKG_NAME@$TARGET_VERSION" latest
+          echo "Rolled back $PKG_NAME latest: $FROM_VERSION -> $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"
