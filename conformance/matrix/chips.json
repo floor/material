@@ -7200,11 +7200,14 @@
       },
       {
         "id": "chips/m3/chips/gap/horizontal",
-        "property": "Gap horizontal",
+        "property": "Gap horizontal · md.comp.chips.gap.horizontal",
         "aspect": "spacing",
         "m3Token": "md.comp.chips.gap.horizontal",
-        "case": "chips/set/rest",
-        "element": "set",
+        "case": "assist/icon/rest",
+        "element": "leading icon",
+        "m3Tokens": [
+          "md.comp.chips.gap.horizontal"
+        ],
         "variant": "flat",
         "state": "rest",
         "density": 0,
@@ -7229,7 +7232,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (and this probe currently reads the 8px chip-set columnGap).",
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (8px measured between the leading icon and label, matching Compose HorizontalSpacing).",
         "issue": "#1674"
       },
       {
@@ -21351,7 +21354,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5afc87c3532a77ffcb66d9a71d3cb6e4c5616b75ee89f0cd1f04fbc114a55da6",
-    "measurementHash": "600b00e875b88a8b3167d96d564e857c3300a55c59772dd56e8b3de785b6b15b"
+    "inputHash": "6bd45270022dd250f514e64046f919ccfe6911d58961895918e531f64462011c",
+    "measurementHash": "bd19af3ecc8866e00f990c05a2ad3921656de05724d20696361594f41e5499fa"
   }
 }

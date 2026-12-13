@@ -596,6 +596,8 @@ const labelFont = css("label", "fontFamily");
 // LabelLarge and TitleSmall share the painted metrics, so the role is not unique.
 // Requiring the pinned label-large family (Google Sans Text) records the Roboto
 // paint as a drift, the same contract the other type rows use.
+bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "assist/icon/rest",
+  { part: "leading icon", relativeTo: "label", gap: "right" }, "md.comp.chips.gap.horizontal", "flat");
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
   { part: "label", style: "fontSize", requireFont: "Google Sans Text" }, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");

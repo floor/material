@@ -12944,6 +12944,12 @@
   "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.tracking",
   "read": "2026-12-06"
  },
+ "chips/m3/chips/gap/horizontal": {
+  "value": "4dp",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.gap.horizontal",
+  "read": "2026-12-06"
+ },
  "chips/probe/chips/label-type": {
   "value": "LabelLarge",
   "url": "https://m3.material.io/components/chips/specs",

@@ -3746,7 +3746,7 @@
   "reason": "Outlined hover paints no state layer, so the input background stays transparent."
  },
  "chips/m3/chips/gap/horizontal": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (and this probe currently reads the 8px chip-set columnGap)."
+  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (8px measured between the leading icon and label, matching Compose HorizontalSpacing)."
  },
  "chips/m3/chips/hovered/container/elevation": {
   "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive sets hovered chip container elevation to Level1; flat selected filter chips already paint Level1 on hover (chips/selected-hover-elevation/filter), while flat unselected chips stay Level0 per baseline FilterChipTokens.FlatUnselectedHoverContainerElevation."

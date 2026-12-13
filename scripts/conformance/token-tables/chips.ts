@@ -103,8 +103,6 @@ export default {
   },
   cases: [
     ...scopedCases,
-    // Ranked above the shared rest case so only the set gap reads it.
-    { match: { group: "chips", variant: "flat" }, fixtureCase: "chips/set/rest", properties: ["gap.horizontal"] },
   ],
   approved,
   declared: [
