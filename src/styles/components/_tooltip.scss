@@ -13,7 +13,7 @@ $arrow-size: 8px;
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1000;
+  z-index: v.z-index('tooltip');
   max-width: 320px; // md.comp.plain-tooltip.max-width (Mobile/Desktop; Compose uses 200dp)
   padding: 4px 8px;
   border-radius: v.shape('extra-small'); // PlainTooltipTokens container-shape

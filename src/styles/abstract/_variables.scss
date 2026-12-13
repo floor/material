@@ -243,13 +243,13 @@ $breakpoints: (
 ) !default;
 
 $z-index: (
+  'tooltip': 1100,
   'modal': 1000,
   'snackbar': 950,
   'popover': 900,
   'drawer': 800,
   'dialog': 700,
   'dropdown': 600,
-  'tooltip': 500,
   'menu': 700,
   'sticky': 100,
   'fixed': 50,

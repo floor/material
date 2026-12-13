@@ -66,6 +66,17 @@ describe('tooltip', () => {
     expect(createTooltip({ text: 'x', target }).getPosition()).toBe('bottom');
   });
 
+  test('zIndex is applied on the default layer and omitted by default', () => {
+    const omitted = createTooltip({ text: 'x', target });
+    expect(omitted.element.style.zIndex).toBe('');
+
+    const configured = createTooltip({ text: 'x', target, zIndex: 8 });
+    expect(configured.element.style.zIndex).toBe('8');
+
+    omitted.destroy();
+    configured.destroy();
+  });
+
   test('show and hide immediately toggle visibility for assistive technology too', () => {
     const tooltip = createTooltip({ text: 'x', target });
     tooltip.show(true);
