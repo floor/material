@@ -34,10 +34,20 @@ export const bundle = async (edits: Edit[] = []): Promise<string> => {
   const entry = resolve(scratch, "engine-entry.ts");
   const source = resolve(process.env.SOURCE ?? "src");
   await Bun.write(entry, `import { createCarousel } from "${source}/components/carousel/index"; import { windowedEngine } from "${source}/components/carousel/windowed-engine"; Object.assign(window, { createCarousel, windowedEngine });`);
-  return bundled(entry, /(carousel\/(windowed-engine|engine\/\w+)\.ts$|core\/scroll\/(input|motion|release|landing|track)\.ts$)/, (source, path) => {
+  return bundled(entry, /(carousel\/(windowed-engine|(?:engine\/)?\w+)\.ts$|core\/scroll\/(engine|viewport|input|motion|release|landing|track)\.ts$)/, (source, path) => {
     let text = source;
     for (const [file, from, to] of edits) if (file.test(path)) text = patched(text, [[from, to]], path);
-    if (!path.endsWith("engine/windowed.ts")) return text;
+    if (path.endsWith("core/scroll/engine.ts")) {
+      return patched(text, [
+        ["motion.letGo(plan, landing);", "(window as any).__decide?.({ kind: plan.kind, hand: velocity, landing, position: motion.position() }); motion.letGo(plan, landing);"],
+        ["if (!gap && !motion.moving()) options.onRest(position);",
+          'if (!gap && !motion.moving()) { (window as any).__decide?.({ kind: "settle", hand: speed, landing: target, position }); options.onRest(position); }'],
+      ], path);
+    }
+    if (!path.endsWith("/windowed.ts")) return text;
+    if (text.includes("attachScrollInput")) {
+      return patched(text, [[engine[0]![0], "  (window as any).__core = { ...core, jump: (px: number) => core.scrollTo(px, 'jump') }; const announce = createAnnouncer(element);"]], path);
+    }
     text = patched(text, engine, path);
     // What is let go: with a motion, or on the stop it is on.
     // An older SOURCE tree reads position as a getter; this tree reads it as a method.
