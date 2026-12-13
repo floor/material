@@ -173,7 +173,10 @@ export function createScrollEngine(options: ScrollEngineOptions) {
           // Count forward from its stop, but reverse from the visible strip.
           const px = motion.position();
           const goal = motion.destination();
-          const start = way * (goal - px) > 0 && motion.releaseSpeed() === null ? goal : px;
+          // A first turn taking over goTo, a tap or a throw starts where
+          // the strip is drawn. Only the preceding wheel can lend its stop.
+          const sameTurn = along.time !== -Infinity && way === along.way && goal === along.target;
+          const start = sameTurn && way * (goal - px) > 0 ? goal : px;
           along = { time: event.timeStamp, way, start, delta: 0, target: start, speed: 0, active: false };
         } else {
           // Smooth the rate in px/ms, bounding coalesced events to an 8 ms interval.
@@ -192,9 +195,9 @@ export function createScrollEngine(options: ScrollEngineOptions) {
         event.preventDefault();
         if (!advance) return;
         turn.time = -Infinity;
-        // Reject noise before interrupting an active release. A new direction
-        // must never inherit the old spring's velocity.
-        if (!along.active && way * (motion.destination() - motion.position()) < 0) motion.cancel();
+        // Reject noise before interrupting a release or inheriting speed
+        // from an unrelated spring.
+        if (!along.active && motion.destination() !== along.start) motion.cancel();
         along.active = true;
         along.target = stop;
         motion.moveTo(stop, policy.rate);

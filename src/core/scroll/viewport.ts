@@ -22,8 +22,8 @@ export interface InputOptions {
   /** Ignore coordinates carried by lostpointercapture when only moves count. */
   followCaptureLoss?: boolean;
   allowTouchWithoutButtons?: boolean;
-  /** A tap can continue an item spring. Return false for the ordinary release. */
-  onTap?: (event: PointerEvent, retarget: boolean) => void | false;
+  /** Return false for ordinary release or "resume" to keep the interrupted item target. */
+  onTap?: (event: PointerEvent, retarget: boolean) => void | false | "resume";
   onLost?: () => void;
   enabled?: () => boolean;
   yieldAtEdge?: (delta: number) => boolean;
@@ -166,11 +166,14 @@ export const createInput = (options: InputOptions) => {
     if (options.onLost && !viewport.isConnected) options.onLost();
     else if (speed === null && tap) {
       const retarget = core.tapActive();
+      let resume = false;
       try {
-        if (options.onTap!(event as PointerEvent, retarget) === false) options.onRelease(0);
+        const result = options.onTap!(event as PointerEvent, retarget);
+        if (result === false) options.onRelease(0);
+        else if (result === "resume") resume = true;
         else if (retarget) swallow = false;
       } finally {
-        core.endTap();
+        core.endTap(resume);
       }
     } else options.onRelease(speed ?? 0);
   };

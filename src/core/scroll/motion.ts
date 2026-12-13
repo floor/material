@@ -193,7 +193,12 @@ export const createMotion = (options: MotionOptions) => {
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
     tapActive() { return tapSpring || interrupted !== null; },
-    endTap() { interrupted = null; },
+    endTap(resume: boolean) {
+      // The hit row can move away between taps. Keep the original target,
+      // velocity and frame clock for a tap on the space it just vacated.
+      if (resume && interrupted) moveTo(target, undefined, true);
+      interrupted = null;
+    },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
