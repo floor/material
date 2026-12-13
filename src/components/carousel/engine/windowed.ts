@@ -188,6 +188,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   let told = true;
   /** A press has stopped the strip: where it rests, the focus is in view */
   let caught = false;
+  /** The running spring was started by clicking an item */
+  let clickMotion = false;
+  /** A press caught a click-initiated spring and may retarget on release */
+  let tapCatch = false;
 
   const sign = (): number => rtl ? -1 : 1;
   const select = (next: number): void => {
@@ -251,6 +255,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   /** Nothing moves any more. */
   const settled = (): void => {
     pending = false;
+    clickMotion = false;
+    tapCatch = false;
     layer.removeAttribute("aria-busy");
     if (leadingBand()) draw();
     // Where a catch comes to rest, and there alone: anyone else's focus stays.
@@ -394,6 +400,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   /** Lets the strip go at a speed. */
   const letGo = (speed: number): void => {
+    clickMotion = false;
+    tapCatch = false;
     if (!layout) return;
     const position = core.position();
     if (!snap) {
@@ -410,9 +418,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
 
   /** Goes to a slide, or the next one in a direction, round a strip without ends. */
-  const go = (to: number, way = 0): void => {
+  const go = (to: number, way = 0, fromClick = false, resume = false): void => {
     epoch++;
     along.time = turn.time = -Infinity;
+    clickMotion = fromClick;
+    tapCatch = false;
     // It takes the strip from a hand that is dragging it.
     input?.end();
     const count = slides.records.length;
@@ -423,7 +433,13 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (layout) {
       const { stops } = layout;
       const near = core.destination();
-      travel(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+      const stop = endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near);
+      if (resume) {
+        pending = true;
+        core.resumeTo(stop);
+      } else {
+        travel(stop);
+      }
     } else anchor = null;
     select(target);
   };
@@ -527,7 +543,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const handleClick = (e: MouseEvent): void => {
     const record = slides.recordOf(e.target);
-    if (record && record.index !== index) go(record.index);
+    if (record && record.index !== index) go(record.index, 0, true);
   };
 
   // ── Hand and wheel ──────────────────────────────────────────
@@ -568,6 +584,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     }
     if (way * (stop - turn.target) > 0) {
       turn.target = stop;
+      clickMotion = false;
       told = false;
       travelTo(stop, WHEEL_RATE);
     }
@@ -583,6 +600,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     onPress: (_, primary) => {
       // The focus another button gives does not move the strip.
       ignorePointerFocus = !primary;
+      tapCatch = false;
       if (!primary) return;
       along.time = turn.time = -Infinity;
       pending = false;
@@ -590,6 +608,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     },
     onCatch: (e) => {
       caught = true;
+      if (clickMotion) {
+        tapCatch = true;
+        ignorePointerFocus = true;
+      }
       // A mouse's focus comes while it is pressed, a finger's after its lift:
       // it is no choice either, and does not tell where the strip rests.
       if (e.pointerType !== "mouse") {
@@ -599,6 +621,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     },
     onDrag: (dragging) => {
       if (dragging) {
+        clickMotion = false;
+        tapCatch = false;
         element.dataset.dragging = "true";
         told = false;
         if (leadingBand()) draw();
@@ -608,10 +632,35 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       }
     },
     onRelease: letGo,
+    onTap: (e) => {
+      if (!tapCatch) return false;
+      tapCatch = false;
+      const path = e.composedPath?.();
+      if (path && !path.includes(scroller)) return false;
+      const item = path?.find((node) => (node as Node).parentNode === layer) ?? e.target;
+      const record = slides.recordOf(item as EventTarget | null);
+      if (!record) return false;
+      caught = false;
+      ignorePointerFocus = false;
+      told = true;
+      go(record.index, 0, true, true);
+      if (record.element && !record.element.contains(activeElement())) {
+        const previous = keyTarget;
+        keyTarget = record;
+        try {
+          record.element.focus({ preventScroll: true });
+        } finally {
+          keyTarget = previous;
+        }
+      }
+      draw();
+      return true;
+    },
     onWheel: () => {
       if (!layout) return false;
       resize();
       along.time = turn.time = -Infinity;
+      clickMotion = false;
       pending = false;
       told = false;
       return true;
@@ -645,6 +694,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!advance) return;
       resize();
       turn.time = -Infinity;
+      clickMotion = false;
       pending = false;
       told = false;
       // Reject noise before interrupting an active release. A new direction
@@ -656,6 +706,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     } : undefined,
     fine: true,
     onTurn: (travelled) => {
+      clickMotion = false;
       // A strip about to rest on a stop is on it, or a click would go to where it already goes.
       if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
       else core.moveTo(core.destination() + travelled);

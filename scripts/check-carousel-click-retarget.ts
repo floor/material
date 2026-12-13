@@ -1,0 +1,223 @@
+#!/usr/bin/env bun
+/**
+ * Browser check for rapid clicks on a moving multi-browse carousel
+ * (Chromium + WebKit, against the built `./dist` bundle):
+ * 1. Click the next item 3x 120 ms apart: each click retargets the running
+ *    motion to the clicked item without cancelling/reversing, advancing to
+ *    slide 3 with that item active and focused.
+ * 2. Press and hold (without releasing) while moving still catches and stops
+ *    the strip cleanly.
+ *
+ *   bun run build && bun run scripts/check-carousel-click-retarget.ts
+ */
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { chromium, webkit, type Page } from "playwright";
+
+const root = resolve(import.meta.dir, "..");
+const dist = resolve(root, "dist");
+
+const html = `<!doctype html><html data-theme="baseline"><meta charset="utf-8">
+<link rel="stylesheet" href="/dist/styles.css">
+<body style="margin:0;padding:20px"><div id="host"></div>
+<script type="module">
+import { createCarousel } from "/dist/components/carousel/index.js";
+import { defineCarousel } from "/dist/elements/carousel.js";
+import { registerStyles } from "/dist/elements/styles.js";
+registerStyles({ carousel: await fetch("/dist/styles.css").then((r) => r.text()) });
+defineCarousel();
+
+let current = null;
+let currentHost = null;
+window.mount = async (mode = "factory") => {
+  current?.destroy?.();
+  current = null;
+  currentHost = null;
+  const host = document.getElementById("host");
+  host.replaceChildren();
+  const box = document.createElement("div");
+  box.style.cssText = "width:1050px;height:240px";
+  host.append(box);
+  const slides = Array.from({ length: 10 }, (_, i) => ({
+    title: "Item " + (i + 1),
+    image: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#88a"/></svg>'),
+    alt: "",
+  }));
+  if (mode === "element") {
+    const el = document.createElement("m-carousel");
+    el.setAttribute("variant", "multi-browse");
+    el.setAttribute("snap", "");
+    el.style.cssText = "display:block;width:1050px;height:240px";
+    for (const s of slides) {
+      const item = document.createElement("m-carousel-item");
+      item.setAttribute("src", s.image);
+      item.setAttribute("label", s.title);
+      el.append(item);
+    }
+    box.append(el);
+    currentHost = el;
+  } else {
+    current = createCarousel({
+      variant: "multi-browse",
+      snap: true,
+      initialSlide: 0,
+      slides,
+      parent: box,
+    });
+  }
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  window.carousel = current;
+};
+
+const queryItem = (idx) => {
+  const root = currentHost?.shadowRoot ?? document;
+  return root.querySelector('.mtrl-carousel__item[data-index="' + idx + '"]');
+};
+
+window.itemCenter = (idx) => {
+  const el = queryItem(idx);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width };
+};
+
+window.readState = () => {
+  const el0 = queryItem(0);
+  const m = el0?.style.transform.match(/translate3d\\(([-\\d.]+)px/);
+  const x0 = m ? Number(m[1]) : null;
+  const activeRoot = currentHost?.shadowRoot ?? document;
+  const activeEl = activeRoot.activeElement;
+  const active = activeEl instanceof HTMLElement ? activeEl.dataset.index ?? activeEl.tagName : null;
+  const value = currentHost ? currentHost.index : window.carousel?.getValue?.() ?? null;
+  return { value, x0, active };
+};
+
+window.startTrace = () => {
+  window._trace = [];
+  window._tracing = true;
+  const start = performance.now();
+  const tick = () => {
+    const s = window.readState();
+    window._trace.push({ t: Math.round(performance.now() - start), value: s.value, x0: s.x0 });
+    if (window._tracing) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+};
+
+window.stopTrace = () => {
+  window._tracing = false;
+  return window._trace;
+};
+
+window.ready = true;
+</script>`;
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  async fetch(req) {
+    const p = new URL(req.url).pathname;
+    if (p === "/") return new Response(html, { headers: { "content-type": "text/html" } });
+    if (p.startsWith("/dist/")) {
+      for (const name of [p, `${p}.js`, `${p}/index.js`]) {
+        const filename = resolve(dist, name.slice(6));
+        if (!filename.startsWith(dist + "/")) continue;
+        const file = Bun.file(filename);
+        if (await file.exists()) return new Response(file);
+      }
+    }
+    return new Response("", { status: 404 });
+  },
+});
+
+const runEngine = async (name: string, page: Page): Promise<void> => {
+  for (const mode of ["factory", "element"] as const) {
+    await page.evaluate((m) => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount(m), mode);
+    await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
+
+    // Click items 1, 2, 3 at 120 ms intervals (reproducing rapid clicks on the next item).
+    for (const idx of [1, 2, 3]) {
+      const pt = await page.evaluate(
+        (i) => (window as unknown as { itemCenter: (idx: number) => { x: number; y: number; width: number } | null }).itemCenter(i),
+        idx,
+      );
+      assert.ok(pt && pt.width > 10, `${name}/${mode}: item ${idx} visible to click (${JSON.stringify(pt)})`);
+      await page.mouse.click(pt.x, pt.y);
+      if (idx < 3) await page.waitForTimeout(120);
+    }
+    await page.waitForTimeout(900);
+    const trace = await page.evaluate(() => (window as unknown as { stopTrace: () => Array<{ t: number; value: number; x0: number | null }> }).stopTrace());
+    const finalState = await page.evaluate(() => (window as unknown as { readState: () => { value: number; x0: number | null; active: string | null } }).readState());
+
+    // Check monotonic left movement of slide 0 (x0 decreases as we advance 0 -> 1 -> 2 -> 3).
+    const xs = trace.map((f) => f.x0).filter((x): x is number => x !== null);
+    let maxReversal = 0;
+    for (let i = 1; i < xs.length; i++) {
+      const rev = xs[i]! - xs[i - 1]!;
+      if (rev > maxReversal) maxReversal = rev;
+    }
+    console.log(`${name}/${mode} 3x click (120ms): finalValue=${finalState.value}, activeElement=${finalState.active}, frames=${trace.length}, maxReversal=${maxReversal.toFixed(2)}px`);
+
+    assert.equal(finalState.value, 3, `${name}/${mode}: expected active slide 3 after 3 clicks, got ${finalState.value}`);
+    assert.equal(finalState.active, "3", `${name}/${mode}: expected activeElement data-index="3", got ${finalState.active}`);
+    assert.ok(maxReversal < 1, `${name}/${mode}: rapid clicks should retarget without reversing (maxReversal=${maxReversal.toFixed(2)}px)`);
+  }
+
+  // Case 2: a press without release while moving still catches and holds the strip still.
+  await page.evaluate(() => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount("factory"));
+  const pt3 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(3));
+  assert.ok(pt3);
+  await page.mouse.click(pt3.x, pt3.y);
+  await page.waitForTimeout(80);
+  const pt0 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
+  assert.ok(pt0);
+  await page.mouse.move(pt0.x, pt0.y);
+  await page.mouse.down();
+  const heldAt = await page.evaluate(() => (window as unknown as { readState: () => { x0: number | null } }).readState().x0);
+  await page.waitForTimeout(160);
+  const stillAt = await page.evaluate(() => (window as unknown as { readState: () => { x0: number | null } }).readState().x0);
+  await page.mouse.up();
+  assert.ok(heldAt !== null && stillAt !== null && Math.abs(stillAt - heldAt) < 1,
+    `${name}: press without release should catch and hold still (heldAt=${heldAt}, stillAt=${stillAt})`);
+
+  // Case 3: clicking the same destination while its click-initiated spring is
+  // still near the start resumes to that destination instead of snapping back.
+  await page.evaluate(() => (window as unknown as { mount: () => Promise<void> }).mount());
+  const firstPt = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
+  assert.ok(firstPt);
+  await page.mouse.click(firstPt.x, firstPt.y);
+  await page.waitForTimeout(60);
+  const samePt = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
+  assert.ok(samePt);
+  await page.mouse.click(samePt.x, samePt.y);
+  await page.waitForTimeout(700);
+  const sameFinal = await page.evaluate(() => (window as unknown as { readState: () => { value: number; active: string | null } }).readState());
+  assert.equal(sameFinal.value, 1, `${name}: re-clicking same destination should finish at 1, got ${sameFinal.value}`);
+  assert.equal(sameFinal.active, "1", `${name}: re-clicking same destination should focus 1, got ${sameFinal.active}`);
+};
+
+const failures: string[] = [];
+try {
+  for (const [name, browserType] of Object.entries({ chromium, webkit })) {
+    const browser = await browserType.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1120, height: 400 } });
+      page.on("pageerror", (err) => failures.push(`${name}: pageerror: ${err.message}`));
+      await page.goto(`http://127.0.0.1:${server.port}/`);
+      await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+      await runEngine(name, page);
+    } catch (error) {
+      failures.push(`${name}: ${(error as Error).message}`);
+    } finally {
+      await browser.close();
+    }
+  }
+} finally {
+  server.stop(true);
+}
+
+if (failures.length) {
+  for (const f of failures) console.error(f);
+  process.exit(1);
+}
+console.log("carousel-click-retarget: Chromium and WebKit passed.");

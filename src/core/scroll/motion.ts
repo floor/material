@@ -58,6 +58,8 @@ export const createMotion = (options: MotionOptions) => {
   let lone: number | null = null;
   /** The speed of a release's motion, while it runs */
   let releaseSpeed: (() => number) | null = null;
+  /** Captured spring state when a press catches a running spring */
+  let caught: { velocity: number; clock: number | null } | null = null;
   /** How far the position has been moved under it */
   let shift = 0;
   let target = 0;
@@ -74,6 +76,7 @@ export const createMotion = (options: MotionOptions) => {
     velocity = 0;
     clock = null;
     releaseSpeed = null;
+    caught = null;
     shift = 0;
     pointer = null;
     phase = "idle";
@@ -141,6 +144,16 @@ export const createMotion = (options: MotionOptions) => {
     });
   };
 
+  /** Resumes a caught spring toward a target, keeping its velocity and frame clock. */
+  const resumeTo = (to: number, rate = SETTLE_RATE): void => {
+    if (caught) {
+      velocity = caught.velocity;
+      clock = caught.clock;
+      caught = null;
+    }
+    moveTo(to, rate);
+  };
+
   /** Lets go on a motion of the owner's: to land somewhere, or where it ends. */
   const letGo = (motion: ReleaseMotion, landing: number | null): void => {
     cancel();
@@ -197,6 +210,7 @@ export const createMotion = (options: MotionOptions) => {
     cancel,
     jump,
     moveTo,
+    resumeTo,
     letGo,
     /** Moves the position under what is happening to it: a drag, a spring or a coast goes on from there. */
     rebase(value: number): void {
@@ -208,7 +222,9 @@ export const createMotion = (options: MotionOptions) => {
     },
     /** A locked press that goes across the axis is the page's. */
     press(id: number, along: number, across: number, time: number, lock: boolean): void {
+      const saved = phase === "moving" && !releaseSpeed ? { velocity, clock } : null;
       cancel();
+      caught = saved;
       pointer = id;
       locked = lock;
       startAlong = lastAlong = along;
@@ -233,6 +249,7 @@ export const createMotion = (options: MotionOptions) => {
         }
         phase = "tracking";
       }
+      caught = null;
       position = clamp(position + lastAlong - along);
       lastAlong = along;
       options.onFrame();
