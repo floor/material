@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: The server-rendered preview resets the mask variables under `prefers-reduced-motion: reduce`, so the first paint no longer keeps the scrolled mask crop. (#1615)
+**Carousel**: The SSR preview keeps the real mask inset under reduced motion, so the first paint matches the upgraded element. (#1615)
