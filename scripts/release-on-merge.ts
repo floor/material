@@ -213,6 +213,7 @@ export interface ReleaseMergeInput {
 export interface ReleaseMergeEvidence {
   api<T>(path: string): Promise<T>;
   jobs(run: number): Promise<JobSummary[]>;
+  comments(pull: number): Promise<IssueComment[]>;
   npmLatest(packageName: string): Promise<string>;
 }
 
@@ -340,7 +341,7 @@ export async function verifyReleaseOnMerge(
   if (!author) {
     return { release: true, ok: false, message: `PR #${pull!.number}: head commit ${pull!.head.sha} lacks a recognizable Agent: trailer` };
   }
-  const comments = await evidence.api<IssueComment[]>(`${root}/issues/${pull!.number}/comments?per_page=100`);
+  const comments = await evidence.comments(pull!.number);
   const sign = verifyCrossLabSign(comments, pull!.head.sha, author.lab, input.teamLogins);
   if (!sign.ok) {
     return { release: true, ok: false, message: `PR #${pull!.number}: cross-lab sign failed (${sign.reason})` };
@@ -391,6 +392,14 @@ function liveEvidence(repository: string): ReleaseMergeEvidence {
         "--jq", ".jobs[] | {name, conclusion}",
       ]);
       return out.split("\n").filter(Boolean).map((line) => JSON.parse(line) as JobSummary);
+    },
+    async comments(pull: number): Promise<IssueComment[]> {
+      const out = await command([
+        "gh", "api", "--paginate",
+        `repos/${repository}/issues/${pull}/comments?per_page=100`,
+        "--jq", ".[] | {id, body, user: {login: .user.login}}",
+      ]);
+      return out.split("\n").filter(Boolean).map((line) => JSON.parse(line) as IssueComment);
     },
     async npmLatest(packageName: string): Promise<string> {
       const res = await fetch(`https://registry.npmjs.org/-/package/${encodeURIComponent(packageName)}/dist-tags`);

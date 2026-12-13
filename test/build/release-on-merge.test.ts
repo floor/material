@@ -124,13 +124,13 @@ function makeFixture(overrides?: {
         const headSha = params.get("head_sha") ?? "";
         return { workflow_runs: prRunsByHead[headSha] ?? [] } as T;
       }
-      if (route === `repos/${REPO}/issues/1630/comments`) {
-        return comments as T;
-      }
       throw new Error(`unexpected api route ${path}`);
     },
     async jobs(run: number): Promise<JobSummary[]> {
       return jobsByRun[run] ?? [];
+    },
+    async comments(): Promise<IssueComment[]> {
+      return comments;
     },
     async npmLatest(): Promise<string> {
       return overrides?.npmLatest ?? "3.18.3";
@@ -144,7 +144,7 @@ describe("publish.yml release-on-merge and rollback wiring", () => {
   test("triggers on main push and workflow_dispatch, hard-codes team logins, and keeps OIDC jobs minimal", async () => {
     const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
       on: { push: { branches: string[]; tags: string[] }; workflow_dispatch?: { inputs?: Record<string, { required?: boolean }> } };
-      jobs: Record<string, { permissions?: Record<string, string>; steps: Array<{ name?: string; uses?: string; env?: Record<string, string>; run?: string }> }>;
+      jobs: Record<string, { if?: string; permissions?: Record<string, string>; steps: Array<{ name?: string; uses?: string; env?: Record<string, string>; run?: string }> }>;
     };
     expect(workflow.on.push.branches).toEqual(["main", "next"]);
     expect(workflow.on.workflow_dispatch?.inputs?.version?.required).toBe(true);
@@ -161,7 +161,11 @@ describe("publish.yml release-on-merge and rollback wiring", () => {
     const ghJob = workflow.jobs["release-github"]!;
     expect(ghJob.permissions).toEqual({ contents: "write" });
 
+    const rollbackVerify = workflow.jobs["rollback-verify"]!;
+    expect(rollbackVerify.if).toContain("github.ref == 'refs/heads/main'");
+
     const rollbackJob = workflow.jobs["rollback-latest"]!;
+    expect(rollbackJob.if).toContain("github.ref == 'refs/heads/main'");
     expect(rollbackJob.permissions).toEqual({ "id-token": "write" });
     expect(rollbackJob.steps.some((s) => s.uses?.startsWith("actions/checkout@"))).toBe(false);
   });

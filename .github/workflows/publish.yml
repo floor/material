@@ -876,7 +876,7 @@ jobs:
   # published stable version strictly earlier than current `latest`, then moves
   # only the `latest` dist-tag via npm trusted publishing (OIDC).
   rollback-verify:
-    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -898,7 +898,7 @@ jobs:
         run: bun scripts/release-on-merge.ts rollback "$TARGET_VERSION"
 
   rollback-latest:
-    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch'
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: rollback-verify
     runs-on: ubuntu-24.04
     permissions:
