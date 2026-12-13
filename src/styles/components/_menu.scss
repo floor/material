@@ -39,6 +39,16 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     }
 }
 
+// Reserve space for both halves of a 48dp hit area. Each compact row's
+// target ends before the next row's target, while the item paints its own size.
+@mixin compact-item($height) {
+    --#{$prefix}-menu-target-display: block;
+    min-height: $height;
+    margin-block: calc((48px - #{$height}) / 2);
+    overflow: visible;
+    isolation: isolate;
+}
+
 .#{$component} {
     // A menu is a focused task: the density scale stops at its surface, so a
     // page-wide value cannot shrink its items or anything inside it.
@@ -137,7 +147,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         @include m.flex-row;
 
         position: relative;
-        // Menu accessibility requires a 48dp target at every density.
         min-height: 48px;
         // 12dp each side (m3.material.io menus specs, "Baseline menu padding
         // and size measurements": left/right padding 12dp, with-icon too).
@@ -323,6 +332,17 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
         }
 
+        // The extra hit area belongs to the item for pointer events.
+        &-target {
+            display: var(--#{$prefix}-menu-target-display, none);
+            position: absolute;
+            z-index: -1;
+            inset-inline: 0;
+            top: 50%;
+            height: 48px;
+            transform: translateY(-50%);
+        }
+
         // Content containers inside menu items
         &-content {
             display: flex;
@@ -483,6 +503,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("label-large"); // md.comp.menus.menu-item.label-text.font (Compose: BodyLarge)
+            @include compact-item(44px); // SegmentedMenuTokens.Item
             padding: 8px 16px; // ItemTopSpace / ItemLeadingSpace
             padding-inline-end: 16px;
             color: var(--#{$prefix}-menu-label);
@@ -708,9 +729,18 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Each density step takes 2px from both block paddings. The item's
-    // shared minimum preserves the touch target. The deprecated dense
-    // row is later and keeps its own padding.
+    // A compact baseline list stacks rows without collapsing the margins
+    // reserved for the hit areas. Vertical lists already use flex layout.
+    &:not(&--vertical):is(&--dense, [density="-1"], [density="-2"], [density="-3"]) {
+        .#{$component}__list,
+        .#{$component}__group > ul {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    // Each step decreases the visible row by 4px and keeps the hit area.
+    // The deprecated dense row is later and keeps its own padding.
     &:not(&--vertical) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
         &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
@@ -721,6 +751,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
+                @include compact-item(calc(48px - 4px * var(--#{$prefix}-menu-density-step)));
             }
         }
     }
@@ -735,6 +766,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
+                @include compact-item(calc(44px - 4px * var(--#{$prefix}-menu-density-step)));
             }
         }
     }
@@ -810,6 +842,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
+            @include compact-item(32px);
             padding: 4px 12px;
             padding-inline-end: 32px;
 

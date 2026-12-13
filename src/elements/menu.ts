@@ -29,7 +29,7 @@
  * `selected-indicator="check"` reserves a leading check on every item and
  * paints it on the selected one. `density` from 0 to -3 shortens only the
  * top and bottom padding, by 4px a step in total. Menu items keep a 48px
- * minimum target, including with the deprecated `dense` attribute.
+ * minimum touch target even when their visible rows are shorter.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.

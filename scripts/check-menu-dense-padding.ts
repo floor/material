@@ -43,7 +43,7 @@ interface Row {
   checkedLabelInset: number | null;
   groupInset: number | null;
   width: number;
-  target: { width: number; height: number };
+  target: { width: number; rowHeight: number; edgesHit: boolean };
   labelClient: number;
   activeRadii?: string[];
   /** The parent menu's submenu trigger, read beside the child surface. */
@@ -51,7 +51,7 @@ interface Row {
     pad: [string, string];
     labelInset: number;
     labelTrailing: number;
-    targetHeight: number;
+    edgesHit: boolean;
     cue: { left: string; right: string; horizontalScale: number };
   } | null;
 }
@@ -170,8 +170,15 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
     const read = (surface: HTMLElement, name: string): Row => {
       const c = surface.getBoundingClientRect();
       const style = getComputedStyle(surface);
-      const item = surface.querySelector<HTMLElement>(".mtrl-menu__item")!;
+      const [item, neighbour] = surface.querySelectorAll<HTMLElement>(".mtrl-menu__item");
       const itemBox = item.getBoundingClientRect();
+      const root = item.getRootNode() as Document | ShadowRoot;
+      const edgesHit = [item, neighbour].every(row => {
+        const box = row.getBoundingClientRect();
+        return [-23.5, 23.5].every(offset => row.contains(root.elementFromPoint(
+          box.left + box.width / 2, box.top + box.height / 2 + offset,
+        )));
+      });
       const itemStyle = getComputedStyle(item);
       const label = item.querySelector<HTMLElement>(".mtrl-menu__item-text")!;
       const labelBox = label.getBoundingClientRect();
@@ -192,7 +199,7 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
         checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
         groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
         width: round(c.width),
-        target: { width: round(itemBox.width), height: round(itemBox.height) },
+        target: { width: round(itemBox.width), rowHeight: round(itemBox.height), edgesHit },
         labelClient: label.clientWidth,
         trigger: null,
       };
@@ -224,7 +231,9 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
   }, { mode, dir, icon, longLabel });
 
 /** Opens the dense submenu with a real pointer and reads the second surface. */
-const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): Promise<Row> => {
+const readSubmenu = async (
+  page: Page, mode: "factory" | "element", dir: "ltr" | "rtl", clickEdge = false,
+): Promise<Row> => {
   const point = await page.evaluate(async ({ mode, dir }) => {
     const api = (window as unknown as MtrlWindow).mtrl;
     const doc = document;
@@ -282,7 +291,10 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     const cue = getComputedStyle(moreItem, "::after");
     const trigger = {
       cue: { left: cue.left, right: cue.right, horizontalScale: new DOMMatrixReadOnly(cue.transform).a },
-      targetHeight: box.height,
+      edgesHit: [-23.5, 23.5].every(offset => moreItem.contains(
+        (moreItem.getRootNode() as Document | ShadowRoot).elementFromPoint(
+          box.left + box.width / 2, box.top + box.height / 2 + offset),
+      )),
       pad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd],
       labelInset: Math.round((dir === "ltr" ? labelBox.left - box.left : box.right - labelBox.right) * 100) / 100,
       labelTrailing: Math.round((dir === "ltr" ? box.right - labelBox.right : labelBox.left - box.left) * 100) / 100,
@@ -295,7 +307,8 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     };
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, trigger };
   }, { mode, dir });
-  await page.mouse.move(point.x, point.y);
+  if (clickEdge && point.trigger.edgesHit) await page.mouse.click(point.x, point.y - 23.5);
+  else await page.mouse.move(point.x, point.y);
   await page.waitForTimeout(350);
   const row = await page.evaluate(async ({ dir }) => {
     const doc = document;
@@ -332,7 +345,15 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
       labelScroll: label.scrollWidth,
       labelTextOverflow: getComputedStyle(label).textOverflow,
       iconInset: null, checkedLabelInset: null, groupInset: null,
-      width: round(c.width), target: { width: round(itemBox.width), height: round(itemBox.height) }, labelClient: label.clientWidth,
+      width: round(c.width),
+      target: {
+          width: round(itemBox.width), rowHeight: round(itemBox.height),
+          edgesHit: [-23.5, 23.5].every(offset => item.contains(
+            (item.getRootNode() as Document | ShadowRoot).elementFromPoint(
+              itemBox.left + itemBox.width / 2, itemBox.top + itemBox.height / 2 + offset),
+          )),
+      },
+      labelClient: label.clientWidth,
       trigger: null,
     };
     (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu?.();
@@ -358,7 +379,7 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
   await root.evaluate(element => element.setAttribute("dir", "rtl"));
   try {
     // The local LTR menu must win over the more distant RTL document.
-    const localLtr = await readSubmenu(page, "factory", "ltr");
+    const localLtr = await readSubmenu(page, "factory", "ltr", true);
     rows.push({ ...localLtr, case: "local-ltr-submenu" });
   } finally {
     await root.evaluate((element, dir) => {
@@ -373,8 +394,13 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
     if (!row.trigger && row.checkedLabelInset === null) {
       problems.push(`${at}: the selected item has no label`);
     }
-    if (row.target.width < 48 || row.target.height < 48) {
-      problems.push(`${at}: target ${row.target.width}x${row.target.height}, expected at least 48x48`);
+    if (row.target.width < 48 || !row.target.edgesHit) {
+      problems.push(`${at}: ${row.target.width}x${row.target.rowHeight} visual row does not hit both edges of a 48 px target`);
+    }
+    const visualHeight = row.case.startsWith("vertical-default") ? 44
+      : row.case === "baseline-density-3" ? 36 : 32;
+    if (row.target.rowHeight !== visualHeight) {
+      problems.push(`${at}: visual height ${row.target.rowHeight}, expected ${visualHeight}`);
     }
     if (row.trigger) {
       const { left, right, horizontalScale } = row.trigger.cue;
@@ -384,7 +410,7 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
       if (inset !== "12px" || opposite === "12px" || horizontalScale !== scale) {
         problems.push(`${at}: cue left ${left}, right ${right}, horizontal scale ${horizontalScale}; expected inline-end and scale ${scale}`);
       }
-      if (row.trigger.targetHeight < 48) problems.push(`${at}: submenu trigger height ${row.trigger.targetHeight}, expected at least 48`);
+      if (!row.trigger.edgesHit) problems.push(`${at}: submenu trigger does not hit both edges of a 48 px target`);
     }
     const want = expected[row.case];
     if (!want) continue;
@@ -417,7 +443,6 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
   for (const row of rows.filter(entry => entry.case === "vertical-dense-wide")) {
     const at = `${engine} ${row.mode} ${row.dir} wide label`;
     if (row.width !== 280) problems.push(`${at}: the long label reaches the 280 px cap, got ${row.width}`);
-    if (row.target.height !== 48) problems.push(`${at}: the dense item keeps one 48 px line, got ${row.target.height}`);
     if (!(row.labelScroll > row.labelClient)) problems.push(`${at}: the label overflows its box (${row.labelScroll} > ${row.labelClient})`);
     if (row.labelTextOverflow !== "ellipsis") problems.push(`${at}: text-overflow is ${row.labelTextOverflow}, expected ellipsis`);
     check(`menu dense padding ${at}: ${row.width} px menu, ${row.labelClient} px label, one line`);

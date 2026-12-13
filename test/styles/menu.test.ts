@@ -173,8 +173,8 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical.mtrl-menu--vibrant', '--mtrl-menu-selected-label')).toBe('var(--mtrl-sys-color-on-tertiary)');
     });
 
-    test('a vertical item keeps the shared minimum, label-large, and selection changes its shape', () => {
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBeUndefined();
+    test('a vertical item is 44dp, label-large, and only selection changes its shape', () => {
+      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'font-size')).toBe('14px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'padding')).toBe('8px 16px');
       // Interaction feedback leaves the unselected shape at 4dp.
@@ -277,8 +277,8 @@ describe('menu stylesheet', () => {
 
       expect(verticalItemIdx).toBeGreaterThan(-1);
       expect(denseItemIdx).toBeGreaterThan(verticalItemIdx);
-      expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBeUndefined();
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBeUndefined();
+      expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBe('32px');
+      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
       expect(value('.mtrl-menu__item', 'min-height')).toBe('48px');
     });
   });

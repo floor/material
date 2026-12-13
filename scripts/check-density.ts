@@ -525,7 +525,7 @@ try {
   // page around them is.
   expect(result.excluded.baseline, { menuItem: 48, dialogAction: 40, snackbarAction: 40, dayCell: 48 }, "excluded surfaces at density 0");
   expect(result.excluded.dense, result.excluded.baseline, "excluded surfaces under a page-wide -3");
-  expect(result.excluded.verticalBaseline, { menuItem: 48, dialogAction: 40, snackbarAction: 40, dayCell: 48 }, "default vertical menu and excluded surfaces at density 0");
+  expect(result.excluded.verticalBaseline, { menuItem: 44, dialogAction: 40, snackbarAction: 40, dayCell: 48 }, "default vertical menu and excluded surfaces at density 0");
   expect(result.excluded.verticalDense, result.excluded.verticalBaseline, "default vertical menu and excluded surfaces under a page-wide -3");
 
   // Every control taken under 48px keeps a 48px tall target (an icon button
