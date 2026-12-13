@@ -114,6 +114,32 @@ describe("synthetic scroll engine", () => {
     }
   });
 
+  for (const end of ["pointerup", "pointercancel"]) for (const type of ["", "pen"]) {
+    test(`${end} ends by ID with ${type || "empty"} type in the absence of a competing press`, () => {
+      const dom = new JSDOM("<div></div>", { pretendToBeVisual: true });
+      const target = dom.window.document.querySelector("div")!;
+      const { engine } = create(loop, px => px);
+      const drags: boolean[] = [];
+      attachScrollInput(engine, target, { onDrag: active => drags.push(active) });
+      const send = (name: string, pointerId: number, pointerType: string, clientY: number, buttons: number) => {
+        const event = new dom.window.MouseEvent(name, { bubbles: true, clientY, button: 0, buttons });
+        target.dispatchEvent(Object.assign(event, { pointerId, pointerType, isPrimary: true }));
+      };
+      try {
+        send("pointerdown", 5, "mouse", 100, 1);
+        send("pointermove", 5, "mouse", 60, 1);
+        send(end, 6, type, 60, 0);
+        expect(engine.tracking()).toBe(true);
+        send(end, 5, type, 60, 0);
+        expect(engine.pressed()).toBe(false);
+        expect(drags).toEqual([true, false]);
+      } finally {
+        engine.destroy();
+        dom.window.close();
+      }
+    });
+  }
+
   test("a primary touch sharing the mouse ID cannot steal or end an active mouse drag", () => {
     const dom = new JSDOM("<div></div>", { pretendToBeVisual: true });
     const target = dom.window.document.querySelector("div")!;

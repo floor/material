@@ -103,7 +103,10 @@ export const createInput = (options: InputOptions) => {
 
   const handleDown = (e: PointerEvent): void => {
     // Mouse and touch can both be primary, even with the same pointer ID.
-    if (held !== null && heldType !== e.pointerType) return;
+    if (held !== null && heldType !== e.pointerType) {
+      if (held === e.pointerId) session?.refuse(e.pointerType);
+      return;
+    }
     if (!e.isPrimary || options.enabled?.() === false) return;
     // Another button, or Control, which on a Mac opens a menu: not a drag.
     const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === "mouse");
@@ -130,7 +133,6 @@ export const createInput = (options: InputOptions) => {
     session = startDragSession({
       target: viewport,
       pointerId: held,
-      pointerType: heldType,
       capture: options.capture,
       allowTouchWithoutButtons: options.allowTouchWithoutButtons,
       onMove: follow,
