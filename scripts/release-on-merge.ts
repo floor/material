@@ -1,22 +1,36 @@
 // scripts/release-on-merge.ts
 //
 // Decision logic for OD-20261213-04:
-// (a) Publish on merge into `main` when a PR labelled `release` merges,
-//     verified by tree-identical full CI, cross-lab sign from a hard-coded
-//     team login, +1 patch/+1 minor version bump over npm `latest`, and a
-//     matching CHANGELOG.md section.
+// (a) Publish on merge into `main` when a PR labelled `release` merges (and on
+//     stable `v*` tag pushes), verified by:
+//       1. Tested merge tree (`pr-merge-proof.json` from `verifyPrTestedTreeRun`)
+//          matching the release commit's tree with full green `ci-ok`, either on
+//          the release PR or on a merged fix PR into `X.Y.x` (one CI per patch).
+//       2. Unambiguous cross-lab `Approve at <head>` sign from a hard-coded
+//          team login (`floor`, `drjonze`), not superseded by a later team
+//          `Changes requested at <head>`, from a lab different from the head
+//          commit's terminal `Agent:` trailer.
+//       3. `+1 patch` or `+1 minor` version bump over npm `latest` (major,
+//          prerelease, equal, or lower refused).
+//       4. Matching `## [X.Y.Z]` section in `CHANGELOG.md`.
 // (b) Roll back npm `latest` via workflow_dispatch only to an existing
 //     published stable version strictly earlier than current `latest`.
-// (c) One CI per patch: accepts full CI either on the release PR's own head
-//     or on a merged fix PR's head whose tree hash equals the merge commit's
-//     tree hash.
 import assert from "node:assert/strict";
-import { appendFile } from "node:fs/promises";
-import { checkRequiredJobs, type JobSummary } from "./main-ci-proof";
+import { appendFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  verifyPrTestedTreeRun,
+  type JobSummary,
+  type MergeProof,
+  type PrTestedTreePull,
+} from "./main-ci-proof";
 
 const SHA_RE = /^[0-9a-f]{40}$/;
 const STABLE_SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
-const positiveId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
+const RELEASE_BRANCH_RE = /^\d+\.\d+\.x$/;
+const ARTIFACT = "pr-merge-proof";
+const RECEIPT_FILE = `${ARTIFACT}.json`;
 
 export interface StableVersion {
   major: number;
@@ -37,7 +51,16 @@ export function compareStableVersion(a: StableVersion, b: StableVersion): number
   return 0;
 }
 
-const LAB_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
+const KNOWN_LAB_MODELS: ReadonlyArray<readonly [string, RegExp]> = [
+  ["anthropic", /^(claude|anthropic)\b/i],
+  ["google", /^(gemini|google)\b/i],
+  ["deepseek", /^deepseek\b/i],
+  ["xai", /^(grok|xai)\b/i],
+  ["mistral", /^mistral\b/i],
+  ["openai", /^(gpt|codex|openai|o[134])\b/i],
+];
+
+const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ["anthropic", /\b(claude|anthropic)\b/i],
   ["google", /\b(gemini|google)\b/i],
   ["deepseek", /\bdeepseek\b/i],
@@ -46,24 +69,35 @@ const LAB_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ["openai", /\b(gpt|codex|openai|o[134])\b/i],
 ];
 
+/**
+ * Resolve a model label to its lab only when it starts with a known model
+ * family and mentions no second lab (ambiguous labels like "Claude Gemini" are
+ * rejected).
+ */
 export function detectLab(model: string): string | null {
-  for (const [lab, pattern] of LAB_PATTERNS) {
-    if (pattern.test(model)) return lab;
-  }
-  return null;
+  const trimmed = model.trim();
+  if (!trimmed) return null;
+  const mentioned = LAB_MENTION_PATTERNS.filter(([, re]) => re.test(trimmed)).map(([lab]) => lab);
+  if (mentioned.length !== 1) return null;
+  const prefixMatch = KNOWN_LAB_MODELS.find(([, re]) => re.test(trimmed));
+  if (!prefixMatch || prefixMatch[0] !== mentioned[0]) return null;
+  return prefixMatch[0];
 }
 
+/**
+ * Parse the commit's terminal `Agent: <model> · <role>` trailer. Only the last
+ * non-empty line is accepted, so quoted `Agent:` lines in the commit body never
+ * count.
+ */
 export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
   const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const m = /^Agent:\s*(.+?)\s*·\s*.+$/.exec(lines[i]!);
-    if (m) {
-      const model = m[1]!.trim();
-      const lab = detectLab(model);
-      return lab ? { model, lab } : null;
-    }
-  }
-  return null;
+  if (lines.length === 0) return null;
+  const lastLine = lines[lines.length - 1]!;
+  const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
+  if (!m) return null;
+  const model = m[1]!.trim();
+  const lab = detectLab(model);
+  return lab ? { model, lab } : null;
 }
 
 export interface IssueComment {
@@ -72,6 +106,12 @@ export interface IssueComment {
   user: { login: string } | null;
 }
 
+/**
+ * Verify a cross-lab `Approve at <exactHeadSha>` comment from a hard-coded team
+ * login (`floor`, `drjonze`). Comments are scanned in chronological order: a
+ * later team `Changes requested at <exactHeadSha>` supersedes any earlier
+ * approval at that SHA.
+ */
 export function verifyCrossLabSign(
   comments: readonly IssueComment[],
   exactHeadSha: string,
@@ -82,12 +122,24 @@ export function verifyCrossLabSign(
   const allowed = new Set(teamLogins.map((l) => l.trim()).filter(Boolean));
   if (allowed.size === 0) return { ok: false, reason: "team login allowlist is empty" };
 
+  const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
+  const changesPrefix = new RegExp(`^Changes requested at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
+
+  let activeApproval: { commentId: number; login: string; reviewerLab: string; model: string } | null = null;
   let lastReject = `no Approve at ${exactHeadSha} comment from team logins (${[...allowed].join(", ")})`;
-  for (let i = comments.length - 1; i >= 0; i--) {
-    const comment = comments[i]!;
+
+  for (const comment of comments) {
     const login = comment.user?.login ?? "";
     const body = (comment.body ?? "").trim();
-    const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
+
+    if (changesPrefix.test(body)) {
+      if (allowed.has(login)) {
+        activeApproval = null;
+        lastReject = `approval at ${exactHeadSha} superseded by Changes requested comment ${comment.id} (${login})`;
+      }
+      continue;
+    }
+
     if (!approvePrefix.test(body)) continue;
     if (!allowed.has(login)) {
       lastReject = `Approve comment ${comment.id} by non-team login "${login}" ignored`;
@@ -95,23 +147,25 @@ export function verifyCrossLabSign(
     }
     const lines = body.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const lastLine = lines[lines.length - 1] ?? "";
-    const agentMatch = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*.+$/.exec(lastLine);
+    const agentMatch = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
     if (!agentMatch) {
-      lastReject = `Approve comment ${comment.id} lacks trailing **Agent:** <model> · <role> line`;
+      lastReject = `Approve comment ${comment.id} lacks exact terminal **Agent:** <model> · <role> trailer`;
       continue;
     }
     const model = agentMatch[1]!.trim();
     const reviewerLab = detectLab(model);
     if (!reviewerLab) {
-      lastReject = `Approve comment ${comment.id} names unknown lab model "${model}"`;
+      lastReject = `Approve comment ${comment.id} names unknown or ambiguous lab model "${model}"`;
       continue;
     }
     if (reviewerLab === authorLab) {
       lastReject = `Approve comment ${comment.id} is same-lab (${reviewerLab} === ${authorLab})`;
       continue;
     }
-    return { ok: true, commentId: comment.id, login, reviewerLab, model };
+    activeApproval = { commentId: comment.id, login, reviewerLab, model };
   }
+
+  if (activeApproval) return { ok: true, ...activeApproval };
   return { ok: false, reason: lastReject };
 }
 
@@ -183,22 +237,9 @@ interface GitCommit {
   parents: { sha: string }[];
 }
 
-interface PullRequest {
-  number: number;
-  merged_at: string | null;
+interface PullRequest extends PrTestedTreePull {
   merge_commit_sha: string;
   labels: { name: string }[];
-  base: { ref: string; repo: { id: number } };
-  head: { sha: string; ref: string; repo: { id: number } | null };
-}
-
-interface WorkflowRun {
-  id: number;
-  event: string;
-  path: string;
-  status: string;
-  conclusion: string | null;
-  head_sha: string;
 }
 
 export interface ReleaseMergeInput {
@@ -208,44 +249,16 @@ export interface ReleaseMergeInput {
   packageVersion: string;
   changelog: string;
   teamLogins: readonly string[];
+  /** When true (stable tag push), a missing `release` PR/label refuses instead of skipping. */
+  requireRelease?: boolean;
 }
 
 export interface ReleaseMergeEvidence {
   api<T>(path: string): Promise<T>;
   jobs(run: number): Promise<JobSummary[]>;
+  receipt(run: number): Promise<MergeProof>;
   comments(pull: number): Promise<IssueComment[]>;
   npmLatest(packageName: string): Promise<string>;
-}
-
-async function findGreenFullPrRun(
-  root: string,
-  headSha: string,
-  evidence: ReleaseMergeEvidence,
-): Promise<{ ok: true; run: number } | { ok: false; reason: string }> {
-  const query = new URLSearchParams({
-    event: "pull_request",
-    head_sha: headSha,
-    status: "completed",
-    per_page: "20",
-  });
-  const res = await evidence.api<{ workflow_runs?: WorkflowRun[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
-  const greenRuns = (res.workflow_runs ?? []).filter(
-    (r) => positiveId(r.id) && r.event === "pull_request"
-      && (!r.path || r.path === ".github/workflows/ci.yml")
-      && r.head_sha === headSha && r.conclusion === "success",
-  );
-  if (greenRuns.length === 0) {
-    return { ok: false, reason: `no green pull_request CI run on ${headSha}` };
-  }
-  let lastReason = "";
-  for (const run of greenRuns) {
-    const jobs = await evidence.jobs(run.id);
-    const problems = checkRequiredJobs(jobs);
-    const ciOk = jobs.some((j) => j.name === "ci-ok" && j.conclusion === "success");
-    if (problems.length === 0 && ciOk) return { ok: true, run: run.id };
-    lastReason = `CI run ${run.id} on ${headSha} is not a full green ci-ok (${[...problems, ...(!ciOk ? ["ci-ok: missing or not success"] : [])].join("; ")})`;
-  }
-  return { ok: false, reason: lastReason };
 }
 
 export type ReleaseMergeResult =
@@ -255,9 +268,11 @@ export type ReleaseMergeResult =
     release: true;
     ok: true;
     version: string;
+    priorLatest: string;
     pull: number;
     head: string;
     ciHead: string;
+    ciPull: number;
     run: number;
     tree: string;
     reviewer: string;
@@ -268,15 +283,19 @@ export async function verifyReleaseOnMerge(
   input: ReleaseMergeInput,
   evidence: ReleaseMergeEvidence,
 ): Promise<ReleaseMergeResult> {
+  const skipOrRefuse = (reason: string): ReleaseMergeResult =>
+    input.requireRelease ? { release: true, ok: false, message: reason } : { release: false, reason };
+
   if (!input.repository || !SHA_RE.test(input.sha)) {
-    return { release: false, reason: "invalid repository or SHA" };
+    return skipOrRefuse("invalid repository or SHA");
   }
   const root = `repos/${input.repository}`;
 
   const mergeCommit = await evidence.api<GitCommit>(`${root}/git/commits/${input.sha}`);
   if (mergeCommit.sha !== input.sha || !SHA_RE.test(mergeCommit.tree?.sha) || mergeCommit.parents.length !== 2) {
-    return { release: false, reason: "pushed commit is not a merge commit" };
+    return skipOrRefuse("pushed commit is not a merge commit");
   }
+  const firstParent = mergeCommit.parents[0]!.sha;
   const secondParent = mergeCommit.parents[1]!.sha;
 
   const pulls = await evidence.api<PullRequest[]>(`${root}/commits/${input.sha}/pulls?per_page=100`);
@@ -285,12 +304,12 @@ export async function verifyReleaseOnMerge(
       && p.head.repo?.id === p.base.repo.id && p.head.sha === secondParent,
   );
   if (mergedIntoMain.length !== 1) {
-    return { release: false, reason: "no unique merged PR into main for pushed commit" };
+    return skipOrRefuse("no unique merged PR into main for pushed commit");
   }
   const [pull] = mergedIntoMain;
   const hasReleaseLabel = (pull!.labels ?? []).some((l) => l.name === "release");
   if (!hasReleaseLabel) {
-    return { release: false, reason: `PR #${pull!.number} is not labelled release` };
+    return skipOrRefuse(`PR #${pull!.number} is not labelled release`);
   }
 
   // From here on, this IS a release-labelled PR merge into main: every check MUST pass or we refuse loudly.
@@ -298,37 +317,44 @@ export async function verifyReleaseOnMerge(
   if (headCommit.sha !== pull!.head.sha || !SHA_RE.test(headCommit.tree?.sha)) {
     return { release: true, ok: false, message: `PR #${pull!.number}: could not read head commit ${pull!.head.sha}` };
   }
-  if (headCommit.tree.sha !== mergeCommit.tree.sha) {
-    return {
-      release: true,
-      ok: false,
-      message: `PR #${pull!.number}: merge tree ${mergeCommit.tree.sha} differs from PR head tree ${headCommit.tree.sha}`,
-    };
-  }
 
-  // 1. Full green CI on PR head, or (one CI per patch) on a merged fix PR head with the identical tree.
+  // 1. Tested merge tree proof (`pr-merge-proof.json` + full green `ci-ok`) on the release PR,
+  //    or (one CI per patch) on a unique merged fix PR into `X.Y.x` whose tested merge tree equals the release tree.
   let ciHead = pull!.head.sha;
-  let ciResult = await findGreenFullPrRun(root, ciHead, evidence);
+  let ciPull = pull!.number;
+  let ciResult = await verifyPrTestedTreeRun(root, pull!, firstParent, mergeCommit.tree.sha, evidence);
+
   if (!ciResult.ok && headCommit.parents.length === 2) {
+    const fixBase = headCommit.parents[0]!.sha;
     const fixHeadSha = headCommit.parents[1]!.sha;
     try {
-      const fixHead = await evidence.api<GitCommit>(`${root}/git/commits/${fixHeadSha}`);
-      if (fixHead.sha === fixHeadSha && fixHead.tree?.sha === mergeCommit.tree.sha) {
-        const fixCi = await findGreenFullPrRun(root, fixHeadSha, evidence);
+      const fixPulls = await evidence.api<PullRequest[]>(`${root}/commits/${pull!.head.sha}/pulls?per_page=100`);
+      const mergedFix = fixPulls.filter(
+        (p) => p.merge_commit_sha === pull!.head.sha && !!p.merged_at
+          && RELEASE_BRANCH_RE.test(p.base.ref)
+          && p.base.repo.id === pull!.base.repo.id
+          && p.head.repo?.id === p.base.repo.id
+          && p.head.sha === fixHeadSha,
+      );
+      if (mergedFix.length === 1) {
+        const [fixPr] = mergedFix;
+        const fixCi = await verifyPrTestedTreeRun(root, fixPr!, fixBase, mergeCommit.tree.sha, evidence);
         if (fixCi.ok) {
-          ciHead = fixHeadSha;
+          ciHead = fixPr!.head.sha;
+          ciPull = fixPr!.number;
           ciResult = fixCi;
         }
       }
     } catch {
-      // Keep primary ciResult error.
+      // Keep primary ciResult reason.
     }
   }
   if (!ciResult.ok) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${ciResult.reason}` };
   }
 
-  // 2. Cross-lab sign from a hard-coded team login at exact head SHA.
+  // 2. Cross-lab sign from a hard-coded team login at exact release PR head SHA,
+  //    not superseded by a later team `Changes requested at <sha>`.
   let author = parseCommitAuthorLab(headCommit.message);
   if (!author && ciHead !== pull!.head.sha) {
     try {
@@ -339,7 +365,7 @@ export async function verifyReleaseOnMerge(
     }
   }
   if (!author) {
-    return { release: true, ok: false, message: `PR #${pull!.number}: head commit ${pull!.head.sha} lacks a recognizable Agent: trailer` };
+    return { release: true, ok: false, message: `PR #${pull!.number}: head commit ${pull!.head.sha} lacks an unambiguous terminal Agent: trailer` };
   }
   const comments = await evidence.comments(pull!.number);
   const sign = verifyCrossLabSign(comments, pull!.head.sha, author.lab, input.teamLogins);
@@ -363,13 +389,15 @@ export async function verifyReleaseOnMerge(
     release: true,
     ok: true,
     version: input.packageVersion,
+    priorLatest: currentLatest,
     pull: pull!.number,
     head: pull!.head.sha,
     ciHead,
+    ciPull,
     run: ciResult.run,
     tree: mergeCommit.tree.sha,
     reviewer: `${sign.login} (${sign.model})`,
-    message: `tree-identical to release PR #${pull!.number} head ${ciHead}: CI ${ciResult.run} green; signed by ${sign.login} (${sign.reviewerLab} != ${author.lab}); ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
+    message: `tree-identical to PR #${ciPull} head ${ciHead} (release PR #${pull!.number}): CI ${ciResult.run} green; signed by ${sign.login} (${sign.reviewerLab} != ${author.lab}); ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
   };
 }
 
@@ -393,6 +421,15 @@ function liveEvidence(repository: string): ReleaseMergeEvidence {
       ]);
       return out.split("\n").filter(Boolean).map((line) => JSON.parse(line) as JobSummary);
     },
+    async receipt(run: number): Promise<MergeProof> {
+      const dir = await mkdtemp(join(tmpdir(), "material-release-ci-"));
+      try {
+        await command(["gh", "run", "download", String(run), "--repo", repository, "--name", ARTIFACT, "--dir", dir]);
+        return await Bun.file(join(dir, RECEIPT_FILE)).json() as MergeProof;
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+    },
     async comments(pull: number): Promise<IssueComment[]> {
       const out = await command([
         "gh", "api", "--paginate",
@@ -411,7 +448,7 @@ function liveEvidence(repository: string): ReleaseMergeEvidence {
   };
 }
 
-async function runVerifyCli(): Promise<void> {
+async function runVerifyCli(requireRelease: boolean): Promise<void> {
   const { GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, TEAM_LOGINS } = process.env;
   assert(GITHUB_REPOSITORY && GITHUB_SHA && SHA_RE.test(GITHUB_SHA), "GITHUB_REPOSITORY and GITHUB_SHA are required");
   assert(TEAM_LOGINS, "TEAM_LOGINS must be set by the workflow");
@@ -427,6 +464,7 @@ async function runVerifyCli(): Promise<void> {
       packageVersion: pkg.version,
       changelog,
       teamLogins,
+      requireRelease,
     },
     liveEvidence(GITHUB_REPOSITORY),
   );
@@ -446,7 +484,10 @@ async function runVerifyCli(): Promise<void> {
   console.log(result.message);
   if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, `${result.message}\n`);
   if (GITHUB_OUTPUT) {
-    await appendFile(GITHUB_OUTPUT, `release=true\nversion=${result.version}\nname=${pkg.name}\n`);
+    await appendFile(
+      GITHUB_OUTPUT,
+      `release=true\nversion=${result.version}\nname=${pkg.name}\nprior_latest=${result.priorLatest}\n`,
+    );
   }
 }
 
@@ -477,11 +518,13 @@ if (import.meta.main) {
   const mode = process.argv[2];
   try {
     if (mode === "verify") {
-      await runVerifyCli();
+      await runVerifyCli(false);
+    } else if (mode === "verify-tag") {
+      await runVerifyCli(true);
     } else if (mode === "rollback") {
       await runRollbackCli(process.argv[3] ?? "");
     } else {
-      throw new Error(`unknown mode "${mode ?? ""}" (expected "verify" or "rollback")`);
+      throw new Error(`unknown mode "${mode ?? ""}" (expected "verify", "verify-tag", or "rollback")`);
     }
   } catch (error) {
     console.error(`::error::${error instanceof Error ? error.message : "release-on-merge failed"}`);

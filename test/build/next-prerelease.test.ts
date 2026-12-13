@@ -40,12 +40,12 @@ test("queues all npm writers and keeps the previous tag release job bodies intac
   expect(workflow.concurrency).toEqual({ group: "material-npm-publish", queue: "max", "cancel-in-progress": false });
   const tagJobs = Object.fromEntries(["verify", "publish", "dist-tags", "github-release"].map(name => {
     const { if: condition, ...job } = workflow.jobs[name];
-    expect(condition).toBe("github.ref_type == 'tag'");
+    expect(condition).toBe("github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted");
     return [name, job];
   }));
-  // Snapshot of the four tag jobs (includes pull-requests: read on verify for the release-PR tree-identical gate).
+  // Snapshot of the four tag jobs (pull-requests: read, stable tag release gate, tarball sha512 & npm latest recheck, environment: npm-publish).
   const hash = createHash("sha256").update(JSON.stringify(tagJobs)).digest("hex");
-  expect(hash).toBe("d97765f445c5d79f50e558922582a1ff0960e50e273caf56f29e5706d0a8d8cc");
+  expect(hash).toBe("75240d17831532697916a03f44b13264c89d58906f278147a55dcc1879c5cfb7");
   for (const name of ["preview-verify", "preview-publish", "preview-dist-tags"]) {
     const job = workflow.jobs[name];
     expect(job.if).toStartWith(

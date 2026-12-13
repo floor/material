@@ -160,6 +160,7 @@ const fullJobs: JobStub[] = [
   { name: "browser (host-01)", conclusion: "success" },
   { name: "browser (container-01)", conclusion: "success" },
   { name: "comparator (react)", conclusion: "success" },
+  { name: "ci-ok", conclusion: "success" },
 ];
 
 const coveredPushJobs: JobStub[] = [
@@ -269,6 +270,7 @@ describe("publish.yml CI backstop", () => {
     ["package", (j: JobStub) => j.name === "package"],
     ["browser", (j: JobStub) => j.name.startsWith("browser (")],
     ["comparator", (j: JobStub) => j.name.startsWith("comparator (")],
+    ["ci-ok", (j: JobStub) => j.name === "ci-ok"],
   ] as const) {
     test(`refuses when ${label} is missing`, () => {
       const res = runBackstop([pushRunStub(201)], { 201: fullJobs.filter((j) => !match(j)) });
@@ -357,16 +359,13 @@ describe("publish.yml CI backstop", () => {
 });
 
 describe("publish.yml release-PR tree-identical shortcut", () => {
-  const fullPrJobs: JobStub[] = [
-    ...fullJobs,
-    { name: "ci-ok", conclusion: "success" },
-  ];
-
   function releasePrTreeFixture(overrides?: {
     prConclusion?: string;
     prJobs?: JobStub[];
     prRuns?: RunStub[];
-    headTree?: string;
+    testedTree?: string;
+    testedParents?: { sha: string }[];
+    receiptAvailable?: boolean;
     parents?: { sha: string }[];
     pushRuns?: RunStub[];
     pushJobs?: JobStub[];
@@ -384,7 +383,7 @@ describe("publish.yml release-PR tree-identical shortcut", () => {
       updated_at: "2026-12-13T03:50:00Z",
     };
     const jobsByRun: Record<number, JobStub[]> = {
-      501: overrides?.prJobs ?? fullPrJobs,
+      501: overrides?.prJobs ?? fullJobs,
     };
     if (overrides?.pushJobs) jobsByRun[601] = overrides.pushJobs;
     return {
@@ -400,10 +399,10 @@ describe("publish.yml release-PR tree-identical shortcut", () => {
           tree: { sha: TREE_SHA },
           parents: overrides?.parents ?? [{ sha: REAL_BEFORE }, { sha: PR_HEAD_SHA }],
         },
-        [PR_HEAD_SHA]: {
-          sha: PR_HEAD_SHA,
-          tree: { sha: overrides?.headTree ?? TREE_SHA },
-          parents: [{ sha: REAL_BEFORE }],
+        [MERGE_REF_SHA]: {
+          sha: MERGE_REF_SHA,
+          tree: { sha: overrides?.testedTree ?? TREE_SHA },
+          parents: overrides?.testedParents ?? [{ sha: REAL_BEFORE }, { sha: PR_HEAD_SHA }],
         },
       },
       pulls: [{
@@ -414,10 +413,21 @@ describe("publish.yml release-PR tree-identical shortcut", () => {
         head: { ref: "release/3.18.3", sha: PR_HEAD_SHA, repo: { id: REPO_ID } },
         body: "Release 3.18.3",
       }],
+      receipts: overrides?.receiptAvailable === false ? {} : {
+        501: {
+          run: 501,
+          pull: 1622,
+          head: PR_HEAD_SHA,
+          merge: MERGE_REF_SHA,
+          body: createHash("sha256").update("Release 3.18.3").digest("hex"),
+          sizeTag: REAL_SIZE_TAG,
+          sizeBase: REAL_SIZE_BASE,
+        },
+      },
     };
   }
 
-  test("passes without main push CI when tagged tree matches merged release PR head with green full ci-ok, and logs step summary", () => {
+  test("passes without main push CI when tagged tree matches tested merge tree of merged release PR with green full ci-ok, and logs step summary", () => {
     const summaryPath = join(stubDir, "step-summary.md");
     writeFileSync(summaryPath, "");
     const res = runBackstopWithMock(releasePrTreeFixture(), {
@@ -443,32 +453,43 @@ describe("publish.yml release-PR tree-identical shortcut", () => {
     expect(passRes.out).toContain("601");
   });
 
-  test("falls back to main push CI when release PR CI is missing", () => {
-    const res = runBackstopWithMock(releasePrTreeFixture({ prRuns: [] }), { GITHUB_REF_NAME: "v3.18.3" });
-    expect(res.code).not.toBe(0);
-    expect(res.out).toContain("no green push-to-main CI run");
+  test("falls back to main push CI when release PR CI is missing or pr-merge-proof receipt is missing", () => {
+    const missing = runBackstopWithMock(releasePrTreeFixture({ prRuns: [] }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(missing.code).not.toBe(0);
+    expect(missing.out).toContain("no green push-to-main CI run");
+
+    const noReceipt = runBackstopWithMock(releasePrTreeFixture({ receiptAvailable: false }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(noReceipt.code).not.toBe(0);
+    expect(noReceipt.out).toContain("no green push-to-main CI run");
   });
 
   test("falls back to main push CI when release PR CI missed ci-ok or required full-matrix jobs", () => {
     const noCiOk = runBackstopWithMock(
-      releasePrTreeFixture({ prJobs: fullJobs }),
+      releasePrTreeFixture({ prJobs: fullJobs.filter((j) => j.name !== "ci-ok") }),
       { GITHUB_REF_NAME: "v3.18.3" },
     );
     expect(noCiOk.code).not.toBe(0);
     expect(noCiOk.out).toContain("no green push-to-main CI run");
 
     const fastTier = runBackstopWithMock(
-      releasePrTreeFixture({ prJobs: fullPrJobs.filter((j) => !j.name.startsWith("browser (")) }),
+      releasePrTreeFixture({ prJobs: fullJobs.filter((j) => !j.name.startsWith("browser (")) }),
       { GITHUB_REF_NAME: "v3.18.3" },
     );
     expect(fastTier.code).not.toBe(0);
     expect(fastTier.out).toContain("no green push-to-main CI run");
   });
 
-  test("falls back to main push CI when tagged tree differs from release PR head tree", () => {
-    const res = runBackstopWithMock(releasePrTreeFixture({ headTree: "0".repeat(40) }), { GITHUB_REF_NAME: "v3.18.3" });
-    expect(res.code).not.toBe(0);
-    expect(res.out).toContain("no green push-to-main CI run");
+  test("falls back to main push CI when tested merge tree or parents differ", () => {
+    const diffTree = runBackstopWithMock(releasePrTreeFixture({ testedTree: "0".repeat(40) }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(diffTree.code).not.toBe(0);
+    expect(diffTree.out).toContain("no green push-to-main CI run");
+
+    const diffParents = runBackstopWithMock(
+      releasePrTreeFixture({ testedParents: [{ sha: "9".repeat(40) }, { sha: PR_HEAD_SHA }] }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(diffParents.code).not.toBe(0);
+    expect(diffParents.out).toContain("no green push-to-main CI run");
   });
 
   test("falls back to main push CI when tagged commit is not a merge commit", () => {
