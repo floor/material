@@ -273,10 +273,13 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style.setProperty(maskInsetProperty, `${inset}px`);
       element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
     }
-    // An off-screen slide is clipped to nothing and stays in the tree (#1587);
-    // otherwise full-screen's keyline clip or the leading band's clip stands.
+    // Every off-screen slide — pinned or not — is clipped to nothing so no
+    // anchor sliver or focus outline paints inside the 16dp padding (#1618),
+    // while staying in the accessibility tree (#1587). Pinning keeps a slide
+    // mounted and in the tab order (above), never painted off screen.
+    // Otherwise full-screen's keyline clip or the leading band's clip stands.
     // One source for the property, so hiding always wins.
-    const clip = hidden
+    const clip = offscreen
       ? "inset(50%)"
       : vertical
         ? (inset > 0 ? `inset(${inset}px 0px)` : "")
