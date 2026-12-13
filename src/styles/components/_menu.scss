@@ -137,6 +137,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         @include m.flex-row;
 
         position: relative;
+        // Menu accessibility requires a 48dp target at every density.
         min-height: 48px;
         // 12dp each side (m3.material.io menus specs, "Baseline menu padding
         // and size measurements": left/right padding 12dp, with-icon too).
@@ -482,7 +483,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("label-large"); // md.comp.menus.menu-item.label-text.font (Compose: BodyLarge)
-            min-height: 44px; // SegmentedMenuTokens.Item
             padding: 8px 16px; // ItemTopSpace / ItemLeadingSpace
             padding-inline-end: 16px;
             color: var(--#{$prefix}-menu-label);
@@ -708,11 +708,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Density 0 is the published row. Each step below it takes 4px off the
-    // row, 2px from the top padding and 2px from the bottom
-    // (m3.material.io/foundations/layout/grids-spacing/density). The minimum
-    // height follows so the shorter padding is the height. A select's own
-    // minimum is more specific and starts from 3rem. The deprecated dense
+    // Each density step takes 2px from both block paddings. The item's
+    // shared minimum preserves the touch target. The deprecated dense
     // row is later and keeps its own padding.
     &:not(&--vertical) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
@@ -724,7 +721,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
             }
         }
     }
@@ -739,7 +735,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
-                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
             }
         }
     }
@@ -815,7 +810,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
-            min-height: 32px;
             padding: 4px 12px;
             padding-inline-end: 32px;
 
@@ -926,7 +920,10 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         transform-origin: bottom right;
     }
 
-    @include mirrored {
+    // A positioned menu has its own computed direction, which can differ
+    // from a more distant ancestor's dir. The ancestor rule covers static CSS.
+    [dir='rtl'] &:not(.#{$component}--ltr),
+    &.#{$component}--rtl {
         .#{$component}__item--submenu {
             // The item's own ends stay 12dp; the label reserves the arrow.
             &::after {

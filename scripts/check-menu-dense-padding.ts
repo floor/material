@@ -8,7 +8,8 @@
  * decreases the top and bottom padding." A dense vertical menu therefore
  * keeps its 4 px inline container padding; the item's ending padding is the
  * room for the trailing mark and must be logical, so the leading inset is the
- * same in both directions.
+ * same in both directions. Item targets stay at least 48 px in both dimensions,
+ * and the submenu cue follows the local reading direction.
  *
  * The check drives the factory and the element, in LTR and RTL, on Chromium
  * and WebKit, at every row: the default and dense vertical menus, the dense
@@ -42,11 +43,17 @@ interface Row {
   checkedLabelInset: number | null;
   groupInset: number | null;
   width: number;
-  height: number;
+  target: { width: number; height: number };
   labelClient: number;
   activeRadii?: string[];
   /** The parent menu's submenu trigger, read beside the child surface. */
-  trigger: { pad: [string, string]; labelInset: number; labelTrailing: number } | null;
+  trigger: {
+    pad: [string, string];
+    labelInset: number;
+    labelTrailing: number;
+    targetHeight: number;
+    cue: { left: string; right: string; horizontalScale: number };
+  } | null;
 }
 
 /** The factory surface the page exposes on `window.mtrl`. */
@@ -65,7 +72,8 @@ interface Expected {
   padding: [string, string];
   itemInset: number;
   itemPad: [string, string];
-  labelInset: number;  iconInset: number | null;
+  labelInset: number;
+  iconInset: number | null;
   groupInset: number | null;
 }
 
@@ -184,7 +192,7 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
         checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
         groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
         width: round(c.width),
-        height: round(itemBox.height),
+        target: { width: round(itemBox.width), height: round(itemBox.height) },
         labelClient: label.clientWidth,
         trigger: null,
       };
@@ -193,6 +201,8 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
     const cases: Array<{ name: string; kind: string; config: Record<string, unknown>; attributes: Record<string, string> }> = [
       { name: "vertical-default", kind: "plain", config: {}, attributes: {} },
       { name: "vertical-default-marks", kind: "marks", config: {}, attributes: {} },
+      { name: "vertical-density-3", kind: "plain", config: { density: -3 }, attributes: { density: "-3" } },
+      { name: "baseline-density-3", kind: "plain", config: { variant: "baseline", density: -3 }, attributes: { variant: "baseline", density: "-3" } },
       { name: "vertical-dense", kind: "plain", config: { dense: true }, attributes: { dense: "" } },
       { name: "vertical-dense-marks", kind: "marks", config: { dense: true }, attributes: { dense: "" } },
       { name: "vertical-dense-grouped", kind: "grouped", config: { dense: true }, attributes: { dense: "" } },
@@ -269,7 +279,10 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
     // the item, and the ending padding carries the 36 px the arrow sits in.
     const itemStyle = getComputedStyle(moreItem);
     const labelBox = moreItem.querySelector(".mtrl-menu__item-text")!.getBoundingClientRect();
+    const cue = getComputedStyle(moreItem, "::after");
     const trigger = {
+      cue: { left: cue.left, right: cue.right, horizontalScale: new DOMMatrixReadOnly(cue.transform).a },
+      targetHeight: box.height,
       pad: [itemStyle.paddingInlineStart, itemStyle.paddingInlineEnd],
       labelInset: Math.round((dir === "ltr" ? labelBox.left - box.left : box.right - labelBox.right) * 100) / 100,
       labelTrailing: Math.round((dir === "ltr" ? box.right - labelBox.right : labelBox.left - box.left) * 100) / 100,
@@ -319,7 +332,7 @@ const readSubmenu = async (page: Page, mode: "factory" | "element", dir: "ltr" |
       labelScroll: label.scrollWidth,
       labelTextOverflow: getComputedStyle(label).textOverflow,
       iconInset: null, checkedLabelInset: null, groupInset: null,
-      width: round(c.width), height: round(itemBox.height), labelClient: label.clientWidth,
+      width: round(c.width), target: { width: round(itemBox.width), height: round(itemBox.height) }, labelClient: label.clientWidth,
       trigger: null,
     };
     (window as unknown as { __closeSubmenuMenu?: () => void }).__closeSubmenuMenu?.();
@@ -340,12 +353,38 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
       rows.push(await readSubmenu(page, mode, dir));
     }
   }
+  const root = page.locator("html");
+  const documentDirection = await root.getAttribute("dir");
+  await root.evaluate(element => element.setAttribute("dir", "rtl"));
+  try {
+    // The local LTR menu must win over the more distant RTL document.
+    const localLtr = await readSubmenu(page, "factory", "ltr");
+    rows.push({ ...localLtr, case: "local-ltr-submenu" });
+  } finally {
+    await root.evaluate((element, dir) => {
+      if (dir === null) element.removeAttribute("dir");
+      else element.setAttribute("dir", dir);
+    }, documentDirection);
+  }
   const engine = webkit ? "webkit" : "chromium";
   const problems: string[] = [];
   for (const row of rows) {
     const at = `${engine} ${row.mode} ${row.dir} ${row.case}`;
-    if (row.case !== "vertical-dense-submenu" && row.checkedLabelInset === null) {
+    if (!row.trigger && row.checkedLabelInset === null) {
       problems.push(`${at}: the selected item has no label`);
+    }
+    if (row.target.width < 48 || row.target.height < 48) {
+      problems.push(`${at}: target ${row.target.width}x${row.target.height}, expected at least 48x48`);
+    }
+    if (row.trigger) {
+      const { left, right, horizontalScale } = row.trigger.cue;
+      const inset = row.dir === "rtl" ? left : right;
+      const opposite = row.dir === "rtl" ? right : left;
+      const scale = row.dir === "rtl" ? -1 : 1;
+      if (inset !== "12px" || opposite === "12px" || horizontalScale !== scale) {
+        problems.push(`${at}: cue left ${left}, right ${right}, horizontal scale ${horizontalScale}; expected inline-end and scale ${scale}`);
+      }
+      if (row.trigger.targetHeight < 48) problems.push(`${at}: submenu trigger height ${row.trigger.targetHeight}, expected at least 48`);
     }
     const want = expected[row.case];
     if (!want) continue;
@@ -378,11 +417,11 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
   for (const row of rows.filter(entry => entry.case === "vertical-dense-wide")) {
     const at = `${engine} ${row.mode} ${row.dir} wide label`;
     if (row.width !== 280) problems.push(`${at}: the long label reaches the 280 px cap, got ${row.width}`);
-    if (row.height !== 32) problems.push(`${at}: the dense item keeps one 32 px line, got ${row.height}`);
+    if (row.target.height !== 48) problems.push(`${at}: the dense item keeps one 48 px line, got ${row.target.height}`);
     if (!(row.labelScroll > row.labelClient)) problems.push(`${at}: the label overflows its box (${row.labelScroll} > ${row.labelClient})`);
     if (row.labelTextOverflow !== "ellipsis") problems.push(`${at}: text-overflow is ${row.labelTextOverflow}, expected ellipsis`);
     check(`menu dense padding ${at}: ${row.width} px menu, ${row.labelClient} px label, one line`);
   }
-  assert.deepEqual(problems, [], `${engine}: dense menu insets match the documented density behaviour`);
-  console.log(`${engine}: ${rows.length} dense menu readings match the documented insets`);
+  assert.deepEqual(problems, [], `${engine}: menu targets, insets and submenu cues match the documented behaviour`);
+  console.log(`${engine}: ${rows.length} menu readings match target, inset and submenu cue expectations`);
 }

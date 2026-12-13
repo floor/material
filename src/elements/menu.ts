@@ -28,8 +28,8 @@
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
  * `selected-indicator="check"` reserves a leading check on every item and
  * paints it on the selected one. `density` from 0 to -3 shortens only the
- * top and bottom padding, by 4px a step. The deprecated `dense` attribute
- * is unchanged.
+ * top and bottom padding, by 4px a step in total. Menu items keep a 48px
+ * minimum target, including with the deprecated `dense` attribute.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.
