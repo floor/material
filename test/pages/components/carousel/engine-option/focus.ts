@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import { chromium, firefox, webkit, type Page } from "playwright";
 import { bundle, css } from "../engine-parity/builds";
 
-const wiring = /carousel\/engine\/windowed\.ts$/;
+const wiring = /carousel\/windowed\.ts$/;
 type Edit = [RegExp, string, string];
 const probe: Edit[] = [[wiring, "  const announce = createAnnouncer(element);", "  (window as any).__stops = () => layout?.stops;\n  const announce = createAnnouncer(element);"]];
 const faults: Record<string, Edit> = {

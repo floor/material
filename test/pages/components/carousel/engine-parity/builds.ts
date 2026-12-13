@@ -63,16 +63,17 @@ export const bundle = async (edits: Edit[] = []): Promise<string> => {
 
 export const css = sass.compileString(directionArmsPrelude() + (await Bun.file("src/styles/main.scss").text()), sassOptions()).css;
 
-// The standalone 62a226f53 replay kit accepts a browser mount module.
-// Run this file to bundle the current adapter, then pass tmp/engine-parity/mount.js to the kit.
-if (import.meta.main) {
-  const script = await bundle([
+/** Expose selection, resize and rest only in the instrumented browser bundle. */
+export const replayBundle = () => bundle([
     [/\/windowed\.ts$/, "const settled = (): void => {",
       "const settled = (): void => { (window as any).__rest?.();"],
     [/\/windowed\.ts$/, "const layoutObserverEntry: LayoutObserverEntry = {",
       "(window as any).__probe = { selected: () => index, resize: () => resize() }; const layoutObserverEntry: LayoutObserverEntry = {"],
-  ]);
-  await Bun.write(resolve(scratch, "mount.js"), script + `
+]);
+
+// Also support a standalone replay against another checkout.
+if (import.meta.main) {
+  await Bun.write(resolve(scratch, "mount.js"), await replayBundle() + `
 export function mount({ box, count, loop, variant }) {
   const slides = Array.from({ length: count }, (_, i) => ({ title: "Item " + (i + 1), image: "/img.svg?" + i, alt: "" }));
   const carousel = window.createCarousel({ engine: window.windowedEngine, slides, loop, variant, landing: "A", padding: 0 });

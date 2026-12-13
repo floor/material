@@ -153,8 +153,9 @@ export function createWindow<K, N>(hooks: WindowHooks<K, N>, seed: readonly [Slo
         }
       }
     },
-    destroy(): void {
-      clear();
+    /** A component may keep the last rendered frame after detaching input. */
+    destroy(keepMounted = false): void {
+      if (!keepMounted) clear();
       for (const entry of pool) discard(entry);
       pool.length = 0;
     },
