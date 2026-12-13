@@ -95,7 +95,8 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 35 of 215 checks",
+      // +1 check: chip-avatar-shape:check added to components-a.
+      "the fast tier for carousel: 35 of 216 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",
