@@ -462,18 +462,17 @@ const cases = async (name: string, page: Page): Promise<void> => {
       const [add, remove] = [target.addEventListener.bind(target), target.removeEventListener.bind(target)];
       target.addEventListener("pointerdown", event => { (window as unknown as { held: number }).held = event.pointerId; });
       const tracked = new Map<string, Set<EventListenerOrEventListenerObject>>();
-      w.left = 0;
-      target.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, opts?: boolean | AddEventListenerOptions) => {
-        if (listener) {
-          let set = tracked.get(type);
-          if (!set) tracked.set(type, set = new Set());
-          if (!set.has(listener)) { set.add(listener); w.left++; }
-        }
-        add(type, listener, opts);
+      target.addEventListener = ((...args: Parameters<typeof add>) => {
+        const [type, listener] = args;
+        let set = tracked.get(type);
+        if (!set) tracked.set(type, set = new Set());
+        if (!set.has(listener)) { set.add(listener); w.left++; }
+        add(...args);
       }) as typeof add;
-      target.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, opts?: boolean | EventListenerOptions) => {
-        if (listener && tracked.get(type)?.delete(listener)) w.left--;
-        remove(type, listener, opts);
+      target.removeEventListener = ((...args: Parameters<typeof remove>) => {
+        const [type, listener] = args;
+        if (tracked.get(type)?.delete(listener)) w.left--;
+        remove(...args);
       }) as typeof remove;
     });
     await page.mouse.move(x, y);
