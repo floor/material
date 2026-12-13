@@ -33,7 +33,8 @@ test("live export reads every planned batch, verifies proofs and writes both agg
   try {
     const files = [
       "conformance-plan/case-plan", "conformance-plan/comparison", "conformance-plan/merge-plan",
-      "conformance-plan/stylesheet-proof", "conformance/matrix", "conformance/matrix-colours",
+      "conformance-plan/stylesheet-proof", "conformance/matrix", "conformance/concurrency",
+      "conformance/matrix-colours",
       "conformance/matrix-metrics", "conformance/matrix-hash", "conformance/matrix-store",
       "conformance/matrix-inputs", "check-matrix-provenance", "style-manifest",
     ];

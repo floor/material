@@ -493,7 +493,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (!Number.isInteger(concurrency) || concurrency < 1) {
     throw new Error(`The matrix needs a positive fixture-script count, got ${concurrency}`);
   }
-  console.log(concurrencyLine(concurrency));
+  // Diagnostics go to stderr: some entries write their JSON result to stdout.
+  console.error(concurrencyLine(concurrency));
   const activeEngines = options.engines ?? engines;
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
