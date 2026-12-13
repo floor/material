@@ -109,6 +109,25 @@ test("a missing or conflicting Agent declaration is unverifiable", () => {
   expect(() => authorLabs(repo, `Agent: Claude · builder\n${author}`, base, head)).toThrow("PR body");
 });
 
+test("Agent lines verify with or without an effort segment, and a malformed one does not", () => {
+  const withEffort = commit("author with effort", "Agent: GPT Sol 6.2 · medium · builder");
+  // Both documented forms: "Model · role" and "Model · effort · role".
+  expect(authorLabs(repo, "Agent: Claude Opus 5.5 · orchestrator", base, withEffort))
+    .toEqual(new Set(["Anthropic", "OpenAI"]));
+  expect(authorLabs(repo, "Agent: Claude Opus 5.5 · high · orchestrator", base, withEffort))
+    .toEqual(new Set(["Anthropic", "OpenAI"]));
+  const digest = "b".repeat(40);
+  const sign = (agent: string) => record(`Review-Patch: v1 ${digest}\n${agent}`);
+  expect(parseSignature(sign("Agent: DeepSeek V4.1 Flash · implementer"))?.lab).toBe("DeepSeek");
+  expect(parseSignature(sign("Agent: DeepSeek V4.1 Flash · max · implementer"))?.lab).toBe("DeepSeek");
+  expect(parseSignature(sign("Agent: Gemini Neon 4 · low · reviewer"))?.lab).toBe("Google");
+  // Malformed: an empty segment, four segments, a missing role, and a mixed family.
+  expect(parseSignature(sign("Agent: Claude Opus 5.5 · · orchestrator"))).toBeNull();
+  expect(parseSignature(sign("Agent: Claude Opus 5.5 · high · builder · extra"))).toBeNull();
+  expect(parseSignature(sign("Agent: Claude Opus 5.5 ·"))).toBeNull();
+  expect(parseSignature(sign("Agent: Gemini GPT · high · reviewer"))).toBeNull();
+});
+
 test("every author lab counts and an eligible distinct lab can sign the same account", () => {
   commit("first author");
   const head = commit("second author", "Agent: Gemini 4 · builder");
