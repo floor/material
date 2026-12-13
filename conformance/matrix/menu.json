@@ -3876,8 +3876,9 @@
         "property": "Container height",
         "aspect": "size",
         "m3Token": "md.comp.menu.list-item.container.height",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "item",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3894,24 +3895,24 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "44px",
+          "value": "48px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/disabled/label-text/color",
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.disabled.label-text.color",
-        "case": "standard/light/selected/disabled",
+        "case": "baseline/light/unselected/disabled",
         "element": "label",
+        "variant": "baseline",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -3933,29 +3934,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/disabled/label-text/opacity",
         "property": "Label text opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.disabled.label-text.opacity",
-        "case": "standard/light/selected/disabled",
+        "case": "baseline/light/unselected/disabled",
         "element": "label",
+        "variant": "baseline",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -3987,8 +3988,9 @@
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.focus.label-text.color",
-        "case": "standard/light/selected/focus",
+        "case": "baseline/light/unselected/focus",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4010,29 +4012,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/focus/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.focus.state-layer.color",
-        "case": "standard/light/selected/focus",
+        "case": "baseline/light/unselected/focus",
         "element": "layer",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4054,29 +4056,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/focus/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.focus.state-layer.opacity",
-        "case": "standard/light/selected/focus",
+        "case": "baseline/light/unselected/focus",
         "element": "layer",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4108,8 +4110,9 @@
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.hover.label-text.color",
-        "case": "standard/light/selected/hover",
+        "case": "baseline/light/unselected/hover",
         "element": "label",
+        "variant": "baseline",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -4131,29 +4134,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/hover/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.hover.state-layer.color",
-        "case": "standard/light/selected/hover",
+        "case": "baseline/light/unselected/hover",
         "element": "layer",
+        "variant": "baseline",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -4175,29 +4178,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/hover/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.hover.state-layer.opacity",
-        "case": "standard/light/selected/hover",
+        "case": "baseline/light/unselected/hover",
         "element": "layer",
+        "variant": "baseline",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -4229,8 +4232,9 @@
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.label-text.color",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4252,21 +4256,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/label-text/font",
@@ -4314,8 +4317,9 @@
         "property": "Label text line height",
         "aspect": "typography",
         "m3Token": "md.comp.menu.list-item.label-text.line-height",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4353,8 +4357,9 @@
         "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.menu.list-item.label-text.size",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4392,8 +4397,9 @@
         "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.menu.list-item.label-text.tracking",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4431,8 +4437,9 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.menu.list-item.label-text.weight",
-        "case": "standard/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "label",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4470,8 +4477,9 @@
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.pressed.label-text.color",
-        "case": "standard/light/selected/pressed",
+        "case": "baseline/light/unselected/pressed",
         "element": "label",
+        "variant": "baseline",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -4493,29 +4501,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/pressed/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.pressed.state-layer.color",
-        "case": "standard/light/selected/pressed",
+        "case": "baseline/light/unselected/pressed",
         "element": "pressedLayer",
+        "variant": "baseline",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -4537,29 +4545,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.pressed.state-layer.opacity",
-        "case": "standard/light/selected/pressed",
+        "case": "baseline/light/unselected/pressed",
         "element": "pressedLayer",
+        "variant": "baseline",
         "state": "pressed",
         "density": 0,
         "spec": {
@@ -4635,7 +4643,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.disabled.leading-icon.color",
-        "case": "baseline/light/selected/disabled",
+        "case": "baseline/light/unselected/disabled",
         "element": "icon",
         "variant": "baseline",
         "state": "disabled",
@@ -4659,28 +4667,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/with-leading-icon/disabled/leading-icon/opacity",
         "property": "Leading icon opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.disabled.leading-icon.opacity",
-        "case": "baseline/light/selected/disabled",
+        "case": "baseline/light/unselected/disabled",
         "element": "icon",
         "variant": "baseline",
         "state": "disabled",
@@ -4714,7 +4721,7 @@
         "property": "Icon color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.focus.icon.color",
-        "case": "baseline/light/selected/focus",
+        "case": "baseline/light/unselected/focus",
         "element": "icon",
         "variant": "baseline",
         "state": "rest",
@@ -4738,28 +4745,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/with-leading-icon/hover/icon/color",
         "property": "Icon color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.hover.icon.color",
-        "case": "baseline/light/selected/hover",
+        "case": "baseline/light/unselected/hover",
         "element": "icon",
         "variant": "baseline",
         "state": "hover",
@@ -4783,28 +4789,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/with-leading-icon/leading-icon/size",
         "property": "Leading icon size",
         "aspect": "size",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.leading-icon.size",
-        "case": "baseline/light/selected/rest",
+        "case": "baseline/light/unselected/rest",
         "element": "iconSvg",
         "variant": "baseline",
         "state": "rest",
@@ -4838,7 +4843,7 @@
         "property": "Icon color",
         "aspect": "colour",
         "m3Token": "md.comp.menu.list-item.with-leading-icon.pressed.icon.color",
-        "case": "baseline/light/selected/pressed",
+        "case": "baseline/light/unselected/pressed",
         "element": "icon",
         "variant": "baseline",
         "state": "pressed",
@@ -4862,21 +4867,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/menu-item/focus/indicator/outline/offset",
@@ -8156,7 +8160,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "28221573e6d29555bf882454d03355a55737000e87472fd523d2e7cada7e0f6d",
-    "measurementHash": "edb7a37812f9730c12d1119ca213301b4f7a4c09ded53b29efe5c75bfc9e4426"
+    "inputHash": "34157ae1b49c0a25f2d09f71e02383da5a18611e4c54c7343b5fed879914c746",
+    "measurementHash": "77904052719697f7850bd70ccc6b8ae8998762de0bca4724fc5a69601d99c625"
   }
 }
