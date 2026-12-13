@@ -684,6 +684,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
 // minimum target height without changing the visual field height or row pitch.
 .#{$component}__scroll-field {
   --#{base.$prefix}-scroll-field-height: var(--#{$component}-field-height);
+  --#{base.$prefix}-scroll-field-pitch: var(--#{$component}-pitch);
   --#{base.$prefix}-scroll-field-items-gap: var(--#{$component}-item-gap);
   --#{base.$prefix}-scroll-field-item-height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
   gap: 0;
@@ -694,6 +695,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     width: 100%;
     min-width: 0;
     padding-inline: 0;
+    background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), t.color('surface-container-lowest'));
+
+    &:not([aria-disabled="true"]):hover { --#{$component}-layer: 8%; }
+    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"])[data-keyboard-focus],
+    &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
+    &::before { content: none; }
 
     &::after {
       content: '';
@@ -702,6 +710,16 @@ $_standard-default-spatial: 325ms v.spring-linear((
       inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
       pointer-events: auto;
     }
+  }
+
+  .#{base.$prefix}-scroll-field__item {
+    height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
+    min-height: 0;
+  }
+
+  &.#{base.$prefix}-scroll-field--disabled .#{base.$prefix}-scroll-field__label,
+  [aria-disabled="true"] .#{base.$prefix}-scroll-field__label {
+    color: t.alpha('on-surface', 0.38);
   }
 }
 
