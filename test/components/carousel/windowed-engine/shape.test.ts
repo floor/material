@@ -50,7 +50,7 @@ test("the motion state is read through methods", () => {
 test("the slide records are the array assigned for the collection", () => {
   const host = dom.window.document.querySelector("#host") as HTMLElement;
   const config = { prefix: "mtrl", slides: [{ title: "S1" }, { title: "S2" }, { title: "S3" }] } as CarouselConfig;
-  const slides = createSlides({ element: host, getClass: () => "mtrl-carousel" }, { config, vertical: false, corner: "0", onChange: () => {} });
+  const slides = createSlides({ element: host, getClass: () => "mtrl-carousel" }, { config, vertical: false, onChange: () => {} });
   const descriptor = Object.getOwnPropertyDescriptor(slides, "records");
   expect(descriptor?.get).toBeUndefined();
   expect(Array.isArray(descriptor?.value)).toBe(true);

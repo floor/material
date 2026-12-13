@@ -41,7 +41,7 @@ describe("an adopted preview anchor", () => {
     adopted.style.left = "284px";
     const slides = createSlides(
       { element: host, getClass: (name) => `mtrl-${name}` },
-      { config: { prefix: "mtrl", slides: [{ title: "One" }] }, vertical: false, corner: "0", onChange: () => {} },
+      { config: { prefix: "mtrl", slides: [{ title: "One" }] }, vertical: false, onChange: () => {} },
       [adopted],
     );
     slides.anchor(false);

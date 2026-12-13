@@ -297,7 +297,7 @@ describe('carousel slide span', () => {
       dom.window.document.body.append(host);
       const slides = createSlides(
         { element: host, getClass: (name) => `mtrl-${name}` },
-        { config: { prefix: 'mtrl', slides: [{ title: 'One' }] }, vertical: false, corner: '0', onChange: () => {} },
+        { config: { prefix: 'mtrl', slides: [{ title: 'One' }] }, vertical: false, onChange: () => {} },
       );
       let start = 40;
       let inset = 0;
@@ -348,7 +348,6 @@ describe('carousel slide span', () => {
             slides: Array.from({ length: 5 }, (_, i) => ({ title: `Slide ${i + 1}` })),
           },
           vertical: false,
-          corner: '28px',
           onChange: () => {},
         },
       );
