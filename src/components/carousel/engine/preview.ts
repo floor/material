@@ -62,10 +62,14 @@ export const openingPreview = (
         // The image is laid out wider than the box and cropped by the mask;
         // keep the placement's real inset so the preview paints the same
         // image rect the upgraded element paints (0px would shrink it).
-        + `--${prefix}-carousel-mask-inset:${inset}px!important;`
-        + `--${prefix}-carousel-mask-offset:${-inset}px!important}`);
-      if (inset > 0) {
-        rules.push(`${selector}:dir(rtl){--${prefix}-carousel-mask-offset:${inset}px!important}`);
+        + `--${prefix}-carousel-mask-inset:${inset}px!important}`);
+      if (!vertical) {
+        // Shift the image with a logical margin, not a signed physical
+        // offset: :dir(rtl) cannot see `direction: rtl` inherited from a
+        // stylesheet, and the detached server host cannot see the eventual
+        // document's direction at all.
+        rules.push(`${selector} [part="image"]{transform:none!important;`
+          + `margin-inline-start:calc(-1 * var(--${prefix}-carousel-mask-inset, 0px))!important}`);
       }
     }
     rules.push("}");

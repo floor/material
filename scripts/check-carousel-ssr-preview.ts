@@ -80,13 +80,16 @@ const baseUrl = `http://localhost:${server.port}/`;
 interface Spec {
   name: string;
   variant: "multi-browse" | "hero";
-  rtl: boolean;
+  /** "ltr" | "attr-rtl" (dir attribute) | "css-rtl" (direction: rtl inherited from a stylesheet) */
+  dirMode: "ltr" | "attr-rtl" | "css-rtl";
 }
 const SPECS: readonly Spec[] = [
-  { name: "multi-browse", variant: "multi-browse", rtl: false },
-  { name: "multi-browse-rtl", variant: "multi-browse", rtl: true },
-  { name: "hero", variant: "hero", rtl: false },
-  { name: "hero-rtl", variant: "hero", rtl: true },
+  { name: "multi-browse", variant: "multi-browse", dirMode: "ltr" },
+  { name: "multi-browse-rtl", variant: "multi-browse", dirMode: "attr-rtl" },
+  { name: "multi-browse-css-rtl", variant: "multi-browse", dirMode: "css-rtl" },
+  { name: "hero", variant: "hero", dirMode: "ltr" },
+  { name: "hero-rtl", variant: "hero", dirMode: "attr-rtl" },
+  { name: "hero-css-rtl", variant: "hero", dirMode: "css-rtl" },
 ];
 const HOST_STYLE = "width:682px;height:240px;margin:16px";
 
@@ -120,11 +123,13 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
     const markup = renderElement("m-carousel", {
       variant: spec.variant,
       style: HOST_STYLE,
-      ...(spec.rtl ? { dir: "rtl" } : {}),
+      ...(spec.dirMode === "attr-rtl" ? { dir: "rtl" } : {}),
     }, items);
+    // css-rtl: direction comes from a stylesheet on an ancestor, no dir attribute.
+    const body = spec.dirMode === "css-rtl" ? `<div style="direction:rtl">${markup}</div>` : markup;
     await page.setContent(
-      `<!doctype html><html${spec.rtl ? ' dir="rtl"' : ""}><head><meta charset="utf-8"></head>` +
-      `<body style="margin:0">${markup}</body></html>`,
+      `<!doctype html><html${spec.dirMode === "attr-rtl" ? ' dir="rtl"' : ""}><head><meta charset="utf-8"></head>` +
+      `<body style="margin:0">${body}</body></html>`,
       { waitUntil: "domcontentloaded" },
     );
     await page.addStyleTag({ content: css });
