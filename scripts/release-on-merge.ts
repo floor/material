@@ -488,7 +488,7 @@ async function runVerifyCli(requireRelease: boolean): Promise<void> {
   if (GITHUB_OUTPUT) {
     await appendFile(
       GITHUB_OUTPUT,
-      `release=true\nversion=${result.version}\nname=${pkg.name}\nprior_latest=${result.priorLatest}\n`,
+      `release=true\nversion=${result.version}\nname=${pkg.name}\nprior_latest=${result.priorLatest}\nci_run=${result.run}\n`,
     );
   }
 }
