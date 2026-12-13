@@ -65,6 +65,64 @@ describe("synthetic scroll engine", () => {
     }
   });
 
+  test("an item tap freezes on contact and retargets with exactly the running spring speed", () => {
+    const dom = new JSDOM("<div></div>", { pretendToBeVisual: true });
+    const target = dom.window.document.querySelector("div")!;
+    const win = dom.window;
+    let id = 0;
+    const queue = new Map<number, FrameRequestCallback>();
+    win.requestAnimationFrame = callback => { queue.set(++id, callback); return id; };
+    win.cancelAnimationFrame = handle => { queue.delete(handle); };
+    const step = (ms: number) => {
+      const callbacks = [...queue.values()];
+      queue.clear();
+      callbacks.forEach(callback => callback(ms));
+    };
+    const send = (type: string, clientY = 50) => {
+      const event = new win.MouseEvent(type, { bubbles: true, clientY, buttons: type === "pointerup" ? 0 : 1 });
+      target.dispatchEvent(Object.assign(event, { pointerId: 7, pointerType: "mouse", isPrimary: true }));
+    };
+    const { engine, rests } = create(loop, px => px, false);
+    const reference = create(loop, px => px, false).engine;
+    const taps: boolean[] = [];
+    attachScrollInput(reference, win.document.createElement("div"));
+    attachScrollInput(engine, target, {
+      onTap: (_, retarget) => {
+        taps.push(retarget);
+        engine.scrollTo(taps.length * 100, "tap");
+      },
+    });
+    try {
+      send("pointerdown");
+      send("pointerup");
+      reference.scrollTo(100);
+      for (let ms = 0; ms <= 96; ms += 16) step(ms);
+      const frozen = engine.position();
+      send("pointerdown");
+      expect(engine.moving()).toBe(false);
+      expect(engine.position()).toBe(frozen);
+      send("pointerup");
+      reference.scrollTo(200);
+      for (let ms = 112; ms <= 240; ms += 16) {
+        step(ms);
+        expect(engine.position()).toBe(reference.position());
+      }
+      expect(engine.position()).toBeGreaterThan(100);
+      expect(rests).toEqual([]);
+      expect(taps).toEqual([false, true]);
+      send("pointerdown");
+      send("pointermove", 20);
+      send("pointercancel");
+      send("pointerdown");
+      send("pointerup");
+      expect(taps).toEqual([false, true, false]);
+    } finally {
+      engine.destroy();
+      reference.destroy();
+      win.close();
+    }
+  });
+
   test("a field maps wheel notches before axis reversal and can defer pixels to the engine", async () => {
     const dom = new JSDOM("<div></div>");
     const target = dom.window.document.querySelector("div")!;

@@ -70,7 +70,9 @@ for (const name of ["chromium", "webkit"]) {
     });
     const { hits } = result;
     console.log(name, JSON.stringify(result));
-    if (!hits.every((index, i) => index > (hits[i - 1] ?? 0)) || result.value !== hits[2] || Number(result.focus) !== hits[2]) failed = true;
+    const advances = hits.length === 3 && hits.every((index, i) => index > (hits[i - 1] ?? 0));
+    const forward = result.positions.length > 3 && result.positions.every((px, i, all) => px >= (all[i - 1] ?? 0));
+    if (!advances || !forward || result.value !== hits[2] || Number(result.focus) !== hits[2]) failed = true;
   } finally {
     await context.close();
     await browser?.close();
