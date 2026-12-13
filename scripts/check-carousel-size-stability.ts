@@ -103,7 +103,7 @@ const LAYOUTS: readonly LayoutSpec[] = [
   { name: "hero-center", variant: "hero-center", vertical: false, fixedItemBox: false, hostWidth: 720, hostHeight: 320 },
   { name: "uncontained", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, itemWidth: 240 },
   { name: "uncontained-multi-aspect", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, slideWidths: [280, 180, 320, 200, 260, 220] },
-  { name: "full-screen", variant: "full-screen", vertical: true, fixedItemBox: true, hostWidth: 420, hostHeight: 600 },
+  { name: "full-screen", variant: "full-screen", vertical: true, fixedItemBox: false, hostWidth: 420, hostHeight: 600 },
   { name: "multi-browse-rtl", variant: "multi-browse", vertical: false, fixedItemBox: false, hostWidth: 720, hostHeight: 320, dir: "rtl" },
 ];
 

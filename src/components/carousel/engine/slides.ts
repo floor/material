@@ -42,7 +42,6 @@ interface Host {
 export interface SlidesOptions {
   config: CarouselConfig;
   vertical: boolean;
-  corner: string;
   /** The collection has changed */
   onChange: () => void;
 }
@@ -95,7 +94,7 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+export const createSlides = (host: Host, { config, vertical, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -239,33 +238,25 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       element.setAttribute("tabindex", hidden ? "-1" : "0");
       setInnerTabIndex(element, hidden === 1);
     }
-    // The box is the visible keyline, so the focus ring can sit 2px outside it.
-    // told[0] is that edge and told[1] its span, which the clip leaves in
-    // full-screen: start and inset can move by the same amount and leave the
-    // edge where it is while the width changes.
+    // The box is the visible keyline in both horizontal and vertical layouts,
+    // so the outward focus ring sits 2px outside the visible item without
+    // being clipped by clip-path (#1613), and border-radius + overflow: hidden
+    // rounds every corner mid-scroll (#1620). The image stays at placement size
+    // via --mtrl-carousel-mask-inset so it is cropped, never scaled (#1595).
     const visual = start + inset;
     const span = Math.max(0, (placement.size ?? layout.itemSize) - inset * 2);
     const end = visual + span;
-    // Full-screen is one edge-to-edge item that scrolls vertically: its box is
-    // the placement size, and the keyline is shown by the clip, as it was
-    // before the focus-ring change. A box that shrank with the keyline would
-    // resize the item and its image on every frame. (#1595)
-    const edge = vertical ? start : visual;
-    const boxSpan = vertical ? layout.itemSize : span;
-    // What paints of the box inside the strip: the keyline the clip leaves.
-    const paintStart = visual;
-    const paintSpan = vertical ? Math.max(0, layout.itemSize - inset * 2) : span;
     // At rest in a looping uncontained strip, clip any wrapped item's suffix
     // that intersects the leading [0, leadingBand) padding band (#1523).
     const leadClip = leadingBand > 0 && !vertical && visual < leadingBand - 0.5 && end > 0
       ? Math.min(span, end)
       : 0;
-    if (told[0] !== paintStart || told[1] !== paintSpan) {
-      told[0] = paintStart;
-      told[1] = paintSpan;
+    if (told[0] !== visual || told[1] !== span) {
+      told[0] = visual;
+      told[1] = span;
       const origin = vertical ? 0 : record.origin ?? 0;
-      element.style.transform = transformOf(edge - origin, sign, vertical);
-      element.style[vertical ? "height" : "width"] = `${boxSpan}px`;
+      element.style.transform = transformOf(visual - origin, sign, vertical);
+      element.style[vertical ? "height" : "width"] = `${span}px`;
       element.style.setProperty(insetProperty, insetOf(0, vertical));
     }
     if (told[5] !== inset) {
@@ -277,15 +268,13 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     // anchor sliver or focus outline paints inside the 16dp padding (#1618),
     // while staying in the accessibility tree (#1587). Pinning keeps a slide
     // mounted and in the tab order (above), never painted off screen.
-    // Otherwise full-screen's keyline clip or the leading band's clip stands.
+    // Otherwise only the leading band's clip stands.
     // One source for the property, so hiding always wins.
     const clip = offscreen
       ? "inset(50%)"
-      : vertical
-        ? (inset > 0 ? `inset(${inset}px 0px round ${corner})` : "")
-        : leadClip > 0
-          ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
-          : "";
+      : leadClip > 0
+        ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
+        : "";
     if (told[4] !== leadClip || told[6] !== clip) {
       told[4] = leadClip;
       told[6] = clip;
