@@ -37,7 +37,7 @@ Older releases:
 
 - **Carousel**: Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination. (#1651)
 - **Carousel**: The wheel goes to a slide without pulling back or stalling. (#1648)
-- **Icon button**: `setShape("round")` restores the round class, so the round radii and the pressed morph apply again. (#897)
+- **Icon button**: [@jay23606](https://github.com/jay23606) fixed `setShape("round")`, so the round class, radii and pressed morph apply again. (#1597)
 
 ## [3.18.5] - 2026-12-13
 

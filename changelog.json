@@ -17,8 +17,8 @@
     {
       "type": "Fixed",
       "component": "Icon button",
-      "summary": "`setShape(\"round\")` restores the round class, so the round radii and the pressed morph apply again.",
-      "pr": 897
+      "summary": "[@jay23606](https://github.com/jay23606) fixed `setShape(\"round\")`, so the round class, radii and pressed morph apply again.",
+      "pr": 1597
     }
   ]
 }
