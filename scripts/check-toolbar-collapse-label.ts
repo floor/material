@@ -104,9 +104,14 @@ const collapsed = async (page: Page, id: string, label: string): Promise<void> =
 };
 
 const scroll = async (page: Page, top: number): Promise<void> => {
-  await page.evaluate(value => window.scrollTo(0, value), top);
-  await page.waitForFunction(expected =>
-    !!document.querySelector("#toolbar")?.shadowRoot?.querySelector(".mtrl-toolbar--collapsed") === expected, top !== 0);
+  await page.evaluate(async value => {
+    // Let newly connected toolbars read their baseline before the real scroll.
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    window.scrollTo(0, value);
+  }, top);
+  await page.waitForFunction(value =>
+    window.scrollY === value &&
+    !!document.querySelector("#toolbar")?.shadowRoot?.querySelector(".mtrl-toolbar--collapsed") === (value !== 0), top);
 };
 
 const append = (page: Page, parent: string, id: string, tag = "m-button"): Promise<void> =>
