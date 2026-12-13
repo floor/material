@@ -1254,12 +1254,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L105"
         },
         "material": {
-          "value": "44px",
+          "value": "48px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -3894,16 +3894,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "44px",
+          "value": "48px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menu/list-item/disabled/label-text/color",
@@ -8156,7 +8155,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "28221573e6d29555bf882454d03355a55737000e87472fd523d2e7cada7e0f6d",
-    "measurementHash": "edb7a37812f9730c12d1119ca213301b4f7a4c09ded53b29efe5c75bfc9e4426"
+    "inputHash": "3439e6d4438fb4f9f2bab32179291d58e9d2f31b2cff6560d8afa53f68f5d4f4",
+    "measurementHash": "94c644d1965f812f7143fa24cad66cc6778e4e4aff5551b08ef153b1f1783969"
   }
 }
