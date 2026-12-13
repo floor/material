@@ -1,12 +1,12 @@
 {
-  "version": "3.18.4",
+  "version": "3.18.5",
   "date": "2026-12-13",
   "entries": [
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Full-screen items have rounded corners again by default (square since 3.18.1).",
-      "pr": 1620
+      "summary": "The SSR preview keeps the real mask inset under reduced motion, so the first paint matches the upgraded element.",
+      "pr": 1615
     }
   ]
 }

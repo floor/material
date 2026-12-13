@@ -229,7 +229,7 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
     const verifyJob = workflow.jobs["release-verify"]!;
     expect(verifyJob.permissions).toEqual({ contents: "read", actions: "read", "pull-requests": "read", checks: "read" });
     expect(verifyJob.outputs?.prior_latest).toBe("${{ steps.gate.outputs.prior_latest }}");
-    expect(verifyJob.outputs?.tarball_sha512).toBe("${{ steps.pack.outputs.sha512 }}");
+    expect(verifyJob.outputs?.tarball_sha512).toBe("${{ steps.candidate.outputs.reused == 'true' && steps.candidate.outputs.sha512 || steps.pack.outputs.sha512 }}");
     const gateStep = verifyJob.steps.find((s) => s.name === "Verify release-on-merge gate");
     expect(gateStep?.env?.TEAM_LOGINS).toBe("floor,drjonze");
 
