@@ -4305,9 +4305,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menu/list-item/label-text/line-height",
@@ -4981,9 +4980,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Expressive label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/label-text/line-height",
@@ -5178,9 +5176,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the BodySmall supporting text to Roboto, sans-serif. BodySmall identifies the measured size, weight, line height and tracking, while the M3 font-family token names Google Sans Text.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/supporting-text/line-height",
@@ -5375,9 +5372,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Expressive shortcut to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/trailing-supporting-text/line-height",
@@ -8156,7 +8152,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "28221573e6d29555bf882454d03355a55737000e87472fd523d2e7cada7e0f6d",
-    "measurementHash": "edb7a37812f9730c12d1119ca213301b4f7a4c09ded53b29efe5c75bfc9e4426"
+    "inputHash": "5506b68abe71ce64ddb8af89d042a57bc781e20c3d9050024f98c279edc2bf43",
+    "measurementHash": "95d4a408d8c12a0d6112e8aa79617eebe47d73a6011310fcfb25a25c2f6c62ff"
   }
 }
