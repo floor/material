@@ -271,7 +271,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       : 0;
     const h = cssPitch > 0 ? cssPitch : (rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0);
     const measured = h > 0 ? h : lastPitch;
-    if (measured !== lastPitch) {
+    if (Math.abs(measured - lastPitch) > 0.5) {
       const prev = lastPitch;
       lastPitch = measured;
       if (!(engine.moving() || engine.pressed() || engine.wheeling())) {
@@ -505,6 +505,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       if (disabled || mode === "input") return false;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
       if (!hit || hit.dataset.index === undefined) {
+        if (retarget) return false;
         const rect = container.getBoundingClientRect();
         if (rect.height > 0) {
           stepBy(ev.clientY < rect.top + rect.height / 2 ? -1 : 1);
