@@ -116,6 +116,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let lastReportedIndex = currentIndex;
   let preEditIndex = currentIndex;
   let suppressRestChange = false;
+  let caughtOnPress = false;
   let lastInputModality: "keyboard" | "pointer" = "keyboard";
   let typeBuffer = "";
   let typeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -391,6 +392,26 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     }
   };
 
+  const mapWheelStep = (event: WheelEvent, p: number | undefined): { delta: number; notched?: boolean } | null => {
+    const size = p ?? pitch();
+    if (!size || !event.deltaY) return null;
+    const way = Math.sign(event.deltaY);
+    const { wheelDeltaY = 0 } = event as WheelEvent & { wheelDeltaY?: number };
+    let clicks = 0;
+    if (event.deltaMode === 1) {
+      clicks = way * Math.max(1, Math.round(Math.abs(event.deltaY) / 3));
+    } else if (wheelDeltaY && wheelDeltaY % 120 === 0 && Math.abs(wheelDeltaY + 3 * event.deltaY) > 1) {
+      clicks = way * Math.max(Math.abs(wheelDeltaY) / 120, Math.round(Math.abs(event.deltaY) / 120));
+    }
+    if (clicks !== 0) {
+      return { delta: clicks * size, notched: true };
+    }
+    if (!Number.isInteger(event.deltaY)) {
+      return { delta: way * size, notched: true };
+    }
+    return { delta: event.deltaY, notched: false };
+  };
+
   const snapToAllowedRow = (projectedPx: number, velocity: number, direction: -1 | 0 | 1): number => {
     const p = pitch();
     if (items.length === 0) return 0;
@@ -412,11 +433,16 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     axis: "y",
     track: trackOf(lastPitch),
     snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),
-    wheel: { quietMs: 110, notchMs: 160, pitch },
+    project: (px, speed) => (Math.abs(speed) < 180 ? px : px + speed * 0.15),
+    wheel: { quietMs: 110, notchMs: 160, pitch, step: mapWheelStep },
     reducedMotion,
     connected: () => element.isConnected,
     onFrame: (pos) => renderAt(pos),
     onRest: (pos) => {
+      if (!element.isConnected) {
+        config.onLost?.();
+        return;
+      }
       const p = pitch();
       const settledRow = Math.round(pos / p);
       const settledIdx = nearestAllowedIndex(settledRow);
@@ -435,8 +461,24 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     engine.moving() || engine.pressed() || engine.wheeling();
 
   const detachEngine = attachScrollInput(engine, container, {
+    capture: false,
+    followCaptureLoss: false,
+    allowTouchWithoutButtons: true,
     enabled: () => !disabled && mode !== "input" && items.length > 0,
+    onPress: () => {
+      caughtOnPress = false;
+    },
+    onCatch: () => {
+      caughtOnPress = true;
+    },
+    onDrag: (dragging) => {
+      element.toggleAttribute("data-dragging", dragging);
+    },
     onTap: (ev) => {
+      if (caughtOnPress) {
+        caughtOnPress = false;
+        return;
+      }
       if (disabled || mode === "input") return;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
       if (!hit || hit.dataset.index === undefined) {
@@ -788,6 +830,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const initialPitch = pitch();
   engine.rebase(trackOf(initialPitch), currentIndex * initialPitch);
   syncAria();
+  if (items[currentIndex]) input.value = formatValue(items[currentIndex]!);
 
   const api: ScrollFieldComponent = {
     element,
@@ -888,6 +931,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       detachEngine();
       engine.destroy();
       rowWindow.destroy();
+      element.removeAttribute("data-dragging");
       container.removeEventListener("pointerdown", onPointerDownModality);
       container.removeEventListener("keydown", onKeyDownModality);
       container.removeEventListener("focus", onContainerFocus);
