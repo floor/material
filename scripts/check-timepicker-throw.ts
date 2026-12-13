@@ -29,11 +29,16 @@ const server = Bun.serve({
     const path = new URL(request.url).pathname;
     if (path === "/") return new Response(html, { headers: { "content-type": "text/html" } });
     if (path.startsWith("/dist/")) {
-      if (path === "/dist/components/timepicker/scroll.js") {
+      if (path === "/dist/components/scroll-field/scroll-field.js") {
         const source = await Bun.file(root + path).text();
-        const release = "const target = nearest(Math.round(at + hand * THROW));";
+        const release = "snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),";
         assert.equal(source.split(release).length, 2, "locate the built release calculation");
-        return new Response(source.replace(release, release + "\nwindow.throwRelease = { at, target, speed: hand * size * 1000 };"), {
+        return new Response(source.replace(release, `snap: (_px, speed, intent) => {
+          const p = pitch();
+          const targetPx = snapToAllowedRow(intent.projected, speed, intent.direction);
+          window.throwRelease = { at: _px / p, target: targetPx / p, speed };
+          return targetPx;
+        },`), {
           headers: { "content-type": "text/javascript" },
         });
       }
@@ -72,10 +77,13 @@ const mount = async (page: Page, api: API, format?: "24h") => {
   await page.evaluate(({ api, format }) => (window as unknown as Fixture).mount(api, format), { api, format });
   await page.locator(field).evaluate(hours => {
     const w = window as unknown as Fixture;
-    const list = w.list = hours.querySelector<HTMLElement>(".mtrl-time-picker__scroll-list")!;
+    const list = w.list = hours.querySelector<HTMLElement>(".mtrl-scroll-field__list")!;
     w.position = () => {
       const row = hours.querySelector<HTMLElement>("[data-selected]")!;
-      return Number(row.textContent) % 12 - Number(row.style.getPropertyValue("--mtrl-time-picker-offset"));
+      const m = row.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/);
+      const dy = m ? Number(m[1]) : 0;
+      const pitch = row.getBoundingClientRect().height || 60;
+      return Number(row.textContent) % 12 - dy / pitch;
     };
     w.trace = [];
     for (const type of ["pointerdown", "pointermove", "pointerup"]) {
@@ -109,7 +117,7 @@ const setupReplay = (page: Page) => page.evaluate(() => {
   w.dispatch = samples => {
     const event = (type: string, time: number, clientY: number) => {
       const pointer = new PointerEvent(type, {
-        bubbles: true, cancelable: true, pointerId: 7, isPrimary: true,
+        bubbles: true, cancelable: true, composed: true, pointerId: 7, isPrimary: true,
         pointerType: "mouse", button: 0, buttons: type === "pointerup" ? 0 : 1, clientY,
       });
       Object.defineProperty(pointer, "timeStamp", { value: time });
@@ -235,7 +243,7 @@ try {
           const release = await replayArchived(page, samples);
           assert.ok(release, "the release reached the scroll field");
           assert.ok(Math.abs(release.speed) <= 8000.000001, `speed ${release.speed.toFixed(0)} px/s exceeds the cap`);
-          assert.equal(release.target !== Math.round(release.at), shouldThrow,
+          assert.equal(Math.round(release.target) !== Math.round(release.at), shouldThrow,
             `speed ${release.speed.toFixed(0)} px/s, projected travel ${(release.target - release.at).toFixed(2)} rows`);
           passed++;
           console.log(`${engine} archived ${label}: ${release.speed.toFixed(0)} px/s`);

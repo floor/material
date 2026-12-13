@@ -237,6 +237,7 @@ export const cases: PreupgradeCase[] = [
   c("bottom-sheet", "default", `<m-bottom-sheet headline="Share">Content</m-bottom-sheet>`),
   c("side-sheet", "default", `<m-side-sheet headline="Filters">Content</m-side-sheet>`),
   c("datepicker", "default", `<m-datepicker label="Due" value="2026-09-10"></m-datepicker>`),
+  c("scroll-field", "default", `<m-scroll-field label="Hours" values="1,2,3,4,5" value="3"></m-scroll-field>`),
   c("timepicker", "default", `<m-timepicker label="Alarm" value="07:30"></m-timepicker>`),
   c("search", "default", `<m-search placeholder="Search" aria-label="Search"><m-search-suggestion value="apple">Apple</m-search-suggestion></m-search>`),
   c("search", "value", `<m-search placeholder="Search" value="apple" aria-label="Search"></m-search>`),
