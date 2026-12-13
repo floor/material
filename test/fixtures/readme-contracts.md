@@ -48,6 +48,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createSwitch` | `switch` | `switch` |
 | `createTabs` | `tabs` | `badge`, `progress`, `button`, `tabs` |
 | `createTextField` | `text-field` | `text-field` |
+| `createScrollField` | `scroll-field` | `scroll-field` |
 | `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
 | `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
 | `createTooltip` | `tooltip` | `tooltip` |

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>scroll-field</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+.sf-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.sf-readout { margin: 10px 0 0; font: 12px/1.4 monospace; color: var(--mtrl-sys-color-on-surface-variant); }
+.sf-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header id="tp-header"></header>
+<div id="tp-toolbar"></div>
+<main id="tp-main"></main>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createScrollField } from "../../../../dist/components/scroll-field/index.js";
+import { defineScrollField } from "../../../../dist/elements/scroll-field.js";
+
+defineScrollField();
+await initPage({ name: "scroll-field" });
+const main = document.getElementById("tp-main");
+
+// 1. Sizes & Value Types (numbers, decimals, strings)
+const basics = section(main, "Value types & sizes");
+scenario(basics, {
+  title: "Numbers (loop), decimals (finite), strings (finite)",
+  lookFor: "small (100dp), medium (120dp), large (186dp); drag, throw, wheel, click neighbour, or click centre / press Enter for text input",
+  expected: "smooth snap to centre, active value darker/larger, inactive rows cropped at container edges",
+  mount: (body) => {
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    const out = document.createElement("pre");
+    out.className = "sf-readout";
+
+    const hours = createScrollField({
+      label: "Hour (loop)",
+      values: Array.from({ length: 24 }, (_, i) => i),
+      value: 9,
+      loop: true,
+      format: (v) => String(v).padStart(2, "0"),
+      onInput: () => sync(),
+      onChange: () => sync(),
+    });
+
+    const liters = createScrollField({
+      label: "Volume (decimal)",
+      values: Array.from({ length: 31 }, (_, i) => Number((i * 0.1).toFixed(1))),
+      value: 1.5,
+      size: "medium",
+      format: (v) => Number(v).toFixed(1),
+      onInput: () => sync(),
+      onChange: () => sync(),
+    });
+
+    const month = createScrollField({
+      label: "Month (string)",
+      values: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      value: "Nov",
+      loop: true,
+      size: "large",
+      onInput: () => sync(),
+      onChange: () => sync(),
+    });
+
+    const sync = () => {
+      out.textContent = `hour=${hours.getValue()} (${hours.getMode()}) | volume=${liters.getValue()} (${liters.getMode()}) | month=${month.getValue()} (${month.getMode()})`;
+    };
+    row.append(hours.element, liters.element, month.element);
+    body.append(row, out);
+    sync();
+  },
+});
+
+// 2. Modes, Error & Disabled States
+const states = section(main, "Modes & states");
+scenario(states, {
+  title: "Text-input toggle, error state, and disabled field",
+  lookFor: "2dp Primary outline and caret in input mode, Error highlight + message below, 0.38 opacity when disabled",
+  expected: "typing a prefix like 'no' autocompletes to 'Nov'; Enter commits and returns to scroll mode",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.className = "sf-controls";
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.textContent = "Toggle input mode";
+    const errBtn = document.createElement("button");
+    errBtn.type = "button";
+    errBtn.textContent = "Toggle error";
+
+    const row = document.createElement("div");
+    row.className = "sf-row";
+
+    const editable = createScrollField({
+      label: "Editable",
+      values: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+      value: "Mar",
+      size: "large",
+    });
+
+    const off = createScrollField({
+      label: "Disabled",
+      values: [10, 20, 30, 40, 50],
+      value: 20,
+      disabled: true,
+    });
+
+    let hasErr = false;
+    toggleBtn.addEventListener("click", () => editable.toggleMode());
+    errBtn.addEventListener("click", () => {
+      hasErr = !hasErr;
+      editable.setError(hasErr ? "Select a valid month" : false);
+    });
+
+    controls.append(toggleBtn, errBtn);
+    row.append(editable.element, off.element);
+    body.append(controls, row);
+  },
+});
+
+// 3. Custom Element <m-scroll-field>
+const elSec = section(main, "Custom element <m-scroll-field>");
+scenario(elSec, {
+  title: "Declarative <m-scroll-field> with loop & units",
+  lookFor: "declarative element matches factory appearance and interaction",
+  expected: "value property reflects scrolled/typed selection",
+  mount: (body) => {
+    const row = document.createElement("div");
+    row.className = "sf-row";
+    const out = document.createElement("pre");
+    out.className = "sf-readout";
+
+    const el = document.createElement("m-scroll-field");
+    el.setAttribute("label", "Unit");
+    el.setAttribute("values", "mL,L,oz,cup,pt");
+    el.setAttribute("value", "L");
+    el.setAttribute("loop", "");
+    el.setAttribute("size", "medium");
+    el.addEventListener("change", () => {
+      out.textContent = `<m-scroll-field> value=${el.value}`;
+    });
+
+    row.append(el);
+    body.append(row, out);
+    out.textContent = `<m-scroll-field> value=${el.value}`;
+  },
+});
+</script>
+</body>
+</html>
