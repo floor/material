@@ -49,14 +49,10 @@ export const getElementConfig = (config: TooltipConfig) => {
     "aria-hidden": "true",
   };
 
-  // Add z-index if provided
-  if (config.zIndex !== undefined) {
-    attributes["style"] = `z-index: ${config.zIndex};`;
-  }
-
   return createElementConfig(config, {
     tag: "div",
     attributes,
+    style: config.zIndex !== undefined ? { zIndex: String(config.zIndex) } : undefined,
     className: [
       config.class,
       `${config.prefix}-tooltip--${config.position}`,

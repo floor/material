@@ -46,6 +46,8 @@ export interface InputOptions {
   onRelease: (speed: number) => void;
   /** A wheel event along the axis is about to move it. False leaves it to the page. */
   onWheel: () => boolean;
+  /** A snapping surface can consume the whole turn before pixel tracking. */
+  onWheelTurn?: (event: WheelEvent, delta: number) => void;
   /** There is nothing to land on: what a wheel moves stays where it is */
   fine: boolean;
   /** A wheel's line or page asks to go this far */
@@ -178,7 +180,12 @@ export const createInput = (options: InputOptions) => {
       options.onCross(e);
       return;
     }
-    if (!delta || !options.onWheel()) return;
+    if (!delta) return;
+    if (options.onWheelTurn) {
+      options.onWheelTurn(e, sign() * delta);
+      return;
+    }
+    if (!options.onWheel()) return;
     e.preventDefault();
     endWheel();
     wheeling = true;

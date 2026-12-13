@@ -36,16 +36,16 @@ test("rejects a declared release equal to or older than npm latest", () => {
 });
 
 test("queues all npm writers and keeps the previous tag release job bodies intact", () => {
-  expect(workflow.on.push).toEqual({ branches: ["next"], tags: ["v*"] });
+  expect(workflow.on.push).toEqual({ branches: ["main", "next"], tags: ["v*"] });
   expect(workflow.concurrency).toEqual({ group: "material-npm-publish", queue: "max", "cancel-in-progress": false });
   const tagJobs = Object.fromEntries(["verify", "publish", "dist-tags", "github-release"].map(name => {
     const { if: condition, ...job } = workflow.jobs[name];
-    expect(condition).toBe("github.ref_type == 'tag'");
+    expect(condition).toBe("github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted");
     return [name, job];
   }));
-  // Snapshot of the four tag jobs before adding branch publishing.
+  // Snapshot of the four tag jobs (pull-requests: read, stable tag release gate, tarball sha512 & npm latest recheck, environment: npm-publish).
   const hash = createHash("sha256").update(JSON.stringify(tagJobs)).digest("hex");
-  expect(hash).toBe("223694873b510a5fe874b3653223d5da931c5b09759d3255d044ac84ef5094b1");
+  expect(hash).toBe("75240d17831532697916a03f44b13264c89d58906f278147a55dcc1879c5cfb7");
   for (const name of ["preview-verify", "preview-publish", "preview-dist-tags"]) {
     const job = workflow.jobs[name];
     expect(job.if).toStartWith(
