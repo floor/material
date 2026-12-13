@@ -899,14 +899,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L36"
         },
         "material": {
-          "value": "2px",
+          "value": "4px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
-        "note": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token.",
+        "note": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target.",
         "issue": null
       },
       {
@@ -1192,14 +1192,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L159"
         },
         "material": {
-          "value": "2px",
+          "value": "4px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
-        "note": "",
+        "note": "Neighbouring 44 dp painted items are centred in contiguous 48 dp target slots, leaving a 4 dp visible gap. The pinned Compose SegmentedGap is between groups, not between items.",
         "issue": null
       },
       {
@@ -8156,7 +8156,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3363b2b8a1ef5b99920ded263185f665cbbd24e1d8882dc104e7888c1923e056",
-    "measurementHash": "7bd0be699c6766c36930ef0f9c034140f8f013f38e03f470c989ad8bca90d964"
+    "inputHash": "bbcbcf8795c31e3045937a99c7f95d7faa05392f90f11cd1bec7eb5af3438475",
+    "measurementHash": "dbde0e9b11759bbf9eebe8d55c84196377bc02aa8de4e92fe6b4ac1f4370db75"
   }
 }
