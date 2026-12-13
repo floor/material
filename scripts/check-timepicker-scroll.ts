@@ -461,9 +461,20 @@ const cases = async (name: string, page: Page): Promise<void> => {
       w.left = 0;
       const [add, remove] = [target.addEventListener.bind(target), target.removeEventListener.bind(target)];
       target.addEventListener("pointerdown", event => { (window as unknown as { held: number }).held = event.pointerId; });
+      const tracked = new Map<string, Set<EventListenerOrEventListenerObject>>();
       w.left = 0;
-      target.addEventListener = ((...args: Parameters<typeof add>) => { w.left++; add(...args); }) as typeof add;
-      target.removeEventListener = ((...args: Parameters<typeof remove>) => { w.left--; remove(...args); }) as typeof remove;
+      target.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, opts?: boolean | AddEventListenerOptions) => {
+        if (listener) {
+          let set = tracked.get(type);
+          if (!set) tracked.set(type, set = new Set());
+          if (!set.has(listener)) { set.add(listener); w.left++; }
+        }
+        add(type, listener, opts);
+      }) as typeof add;
+      target.removeEventListener = ((type: string, listener: EventListenerOrEventListenerObject | null, opts?: boolean | EventListenerOptions) => {
+        if (listener && tracked.get(type)?.delete(listener)) w.left--;
+        remove(type, listener, opts);
+      }) as typeof remove;
     });
     await page.mouse.move(x, y);
     await page.mouse.down();
