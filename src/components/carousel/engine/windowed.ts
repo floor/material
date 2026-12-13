@@ -512,8 +512,11 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       }
     },
     onTap: (event, retarget) => {
-      if (!retarget || !event.composedPath().includes(scroller)) return false;
-      const record = slides.recordOf(event.target);
+      if (!retarget) return false;
+      // The window sees a shadow host as the target. Find the slide in this
+      // strip, including when a nested control received the release.
+      const item = event.composedPath().find(node => (node as Node).parentNode === layer);
+      const record = slides.recordOf(item);
       if (!record) return false;
       caught = false;
       ignorePointerFocus = false;
