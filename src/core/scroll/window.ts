@@ -59,27 +59,45 @@ export function variableRange(count: number, offset: (index: number) => number, 
 type Entry<K, N> = { slot: Slot<K>; node: N };
 type Pin<K> = Slot<K> | null | undefined;
 export function createWindow<K, N>(hooks: WindowHooks<K, N>, seed: readonly [Slot<K>, N][] = []) {
-  let live: Entry<K, N>[] = seed.map(([slot, node]) => ({ slot, node }));
-  const pool: Entry<K, N>[] = [];
-  let previous: unknown[] = [];
-  const discard = (entry: Entry<K, N>): void => hooks.dispose?.(entry.node, entry.slot);
-  const retire = (entry: Entry<K, N>): void => {
-    hooks.unmount(entry.node, entry.slot);
-    if (!hooks.keep) return discard(entry);
-    pool.push(entry);
-    if (pool.length > hooks.keep) discard(pool.shift()!);
-  };
-  const clear = (): void => {
-    previous = [];
-    for (const entry of live) retire(entry);
-    live = [];
-  };
+  return new ScrollWindow(hooks, seed);
+}
 
-  function update(plan: WindowPlan<K>, px: number, extent: number, pins: readonly Pin<K>[] = [], place = hooks.place): boolean {
+// Every carousel and field owns its entries. The window methods can be shared.
+class ScrollWindow<K, N> {
+  private live: Entry<K, N>[];
+  private readonly pool: Entry<K, N>[] = [];
+  private previous: unknown[] = [];
+
+  constructor(private readonly hooks: WindowHooks<K, N>, seed: readonly [Slot<K>, N][]) {
+    this.live = seed.map(([slot, node]) => ({ slot, node }));
+  }
+
+  get entries(): readonly Entry<K, N>[] { return this.live; }
+
+  private discard(entry: Entry<K, N>): void {
+    this.hooks.dispose?.(entry.node, entry.slot);
+  }
+
+  private retire(entry: Entry<K, N>): void {
+    const { hooks, pool } = this;
+    hooks.unmount(entry.node, entry.slot);
+    if (!hooks.keep) return this.discard(entry);
+    pool.push(entry);
+    if (pool.length > hooks.keep) this.discard(pool.shift()!);
+  }
+
+  clear(): void {
+    this.previous = [];
+    for (const entry of this.live) this.retire(entry);
+    this.live = [];
+  }
+
+  update(plan: WindowPlan<K>, px: number, extent: number, pins: readonly Pin<K>[] = [], place: Place<K, N> | undefined = this.hooks.place): boolean {
+    const { hooks, pool } = this;
     const { count, loop, identity, preview } = plan;
     if (!count || (preview && preview.limit <= 0)) {
-      const changed = live.length > 0;
-      clear();
+      const changed = this.live.length > 0;
+      this.clear();
       return changed;
     }
     let [first, last] = plan.range(px, extent);
@@ -93,8 +111,8 @@ export function createWindow<K, N>(hooks: WindowHooks<K, N>, seed: readonly [Slo
     const signature: unknown[] = [first, last, count, loop, identity, plan.revision];
     for (const pin of pins) signature.push(pin?.key, pin?.index, byKey ? undefined : pin?.occurrence);
     let changed = false;
-    if (previous.length !== signature.length || signature.some((value, i) => value !== previous[i])) {
-      previous = signature;
+    if (this.previous.length !== signature.length || signature.some((value, i) => value !== this.previous[i])) {
+      this.previous = signature;
       const wanted = new Map<K | number, Slot<K>>();
       for (let at = loop ? first : Math.max(0, first); at <= (loop ? last : Math.min(count - 1, last)); at++) {
         const index = modulo(at, count);
@@ -106,11 +124,11 @@ export function createWindow<K, N>(hooks: WindowHooks<K, N>, seed: readonly [Slo
         wanted.set(id(pin), byKey ? { ...pin, occurrence: nearest(pin.index) } : pin);
       }
       const retained = new Map<K | number, N>();
-      for (const entry of live) {
+      for (const entry of this.live) {
         const key = id(entry.slot);
         const next = wanted.get(key);
         if (next && next.key === entry.slot.key) retained.set(key, entry.node);
-        else retire(entry);
+        else this.retire(entry);
       }
       const staying: N[] = [];
       const next = [...wanted.values()].sort((a, b) => a.occurrence - b.occurrence).map(slot => {
@@ -125,39 +143,36 @@ export function createWindow<K, N>(hooks: WindowHooks<K, N>, seed: readonly [Slo
         return { slot, node: hooks.mount(slot, reusable) };
       });
       // Recycled occurrences can have the same node order after being detached.
-      changed = retained.size !== live.length || retained.size !== next.length
-        || next.some((entry, i) => entry.node !== live[i]!.node);
-      live = next;
+      changed = retained.size !== this.live.length || retained.size !== next.length
+        || next.some((entry, i) => entry.node !== this.live[i]!.node);
+      this.live = next;
       if (changed) {
         const focused = pins[0] && retained.get(id(pins[0]));
-        hooks.order(live.map(entry => entry.node), focused ?? staying[staying.length >> 1]);
+        hooks.order(this.live.map(entry => entry.node), focused ?? staying[staying.length >> 1]);
       }
     }
-    if (place) for (const { slot, node } of live) place(node, slot, px);
+    if (place) for (const { slot, node } of this.live) place(node, slot, px);
     return changed;
   }
 
-  return {
-    update, clear,
-    get entries(): readonly Entry<K, N>[] { return live; },
-    /** A removed record must also leave the detached cache. */
-    forget(key: K): void {
-      previous = [];
-      for (const list of [live, pool]) {
-        for (let i = list.length - 1; i >= 0; i--) {
-          const entry = list[i]!;
-          if (entry.slot.key !== key) continue;
-          list.splice(i, 1);
-          if (list === live) hooks.unmount(entry.node, entry.slot);
-          discard(entry);
-        }
+  /** A removed record must also leave the detached cache. */
+  forget(key: K): void {
+    this.previous = [];
+    for (const list of [this.live, this.pool]) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const entry = list[i]!;
+        if (entry.slot.key !== key) continue;
+        list.splice(i, 1);
+        if (list === this.live) this.hooks.unmount(entry.node, entry.slot);
+        this.discard(entry);
       }
-    },
-    /** A component may keep the last rendered frame after detaching input. */
-    destroy(keepMounted = false): void {
-      if (!keepMounted) clear();
-      for (const entry of pool) discard(entry);
-      pool.length = 0;
-    },
-  };
+    }
+  }
+
+  /** A component may keep the last rendered frame after detaching input. */
+  destroy(keepMounted = false): void {
+    if (!keepMounted) this.clear();
+    for (const entry of this.pool) this.discard(entry);
+    this.pool.length = 0;
+  }
 }
