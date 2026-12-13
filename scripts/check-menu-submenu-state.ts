@@ -348,6 +348,26 @@ async function checkPointerFocusFallback(
   }
 }
 
+async function checkElementHideFocus(page: Page, method: "hide" | "attribute", focus: "submenu" | "parent" | "outside") {
+  const { parent, child, opener } = await open(page, "element", "Escape", true);
+  const outside = page.locator("#outside");
+  const source = focus === "submenu" ? child.locator('[data-id="pdf"]')
+    : focus === "parent" ? parent.locator('[data-id="export"]') : outside;
+  await source.focus();
+  assert.ok(await source.evaluate(element => element.matches(":focus")), "focus starts where the case placed it");
+  await page.locator("m-menu").evaluate((host, method) => {
+    if (method === "attribute") host.removeAttribute("open");
+    else (host as HTMLElement & { hide(): void }).hide();
+  }, method);
+  await page.clock.runFor(450);
+  await parent.waitFor({ state: "hidden" });
+  await child.waitFor({ state: "hidden" });
+  const expected = focus === "outside" ? outside : opener;
+  const active = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+  assert.ok(await expected.evaluate(element => element.matches(":focus")),
+    `focus after closing from ${focus} is ${active}, expected ${await expected.getAttribute("id")}`);
+}
+
 async function newMenuPage(browser: Browser): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 960, height: 620 } });
   await page.goto(server.url.href);
@@ -406,6 +426,17 @@ try {
             } catch (error) {
               failures.push(label + ": " + String(error));
             }
+          }
+        }
+      }
+      for (const method of ["hide", "attribute"] as const) {
+        for (const focus of ["submenu", "parent", "outside"] as const) {
+          const label = `${name} <m-menu> close by ${method} from ${focus}`;
+          try {
+            await checkElementHideFocus(focusPage, method, focus);
+            console.log(label + ": pass");
+          } catch (error) {
+            failures.push(label + ": " + String(error));
           }
         }
       }

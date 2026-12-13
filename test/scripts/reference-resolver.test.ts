@@ -120,8 +120,8 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       group.push(row);
       counts.set(row.issue, group);
     }
-    expect(rows).toHaveLength(4883);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4570);
+    expect(rows).toHaveLength(4933);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4620);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(242);
     expect(rows.filter(row => row.state === "no-value")).toHaveLength(71);
     // An unbound token whose committed M3 value is null yields no-value (outside denominator);
@@ -278,7 +278,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4570);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4620);
   });
 
   test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {

@@ -257,7 +257,10 @@ const withController =
       contentContainer.appendChild(shortcutElement);
     }
 
-    itemElement.appendChild(contentContainer);
+    const target = document.createElement("span");
+    target.className = component.getClass("menu__item-target");
+    target.setAttribute("aria-hidden", "true");
+    itemElement.append(target, contentContainer);
 
     // Add event listeners
     if (!item.disabled) {

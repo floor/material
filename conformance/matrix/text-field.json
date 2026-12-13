@@ -11690,6 +11690,51 @@
         "issue": null
       },
       {
+        "id": "text-field/m3/text-fields/filled/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.filled.container.color",
+        "case": "filled/coverage/rest",
+        "element": "input",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.filled.container.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerHighest",
+          "engines": null,
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
+      },
+      {
         "id": "text-field/outline-colour/outlined/disabled",
         "property": "Outline colour",
         "aspect": "colour",
@@ -14678,7 +14723,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "cf79bf740da454355421e7639c928805a89e885c851a4bf021940dbedc62996c",
-    "measurementHash": "65277627c426676f17c337643be7e1d0a9e74b52ea2862b98733bc8eae379b76"
+    "inputHash": "f510c232c45a537a9125be6c12181d9d48025bbcae67cccad4319e61a2fa7370",
+    "measurementHash": "cdb8e22371390619a91f3b2942d1a9bce2ce21624a4827dfdcac61cdf342a974"
   }
 }
