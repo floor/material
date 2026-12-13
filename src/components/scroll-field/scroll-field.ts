@@ -221,6 +221,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       })();
       const item = items[slot.index]!;
       node.element.dataset.index = String(slot.index);
+      node.element.dataset.occurrence = String(slot.occurrence);
       node.element.setAttribute("role", "option");
       const isDisabledRow = !isIndexAllowed(slot.index);
       node.element.toggleAttribute("data-disabled", isDisabledRow);
@@ -257,6 +258,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       node.element.removeAttribute("aria-selected");
       node.element.removeAttribute("aria-disabled");
       delete node.element.dataset.index;
+      delete node.element.dataset.occurrence;
     },
     dispose: (node) => {
       node.element.remove();
@@ -295,7 +297,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     const cssPitch = element.isConnected && win
       ? parseFloat(win.getComputedStyle(element).getPropertyValue(`--${prefix}-scroll-field-pitch`))
       : 0;
-    const h = cssPitch > 0 ? cssPitch : (rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0);
+    // Transforms already scale row translations. Measuring a transformed
+    // rectangle here would apply the ancestor's scale to the pitch twice.
+    const row = rowWindow.entries[0]?.node.element;
+    const h = cssPitch > 0 ? cssPitch : row && win ? parseFloat(win.getComputedStyle(row).height) : 0;
     const measured = h > 0 ? h : lastPitch;
     if (measured !== lastPitch) {
       const prev = lastPitch;
@@ -306,7 +311,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         engine.rebase(trackOf(measured), (engine.position() / prev) * measured);
       }
     }
-    return measured;
+    return lastPitch;
   };
 
   const reducedMotion = (): boolean => {
@@ -471,7 +476,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     track: trackOf(lastPitch),
     snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),
     project: (px, speed) => (Math.abs(speed) < 180 ? px : px + speed * 0.15),
-    wheel: { quietMs: 110, notchMs: 160, pitch, step: mapWheelStep },
+    // A row is a value. Continuous turns reach the nearest row by distance,
+    // while counted clicks accumulate from the spring destination.
+    wheel: {
+      quietMs: 110, pitch, step: mapWheelStep,
+      turn: { threshold: 3, carryMs: 0 },
+    },
     reducedMotion,
     connected: () => element.isConnected,
     onFrame: (pos) => renderAt(pos),
@@ -512,8 +522,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     onDrag: (dragging) => {
       element.toggleAttribute("data-dragging", dragging);
     },
-    onTap: (ev) => {
-      if (caughtOnPress) {
+    onTap: (ev, retarget) => {
+      if (caughtOnPress && !retarget) {
         caughtOnPress = false;
         const p = pitch();
         const curRow = Math.round(engine.position() / p);
@@ -522,29 +532,37 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         engine.scrollTo(targetRow * p, "animate");
         return;
       }
-      if (disabled || mode === "input") return;
+      caughtOnPress = false;
+      if (disabled || mode === "input") return false;
+      if (!ev.composedPath().includes(container)) return false;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
       if (!hit || hit.dataset.index === undefined) {
+        if (retarget) return "resume";
         const rect = container.getBoundingClientRect();
         if (rect.height > 0) {
           stepBy(ev.clientY < rect.top + rect.height / 2 ? -1 : 1);
+          return;
         }
-        return;
+        return false;
       }
       const hitIdx = Number(hit.dataset.index);
-      if (hitIdx === currentIndex) {
+      if (!retarget && hitIdx === currentIndex) {
         if (allowTextInput) setMode("input");
         return;
       }
-      if (!isIndexAllowed(hitIdx)) return;
+      if (!isIndexAllowed(hitIdx)) return false;
       const p = pitch();
+      if (hit.dataset.occurrence !== undefined) {
+        engine.scrollTo(Number(hit.dataset.occurrence) * p, "tap");
+        return;
+      }
       const curRow = Math.round(engine.position() / p);
       let delta = hitIdx - clampOrWrapIndex(curRow);
       if (loop && items.length > 0) {
         if (delta > items.length / 2) delta -= items.length;
         if (delta < -items.length / 2) delta += items.length;
       }
-      engine.scrollTo((curRow + delta) * p, "animate");
+      engine.scrollTo((curRow + delta) * p, "tap");
     },
     onLost: () => config.onLost?.(),
   });
@@ -897,6 +915,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       if (isEngineMoving() && !opts?.force) return api;
       if (items.length === 0) return api;
       const target = nearestAllowedIndex(index);
+      // A forced value replaces the pending step. Rebasing a running spring
+      // would carry its remaining distance into the new selection.
+      if (opts?.force) {
+        suppressRestChange = false;
+        engine.stop("cancel");
+      }
       currentIndex = target;
       lastReportedIndex = target;
       const p = pitch();
