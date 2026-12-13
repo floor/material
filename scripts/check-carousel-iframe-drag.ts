@@ -86,7 +86,7 @@ const server = Bun.serve({
 });
 
 type Surface = "carousel" | "timepicker";
-const stripOf = (surface: Surface) => surface === "carousel" ? ".mtrl-carousel__scroller" : ".mtrl-time-picker__scroll-list";
+const stripOf = (surface: Surface) => surface === "carousel" ? ".mtrl-carousel__scroller" : ".mtrl-scroll-field__container";
 
 const boxOf = async (page: Page, surface: Surface) => {
   const value = await page.evaluate((selector) => {
@@ -240,7 +240,7 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       const held = await readSurface(page, "timepicker");
       const lost = await page.evaluate(() => {
         const element = (window as unknown as { surface?: HTMLElement }).surface!;
-        const list = element.querySelector(".mtrl-time-picker__scroll-list") as HTMLElement;
+        const list = element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
         const id = (window as unknown as { pointerId: number | null }).pointerId;
         if (id === null || !list.hasPointerCapture?.(id)) return false;
         list.releasePointerCapture(id);

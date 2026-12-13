@@ -19,8 +19,8 @@ describe("opt-in shadow stylesheets", () => {
     expect(shadowOptIns({})).toEqual([]);
   });
 
-  test("in the manifest those are the scaffold and the segmented button", () => {
-    expect(shadowOptIns(componentStyles)).toEqual(["scaffold", "segmented-button"]);
+  test("the manifest includes the scroll field, scaffold and segmented button", () => {
+    expect(shadowOptIns(componentStyles)).toEqual(["scroll-field", "scaffold", "segmented-button"]);
   });
 
   test("the module registers its own text and takes nothing from the shared exports", () => {

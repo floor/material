@@ -15,8 +15,8 @@ export const renderStyles = (spec: ElementSpec<ElementComponent>, options: Rende
   const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
   if (options.styles === "link") {
     const base = options.cssBase.replace(/\/$/, "");
-    // The opt-in segmented sheet already supplies its host rules.
-    const sheets = spec.name === "segmented-button" ? names : [`hosts/${spec.name}`, ...names];
+    // Opt-in elements have no separate host stylesheet.
+    const sheets = spec.name === "segmented-button" || spec.name === "scroll-field" ? names : [`hosts/${spec.name}`, ...names];
     return sheets.map(name => {
       const path = name === "compat-3.16" ? "../../compat/3.16.css" : `${name}.css`;
       return `<link rel="stylesheet"${nonceAttr} href="${escapeAttribute(`${base}/${path}`)}">`;
