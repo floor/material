@@ -534,10 +534,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       }
     },
     onWheel: () => {
-      if (!layout) return false;
       resize();
-      pending = false;
-      told = false;
+      if (!layout) return false;
+      // A snapping turn reports its target through onTarget. A tail below
+      // threshold must leave the pending selection and announcement alone.
+      if (!snap) {
+        pending = false;
+        told = false;
+      }
       return true;
     },
     crossWheel: () => {

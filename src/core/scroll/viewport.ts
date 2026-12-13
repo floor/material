@@ -10,13 +10,10 @@ import type { Motion } from "./motion";
 
 /** This long (ms) without a wheel event ends its gesture. */
 export const WHEEL_QUIET = 120;
-/** And this long one of notches, which have no momentum. Fingers are not silent for as long. */
-const NOTCH_QUIET = 48;
 
 export interface InputOptions {
   viewport: HTMLElement;
   quietMs?: number;
-  notchMs?: number;
   pitch?: () => number;
   /** Map a wheel event to CSS pixels before axis reversal. Null keeps the default. */
   step?: (event: WheelEvent, pitch: number | undefined) => { delta: number; notched?: boolean } | null;
@@ -48,12 +45,8 @@ export interface InputOptions {
   onWheel: () => boolean;
   /** A snapping surface can consume the whole turn before pixel tracking. */
   onWheelTurn?: (event: WheelEvent, delta: number) => void;
-  /** There is nothing to land on: what a wheel moves stays where it is */
-  fine: boolean;
   /** A wheel's line or page asks to go this far */
   onTurn: (travel: number, accumulate?: boolean) => void;
-  /** A wheel's notches are over: it goes on to a stop, this way */
-  onClicks: (way: number) => void;
   /** A wheel event across the axis */
   onCross: (event: WheelEvent) => void;
 }
@@ -173,8 +166,12 @@ export const createInput = (options: InputOptions) => {
     if (options.onLost && !viewport.isConnected) options.onLost();
     else if (speed === null && tap) {
       const retarget = core.tapActive();
-      if (options.onTap!(event as PointerEvent, retarget) === false) options.onRelease(0);
-      else if (retarget) swallow = false;
+      try {
+        if (options.onTap!(event as PointerEvent, retarget) === false) options.onRelease(0);
+        else if (retarget) swallow = false;
+      } finally {
+        core.endTap();
+      }
     } else options.onRelease(speed ?? 0);
   };
   const handleClick = (e: MouseEvent): void => {
@@ -206,7 +203,6 @@ export const createInput = (options: InputOptions) => {
     e.preventDefault();
     endWheel();
     wheeling = true;
-    const way = sign() * Math.sign(delta);
     const scale = e.deltaMode === 1 ? pitch : e.deltaMode === 2 ? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
     // Retarget the spring from its destination. A burst can deliver another
     // click before the previous one has rendered even a single frame.
@@ -215,25 +211,19 @@ export const createInput = (options: InputOptions) => {
       options.onTurn(sign() * mapped.delta, true);
       return;
     }
-    const travel = mapped ? core.wheel(sign() * mapped.delta, 0, e.timeStamp) : pitch === undefined
-      ? core.wheel(sign() * delta, e.deltaMode, e.timeStamp)
-      : core.wheel(sign() * delta * (scale ?? 1), 0, e.timeStamp);
+    const travel = mapped ? core.wheel(sign() * mapped.delta, 0) : pitch === undefined
+      ? core.wheel(sign() * delta, e.deltaMode)
+      : core.wheel(sign() * delta * (scale ?? 1), 0);
     if (travel !== null) {
       wheeling = false;
       options.onTurn(travel);
     } else {
-      const notched = mapped?.notched ?? core.notched();
-      const goesOn = notched && !options.fine;
-      // With nothing to land on it has come to rest all the same.
-      const quiet = options.quietMs ?? WHEEL_QUIET;
-      const notch = options.notchMs ?? (goesOn ? NOTCH_QUIET : quiet);
       wheelTimer = view.setTimeout(() => {
         wheelTimer = 0;
         wheeling = false;
         if (core.pressed() || core.moving()) return;
-        if (goesOn) options.onClicks(way);
-        else options.onRelease(0, true);
-      }, notched ? notch : quiet);
+        options.onRelease(0, true);
+      }, options.quietMs ?? WHEEL_QUIET);
     }
   };
 

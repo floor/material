@@ -26,7 +26,6 @@ export interface ScrollEngineOptions {
   project?: (px: number, pxPerSecond: number) => number;
   wheel: {
     quietMs: number;
-    notchMs: number;
     pitch?: () => number;
     step?: InputOptions["step"];
     /** Project a continuous along-axis gesture onto stops, in CSS pixels. */
@@ -160,16 +159,21 @@ export function createScrollEngine(options: ScrollEngineOptions) {
       },
       onCatch: hooks.onCatch ?? noop, onDrag: hooks.onDrag ?? noop,
       onRelease: (speed, wheelEnd) => letGo(speed, wheelEnd ? "wheel" : "drag"),
-      quietMs: wheel.quietMs, notchMs: wheel.notchMs, pitch: wheel.pitch,
-      fine: true,
+      quietMs: wheel.quietMs, pitch: wheel.pitch,
       onWheelTurn: policy && ((event, delta) => {
+        // Refresh layout before choosing a stop or consuming the page's wheel.
+        if (hooks.onWheel?.() === false) return;
         const unit = event.deltaMode === 1 ? 16
           : event.deltaMode === 2 ? hooks.extent?.() ?? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
         const pixels = delta * unit;
         const way = direction(pixels);
         const elapsed = event.timeStamp - along.time;
         if (elapsed >= wheel.quietMs || way !== along.way) {
-          const start = motion.position();
+          // A separate turn can arrive before the previous spring rests.
+          // Count forward from its stop, but reverse from the visible strip.
+          const px = motion.position();
+          const goal = motion.destination();
+          const start = way * (goal - px) > 0 && motion.releaseSpeed() === null ? goal : px;
           along = { time: event.timeStamp, way, start, delta: 0, target: start, speed: 0, active: false };
         } else {
           // Smooth the rate in px/ms, bounding coalesced events to an 8 ms interval.
@@ -185,7 +189,6 @@ export function createScrollEngine(options: ScrollEngineOptions) {
         const stop = snap(along.start, 0, { cause: "wheel", direction: way, turn: true, projected });
         if (stop === null) return;
         const advance = way * (stop - along.target) > 0;
-        if (advance && hooks.onWheel?.() === false) return;
         event.preventDefault();
         if (!advance) return;
         turn.time = -Infinity;
@@ -202,7 +205,6 @@ export function createScrollEngine(options: ScrollEngineOptions) {
         along.time = turn.time = -Infinity;
         return hooks.onWheel?.() ?? true;
       },
-      onClicks: () => letGo(0, "wheel"),
       onTurn: (travel, accumulate) => {
         const px = accumulate ? motion.destination() : motion.position();
         const stop = snap(px, 0, { cause: "step", direction: direction(travel), projected: px + travel, notch: accumulate });

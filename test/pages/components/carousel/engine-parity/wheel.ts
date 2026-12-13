@@ -19,6 +19,11 @@ export async function checkWheel(page: Page, unit: number): Promise<void> {
     const positions = trace.positions.map(px => px - 100 * unit);
     return { positions, end: positions.at(-1)!, rest: trace.rest };
   };
+  for (const gap of [150, 250, 400]) {
+    const { end } = await replay(train(Array(4).fill(100), gap));
+    console.log("Wheel stops at", gap, "ms spacing", end / unit);
+    assert.ok(Math.abs(end - 4 * unit) < 0.001, "each separate wheel turn advances at " + gap + " ms");
+  }
   const mouse = await replay(train(Array(8).fill(12), 28));
   const gentle = await replay(swipe(8));
   const strong = await replay(swipe(32));
