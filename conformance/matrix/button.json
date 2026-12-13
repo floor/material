@@ -10285,16 +10285,15 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L22"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "button/m3/button/outlined/disabled/icon/color",
@@ -11416,21 +11415,20 @@
           }
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "button/m3/button/outlined/selected/focused/icon/color",
@@ -13814,21 +13812,20 @@
           }
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "button/m3/button/text/disabled/container/opacity",
@@ -13854,16 +13851,15 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/TextButtonTokens.kt#L23"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "button/m3/button/text/disabled/icon/color",
@@ -19529,7 +19525,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d27ed71fa102c5496485d21cb2cf90e518a5f13dc09922bb08b0358d8a2c46e1",
-    "measurementHash": "238865797bca8c8b1cabeae22d999ec7352a63d27c09f23b4e62a13dd45ed513"
+    "inputHash": "ec64cd8ab970db75fc82899b9d9032b0c03a3925abe99309b9870f8586473ba9",
+    "measurementHash": "02523bcd9ab266dac8f37401e1e3e58345b0db7206d605169564b77c2ef669b7"
   }
 }

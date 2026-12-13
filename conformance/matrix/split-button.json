@@ -3727,16 +3727,15 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedButtonTokens.kt#L22"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "split-button/m3/button/outlined/disabled/icon/color",
@@ -6900,7 +6899,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f794e21864b0c158f4cfc7487eebd8754e2809553f008a59fa9e6e8e847e035d",
-    "measurementHash": "5ecbbaa16825c3fd84713dd8f4b56c4e96b56a3d530da9b4ef9d816285553d76"
+    "inputHash": "8b2900783390d4a8a9d130e01aca157b0bd0b309c9dc56fc2797df783aad93ae",
+    "measurementHash": "3979f6015ac769e4f28a8a965fe94ec8c51b8cdbf22cf1af8653999f8bfdccc2"
   }
 }
