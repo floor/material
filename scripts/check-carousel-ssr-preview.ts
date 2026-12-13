@@ -100,12 +100,14 @@ const SPECS: readonly Spec[] = [
 // the image's VISIBLE part (intersected with the item's clip) — clipped slides
 // can carry a large raw image rect that is identical on the base, so the visible
 // part is what parity is about.
-type Rects = Record<string, { box: [number, number]; img: [number, number]; visible: [number, number] }>;
+type Rects = Record<string, { box: [number, number]; img: [number, number]; visible: [number, number]; inView: number }>;
 const measure = (page: Page, vertical: boolean): Promise<Rects> => page.evaluate((vertical: boolean) => {
   const host = document.querySelector("m-carousel")!;
+  const scroller = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
+  const sr = scroller.getBoundingClientRect();
   const axis = (r: { x: number; y: number; width: number; height: number }): [number, number] =>
     vertical ? [r.y, r.height] : [r.x, r.width];
-  const out: Record<string, { box: [number, number]; img: [number, number]; visible: [number, number] }> = {};
+  const out: Record<string, { box: [number, number]; img: [number, number]; visible: [number, number]; inView: number }> = {};
   for (const item of host.shadowRoot!.querySelectorAll<HTMLElement>('[part="layer"] > [part="item"]')) {
     const ir = item.getBoundingClientRect();
     const img = item.querySelector<HTMLElement>(".mtrl-carousel__image");
@@ -115,10 +117,14 @@ const measure = (page: Page, vertical: boolean): Promise<Rects> => page.evaluate
         ? [Math.max(mr.y, ir.y), Math.min(mr.bottom, ir.bottom) - Math.max(mr.y, ir.y)]
         : [Math.max(mr.x, ir.x), Math.min(mr.right, ir.right) - Math.max(mr.x, ir.x)]
       : [NaN, NaN];
+    const inView = vertical
+      ? Math.min(ir.bottom, sr.bottom) - Math.max(ir.y, sr.y)
+      : Math.min(ir.right, sr.right) - Math.max(ir.x, sr.x);
     out[item.getAttribute("data-index") ?? "?"] = {
       box: axis(ir),
       img: mr ? axis(mr) : [NaN, NaN],
       visible,
+      inView,
     };
   }
   return out;
@@ -179,18 +185,16 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
     const after = await measure(page, spec.vertical);
 
     let maxDelta = 0;
-    // Vertical (full-screen): compare only the on-screen slide — the largest
-    // box after upgrade. Off-window slides are windowed to a sliver in the
-    // preview and full-height after upgrade identically on the base, a
-    // pre-existing parity gap tracked separately, not this fix's scope.
-    const indices = spec.vertical
-      ? [Object.keys(after).reduce((best, k) => (after[k]!.box[1] > (after[best]!.box[1]) ? k : best), Object.keys(after)[0]!)]
-      : Object.keys(after);
-    for (const index of indices) {
+    for (const index of Object.keys(after)) {
       const b = before[index];
       const a = after[index];
       // Compare only slides painted in both states (the window hides the rest).
       if (!b || b.box[1] <= 1 || a.box[1] <= 1) continue;
+      // Vertical (full-screen): off-window slides are windowed to a sliver in
+      // the preview and full-height after upgrade identically on the base — a
+      // pre-existing parity gap tracked separately. Compare only slides that
+      // intersect the viewport in both states, i.e. the visible image.
+      if (spec.vertical && (b.inView <= 1 || a.inView <= 1)) continue;
       const [pos, size] = spec.vertical ? ["y", "height"] : ["x", "width"];
       // Vertical compares the visible (clipped) image; horizontal the raw rect.
       const imgA = spec.vertical ? a.visible : a.img;
