@@ -18,13 +18,12 @@ import type {
   ScrollFieldMode,
   ScrollFieldOption,
   ScrollFieldSize,
-  ScrollFieldValue,
 } from "./types";
 
 const mod = (value: number, by: number): number => ((value % by) + by) % by;
 
 const normalizeItem = (item: ScrollFieldItem): ScrollFieldOption =>
-  typeof item === "object" && item !== null ? item : { value: item };
+  typeof item === "string" || typeof item === "number" ? { value: item } : item;
 
 const inferInputMode = (items: readonly ScrollFieldOption[]): ScrollFieldInputMode => {
   if (items.length === 0) return "text";
@@ -52,7 +51,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const modCls = (modifier: string) => `${prefix}-scroll-field--${modifier}`;
 
   let items: ScrollFieldOption[] = config.values.map(normalizeItem);
-  let loop = config.loop ?? SCROLL_FIELD_DEFAULTS.LOOP;
+  const loop = config.loop ?? SCROLL_FIELD_DEFAULTS.LOOP;
   const allowTextInput = config.textInput ?? true;
   let mode: ScrollFieldMode = allowTextInput ? (config.mode ?? SCROLL_FIELD_DEFAULTS.MODE) : "scroll";
   let disabled = Boolean(config.disabled);
@@ -115,6 +114,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   let currentIndex = resolveInitialIndex();
   let lastReportedIndex = currentIndex;
+  let preEditIndex = currentIndex;
+  let suppressRestChange = false;
   let lastInputModality: "keyboard" | "pointer" = "keyboard";
   let typeBuffer = "";
   let typeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -256,17 +257,16 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       ? { kind: "loop", period: Math.max(1, items.length) * p }
       : { kind: "finite", bounds: [0, Math.max(0, items.length - 1) * p] };
 
-  let engine: ScrollEngine | undefined;
   let lastPitch: number = SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
   const pitch = (): number => {
     const h = rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0;
-    const measured = h > 0 ? h : SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
+    const measured = h > 0 ? h : lastPitch;
     if (measured !== lastPitch) {
       const prev = lastPitch;
       lastPitch = measured;
-      if (engine && !(engine.moving() || engine.pressed() || engine.wheeling())) {
+      if (!(engine.moving() || engine.pressed() || engine.wheeling())) {
         engine.rebase(trackOf(measured), currentIndex * measured);
-      } else if (engine && prev > 0) {
+      } else if (prev > 0) {
         engine.rebase(trackOf(measured), (engine.position() / prev) * measured);
       }
     }
@@ -297,20 +297,41 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const syncBounds = (): void => {
-    const reachable = items
-      .map((item, idx) => ({ item, idx }))
-      .filter(({ idx }) => isIndexAllowed(idx));
-    const listToCheck = reachable.length > 0 ? reachable : items.map((item, idx) => ({ item, idx }));
-    if (listToCheck.length === 0) {
+    if (items.length === 0) {
       container.removeAttribute("aria-valuemin");
       container.removeAttribute("aria-valuemax");
       return;
     }
-    const allNumbers = listToCheck.every(({ item }) => typeof item.value === "number");
-    if (allNumbers) {
-      const nums = listToCheck.map(({ item }) => item.value as number);
-      container.setAttribute("aria-valuemin", String(Math.min(...nums)));
-      container.setAttribute("aria-valuemax", String(Math.max(...nums)));
+    let hasReachable = false;
+    let reachAllNumbers = true;
+    let reachMin = Infinity;
+    let reachMax = -Infinity;
+    let allNumbers = true;
+    let allMin = Infinity;
+    let allMax = -Infinity;
+    for (let i = 0; i < items.length; i++) {
+      const val = items[i]!.value;
+      const isNum = typeof val === "number";
+      if (!isNum) {
+        allNumbers = false;
+      } else {
+        if (val < allMin) allMin = val;
+        if (val > allMax) allMax = val;
+      }
+      if (isIndexAllowed(i)) {
+        hasReachable = true;
+        if (!isNum) {
+          reachAllNumbers = false;
+        } else {
+          if (val < reachMin) reachMin = val;
+          if (val > reachMax) reachMax = val;
+        }
+      }
+    }
+    const useNumbers = hasReachable ? reachAllNumbers : allNumbers;
+    if (useNumbers) {
+      container.setAttribute("aria-valuemin", String(hasReachable ? reachMin : allMin));
+      container.setAttribute("aria-valuemax", String(hasReachable ? reachMax : allMax));
     } else {
       container.setAttribute("aria-valuemin", "0");
       container.setAttribute("aria-valuemax", String(Math.max(0, items.length - 1)));
@@ -329,9 +350,9 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     syncAria();
   };
 
-  const renderAt = (positionPx: number): void => {
+  const renderAt = (_positionPx: number): void => {
     const p = pitch();
-    const actualPx = engine ? engine.position() : positionPx;
+    const actualPx = engine.position();
     const rowFloat = actualPx / p;
     const centreRow = Math.round(rowFloat);
     const count = items.length;
@@ -359,7 +380,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
     if (count > 0) {
       const nextIndex = clampOrWrapIndex(centreRow);
-      if (nextIndex !== currentIndex) {
+      if (nextIndex !== currentIndex && isIndexAllowed(nextIndex)) {
         currentIndex = nextIndex;
         syncAria();
         if (lastReportedIndex !== currentIndex) {
@@ -387,7 +408,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     return bestRow * p;
   };
 
-  engine = createScrollEngine({
+  const engine: ScrollEngine = createScrollEngine({
     axis: "y",
     track: trackOf(lastPitch),
     snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),
@@ -399,17 +420,19 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       const p = pitch();
       const settledRow = Math.round(pos / p);
       const settledIdx = nearestAllowedIndex(settledRow);
+      const skipChange = suppressRestChange && settledIdx === currentIndex;
+      suppressRestChange = false;
       currentIndex = settledIdx;
       lastReportedIndex = settledIdx;
       // Re-normalise position to [0, count) * pitch at rest without re-triggering onRest.
-      engine!.rebase(trackOf(p), settledIdx * p);
+      engine.rebase(trackOf(p), settledIdx * p);
       syncAria();
-      emit("change", true);
+      if (!skipChange) emit("change", true);
     },
   });
 
   const isEngineMoving = (): boolean =>
-    Boolean(engine && (engine.moving() || engine.pressed() || engine.wheeling()));
+    engine.moving() || engine.pressed() || engine.wheeling();
 
   const detachEngine = attachScrollInput(engine, list, {
     enabled: () => !disabled && mode !== "input" && items.length > 0,
@@ -424,13 +447,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       }
       if (!isIndexAllowed(hitIdx)) return;
       const p = pitch();
-      const curRow = Math.round(engine!.position() / p);
+      const curRow = Math.round(engine.position() / p);
       let delta = hitIdx - clampOrWrapIndex(curRow);
       if (loop && items.length > 0) {
         if (delta > items.length / 2) delta -= items.length;
         if (delta < -items.length / 2) delta += items.length;
       }
-      engine!.scrollTo((curRow + delta) * p, "animate");
+      engine.scrollTo((curRow + delta) * p, "animate");
     },
     onLost: () => config.onLost?.(),
   });
@@ -483,31 +506,103 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     return -1;
   };
 
-  const stepBy = (delta: number): void => {
-    if (disabled || items.length === 0) return;
+  const findNextAllowed = (fromIndex: number, dir: 1 | -1): number => {
+    const count = items.length;
+    for (let dist = 1; dist < count; dist++) {
+      const cand = fromIndex + dist * dir;
+      if (!loop && (cand < 0 || cand >= count)) break;
+      const idx = clampOrWrapIndex(cand);
+      if (isIndexAllowed(idx)) return idx;
+    }
+    return fromIndex;
+  };
+
+  const commitKeyboardIndex = (targetIdx: number, visualDir: -1 | 0 | 1 = 0): void => {
+    if (items.length === 0 || !isIndexAllowed(targetIdx)) return;
     const p = pitch();
     const curRow = Math.round(engine.position() / p);
-    const nextRaw = curRow + delta;
-    if (!loop && (nextRaw < 0 || nextRaw >= items.length)) {
-      const clamped = nearestAllowedIndex(nextRaw < 0 ? 0 : items.length - 1, delta);
-      engine.scrollTo(clamped * p, "animate");
-      return;
+    const curMod = clampOrWrapIndex(curRow);
+    let stepRow = targetIdx;
+    if (loop) {
+      const count = items.length;
+      let d = targetIdx - curMod;
+      if (visualDir > 0 && d <= 0) d += count;
+      else if (visualDir < 0 && d >= 0) d -= count;
+      else if (visualDir === 0) {
+        if (d > count / 2) d -= count;
+        if (d < -count / 2) d += count;
+      }
+      stepRow = curRow + d;
     }
-    const targetIdx = nearestAllowedIndex(nextRaw, delta);
-    const stepRow = loop
-      ? (() => {
-          const count = items.length;
-          let d = targetIdx - clampOrWrapIndex(curRow);
-          if (delta > 0 && d <= 0) d += count;
-          if (delta < 0 && d >= 0) d -= count;
-          return curRow + d;
-        })()
-      : targetIdx;
-    engine.scrollTo(stepRow * p, "animate");
+    const changed = targetIdx !== currentIndex;
+    currentIndex = targetIdx;
+    lastReportedIndex = targetIdx;
+    syncAria();
+    if (changed) emit("change", true);
+    if (reducedMotion()) {
+      suppressRestChange = false;
+      engine.rebase(trackOf(p), targetIdx * p);
+    } else {
+      suppressRestChange = true;
+      engine.scrollTo(stepRow * p, "animate");
+    }
+  };
+
+  const stepBy = (delta: number): void => {
+    if (disabled || items.length === 0 || delta === 0) return;
+    const count = items.length;
+    const dir: 1 | -1 = delta > 0 ? 1 : -1;
+    const steps = Math.min(Math.abs(delta), Math.max(1, count - 1));
+    let targetIdx = currentIndex;
+    if (steps === 1) {
+      targetIdx = findNextAllowed(currentIndex, dir);
+    } else {
+      const raw = loop
+        ? mod(currentIndex + dir * steps, count)
+        : Math.max(0, Math.min(count - 1, currentIndex + dir * steps));
+      if (isIndexAllowed(raw)) {
+        targetIdx = raw;
+      } else {
+        // Scan outward in dir first, then back toward currentIndex if finite end is disallowed.
+        let found = -1;
+        for (let dist = 1; dist < count; dist++) {
+          const cand = raw + dist * dir;
+          if (!loop && (cand < 0 || cand >= count)) break;
+          const idx = clampOrWrapIndex(cand);
+          if (isIndexAllowed(idx)) { found = idx; break; }
+        }
+        if (found < 0 && !loop) {
+          for (let dist = 1; dist < count; dist++) {
+            const cand = raw - dist * dir;
+            if (cand < 0 || cand >= count) break;
+            if (isIndexAllowed(cand)) { found = cand; break; }
+          }
+        }
+        if (found >= 0) targetIdx = found;
+      }
+    }
+    if (targetIdx !== currentIndex) {
+      commitKeyboardIndex(targetIdx, dir);
+    }
+  };
+
+  const canExtendTypedBuffer = (query: string, matchedIdx: number): boolean => {
+    const q = query.trim().toLowerCase();
+    if (!q) return false;
+    for (let i = 0; i < items.length; i++) {
+      if (i === matchedIdx || !isIndexAllowed(i)) continue;
+      const item = items[i]!;
+      const lbl = formatValue(item).toLowerCase();
+      const raw = String(item.value).toLowerCase();
+      if ((lbl.startsWith(q) && lbl.length > q.length) || (raw.startsWith(q) && raw.length > q.length)) {
+        return true;
+      }
+    }
+    return false;
   };
 
   const onContainerKeyDown = (e: KeyboardEvent): void => {
-    if (disabled || mode === "input") return;
+    if (disabled || mode === "input" || e.target === input) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       stepBy(1);
@@ -522,12 +617,18 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       stepBy(-10);
     } else if (e.key === "Home") {
       e.preventDefault();
-      const first = nearestAllowedIndex(0, 1);
-      engine.scrollTo(first * pitch(), "animate");
+      let first = -1;
+      for (let i = 0; i < items.length; i++) {
+        if (isIndexAllowed(i)) { first = i; break; }
+      }
+      if (first >= 0) commitKeyboardIndex(first, 0);
     } else if (e.key === "End") {
       e.preventDefault();
-      const last = nearestAllowedIndex(items.length - 1, -1);
-      engine.scrollTo(last * pitch(), "animate");
+      let last = -1;
+      for (let i = items.length - 1; i >= 0; i--) {
+        if (isIndexAllowed(i)) { last = i; break; }
+      }
+      if (last >= 0) commitKeyboardIndex(last, 0);
     } else if ((e.key === "Enter" || e.key === " ") && allowTextInput) {
       e.preventDefault();
       setMode("input");
@@ -537,9 +638,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       typeTimer = setTimeout(() => { typeBuffer = ""; }, 700);
       const match = findTypedMatch(typeBuffer);
       if (match >= 0) {
-        engine.scrollTo(match * pitch(), "animate");
-        const maxLen = Math.max(...items.map((it) => formatValue(it).length));
-        if (typeBuffer.length >= maxLen) {
+        commitKeyboardIndex(match, 0);
+        if (!canExtendTypedBuffer(typeBuffer, match)) {
           typeBuffer = "";
           config.onTyped?.();
         }
@@ -558,8 +658,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       engine.rebase(trackOf(p), match * p);
       input.value = formatValue(items[match]!);
       syncAria();
+      if (exitMode) {
+        setMode("scroll");
+        container.focus();
+      }
       emit("change", true);
-      if (exitMode) setMode("scroll");
       config.onTyped?.();
     } else {
       // Restore valid display text when exiting without a valid match.
@@ -567,11 +670,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         const cur = items[currentIndex];
         input.value = cur ? formatValue(cur) : "";
         setMode("scroll");
+        container.focus();
       }
     }
   };
 
-  const onInputEvent = (): void => {
+  const onInputEvent = (e: Event): void => {
+    e.stopPropagation();
     if (disabled) return;
     const match = findTypedMatch(input.value);
     if (match >= 0 && match !== currentIndex) {
@@ -583,24 +688,37 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       emit("input", false);
     }
   };
+  const onInputNativeChange = (e: Event): void => {
+    e.stopPropagation();
+  };
 
   const onInputKeyDown = (e: KeyboardEvent): void => {
     if (e.key === "Enter") {
       e.preventDefault();
+      e.stopPropagation();
       commitInput(true);
     } else if (e.key === "Escape") {
       e.preventDefault();
-      const cur = items[currentIndex];
+      e.stopPropagation();
+      const restored = items[preEditIndex] ? preEditIndex : nearestAllowedIndex(0);
+      currentIndex = restored;
+      lastReportedIndex = restored;
+      const p = pitch();
+      engine.rebase(trackOf(p), restored * p);
+      const cur = items[restored];
       input.value = cur ? formatValue(cur) : "";
+      syncAria();
       setMode("scroll");
       container.focus();
     } else if (e.key === "ArrowDown") {
       e.preventDefault();
+      e.stopPropagation();
       stepBy(1);
       const cur = items[currentIndex];
       if (cur) input.value = formatValue(cur);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
+      e.stopPropagation();
       stepBy(-1);
       const cur = items[currentIndex];
       if (cur) input.value = formatValue(cur);
@@ -612,15 +730,18 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   input.addEventListener("input", onInputEvent);
+  input.addEventListener("change", onInputNativeChange);
   input.addEventListener("keydown", onInputKeyDown);
   input.addEventListener("blur", onInputBlur);
 
   const setMode = (nextMode: ScrollFieldMode): ScrollFieldComponent => {
     if (!allowTextInput && nextMode === "input") return api;
     if (nextMode === mode) return api;
+    pitch();
     mode = nextMode;
-    engine.stop("finish");
+    if (isEngineMoving()) engine.stop("finish");
     if (mode === "input") {
+      preEditIndex = currentIndex;
       const cur = items[currentIndex];
       input.value = cur ? formatValue(cur) : "";
       syncRootClasses();
@@ -703,6 +824,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     },
     isMoving: () => isEngineMoving(),
     stop: (finish = false) => {
+      pitch();
+      if (finish && !isEngineMoving()) return api;
       engine.stop(finish ? "finish" : "cancel");
       return api;
     },
@@ -745,6 +868,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       container.removeEventListener("blur", onContainerBlur);
       container.removeEventListener("keydown", onContainerKeyDown);
       input.removeEventListener("input", onInputEvent);
+      input.removeEventListener("change", onInputNativeChange);
       input.removeEventListener("keydown", onInputKeyDown);
       input.removeEventListener("blur", onInputBlur);
       listeners.input.clear();
