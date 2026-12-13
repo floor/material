@@ -54,6 +54,24 @@ test("the server window is bounded and includes the initial slide", () => {
 });
 
 
+test("the reduced-motion preview resets the mask variables the inline styles carry", () => {
+  const items = Array.from({ length: 6 }, (_, i) => `<m-carousel-item src="${i}.jpg" label="Slide ${i + 1}"></m-carousel-item>`).join("");
+  const html = renderElement("m-carousel", { variant: "multi-browse", style: "width:682px;height:240px" }, items);
+  const template = parseHTML(html).document.querySelector("template")!;
+  const style = template.content.querySelector("style[data-mtrl-carousel-preview]")!;
+  const media = (style.textContent ?? "").slice((style.textContent ?? "").indexOf("@media (prefers-reduced-motion: reduce)"));
+  const inline = template.content.querySelector('[part="item"]')?.getAttribute("style") ?? "";
+  // Ordinary motion writes the mask variables inline on each slide…
+  expect(inline).toContain("--mtrl-carousel-mask-inset");
+  expect(inline).toContain("--mtrl-carousel-mask-offset");
+  // …so reduced motion must carry the placement's real inset (0px would size
+  // the image to the narrow box instead of the full item) and shift the image
+  // with a logical margin, which also covers direction:rtl inherited from CSS.
+  expect(media).toMatch(/--mtrl-carousel-mask-inset:[1-9][0-9.]*px!important/);
+  expect(media).toContain('margin-inline-start:calc(-1 * var(--mtrl-carousel-mask-inset, 0px))!important');
+});
+
+
 test("the carousel preview starts no browser work", () => {
   withServerScope(scope => {
     customElements.define("m-carousel", createElementClass(carouselElement.spec));

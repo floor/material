@@ -2,10 +2,10 @@
 // six boundary cases on the same virtual clock, without trimming idle frames.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { replayBundle } from "../test/pages/components/carousel/engine-parity/builds";
-import { open, serve } from "../test/pages/components/carousel/engine-parity/driver";
-import baseline from "../test/pages/components/carousel/engine-parity/exact-frames.json";
-import streams from "../test/pages/components/carousel/engine-parity/exact-streams.json";
+import { replayBundle } from "./builds";
+import { open, serve } from "./driver";
+import baseline from "./exact-frames.json";
+import streams from "./exact-streams.json";
 
 const server = serve({ engineReplay: await replayBundle() });
 try {

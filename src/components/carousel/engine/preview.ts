@@ -1,11 +1,11 @@
-// src/components/carousel/preview.ts
+// src/components/carousel/engine/preview.ts
 //
 // The opening paint, and the size the server uses when the host has no layout.
 // Both are installed on the SSR bridge. A browser bundle does not import this
 // module; the engine asks the bridge and finds nothing.
 
-import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "./constants";
-import { isServerMount } from "../../elements/lifecycle";
+import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../constants";
+import { isServerMount } from "../../../elements/lifecycle";
 import { PREVIEW_STYLE, type SlideRecord } from "./slides";
 import type { Layout, Placement } from "./geometry";
 
@@ -58,7 +58,19 @@ export const openingPreview = (
         + `${vertical ? `transform:${transformOf(visual, 1, true)}!important;` : `${inlinePlacement(visual)};`}`
         + `clip-path:none!important;`
         + `--${prefix}-carousel-inset:${insetOf(0, vertical)}!important;`
-        + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important}`);
+        + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important;`
+        // The image is laid out wider than the box and cropped by the mask;
+        // keep the placement's real inset so the preview paints the same
+        // image rect the upgraded element paints (0px would shrink it).
+        + `--${prefix}-carousel-mask-inset:${inset}px!important}`);
+      if (!vertical) {
+        // Shift the image with a logical margin, not a signed physical
+        // offset: :dir(rtl) cannot see `direction: rtl` inherited from a
+        // stylesheet, and the detached server host cannot see the eventual
+        // document's direction at all.
+        rules.push(`${selector} [part="image"]{transform:none!important;`
+          + `margin-inline-start:calc(-1 * var(--${prefix}-carousel-mask-inset, 0px))!important}`);
+      }
     }
     rules.push("}");
   }

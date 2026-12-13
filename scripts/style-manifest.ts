@@ -12,6 +12,8 @@ export const componentStyles: Record<
     dependencies: string[];
     /** Sheets the consumer loads only when opting into a deferred feature. */
     optionalDependencies?: string[];
+    /** Opt-in partials scoped inside this sheet by Sass, with no global JS import. */
+    embedded?: string[];
     optIn?: boolean;
     /**
      * For an opt-in entry with an element outside the registry: the build also
@@ -63,9 +65,9 @@ export const componentStyles: Record<
   "loading-indicator": { source: "components/loading-indicator", dependencies: [] },
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
-  "scroll-field": { source: "components/scroll-field", dependencies: [] },
+  "scroll-field": { source: "components/scroll-field", dependencies: [], optIn: true, shadow: true },
   datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
-  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button", "scroll-field"] },
+  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"], embedded: ["scroll-field"] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },

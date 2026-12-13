@@ -145,19 +145,6 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
           resolve("done");
         });
       });
-      const awaitBatch = async (current: Animation[]): Promise<"done" | "timeout"> => {
-        const remaining = left();
-        if (remaining <= 0) return "timeout";
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const outcome = await Promise.race([
-          Promise.all(current.map((animation) => animation.finished.catch(() => undefined))).then(() => "done" as const),
-          new Promise<"timeout">((resolve) => {
-            timer = setTimeout(() => resolve("timeout"), remaining);
-          }),
-        ]);
-        clearTimeout(timer);
-        return outcome;
-      };
       const timedOut = (wait: "animation completion" | "animation confirmation frame") => ({
         wait,
         running: running(true).map(animation => {
@@ -173,8 +160,13 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
 
       let pending = running();
       for (;;) {
-        if (pending.length > 0 && (await awaitBatch(pending)) === "timeout") {
-          return timedOut("animation completion");
+        // WebKit can report a finished card ripple while its finished promise
+        // is still pending. Check only the captured animations between scans.
+        while (pending.some(animation => animation.playState === "running")) {
+          const remaining = left();
+          if (remaining <= 0 || (await nextFrame(remaining)) === "timeout") {
+            return timedOut("animation completion");
+          }
         }
         // Confirm on the next frame so a later transition joins the next batch.
         const remaining = left();

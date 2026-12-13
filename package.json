@@ -300,6 +300,10 @@
       "types": "./dist/components/scroll-field/index.d.ts",
       "import": "./dist/components/scroll-field/index.js"
     },
+    "./components/scroll-field/element": {
+      "types": "./dist/components/scroll-field/element.d.ts",
+      "import": "./dist/components/scroll-field/element.js"
+    },
     "./components/scroll-field/constants": {
       "types": "./dist/components/scroll-field/constants.d.ts",
       "import": "./dist/components/scroll-field/constants.js"
@@ -642,6 +646,7 @@
     "test:types": "bun run scripts/check-test-types.ts",
     "ids:check": "bun run scripts/check-internal-ids.ts",
     "public-names:check": "bun run scripts/check-public-names.ts",
+    "commit-messages:check": "bun run scripts/check-commit-messages.ts",
     "release-sync:check": "bun run scripts/check-release-sync.ts",
     "bench": "MTRL_BENCH=1 bun test test/benchmarks/",
     "test:watch": "bun test --watch",
@@ -731,7 +736,6 @@
     "carousel-behaviour-a:check": "SHARD=1/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
     "carousel-behaviour-b:check": "SHARD=2/2 bun run test/pages/components/carousel/engine-option/behaviour.ts",
     "carousel-behaviour-keys:check": "ENGINES=firefox,webkit ROWS=keys bun run test/pages/components/carousel/engine-option/behaviour.ts",
-    "carousel-engine-parity:check": "bun run scripts/check-carousel-engine-parity.ts",
     "carousel-engine:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/focus.ts && ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/element.ts && bun run scripts/check-carousel-snap-attribute.ts && ENGINES=chromium,webkit bun run test/pages/components/carousel/engine-parity/parity.ts",
     "carousel-iframe-drag:check": "bun run scripts/check-carousel-iframe-drag.ts",
     "carousel-compare:check": "ENGINES=chromium,firefox,webkit bun run test/pages/components/carousel/engine-option/compare.ts",
@@ -745,6 +749,7 @@
     "carousel-offscreen-sliver:check": "bun run scripts/check-carousel-offscreen-sliver.ts",
     "carousel-clipped-corners:check": "bun run scripts/check-carousel-clipped-corners.ts",
     "carousel-size-stability:check": "bun run scripts/check-carousel-size-stability.ts",
+    "carousel-ssr-preview:check": "bun run scripts/check-carousel-ssr-preview.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
