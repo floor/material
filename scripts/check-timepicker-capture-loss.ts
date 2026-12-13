@@ -31,7 +31,7 @@ window.mount = () => {
   host.append(window.picker.element);
   window.picker.on("change", () => window.changes.push(window.picker.getValue()));
   const hours = host.querySelector(".mtrl-time-picker__hours");
-  const list = hours.querySelector(".mtrl-scroll-field__list");
+  const list = hours.querySelector(".mtrl-scroll-field__container");
   window.list = list;
   window.position = () => {
     const row = hours.querySelector("[data-selected]");

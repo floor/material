@@ -77,7 +77,7 @@ const mount = async (page: Page, api: API, format?: "24h") => {
   await page.evaluate(({ api, format }) => (window as unknown as Fixture).mount(api, format), { api, format });
   await page.locator(field).evaluate(hours => {
     const w = window as unknown as Fixture;
-    const list = w.list = hours.querySelector<HTMLElement>(".mtrl-scroll-field__list")!;
+    const list = w.list = hours.querySelector<HTMLElement>(".mtrl-scroll-field__container")!;
     w.position = () => {
       const row = hours.querySelector<HTMLElement>("[data-selected]")!;
       const m = row.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/);
