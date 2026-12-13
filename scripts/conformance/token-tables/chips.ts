@@ -85,6 +85,7 @@ export default {
     "pressed.state-layer": "ripple",
     "indicator.color": "action",
     "indicator.thickness": "action",
+    "indicator.offset": "action",
     "indicator.outline.offset": "action",
     set: "set",
     "padding.leading": "action",
@@ -119,12 +120,13 @@ export default {
     { suffix: "md.comp.filter-chip.container.shadow-color", reason: "The flat resting filter chip has no painted shadow to sample." },
     { suffix: "md.comp.chips.padding.top", reason: "The chip's block size comes from its height, not from padding-top." },
     { suffix: "md.comp.chips.padding.bottom", reason: "The chip's block size comes from its height, not from padding-bottom." },
+    { suffix: "md.comp.chips.padding.vertical", reason: "The chip's block size comes from its height, not from vertical padding." },
+    { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor; #1286)." },
     { suffix: "md.comp.chips.input.padding.trailing", reason: "Both input-chip layouts on the specs page (read 2026-12-10) show a trailing icon and 8dp end padding. The catalogue value is 12dp (space150), and that no-icon padding is not painted." },
   ],
   manual: [
     { suffix: "selected.outline.width", reason: "The catalogue's DIPS entry has no numeric magnitude." },
     { suffix: "container.surface-tint-layer.color", reason: "The fixture uses tonal container surfaces without a standalone surface-tint layer." },
     { suffix: "md.comp.chips.label-text", reason: "Composite typescale role already covered by approved chips/shared-label and individual chip label-text metric tokens." },
-    { suffix: "md.comp.input-chip.outline.color", reason: "Common token (Outline) disagrees with the per-state unselected outline token (md.comp.input-chip.unselected.outline.color = OutlineVariant, matching Compose InputChipTokens.UnselectedOutlineColor)." },
   ],
 } satisfies ComponentTables;

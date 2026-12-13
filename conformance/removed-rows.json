@@ -1,4 +1,10 @@
 [
+  "chips/m3/chips/padding/vertical",
+  "chips/probe/input/dragged-trailing-icon",
+  "chips/probe/input/focus-leading-icon",
+  "chips/probe/input/hover-leading-icon",
+  "chips/probe/input/outline-color",
+  "chips/probe/input/pressed-leading-icon",
   "dialog/m3/dialog/headline/color",
   "fab/m3/fab/container/shape"
 ]

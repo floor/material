@@ -768,6 +768,7 @@
     "card-state-layers:check": "bun run scripts/check-card-state-layers.ts",
     "card-last-region:check": "bun run scripts/check-card-last-region.ts",
     "input-chip-selection:check": "bun run scripts/check-input-chip-selection.ts",
+    "chip-avatar-shape:check": "bun run scripts/check-chip-avatar-shape.ts",
     "card-names:check": "bun run scripts/check-card-names.ts",
     "card-actions-gap:check": "bun run scripts/check-elements.ts card-actions-gap && bun run scripts/check-elements.ts card-actions-gap --webkit",
     "card-vertical-actions:check": "bun run scripts/check-card-vertical-actions.ts",
