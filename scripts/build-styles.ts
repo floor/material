@@ -214,7 +214,7 @@ async function validateRuntimeDependencies(outdir: string) {
     for (const [name, entry] of Object.entries(componentStyles)) {
       const provided = new Set(resolveStyleDependencies([name]));
       if (entry.embedded?.length) {
-        const { loadedUrls } = compileTheme([entry.source]);
+        const { loadedUrls } = compileTheme([entry.source], "all");
         const loaded = new Set(loadedUrls.map(url => fileURLToPath(url)));
         for (const child of entry.embedded) {
           const sheet = componentStyles[child];
