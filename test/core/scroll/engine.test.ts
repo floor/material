@@ -65,6 +65,33 @@ describe("synthetic scroll engine", () => {
     }
   });
 
+  test("a field maps wheel notches before axis reversal and can defer pixels to the engine", async () => {
+    const dom = new JSDOM("<div></div>");
+    const target = dom.window.document.querySelector("div")!;
+    const notches: boolean[] = [];
+    const engine = createScrollEngine({
+      axis: "y", track: loop, connected: () => true, reducedMotion: () => true,
+      wheel: {
+        quietMs: 0, notchMs: 0, pitch: () => 12,
+        step: (event, pitch) => event.deltaMode === 1 ? { delta: pitch!, notched: true } : null,
+      },
+      snap: (px, _, intent) => { notches.push(!!intent.notch); return px; },
+      onFrame: () => {}, onRest: () => {},
+    });
+    attachScrollInput(engine, target, { sign: () => -1 });
+    try {
+      for (const deltaMode of [1, 0]) {
+        target.dispatchEvent(new dom.window.WheelEvent("wheel", { deltaMode, deltaY: 3 }));
+        await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+      }
+      expect(engine.position()).toBe(-15);
+      expect(notches).toEqual([true, false]);
+    } finally {
+      engine.destroy();
+      dom.window.close();
+    }
+  });
+
   test("null snap permits a free finish between rows and destroy prevents further motion", () => {
     const { engine, rests } = create(loop, () => null);
     engine.rebase(loop, 137.5);
