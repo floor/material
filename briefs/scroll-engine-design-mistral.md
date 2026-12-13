@@ -1,0 +1,140 @@
+# Scroll engine design — Mistral (2026-12-13)
+
+Independent design for the owner's request: one clean, modular, efficient scroll
+engine shared by the carousel, the scroll field and (via it) the time picker.
+Sources read today: `origin/next` (`62a226f53`) sources named below;
+m3.material.io/components/scroll-fields (overview/specs/guidelines/accessibility,
+"Scroll fields select different units of measurement": role=spinbutton, the centre
+value is selected, values snap into place when released, touch/wheel/drag/tap/keys
+up/down, PageUp/Down, Home/End; read 2026-12-13) and time-pickers/guidelines
+(scroll mode: hour/minute scroll fields, no wrap-around). Prior drafts:
+`briefs/design-1505-scroll-core-20261210.md`, `briefs/design-1505b-timepicker-scrollfield-20261210.md`.
+Feel reference: the owner's tested preset, prototype `88ddf40f0`
+(branch `keep/carousel-engine-88ddf40f0`, "rest on unseen end" off).
+
+## 1. Layers
+
+- **`core/scroll`** — one headless engine (`createScrollEngine`). Covers input
+  sessions (pointer via `startDragSession`, wheel, keys), release velocity,
+  motion (spring, decay, glide), track (finite bounds or loop) and the frame
+  scheduler. A snap strategy plugs in as `(position, velocity) => target`.
+  No component knowledge: no element, no layout, no axis semantics.
+- **Carousel** — an adapter over the engine. Keylines are its `snap`; windowed
+  slide placement is its `onFrame`. `carousel/engine/*` folds into `carousel/`.
+- **Scroll field** — a standalone public component (`createScrollField` factory +
+  `<m-scroll-field>` element) on `core/scroll`: uniform-row snap, finite or loop,
+  numbers/decimals/strings, text-input mode with caret, keyboard, per the M3
+  scroll-fields spec.
+- **Time picker** — composes scroll fields for hours, minutes, period. Its own
+  motion code in `timepicker/scroll.ts` is deleted.
+- **Date picker** — later; named only here.
+
+## 2. `core/scroll` internal API (types)
+
+Landed as `src/core/scroll/engine.ts` (contract: `briefs/scroll-engine-contract.md`):
+
+```ts
+type ScrollAxis = "x" | "y";
+type ScrollTrackKind = "finite" | "loop";
+
+interface ScrollEngineOptions {
+  axis: ScrollAxis;
+  track: ScrollTrackKind;
+  snap: (position: number, velocity: number) => number; // pluggable strategy
+  bounds: () => readonly [number, number] | null;       // null = no ends (loop)
+  reducedMotion: () => boolean;
+  connected: () => boolean;
+  onFrame: (position: number) => void;
+  onRest: (position: number) => void;
+}
+
+interface ScrollEngine extends Motion {          // Motion = today's position state machine
+  readonly axis: ScrollAxis;
+  readonly track: ScrollTrackKind;
+  snapAt(position: number, velocity: number): number;
+  scrollTo(target: number, opts?: { instant?: boolean; rate?: number }): void;
+  stop(): void;
+  attachInput(target: HTMLElement, bind: (engine, target) => () => void): void;
+  detachInput(target: HTMLElement): void;
+}
+createScrollEngine(options: ScrollEngineOptions): ScrollEngine;
+```
+
+Existing modules map onto it unchanged: `motion.ts` (position/phases/slop/velocity/
+spring/release playback/wheel) is the engine core; `release.ts` (throw/settle/coast
+closed forms) its release motion; `track.ts` (`Stops`, finite/endless) the track;
+`landing.ts` (`Ahead`) becomes the `snap` parameter; `input.ts` (`startDragSession`)
+the pointer lifecycle behind `attachInput`.
+
+## 3. `<m-scroll-field>` public API (new; 3.19 minor on next only)
+
+Options (factory) — generalised from today's `timepicker/scroll.ts` `ScrollFieldOptions`:
+`values` (ordered, finite or `loop: true`), `value`, `text(value) => string`,
+`allowed?(value) => boolean`, `label`, `onSelect(value, final)`, `onTyped?()`,
+`onLost?()`, plus `loop`, `decimals?`/`format?` for numbers vs strings, and
+`input: boolean` for text-input mode with a caret. Element `<m-scroll-field>`
+attributes mirror them (`values` as a property, `value`, `label`, `loop`, `input`);
+properties `value`, `moving`; events `change` (`{value}`). Keyboard per M3:
+up/down, PageUp/Down, Home/End, digits type into text mode, Enter confirms.
+
+## 4. File-by-file move table
+
+| today | new home | fate |
+| --- | --- | --- |
+| `core/scroll/motion.ts` (277) | engine core inside `core/scroll/engine.ts` | kept, wrapped by the contract |
+| `core/scroll/release.ts` (119), `landing.ts` (23), `track.ts` (91), `input.ts` (157) | unchanged in `core/scroll/` | shared as-is |
+| `carousel/engine/input.ts` (237) | `core/scroll` generic input + thin carousel policy | split: generic press/wheel/keys move; `takes`/`onPress`/`onWheel` policy stays with the carousel |
+| `carousel/engine/windowed.ts` motion parts (701) | engine consumer | carousel keeps layout/selection/focus/ARIA; motion calls go through `ScrollEngine` |
+| `carousel/engine/geometry.ts`, `slides.ts`, `preview.ts`, `focus.ts`, `announce.ts` | `carousel/` (engine dir folded) | carousel-only, moved as-is |
+| `timepicker/scroll.ts` (566) | `components/scroll-field/` | split: motion+row maths deleted (engine owns them); DOM/ARIA/keys/policies become the scroll field |
+| timepicker `scroll.ts` spring/glide/decay | — | **deleted**; the engine's release/spring is the only one |
+
+Duplicated today and now shared: release velocity, spring/decay/glide, wheel
+notch classification, drag sessions, stop/landing maths (carousel `release.ts`/`landing.ts`
+vs timepicker `spring`/`glide`/`decay`).
+
+## 5. Feel must not change
+
+The carousel feel reference is the owner's tested preset (88ddf40f0 prototype,
+"rest on unseen end" off). Proof per slice:
+
+- **Position curves AND smoothness**: record `position(t)` during drag/fling/settle
+  on the owner's test pages (`test/pages/...`) before and after each slice; curves
+  must match within frame quantization, and frame-time variance/landing identical
+  (same rAF scheduler, same spring constants — the code moves, the maths does not).
+- **Owner's test pages** run before each merge into `feat/scroll-engine`; the owner
+  judges locally after each slice.
+
+## 6. Slices (each a behaviour-neutral PR into next)
+
+1. **Extract**: `core/scroll/engine.ts` behind the contract; carousel consumes it
+   with keylines as `snap`. Checks: `ts:check`, `build`, `lint`, carousel browser
+   picks (`carousel:check`, size-stability, ssr-preview). Size effect: neutral-to-slightly-down
+   (one entry point; no new code).
+2. **Scroll field**: new `components/scroll-field/` + element + exports + owner
+   test page. Checks: `ts:check`, `build`, `lint`, new component tests + ssr.
+   Size: +new component row (its own budget), engine shared.
+3. **Time picker on scroll-field**: switch, delete its motion copy. Checks:
+   timepicker tests + browser picks. Size: **shrinks** (the 566-line scroll.ts
+   collapses to a thin composition).
+4. **Fold `carousel/engine/`** into `carousel/`. Checks: `ts:check`, `build`,
+   `ids:check`, name checks. Size: neutral (paths only).
+
+Overall size SHRINKS: one motion implementation instead of two.
+
+## 7. Risks and open questions (with recommendations)
+
+- **Feel regression during the move** — risk high if maths is touched. *Recommendation:*
+  move code verbatim, gate each slice on the position-curve diff, owner test pages first.
+- **Scroll-field vs time-picker semantics differ** (time picker loops, skips disallowed
+  values, has text mode). *Recommendation:* scroll field supports `loop`, `allowed`,
+  `input` as options; time picker passes them — no special cases in the engine.
+- **Native CSS scroll-snap** (M3 time-picker scroll mode uses it) vs our engine.
+  *Recommendation:* keep the engine (feel parity, SSR preview, reduced motion);
+  note the difference in the scroll-field docs.
+- **SSR preview for the scroll field** — does the server need a preview style like
+  the carousel's? *Open question for the owner; recommendation:* yes, same pattern,
+  added in slice 2.
+- **Public API freeze risk**: new API ships in 3.19 minor on next only.
+  *Recommendation:* land the engine internal first (no public surface), then the
+  element in the same minor.
