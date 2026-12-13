@@ -580,6 +580,51 @@ jobs:
       - name: Matrix provenance on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run matrix:provenance
+      - name: Pack release candidate tarball
+        if: steps.release.outputs.candidate == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p analysis/release-candidate
+          bun scripts/stage-package.ts
+          (
+            cd .package-stage
+            npm pkg delete scripts eslintConfig typedocOptions
+            npm pack --pack-destination ../analysis/release-candidate
+          )
+          set -- analysis/release-candidate/material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one candidate tarball, found $#" >&2
+            exit 1
+          fi
+          tgz="$1"
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const crypto = require("crypto");
+            const { execFileSync } = require("child_process");
+            const tgz = process.argv[1];
+            const bytes = fs.readFileSync(tgz);
+            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+            const meta = {
+              name: pkg.name,
+              version: pkg.version,
+              filename: path.basename(tgz),
+              sha512,
+              integrity,
+              commit: process.env.GITHUB_SHA || "",
+            };
+            fs.writeFileSync("analysis/release-candidate/release-tarball.json", JSON.stringify(meta, null, 2) + "\n");
+          ' "$tgz"
+      - name: Upload release candidate tarball
+        if: steps.release.outputs.candidate == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate-package
+          path: analysis/release-candidate/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       - name: Check for a size report
         id: size-report
         if: always()
