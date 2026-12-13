@@ -51,8 +51,9 @@ const server = Bun.serve({
         `<script type="module">
           import { createScrollField } from "/dist/components/scroll-field/index.js";
           import { defineScrollField } from "/dist/components/scroll-field/element.js";
+          import { createTimePicker } from "/dist/components/timepicker/index.js";
           import "/dist/elements/css/scroll-field.js";
-          window.__m = { createScrollField, defineScrollField };
+          window.__m = { createScrollField, defineScrollField, createTimePicker };
         </script></body></html>`,
         { headers: { "content-type": "text/html; charset=utf-8" } },
       );
@@ -241,6 +242,107 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     check(committed.value === 15, `${engine} input: committed value ${committed.value}, expected 15`);
     check(committed.mode === "scroll", `${engine} input: mode after Enter ${committed.mode}, expected "scroll"`);
     check(committed.changes === 1, `${engine} input: change count ${committed.changes}, expected 1`);
+
+    // Text-input mode preserves container width in a wide flex row & blur (click outside + Tab) returns to scroll
+    await page.evaluate(() => {
+      const { createScrollField, defineScrollField, createTimePicker } = (window as unknown as {
+        __m: {
+          createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; getValue: () => unknown; getMode: () => string; destroy: () => void };
+          defineScrollField: () => void;
+          createTimePicker: (c: Record<string, unknown>) => { element: HTMLElement; destroy: () => void };
+        };
+      }).__m;
+      defineScrollField();
+      const row = document.createElement("div");
+      row.id = "flex-pair";
+      row.style.cssText = "display:flex;gap:12px;width:600px";
+      const temp = createScrollField({ label: "Temp", values: Array.from({ length: 21 }, (_, i) => 60 + i), value: 72, size: "small" });
+      const unit = createScrollField({ label: "Unit", values: ["°F", "°C"], value: "°F", size: "small" });
+      const el = document.createElement("m-scroll-field") as HTMLElement & { mode?: string };
+      el.id = "el-pair";
+      el.setAttribute("values", '["00","15","30","45"]');
+      el.setAttribute("value", "15");
+      el.setAttribute("size", "small");
+      const outBtn = document.createElement("button");
+      outBtn.id = "blur-target";
+      outBtn.type = "button";
+      outBtn.textContent = "Outside";
+      const tp = createTimePicker({ type: "scroll", inline: true, value: "07:30" });
+      tp.element.id = "tp-check";
+      row.append(temp.element, unit.element, el, outBtn);
+      document.body.append(row, tp.element);
+      (window as unknown as Record<string, unknown>).__pair = { temp, unit, el, tp, row };
+    });
+
+    const pairBefore = await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { temp: { element: HTMLElement }; unit: { element: HTMLElement }; el: HTMLElement; tp: { element: HTMLElement } } }).__pair;
+      return {
+        tempW: Math.round(p.temp.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        unitW: Math.round(p.unit.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        elW: Math.round(p.el.shadowRoot!.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        tpHoursW: Math.round(p.tp.element.querySelector(".mtrl-time-picker__hours .mtrl-scroll-field__container")!.getBoundingClientRect().width),
+      };
+    });
+    await page.locator("#flex-pair .mtrl-scroll-field__container").first().focus();
+    await page.keyboard.press("Enter");
+    const pairInInput = await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { temp: { element: HTMLElement; getMode: () => string }; unit: { element: HTMLElement } } }).__pair;
+      return {
+        tempW: Math.round(p.temp.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        unitW: Math.round(p.unit.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        mode: p.temp.getMode(),
+      };
+    });
+    await page.locator("#flex-pair .mtrl-scroll-field__input").first().fill("75");
+    await page.locator("#blur-target").click();
+    const pairAfterClickBlur = await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { temp: { element: HTMLElement; getMode: () => string; getValue: () => unknown } } }).__pair;
+      return {
+        tempW: Math.round(p.temp.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        mode: p.temp.getMode(),
+        value: p.temp.getValue(),
+      };
+    });
+    await page.locator("#flex-pair .mtrl-scroll-field__container").first().focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    const pairAfterTabBlur = await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { temp: { element: HTMLElement; getMode: () => string } } }).__pair;
+      return {
+        tempW: Math.round(p.temp.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width),
+        mode: p.temp.getMode(),
+      };
+    });
+    // Also check <m-scroll-field> input mode keeps exact width and blurs back to scroll
+    const elBlur = await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { el: HTMLElement & { mode?: string } } }).__pair;
+      const c = p.el.shadowRoot!.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+      const inp = p.el.shadowRoot!.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+      p.el.mode = "input";
+      const inW = Math.round(c.getBoundingClientRect().width);
+      inp.focus();
+      inp.blur();
+      const outW = Math.round(c.getBoundingClientRect().width);
+      return { inW, outW, mode: p.el.mode };
+    });
+    await page.evaluate(() => {
+      const p = (window as unknown as { __pair: { temp: { destroy: () => void }; unit: { destroy: () => void }; tp: { destroy: () => void }; row: HTMLElement } }).__pair;
+      p.temp.destroy();
+      p.unit.destroy();
+      p.tp.destroy();
+      p.row.remove();
+    });
+    check(pairInInput.mode === "input" && pairInInput.tempW === pairBefore.tempW && pairInInput.unitW === pairBefore.unitW,
+      `${engine} input-width: before=${pairBefore.tempW}/${pairBefore.unitW} inInput=${pairInInput.tempW}/${pairInInput.unitW}`);
+    check(pairAfterClickBlur.mode === "scroll" && pairAfterClickBlur.value === 75 && pairAfterClickBlur.tempW === pairBefore.tempW,
+      `${engine} click-blur: ${JSON.stringify(pairAfterClickBlur)} expected scroll/75/${pairBefore.tempW}`);
+    check(pairAfterTabBlur.mode === "scroll" && pairAfterTabBlur.tempW === pairBefore.tempW,
+      `${engine} tab-blur: ${JSON.stringify(pairAfterTabBlur)} expected scroll/${pairBefore.tempW}`);
+    check(elBlur.inW === pairBefore.elW && elBlur.outW === pairBefore.elW && elBlur.mode === "scroll",
+      `${engine} element-input-blur: before=${pairBefore.elW} got ${JSON.stringify(elBlur)}`);
+    check(pairBefore.tpHoursW > 0 && pairBefore.tpHoursW <= 120,
+      `${engine} timepicker-scroll-width: ${pairBefore.tpHoursW}`);
+
     check(errors.length === 0, `${engine} LTR errors: ${errors.join("; ")}`);
 
     // Repeated clicks at the same point on the small element, including

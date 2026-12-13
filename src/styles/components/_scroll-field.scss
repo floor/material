@@ -135,11 +135,16 @@ $component: '#{base.$prefix}-scroll-field';
   // Direct text-input mode (active state: 2dp Primary outline, Primary text & caret)
   &__input {
     display: none;
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
     width: 100%;
+    min-width: 0;
     height: 100%;
     border: 0;
     margin: 0;
     padding: 0;
+    padding-inline: inherit;
     background: transparent;
     text-align: center;
     font-family: inherit;
@@ -160,7 +165,8 @@ $component: '#{base.$prefix}-scroll-field';
   }
 
   &--active &__list {
-    display: none;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   &--active &__input {
