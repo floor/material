@@ -1,28 +1,13 @@
 // test/components/switch/track-graphic.test.ts
 //
 // The default thumb graphic: built once per document and cloned per switch,
-// so its markup must equal the parsed default in every DOM, one instance's
-// edits must not reach the next, a second document must get its own nodes,
-// and the server renderer (linkedom) and a page's HTML policy must keep the
-// markup path. The linkedom half is in track-graphic-linkedom.test.ts.
+// so its markup must equal the parsed default, one instance's edits must not
+// reach the next, a second document must get its own nodes, and a page's HTML
+// policy must keep the markup path. The server half is in
+// track-graphic-linkedom.test.ts.
 import { describe, test, expect, beforeEach, afterEach } from 'bun:test';
 import { JSDOM } from 'jsdom';
-const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
-const g = globalThis as any;
-g.window = dom.window;
-g.document = dom.window.document;
-g.HTMLElement = dom.window.HTMLElement;
-g.HTMLInputElement = dom.window.HTMLInputElement;
-g.Element = dom.window.Element;
-g.Node = dom.window.Node;
-g.Event = dom.window.Event;
-g.MouseEvent = dom.window.MouseEvent;
-g.KeyboardEvent = dom.window.KeyboardEvent;
-g.CustomEvent = dom.window.CustomEvent;
-g.MutationObserver = dom.window.MutationObserver;
-g.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
-
+import { installGlobals } from '../../dom-globals';
 import createSwitch from '../../../src/components/switch';
 import { configureHTML } from '../../../src/core/dom/html';
 
@@ -38,19 +23,47 @@ const parsedDefault = (doc: Document): string => {
   return span.innerHTML;
 };
 
-const graphic = (root: ParentNode): Element => {
-  const icon = root.querySelector('.mtrl-switch__thumb-icon') as Element;
-  return icon.firstElementChild as Element;
-};
+const withDom = (dom: JSDOM): (() => void) =>
+  installGlobals(
+    {
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      HTMLInputElement: dom.window.HTMLInputElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+      Event: dom.window.Event,
+      MouseEvent: dom.window.MouseEvent,
+      KeyboardEvent: dom.window.KeyboardEvent,
+      CustomEvent: dom.window.CustomEvent,
+      MutationObserver: dom.window.MutationObserver,
+      getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
+      requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
+    },
+    () => dom.window.close(),
+  );
+
+let dom: JSDOM;
+let restoreDOM: (() => void) | undefined;
 
 beforeEach(() => {
-  document.body.innerHTML = '';
+  dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
+  restoreDOM = withDom(dom);
   configureHTML(null);
 });
 
 afterEach(() => {
-  configureHTML(null);
+  try {
+    configureHTML(null);
+  } finally {
+    restoreDOM?.();
+  }
 });
+
+const graphic = (root: ParentNode): Element => {
+  const icon = root.querySelector('.mtrl-switch__thumb-icon') as Element;
+  return icon.firstElementChild as Element;
+};
 
 describe('default thumb graphic', () => {
   test('the clone serializes exactly as the parsed default markup', () => {
@@ -63,14 +76,13 @@ describe('default thumb graphic', () => {
   test('editing one instance does not reach the next or the template', () => {
     const first = createSwitch({ label: 'One' });
     document.body.append(first.element);
-    const svg = graphic(first.element) as Element;
+    const svg = graphic(first.element);
     svg.setAttribute('width', '99');
     svg.setAttribute('data-edited', 'yes');
 
     const second = createSwitch({ label: 'Two' });
     document.body.append(second.element);
-    const icon = second.element.querySelector('.mtrl-switch__thumb-icon') as Element;
-    expect(icon.innerHTML).toBe(parsedDefault(document));
+    expect((second.element.querySelector('.mtrl-switch__thumb-icon') as Element).innerHTML).toBe(parsedDefault(document));
 
     const third = createSwitch({ label: 'Three' });
     document.body.append(third.element);
@@ -83,20 +95,18 @@ describe('default thumb graphic', () => {
     const svgOne = graphic(first.element);
 
     const other = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/' });
-    const saved = g.document;
-    g.document = other.window.document;
-    let svgTwo: Element;
+    const restoreOuter = withDom(other);
     try {
       const component = createSwitch({ label: 'Two' });
       const icon = component.element.querySelector('.mtrl-switch__thumb-icon') as Element;
-      svgTwo = icon.firstElementChild as Element;
+      const svgTwo = icon.firstElementChild as Element;
       expect(icon.innerHTML).toBe(parsedDefault(other.window.document));
+      expect(svgTwo.ownerDocument).toBe(other.window.document);
+      expect(svgTwo).not.toBe(svgOne);
+      expect(svgTwo.ownerDocument).not.toBe(svgOne.ownerDocument);
     } finally {
-      g.document = saved;
+      restoreOuter();
     }
-    expect(svgTwo!.ownerDocument).toBe(other.window.document);
-    expect(svgTwo!).not.toBe(svgOne);
-    expect(svgTwo!.ownerDocument).not.toBe(svgOne.ownerDocument);
   });
 
   test('a page policy receives the default markup', () => {

@@ -4,7 +4,7 @@
 // must write the default markup through the HTML sink, so renderElement's
 // serialized bytes keep the source attribute order (linkedom puts a new
 // attribute first, so built nodes would reverse it).
-import { describe, test, expect, beforeAll } from 'bun:test';
+import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { parseHTML } from 'linkedom';
 import { markServerDocument } from '../../../src/core/dom/server-document';
 import { withTrack } from '../../../src/core/compose/features/track';
@@ -16,7 +16,8 @@ const DEFAULT_ICON = `
 
 const { document: serverDocument } = parseHTML('<!DOCTYPE html><html><body></body></html>');
 const g = globalThis as any;
-g.document = serverDocument;
+/** The document this file's module scope replaced, restored after the suite. */
+let previousDocument: unknown;
 
 /** A switch-shaped component with no factory: what withTrack needs is the element. */
 const track = () => {
@@ -36,7 +37,15 @@ const parsedDefault = (): string => {
 };
 
 describe('default thumb graphic on a server document', () => {
-  beforeAll(() => markServerDocument(serverDocument as unknown as Document));
+  beforeAll(() => {
+    markServerDocument(serverDocument as unknown as Document);
+    previousDocument = g.document;
+    g.document = serverDocument;
+  });
+
+  afterAll(() => {
+    g.document = previousDocument;
+  });
 
   test('the serialized markup keeps the source attribute order', () => {
     const { element } = track();
