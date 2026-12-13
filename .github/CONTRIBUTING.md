@@ -142,7 +142,11 @@ Before work starts on a reported issue, a maintainer reproduces it on the curren
 
 Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
 
-To pick up work, choose a **Todo** issue (good first issues are **Todo** with the `good first issue` label) and comment to claim it; a maintainer moves it to **In progress** with your name. Please do not start an issue that is already **In progress** for someone else. Maintainers move issue statuses, so contributors do not need to update them. Because the default branch is `main`, merging a pull request into `next` does not auto-close its issue — a maintainer closes it once the change lands on `next`.
+To pick up work, choose a **Todo** issue and comment to claim it. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner.
+
+A maintainer confirms the claim from a team account by starting the first line of an issue comment with `Claim` and naming the contributor. This moves the issue to **In progress** automatically.
+
+Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. Draft pull requests keep the issue **In progress**. A pull request ready for review moves it to **In review**. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
 
 ## Development Guidelines
 

@@ -1,0 +1,74 @@
+name: Issue status
+
+on:
+  pull_request_target:
+    types: [opened, reopened, edited, ready_for_review, converted_to_draft, closed]
+  issue_comment:
+    types: [created]
+  # Exercise the token on the PR introducing this workflow, before it reaches main.
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - .github/workflows/issue-status.yml
+  workflow_dispatch:
+    inputs:
+      probe_issue:
+        description: Issue number whose current status should be reapplied
+        required: true
+        type: number
+
+permissions:
+  issues: write
+  pull-requests: read
+
+# Different PRs can refer to the same issue. Keep pending deliveries in the queue.
+concurrency:
+  group: material-issue-status
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository == 'floor/material' &&
+      (github.event_name == 'pull_request_target' ||
+       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+        startsWith(github.event.comment.body, 'Claim')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      # Both events use the default branch's workflow. Load only its immutable
+      # handler from the public repository, without a token or a PR checkout.
+      - name: Load the trusted handler
+        run: |
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/issue-status.ts" \
+            -o "$RUNNER_TEMP/issue-status.ts"
+      - name: Apply the event
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun "$RUNNER_TEMP/issue-status.ts"
+
+  probe:
+    if: >-
+      github.repository == 'floor/material' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Reapply the current native issue status
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const number = context.eventName === 'pull_request' ? 1620 : Number(context.payload.inputs.probe_issue);
+            if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid issue number');
+            const params = { ...context.repo, issue_number: number };
+            const { data: issue } = await github.rest.issues.get(params);
+            if (issue.pull_request || !issue.status?.name) throw new Error('Expected an issue with a native status');
+            const status = issue.status.name;
+            const result = await github.request('PATCH /repos/{owner}/{repo}/issues/{issue_number}', { ...params, status });
+            console.log(JSON.stringify({ http: result.status, response: result.data }));
+            if (result.data.status?.name !== status) throw new Error('Status missing or changed in PATCH response');
