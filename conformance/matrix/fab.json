@@ -1433,7 +1433,7 @@
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.primary.focus.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -1589,7 +1589,7 @@
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.primary.focus.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -1865,7 +1865,7 @@
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.primary.hover.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -1909,7 +1909,7 @@
           "value": "OnPrimaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.primary.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#21005D",
             "dark": "#EADDFF",
@@ -3493,7 +3493,7 @@
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.secondary.focus.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3649,7 +3649,7 @@
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.secondary.focus.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3925,7 +3925,7 @@
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.secondary.hover.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -3969,7 +3969,7 @@
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.secondary.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -5516,7 +5516,7 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.tertiary.focus.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -5672,7 +5672,7 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.tertiary.focus.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -5948,7 +5948,7 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.tertiary.hover.icon.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -5992,7 +5992,7 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/floating-action-button/specs",
           "section": "Tokens & specs · md.comp.fab.tertiary.hover.state-layer.color",
-          "read": "2026-12-13",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
             "dark": "#FFD8E4",
@@ -6645,7 +6645,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "dc31cd1d6e0859355538289d05059a8237483fa04b782289fa872481e3a4fb0d",
-    "measurementHash": "5546f859b182b86f6da0bf392582bb122a19210965d1c6f17aed9beb51a66898"
+    "inputHash": "369145504e4e0be0bbd797d38577b9df4e17c693bc29043abfa58dd38bf88e6c",
+    "measurementHash": "52e049b494469f48e167a0d1c705cd264c8ff8bf5ea9f0d5be688bcffc8b444e"
   }
 }

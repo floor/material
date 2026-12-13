@@ -1,4 +1,5 @@
 import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 // FAB, FAB menu, and Extended FAB tokens bound against M3's token tables
 // (read 2026-12-06; cited in conformance/spec-values.json).
@@ -31,11 +32,7 @@ const mapRows = (rows: BindingRow[]): RowSpec[] => rows.map(
   ],
 );
 
-const fabLegacyContainerColours = [
-  ["primary", "OnPrimaryContainer"],
-  ["secondary", "OnSecondaryContainer"],
-  ["tertiary", "OnTertiaryContainer"],
-] as const;
+const fabLegacyContainerColours = ["primary", "secondary", "tertiary"] as const;
 
 const fabLegacyStates = ["hover", "focus"] as const;
 
@@ -44,8 +41,14 @@ const fabLegacyParts = [
   ["state-layer", "State layer color", css("state layer", "backgroundColor")],
 ] as const;
 
+const citeFab = (token: string): SpecReference => {
+  const spec = generatedTokenSpec("fab", token);
+  if (!spec?.value) throw new Error(`fab citation missing for ${token}`);
+  return spec;
+};
+
 export const fabBindings: RowSpec[] = mapRows(
-  fabLegacyContainerColours.flatMap(([colour, role]) =>
+  fabLegacyContainerColours.flatMap(colour =>
     fabLegacyStates.flatMap(state =>
       fabLegacyParts.map(([part, property, probe]): BindingRow => {
         const m3Token = `md.comp.fab.${colour}.${state}.${part}.color`;
@@ -58,12 +61,7 @@ export const fabBindings: RowSpec[] = mapRows(
           undefined,
           `${colour}-container`,
           m3Token,
-          {
-            value: role,
-            url: "https://m3.material.io/components/floating-action-button/specs",
-            section: `Tokens & specs · ${m3Token}`,
-            read: "2026-12-13",
-          },
+          citeFab(m3Token),
         ];
       }),
     ),
