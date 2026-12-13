@@ -378,7 +378,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       node.element.setAttribute("aria-disabled", isDisabledRow ? "true" : "false");
     });
 
-    if (count > 0) {
+    if (count > 0 && !suppressRestChange) {
       const nextIndex = clampOrWrapIndex(centreRow);
       if (nextIndex !== currentIndex && isIndexAllowed(nextIndex)) {
         currentIndex = nextIndex;
@@ -553,7 +553,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     currentIndex = targetIdx;
     lastReportedIndex = targetIdx;
     syncAria();
-    if (changed) emit("change", true);
     if (reducedMotion()) {
       suppressRestChange = false;
       engine.rebase(trackOf(p), targetIdx * p);
@@ -561,6 +560,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       suppressRestChange = true;
       engine.scrollTo(stepRow * p, "animate");
     }
+    if (changed) emit("change", true);
   };
 
   const stepBy = (delta: number): void => {
@@ -617,7 +617,17 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const onContainerKeyDown = (e: KeyboardEvent): void => {
-    if (disabled || mode === "input" || e.target === input) return;
+    if (
+      disabled ||
+      mode === "input" ||
+      e.target === input ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      container.getAttribute("aria-disabled") === "true"
+    ) {
+      return;
+    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       stepBy(1);
@@ -837,7 +847,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncError();
       return api;
     },
-    isMoving: () => isEngineMoving(),
+    isMoving: () => !suppressRestChange && isEngineMoving(),
     stop: (finish = false) => {
       pitch();
       if (finish && !isEngineMoving()) return api;
