@@ -1,7 +1,7 @@
 // Event data supplies issue numbers and release metadata, never executable code.
 const repository = "floor/material";
 const teamLogins = new Set(["floor", "drjonze"]);
-const draftAwareActions = new Set(["opened", "reopened", "edited"]);
+const pullActions = new Set(["opened", "reopened", "edited", "ready_for_review", "converted_to_draft", "closed"]);
 type Status = "In progress" | "In review" | "Todo" | "Done";
 
 interface Issue {
@@ -15,17 +15,34 @@ interface Issue {
 interface Pull {
   number: number;
   body: string | null;
+  state: string;
   base: { ref: string; repo: { full_name: string } };
-  head: { ref: string };
+  head: { ref: string; sha: string; repo: { id: number } | null };
   draft?: boolean;
   merged?: boolean;
   merge_commit_sha?: string | null;
 }
 
+interface PullDelivery {
+  number: number;
+  action: string;
+  head: string;
+}
+
+interface RecorderRun {
+  path: string;
+  event: string;
+  conclusion: string;
+  head_sha: string;
+  head_branch: string;
+  head_repository: { id: number; owner: { login: string } } | null;
+  pull_requests?: { number: number }[];
+}
+
 interface Event {
   action: string;
   repository: { full_name: string };
-  pull_request?: Pull;
+  workflow_run?: RecorderRun;
   issue?: Issue;
   comment?: { body: string; user: { login: string } };
 }
@@ -66,7 +83,9 @@ async function releaseFor(pull: Pull, sha: string, request: Request): Promise<st
   return `\`${parts[1]}.${Number(parts[2]) + 1}\``;
 }
 
-export async function updateIssueStatus(eventName: string, event: Event, token: string, request: Request = fetch) {
+export async function updateIssueStatus(
+  eventName: string, event: Event, token: string, request: Request = fetch, delivery?: PullDelivery,
+) {
   if (event.repository.full_name !== repository) return;
 
   async function api<T>(path: string, method = "GET", data?: object): Promise<T> {
@@ -86,7 +105,8 @@ export async function updateIssueStatus(eventName: string, event: Event, token: 
     return await response.json() as T;
   }
 
-  const { action, pull_request: pull, comment, issue } = event;
+  const { action, comment, issue, workflow_run: run } = event;
+  let pull: Pull | undefined;
   let status: Status;
   let targets: Set<number>;
   if (eventName === "issue_comment") {
@@ -94,14 +114,36 @@ export async function updateIssueStatus(eventName: string, event: Event, token: 
       || !teamLogins.has(comment.user.login.toLowerCase())) return;
     targets = new Set([issue.number]);
     status = "In progress";
-  } else if (eventName === "pull_request_target" && pull && pull.base.repo.full_name === repository) {
+  } else if (eventName === "workflow_run" && run?.path === ".github/workflows/issue-status-pr.yml"
+    && run.event === "pull_request" && run.conclusion === "success") {
+    if (!delivery || !Number.isSafeInteger(delivery.number) || delivery.number < 1
+      || !pullActions.has(delivery.action) || typeof delivery.head !== "string"
+      || !/^[0-9a-f]{40}$/.test(delivery.head) || delivery.head !== run.head_sha
+      || !run.head_repository || !Number.isSafeInteger(run.head_repository.id) || !run.head_branch) return;
+
+    const matchesHead = (candidate: Pull): boolean => candidate.base.repo.full_name === repository
+      && candidate.head.sha === run.head_sha && candidate.head.ref === run.head_branch
+      && candidate.head.repo?.id === run.head_repository?.id;
+
+    if (run.pull_requests?.length) {
+      if (!run.pull_requests.some(({ number }) => number === delivery.number)) return;
+    } else {
+      // Fork runs can omit pull_requests. Accept a unique live PR for this
+      // exact source, so an artifact cannot select another PR from that head.
+      const source = encodeURIComponent(`${run.head_repository.owner.login}:${run.head_branch}`);
+      const candidates = await api<Pull[]>(`pulls?state=all&head=${source}&per_page=100`);
+      if (candidates.length === 100) return;
+      const matching = candidates.filter(matchesHead);
+      if (matching.length !== 1 || matching[0].number !== delivery.number) return;
+    }
+
+    pull = await api<Pull>(`pulls/${delivery.number}`);
+    if (pull.number !== delivery.number || !matchesHead(pull)) return;
     targets = linkedIssues(pull.body);
     if (!targets.size) return;
-    if (draftAwareActions.has(action)) status = pull.draft ? "In progress" : "In review";
-    else if (action === "ready_for_review") status = "In review";
-    else if (action === "converted_to_draft") status = "In progress";
-    else if (action === "closed" && pull.merged === true) status = "Done";
-    else if (action === "closed" && pull.merged === false) {
+    if (pull.state === "open" && delivery.action !== "closed") status = pull.draft ? "In progress" : "In review";
+    else if (pull.state === "closed" && delivery.action === "closed" && pull.merged === true) status = "Done";
+    else if (pull.state === "closed" && delivery.action === "closed" && pull.merged === false) {
       status = "Todo";
       // One paginated snapshot per close event, across all base branches.
       for (let page = 1; targets.size; page++) {
@@ -154,5 +196,6 @@ export async function updateIssueStatus(eventName: string, event: Event, token: 
 if (import.meta.main) {
   const { GITHUB_TOKEN, GITHUB_EVENT_NAME, GITHUB_EVENT_PATH } = process.env;
   if (!GITHUB_TOKEN || !GITHUB_EVENT_NAME || !GITHUB_EVENT_PATH) throw new Error("Missing workflow inputs");
-  await updateIssueStatus(GITHUB_EVENT_NAME, await Bun.file(GITHUB_EVENT_PATH).json(), GITHUB_TOKEN);
+  const delivery = GITHUB_EVENT_NAME === "workflow_run" ? await Bun.file(process.argv[2]).json() : undefined;
+  await updateIssueStatus(GITHUB_EVENT_NAME, await Bun.file(GITHUB_EVENT_PATH).json(), GITHUB_TOKEN, fetch, delivery);
 }
