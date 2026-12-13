@@ -28,6 +28,7 @@ export interface ScrollEngineOptions {
     quietMs: number;
     notchMs: number;
     pitch?: () => number;
+    step?: InputOptions["step"];
     notchGlide?: number;
     crossRate?: number;
     yieldAtEdge?: boolean;
@@ -41,7 +42,7 @@ export interface ScrollEngineOptions {
 }
 
 export type ScrollInputHooks = Partial<Pick<InputOptions,
-  "sign" | "takes" | "onPress" | "onDrag" | "onCatch" | "onWheel" | "enabled" | "onTap" | "onLost">> & {
+  "sign" | "takes" | "onPress" | "onDrag" | "onCatch" | "onWheel" | "enabled" | "onTap" | "onLost" | "allowTouchWithoutButtons">> & {
   crossWheel?: () => boolean;
   extent?: () => number;
 };
@@ -148,6 +149,7 @@ export function createScrollEngine(options: ScrollEngineOptions) {
     turn.time = -Infinity;
     const binding = createInput({
       viewport, core: motion, axis,
+      allowTouchWithoutButtons: hooks.allowTouchWithoutButtons, step: wheel.step,
       sign: hooks.sign ?? (() => 1), takes: hooks.takes ?? enabled,
       enabled: hooks.enabled, onTap: hooks.onTap, onLost: hooks.onLost,
       onPress: (event, primary) => {

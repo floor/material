@@ -18,6 +18,9 @@ export interface InputOptions {
   quietMs?: number;
   notchMs?: number;
   pitch?: () => number;
+  /** Map a wheel event to CSS pixels before axis reversal. Null keeps the default. */
+  step?: (event: WheelEvent, pitch: number | undefined) => { delta: number; notched?: boolean } | null;
+  allowTouchWithoutButtons?: boolean;
   onTap?: (event: PointerEvent) => void;
   onLost?: () => void;
   enabled?: () => boolean;
@@ -120,6 +123,7 @@ export const createInput = (options: InputOptions) => {
     session = startDragSession({
       target: viewport,
       pointerId: held,
+      allowTouchWithoutButtons: options.allowTouchWithoutButtons,
       onMove: follow,
       shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
       onLift: lift,
@@ -182,14 +186,16 @@ export const createInput = (options: InputOptions) => {
     const way = sign() * Math.sign(delta);
     const pitch = options.pitch?.();
     const scale = e.deltaMode === 1 ? pitch : e.deltaMode === 2 ? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
-    const travel = pitch === undefined
+    const mapped = options.step?.(e, pitch);
+    const travel = mapped ? core.wheel(sign() * mapped.delta, 0, e.timeStamp) : pitch === undefined
       ? core.wheel(sign() * delta, e.deltaMode, e.timeStamp)
       : core.wheel(sign() * delta * (scale ?? 1), 0, e.timeStamp);
     if (travel !== null) {
       wheeling = false;
       options.onTurn(travel);
     } else {
-      const goesOn = core.notched() && !options.fine;
+      const notched = mapped?.notched ?? core.notched();
+      const goesOn = mapped?.notched ?? (notched && !options.fine);
       // With nothing to land on it has come to rest all the same.
       const quiet = options.quietMs ?? WHEEL_QUIET;
       const notch = options.notchMs ?? (goesOn ? NOTCH_QUIET : quiet);
@@ -199,7 +205,7 @@ export const createInput = (options: InputOptions) => {
         if (core.pressed() || core.moving()) return;
         if (goesOn) options.onClicks(way);
         else options.onRelease(0, true);
-      }, core.notched() ? notch : quiet);
+      }, notched ? notch : quiet);
     }
   };
 
