@@ -35,6 +35,8 @@ Older releases:
 
 ### Fixed
 
+- **Carousel**: Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1). (#1618)
+- **Carousel**: Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1). (#1620)
 - **Tooltip**: The z-index scale now places tooltips (1100) above modal overlays (1000). (#1611)
 - **Tabs**: The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable. (#1471)
 - **Tooltip**: The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute. (#911)

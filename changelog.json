@@ -4,6 +4,18 @@
   "entries": [
     {
       "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1).",
+      "pr": 1618
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1).",
+      "pr": 1620
+    },
+    {
+      "type": "Fixed",
       "component": "Tooltip",
       "summary": "The z-index scale now places tooltips (1100) above modal overlays (1000).",
       "pr": 1611
