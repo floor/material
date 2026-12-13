@@ -36,7 +36,7 @@ test("rejects a declared release equal to or older than npm latest", () => {
 });
 
 test("queues all npm writers and keeps the previous tag release job bodies intact", () => {
-  expect(workflow.on.push).toEqual({ branches: ["next"], tags: ["v*"] });
+  expect(workflow.on.push).toEqual({ branches: ["main", "next"], tags: ["v*"] });
   expect(workflow.concurrency).toEqual({ group: "material-npm-publish", queue: "max", "cancel-in-progress": false });
   const tagJobs = Object.fromEntries(["verify", "publish", "dist-tags", "github-release"].map(name => {
     const { if: condition, ...job } = workflow.jobs[name];
