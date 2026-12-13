@@ -8,8 +8,8 @@
  * decreases the top and bottom padding." A dense vertical menu therefore
  * keeps its 4 px inline container padding; the item's ending padding is the
  * room for the trailing mark and must be logical, so the leading inset is the
- * same in both directions. Item targets stay at least 48 px in both dimensions,
- * and the submenu cue follows the local reading direction.
+ * same in both directions. Default targets reserve 48 px, denser rows
+ * use their own bounds, and the submenu cue follows the local direction.
  *
  * The check drives the factory and the element, in LTR and RTL, on Chromium
  * and WebKit, at every row: the default and dense vertical menus, the dense
@@ -43,7 +43,7 @@ interface Row {
   checkedLabelInset: number | null;
   groupInset: number | null;
   width: number;
-  target: { width: number; rowHeight: number; edgesHit: boolean };
+  target: { width: number; rowHeight: number; edgesHit: boolean; pitch?: number };
   labelClient: number;
   activeRadii?: string[];
   /** The parent menu's submenu trigger, read beside the child surface. */
@@ -202,7 +202,10 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
         checkedLabelInset: selectedLabel ? round(inset(dir === "ltr" ? selectedLabel.left : selectedLabel.right, c)) : null,
         groupInset: group ? round(inset(dir === "ltr" ? group.getBoundingClientRect().left : group.getBoundingClientRect().right, c)) : null,
         width: round(c.width),
-        target: { width: round(itemBox.width), rowHeight: round(itemBox.height), edgesHit },
+        target: {
+          width: round(itemBox.width), rowHeight: round(itemBox.height), edgesHit,
+          pitch: round(neighbour.getBoundingClientRect().top - itemBox.top),
+        },
         labelClient: label.clientWidth,
         trigger: null,
       };
@@ -211,6 +214,7 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
     const cases: Array<{ name: string; kind: string; config: Record<string, unknown>; attributes: Record<string, string> }> = [
       { name: "vertical-default", kind: "plain", config: {}, attributes: {} },
       { name: "vertical-default-marks", kind: "marks", config: {}, attributes: {} },
+      { name: "vertical-default-grouped", kind: "grouped", config: {}, attributes: {} },
       { name: "vertical-density-3", kind: "plain", config: { density: -3 }, attributes: { density: "-3" } },
       { name: "baseline-density-3", kind: "plain", config: { variant: "baseline", density: -3 }, attributes: { variant: "baseline", density: "-3" } },
       { name: "vertical-dense", kind: "plain", config: { dense: true }, attributes: { dense: "" } },
@@ -233,11 +237,11 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
     return rows;
   }, { mode, dir, icon, longLabel });
 
-/** Opens the dense submenu with a real pointer and reads the second surface. */
+/** Opens the submenu with a real pointer and reads the second surface. */
 const readSubmenu = async (
-  page: Page, mode: "factory" | "element", dir: "ltr" | "rtl", clickEdge = false,
+  page: Page, mode: "factory" | "element", dir: "ltr" | "rtl", dense = true,
 ): Promise<Row> => {
-  const point = await page.evaluate(async ({ mode, dir }) => {
+  const point = await page.evaluate(async ({ mode, dir, dense }) => {
     const api = (window as unknown as MtrlWindow).mtrl;
     const doc = document;
     const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -251,7 +255,7 @@ const readSubmenu = async (
     let close: () => void;
     if (mode === "factory") {
       const menu = api.createMenu({
-        opener, dense: true,
+        opener, dense,
         items: [
           { id: "one", text: "One" },
           { id: "more", text: "More", hasSubmenu: true, submenu: [{ id: "child", text: "Child" }, { id: "other", text: "Other" }] },
@@ -263,7 +267,7 @@ const readSubmenu = async (
       close = () => menu.close();
     } else {
       const host = doc.createElement("m-menu");
-      host.setAttribute("dense", "");
+      host.toggleAttribute("dense", dense);
       host.setAttribute("anchor", opener.id = "dense-submenu-opener");
       const one = doc.createElement("m-menu-item");
       one.setAttribute("value", "one");
@@ -309,8 +313,8 @@ const readSubmenu = async (
       document.body.querySelectorAll("m-menu").forEach(host => host.remove());
     };
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, trigger };
-  }, { mode, dir });
-  if (clickEdge && point.trigger.edgesHit) await page.mouse.click(point.x, point.y - 23);
+  }, { mode, dir, dense });
+  if (!dense && point.trigger.edgesHit) await page.mouse.click(point.x, point.y - 23);
   else await page.mouse.move(point.x, point.y);
   await page.waitForTimeout(350);
   const row = await page.evaluate(async ({ dir }) => {
@@ -382,7 +386,7 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
   await root.evaluate(element => element.setAttribute("dir", "rtl"));
   try {
     // The local LTR menu must win over the more distant RTL document.
-    const localLtr = await readSubmenu(page, "factory", "ltr", true);
+    const localLtr = await readSubmenu(page, "factory", "ltr", false);
     rows.push({ ...localLtr, case: "local-ltr-submenu" });
   } finally {
     await root.evaluate((element, dir) => {
@@ -390,6 +394,28 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
       else element.setAttribute("dir", dir);
     }, documentDirection);
   }
+  const origins = await page.evaluate(() => {
+    const rtl = document.createElement("section");
+    rtl.dir = "rtl";
+    const surface = document.createElement("div");
+    surface.className = "mtrl-menu";
+    surface.style.cssText = "width:112px;height:80px;";
+    rtl.append(surface);
+    document.body.append(rtl);
+    const origin = () => getComputedStyle(surface).transformOrigin;
+    const rtlBelow = origin();
+    surface.classList.add("mtrl-menu--ltr");
+    const ltrBelow = origin();
+    surface.classList.add("mtrl-menu--position-top");
+    const ltrAbove = origin();
+    surface.classList.remove("mtrl-menu--ltr");
+    const rtlAbove = origin();
+    rtl.remove();
+    return { rtlBelow, ltrBelow, ltrAbove, rtlAbove };
+  });
+  assert.deepEqual(origins, {
+    rtlBelow: "112px 0px", ltrBelow: "56px 0px", ltrAbove: "56px 80px", rtlAbove: "112px 80px",
+  }, "CSS transform origins follow each surface's direction");
   const engine = webkit ? "webkit" : "chromium";
   const problems: string[] = [];
   for (const row of rows) {
@@ -397,11 +423,15 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
     if (!row.trigger && row.checkedLabelInset === null) {
       problems.push(`${at}: the selected item has no label`);
     }
-    if (row.target.width < 48 || !row.target.edgesHit) {
-      problems.push(`${at}: ${row.target.width}x${row.target.rowHeight} visual row does not hit both edges of a 48 px target`);
+    const defaultDensity = row.case.startsWith("vertical-default") || row.case === "local-ltr-submenu";
+    if (row.target.width < 48 || row.target.edgesHit !== defaultDensity) {
+      problems.push(`${at}: hit near both 48 px edges is ${row.target.edgesHit}, expected ${defaultDensity}`);
     }
-    const visualHeight = row.case.startsWith("vertical-default") ? 44
-      : row.case === "baseline-density-3" ? 36 : 32;
+    const visualHeight = defaultDensity ? 44 : row.case === "baseline-density-3" ? 36 : 32;
+    const pitch = defaultDensity ? 48 : visualHeight + (row.case.startsWith("baseline") ? 0 : 2);
+    if (row.target.pitch !== undefined && row.target.pitch !== pitch) {
+      problems.push(`${at}: row pitch ${row.target.pitch}, expected ${pitch}`);
+    }
     if (row.target.rowHeight !== visualHeight) {
       problems.push(`${at}: visual height ${row.target.rowHeight}, expected ${visualHeight}`);
     }
@@ -413,7 +443,9 @@ export async function checkMenuDensePadding(page: Page, webkit: boolean, check: 
       if (inset !== "12px" || opposite === "12px" || horizontalScale !== scale) {
         problems.push(`${at}: cue left ${left}, right ${right}, horizontal scale ${horizontalScale}; expected inline-end and scale ${scale}`);
       }
-      if (!row.trigger.edgesHit) problems.push(`${at}: submenu trigger does not hit both edges of a 48 px target`);
+      if (row.trigger.edgesHit !== defaultDensity) {
+        problems.push(`${at}: submenu trigger hit near both 48 px edges is ${row.trigger.edgesHit}, expected ${defaultDensity}`);
+      }
     }
     const want = expected[row.case];
     if (!want) continue;

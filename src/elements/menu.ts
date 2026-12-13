@@ -28,8 +28,8 @@
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
  * `selected-indicator="check"` reserves a leading check on every item and
  * paints it on the selected one. `density` from 0 to -3 shortens only the
- * top and bottom padding, by 4px a step in total. Menu items keep a 48px
- * minimum touch target even when their visible rows are shorter.
+ * top and bottom padding, by 4px a step in total. Default rows reserve a
+ * 48px touch target. Denser rows use their own bounds as the target.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.

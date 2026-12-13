@@ -33,22 +33,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 // bundlers lower logical insets and :dir() into :lang() lists that miss
 // dir="rtl".
 @mixin mirrored {
-    [dir='rtl'] &,
+    [dir='rtl'] &:not(.#{$component}--ltr),
     &.#{$component}--rtl {
         @content;
-    }
-}
-
-// Reserve space for both halves of a 48dp hit area. Each compact row's
-// target ends before the next row's target, while the item paints its own size.
-@mixin compact-item($height) {
-    min-height: $height;
-    margin-block: calc((48px - #{$height}) / 2);
-    overflow: visible;
-    isolation: isolate;
-
-    > .#{$component}__item-target {
-        display: block;
     }
 }
 
@@ -506,6 +493,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("label-large"); // md.comp.menus.menu-item.label-text.font (Compose: BodyLarge)
+            min-height: 44px; // SegmentedMenuTokens.Item
             padding: 8px 16px; // ItemTopSpace / ItemLeadingSpace
             padding-inline-end: 16px;
             color: var(--#{$prefix}-menu-label);
@@ -515,8 +503,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     v.motion("spring-fast-spatial-easing"),
                 background-color v.motion("duration-short2")
                     v.motion("easing-standard");
-
-            @include compact-item(44px); // SegmentedMenuTokens.Item
 
             &--submenu {
                 padding-inline-end: 48px;
@@ -733,18 +719,28 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // A compact baseline list stacks rows without collapsing the margins
-    // reserved for the hit areas. Vertical lists already use flex layout.
-    &:not(&--vertical):is(&--dense, [density="-1"], [density="-2"], [density="-3"]) {
-        .#{$component}__list,
+    // Compose centres a 44px item in a 48px slot without an additional
+    // gap inside a group. Keep the 2px gap between groups. Select's own
+    // default option is already 48px tall.
+    &--vertical:not(.#{$component}--dense, .#{$prefix}-select__menu, [density="-1"], [density="-2"], [density="-3"]) {
+        .#{$component}__list:not(:has(> .#{$component}__group)),
         .#{$component}__group > ul {
-            display: flex;
-            flex-direction: column;
+            gap: 0;
+        }
+
+        .#{$component}__item {
+            margin-block: 2px;
+            overflow: visible;
+            isolation: isolate;
+
+            > .#{$component}__item-target {
+                display: block;
+            }
         }
     }
 
-    // Each step decreases the visible row by 4px and keeps the hit area.
-    // The deprecated dense row is later and keeps its own padding.
+    // Each density step decreases the visible row by 4px. A denser
+    // menu uses the painted row as the target.
     &:not(&--vertical) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
         &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
@@ -755,7 +751,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(12px - 2px * var(--#{$prefix}-menu-density-step));
-                @include compact-item(calc(48px - 4px * var(--#{$prefix}-menu-density-step)));
+                min-height: calc(48px - 4px * var(--#{$prefix}-menu-density-step));
             }
         }
     }
@@ -770,7 +766,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         &[density="-3"] {
             .#{$component}__item {
                 padding-block: calc(8px - 2px * var(--#{$prefix}-menu-density-step));
-                @include compact-item(calc(44px - 4px * var(--#{$prefix}-menu-density-step)));
+                min-height: calc(44px - 4px * var(--#{$prefix}-menu-density-step));
             }
         }
     }
@@ -848,7 +844,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             @include m.typography("body-medium");
             padding: 4px 12px;
             padding-inline-end: 32px;
-            @include compact-item(32px);
+            min-height: 32px;
 
             &--submenu {
                 padding-inline-end: 36px;
@@ -952,15 +948,14 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // --position-top is its own class. A suffix on the --rtl compound would
     // compile to menu--rtl--position-top, which nothing carries.
-    [dir='rtl'] &--position-top,
+    [dir='rtl'] &:not(.#{$component}--ltr).#{$component}--position-top,
     &.#{$component}--rtl.#{$component}--position-top {
         transform-origin: bottom right;
     }
 
     // A positioned menu has its own computed direction, which can differ
     // from a more distant ancestor's dir. The ancestor rule covers static CSS.
-    [dir='rtl'] &:not(.#{$component}--ltr),
-    &.#{$component}--rtl {
+    @include mirrored {
         .#{$component}__item--submenu {
             // The item's own ends stay 12dp; the label reserves the arrow.
             &::after {

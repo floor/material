@@ -44,7 +44,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],
   ["container-elevation/segmented/rest", "Group surface elevation", "elevation", "segmented/light/unselected/rest", { part: "group", read: "elevation" }, "SegmentedMenuTokens.ContainerElevation", "segmented"],
   ["group-container-colour/segmented/rest", "Standard group surface colour", "colour", "segmented/light/unselected/rest", css("group", "backgroundColor"), "SegmentedMenuTokens.GroupContainerColor", "segmented"],
-  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", css("group", "paddingTop"), "SegmentedMenuTokens.GroupPadding", "segmented"],
+  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "item", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
   ["group-inner-corner/segmented/rest", "Group inner corner radius", "shape", "segmented/light/unselected/rest", css("group", "borderBottomLeftRadius"), "SegmentedMenuTokens.GroupShape", "segmented"],
   ["inactive-container-radius/segmented/inactive", "Inactive opener menu corner radius", "shape", "standard/submenu-active", css("root", "borderTopLeftRadius"), "SegmentedMenuTokens.InactiveContainerShape", "segmented"],
   ["item-height/segmented/rest", "One-line item height", "size", "segmented/light/unselected/rest", { part: "item", box: "height" }, "SegmentedMenuTokens.Item", "segmented"],
@@ -64,7 +64,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-top-space/segmented/rest", "Item top padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingTop"), "SegmentedMenuTokens.ItemTopSpace", "segmented"],
   ["item-trailing-space/segmented/rest", "Item end padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingRight"), "SegmentedMenuTokens.ItemTrailingSpace", "segmented"],
   ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontWeight"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
-  ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", css("groupList", "rowGap"), "SegmentedMenuTokens.SegmentedGap", "segmented"],
+  ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", { part: "item", gap: "vertical", relativeTo: "second" }, "SegmentedMenuTokens.SegmentedGap", "segmented"],
   // Standard
   ["container-colour/standard/rest", "Item container colour", "colour", "standard/coverage/unselected/rest", itemBackground, "StandardMenuTokens.ItemContainerColor", "standard"],
   ["label-text-colour/standard/disabled", "Label colour", "colour", "standard/coverage/unselected/disabled", css("label", "color"), "StandardMenuTokens.ItemDisabledLabelTextColor", "standard"],
