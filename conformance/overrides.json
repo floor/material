@@ -1979,10 +1979,13 @@
   }
  },
  "menu/group-padding/segmented/rest": {
-  "reason": "Reference conflict resolved with no change under rule 1 because the measured value matches the pinned Compose design token."
+  "reason": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target."
  },
  "menu/inactive-container-radius/segmented/inactive": {
   "reason": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall."
+ },
+ "menu/item-gap/segmented/rest": {
+  "reason": "Neighbouring 44 dp painted items are centred in contiguous 48 dp target slots, leaving a 4 dp visible gap. The pinned Compose SegmentedGap is between groups, not between items."
  },
  "menu/item-height/baseline/rest": {
   "reason": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
