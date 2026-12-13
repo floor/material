@@ -32,6 +32,7 @@ export interface ScrollEngineAdapter {
   attach: (surface: HTMLElement) => () => void;
   scrollTo: (position: number, options?: { animate?: boolean }) => void;
   jump: (position: number) => void;
+  rebase: (position: number) => void;
   stop: (finish?: boolean) => void;
 }
 
@@ -178,6 +179,9 @@ export const createScrollEngineAdapter = (options: ScrollEngineAdapterOptions): 
     jump: (target) => {
       clearWheelTimer();
       motion.jump(target);
+    },
+    rebase: (target) => {
+      motion.rebase(target);
     },
     stop: (finish) => {
       clearWheelTimer();

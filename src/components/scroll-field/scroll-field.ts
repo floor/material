@@ -202,9 +202,20 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   errorEl.setAttribute("role", "alert");
   element.append(errorEl);
 
+  let lastPitch: number = SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
   const pitch = (): number => {
     const h = pool[0]?.element.getBoundingClientRect().height ?? 0;
-    return h > 0 ? h : SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
+    const measured = h > 0 ? h : SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
+    if (measured !== lastPitch) {
+      const prev = lastPitch;
+      lastPitch = measured;
+      if (engine && !engine.moving()) {
+        engine.rebase(currentIndex * measured);
+      } else if (engine && prev > 0) {
+        engine.rebase((engine.position() / prev) * measured);
+      }
+    }
+    return measured;
   };
 
   const reducedMotion = (): boolean => {
@@ -339,8 +350,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       const settledIdx = nearestAllowedIndex(settledRow);
       currentIndex = settledIdx;
       lastReportedIndex = settledIdx;
-      // Re-normalise position to [0, count) * pitch at rest so coordinates stay bounded.
-      engine.jump(settledIdx * p);
+      // Re-normalise position to [0, count) * pitch at rest without re-triggering onRest.
+      engine.rebase(settledIdx * p);
       renderAt(settledIdx * p);
       syncAria();
       emit("change", true);
@@ -573,7 +584,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   syncRootClasses();
   syncBounds();
   syncError();
-  engine.jump(currentIndex * pitch());
+  engine.rebase(currentIndex * pitch());
   renderAt(currentIndex * pitch());
   syncAria();
 
