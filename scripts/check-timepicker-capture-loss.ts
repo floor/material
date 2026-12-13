@@ -31,11 +31,14 @@ window.mount = () => {
   host.append(window.picker.element);
   window.picker.on("change", () => window.changes.push(window.picker.getValue()));
   const hours = host.querySelector(".mtrl-time-picker__hours");
-  const list = hours.querySelector(".mtrl-time-picker__scroll-list");
+  const list = hours.querySelector(".mtrl-scroll-field__list");
   window.list = list;
   window.position = () => {
     const row = hours.querySelector("[data-selected]");
-    return Number(row.textContent) % 12 - Number(row.style.getPropertyValue("--mtrl-time-picker-offset"));
+    const m = row.style.transform.match(/translate3d\\(0(?:px)?,\\s*([-\\d.]+)px/);
+    const dy = m ? Number(m[1]) : 0;
+    const pitch = row.getBoundingClientRect().height || 60;
+    return Number(row.textContent) % 12 - dy / pitch;
   };
   list.addEventListener("pointerdown", (ev) => {
     window.pointerId = ev.pointerId;
