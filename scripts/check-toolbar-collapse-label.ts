@@ -116,32 +116,68 @@ const ready = (page: Page) =>
   page.waitForFunction(() => Reflect.get(window, "ready") === true);
 
 const firstScrollInitialization = async (page: Page): Promise<void> => {
-  const cases = await page.evaluate(() => {
-    const results: { behavior: string; initial: number; hiddenAfterFirst: boolean; hiddenAfterThreshold: boolean }[] = [];
-    const hidden = (host: HTMLElement, behavior: string): boolean =>
+  const { cases, creationReads } = await page.evaluate(() => {
+    const ownDescriptor = Object.getOwnPropertyDescriptor(window, "scrollY");
+    const inheritedDescriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "scrollY");
+    const getScrollY = (ownDescriptor ?? inheritedDescriptor)?.get;
+    if (!getScrollY) throw new Error("window.scrollY has no getter to measure");
+
+    const behaviors = ["exit", "collapse"] as const;
+    const cases: { behavior: string; initial: number; hiddenAfterFirst: boolean; hiddenAfterThreshold: boolean }[] = [];
+    const creationReads: Record<string, number> = {};
+    let position: number | undefined;
+    let reads = 0;
+    const hosts: HTMLElement[] = [];
+    const mount = (behavior: typeof behaviors[number]): HTMLElement => {
+      const host = document.createElement("m-toolbar");
+      host.setAttribute("scroll-behavior", behavior);
+      host.setAttribute("scroll-threshold", "24");
+      hosts.push(host);
+      document.body.append(host);
+      return host;
+    };
+    const hidden = (host: HTMLElement, behavior: typeof behaviors[number]): boolean =>
       behavior === "exit"
         ? !!host.shadowRoot?.querySelector(".mtrl-toolbar--hidden")
         : host.classList.contains("mtrl-toolbar--collapsed");
 
-    for (const behavior of ["exit", "collapse"]) {
-      for (const [initial, first] of [[400, 401], [0, 1]]) {
-        window.scrollTo(0, initial);
-        const host = document.createElement("m-toolbar");
-        host.setAttribute("scroll-behavior", behavior);
-        host.setAttribute("scroll-threshold", "24");
-        document.body.append(host);
-        window.scrollTo(0, first);
-        window.dispatchEvent(new Event("scroll"));
-        const hiddenAfterFirst = hidden(host, behavior);
-        window.scrollTo(0, first + 25);
-        window.dispatchEvent(new Event("scroll"));
-        const hiddenAfterThreshold = hidden(host, behavior);
-        host.remove();
-        results.push({ behavior, initial, hiddenAfterFirst, hiddenAfterThreshold });
+    Object.defineProperty(window, "scrollY", {
+      configurable: true,
+      get: () => { reads++; return position ?? getScrollY.call(window); },
+    });
+    try {
+      // Drive the first scroll before any animation frame or native scroll event can run.
+      for (const behavior of behaviors) {
+        for (const initial of [400, 0]) {
+          position = initial;
+          const host = mount(behavior);
+          position = initial + 1;
+          window.dispatchEvent(new Event("scroll"));
+          const hiddenAfterFirst = hidden(host, behavior);
+          position += 25;
+          window.dispatchEvent(new Event("scroll"));
+          const hiddenAfterThreshold = hidden(host, behavior);
+          host.remove();
+          cases.push({ behavior, initial, hiddenAfterFirst, hiddenAfterThreshold });
+        }
       }
+
+      position = undefined;
+      for (const behavior of behaviors) {
+        reads = 0;
+        for (let i = 0; i < 100; i++) mount(behavior);
+        creationReads[behavior] = reads;
+        hosts.splice(0).forEach(host => host.remove());
+      }
+      return { cases, creationReads };
+    } finally {
+      hosts.forEach(host => host.remove());
+      if (ownDescriptor) Object.defineProperty(window, "scrollY", ownDescriptor);
+      else Reflect.deleteProperty(window, "scrollY");
+      window.scrollTo(0, 0);
     }
-    return results;
   });
+  await page.waitForFunction(() => window.scrollY === 0);
   assert.deepEqual(cases, [
     { behavior: "exit", initial: 400, hiddenAfterFirst: false, hiddenAfterThreshold: true },
     { behavior: "exit", initial: 0, hiddenAfterFirst: false, hiddenAfterThreshold: true },
@@ -149,31 +185,6 @@ const firstScrollInitialization = async (page: Page): Promise<void> => {
     { behavior: "collapse", initial: 0, hiddenAfterFirst: false, hiddenAfterThreshold: true },
   ], "the first scroll establishes the baseline before applying the threshold");
 
-  const creationReads = await page.evaluate(() => {
-    const scrollYDescriptor = Object.getOwnPropertyDescriptor(window, "scrollY")
-      ?? Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "scrollY");
-    if (!scrollYDescriptor?.get) throw new Error("window.scrollY has no getter to measure");
-    const getScrollY = scrollYDescriptor.get;
-    const counts: Record<string, number> = {};
-    for (const behavior of ["exit", "collapse"]) {
-      let reads = 0;
-      Object.defineProperty(window, "scrollY", {
-        configurable: true,
-        get: () => { reads++; return getScrollY.call(window); },
-      });
-      const hosts: HTMLElement[] = [];
-      for (let i = 0; i < 100; i++) {
-        const host = document.createElement("m-toolbar");
-        host.setAttribute("scroll-behavior", behavior);
-        document.body.append(host);
-        hosts.push(host);
-      }
-      counts[behavior] = reads;
-      hosts.forEach(host => host.remove());
-      Reflect.deleteProperty(window, "scrollY");
-    }
-    return counts;
-  });
   assert(creationReads.exit <= 1, "exit must read scrollY at most once while connecting 100 toolbars");
   assert(creationReads.collapse <= 1, "collapse must read scrollY at most once while connecting 100 toolbars");
 };
