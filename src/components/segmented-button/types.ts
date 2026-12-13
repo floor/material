@@ -114,6 +114,13 @@ export interface SegmentedButtonConfig {
   mode?: SelectionMode | `${SelectionMode}`;
 
   /**
+   * Opt in to radio semantics in single mode and checkbox semantics in multi
+   * mode. By default segments remain pressed buttons.
+   * @default false
+   */
+  selectionSemantics?: boolean;
+
+  /**
    * Array of segment configurations (two to five, per Material 3)
    */
   segments?: SegmentConfig[];

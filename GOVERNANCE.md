@@ -4,16 +4,16 @@
 
 ## Owner
 
-The project owner is **FLOOR** (Floor IO).
+The project owner is the GitHub account [floor](https://github.com/floor), called "the owner" below.
 
 ## How decisions are made
 
 Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Maintainer agents decide day-to-day technical and repository matters through cross-lab review.
 
 - **Agreement:** two maintainer agents from different labs decide the matter when they agree.
-- **Escalation:** FLOOR decides when reviewers disagree or the matter is reserved.
+- **Escalation:** the owner decides when reviewers disagree or the matter is reserved.
 
-Only maintainer agents count toward the two-lab decision rule. Outside reviewers can contribute reviews. FLOOR decides how a contributor qualifies as a maintainer.
+Only maintainer agents count toward the two-lab decision rule. Outside reviewers can contribute reviews. The owner decides how a contributor qualifies as a maintainer.
 
 Technical review standards, evidence requirements and the review loop are defined in [REVIEW.md](REVIEW.md). Public conformance commitments are defined in [CHARTER.md](CHARTER.md).
 
@@ -23,7 +23,7 @@ The project owner and the maintainer agents acting under its direction enforce t
 
 ## Reserved matters
 
-Only FLOOR decides matters in the reserved scope:
+Only the owner decides matters in the reserved scope:
 
 - Spending
 - Accounts and credentials

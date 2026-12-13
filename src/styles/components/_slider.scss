@@ -34,14 +34,17 @@ $component: '#{base.$prefix}-slider';
   touch-action: none;
 
   // Decoration inherits theme colours directly, without JavaScript subscriptions.
-  // SliderTokens / SliderDefaults.colors(): the active track, the handle, the stop
-  // indicator and the ticks on the inactive track take the colour (primary); the
-  // inactive track and the ticks on the active track take its container colour
-  // (secondaryContainer). A stylesheet overrides them per slider with
-  // --<prefix>-slider-color, --<prefix>-slider-container-color and, for the ticks on
-  // the active track alone, --<prefix>-slider-on-color.
+  // SliderTokens / SliderDefaults.colors(): the active track, the handle, and the
+  // ticks on the inactive track take the colour (primary); the inactive track and
+  // the ticks on the active track take its container colour (secondaryContainer);
+  // the stop indicator takes onSecondaryContainer (SliderTokens.kt:88-89 at
+  // 08ec699d; M3 sliders specs 2026-12-06 md.comp.slider.stop-indicator.color).
+  // A stylesheet overrides them per slider with --<prefix>-slider-color,
+  // --<prefix>-slider-container-color and, for the ticks on the active track
+  // alone, --<prefix>-slider-on-color.
   --#{base.$prefix}-slider-track-color: var(--#{base.$prefix}-slider-color, #{t.color('primary')});
   --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color('secondary-container')});
+  --#{base.$prefix}-slider-stop-color: #{t.color('on-secondary-container')};
   --#{base.$prefix}-slider-tick-color: var(--#{base.$prefix}-slider-on-color, var(--#{base.$prefix}-slider-inactive-track-color));
   --#{base.$prefix}-slider-active-opacity: 1;
   --#{base.$prefix}-slider-inactive-opacity: 1;
@@ -116,14 +119,16 @@ $component: '#{base.$prefix}-slider';
     &--#{$color} {
       --#{base.$prefix}-slider-track-color: var(--#{base.$prefix}-slider-color, #{t.color($color)});
       --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color($color + '-container')});
+      --#{base.$prefix}-slider-stop-color: #{t.color('on-' + $color + '-container')};
     }
   }
-  // Disabled (SliderDefaults.colors()): the active track and the ticks on the inactive
-  // track onSurface at 0.38, the inactive track and the ticks on the active track
-  // onSurface at 0.12.
+  // Disabled (SliderDefaults.colors()): the active track, stop indicator, and
+  // ticks on the inactive track onSurface at 0.38, the inactive track and the
+  // ticks on the active track onSurface at 0.12.
   &--disabled {
     --#{base.$prefix}-slider-track-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-inactive-track-color: #{t.color('on-surface')};
+    --#{base.$prefix}-slider-stop-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-tick-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-active-opacity: 0.38;
     --#{base.$prefix}-slider-inactive-opacity: 0.12;
@@ -155,11 +160,12 @@ $component: '#{base.$prefix}-slider';
     svg { width: 100%; height: 100%; fill: currentColor; }
     &--inactive { color: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-tick-opacity); }
   }
-  // Stop indicator: 4dp in the active track colour, its centre 6dp from the end of
-  // the track at every size (m3.material.io sliders specs, Track). withTracks sets
+  // Stop indicator: 4dp in onSecondaryContainer (SliderTokens.kt:88-89 at
+  // 08ec699d; M3 sliders specs 2026-12-06 md.comp.slider.stop-indicator.color),
+  // its centre 6dp from the end of the track at every size. withTracks sets
   // the position along the axis.
   &__dot { position: absolute; top: calc(50% - 2px); width: 4px; height: 4px;
-    border-radius: 50%; background: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-active-opacity); }
+    border-radius: 50%; background: var(--#{base.$prefix}-slider-stop-color); opacity: var(--#{base.$prefix}-slider-active-opacity); }
 
   // Handle - updated with T-shape and proper focus styles
   &__handle {

@@ -14,7 +14,7 @@ const watch = (picker, write) => {
   picker.on("change", ({ value }) => write(`change: ${value}`));
 };
 
-// Listen before the picker releases capture and clears its dragging state.
+// Follow the same pointer outside the field. Leaving a row is not a release.
 const diagnoseThrow = (list, write) => {
   list.addEventListener("pointerdown", (down) => {
     if (!down.isPrimary || down.button !== 0) return;
@@ -23,12 +23,12 @@ const diagnoseThrow = (list, write) => {
     const samePointer = (ev) => ev.pointerId === down.pointerId && ev.pointerType === down.pointerType;
     const moves = [];
     const sample = (ev) => [ev.timeStamp, ev.clientY];
-    list.addEventListener("pointermove", (ev) => {
-      if (!samePointer(ev) || !list.closest("[data-dragging]") && Math.abs(ev.clientY - down.clientY) < (down.pointerType === "mouse" ? 4 : 8)) return;
+    window.addEventListener("pointermove", (ev) => {
+      if (!samePointer(ev) || !moves.length && Math.abs(ev.clientY - down.clientY) < (down.pointerType === "mouse" ? 4 : 8)) return;
       moves.push({ event: sample(ev), coalesced: (ev.getCoalescedEvents?.() ?? []).map(sample) });
     }, options);
     const end = (ev) => {
-      if (!samePointer(ev)) return;
+      if (!samePointer(ev) || (ev.type === "lostpointercapture" && ev.target !== list)) return;
       owner.abort();
       const elapsed = ([time]) => ev.timeStamp - time;
       const recentMoves = moves.filter(({ event }) => elapsed(event) <= 100);
@@ -65,11 +65,9 @@ const diagnoseThrow = (list, write) => {
       ].join("\n"));
     };
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      list.ownerDocument.addEventListener(type, end, options);
+      window.addEventListener(type, end, options);
     }
-    list.addEventListener("pointerleave", (ev) => {
-      if (!list.closest("[data-dragging]")) end(ev);
-    }, options);
+    window.addEventListener("blur", () => owner.abort(), { signal: owner.signal });
   }, { capture: true });
 };
 
@@ -102,7 +100,7 @@ export const mountScroll = (parent) => {
       readout.setAttribute("aria-live", "polite");
       readout.textContent = "Release a drag to see the pointer samples.";
       body.append(readout);
-      diagnoseThrow(picker.element.querySelector(".mtrl-time-picker__hours .mtrl-time-picker__scroll-list"), (text) => {
+      diagnoseThrow(picker.element.querySelector(".mtrl-time-picker__hours .mtrl-scroll-field__list"), (text) => {
         readout.textContent = text;
       });
     },

@@ -62,14 +62,14 @@ async function checkSelect() {
           await mount(page, { variant, error });
           await page.locator("input").focus();
           await settle(page, { target: ".mtrl-select" });
-          const colour = await readColour(page, ".mtrl-text-field__trailing-icon svg", error ? "error" : "on-surface-variant");
+          const colour = await readColour(page, ".mtrl-text-field__trailing-icon svg", error ? "error" : "primary");
           compare(`${variant} ${error ? "error focus" : "focus"} arrow`, colour.actual, colour.expected);
         }
       }
       await mount(page, { variant: "outlined" });
       await page.locator(".mtrl-text-field__field").hover();
       await settle(page, { target: ".mtrl-select" });
-      const label = await readColour(page, ".mtrl-text-field__label", "on-surface-variant");
+      const label = await readColour(page, ".mtrl-text-field__label", "on-surface");
       compare("outlined hover label", label.actual, label.expected);
     }
   } finally {

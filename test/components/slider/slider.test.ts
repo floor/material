@@ -736,9 +736,10 @@ describe('slider settling', () => {
   });
 });
 
-// The inset icon: standard sliders at M, L and XL, 10px from the start of
-// the active track, or of the inactive track when the active one cannot hold it and
-// its padding (m3.material.io slider guidelines, MDC BaseSlider).
+// The inset icon: standard sliders at M, L and XL, 6px from the start of
+// the active track at M and L and 8px at XL, or of the inactive track when the
+// active one cannot hold the icon and that padding on both sides
+// (m3.material.io/components/sliders/guidelines).
 describe('slider inset icon', () => {
   const VOLUME = '<svg viewBox="0 0 24 24"><path d="M1 1h2"/></svg>';
   const MUTE = '<svg viewBox="0 0 24 24"><path d="M2 2h3"/></svg>';
@@ -753,19 +754,21 @@ describe('slider inset icon', () => {
   const icon = (slider: { element: HTMLElement }) => slider.element.querySelector<HTMLElement>('.mtrl-slider__inset-icon')!;
   const drawn = (slider: { element: HTMLElement }) => icon(slider).querySelector('path')?.getAttribute('d');
 
-  test('sits 10px into the active track, 24px on M', async () => {
+  test('sits 6px into the active track, 24px on M', async () => {
     const slider = await sized({ size: 'M', value: 50, insetIcon: VOLUME });
     expect(icon(slider).hidden).toBe(false);
     expect(drawn(slider)).toBe('M1 1h2');
-    expect(icon(slider).style.insetInlineStart).toBe('10px');
+    expect(icon(slider).style.insetInlineStart).toBe('6px');
     expect(icon(slider).style.width).toBe('24px');
     expect(icon(slider).classList.contains('mtrl-slider__inset-icon--inactive')).toBe(false);
   });
 
   test('moves to the inactive track when the active one is too short', async () => {
-    // value 5: the handle at 15px, the inactive track from 23px.
+    // value 5 on a 300px track: the active piece is 12.4px, under the 36px the
+    // 24px icon needs with 6px on both sides. The inactive piece starts at
+    // calc(5% + 13.4px), and the icon sits 6px into it.
     const slider = await sized({ size: 'M', value: 5, insetIcon: VOLUME });
-    expect(icon(slider).style.insetInlineStart).toBe('calc(5% + 23.4px)');
+    expect(icon(slider).style.insetInlineStart).toBe('calc(5% + 19.4px)');
     expect(icon(slider).classList.contains('mtrl-slider__inset-icon--inactive')).toBe(true);
   });
 
@@ -776,9 +779,10 @@ describe('slider inset icon', () => {
     expect(drawn(slider)).toBe('M1 1h2');
   });
 
-  test('is 32px on XL', async () => {
+  test('is 32px on XL, 8px into the active track', async () => {
     const slider = await sized({ size: 'XL', value: 50, insetIcon: VOLUME });
     expect(icon(slider).style.width).toBe('32px');
+    expect(icon(slider).style.insetInlineStart).toBe('8px');
   });
 
   test('is not shown on XS or S, on a range or a centred slider', async () => {

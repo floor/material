@@ -41,8 +41,8 @@ interface Subscribable {
   off?: (event: string, handler: (payload: never) => void) => unknown;
 }
 
-export type AttributeType = "string" | "boolean" | "boolean-value" | "number";
-export type AttributeValue = string | boolean | number | null;
+export type AttributeType = "string" | "boolean" | "boolean-value" | "number" | "tokens";
+export type AttributeValue = string | boolean | number | readonly string[] | null;
 export type Config = Record<string, unknown>;
 
 export interface AttributeSpec<C> {
@@ -305,7 +305,7 @@ type Get<S, K extends string> = S extends { [P in K]: infer V } ? V : Record<nev
 /** Attributes as properties, camelCased: `supporting-text` is `supportingText`. */
 export type ElementAttributes<S> = {
   [K in keyof Get<S, "attributes"> & string as Camel<K>]?: Get<S, "attributes">[K] extends { type: infer T }
-    ? ValueOf<T>
+    ? T extends "tokens" ? readonly string[] : ValueOf<T>
     : never;
 };
 
@@ -373,6 +373,7 @@ const read = (host: HTMLElement, name: string, type: AttributeType): AttributeVa
   if (type === "boolean") return raw !== null;
   if (raw === null) return null;
   if (type === "boolean-value") return raw !== "false";
+  if (type === "tokens") return raw.match(/[^\t\n\f\r ]+/g) ?? [];
   if (type === "number") {
     const n = Number(raw);
     return Number.isNaN(n) ? null : n;
@@ -389,6 +390,7 @@ const write = (host: HTMLElement, name: string, type: AttributeType, value: unkn
   if (type === "boolean") host.toggleAttribute(name, value !== false && value !== null && value !== undefined);
   else if (value === null || value === undefined) host.removeAttribute(name);
   else if (type === "boolean-value") host.setAttribute(name, value === false || value === "false" ? "false" : "");
+  else if (type === "tokens" && Array.isArray(value)) host.setAttribute(name, value.join(" "));
   else host.setAttribute(name, String(value));
 };
 

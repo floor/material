@@ -47,6 +47,74 @@ export function optInElementStyleModule(name: string, css: string): string {
   return `import { registerStyles } from "../styles.js";\nregisterStyles({ ${JSON.stringify(name)}: ${JSON.stringify(css)} });\n`;
 }
 
+/**
+ * The MD2 look's module: the sheet as a string, the shadow adoption runtime,
+ * and the document sheet import. A page that imports `material/styles/md2`
+ * gets the document rules with the import and, for the elements, the same
+ * rules adopted into the shadow roots of hosts flagged `data-style="md2"`.
+ * Nothing here runs unless the module is imported.
+ */
+export function md2StyleModule(css: string): string {
+  return `import "./md2.css";
+
+/** The MD2 sheet, as text: the same rules the document file carries. */
+export const md2Css = ${JSON.stringify(css)};
+
+const adopt = (root) => {
+  if (root.adoptedStyleSheets.includes(sheet)) return;
+  root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+};
+
+const sheet = (() => {
+  if (typeof CSSStyleSheet === "undefined" || !("replaceSync" in CSSStyleSheet.prototype)) return null;
+  try {
+    const next = new CSSStyleSheet();
+    next.replaceSync(md2Css);
+    return next;
+  } catch {
+    return null;
+  }
+})();
+
+/**
+ * Adopts the MD2 sheet into one element's shadow root, flagged or not: the
+ * caller decides which hosts it wants. Idempotent, and a no-op on a host
+ * without a shadow root yet.
+ */
+export function applyMd2(host) {
+  const root = host.shadowRoot;
+  if (!root) return;
+  if (sheet) {
+    adopt(root);
+    return;
+  }
+  if (root.querySelector("style[data-md2]")) return;
+  const style = host.ownerDocument.createElement("style");
+  style.setAttribute("data-md2", "");
+  style.textContent = md2Css;
+  root.append(style);
+}
+
+const scan = () => {
+  for (const host of document.querySelectorAll('[data-style="md2"]')) applyMd2(host);
+};
+
+const observe = () => {
+  scan();
+  // A host upgrades after it is in the page (its shadow root arrives in
+  // connectedCallback), so the observer runs the scan again on every change.
+  new MutationObserver(scan).observe(document.documentElement, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ["data-style"],
+  });
+};
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", observe, { once: true });
+  else observe();
+}
+`;
+}
+
 /** One pre-upgrade file: the banner and the rules in `@layer mtrl.preupgrade`. */
 export function preupgradeStylesheet(rules: string, banner: string): string {
   return `${banner}\n${preupgradeSheet(rules)}\n`;
@@ -145,6 +213,17 @@ async function validateRuntimeDependencies(outdir: string) {
   try {
     for (const [name, entry] of Object.entries(componentStyles)) {
       const provided = new Set(resolveStyleDependencies([name]));
+      if (entry.embedded?.length) {
+        const { loadedUrls } = compileTheme([entry.source], "all");
+        const loaded = new Set(loadedUrls.map(url => fileURLToPath(url)));
+        for (const child of entry.embedded) {
+          const sheet = componentStyles[child];
+          assert(sheet?.optIn && !sheet.dependencies.length, `${child} must be a self-contained opt-in sheet`);
+          const path = resolve("src/styles", sheet.source.replace(/\/([^/]+)$/, "/_$1.scss"));
+          assert(loaded.has(path), `${name} must include the embedded ${child} partial`);
+          provided.add(child);
+        }
+      }
       const optional = new Set(resolveStyleDependencies(
         [...provided].flatMap(style => componentStyles[style]!.optionalDependencies ?? []),
       ));
@@ -191,7 +270,8 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   // Use Sass's parsed dependency graph, not text matching, to detect manifest drift.
   const loaded = full.loadedUrls.map(url => relative(resolve("src/styles"), fileURLToPath(url)).split(sep).join("/"));
   const components = loaded.filter(path => path.startsWith("components/")).sort();
-  const declared = [...Object.values(componentStyles).filter(entry => !entry.optIn).map(entry => entry.source), ...fullOnlyStyles]
+  const declared = [...new Set(Object.values(componentStyles).filter(entry => !entry.optIn)
+    .flatMap(entry => [entry.source, ...(entry.embedded ?? []).map(name => componentStyles[name]!.source)])), ...fullOnlyStyles]
     .map(source => source.replace(/\/([^/]+)$/, "/_$1.scss")).sort();
   assert.deepEqual(components, declared, "Component CSS manifest differs from the full stylesheet");
   const themes = loaded.filter(path => path.startsWith("themes/") && !["themes/_index.scss", "themes/_base-theme.scss"].includes(path)).sort();
@@ -256,6 +336,14 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   await emit("styles/typography", typographyStyles, typographyDependencies);
   await emitExplicit(`styles/${contrastStyle}`, "baseline", true);
   await emit("styles/utilities", utilityStyles);
+  // The MD2 look: opt-in, unlayered, and its own asset. It is not part of the
+  // full stylesheet or of any default entry, so a page that does not import it
+  // ships no rule of it.
+  const md2Css = sass.compileString(`@use "md2";`, options).css;
+  await writeFile(`${outdir}/styles/md2.css`, `${banner}\n${md2Css}\n`);
+  await writeFile(`${outdir}/styles/md2.js`, md2StyleModule(md2Css));
+  await writeFile(`${outdir}/styles/md2.d.ts`, await readFile("src/styles/md2.ts", "utf8"));
+  await writeFile(`${outdir}/styles/md2.css.d.ts`, "export {};\n");
   for (const [name, entry] of Object.entries(componentStyles)) {
     await emit(`styles/${name}`, [entry.source], entry.dependencies);
   }
@@ -343,7 +431,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   // names), and the entry has no pre-upgrade partial. Nothing carries it unless
   // an app imports `material/elements/css/<name>`.
   for (const name of shadowOptIns(componentStyles)) {
-    const source = componentStyles[name].source;
+    const entry = componentStyles[name];
+    const source = entry.shadowSource ?? entry.source;
     const compiled = sass.compileString(`@use "${source}";`, options);
     if (graph) {
       recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);

@@ -298,7 +298,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         left: 0;
         right: 0;
         bottom: 0;
-        background-color: t.alpha("scrim", 0.32);
+        // md.comp.navigation-drawer.scrim.opacity. The generic scrim is 0.32.
+        background-color: t.alpha("scrim", 0.4);
         opacity: 0;
         pointer-events: none;
         z-index: -1;
@@ -419,8 +420,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
                         v.motion("spring-default-effects-easing");
             }
 
-            // State layer for hover, focus and press, drawn above the pill in
-            // the item's current content colour.
+            // State layer for hover and focus, drawn above the pill in the
+            // item's current content colour. An inactive press paints
+            // on-secondary-container instead of that content colour.
             &::after {
                 content: "";
                 position: absolute;
@@ -466,7 +468,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         &:focus-visible {
             color: t.color("on-surface");
             outline: 3px solid t.color("secondary");
-            outline-offset: 2px;
+            // M3's drawer token draws the focus indicator inside the item
+            // (md.sys.state.focus-indicator.inner-offset, -3 dp)
+            outline-offset: -3px;
             z-index: 1;
 
             .#{$component}__active-indicator::after {
@@ -477,11 +481,29 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         &:active:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:is(:hover, :active)))) {
             color: t.color("on-surface");
 
+            // Inactive press: md.comp.navigation-drawer.inactive.pressed.state-layer.color
+            // is on-secondary-container. The label stays on-surface. A selected
+            // destination already paints that role through its content colour.
+            &:not(.#{$component}__item--active) {
+                .#{$component}__active-indicator::after,
+                > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave {
+                    background-color: t.color("on-secondary-container");
+                }
+            }
+
             // A rippled item leaves the press to its ripple.
             &:not(:has(> .#{base.$prefix}-ripple))
                 .#{$component}__active-indicator::after {
                 opacity: v.state("pressed-state-layer-opacity");
             }
+        }
+
+        // Give the held ripple sole ownership of the pressed state layer as
+        // soon as the wave starts, so the hover layer does not paint beneath it.
+        &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
+            .#{$component}__active-indicator::after {
+            opacity: 0;
+            transition: none;
         }
 
         // ======================================================================
@@ -507,7 +529,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
 
             .#{$component}__item-label {
-                font-weight: var(--#{$component}-selected-label-weight, inherit);
+                // M3 md.comp.navigation-drawer.active.label-text.weight = LabelLargeProminent (700; Compose: 500)
+                font-weight: var(--#{$component}-selected-label-weight, 700);
             }
         }
 
@@ -888,7 +911,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         height: 1px;
         margin: 16px 28px;
         border: none;
-        background-color: t.color("outline-variant");
+        // M3 navigation drawer specs: md.comp.navigation-drawer.divider.color is outline.
+        background-color: t.color("outline");
     }
 
     // ========================================================================
@@ -1033,7 +1057,8 @@ dialog.#{$component} {
     transition: overlay m.spring-duration(fast-effects) allow-discrete;
 
     &::backdrop {
-        background-color: t.alpha("scrim", 0.32);
+        // Same drawer scrim token as the in-page overlay. The generic scrim is 0.32.
+        background-color: t.alpha("scrim", 0.4);
         opacity: 0;
         transition: m.spring(opacity, fast-effects);
     }

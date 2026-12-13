@@ -9,7 +9,7 @@
 // geometry under a page-wide value; the old options land on the step they name;
 // and the property itself is optional, typed and overridable.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -65,9 +65,14 @@ const entry = names
     `createDatePicker: f_datepicker`,
   ].join(", ")} });\n`;
 const directory = await mkdtemp(join(tmpdir(), "mtrl-density-"));
-const entryFile = join(directory, "entry.js");
-await writeFile(entryFile, entry);
-const bundle = await Bun.build({ entrypoints: [entryFile], target: "browser", format: "iife" });
+let bundle: Awaited<ReturnType<typeof Bun.build>>;
+try {
+  const entryFile = join(directory, "entry.js");
+  await writeFile(entryFile, entry);
+  bundle = await Bun.build({ entrypoints: [entryFile], target: "browser", format: "iife" });
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}
 assert(bundle.success, String(bundle.logs));
 
 type Control = { width: number; height: number; radius: number; type: string };

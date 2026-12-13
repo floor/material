@@ -368,6 +368,81 @@ scenario(edge, {
     setTimeout(() => late.slider.showTicks(true), 400);
   },
 });
+
+const glyph = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+const volumeIcon = glyph("M3 10v4h4l5 5V5L7 10zm11.5 2a3.5 3.5 0 0 0-2-3.16v6.32A3.5 3.5 0 0 0 14.5 12z");
+const muteIcon = glyph("M4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9zM12 4 9.91 6.09 12 8.18z");
+const brightnessIcon = glyph("M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3zM5.6 4.2 4.2 5.6l2.1 2.1 1.4-1.4zm12.1 12.1-1.4 1.4 2.1 2.1 1.4-1.4zM4.2 18.4l1.4 1.4 2.1-2.1-1.4-1.4zm13.5-12.1-2.1 2.1 1.4 1.4 2.1-2.1z");
+const expressiveSizes = ["XS", "S", "M", "L", "XL"];
+const insetSamples = [];
+scenario(section(main, "Expressive inset icons"), {
+  title: "Volume and brightness",
+  lookFor: "Volume and brightness at every size, in light and dark, LTR and RTL. Half keeps the icon on the active track. Low is too short, so the icon moves to the inactive track. Off swaps volume to mute.",
+  expected: "XS and S show no inset icon. M and L use a 24px icon, 6px from the start of the track that holds it. XL uses a 32px icon, 8px in. On the active track the icon takes the active-tick colour. On the inactive track it takes the track colour.",
+  mount: (body) => {
+    for (const frame of [
+      { name: "Light, LTR", dir: "ltr", dark: false },
+      { name: "Light, RTL", dir: "rtl", dark: false },
+      { name: "Dark, LTR", dir: "ltr", dark: true },
+      { name: "Dark, RTL", dir: "rtl", dark: true },
+    ]) {
+      const box = document.createElement("div");
+      box.dir = frame.dir;
+      box.setAttribute("data-theme", "baseline");
+      if (frame.dark) box.setAttribute("data-theme-mode", "dark");
+      box.style.cssText = "display:grid;gap:16px;padding:16px;margin-block:12px;border-radius:12px;background:var(--mtrl-sys-color-surface-container);color:var(--mtrl-sys-color-on-surface)";
+      const caption = document.createElement("p");
+      caption.textContent = frame.name;
+      caption.style.margin = "0";
+      const columns = document.createElement("div");
+      columns.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px";
+      for (const kind of [
+        { name: "Volume", icon: volumeIcon, atMin: muteIcon, values: [50, 5, 0] },
+        { name: "Brightness", icon: brightnessIcon, atMin: "", values: [50, 5, 0] },
+      ]) {
+        const column = document.createElement("div");
+        column.style.cssText = "display:grid;gap:12px";
+        const heading = document.createElement("h2");
+        heading.textContent = kind.name;
+        heading.style.cssText = "margin:0;font-size:16px";
+        column.append(heading);
+        for (const size of expressiveSizes) {
+          const row = document.createElement("div");
+          row.style.cssText = "display:grid;gap:4px";
+          const label = document.createElement("p");
+          label.textContent = size;
+          label.style.cssText = "margin:0;font-size:12px";
+          row.append(label);
+          const samples = document.createElement("div");
+          samples.style.cssText = "display:grid;gap:8px";
+          for (const value of kind.values) {
+            const slider = createSlider({
+              ariaLabel: `${kind.name}, ${size}, ${value}`,
+              size,
+              value,
+              showValue: true,
+              insetIcon: kind.icon,
+              ...(kind.atMin ? { insetIconAtMin: kind.atMin } : {}),
+            });
+            samples.append(slider.element);
+            if (frame.name === "Light, LTR") insetSamples.push({ kind: kind.name, size, value, slider });
+          }
+          row.append(samples);
+          column.append(row);
+        }
+        columns.append(column);
+      }
+      box.append(caption, columns);
+      body.append(box);
+    }
+  },
+  measure: () => insetSamples.map(({ kind, size, value, slider }) => {
+    const icon = slider.element.querySelector(".mtrl-slider__inset-icon");
+    if (!icon || icon.hidden) return `${kind} ${size} @${value}: hidden`;
+    const place = icon.classList.contains("mtrl-slider__inset-icon--inactive") ? "inactive" : "active";
+    return `${kind} ${size} @${value}: ${place} ${icon.style.width} at ${icon.style.insetInlineStart}`;
+  }).join(" · "),
+});
 upgradeControlScenario(main, "slider");
 </script>
 </body>

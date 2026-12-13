@@ -36,6 +36,14 @@ $component: '#{base.$prefix}-carousel';
   }
 
   // The strip: the component clips it and moves the items in it.
+  // 16dp on both sides of a contained strip, at every scroll position.
+  // Uncontained keeps a leading content pad. Full-screen stays flush.
+  // https://m3.material.io/components/carousel/specs
+  &:not(&--full-screen):not(&--uncontained) &__scroller {
+    box-sizing: border-box;
+    padding-inline: var(--#{base.$prefix}-carousel-padding, 16px);
+  }
+
   &__scroller {
     position: relative;
     width: 100%;
@@ -64,25 +72,49 @@ $component: '#{base.$prefix}-carousel';
     left: 0;
     height: 100%;
     overflow: hidden;
-    // CarouselDefaults.shape: corner-extra-large
+    // CarouselDefaults.shape: corner-extra-large.
+    // https://m3.material.io/components/carousel/specs
     border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('extra-large')});
-    background-color: t.color('surface-container');
+    // md.comp.carousel-item.container.color is Surface.
+    // https://m3.material.io/components/carousel/specs
+    background-color: t.color('surface');
     will-change: transform, clip-path;
     user-select: none;
 
-    &:focus,
-    &:focus-visible {
+    // An off-screen item stays in the accessibility tree, so its paint is
+    // clipped away instead of its visibility. The engine sets that clip inline,
+    // beside the leading-band clip it has to yield to; `data-offscreen` marks
+    // the item for tests and for readers of the DOM. (#1587)
+    // https://m3.material.io/components/carousel/accessibility read 2026-12-12.
+
+    // md.comp.carousel-item.hover.container.elevation is Level1.
+    // Rest, focus and pressed stay Level0.
+    // https://m3.material.io/components/carousel/specs
+    &:hover {
+      @include m.elevation(1);
+      @include m.state-layer(t.color('on-surface'), 'hover');
+    }
+
+    &:focus {
       outline: none;
     }
 
-    // Follow the visible keyline bounds, including compacted and vertical slides.
-    &:focus-visible::after {
-      content: '';
-      position: absolute;
-      inset: var(--#{base.$prefix}-carousel-inset, 0);
-      border: 3px solid t.color('secondary');
-      border-radius: inherit;
-      pointer-events: none;
+    // 3dp Secondary, 2dp outside the visible item.
+    // md.sys.state.focus-indicator.outer-offset.
+    // https://m3.material.io/components/carousel/specs
+    &:focus-visible {
+      outline: 3px solid t.color('secondary');
+      outline-offset: 2px;
+      @include m.state-layer(t.color('on-surface'), 'focus');
+    }
+
+    // Pressed is 0.10 on-surface. An item has no ripple, so the layer paints.
+    // Hover's level 1 must not remain: pressed elevation is level 0.
+    // md.comp.carousel-item.pressed.container.elevation
+    // https://m3.material.io/components/carousel/specs
+    &:active {
+      @include m.elevation(0);
+      @include m.state-layer(t.color('on-surface'), 'pressed');
     }
   }
 
@@ -93,10 +125,37 @@ $component: '#{base.$prefix}-carousel';
 
   &__image {
     display: block;
-    width: 100%;
     height: 100%;
     object-fit: cover;
     pointer-events: none;
+    // The image is laid out at the item's placement size and shifted by the
+    // mask inset, so the box (the visible keyline) crops it instead of scaling
+    // it while the item moves through a contained layout. (#1595)
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    // The base reset caps images at the box width; this one is wider than its
+    // box on purpose, and the box crops it. (#1595)
+    max-width: none;
+    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
+  }
+
+  // Full-screen keeps its item box at the placement size (the engine shows the
+  // keyline with the clip), so its image is simply the box: the keyline is a
+  // vertical clip, and a sideways shift of the mask would leave the item's
+  // surface showing beside the photo. (#1595)
+  &--vertical &__image {
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+
+  // The content is laid out at the placement size like the image, cropped by
+  // the mask. It is pinned to the item's physical left and pulled left by the
+  // inset in both directions: the image's in-flow overflow changes side in
+  // RTL, the content's pin does not. (#1595)
+  &:not(&--vertical) &__content {
+    right: auto;
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    transform: translateX(calc(-1 * var(--#{base.$prefix}-carousel-mask-inset, 0px)));
   }
 
   // Text over the image fades out as the item shrinks

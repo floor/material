@@ -50,19 +50,19 @@ describe("the theme observer and the page's life", () => {
   test("a page restored from the back/forward cache still hears a theme change", async () => {
     let calls = 0;
     const off = onThemeChange(() => calls++);
-    document.documentElement.setAttribute("data-theme", "ocean");
+    document.documentElement.setAttribute("data-theme", "vibrant");
     await tick();
     expect(calls).toBe(1);
 
     pageEvent("pagehide", true);
     pageEvent("pageshow", true);
-    document.documentElement.setAttribute("data-theme", "forest");
+    document.documentElement.setAttribute("data-theme", "expressive");
     await tick();
     expect(calls).toBe(2);
 
     // The removal still works, and subscribing never touched the page.
     off();
-    document.documentElement.setAttribute("data-theme", "desert");
+    document.documentElement.setAttribute("data-theme", "fidelity");
     await tick();
     expect(calls).toBe(2);
     expect(added).toEqual([]);

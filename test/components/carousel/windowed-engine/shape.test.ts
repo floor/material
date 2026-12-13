@@ -5,7 +5,7 @@
 import { test, expect, beforeEach, afterEach } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
-import { createCore } from "../../../../src/components/carousel/engine/core";
+import { createMotion } from "../../../../src/core/scroll/motion";
 import { createSlides } from "../../../../src/components/carousel/engine/slides";
 import type { CarouselConfig } from "../../../../src/components/carousel/types";
 
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 test("the motion state is read through methods", () => {
-  const object = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
+  const object = createMotion({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   for (const name of NAMES) {
     const descriptor = Object.getOwnPropertyDescriptor(object, name);
     expect(descriptor?.get).toBeUndefined();

@@ -57,7 +57,7 @@ interface Fixture {
 
 const mount = async (page: Page, surface: Surface, settings: Settings) => {
   await page.evaluate(({ surface, settings }) => (window as unknown as Fixture).mountCarousel(surface, settings), { surface, settings });
-  await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item").first().waitFor();
+  await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item >> visible=true").first().waitFor();
   await page.waitForFunction(() => {
     const state = (window as unknown as Fixture).snapPosition?.();
     return state && Number.isFinite(state.nearest) && !state.moving;
@@ -144,7 +144,7 @@ try {
           });
           assert.equal(kept.rebuilt, true);
           assert.equal(kept.after, kept.index);
-          await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item").first().waitFor();
+          await page.locator(".mtrl-carousel__scroller .mtrl-carousel__item >> visible=true").first().waitFor();
           const snapped = await settledFlick();
           assert.ok(Math.abs(snapped.position - snapped.nearest) < 0.1, "lands on a stop after removal");
           console.log(`${engine} element removal: index ${kept.index} retained, final ${snapped.position.toFixed(2)}, nearest ${snapped.nearest.toFixed(2)}`);

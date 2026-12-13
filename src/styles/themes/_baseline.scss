@@ -152,6 +152,7 @@
 // order). At (0,0,0) a selected theme always wins, in any order, while the
 // roles a theme does not declare still inherit from here.
 :where(:root) {
+    @include surface-tint;
     @include baseline-light-variables;
 
     // Apply dark theme based on system preference
@@ -166,6 +167,7 @@
 // page (or a nested container, where nothing else declares the roles) the
 // class behaves exactly as before.
 :where(.dark-theme) {
+    @include surface-tint;
     @include baseline-dark-variables;
 }
 

@@ -3,7 +3,7 @@
  * `release:prepare`: one command writes one release commit.
  *
  * It holds the version bump, the assembled changelog, the conformance
- * version, and the size tables — SIZES.md, README.md and npm-readme.md —
+ * version, and the size tables — SIZES.md and README.md —
  * filled from a measurement of this tree. CI on the release pull request
  * measures the same tree again and fails when a committed value differs
  * (scripts/size-report.ts, release mode), so the tables are a pre-fill, not
@@ -22,9 +22,10 @@ import assert from "node:assert/strict";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { assemble, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
+import { assemble, CHANGELOG_JSON, FRAGMENT_DIR, parseFragment, type Fragment } from "./changelog-fragments";
 import { checkMatrixProvenance, provenanceFailure } from "./check-matrix-provenance";
 import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance/matrix-store";
+import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
 
@@ -138,10 +139,24 @@ async function main(): Promise<void> {
     }
   }
 
-  const manifest = JSON.parse(await readFile(paths.manifest, "utf8")) as { version?: string };
+  const manifest = JSON.parse(await readFile(paths.manifest, "utf8")) as { version?: string; scripts?: Record<string, string> };
   assert(manifest.version, "package.json has no version");
-  if (Bun.semver.order(options.version, manifest.version) <= 0) {
+  const versionOrder = Bun.semver.order(options.version, manifest.version);
+  if (versionOrder < 0 || (versionOrder === 0 && options.version.includes("-"))) {
     throw new Error(`the tree is at ${manifest.version}; ${options.version} is not newer`);
+  }
+  if (versionOrder === 0) {
+    // next already declares its target release. The changelog assembler below
+    // refuses a duplicate section, and a stable tag is independent proof of release.
+    const tags = await new Command("git", ["tag", "--list", "v*"], options.root).text();
+    const [latestStable] = tags.split("\n")
+      .filter(tag => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag))
+      .map(tag => tag.slice(1))
+      .sort((left, right) => Bun.semver.order(right, left));
+    if (!latestStable) throw new Error("Cannot verify the declared release without a stable release tag");
+    if (Bun.semver.order(options.version, latestStable) <= 0) {
+      throw new Error(`the declared release ${options.version} must be newer than the latest stable tag v${latestStable}`);
+    }
   }
 
   if (options.version.includes("-")) {
@@ -176,6 +191,22 @@ async function main(): Promise<void> {
   }
   const commit = await new Command("git", ["rev-parse", "--short", "HEAD"], options.root).text().catch(() => "local");
   const tables = await buildReleaseTables(options.root, options.analysis, { commit: commit.trim() || "local", date: options.date });
+  const hasHeapCheck = Boolean(manifest.scripts?.["heap-budgets:check"]);
+  const heapReports: Record<string, string> = {};
+  if (hasHeapCheck && !options.dryRun) {
+    if (options.measure) {
+      await run(["bun", "run", "heap-budgets:check", "--write", `--version=${options.version}`, `--output-dir=${options.analysis}`], options.root);
+    }
+    const json = await readFile(join(options.analysis, HEAP_JSON), "utf8");
+    const heap = JSON.parse(json) as HeapBudgetReport;
+    assert.equal(heap.version, options.version, "Heap report must match the release version");
+    assert(heap.components.length > 0 && heap.components.every(row => row.factory.pass && row.element.pass),
+      "Release heap report must contain passing idle measurements");
+    const markdown = await readFile(join(options.analysis, HEAP_MARKDOWN), "utf8");
+    assert(markdown === renderHeapMarkdown(heap), "Heap reports differ");
+    heapReports[HEAP_JSON] = json;
+    heapReports[HEAP_MARKDOWN] = markdown;
+  }
 
   const committed: Record<string, string | undefined> = {};
   for (const path of Object.keys(tables)) {
@@ -188,8 +219,10 @@ async function main(): Promise<void> {
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
     `CHANGELOG.md: a ${options.version} section from ${fragments.length} fragment(s), and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
+    ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
+    ...(hasHeapCheck ? [`${HEAP_MARKDOWN} and ${HEAP_JSON}: release heap measurements`] : []),
   ];
   console.log(`release:prepare ${options.version}${options.dryRun ? " (dry run)" : ""}\n`);
   for (const change of changes) console.log(`  ${change}`);
@@ -203,11 +236,15 @@ async function main(): Promise<void> {
   const nextManifest = `${JSON.stringify({ ...manifest, version: options.version }, null, 2)}\n`;
   await writeFile(paths.manifest, nextManifest);
   await writeFile(paths.changelog, changelog.changelog);
+  if (changelog.json !== undefined) await writeFile(join(options.root, CHANGELOG_JSON), changelog.json);
   await writeFile(paths.matrix, `${JSON.stringify({ ...matrix, material: options.version }, null, 2)}\n`);
   for (const [path, text] of Object.entries(tables)) await writeFile(join(options.root, path), text);
+  for (const [path, text] of Object.entries(heapReports)) await writeFile(join(options.root, path), text);
   for (const fragment of fragments) await rm(join(options.root, fragment.path));
 
   const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
+  staged.push(...Object.keys(heapReports));
+  if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await run(["git", "add", "--", ...staged], options.root);
   await run(["git", "commit", "-m", `release: bump material to ${options.version}`, "-m", options.trailer!], options.root);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();

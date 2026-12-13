@@ -35,19 +35,23 @@ const client = await bundle.outputs[0]!.text();
 const icon = '<svg viewBox="0 0 24 24" data-focus-probe="week"><path d="M2 12h20"/></svg>';
 const steps = [
   { title: "change another value", previousFocus: "week", change: "month", attribute: "value", value: "monthly",
-    values: ["day", "week", "monthly"], focus: "week" },
+    values: ["day", "week", "monthly"], focus: "week", inPlace: true },
   { title: "change the focused text", previousFocus: "week", change: "week", attribute: "text", value: "This week",
-    values: ["day", "week", "monthly"], focus: "week" },
+    values: ["day", "week", "monthly"], focus: "week", inPlace: true },
   { title: "change the focused icon", previousFocus: "week", change: "week", attribute: "icon", value: icon,
-    values: ["day", "week", "monthly"], focus: "week" },
+    values: ["day", "week", "monthly"], focus: "week", inPlace: false },
   { title: "disable another segment", previousFocus: "week", change: "monthly", attribute: "disabled", value: "",
-    values: ["day", "week", "monthly"], focus: "week" },
+    values: ["day", "week", "monthly"], focus: "week", inPlace: true },
   { title: "re-enable another segment", previousFocus: "week", change: "monthly", attribute: "disabled", value: null,
-    values: ["day", "week", "monthly"], focus: "week" },
+    values: ["day", "week", "monthly"], focus: "week", inPlace: true },
   { title: "change the focused value", previousFocus: "week", change: "week", attribute: "value", value: "weekly",
-    values: ["day", "weekly", "monthly"], focus: "weekly" },
-  { title: "remove the focused segment", previousFocus: "weekly", change: "weekly", attribute: null, value: null,
-    values: ["day", "monthly"], focus: "monthly" },
+    values: ["day", "weekly", "monthly"], focus: "weekly", inPlace: true },
+  { title: "disable the focused segment", previousFocus: "weekly", change: "weekly", attribute: "disabled", value: "",
+    values: ["day", "weekly", "monthly"], focus: "monthly", inPlace: true },
+  { title: "re-enable the previously focused segment", previousFocus: "monthly", change: "weekly", attribute: "disabled", value: null,
+    values: ["day", "weekly", "monthly"], focus: "monthly", inPlace: true },
+  { title: "remove the focused segment", previousFocus: "monthly", change: "monthly", attribute: null, value: null,
+    values: ["day", "weekly"], focus: "weekly", inPlace: false },
 ] as const;
 
 async function check(page: Page, engine: string, failures: string[]) {
@@ -66,7 +70,7 @@ async function check(page: Page, engine: string, failures: string[]) {
     if (!(await button(step.previousFocus).evaluate(node => node.matches(":focus")))) {
       await button(step.previousFocus).focus();
     }
-    const focusedButton = step.attribute === "disabled" ? await button(step.previousFocus).elementHandle() : null;
+    const focusedButton = step.inPlace ? await button(step.previousFocus).elementHandle() : null;
     await page.evaluate(({ change, attribute, value }) => {
       const segment = document.querySelector(`m-segment[value="${change}"]`)!;
       if (attribute === null) segment.remove();
@@ -97,7 +101,9 @@ async function check(page: Page, engine: string, failures: string[]) {
     console.log(`${label}: focus ${measured.focus}, value ${measured.value}, pressed ${measured.pressed.join("/")}`);
     if (focusedButton) {
       try {
-        assert(await focusedButton.evaluate(node => node.isConnected), `${label}: focused button stays mounted`);
+        if (!(await focusedButton.evaluate(node => node.isConnected))) {
+          failures.push(`${label}: focused button was replaced (rebuilt) instead of updated in place`);
+        }
       } finally {
         await focusedButton.dispose();
       }

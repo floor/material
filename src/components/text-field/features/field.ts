@@ -39,39 +39,24 @@ export const fieldOf = (component: { element: HTMLElement; field?: HTMLElement }
 
 /**
  * The supporting text row under the field, created on first use. It holds the
- * helper (first) and the counter (last); `release` removes it once both are gone.
+ * helper (first) and the counter (last).
  */
-export const supportingRow = (root: HTMLElement, prefix: string, name: string) => {
-  const className = `${prefix}-${name}__supporting`;
-  const find = (): HTMLElement | null => root.querySelector<HTMLElement>(`:scope > .${className}`);
-  return {
-    ensure(): HTMLElement {
-      const existing = find();
-      if (existing) return existing;
-      const row = document.createElement("div");
-      row.className = className;
-      root.appendChild(row);
-      return row;
-    },
-    release(): void {
-      const row = find();
-      if (row && !row.children.length) row.remove();
-    },
-  };
+export const ensureSupportingRow = (root: HTMLElement, className: string): HTMLElement => {
+  const existing = root.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (existing) return existing;
+  const row = document.createElement("div");
+  row.className = className;
+  root.appendChild(row);
+  return row;
 };
 
-/** Adds one id to an ARIA id list, keeping the ids already there */
-export const addIdRef = (element: Element, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) || "").split(/\s+/).filter(Boolean);
-  if (!ids.includes(id)) element.setAttribute(attribute, [...ids, id].join(" "));
+/** Removes the supporting row once both the helper and counter are gone. */
+export const releaseSupportingRow = (root: HTMLElement, className: string): void => {
+  const row = root.querySelector<HTMLElement>(`:scope > .${className}`);
+  if (row && !row.children.length) row.remove();
 };
 
-/** Removes one id from an ARIA id list, and the attribute once it is empty */
-export const removeIdRef = (element: Element, attribute: string, id: string): void => {
-  const ids = (element.getAttribute(attribute) || "").split(/\s+/).filter((ref) => ref && ref !== id);
-  if (ids.length) element.setAttribute(attribute, ids.join(" "));
-  else element.removeAttribute(attribute);
-};
+export { addIdRef, removeIdRef } from "../../../core/dom/attributes";
 
 interface SlotHost {
   element: HTMLElement;

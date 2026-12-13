@@ -10,10 +10,8 @@ type RippleWindow = Window & {
 type Layers = { layer: number; waves: number[] };
 
 /**
- * A press paints one 0.10 indication, the ripple, as in Compose: the static :active layer
- * gives way to the wave on an element with a ripple, and stays on one without (a chip's
- * remove button). The hover layer under a pointer is not the press, and stays, as in
- * Compose (its StateLayer draws hover, the ripple draws the press) and material-web.
+ * A held button gives the painted layer to its ripple. Chips retain their hover
+ * layer during press, and a chip's remove button uses a static pressed layer.
  */
 export async function checkRippleIsThePress(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -51,8 +49,8 @@ export async function checkRippleIsThePress(page: Page): Promise<void> {
     return layers;
   };
   const hover = 0.08, press = 0.1;
-  assert.deepEqual(await pressed("#press-button", "#press-button", "::before"), { layer: hover, waves: [press] },
-    "a pressed button paints the wave at 0.10 over its hover layer, and no static pressed layer");
+  assert.deepEqual(await pressed("#press-button", "#press-button", "::before"), { layer: 0, waves: [press] },
+    "a pressed button paints only the ripple at 0.10");
   assert.deepEqual(await pressed("#press-chip .mtrl-chip__action", "#press-chip", "::after"), { layer: hover, waves: [press] },
     "a pressed chip paints the wave at 0.10 over its hover layer, and no static pressed layer");
   assert.deepEqual(await pressed("#press-input .mtrl-chip__remove", "#press-input", "::after"), { layer: press, waves: [] },

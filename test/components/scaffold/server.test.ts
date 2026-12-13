@@ -333,3 +333,12 @@ describe("children and the HTML policy", () => {
     expect(throughElement).not.toContain("<template><style>");
   });
 });
+
+test("pane reflow is opt-in in the server markup and tree", () => {
+  const layout = "supporting-pane";
+  const standard = renderScaffold({ layout });
+  expect(renderScaffold({ layout, reflow: false })).toBe(standard);
+  expect(standard).not.toContain("data-reflow");
+  expect(renderScaffold({ layout, reflow: true })).toContain(`<m-scaffold layout="${layout}" reflow="">`);
+  expect(scaffoldRoot({ layout, reflow: true })).toContain('data-reflow=""');
+});

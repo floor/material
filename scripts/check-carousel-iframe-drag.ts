@@ -86,7 +86,7 @@ const server = Bun.serve({
 });
 
 type Surface = "carousel" | "timepicker";
-const stripOf = (surface: Surface) => surface === "carousel" ? ".mtrl-carousel__scroller" : ".mtrl-time-picker__scroll-list";
+const stripOf = (surface: Surface) => surface === "carousel" ? ".mtrl-carousel__scroller" : ".mtrl-scroll-field__container";
 
 const boxOf = async (page: Page, surface: Surface) => {
   const value = await page.evaluate((selector) => {
@@ -180,14 +180,23 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
 
         // A button-up move in the parent, outside the iframe, must not move a
         // session the element's document already ended.
-        // Wait for the release glide to come to rest before the parent move.
+        // Wait for the release glide to come to rest before the parent move:
+        // require 3 consecutive unchanged 100 ms samples within a 5 s bound
+        // so a single frame stall under CI load cannot exit early (#1609).
         const rest = async () => {
+          const deadline = Date.now() + 5000;
           let last = await readSurface(page, surface);
-          for (let attempt = 0; attempt < 40; attempt++) {
+          let stable = 0;
+          while (Date.now() < deadline) {
             await page.waitForTimeout(100);
             const next = await readSurface(page, surface);
-            if (next === last) return next;
-            last = next;
+            if (next === last) {
+              stable++;
+              if (stable >= 3) return next;
+            } else {
+              stable = 0;
+              last = next;
+            }
           }
           return last;
         };
@@ -231,7 +240,7 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       const held = await readSurface(page, "timepicker");
       const lost = await page.evaluate(() => {
         const element = (window as unknown as { surface?: HTMLElement }).surface!;
-        const list = element.querySelector(".mtrl-time-picker__scroll-list") as HTMLElement;
+        const list = element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
         const id = (window as unknown as { pointerId: number | null }).pointerId;
         if (id === null || !list.hasPointerCapture?.(id)) return false;
         list.releasePointerCapture(id);
@@ -248,8 +257,10 @@ for (const [engine, launcher] of Object.entries({ chromium, firefox, webkit })) 
       assert.notEqual(middle, null, "the field keeps a value after the loss");
       // WebKit reports (0, 0) on the lost capture; following it would drag the
       // field back to the origin. The release keeps the last held sample, so
-      // the value never goes back below it.
-      assert.ok(Number(end) >= Number(held), `the loss must not jump back to the origin (held ${held}, end ${end})`);
+      // the value stays at held or glides forward on the 12-hour wheel rather
+      // than jumping back toward the origin.
+      const forward = (Number(end) - Number(held) + 12) % 12;
+      assert.ok(forward < 6, `the loss must not jump back to the origin (held ${held}, end ${end})`);
       assert.equal(rest, end, "the field settles");
       passed++;
     } catch (error) {

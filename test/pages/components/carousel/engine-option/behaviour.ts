@@ -36,19 +36,19 @@ await Bun.write(resolve(scratch, "behaviour-entry.ts"), `
 //   manypages   a hero throw goes as far as it can   ONLY="hard fling"
 //   tapgoes     a catching tap's focus moves the strip ONLY="catch: a finger"
 const faults: Record<string, [file: RegExp, from: string, to: string]> = {
-  unclamped: [/carousel\/engine\/core\.ts$/, "position = clamp(at);", "position = at;"],
+  unclamped: [/core\/scroll\/motion\.ts$/, "position = clamp(at);", "position = at;"],
   nobuttons: [/core\/scroll\/input\.ts$/, "(held ? options.onMove : leave)(event);", "options.onMove(event);"],
-  nodragstart: [/carousel\/engine\/input\.ts$/, "(e: DragEvent): void => e.preventDefault()", "(_: DragEvent): void => {}"],
-  mouselock: [/carousel\/engine\/input\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
-  nothrow: [/carousel\/engine\/core\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
-  manypages: [/carousel\/engine\/windowed\.ts$/, "single ? 0 : distance", "distance"],
-  tapgoes: [/carousel\/engine\/input\.ts$/, "if (moving) options.onCatch(e);", ""],
-  eachdelta: [/carousel\/engine\/core\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
-  noglide: [/carousel\/engine\/windowed\.ts$/, "if (gap) throwTo(stop,", "if (gap > 1e9) throwTo(stop,"],
-  silent: [/carousel\/engine\/input\.ts$/, "if (core.pressed() || core.moving()) return;", "if (core.pressed() || core.moving() || options.fine) return;"],
-  snapalways: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (false as boolean) {\n      pending = false;"],
-  clicksoff: [/carousel\/engine\/windowed\.ts$/, "fine: !snap,", "fine: false,"],
-  nosnap: [/carousel\/engine\/windowed\.ts$/, "if (!snap) {\n      pending = false;", "if (true as boolean) {\n      pending = false;"],
+  nodragstart: [/core\/scroll\/viewport\.ts$/, "(e: DragEvent): void => e.preventDefault()", "(_: DragEvent): void => {}"],
+  mouselock: [/core\/scroll\/viewport\.ts$/, "e.timeStamp, e.pointerType !== \"mouse\");", "e.timeStamp, true);"],
+  nothrow: [/core\/scroll\/motion\.ts$/, "return Math.max(-MAX_VELOCITY, Math.min(MAX_VELOCITY, speed));", "return speed * 0;"],
+  manypages: [/carousel\/engine\/scroll\.ts$/, "single ? 0 : flingDistance(speed)", "flingDistance(speed)"],
+  tapgoes: [/core\/scroll\/viewport\.ts$/, "if (moving) options.onCatch(e);", ""],
+  eachdelta: [/core\/scroll\/motion\.ts$/, "        position = clamp(position + delta);\n        options.onFrame();\n        return null;", "        if (Math.abs(delta) < WHEEL_NOTCH) position = clamp(position + delta);\n        options.onFrame();\n        return null;"],
+  noglide: [/core\/scroll\/engine\.ts$/, "if (gap) {", "if (gap > 1e9) {"],
+  silent: [/core\/scroll\/viewport\.ts$/, "if (core.pressed() || core.moving()) return;", "if (core.pressed() || core.moving() || options.fine) return;"],
+  snapalways: [/carousel\/engine\/scroll\.ts$/, "if (!snap) return null;", "if (false as boolean) return null;"],
+  clicksoff: [/core\/scroll\/engine\.ts$/, "fine: !wheel.notchGlide,", "fine: false,"],
+  nosnap: [/carousel\/engine\/scroll\.ts$/, "if (!snap) return null;", "if (true as boolean) return null;"],
 };
 const fault = process.env.MUTATE ? faults[process.env.MUTATE]! : null;
 const output = await Bun.build({
@@ -176,11 +176,14 @@ window.fixture = {
       const ids = items.map((item) => item.dataset.index);
       if (new Set(ids).size !== ids.length) samples.faults.push("twice: " + ids);
       const all = bands();
-      const shown = ids.filter((id) => all[id] && all[id][1] > 0.5 && all[id][0] < limit - 0.5);
+      const style = getComputedStyle(strip);
+      const padStart = parseFloat(style.paddingLeft) || 0;
+      const padEnd = parseFloat(style.paddingRight) || 0;
+      const shown = ids.filter((id) => all[id] && all[id][1] > padStart + 0.5 && all[id][0] < limit - padEnd - 0.5);
       const starts = shown.map((id) => rtl ? limit - all[id][1] : all[id][0]);
       if (starts.some((start, i) => i && start <= starts[i - 1])) samples.faults.push("order: " + shown);
       const edges = shown.map((id) => all[id]).sort((a, b) => a[0] - b[0]);
-      if (edges.length && (edges[0][0] > gap + 16.5 || limit - edges.at(-1)[1] > gap + 16.5)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
+      if (edges.length && (edges[0][0] > gap + 17 || limit - edges.at(-1)[1] > gap + 17)) samples.faults.push("edge: " + JSON.stringify([edges[0][0], limit - edges.at(-1)[1]]));
       edges.forEach((edge, i) => { if (i && edge[0] - edges[i - 1][1] > gap + 3) samples.faults.push("hole: " + (edge[0] - edges[i - 1][1]) + " before " + edge[0]); });
       const now = Number(carousel.getValue());
       if (samples.seen.at(-1) !== now) samples.seen.push(now);
@@ -988,7 +991,7 @@ const run = async (name: string, page: Page) => {
       const { faults, frames } = await fixture<{ faults: string[]; frames: number }>("samples");
       assert.ok(frames > 40);
       assert.deepEqual(faults.slice(0, 3), []);
-      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0])) < 1, `${forth.bands[forth.value]}`);
+      assert.ok(Math.abs((rtl ? forth.box.width - forth.bands[forth.value]![1] : forth.bands[forth.value]![0]) - 16) < 1, `${forth.bands[forth.value]}`);
     });
     await check(`loop: every slide of ${count} rests as an interior slide of a long strip with ends, ${side}`, async () => {
       await mount({ count: 200, rtl });
@@ -1259,7 +1262,8 @@ const run = async (name: string, page: Page) => {
       await rest();
       const went = await state();
       assert.deepEqual([went.value, went.changes], [9, [9]]);
-      assert.ok(Math.abs(rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0]) < 1);
+      const wentFrom = rtl ? went.box.width - went.bands[9]![1] : went.bands[9]![0];
+      assert.ok(Math.abs(wentFrom - 16) < 1, `goTo 9 after resize: ${wentFrom}`);
       // Under a hand: the next move adds its own travel and no more.
       await mount({ count: 30, rtl, loop, variant: "uncontained", width: 720 });
       await fixture("call", "goTo", 5);

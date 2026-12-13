@@ -3,10 +3,9 @@
 // `material/core/<area>` is an explicit list in the export map, as the
 // component subpaths are since. The `./core/*` pattern it replaces
 // matched across slashes, so `material/core/compose/features` resolved, and the
-// README's "Building your own components" imported `withLifecycle()` from it
-// (as the 0.10.x README did). The contract is the eight areas and no path
-// under them: the README imports from `material/core/compose`, which exports
-// the same name. The list is pinned here: an area joining or leaving the
+// former README guide imported `withLifecycle()` from it. The contract is
+// the eight areas and no path under them. The documented import is now
+// `material/core/compose`, which exports the same name. The list is pinned here: an area joining or leaving the
 // public set fails until this file, package.json and scripts/root-exports.ts
 // say the same thing.
 import { describe, expect, test } from "bun:test";
@@ -45,11 +44,12 @@ describe("the core subpaths", () => {
     expect([...SUBPATHS].sort()).toEqual([...AREAS].sort());
   });
 
-  test("no path under an area is exported, and the README teaches none", () => {
+  test("no path under an area is exported, and the README and documentation reference teach none", () => {
     expect(exported.filter((key) => /^\.\/core\/[^/]+\//.test(key))).toEqual([]);
     const readme = readFileSync(join(ROOT, "README.md"), "utf8");
-    expect(readme.match(/material\/core\/[a-z-]+\/[a-z-]+/g) ?? []).toEqual([]);
-    expect(readme).toContain("Add `withLifecycle()` from `material/core/compose`");
+    const reference = readFileSync(join(ROOT, "test/fixtures/readme-contracts.md"), "utf8");
+    expect((readme + reference).match(/material\/core\/[a-z-]+\/[a-z-]+/g) ?? []).toEqual([]);
+    expect(reference).toContain("Add `withLifecycle()` from `material/core/compose`");
   });
 
   test("what the README took from core/compose/features is an export of core/compose", async () => {

@@ -8,23 +8,33 @@ import { THEME_ROLES } from '../src/core/theme';
 import { THEMES, handThemeSpec, rolesOf, schemeFor } from './generate-themes';
 
 export async function checkThemeContrast(page: Page): Promise<void> {
-  const desert = THEMES.find(theme => theme.name === 'desert')!;
+  const vibrant = THEMES.find(theme => theme.name === 'vibrant')!;
   const baseline = handThemeSpec('baseline', readFileSync('src/styles/themes/_baseline.scss', 'utf8'));
+  // The full stylesheet (loaded by check-core) carries explicit contrast for the
+  // themes it includes. Standalone themes (including vibrant) are only their own
+  // files: after the split the attribute rules are `themes/<name>-contrast.css`,
+  // and the OS preference stays in `themes/<name>.css`. Load both before the
+  // vibrant contrast assertions.
+  const extras = await page.addStyleTag({ content: standaloneThemes.flatMap(name => [
+    readFileSync(`dist/themes/${name}.css`, 'utf8'),
+    readFileSync(`dist/themes/${name}-contrast.css`, 'utf8'),
+  ]).join('\n') });
+  try {
   for (const mode of ['light', 'dark'] as const) {
     const dark = mode === 'dark';
-    const expected = (contrast: number) => rolesOf(schemeFor({ ...desert, contrast }, dark)).primary;
+    const expected = (contrast: number) => rolesOf(schemeFor({ ...vibrant, contrast }, dark)).primary;
     for (const preference of ['no-preference', 'more'] as const) {
       await page.emulateMedia({ contrast: preference, colorScheme: mode });
       for (const level of ['high', 'medium', 'standard', null] as const) {
         const actual = await page.evaluate(({ mode, level }) => {
           const root = document.documentElement;
-          root.dataset.theme = 'desert'; root.dataset.themeMode = mode;
+          root.dataset.theme = 'vibrant'; root.dataset.themeMode = mode;
           if (level === null) delete root.dataset.themeContrast;
           else root.dataset.themeContrast = level;
           return getComputedStyle(root).getPropertyValue('--mtrl-sys-color-primary').trim();
         }, { mode, level });
         const contrast = level === 'high' || (level === null && preference === 'more') ? 1 : level === 'medium' ? 0.5 : 0;
-        assert.equal(actual, expected(contrast), `desert ${mode}, ${level}, prefers-contrast ${preference}`);
+        assert.equal(actual, expected(contrast), `vibrant ${mode}, ${level}, prefers-contrast ${preference}`);
       }
     }
     await page.emulateMedia({ contrast: 'more', colorScheme: mode });
@@ -82,14 +92,6 @@ export async function checkThemeContrast(page: Page): Promise<void> {
   console.log(`Unthemed baseline: ${rootCases} states follow the OS and .dark-theme, ignoring data-theme-mode`);
   // Exercise every role: sparse light deltas must never bleed into dark, and
   // custom-property preference switches must reset across theme boundaries.
-  // The full stylesheet (loaded by check-core) carries explicit contrast for the
-  // themes it includes. Standalone themes are only their own files: after the split
-  // the attribute rules are `themes/<name>-contrast.css`, and the OS preference
-  // stays in `themes/<name>.css`. Load both.
-  const extras = await page.addStyleTag({ content: standaloneThemes.flatMap(name => [
-    readFileSync(`dist/themes/${name}.css`, 'utf8'),
-    readFileSync(`dist/themes/${name}-contrast.css`, 'utf8'),
-  ]).join('\n') });
   for (const name of [...themeStyles, ...standaloneThemes]) {
     const spec = THEMES.find(theme => theme.name === name) ??
       handThemeSpec(name, readFileSync(`src/styles/themes/_${name}.scss`, 'utf8'));
@@ -97,7 +99,7 @@ export async function checkThemeContrast(page: Page): Promise<void> {
       const snapshot = async (level: string | null, nested = false) => page.evaluate(({ name, mode, level, nested }) => {
         const root = document.documentElement;
         const target = nested ? document.createElement('section') : root;
-        if (nested) { root.dataset.theme = 'desert'; root.dataset.themeContrast = 'high'; document.body.append(target); }
+        if (nested) { root.dataset.theme = 'vibrant'; root.dataset.themeContrast = 'high'; document.body.append(target); }
         target.dataset.theme = name; target.dataset.themeMode = mode;
         if (level === null) delete target.dataset.themeContrast;
         else target.dataset.themeContrast = level;
@@ -128,7 +130,9 @@ export async function checkThemeContrast(page: Page): Promise<void> {
       }
     }
   }
-  await extras.evaluate(element => element.parentNode?.removeChild(element));
+  } finally {
+    await extras.evaluate(element => element.parentNode?.removeChild(element));
+  }
   await page.evaluate(() => {
     const root = document.documentElement;
     delete root.dataset.theme; delete root.dataset.themeMode; delete root.dataset.themeContrast;

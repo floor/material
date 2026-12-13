@@ -1,0 +1,877 @@
+[
+  {
+    "name": "recorded A1",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 1007.32,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 33.80000000000018,
+        "type": "pointermove",
+        "x": 1007.09,
+        "buttons": 1,
+        "handled": 54.600000000000364,
+        "y": 100
+      },
+      {
+        "t": 70.10000000000036,
+        "type": "pointermove",
+        "x": 1006.86,
+        "buttons": 1,
+        "handled": 88.10000000000036,
+        "y": 100
+      },
+      {
+        "t": 100.90000000000009,
+        "type": "pointermove",
+        "x": 992.64,
+        "buttons": 1,
+        "handled": 121.30000000000018,
+        "y": 100
+      },
+      {
+        "t": 131,
+        "type": "pointermove",
+        "x": 886.18,
+        "buttons": 1,
+        "handled": 154.4000000000001,
+        "y": 100
+      },
+      {
+        "t": 168.30000000000018,
+        "type": "pointermove",
+        "x": 551.82,
+        "buttons": 1,
+        "handled": 187.5,
+        "y": 100
+      },
+      {
+        "t": 198.4000000000001,
+        "type": "pointermove",
+        "x": 229.1,
+        "buttons": 1,
+        "handled": 221.80000000000018,
+        "y": 100
+      },
+      {
+        "t": 220.80000000000018,
+        "type": "lostpointercapture",
+        "x": 7.73,
+        "buttons": 0,
+        "handled": 241.10000000000036,
+        "y": 100
+      },
+      {
+        "t": 220.80000000000018,
+        "type": "pointermove",
+        "x": 7.73,
+        "buttons": 0,
+        "handled": 241.10000000000036,
+        "y": 100
+      },
+      {
+        "t": 228.30000000000018,
+        "type": "pointerup",
+        "x": 7.73,
+        "buttons": 0,
+        "handled": 241.80000000000018,
+        "y": 100
+      }
+    ],
+    "startPx": 0
+  },
+  {
+    "name": "recorded A2",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 92.66,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 39.899999999999636,
+        "type": "pointermove",
+        "x": 92.66,
+        "buttons": 1,
+        "handled": 68,
+        "y": 100
+      },
+      {
+        "t": 77.30000000000018,
+        "type": "pointermove",
+        "x": 94.29,
+        "buttons": 1,
+        "handled": 101.89999999999964,
+        "y": 100
+      },
+      {
+        "t": 115.69999999999982,
+        "type": "pointermove",
+        "x": 122.3,
+        "buttons": 1,
+        "handled": 135.39999999999964,
+        "y": 100
+      },
+      {
+        "t": 145.69999999999982,
+        "type": "pointermove",
+        "x": 276.04,
+        "buttons": 1,
+        "handled": 168,
+        "y": 100
+      },
+      {
+        "t": 183.30000000000018,
+        "type": "pointermove",
+        "x": 718.97,
+        "buttons": 1,
+        "handled": 200.80000000000018,
+        "y": 100
+      },
+      {
+        "t": 213.59999999999945,
+        "type": "pointermove",
+        "x": 1129.16,
+        "buttons": 1,
+        "handled": 234.89999999999964,
+        "y": 100
+      },
+      {
+        "t": 222.30000000000018,
+        "type": "pointerup",
+        "x": 1129.16,
+        "buttons": 0,
+        "handled": 252,
+        "y": 100
+      },
+      {
+        "t": 222.30000000000018,
+        "type": "lostpointercapture",
+        "x": 1129.16,
+        "buttons": 0,
+        "handled": 252.09999999999945,
+        "y": 100
+      }
+    ],
+    "startPx": 7747.46
+  },
+  {
+    "name": "recorded A3",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 34.89,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 32.19999999999982,
+        "type": "pointermove",
+        "x": 35.11,
+        "buttons": 1,
+        "handled": 57.899999999999636,
+        "y": 100
+      },
+      {
+        "t": 69.30000000000018,
+        "type": "pointermove",
+        "x": 36.89,
+        "buttons": 1,
+        "handled": 91.30000000000018,
+        "y": 100
+      },
+      {
+        "t": 105.39999999999964,
+        "type": "pointermove",
+        "x": 80.05,
+        "buttons": 1,
+        "handled": 124.39999999999964,
+        "y": 100
+      },
+      {
+        "t": 135.80000000000018,
+        "type": "pointermove",
+        "x": 291.95,
+        "buttons": 1,
+        "handled": 156.89999999999964,
+        "y": 100
+      },
+      {
+        "t": 173,
+        "type": "pointermove",
+        "x": 756.91,
+        "buttons": 1,
+        "handled": 190.89999999999964,
+        "y": 100
+      },
+      {
+        "t": 202.69999999999982,
+        "type": "pointermove",
+        "x": 1113.04,
+        "buttons": 1,
+        "handled": 224.30000000000018,
+        "y": 100
+      },
+      {
+        "t": 233.10000000000036,
+        "type": "pointermove",
+        "x": 1346.04,
+        "buttons": 1,
+        "handled": 256.6999999999998,
+        "y": 100
+      },
+      {
+        "t": 243,
+        "type": "lostpointercapture",
+        "x": 1369.996,
+        "buttons": 0,
+        "handled": 278.39999999999964,
+        "y": 100
+      },
+      {
+        "t": 243,
+        "type": "pointermove",
+        "x": 1369.996,
+        "buttons": 0,
+        "handled": 278.39999999999964,
+        "y": 100
+      },
+      {
+        "t": 248.10000000000036,
+        "type": "pointerup",
+        "x": 1369.996,
+        "buttons": 0,
+        "handled": 279.1999999999998,
+        "y": 100
+      }
+    ],
+    "startPx": -286.95000000000005
+  },
+  {
+    "name": "recorded B1",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 951.72,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 138.20000000000005,
+        "type": "pointermove",
+        "x": 951.26,
+        "buttons": 1,
+        "handled": 146.60000000000014,
+        "y": 100
+      },
+      {
+        "t": 153.80000000000018,
+        "type": "pointermove",
+        "x": 937.36,
+        "buttons": 1,
+        "handled": 180.80000000000018,
+        "y": 100
+      },
+      {
+        "t": 191.10000000000014,
+        "type": "pointermove",
+        "x": 758.33,
+        "buttons": 1,
+        "handled": 213.20000000000005,
+        "y": 100
+      },
+      {
+        "t": 228.5,
+        "type": "pointermove",
+        "x": 409.89,
+        "buttons": 1,
+        "handled": 246.70000000000005,
+        "y": 100
+      },
+      {
+        "t": 258.60000000000014,
+        "type": "pointermove",
+        "x": 117.07,
+        "buttons": 1,
+        "handled": 279.9000000000001,
+        "y": 100
+      },
+      {
+        "t": 288.5,
+        "type": "lostpointercapture",
+        "x": -71.97,
+        "buttons": 0,
+        "handled": 313.3000000000002,
+        "y": 100
+      },
+      {
+        "t": 288.5,
+        "type": "pointermove",
+        "x": -71.97,
+        "buttons": 0,
+        "handled": 313.3000000000002,
+        "y": 100
+      },
+      {
+        "t": 299.9000000000001,
+        "type": "pointerup",
+        "x": -71.97,
+        "buttons": 0,
+        "handled": 329.9000000000001,
+        "y": 100
+      }
+    ],
+    "startPx": -0.010000000000104592
+  },
+  {
+    "name": "recorded B2",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 245.34,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 77.09999999999991,
+        "type": "pointermove",
+        "x": 245.56,
+        "buttons": 1,
+        "handled": 95.80000000000018,
+        "y": 100
+      },
+      {
+        "t": 108.20000000000027,
+        "type": "pointermove",
+        "x": 273.36,
+        "buttons": 1,
+        "handled": 129,
+        "y": 100
+      },
+      {
+        "t": 138.5,
+        "type": "pointermove",
+        "x": 411.39,
+        "buttons": 1,
+        "handled": 161.5999999999999,
+        "y": 100
+      },
+      {
+        "t": 175.5,
+        "type": "pointermove",
+        "x": 793.22,
+        "buttons": 1,
+        "handled": 195.20000000000027,
+        "y": 100
+      },
+      {
+        "t": 198.9000000000001,
+        "type": "lostpointercapture",
+        "x": 993.875,
+        "buttons": 0,
+        "handled": 216.70000000000027,
+        "y": 100
+      },
+      {
+        "t": 198.9000000000001,
+        "type": "pointermove",
+        "x": 993.875,
+        "buttons": 0,
+        "handled": 216.70000000000027,
+        "y": 100
+      },
+      {
+        "t": 206,
+        "type": "pointerup",
+        "x": 993.875,
+        "buttons": 0,
+        "handled": 217.0999999999999,
+        "y": 100
+      }
+    ],
+    "startPx": 8034.400000000001
+  },
+  {
+    "name": "recorded B3",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 66.53,
+        "buttons": 1,
+        "handled": 10,
+        "y": 100
+      },
+      {
+        "t": 24.600000000000364,
+        "type": "pointermove",
+        "x": 66.53,
+        "buttons": 1,
+        "handled": 47.30000000000018,
+        "y": 100
+      },
+      {
+        "t": 61.80000000000018,
+        "type": "pointermove",
+        "x": 83,
+        "buttons": 1,
+        "handled": 80.19999999999982,
+        "y": 100
+      },
+      {
+        "t": 93.5,
+        "type": "pointermove",
+        "x": 136.26,
+        "buttons": 1,
+        "handled": 114.19999999999982,
+        "y": 100
+      },
+      {
+        "t": 121.90000000000055,
+        "type": "pointermove",
+        "x": 379.81,
+        "buttons": 1,
+        "handled": 147,
+        "y": 100
+      },
+      {
+        "t": 159.40000000000055,
+        "type": "pointermove",
+        "x": 923.98,
+        "buttons": 1,
+        "handled": 180.69999999999982,
+        "y": 100
+      },
+      {
+        "t": 189.60000000000036,
+        "type": "pointermove",
+        "x": 1361.54,
+        "buttons": 1,
+        "handled": 213.69999999999982,
+        "y": 100
+      },
+      {
+        "t": 211.90000000000055,
+        "type": "lostpointercapture",
+        "x": 1607.6,
+        "buttons": 0,
+        "handled": 232.40000000000055,
+        "y": 100
+      },
+      {
+        "t": 211.90000000000055,
+        "type": "pointermove",
+        "x": 1607.6,
+        "buttons": 0,
+        "handled": 232.40000000000055,
+        "y": 100
+      },
+      {
+        "t": 219.30000000000018,
+        "type": "pointerup",
+        "x": 1607.6,
+        "buttons": 0,
+        "handled": 233.10000000000036,
+        "y": 100
+      }
+    ],
+    "startPx": 286.95000000000005
+  },
+  {
+    "name": "reversal",
+    "steps": [
+      {
+        "x": 780,
+        "t": 10,
+        "type": "pointerdown",
+        "buttons": 1
+      },
+      {
+        "x": 440,
+        "t": 26,
+        "type": "pointermove",
+        "buttons": 1
+      },
+      {
+        "x": 120,
+        "t": 42,
+        "type": "pointermove",
+        "buttons": 1
+      },
+      {
+        "x": 350,
+        "t": 58,
+        "type": "pointermove",
+        "buttons": 1
+      },
+      {
+        "x": 690,
+        "t": 74,
+        "type": "pointermove",
+        "buttons": 1
+      },
+      {
+        "x": 960,
+        "t": 90,
+        "type": "pointermove",
+        "buttons": 1
+      },
+      {
+        "x": 960,
+        "t": 94,
+        "type": "pointerup",
+        "buttons": 0
+      }
+    ]
+  },
+  {
+    "name": "wheel",
+    "steps": [
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 120,
+        "dy": 0,
+        "t": 0
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 120,
+        "dy": 0,
+        "t": 28
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 120,
+        "dy": 0,
+        "t": 56
+      }
+    ]
+  },
+  {
+    "name": "touchpad",
+    "steps": [
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 3.5,
+        "dy": 0,
+        "t": 0
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 10.25,
+        "dy": 0,
+        "t": 8
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 18.75,
+        "dy": 0,
+        "t": 16
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 26,
+        "dy": 0,
+        "t": 24
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 24.5,
+        "dy": 0,
+        "t": 32
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 19,
+        "dy": 0,
+        "t": 40
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 15,
+        "dy": 0,
+        "t": 48
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 12,
+        "dy": 0,
+        "t": 56
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 8.75,
+        "dy": 0,
+        "t": 64
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 6,
+        "dy": 0,
+        "t": 72
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 3,
+        "dy": 0,
+        "t": 80
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 1.5,
+        "dy": 0,
+        "t": 88
+      },
+      {
+        "type": "wheel",
+        "x": 525,
+        "dx": 0.5,
+        "dy": 0,
+        "t": 96
+      }
+    ]
+  },
+  {
+    "name": "rtl 2500",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 525,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 26.666666666666668,
+        "type": "pointermove",
+        "x": 566.6666666666666,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 43.333333333333336,
+        "type": "pointermove",
+        "x": 608.3333333333334,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 60,
+        "type": "pointermove",
+        "x": 650,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 76.66666666666667,
+        "type": "pointermove",
+        "x": 691.6666666666667,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 93.33333333333334,
+        "type": "pointermove",
+        "x": 733.3333333333334,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 110,
+        "type": "pointermove",
+        "x": 775,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 114,
+        "type": "pointerup",
+        "x": 775,
+        "y": 100,
+        "buttons": 0,
+        "pointerType": "mouse"
+      }
+    ],
+    "rtl": true
+  },
+  {
+    "name": "zoom 0.5 2500",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 525,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 26.666666666666668,
+        "type": "pointermove",
+        "x": 504.1666666666667,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 43.333333333333336,
+        "type": "pointermove",
+        "x": 483.3333333333333,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 60,
+        "type": "pointermove",
+        "x": 462.5,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 76.66666666666667,
+        "type": "pointermove",
+        "x": 441.66666666666663,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 93.33333333333334,
+        "type": "pointermove",
+        "x": 420.8333333333333,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 110,
+        "type": "pointermove",
+        "x": 400,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 114,
+        "type": "pointerup",
+        "x": 400,
+        "y": 100,
+        "buttons": 0,
+        "pointerType": "mouse"
+      }
+    ],
+    "zoom": 0.5
+  },
+  {
+    "name": "resize",
+    "steps": [
+      {
+        "t": 10,
+        "type": "pointerdown",
+        "x": 525,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 26.666666666666668,
+        "type": "pointermove",
+        "x": 471.6666666666667,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 43.333333333333336,
+        "type": "pointermove",
+        "x": 418.3333333333333,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 60,
+        "type": "pointermove",
+        "x": 365,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 76.66666666666667,
+        "type": "pointermove",
+        "x": 311.66666666666663,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 93.33333333333334,
+        "type": "pointermove",
+        "x": 258.3333333333333,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 110,
+        "type": "pointermove",
+        "x": 205,
+        "y": 100,
+        "buttons": 1,
+        "pointerType": "mouse"
+      },
+      {
+        "t": 114,
+        "type": "pointerup",
+        "x": 205,
+        "y": 100,
+        "buttons": 0,
+        "pointerType": "mouse"
+      },
+      {
+        "type": "resize",
+        "width": 795,
+        "t": 210
+      }
+    ]
+  }
+]

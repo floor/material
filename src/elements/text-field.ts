@@ -238,9 +238,40 @@ const textFieldSpec = {
     };
     input.addEventListener("input", stop);
     input.addEventListener("keydown", onEnter);
+    // A blocked form submission fires `invalid` on the form-associated host;
+    // mirror it into the error state and clear on a subsequent submit or reset
+    // unless the host carries an explicit `error` attribute.
+    let validationError = false;
+    let watchedForm: HTMLFormElement | null = null;
+    const detachForm = (): void => {
+      watchedForm?.removeEventListener("submit", onFormClear);
+      watchedForm?.removeEventListener("reset", onFormClear);
+      watchedForm = null;
+    };
+    const onFormClear = (): void => {
+      if (!validationError) return;
+      validationError = false;
+      detachForm();
+      if (!host.hasAttribute("error")) c.setError(false);
+    };
+    const onInvalid = (): void => {
+      if (c.isError()) return;
+      validationError = true;
+      c.setError(true);
+      const form = host.internals?.form ?? null;
+      if (form !== watchedForm) {
+        detachForm();
+        watchedForm = form;
+        form?.addEventListener("submit", onFormClear);
+        form?.addEventListener("reset", onFormClear);
+      }
+    };
+    host.addEventListener("invalid", onInvalid);
     return () => {
       input.removeEventListener("input", stop);
       input.removeEventListener("keydown", onEnter);
+      host.removeEventListener("invalid", onInvalid);
+      detachForm();
     };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;

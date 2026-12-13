@@ -17,6 +17,11 @@ type Config = {
   collapse?: boolean;
   elevated?: boolean;
   fab?: "default" | "medium";
+  variant?: "standard" | "vibrant";
+  scope?: "floating" | "docked";
+  group?: "fab";
+  size?: "m";
+  toggle?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -31,7 +36,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   const disabled = config.state === "disabled";
   const items: ToolbarItem[] = [];
   const iconItem: ToolbarItem = {
-    icon, ariaLabel: "Action icon", toggle: true, toggleOnClick: false,
+    icon, ariaLabel: "Action icon", toggle: config.toggle ?? true, toggleOnClick: false,
     variant: config.selected ? "tonal" : "standard", selected: config.selected, disabled: disabled && config.target === "icon",
   };
   const labelItem: ToolbarItem = {
@@ -69,8 +74,10 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const root = ".mtrl-toolbar";
 const icon = `${root} [aria-label='Action icon']`;
 const label = `${root} .mtrl-button`;
+const iconRipple = `${icon} .mtrl-ripple-wave`;
 const parts = [
   part("stage", "#mount"), part("root", root), part("bar", root+"__bar"), part("fabWrap", root+"__fab"),
+  part("external-space", root), part("external-edge", "#mount"),
   part("icon", icon), part("iconGlyph", icon+" svg"), part("iconLayer", icon, "::before"),
   part("iconTarget", icon, "::after"), part("label", label), part("labelLayer", label, "::before"),
   part("labelText", label+" .mtrl-button__text"), part("third", `${root} [aria-label='Third action']`),
@@ -84,10 +91,22 @@ for (const mode of ["floating","docked"] as const) {
     const add = (id: string, options: Partial<Config>, scheme: "light" | "dark" = "light", density = 0) => {
       const target = options.target === "label" ? label : icon;
       const state = options.state ?? "rest";
+      const iconPress = state === "pressed" && options.target === "icon";
       cases.push({
-        id: `${mode}/${color}/${id}`, config: { mode, color, direction: "ltr", ...options } satisfies Config,
-        mount, parts: [part("stateTarget",target),...parts,...interaction("verifiedState",target,state)],
+        id: `${mode}/${color}/${id}`,
+        config: {
+          mode, color, direction: "ltr", variant: color,
+          ...(options.selected === true && { toggle: true }),
+          ...options,
+        } satisfies Config,
+        mount, parts: [
+          part("stateTarget", target), ...parts, ...interaction("verifiedState", target, state),
+          ...(iconPress ? [part("iconRipple", iconRipple)] : []),
+        ],
         properties, scheme, density, state, focusTarget: state === "focus" ? target : undefined,
+        ...(iconPress && {
+          stateProbe: { target: { selector: target }, marker: { selector: iconRipple }, layer: { part: "iconRipple" } },
+        }),
       });
     };
     for (const scheme of ["light","dark"] as const) {
@@ -120,6 +139,60 @@ for (const mode of ["floating","docked"] as const) {
     for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
   }
 }
+// The probe matches the grammar coordinates in fixture config. Keep the
+// existing reviewed cases intact and expose those coordinates for the sweep.
+function addProbeCase(id: string, config: Config) {
+  const selector = config.target === "label" ? label : icon;
+  const state = config.state ?? "rest";
+  const fabSelector = `${root} .mtrl-fab`;
+  const layer = state === "pressed" ? part("state-layer", `${selector} .mtrl-ripple-wave`)
+    : part("state-layer", selector, "::before");
+  cases.push({
+    id: `probe/${id}`, config, mount, state, properties, focusTarget: state === "focus" ? selector : undefined,
+    parts: [
+      part("stateTarget", selector), ...parts.filter(part => part.name !== "icon"), ...interaction("verifiedState", selector, state),
+      part("container", config.group === "fab" ? fabSelector : root + "__bar"),
+      part("icon", config.group === "fab" ? fabSelector + " svg" : icon + " svg"),
+      part("button", selector), part("button-icon", icon + " svg"), layer,
+    ],
+    ...(state === "pressed" && {
+      stateProbe: {
+        target: { selector },
+        marker: { selector: `${selector} .mtrl-ripple-wave` },
+        layer: { part: "state-layer" },
+      },
+    }),
+  });
+}
+
+const probeBase = { mode: "floating", direction: "ltr" } as const;
+for (const color of ["standard", "vibrant"] as const) {
+  for (const target of ["icon", "label"] as const) {
+    for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+      addProbeCase(`floating/${color}/${target}/plain/${state}`, {
+        ...probeBase, color, variant: color, target, state, toggle: false,
+      });
+      if (state === "disabled" || (color === "standard" && state !== "rest")) continue;
+      addProbeCase(`floating/${color}/${target}/selected/${state}`, {
+        ...probeBase, color, variant: color, target, state, toggle: true, selected: true,
+      });
+    }
+  }
+  addProbeCase(`floating/${color}/surface`, { ...probeBase, color, variant: color, scope: "floating" });
+  for (const fab of ["default", "medium"] as const) {
+    addProbeCase(`floating/${color}/fab-${fab}/rest`, {
+      ...probeBase, color, variant: color, scope: "floating", group: "fab", fab,
+      ...(fab === "medium" && { size: "m" }),
+    });
+  }
+}
+for (const selected of [false, true]) {
+  addProbeCase(`floating/vibrant/icon/${selected ? "selected" : "unselected"}/scoped-rest`, {
+    ...probeBase, color: "vibrant", variant: "vibrant", scope: "floating", target: "icon", toggle: true, selected,
+  });
+}
+addProbeCase("docked/standard/surface", { ...probeBase, mode: "docked", color: "standard", scope: "docked" });
+
 await runFieldFixture("toolbar", cases, id => [
   "stage", "root", "bar", "icon", "iconGlyph",
   ...(id.includes("/vertical-icons/") ? [] : ["label"]),

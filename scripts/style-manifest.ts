@@ -12,6 +12,8 @@ export const componentStyles: Record<
     dependencies: string[];
     /** Sheets the consumer loads only when opting into a deferred feature. */
     optionalDependencies?: string[];
+    /** Opt-in partials scoped inside this sheet by Sass, with no global JS import. */
+    embedded?: string[];
     optIn?: boolean;
     /**
      * For an opt-in entry with an element outside the registry: the build also
@@ -19,6 +21,8 @@ export const componentStyles: Record<
      * shadow root. The module carries its own CSS text and joins no index.
      */
     shadow?: boolean;
+    /** Source for the shadow sheet when it differs from the selective page sheet. */
+    shadowSource?: string;
     /**
      * Modules of another component this entry may retain at runtime without
      * that component's sheet (`<name>/<path>`, no extension). Each one must be
@@ -61,8 +65,9 @@ export const componentStyles: Record<
   "loading-indicator": { source: "components/loading-indicator", dependencies: [] },
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
+  "scroll-field": { source: "components/scroll-field", dependencies: [], optIn: true, shadow: true },
   datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
-  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"] },
+  timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"], embedded: ["scroll-field"] },
   search: { source: "components/search", dependencies: [] },
   snackbar: { source: "components/snackbar", dependencies: ["button", "icon-button"] },
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },
@@ -78,7 +83,7 @@ export const componentStyles: Record<
   // The frame of a page: `material/styles/scaffold` is the only sheet that
   // carries it. It names the app bar's class to put a bar in its top region in
   // the flow, and depends on no other sheet.
-  scaffold: { source: "components/scaffold", dependencies: [], optIn: true, shadow: true },
+  scaffold: { source: "components/scaffold", shadowSource: "components/scaffold-shadow", dependencies: [], optIn: true, shadow: true },
   // Deprecated from the start: `material/styles/segmented-button` is the only
   // sheet that carries it, so no default asset pays for it. It draws its
   // segments itself and overrides no other component's classes, so it
@@ -97,10 +102,10 @@ export const optionalStyleProfiles = {
 };
 
 // Themes in the full stylesheet, each also shipped as `material/themes/<name>`.
-// 3.0.0 removed the material, winter, browngreen and legacy themes.
+// 3.0.0 removed the material, winter, browngreen and legacy themes;
+// 3.18.0 removed the 10 non-Material custom colour themes.
 export const themeStyles = [
-  "baseline", "ocean", "desert", "forest", "sunset", "spring", "summer",
-  "autumn", "brownbeige", "sageivory", "tealcaramel", "highcontrast",
+  "baseline", "highcontrast",
 ];
 
 // Themes shipped only as `material/themes/<name>`, outside the full stylesheet, so

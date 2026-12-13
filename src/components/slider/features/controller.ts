@@ -139,7 +139,13 @@ const alongCss = (a: Along, unit = "%"): string => {
   return `calc(${pct}${unit} ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
 };
 
-const INSET_ICON_PADDING = 10;
+/**
+ * Padding from the start of the piece that holds the inset icon: 6dp at M and L,
+ * 8dp at XL (`md.comp.slider.medium` / `large` / `xlarge` `.icon.padding`). The
+ * icon also needs that padding on the far side before it stays on a piece.
+ */
+const insetIconPadding = (trackHeight: number): number =>
+  trackHeight >= SLIDER_SIZES.XL ? 8 : 6;
 
 /** TrackInsideCornerSize: the 2dp corner a piece of track keeps at a handle gap. */
 const INSIDE_CORNER = 2;
@@ -501,17 +507,18 @@ export const withTracks =
       });
     }
   };
-  // Standard sliders at M, L and XL only (m3.material.io specs: 24 / 24 / 32dp). The
-  // icon sits INSET_ICON_PADDING from the start of the active track, and on the
-  // inactive track when the active one is shorter than the icon and its padding on
-  // both sides (material-components-android BaseSlider calculateTrackIconBounds,
-  // m3_slider_track_icon_padding = 10dp).
+  // Standard sliders at M, L and XL only (m3.material.io/components/sliders/specs:
+  // 24 / 24 / 32dp, padding 6 / 6 / 8dp). The icon sits that padding from the start
+  // of the active track, and moves to the inactive track when the active one is
+  // shorter than the icon plus that padding on both sides
+  // (m3.material.io/components/sliders/guidelines).
   function placeInsetIcon(parts: [Along, Along, boolean][], width: number) {
     const trackHeight = getTrackHeight(size);
     const eligible = !config.range && !config.centered && trackHeight >= SLIDER_SIZES.M;
     const markup = state.value <= state.min && insetMarkup.atMin ? insetMarkup.atMin : insetMarkup.icon;
     const iconSize = trackHeight >= SLIDER_SIZES.XL ? 32 : 24;
-    const room = iconSize + 2 * INSET_ICON_PADDING;
+    const padding = insetIconPadding(trackHeight);
+    const room = iconSize + 2 * padding;
     const fits = (len: Along) =>
       width > 0 ? len.f * width + len.p >= room : len.f > 0 || (len.f === 0 && len.p >= room);
     const onActive = fits(sub(parts[1][1], parts[1][0]));
@@ -523,7 +530,7 @@ export const withTracks =
       shownMarkup = markup;
     }
     insetIcon.style.width = insetIcon.style.height = `${iconSize}px`;
-    at(insetIcon, alongCss(add(onActive ? parts[1][0] : parts[2][0], px(INSET_ICON_PADDING))));
+    at(insetIcon, alongCss(add(onActive ? parts[1][0] : parts[2][0], px(padding))));
     insetIcon.classList.toggle(component.getClass("slider__inset-icon--inactive"), onInactive);
   }
   component.setInsetIcon = (icon: string, atMin = "") => {

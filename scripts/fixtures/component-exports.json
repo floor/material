@@ -508,6 +508,11 @@
       "status": "public"
     },
     {
+      "name": "CardHeadingLevel",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "CardMediaConfig",
       "kind": "type",
       "status": "public"
@@ -4624,12 +4629,37 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneBarEdge",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldPaneBarSlot",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldPaneRequest",
       "kind": "type",
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneResizeDetail",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldRegion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldResizeToggle",
       "kind": "type",
       "status": "public"
     },
@@ -4640,6 +4670,11 @@
     },
     {
       "name": "ScaffoldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldSnapAnchor",
       "kind": "type",
       "status": "public"
     }
@@ -4676,6 +4711,11 @@
       "status": "public"
     },
     {
+      "name": "ScaffoldPaneResizeEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScaffoldSizeChangeEvent",
       "kind": "type",
       "status": "public"
@@ -4692,6 +4732,48 @@
     },
     {
       "name": "ScaffoldTreeOptions",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scaffold/navigation": [
+    {
+      "name": "AdaptiveNavigationComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveNavigationEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveNavigation",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "resolveNavigationMode",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationExpandAt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScaffoldNavigationMode",
       "kind": "type",
       "status": "public"
     }
@@ -4725,6 +4807,117 @@
     {
       "name": "scaffoldTemplate",
       "kind": "value",
+      "status": "public"
+    }
+  ],
+  "scroll-field": [
+    {
+      "name": "createScrollField",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldEventType",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldInputMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldItem",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldOption",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSizing",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldValue",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scroll-field/constants": [
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "scroll-field/element": [
+    {
+      "name": "defineScrollField",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scrollFieldElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSpec",
+      "kind": "type",
       "status": "public"
     }
   ],
