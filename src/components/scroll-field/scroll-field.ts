@@ -450,7 +450,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     // A row is a value. Continuous turns reach the nearest row by distance,
     // while counted clicks accumulate from the spring destination.
     wheel: {
-      quietMs: 110, notchMs: 160, pitch, step: mapWheelStep,
+      quietMs: 110, pitch, step: mapWheelStep,
       turn: { threshold: 3, carryMs: 0 },
     },
     reducedMotion,

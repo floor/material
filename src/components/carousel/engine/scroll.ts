@@ -9,7 +9,7 @@ export const trackFor = (layout: Layout | null): Track =>
   layout?.period ? { kind: "loop", period: layout.period }
     : { kind: "finite", bounds: layout?.stops.bounds ?? [0, 0] };
 
-const freeWheel = { quietMs: 120, notchMs: 120, crossRate: 12 };
+const freeWheel = { quietMs: 120, crossRate: 12 };
 const snapWheel = { ...freeWheel, turn: { threshold: 3, carryMs: 250, rate: 12 } };
 
 export const carouselPreset = (read: () => Layout | null, single: boolean, snap: boolean) => {
