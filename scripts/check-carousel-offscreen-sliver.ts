@@ -201,10 +201,7 @@ const checkEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
   let browser: Browser | undefined;
   const ctx: BrowserContext = engine === "chromium"
     ? await launchChromium({ headless: true, viewport: { width: 900, height: 600 } })
-    : await (browser = await webkit.launch({
-      headless: true,
-      ...(process.env.MTRL_WEBKIT_EXEC ? { executablePath: process.env.MTRL_WEBKIT_EXEC } : {}),
-    })).newContext({ viewport: { width: 900, height: 600 } });
+    : await (browser = await webkit.launch({ headless: true })).newContext({ viewport: { width: 900, height: 600 } });
 
   try {
     const page = await ctx.newPage();
