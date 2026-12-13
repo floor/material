@@ -414,6 +414,22 @@ describe("windowedEngine", () => {
     settle();
     expect(carousel.getValue()).toBe(10 + count * Math.sign(size));
   });
+  test("a wheel turn during goTo starts from the current position, not goTo's destination", () => {
+    const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
+    const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
+    settle();
+    carousel.goTo(30);
+    // Advance a few frames so the strip is moving toward 30 but still near 10.
+    for (let i = 0; i < 3; i++) {
+      const batch = frames;
+      frames = [];
+      now += 15;
+      for (const frame of batch) frame(now);
+    }
+    notch(strip, 18);
+    settle();
+    expect(carousel.getValue()).toBeLessThan(30);
+  });
   test("at an end a notch does nothing, and with snap off it is its delta alone", async () => {
     const carousel = create({ initialSlide: 39 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
