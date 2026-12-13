@@ -513,4 +513,28 @@ describe("createScrollField", () => {
     expect(sf.getValue()).toBe("A");
     sf.destroy();
   });
+
+  test("blurring text-input mode commits valid value or restores invalid and returns to scroll mode", () => {
+    const sf = mount({
+      values: [60, 72, 75],
+      value: 72,
+    });
+    const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+    const input = sf.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+
+    key(container, "Enter");
+    expect(sf.getMode()).toBe("input");
+    input.value = "75";
+    input.dispatchEvent(new FocusEvent("blur"));
+    expect(sf.getMode()).toBe("scroll");
+    expect(sf.getValue()).toBe(75);
+
+    key(container, "Enter");
+    input.value = "999";
+    input.dispatchEvent(new FocusEvent("blur"));
+    expect(sf.getMode()).toBe("scroll");
+    expect(sf.getValue()).toBe(75);
+    expect(input.value).toBe("75");
+    sf.destroy();
+  });
 });

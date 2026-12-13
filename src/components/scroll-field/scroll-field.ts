@@ -267,6 +267,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   input.className = cls("input");
   input.id = inputId;
   input.type = "text";
+  input.size = 1;
   input.autocomplete = "off";
   input.spellcheck = false;
   if (config.ariaLabel) {
@@ -758,7 +759,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   container.addEventListener("keydown", onContainerKeyDown);
 
   // --- Direct text-input mode ---
-  const commitInput = (exitMode: boolean): void => {
+  const commitInput = (exitMode: boolean, restoreFocus = exitMode): void => {
     const match = findTypedMatch(input.value);
     if (match >= 0) {
       currentIndex = match;
@@ -769,7 +770,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncAria();
       if (exitMode) {
         setMode("scroll");
-        container.focus();
+        if (restoreFocus) container.focus();
       }
       emit("change", true);
       config.onTyped?.();
@@ -779,7 +780,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         const cur = items[currentIndex];
         input.value = cur ? formatValue(cur) : "";
         setMode("scroll");
-        container.focus();
+        if (restoreFocus) container.focus();
       }
     }
   };
@@ -842,7 +843,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   };
 
   const onInputBlur = (): void => {
-    if (mode === "input") commitInput(false);
+    if (mode === "input") commitInput(true, false);
   };
 
   input.addEventListener("input", onInputEvent);
