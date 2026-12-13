@@ -1,0 +1,294 @@
+#!/usr/bin/env bun
+/**
+ * Standalone Scroll Field browser check (Chromium and WebKit).
+ *
+ * Covers:
+ *  - Token geometry (container widths small/medium/large, item height, 2px active outline)
+ *  - Snap after pointer drag and wheel
+ *  - Loop wrap across ends
+ *  - Text-input mode (Enter opens current value, typing + Enter commits once and returns to scroll)
+ *  - CSS-inherited RTL (dir="rtl")
+ *  - Reduced motion (prefers-reduced-motion: reduce)
+ *  - SSR declarative shadow DOM + client upgrade (<m-scroll-field>)
+ *
+ *   bun run scripts/check-scroll-field.ts
+ */
+import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
+import { webkit, type Browser, type BrowserContext } from "playwright";
+import { launchChromium } from "./browser-profile";
+import { renderElement } from "../dist/ssr/index.js";
+
+const root = resolve(import.meta.dir, "..");
+const mime: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".mjs": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+};
+
+const ssrMarkup = renderElement("m-scroll-field", {
+  label: "Size",
+  values: "XS,S,M,L,XL",
+  value: "L",
+  size: "medium",
+});
+
+const server = Bun.serve({
+  port: 0,
+  async fetch(req) {
+    const url = new URL(req.url);
+    const path = decodeURIComponent(url.pathname);
+    if (path === "/favicon.ico") return new Response("", { status: 204 });
+    if (path === "/harness.html") {
+      const dir = url.searchParams.get("dir") === "rtl" ? "rtl" : "ltr";
+      return new Response(
+        `<!doctype html><html lang="en" dir="${dir}" data-theme="baseline"><head><meta charset="utf-8">` +
+        `<link rel="stylesheet" href="/dist/styles.css">` +
+        `<style>body{margin:24px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}</style>` +
+        `</head><body><div id="host"></div>` +
+        `<script type="module">
+          import { createScrollField } from "/dist/components/scroll-field/index.js";
+          import { defineScrollField } from "/dist/elements/scroll-field.js";
+          import "/dist/elements/css/scroll-field.js";
+          window.__m = { createScrollField, defineScrollField };
+        </script></body></html>`,
+        { headers: { "content-type": "text/html; charset=utf-8" } },
+      );
+    }
+    if (path === "/ssr.html") {
+      return new Response(
+        `<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8">` +
+        `<link rel="stylesheet" href="/dist/styles.css"></head><body>` +
+        `<div id="ssr-host">${ssrMarkup}</div>` +
+        `<script type="module">
+          import { defineScrollField } from "/dist/elements/scroll-field.js";
+          import "/dist/elements/css/scroll-field.js";
+          window.__defineScrollField = defineScrollField;
+        </script></body></html>`,
+        { headers: { "content-type": "text/html; charset=utf-8" } },
+      );
+    }
+    const file = Bun.file(join(root, path));
+    if (!(await file.exists())) return new Response("Not found", { status: 404 });
+    const ext = path.slice(path.lastIndexOf("."));
+    return new Response(file, { headers: { "content-type": mime[ext] ?? "application/octet-stream" } });
+  },
+});
+
+const baseUrl = `http://127.0.0.1:${server.port}`;
+const failures: string[] = [];
+
+const check = (cond: boolean, msg: string): void => {
+  if (!cond) failures.push(msg);
+};
+
+const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
+  let browser: Browser | undefined;
+  const makeContext = async (reducedMotion: "no-preference" | "reduce" = "no-preference"): Promise<BrowserContext> => {
+    if (engine === "chromium") {
+      return launchChromium({ viewport: { width: 960, height: 720 }, reducedMotion });
+    }
+    if (!browser) browser = await webkit.launch();
+    return browser.newContext({ viewport: { width: 960, height: 720 }, reducedMotion });
+  };
+
+  // 1. LTR: geometry, drag snap, wheel snap, loop wrap, text-input mode
+  const ctx = await makeContext("no-preference");
+  try {
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${baseUrl}/harness.html?dir=ltr`, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => Boolean((window as unknown as Record<string, unknown>).__m));
+
+    // Geometry from tokens
+    const geom = await page.evaluate(() => {
+      const { createScrollField } = (window as unknown as { __m: { createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; setMode: (m: string) => void; destroy: () => void } } }).__m;
+      const host = document.getElementById("host")!;
+      const small = createScrollField({ values: [0, 1, 2, 3, 4], value: 2, size: "small" });
+      const medium = createScrollField({ values: [0, 1, 2, 3, 4], value: 2, size: "medium" });
+      const large = createScrollField({ values: ["Jan", "Feb", "Mar"], value: "Feb", size: "large" });
+      host.append(small.element, medium.element, large.element);
+
+      const smallW = Math.round(small.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width);
+      const medW = Math.round(medium.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width);
+      const largeW = Math.round(large.element.querySelector(".mtrl-scroll-field__container")!.getBoundingClientRect().width);
+      const itemH = Math.round(small.element.querySelector(".mtrl-scroll-field__item")!.getBoundingClientRect().height);
+
+      small.setMode("input");
+      const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!).boxShadow;
+
+      small.destroy();
+      medium.destroy();
+      large.destroy();
+      return { smallW, medW, largeW, itemH, activeShadow };
+    });
+    check(geom.smallW === 100, `${engine} geom: small width ${geom.smallW}, expected 100`);
+    check(geom.medW === 120, `${engine} geom: medium width ${geom.medW}, expected 120`);
+    check(geom.largeW === 186, `${engine} geom: large width ${geom.largeW}, expected 186`);
+    check(geom.itemH === 68, `${engine} geom: item height ${geom.itemH}, expected 68`);
+    check(geom.activeShadow.includes("inset") && geom.activeShadow.includes("2px"), `${engine} geom: active outline boxShadow ${JSON.stringify(geom.activeShadow)}, expected inset 2px`);
+
+    // Interactive loop field: wheel, drag, loop wrap, text-input mode
+    await page.evaluate(() => {
+      const { createScrollField } = (window as unknown as { __m: { createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; getValue: () => unknown; getMode: () => string } } }).__m;
+      const host = document.getElementById("host")!;
+      const sf = createScrollField({
+        label: "Hour",
+        values: Array.from({ length: 24 }, (_, i) => i),
+        value: 9,
+        loop: true,
+        size: "small",
+        format: (v: unknown) => String(v).padStart(2, "0"),
+      });
+      host.append(sf.element);
+      (window as unknown as Record<string, unknown>).__sf = sf;
+      (window as unknown as Record<string, unknown>).__changes = 0;
+      sf.element.addEventListener("change", () => {
+        (window as unknown as Record<string, number>).__changes++;
+      });
+    });
+
+    const container = page.locator(".mtrl-scroll-field__container").first();
+    const box = await container.boundingBox();
+    assert.ok(box, `${engine}: container box missing`);
+
+    // Wheel snap
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 140);
+    await page.waitForFunction(() => {
+      const sf = (window as unknown as { __sf: { isMoving: () => boolean; getValue: () => number } }).__sf;
+      return !sf.isMoving() && sf.getValue() !== 9;
+    }, { timeout: 5000 });
+    const afterWheel = await page.evaluate(() => (window as unknown as { __sf: { getValue: () => number } }).__sf.getValue());
+    check(afterWheel !== 9, `${engine} wheel: value did not move from 9`);
+
+    // Pointer drag snap
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 140, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(() => !(window as unknown as { __sf: { isMoving: () => boolean } }).__sf.isMoving(), { timeout: 5000 });
+    const afterDrag = await page.evaluate(() => {
+      const sf = (window as unknown as { __sf: { getValue: () => number } }).__sf;
+      const sel = document.querySelector(".mtrl-scroll-field__item[data-selected]") as HTMLElement | null;
+      return { value: sf.getValue(), transform: sel?.style.transform ?? "" };
+    });
+    check(afterDrag.value !== afterWheel, `${engine} drag: value did not move from ${afterWheel}`);
+    check(afterDrag.transform === "translate3d(0, 0.00px, 0)" || afterDrag.transform === "translate3d(0px, 0px, 0px)", `${engine} drag: selected row not settled at 0px (${afterDrag.transform})`);
+
+    // Loop wrap: set to 0 -> ArrowUp -> 23; ArrowDown -> 0
+    await page.evaluate(() => {
+      const sf = (window as unknown as { __sf: { setIndex: (i: number, o?: Record<string, unknown>) => void } }).__sf;
+      sf.setIndex(0, { force: true });
+    });
+    await container.focus();
+    await page.keyboard.press("ArrowUp");
+    await page.waitForFunction(() => !(window as unknown as { __sf: { isMoving: () => boolean } }).__sf.isMoving(), { timeout: 5000 });
+    const wrappedBack = await page.evaluate(() => (window as unknown as { __sf: { getValue: () => number } }).__sf.getValue());
+    check(wrappedBack === 23, `${engine} loop: ArrowUp from 0 gave ${wrappedBack}, expected 23`);
+
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(() => !(window as unknown as { __sf: { isMoving: () => boolean } }).__sf.isMoving(), { timeout: 5000 });
+    const wrappedFwd = await page.evaluate(() => (window as unknown as { __sf: { getValue: () => number } }).__sf.getValue());
+    check(wrappedFwd === 0, `${engine} loop: ArrowDown from 23 gave ${wrappedFwd}, expected 0`);
+
+    // Text-input mode: 9 -> Enter -> "09" -> fill "15" -> Enter -> 15 (scroll), exactly 1 change
+    await page.evaluate(() => {
+      const sf = (window as unknown as { __sf: { setIndex: (i: number, o?: Record<string, unknown>) => void } }).__sf;
+      sf.setIndex(9, { force: true });
+      (window as unknown as Record<string, number>).__changes = 0;
+    });
+    await container.focus();
+    await page.keyboard.press("Enter");
+    const openVal = await page.locator(".mtrl-scroll-field__input").first().inputValue();
+    check(openVal === "09", `${engine} input: Enter on 9 opened ${JSON.stringify(openVal)}, expected "09"`);
+    await page.locator(".mtrl-scroll-field__input").first().fill("15");
+    await page.keyboard.press("Enter");
+    const committed = await page.evaluate(() => {
+      const sf = (window as unknown as { __sf: { getValue: () => number; getMode: () => string } }).__sf;
+      return { value: sf.getValue(), mode: sf.getMode(), changes: (window as unknown as Record<string, number>).__changes };
+    });
+    check(committed.value === 15, `${engine} input: committed value ${committed.value}, expected 15`);
+    check(committed.mode === "scroll", `${engine} input: mode after Enter ${committed.mode}, expected "scroll"`);
+    check(committed.changes === 1, `${engine} input: change count ${committed.changes}, expected 1`);
+    check(errors.length === 0, `${engine} LTR errors: ${errors.join("; ")}`);
+
+    // 2. CSS-inherited RTL
+    await page.goto(`${baseUrl}/harness.html?dir=rtl`, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => Boolean((window as unknown as Record<string, unknown>).__m));
+    const rtlRes = await page.evaluate(() => {
+      const { createScrollField } = (window as unknown as { __m: { createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; getValue: () => unknown; destroy: () => void } } }).__m;
+      const host = document.getElementById("host")!;
+      const sf = createScrollField({ values: ["A", "B", "C"], value: "B", size: "medium" });
+      host.append(sf.element);
+      const containerEl = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+      const dir = getComputedStyle(containerEl).direction;
+      const width = Math.round(containerEl.getBoundingClientRect().width);
+      sf.destroy();
+      return { dir, width };
+    });
+    check(rtlRes.dir === "rtl", `${engine} RTL: direction=${rtlRes.dir}, expected "rtl"`);
+    check(rtlRes.width === 120, `${engine} RTL: medium width=${rtlRes.width}, expected 120`);
+
+    // 3. SSR / pre-upgrade (<m-scroll-field>)
+    await page.goto(`${baseUrl}/ssr.html`, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>).__defineScrollField === "function");
+    const ssrRes = await page.evaluate(() => {
+      const host = document.querySelector("m-scroll-field") as HTMLElement & { value?: string };
+      const preShadow = Boolean(host?.shadowRoot);
+      const preSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
+      (window as unknown as { __defineScrollField: () => void }).__defineScrollField();
+      const postSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
+      const role = host?.shadowRoot?.querySelector(".mtrl-scroll-field__container")?.getAttribute("role") ?? "";
+      return { preShadow, preSelected, postSelected, value: host?.value, role };
+    });
+    check(ssrRes.preShadow, `${engine} SSR: declarative shadowRoot missing before upgrade`);
+    check(ssrRes.preSelected === "L", `${engine} SSR: pre-upgrade selected=${JSON.stringify(ssrRes.preSelected)}, expected "L"`);
+    check(ssrRes.postSelected === "L", `${engine} SSR: post-upgrade selected=${JSON.stringify(ssrRes.postSelected)}, expected "L"`);
+    check(ssrRes.value === "L", `${engine} SSR: post-upgrade host.value=${JSON.stringify(ssrRes.value)}, expected "L"`);
+    check(ssrRes.role === "spinbutton", `${engine} SSR: post-upgrade role=${JSON.stringify(ssrRes.role)}, expected "spinbutton"`);
+
+    await page.close();
+  } finally {
+    await ctx.close();
+  }
+
+  // 4. Reduced motion
+  const rmCtx = await makeContext("reduce");
+  try {
+    const page = await rmCtx.newPage();
+    await page.goto(`${baseUrl}/harness.html?dir=ltr`, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => Boolean((window as unknown as Record<string, unknown>).__m));
+    const rmRes = await page.evaluate(() => {
+      const { createScrollField } = (window as unknown as { __m: { createScrollField: (c: Record<string, unknown>) => { element: HTMLElement; setIndex: (i: number, o?: Record<string, unknown>) => void; getValue: () => unknown; isMoving: () => boolean; destroy: () => void } } }).__m;
+      const host = document.getElementById("host")!;
+      const sf = createScrollField({ values: [0, 1, 2, 3, 4], value: 0 });
+      host.append(sf.element);
+      sf.setIndex(3, { animate: true });
+      const res = { value: sf.getValue(), moving: sf.isMoving() };
+      sf.destroy();
+      return res;
+    });
+    check(rmRes.value === 3 && !rmRes.moving, `${engine} reduced-motion: expected immediate land at 3, got value=${rmRes.value} moving=${rmRes.moving}`);
+    await page.close();
+  } finally {
+    await rmCtx.close();
+  }
+
+  if (browser) await browser.close();
+  console.log(`${engine}: scroll-field check complete`);
+};
+
+try {
+  await runEngine("chromium");
+  await runEngine("webkit");
+} finally {
+  server.stop();
+}
+
+for (const f of failures) console.error("FAIL:", f);
+assert.deepEqual(failures, [], `Scroll-field browser check: ${failures.length} failures`);
+console.log("Scroll-field browser check passed in Chromium and WebKit.");
