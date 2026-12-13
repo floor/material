@@ -1,0 +1,690 @@
+// src/components/scroll-field/scroll-field.ts
+/**
+ * Standalone Material 3 Scroll Field component (`createScrollField`).
+ * Spec: https://m3.material.io/components/scroll-fields
+ *
+ * Uses the shared `core/scroll` engine (no duplicate motion code).
+ */
+import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
+import { createScrollEngineAdapter } from "./engine-adapter";
+import type {
+  ScrollFieldComponent,
+  ScrollFieldConfig,
+  ScrollFieldEvent,
+  ScrollFieldEventType,
+  ScrollFieldInputMode,
+  ScrollFieldItem,
+  ScrollFieldMode,
+  ScrollFieldOption,
+  ScrollFieldSize,
+  ScrollFieldValue,
+} from "./types";
+
+const mod = (value: number, by: number): number => ((value % by) + by) % by;
+
+const normalizeItem = (item: ScrollFieldItem): ScrollFieldOption =>
+  typeof item === "object" && item !== null ? item : { value: item };
+
+const inferInputMode = (items: readonly ScrollFieldOption[]): ScrollFieldInputMode => {
+  if (items.length === 0) return "text";
+  let hasDecimal = false;
+  for (const item of items) {
+    if (typeof item.value !== "number") return "text";
+    if (!Number.isInteger(item.value)) hasDecimal = true;
+  }
+  return hasDecimal ? "decimal" : "numeric";
+};
+
+const inferSize = (labels: readonly string[]): Exclude<ScrollFieldSize, "auto"> => {
+  let maxLen = 0;
+  for (const s of labels) {
+    if (s.length > maxLen) maxLen = s.length;
+  }
+  if (maxLen <= 2) return "small";
+  if (maxLen === 3) return "medium";
+  return "large";
+};
+
+export const createScrollField = (config: ScrollFieldConfig): ScrollFieldComponent => {
+  const prefix = config.prefix ?? SCROLL_FIELD_DEFAULTS.PREFIX;
+  const cls = (part?: string) => (part ? `${prefix}-scroll-field__${part}` : `${prefix}-scroll-field`);
+  const modCls = (modifier: string) => `${prefix}-scroll-field--${modifier}`;
+
+  let items: ScrollFieldOption[] = config.values.map(normalizeItem);
+  let loop = config.loop ?? SCROLL_FIELD_DEFAULTS.LOOP;
+  const allowTextInput = config.textInput ?? true;
+  let mode: ScrollFieldMode = allowTextInput ? (config.mode ?? SCROLL_FIELD_DEFAULTS.MODE) : "scroll";
+  let disabled = Boolean(config.disabled);
+  let errorState: boolean | string = config.error ?? false;
+
+  const formatValue = (item: ScrollFieldOption): string => {
+    if (item.label !== undefined) return item.label;
+    if (config.format) return config.format(item.value);
+    return String(item.value);
+  };
+
+  const spokenValue = (item: ScrollFieldOption): string => {
+    const fn = config.valueText ?? config.text;
+    if (fn) return fn(item.value);
+    return formatValue(item);
+  };
+
+  const allowPredicate = config.isAllowed ?? config.allowed;
+  const isIndexAllowed = (index: number): boolean => {
+    const item = items[index];
+    if (!item || item.disabled) return false;
+    return allowPredicate ? allowPredicate(item.value) : true;
+  };
+
+  const clampOrWrapIndex = (rawIndex: number): number => {
+    const count = items.length;
+    if (count === 0) return 0;
+    return loop ? mod(rawIndex, count) : Math.max(0, Math.min(count - 1, rawIndex));
+  };
+
+  const nearestAllowedIndex = (rawIndex: number, direction = 0): number => {
+    const count = items.length;
+    if (count === 0) return 0;
+    const base = clampOrWrapIndex(rawIndex);
+    if (isIndexAllowed(base)) return base;
+    const stepDir = direction < 0 ? -1 : 1;
+    for (let dist = 1; dist < count; dist++) {
+      const a = base + dist * stepDir;
+      if (loop || (a >= 0 && a < count)) {
+        const idx = clampOrWrapIndex(a);
+        if (isIndexAllowed(idx)) return idx;
+      }
+      const b = base - dist * stepDir;
+      if (loop || (b >= 0 && b < count)) {
+        const idx = clampOrWrapIndex(b);
+        if (isIndexAllowed(idx)) return idx;
+      }
+    }
+    return base;
+  };
+
+  const resolveInitialIndex = (): number => {
+    if (items.length === 0) return 0;
+    if (config.value !== undefined) {
+      const found = items.findIndex((item) => item.value === config.value);
+      if (found >= 0) return nearestAllowedIndex(found);
+    }
+    return nearestAllowedIndex(0);
+  };
+
+  let currentIndex = resolveInitialIndex();
+  let lastReportedIndex = currentIndex;
+  let lastInputModality: "keyboard" | "pointer" = "keyboard";
+  let typeBuffer = "";
+  let typeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const listeners: Record<ScrollFieldEventType, Set<(detail: ScrollFieldEvent) => void>> = {
+    input: new Set(),
+    change: new Set(),
+    mode: new Set(),
+  };
+
+  const emit = (type: ScrollFieldEventType, final: boolean): void => {
+    const item = items[currentIndex];
+    if (!item) return;
+    const detail: ScrollFieldEvent = {
+      value: item.value,
+      index: currentIndex,
+      mode,
+      final,
+    };
+    if (type === SCROLL_FIELD_EVENTS.INPUT) {
+      config.onInput?.(detail);
+      config.onSelect?.(item.value, false);
+    }
+    if (type === SCROLL_FIELD_EVENTS.CHANGE) {
+      config.onChange?.(detail);
+      config.onSelect?.(item.value, true);
+    }
+    for (const handler of listeners[type]) handler(detail);
+    element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+  };
+
+  // --- DOM structure ---
+  const element = document.createElement("div");
+  const resolvedSize = (): Exclude<ScrollFieldSize, "auto"> =>
+    config.size && config.size !== "auto" ? config.size : inferSize(items.map(formatValue));
+
+  const syncRootClasses = (): void => {
+    const size = resolvedSize();
+    const digits = size === "small" ? "2" : size === "medium" ? "3" : "4";
+    element.dataset.digits = digits;
+    const sizing = config.sizing ?? SCROLL_FIELD_DEFAULTS.SIZING;
+    const extra = config.class ? ` ${config.class}` : "";
+    element.className = `${cls()} ${modCls(size)} ${modCls(sizing)}${mode === "input" ? ` ${modCls("active")}` : ""}${disabled ? ` ${modCls("disabled")}` : ""}${errorState ? ` ${modCls("error")}` : ""}${extra}`;
+  };
+
+  let labelEl: HTMLLabelElement | null = null;
+  if (config.label) {
+    labelEl = document.createElement("label");
+    labelEl.className = cls("field-label");
+    labelEl.textContent = config.label;
+    element.append(labelEl);
+  }
+
+  const container = document.createElement("div");
+  container.className = cls("container");
+  container.setAttribute("role", "spinbutton");
+  container.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
+  container.tabIndex = disabled ? -1 : 0;
+  element.append(container);
+
+  const list = document.createElement("div");
+  list.className = cls("list");
+  list.setAttribute("aria-hidden", "true");
+  container.append(list);
+
+  const pool = Array.from({ length: SCROLL_FIELD_DEFAULTS.VISIBLE_ROWS }, () => {
+    const row = document.createElement("div");
+    row.className = cls("item");
+    const textSpan = document.createElement("span");
+    textSpan.className = cls("label");
+    row.append(textSpan);
+    list.append(row);
+    return { element: row, label: textSpan, rowIndex: NaN };
+  });
+
+  const input = document.createElement("input");
+  input.className = cls("input");
+  input.type = "text";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", config.ariaLabel ?? config.label ?? "Scroll field");
+  container.append(input);
+
+  const errorEl = document.createElement("div");
+  errorEl.className = cls("error-text");
+  errorEl.setAttribute("role", "alert");
+  element.append(errorEl);
+
+  const pitch = (): number => {
+    const h = pool[0]?.element.getBoundingClientRect().height ?? 0;
+    return h > 0 ? h : SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
+  };
+
+  const reducedMotion = (): boolean => {
+    const win = element.ownerDocument.defaultView;
+    return typeof win?.matchMedia === "function" && win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  };
+
+  const syncAria = (): void => {
+    const item = items[currentIndex];
+    if (item) {
+      const numeric = typeof item.value === "number" ? item.value : currentIndex;
+      container.setAttribute("aria-valuenow", String(numeric));
+      container.setAttribute("aria-valuetext", spokenValue(item));
+    } else {
+      container.removeAttribute("aria-valuenow");
+      container.removeAttribute("aria-valuetext");
+    }
+    container.setAttribute("aria-disabled", disabled ? "true" : "false");
+    container.setAttribute("aria-invalid", errorState ? "true" : "false");
+    container.tabIndex = disabled || mode === "input" ? -1 : 0;
+    input.disabled = disabled;
+    input.inputMode = config.inputMode ?? inferInputMode(items);
+    input.setAttribute("aria-invalid", errorState ? "true" : "false");
+  };
+
+  const syncBounds = (): void => {
+    const reachable = items
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ idx }) => isIndexAllowed(idx));
+    const listToCheck = reachable.length > 0 ? reachable : items.map((item, idx) => ({ item, idx }));
+    if (listToCheck.length === 0) {
+      container.removeAttribute("aria-valuemin");
+      container.removeAttribute("aria-valuemax");
+      return;
+    }
+    const allNumbers = listToCheck.every(({ item }) => typeof item.value === "number");
+    if (allNumbers) {
+      const nums = listToCheck.map(({ item }) => item.value as number);
+      container.setAttribute("aria-valuemin", String(Math.min(...nums)));
+      container.setAttribute("aria-valuemax", String(Math.max(...nums)));
+    } else {
+      container.setAttribute("aria-valuemin", "0");
+      container.setAttribute("aria-valuemax", String(Math.max(0, items.length - 1)));
+    }
+  };
+
+  const syncError = (): void => {
+    if (typeof errorState === "string" && errorState.length > 0) {
+      errorEl.textContent = errorState;
+      errorEl.hidden = false;
+    } else {
+      errorEl.textContent = "";
+      errorEl.hidden = true;
+    }
+    syncRootClasses();
+    syncAria();
+  };
+
+  const renderAt = (positionPx: number): void => {
+    const p = pitch();
+    const rowFloat = positionPx / p;
+    const centreRow = Math.round(rowFloat);
+    const count = items.length;
+    const half = Math.floor(SCROLL_FIELD_DEFAULTS.VISIBLE_ROWS / 2);
+
+    for (let i = 0; i < pool.length; i++) {
+      const slot = pool[i]!;
+      const offset = i - half;
+      const targetRow = centreRow + offset;
+      const outOfBounds = count === 0 || (!loop && (targetRow < 0 || targetRow >= count));
+      if (outOfBounds) {
+        slot.element.style.visibility = "hidden";
+        slot.element.removeAttribute("data-selected");
+        slot.element.removeAttribute("data-disabled");
+        continue;
+      }
+      const idx = clampOrWrapIndex(targetRow);
+      const item = items[idx]!;
+      slot.element.style.visibility = "";
+      slot.rowIndex = targetRow;
+      slot.element.dataset.index = String(idx);
+      const dy = (targetRow - rowFloat) * p;
+      slot.element.style.transform = `translate3d(0, ${dy.toFixed(2)}px, 0)`;
+      const text = formatValue(item);
+      if (slot.label.textContent !== text) slot.label.textContent = text;
+      const isSelected = targetRow === centreRow;
+      slot.element.toggleAttribute("data-selected", isSelected);
+      slot.element.toggleAttribute("data-disabled", !isIndexAllowed(idx));
+    }
+
+    if (count > 0) {
+      const nextIndex = clampOrWrapIndex(centreRow);
+      if (nextIndex !== currentIndex) {
+        currentIndex = nextIndex;
+        syncAria();
+        if (lastReportedIndex !== currentIndex) {
+          lastReportedIndex = currentIndex;
+          emit("input", false);
+        }
+      }
+    }
+  };
+
+  const engine = createScrollEngineAdapter({
+    axis: "y",
+    track: () => (loop ? "loop" : "finite"),
+    count: () => items.length,
+    pitch,
+    reducedMotion,
+    connected: () => element.isConnected,
+    disabled: () => disabled || mode === "input" || items.length === 0,
+    snap: (projectedPx, velocity) => {
+      const p = pitch();
+      const rawRow = Math.round(projectedPx / p);
+      if (items.length === 0) return 0;
+      const allowedIdx = nearestAllowedIndex(rawRow, velocity);
+      if (!loop) return allowedIdx * p;
+      // Pick the wrapped occurrence closest to rawRow.
+      const count = items.length;
+      const cycle = Math.floor(rawRow / count);
+      let bestRow = cycle * count + allowedIdx;
+      for (const delta of [-count, count]) {
+        const cand = bestRow + delta;
+        if (Math.abs(cand - rawRow) < Math.abs(bestRow - rawRow)) bestRow = cand;
+      }
+      return bestRow * p;
+    },
+    onFrame: (pos) => renderAt(pos),
+    onSettle: (pos) => {
+      const p = pitch();
+      const settledRow = Math.round(pos / p);
+      const settledIdx = nearestAllowedIndex(settledRow);
+      currentIndex = settledIdx;
+      lastReportedIndex = settledIdx;
+      // Re-normalise position to [0, count) * pitch at rest so coordinates stay bounded.
+      engine.jump(settledIdx * p);
+      renderAt(settledIdx * p);
+      syncAria();
+      emit("change", true);
+    },
+    onTap: (ev) => {
+      if (disabled || mode === "input") return;
+      const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
+      if (!hit || hit.dataset.index === undefined) return;
+      const hitIdx = Number(hit.dataset.index);
+      if (hitIdx === currentIndex) {
+        if (allowTextInput) setMode("input");
+        return;
+      }
+      if (!isIndexAllowed(hitIdx)) return;
+      const p = pitch();
+      const curRow = Math.round(engine.position() / p);
+      let delta = hitIdx - clampOrWrapIndex(curRow);
+      if (loop && items.length > 0) {
+        if (delta > items.length / 2) delta -= items.length;
+        if (delta < -items.length / 2) delta += items.length;
+      }
+      engine.scrollTo((curRow + delta) * p, { animate: true });
+    },
+    onLost: () => config.onLost?.(),
+  });
+
+  const detachEngine = engine.attach(list);
+
+  // --- Input modality tracking (keyboard-only focus ring) ---
+  const onPointerDownModality = (): void => {
+    lastInputModality = "pointer";
+    container.removeAttribute("data-keyboard-focus");
+  };
+  const onKeyDownModality = (): void => {
+    lastInputModality = "keyboard";
+  };
+  const onContainerFocus = (): void => {
+    if (lastInputModality === "keyboard") container.setAttribute("data-keyboard-focus", "");
+    else container.removeAttribute("data-keyboard-focus");
+  };
+  const onContainerBlur = (): void => {
+    container.removeAttribute("data-keyboard-focus");
+  };
+  container.addEventListener("pointerdown", onPointerDownModality);
+  container.addEventListener("keydown", onKeyDownModality);
+  container.addEventListener("focus", onContainerFocus);
+  container.addEventListener("blur", onContainerBlur);
+
+  // --- Value matching for typing & autocomplete ---
+  const findTypedMatch = (raw: string): number => {
+    const query = raw.trim().toLowerCase();
+    if (!query) return -1;
+    // 1. Exact formatted label or value match.
+    for (let i = 0; i < items.length; i++) {
+      if (!isIndexAllowed(i)) continue;
+      const item = items[i]!;
+      const label = formatValue(item).toLowerCase();
+      if (label === query || String(item.value).toLowerCase() === query) return i;
+    }
+    // 2. Numeric match (e.g. "7" -> 7 or "2.7" -> 2.7).
+    const num = Number(query);
+    if (!Number.isNaN(num)) {
+      for (let i = 0; i < items.length; i++) {
+        if (!isIndexAllowed(i)) continue;
+        if (items[i]!.value === num) return i;
+      }
+    }
+    // 3. String prefix autocomplete (M3 scroll-fields guidelines).
+    for (let i = 0; i < items.length; i++) {
+      if (!isIndexAllowed(i)) continue;
+      const label = formatValue(items[i]!).toLowerCase();
+      if (label.startsWith(query)) return i;
+    }
+    return -1;
+  };
+
+  const stepBy = (delta: number): void => {
+    if (disabled || items.length === 0) return;
+    const p = pitch();
+    const curRow = Math.round(engine.position() / p);
+    const nextRaw = curRow + delta;
+    if (!loop && (nextRaw < 0 || nextRaw >= items.length)) {
+      const clamped = nearestAllowedIndex(nextRaw < 0 ? 0 : items.length - 1, delta);
+      engine.scrollTo(clamped * p, { animate: true });
+      return;
+    }
+    const targetIdx = nearestAllowedIndex(nextRaw, delta);
+    const stepRow = loop
+      ? (() => {
+          const count = items.length;
+          let d = targetIdx - clampOrWrapIndex(curRow);
+          if (delta > 0 && d <= 0) d += count;
+          if (delta < 0 && d >= 0) d -= count;
+          return curRow + d;
+        })()
+      : targetIdx;
+    engine.scrollTo(stepRow * p, { animate: true });
+  };
+
+  const onContainerKeyDown = (e: KeyboardEvent): void => {
+    if (disabled || mode === "input") return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      stepBy(1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      stepBy(-1);
+    } else if (e.key === "PageDown") {
+      e.preventDefault();
+      stepBy(10);
+    } else if (e.key === "PageUp") {
+      e.preventDefault();
+      stepBy(-10);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      const first = nearestAllowedIndex(0, 1);
+      engine.scrollTo(first * pitch(), { animate: true });
+    } else if (e.key === "End") {
+      e.preventDefault();
+      const last = nearestAllowedIndex(items.length - 1, -1);
+      engine.scrollTo(last * pitch(), { animate: true });
+    } else if ((e.key === "Enter" || e.key === " ") && allowTextInput) {
+      e.preventDefault();
+      setMode("input");
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      typeBuffer += e.key;
+      if (typeTimer) clearTimeout(typeTimer);
+      typeTimer = setTimeout(() => { typeBuffer = ""; }, 700);
+      const match = findTypedMatch(typeBuffer);
+      if (match >= 0) {
+        engine.scrollTo(match * pitch(), { animate: true });
+        const maxLen = Math.max(...items.map((it) => formatValue(it).length));
+        if (typeBuffer.length >= maxLen) {
+          typeBuffer = "";
+          config.onTyped?.();
+        }
+      }
+    }
+  };
+  container.addEventListener("keydown", onContainerKeyDown);
+
+  // --- Direct text-input mode ---
+  const commitInput = (exitMode: boolean): void => {
+    const match = findTypedMatch(input.value);
+    if (match >= 0) {
+      currentIndex = match;
+      lastReportedIndex = match;
+      engine.jump(match * pitch());
+      renderAt(match * pitch());
+      input.value = formatValue(items[match]!);
+      syncAria();
+      emit("change", true);
+      if (exitMode) setMode("scroll");
+      config.onTyped?.();
+    } else {
+      // Restore valid display text when exiting without a valid match.
+      if (exitMode) {
+        const cur = items[currentIndex];
+        input.value = cur ? formatValue(cur) : "";
+        setMode("scroll");
+      }
+    }
+  };
+
+  const onInputEvent = (): void => {
+    if (disabled) return;
+    const match = findTypedMatch(input.value);
+    if (match >= 0 && match !== currentIndex) {
+      currentIndex = match;
+      lastReportedIndex = match;
+      engine.jump(match * pitch());
+      renderAt(match * pitch());
+      syncAria();
+      emit("input", false);
+    }
+  };
+
+  const onInputKeyDown = (e: KeyboardEvent): void => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitInput(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      const cur = items[currentIndex];
+      input.value = cur ? formatValue(cur) : "";
+      setMode("scroll");
+      container.focus();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      stepBy(1);
+      const cur = items[currentIndex];
+      if (cur) input.value = formatValue(cur);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      stepBy(-1);
+      const cur = items[currentIndex];
+      if (cur) input.value = formatValue(cur);
+    }
+  };
+
+  const onInputBlur = (): void => {
+    if (mode === "input") commitInput(false);
+  };
+
+  input.addEventListener("input", onInputEvent);
+  input.addEventListener("keydown", onInputKeyDown);
+  input.addEventListener("blur", onInputBlur);
+
+  const setMode = (nextMode: ScrollFieldMode): ScrollFieldComponent => {
+    if (!allowTextInput && nextMode === "input") return api;
+    if (nextMode === mode) return api;
+    mode = nextMode;
+    engine.stop(true);
+    if (mode === "input") {
+      const cur = items[currentIndex];
+      input.value = cur ? formatValue(cur) : "";
+      syncRootClasses();
+      syncAria();
+      input.focus();
+      input.select();
+    } else {
+      syncRootClasses();
+      syncAria();
+    }
+    emit("mode", true);
+    return api;
+  };
+
+  // Initial paint
+  syncRootClasses();
+  syncBounds();
+  syncError();
+  engine.jump(currentIndex * pitch());
+  renderAt(currentIndex * pitch());
+  syncAria();
+
+  const api: ScrollFieldComponent = {
+    element,
+    getValue: () => items[currentIndex]?.value,
+    setValue: (value, opts) => {
+      if (engine.moving() && !opts?.force) return api;
+      const idx = items.findIndex((item) => item.value === value);
+      if (idx < 0) return api;
+      return api.setIndex(idx, opts);
+    },
+    update: (value) => api.setValue(value),
+    getIndex: () => currentIndex,
+    setIndex: (index, opts) => {
+      if (engine.moving() && !opts?.force) return api;
+      if (items.length === 0) return api;
+      const target = nearestAllowedIndex(index);
+      currentIndex = target;
+      lastReportedIndex = target;
+      const p = pitch();
+      if (opts?.animate) {
+        engine.scrollTo(target * p, { animate: true });
+      } else {
+        engine.jump(target * p);
+        renderAt(target * p);
+        syncAria();
+        if (mode === "input" && items[target]) input.value = formatValue(items[target]!);
+      }
+      return api;
+    },
+    getValues: () => items,
+    setValues: (nextValues) => {
+      const prevVal = items[currentIndex]?.value;
+      items = nextValues.map(normalizeItem);
+      const found = prevVal !== undefined ? items.findIndex((it) => it.value === prevVal) : -1;
+      currentIndex = found >= 0 ? nearestAllowedIndex(found) : nearestAllowedIndex(0);
+      lastReportedIndex = currentIndex;
+      syncRootClasses();
+      syncBounds();
+      engine.jump(currentIndex * pitch());
+      renderAt(currentIndex * pitch());
+      syncAria();
+      return api;
+    },
+    getMode: () => mode,
+    setMode,
+    toggleMode: () => setMode(mode === "scroll" ? "input" : "scroll"),
+    isDisabled: () => disabled,
+    setDisabled: (next) => {
+      disabled = Boolean(next);
+      if (disabled) engine.stop(false);
+      syncRootClasses();
+      syncAria();
+      return api;
+    },
+    setError: (next) => {
+      errorState = next;
+      syncError();
+      return api;
+    },
+    isMoving: () => engine.moving(),
+    stop: (finish = false) => {
+      engine.stop(finish);
+      return api;
+    },
+    syncBounds: () => {
+      syncBounds();
+      if (items.length > 0 && !isIndexAllowed(currentIndex)) {
+        const next = nearestAllowedIndex(currentIndex);
+        currentIndex = next;
+        lastReportedIndex = next;
+        engine.jump(next * pitch());
+        renderAt(next * pitch());
+      }
+      renderAt(engine.position());
+      syncAria();
+      return api;
+    },
+    focus: () => {
+      if (mode === "input") input.focus();
+      else container.focus();
+      return api;
+    },
+    on: (event, handler) => {
+      listeners[event].add(handler);
+      return api;
+    },
+    off: (event, handler) => {
+      listeners[event].delete(handler);
+      return api;
+    },
+    destroy: () => {
+      if (typeTimer) clearTimeout(typeTimer);
+      detachEngine();
+      container.removeEventListener("pointerdown", onPointerDownModality);
+      container.removeEventListener("keydown", onKeyDownModality);
+      container.removeEventListener("focus", onContainerFocus);
+      container.removeEventListener("blur", onContainerBlur);
+      container.removeEventListener("keydown", onContainerKeyDown);
+      input.removeEventListener("input", onInputEvent);
+      input.removeEventListener("keydown", onInputKeyDown);
+      input.removeEventListener("blur", onInputBlur);
+      listeners.input.clear();
+      listeners.change.clear();
+      listeners.mode.clear();
+      element.remove();
+    },
+  };
+
+  return api;
+};
+
+export default createScrollField;

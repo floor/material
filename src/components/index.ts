@@ -43,6 +43,7 @@ export { default as createProgress } from "./progress";
 export { default as createLoadingIndicator } from "./loading-indicator";
 export { default as createSplitButton } from "./split-button";
 export { default as createRadios } from "./radios";
+export { default as createScrollField } from "./scroll-field";
 export { default as createSearch } from "./search";
 export { default as createSelect } from "./select";
 export { default as createSlider } from "./slider";
@@ -71,6 +72,21 @@ export {
 
 // Badge
 export type { BadgeConfig, BadgeComponent, BadgeVariant } from "./badge/types";
+
+// Scroll Field
+export type {
+  ScrollFieldConfig,
+  ScrollFieldComponent,
+  ScrollFieldItem,
+  ScrollFieldOption,
+  ScrollFieldValue,
+  ScrollFieldSize,
+  ScrollFieldSizing,
+  ScrollFieldMode,
+  ScrollFieldInputMode,
+  ScrollFieldEvent,
+  ScrollFieldEventType,
+} from "./scroll-field/types";
 
 // Bottom App Bar
 export type {
