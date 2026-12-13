@@ -151,9 +151,14 @@ $component: '#{base.$prefix}-switch';
     justify-content: center;
     z-index: 1; /* Ensure thumb is above ripple */
     pointer-events: none;
+    // md.comp.switch.handle.elevation (Level1) & handle.shadow-color (Shadow).
+    @include m.elevation(1);
 
-    // Icons: 16dp. The selected one is on-primary-container, the unselected one
-    // surface-container-highest (SwitchTokens).
+    // Icons: 16dp. The selected one uses primary per the pinned M3 Switch token
+    // table (md.comp.switch.selected.{,hover,focus,pressed}.icon.color; Compose
+    // SwitchTokens.kt still carries on-primary-container, which drops to 1:1 on
+    // the on-primary rest handle under prefers-contrast: more). The unselected
+    // icon uses surface-container-highest.
     &-icon {
       position: absolute;
       display: flex;
@@ -162,7 +167,7 @@ $component: '#{base.$prefix}-switch';
       opacity: 0;
       transform: scale(0);
       transition: m.spring(opacity, fast-effects), m.spring(transform, fast-spatial);
-      color: t.color('on-primary-container');
+      color: t.color('primary');
 
       svg {
         width: 16px;
@@ -253,6 +258,8 @@ $component: '#{base.$prefix}-switch';
 
     .#{$component}__thumb {
       background-color: t.alpha('on-surface', 0.38);
+      // md.comp.switch.disabled.handle.elevation: Level0.
+      box-shadow: none;
 
       &-icon--unselected {
         color: t.alpha('surface-container-highest', 0.38);
@@ -354,7 +361,7 @@ $component: '#{base.$prefix}-switch';
       background-color: Canvas;
     }
 
-    .#{$component}__thumb { background-color: CanvasText; }
+    .#{$component}__thumb { background-color: CanvasText; box-shadow: none; }
     .#{$component}__thumb-icon--unselected { color: Canvas; }
 
     &--checked {
