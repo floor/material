@@ -193,12 +193,13 @@ const cases = async (name: string, page: Page): Promise<void> => {
         else element.setAttribute("data-digits", before);
         return made;
       };
-      field.focus();
-      const focused = getComputedStyle(field).getPropertyValue("--mtrl-time-picker-layer").trim();
-      field.blur();
-      field.setAttribute("aria-disabled", "true");
-      const disabled = getComputedStyle(field).opacity;
-      field.removeAttribute("aria-disabled");
+      const container = field.querySelector<HTMLElement>(".mtrl-scroll-field__container")!;
+      container.focus();
+      const focused = getComputedStyle(container).getPropertyValue("--mtrl-time-picker-layer").trim();
+      container.blur();
+      container.setAttribute("aria-disabled", "true");
+      const disabled = getComputedStyle(container).opacity;
+      container.removeAttribute("aria-disabled");
       return { selected, unselected, itemHeight: item.height, pitch: style.getPropertyValue("--mtrl-time-picker-pitch").trim(),
         gap: style.getPropertyValue("--mtrl-time-picker-item-gap").trim(), focused, disabled,
         width3: width(field, "3"), width4: width(field, "4"), digits: field.getAttribute("data-digits") };
@@ -449,14 +450,14 @@ const cases = async (name: string, page: Page): Promise<void> => {
       const w = window as unknown as Fixture & { picker: { element: HTMLElement } };
       document.getElementById("a")!.append(w.picker.element);
       await new Promise(done => setTimeout(done, 200));
-      return [w.position(), w.hours().getAttribute("aria-valuenow")];
+      return [w.position(), w.hours().querySelector("[role=spinbutton]")!.getAttribute("aria-valuenow")];
     }), [7, "7"], "put back");
   });
   await check("a drag that is ended leaves nothing behind", async () => {
     await make();
     await page.evaluate(() => {
       const w = window as unknown as Fixture & { left: number };
-      const target = w.list();
+      const target = w.hours().querySelector<HTMLElement>(".mtrl-scroll-field__container")!;
       w.left = 0;
       const [add, remove] = [target.addEventListener.bind(target), target.removeEventListener.bind(target)];
       target.addEventListener("pointerdown", event => { (window as unknown as { held: number }).held = event.pointerId; });

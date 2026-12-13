@@ -701,6 +701,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     &:not([aria-disabled="true"]):focus-visible,
     &:not([aria-disabled="true"])[data-keyboard-focus],
     &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
+    &[aria-disabled="true"] { opacity: 0.38; }
     &::before { content: none; }
 
     &::after {
