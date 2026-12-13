@@ -79,35 +79,50 @@ const baseUrl = `http://localhost:${server.port}/`;
 
 interface Spec {
   name: string;
-  variant: "multi-browse" | "hero";
+  variant: "multi-browse" | "hero" | "full-screen";
   /** "ltr" | "attr-rtl" (dir attribute) | "css-rtl" (direction: rtl inherited from a stylesheet) */
   dirMode: "ltr" | "attr-rtl" | "css-rtl";
+  hostStyle: string;
+  vertical: boolean;
 }
 const SPECS: readonly Spec[] = [
-  { name: "multi-browse", variant: "multi-browse", dirMode: "ltr" },
-  { name: "multi-browse-rtl", variant: "multi-browse", dirMode: "attr-rtl" },
-  { name: "multi-browse-css-rtl", variant: "multi-browse", dirMode: "css-rtl" },
-  { name: "hero", variant: "hero", dirMode: "ltr" },
-  { name: "hero-rtl", variant: "hero", dirMode: "attr-rtl" },
-  { name: "hero-css-rtl", variant: "hero", dirMode: "css-rtl" },
+  { name: "multi-browse", variant: "multi-browse", dirMode: "ltr", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "multi-browse-rtl", variant: "multi-browse", dirMode: "attr-rtl", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "multi-browse-css-rtl", variant: "multi-browse", dirMode: "css-rtl", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "hero", variant: "hero", dirMode: "ltr", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "hero-rtl", variant: "hero", dirMode: "attr-rtl", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "hero-css-rtl", variant: "hero", dirMode: "css-rtl", hostStyle: "width:682px;height:240px;margin:16px", vertical: false },
+  { name: "full-screen", variant: "full-screen", dirMode: "ltr", hostStyle: "width:420px;height:600px;margin:16px", vertical: true },
+  { name: "full-screen-css-rtl", variant: "full-screen", dirMode: "css-rtl", hostStyle: "width:420px;height:600px;margin:16px", vertical: true },
 ];
-const HOST_STYLE = "width:682px;height:240px;margin:16px";
 
-type Rects = Record<string, { box: [number, number]; img: [number, number] }>;
-const measure = (page: Page): Promise<Rects> => page.evaluate(() => {
+// For each slide: the item box and the image rect along the spec's axis, plus
+// the image's VISIBLE part (intersected with the item's clip) — clipped slides
+// can carry a large raw image rect that is identical on the base, so the visible
+// part is what parity is about.
+type Rects = Record<string, { box: [number, number]; img: [number, number]; visible: [number, number] }>;
+const measure = (page: Page, vertical: boolean): Promise<Rects> => page.evaluate((vertical: boolean) => {
   const host = document.querySelector("m-carousel")!;
-  const out: Record<string, { box: [number, number]; img: [number, number] }> = {};
+  const axis = (r: { x: number; y: number; width: number; height: number }): [number, number] =>
+    vertical ? [r.y, r.height] : [r.x, r.width];
+  const out: Record<string, { box: [number, number]; img: [number, number]; visible: [number, number] }> = {};
   for (const item of host.shadowRoot!.querySelectorAll<HTMLElement>('[part="layer"] > [part="item"]')) {
     const ir = item.getBoundingClientRect();
     const img = item.querySelector<HTMLElement>(".mtrl-carousel__image");
     const mr = img?.getBoundingClientRect();
+    const visible: [number, number] = mr
+      ? vertical
+        ? [Math.max(mr.y, ir.y), Math.min(mr.bottom, ir.bottom) - Math.max(mr.y, ir.y)]
+        : [Math.max(mr.x, ir.x), Math.min(mr.right, ir.right) - Math.max(mr.x, ir.x)]
+      : [NaN, NaN];
     out[item.getAttribute("data-index") ?? "?"] = {
-      box: [ir.x, ir.width],
-      img: mr ? [mr.x, mr.width] : [NaN, NaN],
+      box: axis(ir),
+      img: mr ? axis(mr) : [NaN, NaN],
+      visible,
     };
   }
   return out;
-});
+}, vertical);
 
 const TOLERANCE_PX = 1;
 const failures: string[] = [];
@@ -122,7 +137,7 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
       `<m-carousel-item src="${baseUrl}img/${i}.svg" label="Slide ${i + 1}"></m-carousel-item>`).join("");
     const markup = renderElement("m-carousel", {
       variant: spec.variant,
-      style: HOST_STYLE,
+      style: spec.hostStyle,
       ...(spec.dirMode === "attr-rtl" ? { dir: "rtl" } : {}),
     }, items);
     // css-rtl: direction comes from a stylesheet on an ancestor, no dir attribute.
@@ -141,7 +156,7 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
       return imgs.some((img) => img.complete && img.naturalWidth === 640 && img.naturalHeight === 480);
     });
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-    const before = await measure(page);
+    const before = await measure(page, spec.vertical);
 
     // Upgrade with the client bundle and let the engine settle.
     await page.addScriptTag({ content: client });
@@ -161,7 +176,7 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
       });
     });
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-    const after = await measure(page);
+    const after = await measure(page, spec.vertical);
 
     let maxDelta = 0;
     for (const index of Object.keys(after)) {
@@ -169,11 +184,15 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
       const a = after[index];
       // Compare only slides painted in both states (the window hides the rest).
       if (!b || b.box[1] <= 1 || a.box[1] <= 1) continue;
+      const [pos, size] = spec.vertical ? ["y", "height"] : ["x", "width"];
+      // Vertical compares the visible (clipped) image; horizontal the raw rect.
+      const imgA = spec.vertical ? a.visible : a.img;
+      const imgB = spec.vertical ? b.visible : b.img;
       for (const [label, bv, av] of [
-        ["box.x", b.box[0], a.box[0]],
-        ["box.width", b.box[1], a.box[1]],
-        ["img.x", b.img[0], a.img[0]],
-        ["img.width", b.img[1], a.img[1]],
+        [`box.${pos}`, b.box[0], a.box[0]],
+        [`box.${size}`, b.box[1], a.box[1]],
+        [`img.${pos}`, imgB[0], imgA[0]],
+        [`img.${size}`, imgB[1], imgA[1]],
       ] as const) {
         const delta = Math.abs(bv - av);
         maxDelta = Math.max(maxDelta, delta);
