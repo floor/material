@@ -51,6 +51,8 @@ for (const engine of ["chromium", "webkit"] as const) {
               ]);
             }
           });
+        } else {
+          await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
         }
         const metrics = await page.evaluate(() => {
           const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours .mtrl-scroll-field__container")!;
