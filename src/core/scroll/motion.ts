@@ -26,6 +26,8 @@ export interface MotionOptions {
 
 /** Travel (px) before a press is a drag */
 const SLOP = 6;
+/** A stationary hold catches the strip instead of reusing an old velocity. */
+const TAP_HOLD = 150;
 /** A press that moves this much more across the axis is not for it, when it is locked */
 const LOCK = 1.2;
 const MAX_VELOCITY = 8000;
@@ -59,7 +61,7 @@ export const createMotion = (options: MotionOptions) => {
   /** The speed of a release's motion, while it runs */
   let releaseSpeed: (() => number) | null = null;
   /** Captured spring state when a press catches a running spring */
-  let caught: { velocity: number; clock: number | null } | null = null;
+  let caught: { velocity: number; clock: number | null; time: number } | null = null;
   /** How far the position has been moved under it */
   let shift = 0;
   let target = 0;
@@ -203,6 +205,7 @@ export const createMotion = (options: MotionOptions) => {
     /** The speed of a release that is running, or null. Calls the closure, not this method. */
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
+    caughtTap() { return caught !== null; },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
@@ -222,7 +225,7 @@ export const createMotion = (options: MotionOptions) => {
     },
     /** A locked press that goes across the axis is the page's. */
     press(id: number, along: number, across: number, time: number, lock: boolean): void {
-      const saved = phase === "moving" && !releaseSpeed ? { velocity, clock } : null;
+      const saved = phase === "moving" && !releaseSpeed ? { velocity, clock, time } : null;
       cancel();
       caught = saved;
       pointer = id;
@@ -258,6 +261,7 @@ export const createMotion = (options: MotionOptions) => {
     /** Ends a press, and returns the hand's speed if it was a drag, else null. */
     lift(time: number): number | null {
       const dragged = phase === "tracking";
+      if (dragged || (caught && time - caught.time >= TAP_HOLD)) caught = null;
       pointer = null;
       phase = "idle";
       return dragged ? handSpeed(time) : null;

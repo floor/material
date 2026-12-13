@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Carousel**: item clicks during a click-initiated spring now retarget and focus the clicked item with momentum kept instead of snapping back (#1651)
+**Carousel**: Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination. (#1651)

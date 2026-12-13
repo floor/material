@@ -12,7 +12,8 @@
  */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { chromium, webkit, type Page } from "playwright";
+import { webkit, type Page } from "playwright";
+import { launchChromium } from "./browser-profile";
 
 const root = resolve(import.meta.dir, "..");
 const dist = resolve(root, "dist");
@@ -174,22 +175,30 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
     assert.ok(maxReversal < 1, `${name}/${mode}: rapid clicks should retarget without reversing (maxReversal=${maxReversal.toFixed(2)}px)`);
   }
 
-  // Case 2: a press without release while moving still catches and holds the strip still.
+  // Case 2: a press held >= 150 ms while moving catches and holds the strip still,
+  // and releasing after the hold settles from rest without resuming at the old speed.
   await page.evaluate(() => (window as unknown as { mount: (mode?: string) => Promise<void> }).mount("factory"));
   const pt3 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(3));
   assert.ok(pt3);
   await page.mouse.click(pt3.x, pt3.y);
   await page.waitForTimeout(80);
-  const pt0 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
-  assert.ok(pt0);
-  await page.mouse.move(pt0.x, pt0.y);
+  const pt1 = await page.evaluate(() => (window as unknown as { itemCenter: (i: number) => { x: number; y: number } | null }).itemCenter(1));
+  assert.ok(pt1);
+  await page.mouse.move(pt1.x, pt1.y);
   await page.mouse.down();
   const heldAt = await page.evaluate(() => (window as unknown as { readState: () => { x0: number | null } }).readState().x0);
   await page.waitForTimeout(160);
   const stillAt = await page.evaluate(() => (window as unknown as { readState: () => { x0: number | null } }).readState().x0);
-  await page.mouse.up();
   assert.ok(heldAt !== null && stillAt !== null && Math.abs(stillAt - heldAt) < 1,
     `${name}: press without release should catch and hold still (heldAt=${heldAt}, stillAt=${stillAt})`);
+  await page.evaluate(() => (window as unknown as { startTrace: () => void }).startTrace());
+  await page.mouse.up();
+  await page.waitForTimeout(500);
+  const { trace: holdTrace, clicks: holdClicks } = await page.evaluate(() => (window as unknown as { stopTrace: () => { trace: Array<{ t: number; value: number; x0: number | null }>; clicks: string[] } }).stopTrace());
+  const holdXs = holdTrace.map((f) => f.x0).filter((x): x is number => x !== null);
+  const firstStep = holdXs.length >= 2 ? Math.abs(holdXs[1]! - holdXs[0]!) : 0;
+  assert.ok(firstStep < 25, `${name}: release after 160ms hold should not jump at stale speed (firstStep=${firstStep.toFixed(2)}px)`);
+  assert.deepEqual(holdClicks, [], `${name}: release after 160ms hold is a catch, not a retarget click (clicks=${JSON.stringify(holdClicks)})`);
 
   // Case 3: clicking the same destination while its click-initiated spring is
   // still near the start resumes to that destination instead of snapping back.
@@ -209,10 +218,15 @@ const runEngine = async (name: string, page: Page): Promise<void> => {
 
 const failures: string[] = [];
 try {
-  for (const [name, browserType] of Object.entries({ chromium, webkit })) {
-    const browser = await browserType.launch();
+  for (const name of ["chromium", "webkit"] as const) {
+    const context = name === "chromium"
+      ? await launchChromium({ viewport: { width: 1120, height: 400 } })
+      : await webkit.launch();
     try {
-      const page = await browser.newPage({ viewport: { width: 1120, height: 400 } });
+      const page = "newPage" in context
+        ? await context.newPage(name === "webkit" ? { viewport: { width: 1120, height: 400 } } : undefined)
+        : undefined;
+      assert.ok(page);
       page.on("pageerror", (err) => failures.push(`${name}: pageerror: ${err.message}`));
       await page.goto(`http://127.0.0.1:${server.port}/`);
       await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
@@ -220,7 +234,7 @@ try {
     } catch (error) {
       failures.push(`${name}: ${(error as Error).message}`);
     } finally {
-      await browser.close();
+      await context.close();
     }
   }
 } finally {
