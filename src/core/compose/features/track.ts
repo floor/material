@@ -6,6 +6,7 @@
 import { BaseComponent, ElementComponent } from '../component';
 
 import { getHTMLPolicy, setHTML } from "../../dom/html";
+import { isServerDocument } from "../../dom/server-document";
 /**
  * Configuration for track feature
  */
@@ -72,8 +73,7 @@ const defaultGraphics = new WeakMap<Document, Node>();
  * The default graphic, built with DOM APIs as the markup above parses: the
  * same nodes, attribute order and whitespace, so the serialized output is
  * unchanged. Parsing the markup per instance through the HTML sink costs
- * more than cloning these nodes, and building them involves no Trusted Types
- * policy — the markup is the library's own.
+ * more than cloning these nodes.
  */
 const createDefaultGraphic = (doc: Document): Node => {
   const fragment = doc.createDocumentFragment();
@@ -124,9 +124,11 @@ export const withTrack = <T extends TrackConfig>(config: T) =>
       if (config.controlLabelOnly) icon.setAttribute('aria-hidden', 'true');
       if (config.icon) {
         setHTML(icon, config.icon);
-      } else if (getHTMLPolicy()) {
-        // A page's policy sees every markup string written into it; the
-        // built nodes would skip it, so the ordinary path keeps the sink.
+      } else if (getHTMLPolicy() || isServerDocument(icon.ownerDocument)) {
+        // A page's policy sees every markup string written into it, and the
+        // server renderer's DOM (linkedom) puts a new attribute first, so
+        // built nodes would serialise in reverse attribute order: both paths
+        // write the markup instead.
         setHTML(icon, DEFAULT_ICON);
       } else {
         const doc = icon.ownerDocument;
