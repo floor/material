@@ -43,7 +43,7 @@ function checkHistory(args: string[]): number {
     const reason = historicalExceptions[sha];
     for (const { line, match, text } of commitMessageFindings(records[i + 1]!)) {
       if (reason && !strict) {
-        console.log(`${sha}:${line}: ${JSON.stringify(match)} in ${text} (allowed: ${reason})`);
+        console.log(`${sha}:${line}: historical finding allowed (${reason})`);
         historical++;
       } else {
         console.error(`${sha}:${line}: ${JSON.stringify(match)} in ${text}`);
