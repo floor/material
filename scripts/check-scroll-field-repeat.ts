@@ -132,16 +132,25 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
         requestAnimationFrame(tick);
       }), { hostSel, durationMs });
 
-    // (b) Temp: click the value below 3 times, 120 ms apart
+    // (b) Temp: click the next items below (73, 74, 75) 3 times, 120 ms apart
     const tempBox = (await page.locator("#temp .mtrl-scroll-field__container").boundingBox())!;
-    const clickBelowX = tempBox.x + tempBox.width / 2;
-    const clickBelowY = tempBox.y + tempBox.height / 2 + 68;
+    const clickRow = async (hostSel: string, box: { x: number; y: number; width: number; height: number }, idx: number) => {
+      const pt = await page.evaluate(({ hostSel, box, idx }) => {
+        const el = document.querySelector<HTMLElement>(`${hostSel} .mtrl-scroll-field__item[data-index="${idx}"]`);
+        if (!el) return { x: box.x + box.width / 2, y: box.y + box.height - 12 };
+        const r = el.getBoundingClientRect();
+        const top = Math.max(r.top + 4, box.y + 4);
+        const bottom = Math.min(r.bottom - 4, box.y + box.height - 4);
+        return { x: box.x + box.width / 2, y: (top + bottom) / 2 };
+      }, { hostSel, box, idx });
+      await page.mouse.click(pt.x, pt.y);
+    };
 
     const framesPromiseB = sampleFrames("#temp", 950);
     await page.waitForTimeout(30);
-    for (let i = 0; i < 3; i++) {
-      await page.mouse.click(clickBelowX, clickBelowY);
-      if (i < 2) await page.waitForTimeout(120);
+    for (const targetIdx of [13, 14, 15]) {
+      await clickRow("#temp", tempBox, targetIdx);
+      if (targetIdx < 15) await page.waitForTimeout(120);
     }
     const framesB = await framesPromiseB;
     await page.waitForTimeout(450);

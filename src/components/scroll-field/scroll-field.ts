@@ -201,6 +201,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       })();
       const item = items[slot.index]!;
       node.element.dataset.index = String(slot.index);
+      node.element.dataset.occurrence = String(slot.occurrence);
       node.element.setAttribute("role", "option");
       const isDisabledRow = !isIndexAllowed(slot.index);
       node.element.toggleAttribute("data-disabled", isDisabledRow);
@@ -237,6 +238,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       node.element.removeAttribute("aria-selected");
       node.element.removeAttribute("aria-disabled");
       delete node.element.dataset.index;
+      delete node.element.dataset.occurrence;
     },
     dispose: (node) => {
       node.element.remove();
@@ -489,8 +491,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     onDrag: (dragging) => {
       element.toggleAttribute("data-dragging", dragging);
     },
-    onTap: (ev) => {
-      if (caughtOnPress) {
+    onTap: (ev, retarget) => {
+      if (caughtOnPress && !retarget) {
         caughtOnPress = false;
         const p = pitch();
         const curRow = Math.round(engine.position() / p);
@@ -499,29 +501,35 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         engine.scrollTo(targetRow * p, "animate");
         return;
       }
-      if (disabled || mode === "input") return;
+      caughtOnPress = false;
+      if (disabled || mode === "input") return false;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
       if (!hit || hit.dataset.index === undefined) {
         const rect = container.getBoundingClientRect();
         if (rect.height > 0) {
           stepBy(ev.clientY < rect.top + rect.height / 2 ? -1 : 1);
+          return;
         }
-        return;
+        return false;
       }
       const hitIdx = Number(hit.dataset.index);
-      if (hitIdx === currentIndex) {
+      if (!retarget && hitIdx === currentIndex) {
         if (allowTextInput) setMode("input");
         return;
       }
-      if (!isIndexAllowed(hitIdx)) return;
+      if (!isIndexAllowed(hitIdx)) return false;
       const p = pitch();
+      if (hit.dataset.occurrence !== undefined) {
+        engine.scrollTo(Number(hit.dataset.occurrence) * p, "tap");
+        return;
+      }
       const curRow = Math.round(engine.position() / p);
       let delta = hitIdx - clampOrWrapIndex(curRow);
       if (loop && items.length > 0) {
         if (delta > items.length / 2) delta -= items.length;
         if (delta < -items.length / 2) delta += items.length;
       }
-      engine.scrollTo((curRow + delta) * p, "animate");
+      engine.scrollTo((curRow + delta) * p, "tap");
     },
     onLost: () => config.onLost?.(),
   });
