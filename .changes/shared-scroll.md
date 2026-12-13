@@ -1,3 +1,3 @@
 Section: Changed
 
-**Carousel and time picker** — Both use the shared scroll engine without a change to their visual design. The carousel follows its previous motion exactly across 12 recorded interactions (1,826 samples, maximum difference 0 px).
+**Carousel and time picker** — Shared scrolling preserves the visual design. Carousel motion matched all 1,826 samples in 12 replays with a 0 px difference.
