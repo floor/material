@@ -7,7 +7,7 @@
 // `pull_request` full run (at the proven tree) that actually ran all four.
 import { afterAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -132,7 +132,7 @@ interface MockGh {
   receipts?: Record<number, unknown>;
 }
 
-const runBackstopWithMock = (mock: MockGh) => {
+const runBackstopWithMock = (mock: MockGh, extraEnv: Record<string, string> = {}) => {
   expect(step?.run, "publish.yml must check for a full green push-to-main CI run").toBeDefined();
   const child = Bun.spawnSync(["bash", "-e", "-o", "pipefail", "-c", step!.run!], {
     env: {
@@ -142,6 +142,7 @@ const runBackstopWithMock = (mock: MockGh) => {
       GITHUB_SHA: TAGGED_SHA,
       GH_TOKEN: "stub",
       MOCK_GH: JSON.stringify(mock),
+      ...extraEnv,
     },
     stdout: "pipe",
     stderr: "pipe",
@@ -159,6 +160,7 @@ const fullJobs: JobStub[] = [
   { name: "browser (host-01)", conclusion: "success" },
   { name: "browser (container-01)", conclusion: "success" },
   { name: "comparator (react)", conclusion: "success" },
+  { name: "ci-ok", conclusion: "success" },
 ];
 
 const coveredPushJobs: JobStub[] = [
@@ -243,9 +245,11 @@ function pullRequestCoveredFixture(coverJobs: JobStub[] = fullJobs, testedTree =
 }
 
 describe("publish.yml CI backstop", () => {
-  test("grants verify actions: read and keeps publish minimal", () => {
+  test("grants verify actions: read and pull-requests: read, and keeps publish minimal", () => {
     expect(workflow.jobs.verify.permissions?.actions).toBe("read");
+    expect(workflow.jobs.verify.permissions?.["pull-requests"]).toBe("read");
     expect(workflow.jobs.publish.permissions?.actions).toBeUndefined();
+    expect(workflow.jobs.publish.permissions?.["pull-requests"]).toBeUndefined();
     expect(step?.env?.GH_TOKEN).toBe("${{ github.token }}");
   });
 
@@ -266,6 +270,7 @@ describe("publish.yml CI backstop", () => {
     ["package", (j: JobStub) => j.name === "package"],
     ["browser", (j: JobStub) => j.name.startsWith("browser (")],
     ["comparator", (j: JobStub) => j.name.startsWith("comparator (")],
+    ["ci-ok", (j: JobStub) => j.name === "ci-ok"],
   ] as const) {
     test(`refuses when ${label} is missing`, () => {
       const res = runBackstop([pushRunStub(201)], { 201: fullJobs.filter((j) => !match(j)) });
@@ -350,5 +355,155 @@ describe("publish.yml CI backstop", () => {
     });
     expect(res.code).not.toBe(0);
     expect(res.out).toContain("has no valid covering proof");
+  });
+});
+
+describe("publish.yml release-PR tree-identical shortcut", () => {
+  function releasePrTreeFixture(overrides?: {
+    prConclusion?: string;
+    prJobs?: JobStub[];
+    prRuns?: RunStub[];
+    testedTree?: string;
+    testedParents?: { sha: string }[];
+    receiptAvailable?: boolean;
+    parents?: { sha: string }[];
+    pushRuns?: RunStub[];
+    pushJobs?: JobStub[];
+  }): MockGh {
+    const prRun: RunStub = {
+      id: 501,
+      conclusion: overrides?.prConclusion ?? "success",
+      event: "pull_request",
+      path: ".github/workflows/ci.yml",
+      status: "completed",
+      head_sha: PR_HEAD_SHA,
+      head_branch: "release/3.18.3",
+      repository: { id: REPO_ID },
+      head_repository: { id: REPO_ID },
+      updated_at: "2026-12-13T03:50:00Z",
+    };
+    const jobsByRun: Record<number, JobStub[]> = {
+      501: overrides?.prJobs ?? fullJobs,
+    };
+    if (overrides?.pushJobs) jobsByRun[601] = overrides.pushJobs;
+    return {
+      runsByEvent: {
+        push: overrides?.pushRuns ?? [],
+        merge_group: [],
+        pull_request: overrides?.prRuns ?? [prRun],
+      },
+      jobsByRun,
+      commits: {
+        [TAGGED_SHA]: {
+          sha: TAGGED_SHA,
+          tree: { sha: TREE_SHA },
+          parents: overrides?.parents ?? [{ sha: REAL_BEFORE }, { sha: PR_HEAD_SHA }],
+        },
+        [MERGE_REF_SHA]: {
+          sha: MERGE_REF_SHA,
+          tree: { sha: overrides?.testedTree ?? TREE_SHA },
+          parents: overrides?.testedParents ?? [{ sha: REAL_BEFORE }, { sha: PR_HEAD_SHA }],
+        },
+      },
+      pulls: [{
+        number: 1622,
+        merged_at: "2026-12-13T03:55:00Z",
+        merge_commit_sha: TAGGED_SHA,
+        base: { ref: "main", repo: { id: REPO_ID } },
+        head: { ref: "release/3.18.3", sha: PR_HEAD_SHA, repo: { id: REPO_ID } },
+        body: "Release 3.18.3",
+      }],
+      receipts: overrides?.receiptAvailable === false ? {} : {
+        501: {
+          run: 501,
+          pull: 1622,
+          head: PR_HEAD_SHA,
+          merge: MERGE_REF_SHA,
+          body: createHash("sha256").update("Release 3.18.3").digest("hex"),
+          sizeTag: REAL_SIZE_TAG,
+          sizeBase: REAL_SIZE_BASE,
+        },
+      },
+    };
+  }
+
+  test("passes without main push CI when tagged tree matches tested merge tree of merged release PR with green full ci-ok, and logs step summary", () => {
+    const summaryPath = join(stubDir, "step-summary.md");
+    writeFileSync(summaryPath, "");
+    const res = runBackstopWithMock(releasePrTreeFixture(), {
+      GITHUB_REF_NAME: "v3.18.3",
+      GITHUB_STEP_SUMMARY: summaryPath,
+    });
+    expect(res.code).toBe(0);
+    const expected = `Tagged tree matches the tested merge tree of release PR #1622 (head ${PR_HEAD_SHA}, CI 501 green).`;
+    expect(res.out).toContain(expected);
+    expect(readFileSync(summaryPath, "utf8")).toContain(expected);
+  });
+
+  test("falls back to main push CI when release PR CI is red", () => {
+    const failRes = runBackstopWithMock(releasePrTreeFixture({ prConclusion: "failure" }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(failRes.code).not.toBe(0);
+    expect(failRes.out).toContain("no green push-to-main CI run");
+
+    const passRes = runBackstopWithMock(
+      releasePrTreeFixture({ prConclusion: "failure", pushRuns: [pushRunStub(601)], pushJobs: fullJobs }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(passRes.code).toBe(0);
+    expect(passRes.out).toContain("601");
+  });
+
+  test("falls back to main push CI when release PR CI is missing or pr-merge-proof receipt is missing", () => {
+    const missing = runBackstopWithMock(releasePrTreeFixture({ prRuns: [] }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(missing.code).not.toBe(0);
+    expect(missing.out).toContain("no green push-to-main CI run");
+
+    const noReceipt = runBackstopWithMock(releasePrTreeFixture({ receiptAvailable: false }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(noReceipt.code).not.toBe(0);
+    expect(noReceipt.out).toContain("no green push-to-main CI run");
+  });
+
+  test("falls back to main push CI when release PR CI missed ci-ok or required full-matrix jobs", () => {
+    const noCiOk = runBackstopWithMock(
+      releasePrTreeFixture({ prJobs: fullJobs.filter((j) => j.name !== "ci-ok") }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(noCiOk.code).not.toBe(0);
+    expect(noCiOk.out).toContain("no green push-to-main CI run");
+
+    const fastTier = runBackstopWithMock(
+      releasePrTreeFixture({ prJobs: fullJobs.filter((j) => !j.name.startsWith("browser (")) }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(fastTier.code).not.toBe(0);
+    expect(fastTier.out).toContain("no green push-to-main CI run");
+  });
+
+  test("falls back to main push CI when tested merge tree or parents differ", () => {
+    const diffTree = runBackstopWithMock(releasePrTreeFixture({ testedTree: "0".repeat(40) }), { GITHUB_REF_NAME: "v3.18.3" });
+    expect(diffTree.code).not.toBe(0);
+    expect(diffTree.out).toContain("no green push-to-main CI run");
+
+    const diffParents = runBackstopWithMock(
+      releasePrTreeFixture({ testedParents: [{ sha: "9".repeat(40) }, { sha: PR_HEAD_SHA }] }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(diffParents.code).not.toBe(0);
+    expect(diffParents.out).toContain("no green push-to-main CI run");
+  });
+
+  test("falls back to main push CI when tagged commit is not a merge commit", () => {
+    const res = runBackstopWithMock(
+      releasePrTreeFixture({ parents: [{ sha: REAL_BEFORE }] }),
+      { GITHUB_REF_NAME: "v3.18.3" },
+    );
+    expect(res.code).not.toBe(0);
+    expect(res.out).toContain("no green push-to-main CI run");
+  });
+
+  test("falls back to main push CI for a pre-release tag", () => {
+    const res = runBackstopWithMock(releasePrTreeFixture(), { GITHUB_REF_NAME: "v3.19.0-next.1" });
+    expect(res.code).not.toBe(0);
+    expect(res.out).toContain("no green push-to-main CI run");
   });
 });
