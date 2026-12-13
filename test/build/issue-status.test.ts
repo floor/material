@@ -9,7 +9,7 @@ const target = "pull_request_target";
 const pull = (action: string, body = "Fixes #7", ref = "next", merged = false) => ({
   action, repository,
   pull_request: {
-    number: 31, body, base: { ref, repo: repository }, head: { repo: { full_name: "contributor/material" } },
+    number: 31, body, base: { ref, repo: repository }, head: { ref: "fix/issue", repo: { full_name: "contributor/material" } },
     merged, merge_commit_sha: merged ? merge : null,
   },
 });
@@ -19,9 +19,11 @@ function fixture(options: {
   open?: { number: number; body: string | null }[];
   version?: string;
   ignoreStatus?: boolean;
+  failFirstPatch?: boolean;
 } = {}) {
   const calls: string[] = [];
   const writes: [string, unknown][] = [];
+  let failNextPatch = options.failFirstPatch;
   const request = async (url: string, init: RequestInit) => {
     calls.push(url);
     if (url === `https://raw.githubusercontent.com/floor/material/${merge}/package.json`) {
@@ -42,6 +44,10 @@ function fixture(options: {
     if (init.method === "GET") return Response.json({ number, state: "open", ...options.issues?.[number] });
     const data = JSON.parse(String(init.body));
     writes.push([`${init.method} ${path}`, data]);
+    if (failNextPatch && init.method === "PATCH") {
+      failNextPatch = false;
+      return new Response(null, { status: 503 });
+    }
     return Response.json({ number, status: options.ignoreStatus ? null : { name: data.status } });
   };
   return {
@@ -93,6 +99,16 @@ describe("issue status events", () => {
     expect(calls).toEqual([]);
   });
 
+  for (const action of ["opened", "reopened", "edited", "ready_for_review"]) {
+    test(`${action} keeps a draft in progress until ready for review`, async () => {
+      const { run, writes } = fixture();
+      const event = pull(action);
+      const draft = { ...event.pull_request, draft: true };
+      await run({ ...event, pull_request: draft });
+      expect(writes).toEqual([["PATCH issues/7", { status: action === "ready_for_review" ? "In review" : "In progress" }]]);
+    });
+  }
+
   test("converting a PR to draft restores In progress", async () => {
     const { run, writes } = fixture();
     await run(pull("converted_to_draft"));
@@ -125,12 +141,30 @@ describe("issue status events", () => {
       const { run, writes, calls } = fixture({ issues: { 9: { state: "closed", status: { name: "Done" } } } });
       await run(pull("closed", "Fixes #7, #8, #9. Resolves #7", base, true));
       expect(writes).toEqual([7, 8].flatMap(number => [
-        [`POST issues/${number}/comments`, { body: `Merged into \`${base}\` in #31 (${merge}). It ships in ${release}.` }],
         [`PATCH issues/${number}`, { status: "Done", state: "closed", state_reason: "completed" }],
+        [`POST issues/${number}/comments`, { body: `Merged into \`${base}\` in #31 (${merge}). It ships in ${release}.` }],
       ]));
       expect(calls.filter(url => url.endsWith("/package.json"))).toHaveLength(base === "integration" ? 0 : 1);
     });
   }
+
+  test("a release branch already carries its shipping version on a patch line", async () => {
+    const { run, writes } = fixture({ version: "3.18.4" });
+    const event = pull("closed", "Fixes #7", "3.18.x", true);
+    event.pull_request.head = { ref: "release/3.18.4", repo: repository };
+    await run(event);
+    expect(writes[1]).toEqual(["POST issues/7/comments", {
+      body: `Merged into \`3.18.x\` in #31 (${merge}). It ships in \`3.18.4\`.`,
+    }]);
+  });
+
+  test("a failed close followed by a retry posts a single merge comment", async () => {
+    const { run, writes } = fixture({ failFirstPatch: true });
+    const event = pull("closed", "Fixes #7", "next", true);
+    await expect(run(event)).rejects.toThrow("HTTP 503");
+    await run(event);
+    expect(writes.map(([path]) => path)).toEqual(["PATCH issues/7", "PATCH issues/7", "POST issues/7/comments"]);
+  });
 
   test("rejects malformed release data before commenting or closing", async () => {
     const { run, writes } = fixture({ version: "bad" });

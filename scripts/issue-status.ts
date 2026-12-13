@@ -1,7 +1,7 @@
 // Event data supplies issue numbers and release metadata, never executable code.
 const repository = "floor/material";
 const teamLogins = new Set(["floor", "drjonze"]);
-const reviewActions = new Set(["opened", "reopened", "edited", "ready_for_review"]);
+const draftAwareActions = new Set(["opened", "reopened", "edited"]);
 type Status = "In progress" | "In review" | "Todo" | "Done";
 
 interface Issue {
@@ -16,6 +16,8 @@ interface Pull {
   number: number;
   body: string | null;
   base: { ref: string; repo: { full_name: string } };
+  head: { ref: string };
+  draft?: boolean;
   merged?: boolean;
   merge_commit_sha?: string | null;
 }
@@ -49,7 +51,8 @@ export function linkedIssues(body: string | null): Set<number> {
 }
 
 // Read only JSON at the merged revision. A later push must not change the release note.
-async function releaseFor(base: string, sha: string, request: Request): Promise<string> {
+async function releaseFor(pull: Pull, sha: string, request: Request): Promise<string> {
+  const base = pull.base.ref;
   if (base !== "next" && !/^\d+\.\d+\.x$/.test(base)) return "a future release";
   const response = await request(`https://raw.githubusercontent.com/${repository}/${sha}/package.json`, {
     redirect: "error", signal: AbortSignal.timeout(10_000),
@@ -59,6 +62,7 @@ async function releaseFor(base: string, sha: string, request: Request): Promise<
   const parts = /^(\d+\.\d+)\.(\d+)$/.exec(version);
   if (!parts) throw new Error("Expected a stable version in the merged package.json");
   if (base === "next") return `the next \`${version}-next.N\` preview and \`${version}\``;
+  if (pull.head.ref.startsWith("release/")) return `\`${version}\``;
   return `\`${parts[1]}.${Number(parts[2]) + 1}\``;
 }
 
@@ -93,7 +97,8 @@ export async function updateIssueStatus(eventName: string, event: Event, token: 
   } else if (eventName === "pull_request_target" && pull && pull.base.repo.full_name === repository) {
     targets = linkedIssues(pull.body);
     if (!targets.size) return;
-    if (reviewActions.has(action)) status = "In review";
+    if (draftAwareActions.has(action)) status = pull.draft ? "In progress" : "In review";
+    else if (action === "ready_for_review") status = "In review";
     else if (action === "converted_to_draft") status = "In progress";
     else if (action === "closed" && pull.merged === true) status = "Done";
     else if (action === "closed" && pull.merged === false) {
@@ -127,15 +132,16 @@ export async function updateIssueStatus(eventName: string, event: Event, token: 
         if (!sha || !/^[0-9a-f]{40}$/.test(sha)) throw new Error("Missing merge SHA");
         const base = pull.base.ref;
         if (!mergeComment) {
-          const release = await releaseFor(base, sha, request);
+          const release = await releaseFor(pull, sha, request);
           mergeComment = `Merged into \`${base}\` in #${pull.number} (${sha}). It ships in ${release}.`;
         }
-        await api(`${path}/comments`, "POST", { body: mergeComment });
       }
       const updated = await api<Issue>(path, "PATCH", close
         ? { status, state: "closed", state_reason: "completed" }
         : { status });
       if (updated.status?.name !== status) throw new Error(`API did not confirm ${status} on #${number}`);
+      // A failed close can be retried without posting the release note twice.
+      if (close) await api(`${path}/comments`, "POST", { body: mergeComment });
       console.log(`#${number} → ${status}`);
     } catch (error) {
       // A broken reference should not prevent updates to the other linked issues.

@@ -146,7 +146,7 @@ To pick up work, choose a **Todo** issue and comment to claim it. Look for the `
 
 A maintainer confirms the claim from a team account by starting the first line of an issue comment with `Claim` and naming the contributor. This moves the issue to **In progress** automatically.
 
-Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. The issue moves to **In review** when the pull request opens and back to **In progress** if it becomes a draft. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
+Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. Draft pull requests keep the issue **In progress**. A pull request ready for review moves it to **In review**. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
 
 ## Development Guidelines
 
