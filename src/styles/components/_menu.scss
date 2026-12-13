@@ -133,6 +133,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // Menu items
     &__item {
+        $state-layer-color: var(--#{$prefix}-menu-label, #{t.color("on-surface")});
         @include m.typography("label-large");
         @include m.flex-row;
 
@@ -155,7 +156,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         // State layer effects
         &:hover {
-            @include m.state-layer(t.color("on-surface"), "hover");
+            @include m.state-layer($state-layer-color, "hover");
         }
 
         // The focus layer is for a person navigating by key. Focus moves into
@@ -176,7 +177,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         &:focus-visible,
             &--active {
-            @include m.state-layer(t.color("on-surface"), "focus");
+            @include m.state-layer($state-layer-color, "focus");
         }
 
         // The select's active option is where the keyboard is, but focus
@@ -191,7 +192,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         &:active {
-            @include m.state-layer(t.color("on-surface"), "pressed");
+            @include m.state-layer($state-layer-color, "pressed");
         }
 
         // Submenu indicator
@@ -217,7 +218,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
 
             &[aria-expanded="true"] {
-                @include m.state-layer(t.color("on-surface"), "hover");
+                @include m.state-layer($state-layer-color, "hover");
 
                 &::after {
                     opacity: 1;

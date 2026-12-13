@@ -66,6 +66,7 @@ const parts = [
   part("submenu",".mtrl-menu__item[data-id='d']"),part("divider",".mtrl-menu__divider"),part("group",".mtrl-menu__group"),
   part("groupList",".mtrl-menu__group > ul"),
   part("submenuArrow",".mtrl-menu__item[data-id='d']","::after"),
+  part("submenuLayer",".mtrl-menu__item[data-id='d']","::before"),
 ];
 
 const cases:Case[]=[];
