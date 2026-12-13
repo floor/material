@@ -1,0 +1,213 @@
+// test/build/issue-status.test.ts
+import { describe, expect, test } from "bun:test";
+import { linkedIssues, updateIssueStatus } from "../../scripts/issue-status";
+
+const repository = { full_name: "floor/material" };
+const merge = "c".repeat(40);
+const api = "https://api.github.com/repos/floor/material/";
+const target = "pull_request_target";
+const pull = (action: string, body = "Fixes #7", ref = "next", merged = false) => ({
+  action, repository,
+  pull_request: {
+    number: 31, body, base: { ref, repo: repository }, head: { repo: { full_name: "contributor/material" } },
+    merged, merge_commit_sha: merged ? merge : null,
+  },
+});
+
+function fixture(options: {
+  issues?: Record<number, object>;
+  open?: { number: number; body: string | null }[];
+  version?: string;
+  ignoreStatus?: boolean;
+} = {}) {
+  const calls: string[] = [];
+  const writes: [string, unknown][] = [];
+  const request = async (url: string, init: RequestInit) => {
+    calls.push(url);
+    if (url === `https://raw.githubusercontent.com/floor/material/${merge}/package.json`) {
+      expect(init.headers).toBeUndefined();
+      return Response.json({ version: options.version ?? "3.18.3" });
+    }
+    expect(url.startsWith(api)).toBe(true);
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer test-token");
+    const path = url.slice(api.length);
+    const page = /^pulls\?state=open&per_page=100&page=(\d+)$/.exec(path);
+    if (page) {
+      const start = (Number(page[1]) - 1) * 100;
+      return Response.json((options.open ?? []).slice(start, start + 100));
+    }
+    const match = /^issues\/(\d+)(\/comments)?$/.exec(path);
+    if (!match) throw new Error(`Unexpected path ${path}`);
+    const number = Number(match[1]);
+    if (init.method === "GET") return Response.json({ number, state: "open", ...options.issues?.[number] });
+    const data = JSON.parse(String(init.body));
+    writes.push([`${init.method} ${path}`, data]);
+    return Response.json({ number, status: options.ignoreStatus ? null : { name: data.status } });
+  };
+  return {
+    calls, writes,
+    run: (event: Parameters<typeof updateIssueStatus>[1], name = target) =>
+      updateIssueStatus(name, event, "test-token", request),
+  };
+}
+
+describe("linked issues", () => {
+  test("accepts local closing keywords, qualified links and lists, once per number", () => {
+    expect([...linkedIssues("FiXeS #7, #8. CLOSES floor/material#7\nresolves: https://github.com/floor/material/issues/9")])
+      .toEqual([7, 8, 9]);
+  });
+
+  test("ignores examples, incidental mentions and cross-repository links", () => {
+    const body = [
+      "See #3. Prefixes #7. Fixes other/material#6. Closes https://github.com/floor/else/issues/8",
+      "Resolves floor/another#9. Fixes #0. Closes #123abc. Fixes #9007199254740992",
+      "<!-- Fixes #1 -->", "`Fixes #2`", "> Resolves #3", "```md", "closes #4", "```",
+    ].join("\n");
+    expect([...linkedIssues(body)]).toEqual([]);
+    expect(linkedIssues(null).size).toBe(0);
+  });
+});
+
+describe("issue status events", () => {
+  for (const action of ["opened", "reopened", "edited", "ready_for_review"]) {
+    test(`${action} from a fork moves only linked open local issues to review`, async () => {
+      const { run, writes, calls } = fixture({
+        issues: { 9: { state: "closed" }, 10: { pull_request: {} }, 11: { status: { name: "In review" } } },
+      });
+      await run(pull(action, "Fixes #7, #8. Closes #9, #10, #11. Resolves other/repo#12", "feature"));
+      expect(writes).toEqual([
+        ["PATCH issues/7", { status: "In review" }], ["PATCH issues/8", { status: "In review" }],
+      ]);
+      expect(calls.some(url => url.endsWith("/12"))).toBe(false);
+    });
+  }
+
+  test("ignores deliveries to forks, unrelated events and empty descriptions", async () => {
+    const { run, calls } = fixture();
+    const event = pull("opened");
+    await run({ ...event, repository: { full_name: "outsider/material" } });
+    await run({ ...event, pull_request: { ...event.pull_request, base: { ref: "main", repo: { full_name: "other/material" } } } });
+    await run(event, "pull_request");
+    await run(pull("synchronize"));
+    await run(pull("closed", ""));
+    expect(calls).toEqual([]);
+  });
+
+  test("converting a PR to draft restores In progress", async () => {
+    const { run, writes } = fixture();
+    await run(pull("converted_to_draft"));
+    expect(writes).toEqual([["PATCH issues/7", { status: "In progress" }]]);
+  });
+
+  test("unmerged closure checks other open PRs across pages, regardless of base", async () => {
+    const open = Array.from({ length: 100 }, (_, i) => ({ number: i + 100, body: "Closes other/repo#7" }));
+    open.push({ number: 201, body: "Resolves #8" });
+    const { run, writes, calls } = fixture({ open });
+    await run(pull("closed", "Fixes #7, #8"));
+    expect(calls.filter(url => url.includes("pulls?"))).toHaveLength(2);
+    expect(writes).toEqual([["PATCH issues/7", { status: "Todo" }]]);
+  });
+
+  test("main leaves closure to GitHub and sets Done even after auto-closure", async () => {
+    const { run, writes } = fixture({
+      issues: { 8: { state: "closed", state_reason: "completed" }, 9: { state: "closed", state_reason: "not_planned" } },
+    });
+    await run(pull("closed", "Fixes #7, #8, #9", "main", true));
+    expect(writes).toEqual([["PATCH issues/7", { status: "Done" }], ["PATCH issues/8", { status: "Done" }]]);
+  });
+
+  for (const [base, release] of [
+    ["3.18.x", "`3.18.4`"],
+    ["next", "the next `3.18.3-next.N` preview and `3.18.3`"],
+    ["integration", "a future release"],
+  ] as const) {
+    test(`merging into ${base} comments and closes each open issue once`, async () => {
+      const { run, writes, calls } = fixture({ issues: { 9: { state: "closed", status: { name: "Done" } } } });
+      await run(pull("closed", "Fixes #7, #8, #9. Resolves #7", base, true));
+      expect(writes).toEqual([7, 8].flatMap(number => [
+        [`POST issues/${number}/comments`, { body: `Merged into \`${base}\` in #31 (${merge}). It ships in ${release}.` }],
+        [`PATCH issues/${number}`, { status: "Done", state: "closed", state_reason: "completed" }],
+      ]));
+      expect(calls.filter(url => url.endsWith("/package.json"))).toHaveLength(base === "integration" ? 0 : 1);
+    });
+  }
+
+  test("rejects malformed release data before commenting or closing", async () => {
+    const { run, writes } = fixture({ version: "bad" });
+    await expect(run(pull("closed", "Fixes #7", "next", true))).rejects.toThrow("stable version");
+    expect(writes).toEqual([]);
+  });
+
+  test("only a new first-line Claim from a team login on an issue counts", async () => {
+    const { run, writes, calls } = fixture();
+    const claim = (login: string, body: string, issue = {}, action = "created") => run({
+      action, repository, issue: { number: 7, state: "open", ...issue }, comment: { user: { login }, body },
+    }, "issue_comment");
+    await claim("outsider", "Claim");
+    await claim("floor", "Discussion\nClaim");
+    await claim("floor", "Claim", { pull_request: {} });
+    await claim("floor", "Claim", {}, "edited");
+    expect(calls).toEqual([]);
+    for (const login of ["floor", "drjonze"]) await claim(login, "Claim for a contributor\nMore details");
+    expect(writes).toEqual(Array(2).fill(["PATCH issues/7", { status: "In progress" }]));
+  });
+
+  test("reports an ignored status field and still attempts the remaining issues", async () => {
+    const { run, writes } = fixture({ ignoreStatus: true });
+    await expect(run(pull("opened", "Fixes #7, #8"))).rejects.toThrow("API did not confirm");
+    expect(writes).toHaveLength(2);
+  });
+});
+
+describe("issue-status workflow", () => {
+  const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+  const path = ".github/workflows/issue-status.yml";
+  const read = async () => YAML.parse(await Bun.file(path).text()) as {
+    on: Record<string, { types?: string[]; paths?: string[]; inputs?: Record<string, unknown> }>;
+    permissions: Record<string, string>;
+    jobs: Record<string, { if: string; steps: { with?: { script?: string } }[] }>;
+  };
+
+  test("uses event deliveries only, with a trusted handler and no PR checkout", async () => {
+    const workflow = await read();
+    expect(Object.keys(workflow.on).sort()).toEqual(["issue_comment", "pull_request", "pull_request_target", "workflow_dispatch"]);
+    expect(workflow.on.pull_request_target.types).toEqual([
+      "opened", "reopened", "edited", "ready_for_review", "converted_to_draft", "closed",
+    ]);
+    expect(workflow.on.issue_comment.types).toEqual(["created"]);
+    expect(workflow.permissions).toEqual({ issues: "write", "pull-requests": "read" });
+    expect(workflow.jobs.update.if).toContain("github.event_name == 'pull_request_target'");
+    const steps = JSON.stringify(workflow.jobs);
+    expect(steps).not.toContain("actions/checkout");
+    expect(steps).not.toContain("pull_request.head.sha");
+    expect(steps).toContain("floor/material/$GITHUB_WORKFLOW_SHA/scripts/issue-status.ts");
+  });
+
+  test("the same-repository PR and manual probes reapply only the current status", async () => {
+    const workflow = await read();
+    const probe = workflow.jobs.probe;
+    expect(workflow.on.pull_request.paths).toEqual([path]);
+    expect(workflow.on.workflow_dispatch.inputs?.probe_issue).toMatchObject({ type: "number", required: true });
+    expect(probe.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
+    const script = probe.steps[0].with?.script;
+    if (!script) throw new Error("Missing probe");
+    // Run the actual inline step with an in-memory GitHub client.
+    const run = new Function("context", "github", "console", "return (async () => {\n" + script + "\n})()");
+    const repo = { owner: "floor", repo: "material" };
+    for (const [eventName, issue_number] of [["pull_request", 1620], ["workflow_dispatch", 42]] as const) {
+      const calls: unknown[] = [];
+      const data = { status: { name: "In review" } };
+      const github = {
+        rest: { issues: { get: (params: object) => { calls.push(params); return { data }; } } },
+        request: (route: string, params: object) => { calls.push([route, params]); return { status: 200, data }; },
+      };
+      const context = { repo, eventName, payload: { inputs: { probe_issue: "42" } } };
+      await run(context, github, { log: (text: string) => calls.push(JSON.parse(text)) });
+      expect(calls).toEqual([
+        { ...repo, issue_number },
+        ["PATCH /repos/{owner}/{repo}/issues/{issue_number}", { ...repo, issue_number, status: "In review" }],
+        { http: 200, response: data },
+      ]);
+    }
+  });
+});
