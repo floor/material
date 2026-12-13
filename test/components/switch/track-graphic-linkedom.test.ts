@@ -6,6 +6,7 @@
 // attribute first, so built nodes would reverse it).
 import { describe, test, expect, beforeAll, afterAll } from 'bun:test';
 import { parseHTML } from 'linkedom';
+import { installGlobals } from '../../dom-globals';
 import { markServerDocument } from '../../../src/core/dom/server-document';
 import { withTrack } from '../../../src/core/compose/features/track';
 
@@ -15,9 +16,8 @@ const DEFAULT_ICON = `
 </svg>`;
 
 const { document: serverDocument } = parseHTML('<!DOCTYPE html><html><body></body></html>');
-const g = globalThis as any;
-/** The document this file's module scope replaced, restored after the suite. */
-let previousDocument: unknown;
+/** Restores the globals this suite installs. */
+let restoreDOM: (() => void) | undefined;
 
 /** A switch-shaped component with no factory: what withTrack needs is the element. */
 const track = () => {
@@ -39,12 +39,11 @@ const parsedDefault = (): string => {
 describe('default thumb graphic on a server document', () => {
   beforeAll(() => {
     markServerDocument(serverDocument as unknown as Document);
-    previousDocument = g.document;
-    g.document = serverDocument;
+    restoreDOM = installGlobals({ document: serverDocument });
   });
 
   afterAll(() => {
-    g.document = previousDocument;
+    restoreDOM?.();
   });
 
   test('the serialized markup keeps the source attribute order', () => {
