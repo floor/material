@@ -12,7 +12,8 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH, createMotion } from "../../../core/scroll/motion";
+import { WHEEL_NOTCH } from "../../../core/scroll/motion";
+import { createScrollEngine } from "../../../core/scroll/engine";
 import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
@@ -265,7 +266,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (selected) announce(slides.nameOf(selected));
     });
   };
-  const core = createMotion({
+  const core = createScrollEngine({
+    axis: vertical ? "y" : "x",
+    track: config.loop ? "loop" : "finite",
+    // Keylines are the carousel's snap strategy: nearest at rest, a fling lands
+    // where its speed carries it.
+    snap: (position, velocity) => {
+      if (!layout) return position;
+      return Math.abs(velocity) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, velocity, flingDistance(velocity));
+    },
     bounds: () => layout ? layout.stops.bounds : [0, 0],
     reducedMotion: reduced,
     connected: () => scroller.isConnected,
@@ -397,7 +406,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       else settled();
       return;
     }
-    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));
+    const stop = core.snapAt(position, speed);
     pending = true;
     if (stop !== position) throwTo(stop, speed);
     select(indexAt(stop));
