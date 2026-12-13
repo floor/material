@@ -22,6 +22,8 @@ export interface InputOptions {
   step?: (event: WheelEvent, pitch: number | undefined) => { delta: number; notched?: boolean } | null;
   /** Set false to let target observers run before the window handles release. */
   capture?: boolean;
+  /** Ignore coordinates carried by lostpointercapture when only moves count. */
+  followCaptureLoss?: boolean;
   allowTouchWithoutButtons?: boolean;
   onTap?: (event: PointerEvent) => void;
   onLost?: () => void;
@@ -46,7 +48,7 @@ export interface InputOptions {
   /** There is nothing to land on: what a wheel moves stays where it is */
   fine: boolean;
   /** A wheel's line or page asks to go this far */
-  onTurn: (travel: number) => void;
+  onTurn: (travel: number, accumulate?: boolean) => void;
   /** A wheel's notches are over: it goes on to a stop, this way */
   onClicks: (way: number) => void;
   /** A wheel event across the axis */
@@ -128,7 +130,8 @@ export const createInput = (options: InputOptions) => {
       capture: options.capture,
       allowTouchWithoutButtons: options.allowTouchWithoutButtons,
       onMove: follow,
-      shouldFollowLeave: (event) => core.moves(event.timeStamp, along(event)),
+      shouldFollowLeave: (event) =>
+        (event.type !== "lostpointercapture" || options.followCaptureLoss !== false) && core.moves(event.timeStamp, along(event)),
       onLift: lift,
       onCancel: () => drop(),
       onEnd: () => {
@@ -190,6 +193,13 @@ export const createInput = (options: InputOptions) => {
     const pitch = options.pitch?.();
     const scale = e.deltaMode === 1 ? pitch : e.deltaMode === 2 ? (axis === "x" ? viewport.clientWidth : viewport.clientHeight) : 1;
     const mapped = options.step?.(e, pitch);
+    // Retarget the spring from its destination. A burst can deliver another
+    // click before the previous one has rendered even a single frame.
+    if (mapped?.notched) {
+      wheeling = false;
+      options.onTurn(sign() * mapped.delta, true);
+      return;
+    }
     const travel = mapped ? core.wheel(sign() * mapped.delta, 0, e.timeStamp) : pitch === undefined
       ? core.wheel(sign() * delta, e.deltaMode, e.timeStamp)
       : core.wheel(sign() * delta * (scale ?? 1), 0, e.timeStamp);
@@ -198,7 +208,7 @@ export const createInput = (options: InputOptions) => {
       options.onTurn(travel);
     } else {
       const notched = mapped?.notched ?? core.notched();
-      const goesOn = mapped?.notched ?? (notched && !options.fine);
+      const goesOn = notched && !options.fine;
       // With nothing to land on it has come to rest all the same.
       const quiet = options.quietMs ?? WHEEL_QUIET;
       const notch = options.notchMs ?? (goesOn ? NOTCH_QUIET : quiet);
