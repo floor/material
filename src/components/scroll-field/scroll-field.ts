@@ -847,7 +847,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncError();
       return api;
     },
-    isMoving: () => isEngineMoving(),
+    isMoving: () => !suppressRestChange && isEngineMoving(),
     stop: (finish = false) => {
       pitch();
       if (finish && !isEngineMoving()) return api;
