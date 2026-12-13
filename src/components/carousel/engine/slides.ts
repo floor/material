@@ -95,7 +95,7 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
-export const createSlides = (host: Host, { config, vertical, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -273,13 +273,16 @@ export const createSlides = (host: Host, { config, vertical, onChange }: SlidesO
       element.style.setProperty(maskInsetProperty, `${inset}px`);
       element.style.setProperty(maskOffsetProperty, `${sign < 0 ? inset : -inset}px`);
     }
-    // An off-screen slide is clipped to nothing and stays in the tree (#1587);
-    // otherwise full-screen's keyline clip or the leading band's clip stands.
+    // Every off-screen slide — pinned or not — is clipped to nothing so no
+    // anchor sliver or focus outline paints inside the 16dp padding (#1618),
+    // while staying in the accessibility tree (#1587). Pinning keeps a slide
+    // mounted and in the tab order (above), never painted off screen.
+    // Otherwise full-screen's keyline clip or the leading band's clip stands.
     // One source for the property, so hiding always wins.
-    const clip = hidden
+    const clip = offscreen
       ? "inset(50%)"
       : vertical
-        ? (inset > 0 ? `inset(${inset}px 0px)` : "")
+        ? (inset > 0 ? `inset(${inset}px 0px round ${corner})` : "")
         : leadClip > 0
           ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
           : "";

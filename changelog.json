@@ -1,30 +1,36 @@
 {
-  "version": "3.18.2",
-  "date": "2026-12-12",
+  "version": "3.18.3",
+  "date": "2026-12-13",
   "entries": [
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Item images keep their size (full-screen's photo stays on its item) while the keyline mask changes; focus rings stay outside.",
-      "pr": 1595
+      "summary": "Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1).",
+      "pr": 1618
     },
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order.",
-      "pr": 1587
+      "summary": "Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1).",
+      "pr": 1620
     },
     {
       "type": "Fixed",
-      "component": "Carousel",
-      "summary": "A slide's `data:image/` URL paints; the image was refused as an unsafe URL.",
-      "pr": 1490
+      "component": "Tooltip",
+      "summary": "The z-index scale now places tooltips (1100) above modal overlays (1000).",
+      "pr": 1611
     },
     {
       "type": "Fixed",
-      "component": "Bottom sheet",
-      "summary": "Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open.",
-      "pr": 1474
+      "component": "Tabs",
+      "summary": "The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable.",
+      "pr": 1471
+    },
+    {
+      "type": "Fixed",
+      "component": "Tooltip",
+      "summary": "The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute.",
+      "pr": 911
     }
   ]
 }
