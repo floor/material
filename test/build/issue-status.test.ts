@@ -5,14 +5,31 @@ import { linkedIssues, updateIssueStatus } from "../../scripts/issue-status";
 const repository = { full_name: "floor/material" };
 const merge = "c".repeat(40);
 const api = "https://api.github.com/repos/floor/material/";
-const target = "pull_request_target";
+const target = "workflow_run";
+const sha = "a".repeat(40);
+const sourceRepo = { id: 2, owner: { login: "contributor" } };
+const source = { ref: "fix/issue", sha, repo: sourceRepo };
 const pull = (action: string, body = "Fixes #7", ref = "next", merged = false) => ({
   action, repository,
+  workflow_run: {
+    path: ".github/workflows/issue-status-pr.yml",
+    event: "pull_request",
+    conclusion: "success",
+    head_sha: sha,
+    head_branch: source.ref,
+    head_repository: sourceRepo,
+    pull_requests: [{ number: 31 }],
+  },
   pull_request: {
-    number: 31, body, base: { ref, repo: repository }, head: { ref: "fix/issue", repo: { full_name: "contributor/material" } },
+    number: 31, body, state: action === "closed" ? "closed" : "open",
+    base: { ref, repo: repository }, head: source,
     merged, merge_commit_sha: merged ? merge : null,
   },
 });
+
+type EventFixture = Parameters<typeof updateIssueStatus>[1] & {
+  pull_request?: ReturnType<typeof pull>["pull_request"] & { draft?: boolean };
+};
 
 function fixture(options: {
   issues?: Record<number, object>;
@@ -23,6 +40,7 @@ function fixture(options: {
 } = {}) {
   const calls: string[] = [];
   const writes: [string, unknown][] = [];
+  let livePull: EventFixture["pull_request"];
   let failNextPatch = options.failFirstPatch;
   const request = async (url: string, init: RequestInit) => {
     calls.push(url);
@@ -33,6 +51,8 @@ function fixture(options: {
     expect(url.startsWith(api)).toBe(true);
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer test-token");
     const path = url.slice(api.length);
+    if (path === "pulls/31") return Response.json(livePull);
+    if (path.startsWith("pulls?state=all&head=")) return Response.json([livePull]);
     const page = /^pulls\?state=open&per_page=100&page=(\d+)$/.exec(path);
     if (page) {
       const start = (Number(page[1]) - 1) * 100;
@@ -52,8 +72,11 @@ function fixture(options: {
   };
   return {
     calls, writes,
-    run: (event: Parameters<typeof updateIssueStatus>[1], name = target) =>
-      updateIssueStatus(name, event, "test-token", request),
+    run: (event: EventFixture, name = target, delivery = { number: 31, action: event.action, head: sha }) => {
+      const { pull_request, ...metadata } = event;
+      livePull = pull_request;
+      return updateIssueStatus(name, metadata, "test-token", request, delivery);
+    },
   };
 }
 
@@ -89,14 +112,28 @@ describe("issue status events", () => {
   }
 
   test("ignores deliveries to forks, unrelated events and empty descriptions", async () => {
-    const { run, calls } = fixture();
+    const { run, writes } = fixture();
     const event = pull("opened");
     await run({ ...event, repository: { full_name: "outsider/material" } });
     await run({ ...event, pull_request: { ...event.pull_request, base: { ref: "main", repo: { full_name: "other/material" } } } });
     await run(event, "pull_request");
     await run(pull("synchronize"));
     await run(pull("closed", ""));
+    expect(writes).toEqual([]);
+  });
+
+  test("binds the artifact to the recorder run and re-reads current PR state", async () => {
+    const { run, writes, calls } = fixture();
+    const event = pull("opened");
+    await run(event, target, { number: 32, action: "opened", head: sha });
+    await run(event, target, { number: 31, action: "opened", head: merge });
+    await run({ ...event, workflow_run: { ...event.workflow_run, path: ".github/workflows/other.yml" } });
     expect(calls).toEqual([]);
+    await run({ ...event, pull_request: { ...event.pull_request, head: { ...source, sha: merge } } });
+    expect(writes).toEqual([]);
+    await run({ ...event, workflow_run: { ...event.workflow_run, pull_requests: [] } });
+    expect(calls.some(url => url.includes("pulls?state=all&head=contributor%3Afix%2Fissue"))).toBe(true);
+    expect(writes).toEqual([["PATCH issues/7", { status: "In review" }]]);
   });
 
   for (const action of ["opened", "reopened", "edited", "ready_for_review"]) {
@@ -105,13 +142,14 @@ describe("issue status events", () => {
       const event = pull(action);
       const draft = { ...event.pull_request, draft: true };
       await run({ ...event, pull_request: draft });
-      expect(writes).toEqual([["PATCH issues/7", { status: action === "ready_for_review" ? "In review" : "In progress" }]]);
+      expect(writes).toEqual([["PATCH issues/7", { status: "In progress" }]]);
     });
   }
 
   test("converting a PR to draft restores In progress", async () => {
     const { run, writes } = fixture();
-    await run(pull("converted_to_draft"));
+    const event = pull("converted_to_draft");
+    await run({ ...event, pull_request: { ...event.pull_request, draft: true } });
     expect(writes).toEqual([["PATCH issues/7", { status: "In progress" }]]);
   });
 
@@ -151,7 +189,8 @@ describe("issue status events", () => {
   test("a release branch already carries its shipping version on a patch line", async () => {
     const { run, writes } = fixture({ version: "3.18.4" });
     const event = pull("closed", "Fixes #7", "3.18.x", true);
-    event.pull_request.head = { ref: "release/3.18.4", repo: repository };
+    event.pull_request.head = { ...source, ref: "release/3.18.4" };
+    event.workflow_run.head_branch = event.pull_request.head.ref;
     await run(event);
     expect(writes[1]).toEqual(["POST issues/7/comments", {
       body: `Merged into \`3.18.x\` in #31 (${merge}). It ships in \`3.18.4\`.`,
@@ -196,39 +235,42 @@ describe("issue status events", () => {
 describe("issue-status workflow", () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
   const path = ".github/workflows/issue-status.yml";
-  const read = async () => YAML.parse(await Bun.file(path).text()) as {
-    on: Record<string, { types?: string[]; paths?: string[]; inputs?: Record<string, unknown> }>;
+  const read = async (file = path) => YAML.parse(await Bun.file(file).text()) as {
+    on: Record<string, { types?: string[]; workflows?: string[]; inputs?: Record<string, unknown> }>;
     permissions: Record<string, string>;
     jobs: Record<string, { if: string; steps: { with?: { script?: string } }[] }>;
   };
 
   test("uses event deliveries only, with a trusted handler and no PR checkout", async () => {
     const workflow = await read();
-    expect(Object.keys(workflow.on).sort()).toEqual(["issue_comment", "pull_request", "pull_request_target", "workflow_dispatch"]);
-    expect(workflow.on.pull_request_target.types).toEqual([
+    const recorder = await read(".github/workflows/issue-status-pr.yml");
+    expect(Object.keys(workflow.on).sort()).toEqual(["issue_comment", "workflow_dispatch", "workflow_run"]);
+    expect(workflow.on.workflow_run).toEqual({ types: ["completed"], workflows: ["Issue status (PR)"] });
+    expect(Object.keys(recorder.on)).toEqual(["pull_request"]);
+    expect(recorder.on.pull_request.types).toEqual([
       "opened", "reopened", "edited", "ready_for_review", "converted_to_draft", "closed",
     ]);
     expect(workflow.on.issue_comment.types).toEqual(["created"]);
-    expect(workflow.permissions).toEqual({ issues: "write", "pull-requests": "read" });
-    expect(workflow.jobs.update.if).toContain("github.event_name == 'pull_request_target'");
-    const steps = JSON.stringify(workflow.jobs);
+    expect(recorder.permissions).toEqual({});
+    expect(workflow.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "read" });
+    expect(workflow.jobs.update.if).toContain("github.event.workflow_run.conclusion == 'success'");
+    const steps = JSON.stringify([workflow.jobs, recorder.jobs]);
     expect(steps).not.toContain("actions/checkout");
     expect(steps).not.toContain("pull_request.head.sha");
     expect(steps).toContain("floor/material/$GITHUB_WORKFLOW_SHA/scripts/issue-status.ts");
   });
 
-  test("the same-repository PR and manual probes reapply only the current status", async () => {
+  test("the manual probe reapplies only the current status", async () => {
     const workflow = await read();
     const probe = workflow.jobs.probe;
-    expect(workflow.on.pull_request.paths).toEqual([path]);
     expect(workflow.on.workflow_dispatch.inputs?.probe_issue).toMatchObject({ type: "number", required: true });
-    expect(probe.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
+    expect(probe.if).toContain("github.event_name == 'workflow_dispatch'");
     const script = probe.steps[0].with?.script;
     if (!script) throw new Error("Missing probe");
     // Run the actual inline step with an in-memory GitHub client.
     const run = new Function("context", "github", "console", "return (async () => {\n" + script + "\n})()");
     const repo = { owner: "floor", repo: "material" };
-    for (const [eventName, issue_number] of [["pull_request", 1620], ["workflow_dispatch", 42]] as const) {
+    for (const [eventName, issue_number] of [["workflow_dispatch", 42]] as const) {
       const calls: unknown[] = [];
       const data = { status: { name: "In review" } };
       const github = {
