@@ -24,21 +24,21 @@ const css = sass.compileString(
   },
 ).css;
 
-const entrySource = `
-export { createTooltip } from ${JSON.stringify(resolve(root, "src/components/tooltip/index.ts"))};
-export { createDialog } from ${JSON.stringify(resolve(root, "src/components/dialog/index.ts"))};
-export { createMenu } from ${JSON.stringify(resolve(root, "src/components/menu/index.ts"))};
-`;
+const bundleOne = async (rel: string): Promise<string> => {
+  const out = await Bun.build({
+    entrypoints: [resolve(root, rel)],
+    minify: true,
+    target: "browser",
+  });
+  assert(out.success, String(out.logs));
+  return out.outputs[0].text();
+};
 
-const virtualEntry = resolve(root, "scripts/__tooltip-stacking-entry.ts");
-const bundle = await Bun.build({
-  entrypoints: [virtualEntry],
-  files: { [virtualEntry]: entrySource },
-  minify: true,
-  target: "browser",
-});
-assert(bundle.success, String(bundle.logs));
-const js = await bundle.outputs[0].text();
+const [tooltipJs, dialogJs, menuJs] = await Promise.all([
+  bundleOne("src/components/tooltip/index.ts"),
+  bundleOne("src/components/dialog/index.ts"),
+  bundleOne("src/components/menu/index.ts"),
+]);
 
 const pageHtml = `<!doctype html><html><head><style>
 ${css}
@@ -48,7 +48,9 @@ body { margin: 0; font-family: sans-serif; }
 </style></head><body>
 <button id="menu-trigger" type="button">Open menu</button>
 <script type="module">
-import { createTooltip, createDialog, createMenu } from "/bundle.js";
+import { createTooltip } from "/tooltip.js";
+import { createDialog } from "/dialog.js";
+import { createMenu } from "/menu.js";
 window.__mtrl = { createTooltip, createDialog, createMenu };
 window.__ready = true;
 </script></body></html>`;
@@ -58,7 +60,9 @@ const server = Bun.serve({
   port: 0,
   fetch(request) {
     const path = new URL(request.url).pathname;
-    if (path === "/bundle.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
+    if (path === "/tooltip.js") return new Response(tooltipJs, { headers: { "Content-Type": "text/javascript" } });
+    if (path === "/dialog.js") return new Response(dialogJs, { headers: { "Content-Type": "text/javascript" } });
+    if (path === "/menu.js") return new Response(menuJs, { headers: { "Content-Type": "text/javascript" } });
     return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
   },
 });
