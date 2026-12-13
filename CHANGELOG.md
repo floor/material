@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.3] - 2026-12-13
+
+### Fixed
+
+- **Tooltip**: The z-index scale now places tooltips (1100) above modal overlays (1000). (#1611)
+- **Tabs**: The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable. (#1471)
+- **Tooltip**: The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute. (#911)
+
 ## [3.18.2] - 2026-12-12
 
 ### Fixed
@@ -424,7 +432,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.2...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.3...HEAD
+[3.18.3]: https://github.com/floor/material/compare/v3.18.2...v3.18.3
 [3.18.2]: https://github.com/floor/material/compare/v3.18.1...v3.18.2
 [3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
