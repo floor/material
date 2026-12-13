@@ -95,7 +95,7 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 34 of 213 checks",
+      "the fast tier for carousel: 35 of 214 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",
@@ -105,7 +105,7 @@ describe("select --json", () => {
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
       "  carousel-behaviour-b [chromium]: carousel-behaviour-b:check",
       "  carousel-behaviour-keys [firefox webkit]: carousel-behaviour-keys:check",
-      "  carousel-engine [chromium firefox webkit]: carousel-engine:check carousel-iframe-drag:check",
+      "  carousel-engine [chromium firefox webkit]: carousel-engine:check carousel-engine-parity:check carousel-iframe-drag:check",
       "  carousel-compare [chromium firefox webkit]: carousel-compare:check",
       "  carousel-reference [chromium webkit]: carousel-reference:check",
       "  carousel-layout-padding-chromium [chromium]: carousel-layout-padding-chromium:check",
