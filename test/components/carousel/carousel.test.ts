@@ -138,13 +138,13 @@ describe('carousel', () => {
     expect(full.element.style.getPropertyValue('--mtrl-carousel-padding')).toBe('');
   });
 
-  test('a full-screen carousel is square unless a corner is set', () => {
-    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
-    // The full-screen table has no corner radius; the strip is edge-to-edge.
-    // An authored 28 stays the extra-large token. Other layouts keep that token.
+  test('a full-screen carousel keeps the 28dp corner by default and honours an authored radius', () => {
+    // Owner decision 2026-12-13 (#1620): full-screen restores v3.18.0's 28dp
+    // extra-large corner default; an authored cornerRadius (including 0) wins.
     const radius = (carousel: ReturnType<typeof createCarousel>) =>
       carousel.element.style.getPropertyValue('--mtrl-carousel-corner');
-    expect(radius(createCarousel({ variant: 'full-screen', slides }))).toBe('0px');
+    expect(radius(createCarousel({ variant: 'full-screen', slides }))).toBe(corner(28));
+    expect(radius(createCarousel({ variant: 'full-screen', cornerRadius: 0, slides }))).toBe('0px');
     expect(radius(createCarousel({ variant: 'full-screen', cornerRadius: 28, slides }))).toBe(corner(28));
     expect(radius(createCarousel({ slides }))).toBe(corner(28));
     expect(radius(createCarousel({ cornerRadius: 0, slides }))).toBe('0px');
