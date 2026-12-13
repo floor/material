@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Menu targets and cues.** Vertical and dense menu items now have a minimum 48 px target. Submenu cues follow the menu's reading direction.
+**Menu**: Vertical and dense items have a minimum 48 px touch target. Submenu cues follow the menu's reading direction.
