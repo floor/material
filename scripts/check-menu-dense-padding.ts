@@ -175,7 +175,10 @@ const readRows = (page: Page, mode: "factory" | "element", dir: "ltr" | "rtl"): 
       const root = item.getRootNode() as Document | ShadowRoot;
       const edgesHit = [item, neighbour].every(row => {
         const box = row.getBoundingClientRect();
-        return [-23.5, 23.5].every(offset => row.contains(root.elementFromPoint(
+        const target = row.querySelector(".mtrl-menu__item-target");
+        if (box.height < 48 && (target?.getBoundingClientRect().height ?? 0) < 48) return false;
+        // Probe one pixel inside each edge so rounding cannot pick the next row.
+        return [-23, 23].every(offset => row.contains(root.elementFromPoint(
           box.left + box.width / 2, box.top + box.height / 2 + offset,
         )));
       });
@@ -291,7 +294,7 @@ const readSubmenu = async (
     const cue = getComputedStyle(moreItem, "::after");
     const trigger = {
       cue: { left: cue.left, right: cue.right, horizontalScale: new DOMMatrixReadOnly(cue.transform).a },
-      edgesHit: [-23.5, 23.5].every(offset => moreItem.contains(
+      edgesHit: [-23, 23].every(offset => moreItem.contains(
         (moreItem.getRootNode() as Document | ShadowRoot).elementFromPoint(
           box.left + box.width / 2, box.top + box.height / 2 + offset),
       )),
@@ -307,7 +310,7 @@ const readSubmenu = async (
     };
     return { x: box.left + box.width / 2, y: box.top + box.height / 2, trigger };
   }, { mode, dir });
-  if (clickEdge && point.trigger.edgesHit) await page.mouse.click(point.x, point.y - 23.5);
+  if (clickEdge && point.trigger.edgesHit) await page.mouse.click(point.x, point.y - 23);
   else await page.mouse.move(point.x, point.y);
   await page.waitForTimeout(350);
   const row = await page.evaluate(async ({ dir }) => {
@@ -348,7 +351,7 @@ const readSubmenu = async (
       width: round(c.width),
       target: {
           width: round(itemBox.width), rowHeight: round(itemBox.height),
-          edgesHit: [-23.5, 23.5].every(offset => item.contains(
+          edgesHit: [-23, 23].every(offset => item.contains(
             (item.getRootNode() as Document | ShadowRoot).elementFromPoint(
               itemBox.left + itemBox.width / 2, itemBox.top + itemBox.height / 2 + offset),
           )),

@@ -42,11 +42,14 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 // Reserve space for both halves of a 48dp hit area. Each compact row's
 // target ends before the next row's target, while the item paints its own size.
 @mixin compact-item($height) {
-    --#{$prefix}-menu-target-display: block;
     min-height: $height;
     margin-block: calc((48px - #{$height}) / 2);
     overflow: visible;
     isolation: isolate;
+
+    > .#{$component}__item-target {
+        display: block;
+    }
 }
 
 .#{$component} {
@@ -334,7 +337,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         // The extra hit area belongs to the item for pointer events.
         &-target {
-            display: var(--#{$prefix}-menu-target-display, none);
+            display: none;
             position: absolute;
             z-index: -1;
             inset-inline: 0;
@@ -503,7 +506,6 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("label-large"); // md.comp.menus.menu-item.label-text.font (Compose: BodyLarge)
-            @include compact-item(44px); // SegmentedMenuTokens.Item
             padding: 8px 16px; // ItemTopSpace / ItemLeadingSpace
             padding-inline-end: 16px;
             color: var(--#{$prefix}-menu-label);
@@ -513,6 +515,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     v.motion("spring-fast-spatial-easing"),
                 background-color v.motion("duration-short2")
                     v.motion("easing-standard");
+
+            @include compact-item(44px); // SegmentedMenuTokens.Item
 
             &--submenu {
                 padding-inline-end: 48px;
@@ -842,9 +846,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
-            @include compact-item(32px);
             padding: 4px 12px;
             padding-inline-end: 32px;
+            @include compact-item(32px);
 
             &--submenu {
                 padding-inline-end: 36px;
