@@ -1068,12 +1068,13 @@ const run = async (name: string, page: Page) => {
   });
   await check("loop: a trackpad crosses 0, an uncontained strip coasts across it", async () => {
     await mount({ count: 41, loop: true });
-    await page.mouse.move(...await middle());
-    for (let i = 0; i < 25; i++) await page.mouse.wheel(-20, 0);
-    await page.waitForTimeout(250);
+    // Playwright's wheel cadence differs across browsers. At 16 ms the
+    // 500 px gesture projects another 312.44 px across the loop seam.
+    const [left, right] = (await state()).bands[0]!;
+    const pitch = right - left + 8;
+    await fixture("turns", Array.from({ length: 25 }, (_, i) => [1000 + i * 16, -20]));
     await rest();
-    const { value } = await state();
-    assert.ok(value === 39 || value === 40, `${value}`);
+    assert.equal((await state()).value, 41 - Math.round(812.44 / pitch));
     await mount({ variant: "uncontained", count: 41, loop: true });
     await fixture("seams");
     const [x, y] = await middle();

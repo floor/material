@@ -210,7 +210,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!focused) return undefined;
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
-    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
+    const pins = focused || keyTarget ? [focused, beside(-1), beside(1), keyTarget] : [];
+    const changed = slides.draw(layout, core.position(), sign(), pins,
       previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip(), size);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
@@ -368,7 +369,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   // ── Movement ────────────────────────────────────────────────
 
   /** Goes to a slide, or the next one in a direction, round a strip without ends. */
-  const go = (to: number, way = 0): void => {
+  const go = (to: number, way = 0, tap = false): void => {
     epoch++;
     core.endInput();
     const count = slides.records.length;
@@ -380,7 +381,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       const { stops } = layout;
       const near = core.destination();
       pending = true;
-      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near), tap ? "tap" : "animate");
     } else anchor = null;
     select(target);
   };
@@ -484,7 +485,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const handleClick = (e: MouseEvent): void => {
     const record = slides.recordOf(e.target);
-    if (record && record.index !== index) go(record.index);
+    if (record && record.index !== index) go(record.index, 0, true);
   };
 
   // ── Hand and wheel ──────────────────────────────────────────
@@ -509,6 +510,15 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         ignorePointerFocus = true;
         told = false;
       }
+    },
+    onTap: (event, retarget) => {
+      if (!retarget || !event.composedPath().includes(scroller)) return false;
+      const record = slides.recordOf(event.target);
+      if (!record) return false;
+      caught = false;
+      ignorePointerFocus = false;
+      go(record.index, 0, true);
+      return;
     },
     onDrag: (dragging) => {
       if (dragging) {

@@ -44,6 +44,8 @@ export const createMotion = (options: MotionOptions) => {
   const view = options.view ?? (() => window);
   let position = 0;
   let velocity = 0;
+  let tapSpring = false;
+  let interrupted: { speed: number; since: number | null } | null = null;
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
   let pointer: number | null = null;
   let locked = false;
@@ -76,6 +78,8 @@ export const createMotion = (options: MotionOptions) => {
     frame = 0;
     velocity = 0;
     clock = null;
+    tapSpring = false;
+    interrupted = null;
     releaseSpeed = null;
     shift = 0;
     pointer = null;
@@ -117,14 +121,17 @@ export const createMotion = (options: MotionOptions) => {
   };
 
   /** Goes to a position on a spring; a spring already running keeps its speed. */
-  const moveTo = (to: number, rate = SETTLE_RATE): void => {
-    const [speed, since] = [velocity, clock];
+  const moveTo = (to: number, rate = SETTLE_RATE, tap = false): void => {
+    const resume = tap ? interrupted : null;
+    const speed = resume?.speed ?? velocity;
+    const since = resume?.since ?? clock;
     cancel();
     target = clamp(to);
     if (options.reducedMotion() || target === position) {
       jump(target);
       return;
     }
+    tapSpring = tap;
     velocity = speed;
     clock = since;
     phase = "moving";
@@ -193,6 +200,7 @@ export const createMotion = (options: MotionOptions) => {
     /** The speed of a release that is running, or null. Calls the closure, not this method. */
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
+    interruptedTap() { return interrupted !== null; },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
@@ -211,7 +219,11 @@ export const createMotion = (options: MotionOptions) => {
     },
     /** A locked press that goes across the axis is the page's. */
     press(id: number, along: number, across: number, time: number, lock: boolean): void {
+      // Stop on contact. Only a second item tap can inherit this spring,
+      // never a drag, a wheel turn or a press catching a throw.
+      const resume = tapSpring ? { speed: velocity, since: clock } : null;
       cancel();
+      interrupted = resume;
       pointer = id;
       locked = lock;
       startAlong = lastAlong = along;
@@ -242,8 +254,9 @@ export const createMotion = (options: MotionOptions) => {
       return true;
     },
     /** Ends a press, and returns the hand's speed if it was a drag, else null. */
-    lift(time: number): number | null {
+    lift(time: number, tap = false): number | null {
       const dragged = phase === "tracking";
+      if (!tap || dragged) interrupted = null;
       pointer = null;
       phase = "idle";
       return dragged ? handSpeed(time) : null;
