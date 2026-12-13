@@ -17,8 +17,8 @@ $component: '#{base.$prefix}-carousel';
 // everything static: the strip, the item shell and the text over the image.
 //
 // Custom properties set by the component: --#{base.$prefix}-carousel-corner (item
-// corner radius, 28dp by default, 0 on full-screen) and --#{base.$prefix}-carousel-fade
-// per item (1 for a large item, 0 for a small one).
+// corner radius, 28dp by default) and --#{base.$prefix}-carousel-fade per item (1 for
+// a large item, 0 for a small one).
 // =============================================================================
 
 .#{$component} {
@@ -121,10 +121,6 @@ $component: '#{base.$prefix}-carousel';
   &--vertical &__item {
     width: 100%;
     height: auto;
-    // Full-screen is edge-to-edge: the specs table has no corner.
-    // The square default is the none step, not a literal radius.
-    // https://m3.material.io/components/carousel/specs
-    border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('none')});
   }
 
   &__image {

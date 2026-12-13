@@ -87,11 +87,10 @@ describe('carousel stylesheet', () => {
     expect(value('.mtrl-carousel__item', 'border-radius')).toBe(`var(--mtrl-carousel-corner, ${corner(28)})`);
   });
 
-  test('a full-screen item is square unless a corner is set', () => {
-    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
-    // The full-screen table has no corner radius. The square default is the
-    // none shape token, not a literal 0px.
-    expect(value('.mtrl-carousel--vertical .mtrl-carousel__item', 'border-radius')).toBe('var(--mtrl-carousel-corner, var(--mtrl-sys-shape-corner-none, 0))');
+  test('a full-screen item inherits the 28dp corner by default', () => {
+    // Owner decision 2026-12-13 (#1620): full-screen inherits the 28dp extra-large
+    // corner from .mtrl-carousel__item instead of overriding to square.
+    expect(value('.mtrl-carousel--vertical .mtrl-carousel__item', 'border-radius')).toBeUndefined();
   });
 
   test('text over the image fades with the item size', () => {

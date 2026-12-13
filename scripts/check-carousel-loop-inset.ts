@@ -4,7 +4,7 @@
  *
  * At rest on a stop, a looping uncontained carousel with snap enabled clips
  * the wrapped previous item out of the inline-start leading padding band.
- * While scrolling (drag or pending pixel-wheel gesture), the item bleeds over
+ * While scrolling (drag or wheel spring), the item bleeds over
  * the leading padding per M3:
  * https://m3.material.io/components/carousel/specs ("Uncontained carousel items
  * bleed over the padding on each side when scrolling", read 2026-12-11).
@@ -229,17 +229,19 @@ const runEngine = async (engine: "chromium" | "firefox" | "webkit") => {
     const cssRtlSlot = await readBleed(page, 0);
     assert.ok(cssRtlSlot <= 0.5, `${engine} css-rtl after slot change: expected 0px bleed, got ${cssRtlSlot.toFixed(2)}px`);
 
-    // 3. Pixel-wheel frame landing within 0.5px of a stop while wheelTimer is pending: > 0px, then 0px after settle
+    // 3. The preceding item enters the leading band during the wheel
+    // spring, then the clip is restored when the next stop is at rest.
     await page.evaluate((opts) => (window as unknown as { mountFactory: (o: unknown) => void }).mountFactory(opts),
       { dir: "ltr", loop: true, snap: true });
     await frames(page, 4);
-    const wheelDuring = await page.evaluate(({ p }) => {
-      const w = window as unknown as { __scroller: HTMLElement; leadingBleed: (s: HTMLElement, p: number, i: number) => number };
-      w.__scroller.dispatchEvent(new WheelEvent("wheel", { deltaX: 288, deltaY: 0, deltaMode: 0, bubbles: true, cancelable: true }));
-      return w.leadingBleed(w.__scroller, p, 1);
-    }, { p: lead });
-    assert.ok(wheelDuring > 0.5, `${engine} wheel pending on stop: expected > 0px bleed, got ${wheelDuring.toFixed(2)}px`);
-    await page.waitForTimeout(220);
+    await page.evaluate(() => {
+      const w = window as unknown as { __scroller: HTMLElement };
+      w.__scroller.dispatchEvent(new WheelEvent("wheel", { deltaX: 288, bubbles: true, cancelable: true }));
+    });
+    await frames(page, 6);
+    const wheelDuring = await readBleed(page, 1);
+    assert.ok(wheelDuring > 0.5, `${engine} wheel spring: expected > 0px bleed, got ${wheelDuring.toFixed(2)}px`);
+    await page.waitForTimeout(1200);
     await frames(page, 4);
     const wheelAfter = await readBleed(page, 1);
     assert.ok(wheelAfter <= 0.5, `${engine} wheel after settle: expected 0px bleed, got ${wheelAfter.toFixed(2)}px`);

@@ -20,7 +20,8 @@
  * 2. every scroller has stopped — a `scrollTo({behavior: "smooth"})` or a fling
  *    is no Web Animations animation, so the document's scroller and every
  *    scroll container in the target's subtree, open shadow roots included, are
- *    read once per frame until two consecutive frames agree, capped at 2 s;
+ *    checked for three quiet frame intervals. At the 2 s deadline an idle
+ *    document can also pass a final position and event check;
  * 3. the reading passed as `read` is taken once per frame until two consecutive
  *    frames agree, capped at 1 s.
  *
@@ -31,9 +32,9 @@
  * the animations, and then the steps above run from there. It is semantic
  * readiness only; it is not a second scan of the animations.
  *
- * An expired animation wait lists the animations still running. A caller
- * that supplies an end-state check can recover if the final scan is empty
- * and its expected value has landed.
+ * If the deadline beats the next frame, recheck both the captured animations
+ * and the current subtree. When both are quiet, any caller-supplied end-state
+ * check must still confirm the expected paint.
  *
  *   import { settle } from "./browser-settle";
  *
@@ -130,12 +131,11 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       // A running animation with no end — an indeterminate progress bar, a
       // pulsing badge — never finishes, and a paused one is not moving, so
       // neither is awaited: only what will end is what "settled" means.
-      const running = (includeInfinite = false): Animation[] => scopesOf()
+      const isRunning = (animation: Animation): boolean =>
+        animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().iterations ?? 0);
+      const running = (): Animation[] => scopesOf()
         .flatMap((scope) => (scope instanceof Element ? scope.getAnimations({ subtree: true }) : scope.getAnimations()))
-        .filter((animation) => {
-          if (animation.playState !== "running") return false;
-          return includeInfinite || Number.isFinite(animation.effect?.getComputedTiming().iterations ?? 0);
-        });
+        .filter(isRunning);
       const started = performance.now();
       const left = (): number => cap - (performance.now() - started);
       const nextFrame = (remaining: number): Promise<"done" | "timeout"> => new Promise((resolve) => {
@@ -145,22 +145,12 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
           resolve("done");
         });
       });
-      const awaitBatch = async (current: Animation[]): Promise<"done" | "timeout"> => {
-        const remaining = left();
-        if (remaining <= 0) return "timeout";
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const outcome = await Promise.race([
-          Promise.all(current.map((animation) => animation.finished.catch(() => undefined))).then(() => "done" as const),
-          new Promise<"timeout">((resolve) => {
-            timer = setTimeout(() => resolve("timeout"), remaining);
-          }),
-        ]);
-        clearTimeout(timer);
-        return outcome;
-      };
-      const timedOut = (wait: "animation completion" | "animation confirmation frame") => ({
+      let pending = running();
+      // The timer can win after the last animation ended but before its frame
+      // callback. A fresh scan also catches a child transition that just began.
+      const atDeadline = (wait: "animation completion" | "animation confirmation frame") => ({
         wait,
-        running: running(true).map(animation => {
+        running: [...new Set([...running(), ...pending.filter(isRunning)])].map(animation => {
           const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
           const element = effect?.target;
           const name = animation instanceof CSSTransition ? animation.transitionProperty
@@ -171,15 +161,19 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         }),
       });
 
-      let pending = running();
       for (;;) {
-        if (pending.length > 0 && (await awaitBatch(pending)) === "timeout") {
-          return timedOut("animation completion");
+        // WebKit can report a finished card ripple while its finished promise
+        // is still pending. Check only the captured animations between scans.
+        while (pending.some(animation => animation.playState === "running")) {
+          const remaining = left();
+          if (remaining <= 0 || (await nextFrame(remaining)) === "timeout") {
+            return atDeadline("animation completion");
+          }
         }
         // Confirm on the next frame so a later transition joins the next batch.
         const remaining = left();
         if (remaining <= 0 || (await nextFrame(remaining)) === "timeout" || left() <= 0) {
-          return timedOut("animation confirmation frame");
+          return atDeadline("animation confirmation frame");
         }
         pending = running();
         if (pending.length === 0) return "finished" as const;
@@ -190,7 +184,7 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
   if (animations === "missing") throw new Error(`settle: ${target} is not in the page`);
   if (typeof animations === "object") {
     const { wait, running } = animations;
-    if (running.length || !verifyAnimationEnd || !await verifyAnimationEnd()) {
+    if (running.length || (verifyAnimationEnd && !await verifyAnimationEnd())) {
       throw new Error(
         `settle: ${target ?? "the document"} timed out waiting for ${wait} after ${animationCapMs} ms (running animations: ${running.join(", ") || "none"})`,
       );
@@ -246,15 +240,23 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       const started = Date.now();
       let previous = await sample();
       let stable = 0;
+      let idle = true;
       try {
         for (;;) {
           const next = await sample();
           const quiet = next.position === previous.position && next.events === previous.events;
+          idle &&= quiet;
           stable = quiet ? stable + 1 : 0;
           // Three quiet frames: a scroll that has not begun yet starts within
           // the first, and a compositor-driven one keeps firing events.
           if (stable >= 3) return "settled";
-          if (Date.now() - started > cap) return `scrolling:${next.position}`;
+          if (Date.now() - started > cap) {
+            // A delayed frame can consume the whole budget. Only a document
+            // that never moved or fired a scroll event can take this shortcut.
+            const position = read();
+            if (idle && events === 0 && position === next.position) return "settled";
+            return `scrolling:${position}`;
+          }
           previous = next;
         }
       } finally {
