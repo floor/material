@@ -5,7 +5,7 @@ import { withEvents } from "../../core/compose/features/events";
 import { withAPI } from "./api";
 import { CarouselConfig, CarouselComponent } from "./types";
 import { createBaseConfig, getElementConfig } from "./config";
-import { windowed, type InitialCarouselRender } from "./windowed";
+import { windowed, type InitialCarouselRender } from "./engine/windowed";
 
 /** The element can provide a server preview or the nodes from a parsed preview. */
 export const buildCarousel = (config: CarouselConfig, initial?: InitialCarouselRender): CarouselComponent => {
