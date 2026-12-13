@@ -180,3 +180,40 @@ next. Risk to carousel feel: none from the API (carousel already uses this layer
 with keyline snap); the risk is only if the window diff runs per frame with
 expensive `sizes()` — mitigate by caching sizes and re-running `range` on
 resize/collection change, not per frame.
+
+## 9. Owner addendum: what to adopt from vlist's synthetic mode (read 2026-12-13, vlist HEAD 7d268bb, read-only)
+
+vlist's core idea (RFC-014/015): interchangeable input providers — native scroll or a
+synthetic driver — feeding one virtualisation core through a `LogicalScrollHandler`
+(`setLogical`/`getLogical`/`refresh`), with items rendered at `getOffset(i) - baseOffset`
+so the content element never approaches the browser's size cap; `auto` hands native over
+to synthetic past that cap via a switching handler that waits for idle. Plus: a
+Float64Array prefix-sum size cache, a node pool (acquire/release, trimmed on idle), and
+wrap folds that shift the logical position by whole laps and re-key mounted nodes.
+
+**Adopt, and where it lands in `core/scroll`:**
+
+- **The logical-position engine as the only input** — we already have it (`motion.ts`
+  owns position; components never read a native scroll offset). No duality needed.
+- **`baseOffset` rendering in the window layer** (section 8): render items at
+  `offset(i) - baseOffset`, folding `baseOffset` by whole laps on loops — this is the
+  wrap-fold trick, and it keeps loop tracks from growing the DOM without bound.
+  Lands in the window layer, slice 1 (carousel loop) and slice 2 (scroll field).
+- **Size cache** (prefix sums, O(log n) offset lookup) behind the window layer's
+  `sizes()` for variable-size lists. Lands with the window layer, slice 2+ (list).
+- **Node pool** behind `mount`/`unmount`: components acquire/release item elements,
+  pool trims to the mounted count on `onRest`. Lands with the window layer.
+
+**Do NOT adopt, and why:**
+
+- **Native|synthetic input providers and the RFC-015 auto hand-over** (`scroll-source.ts`,
+  `switching.ts`): Material's surfaces are custom and never natively scrolled — always
+  synthetic — so a native provider would be dead code doubling the input path.
+- **The plugin/RFC plumbing** (`create.ts`, plugin registry): two internal consumers
+  don't need it.
+- **Importing vlist**: zero runtime deps is a hard rule — adapt the code with the
+  existing `core/scroll/NOTICE-vlist` credit, exactly as `motion.ts` already does.
+
+**Slice changes:** slice 1 (engine + window layer) gains `baseOffset`/loop folds for
+the carousel's existing loop; the size cache and pool land with slice 2's scroll field
+and are reused by the list later. No new motion code — all of it stays in `core/scroll`.
