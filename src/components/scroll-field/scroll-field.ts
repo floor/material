@@ -6,7 +6,7 @@
  * Uses the shared `core/scroll` engine (no duplicate motion code).
  */
 import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
-import { createScrollEngineAdapter } from "./engine-adapter";
+import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -202,6 +202,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   errorEl.setAttribute("role", "alert");
   element.append(errorEl);
 
+  const trackOf = (p: number): Track =>
+    loop
+      ? { kind: "loop", period: Math.max(1, items.length) * p }
+      : { kind: "finite", bounds: [0, Math.max(0, items.length - 1) * p] };
+
+  let engine: ScrollEngine | undefined;
   let lastPitch: number = SCROLL_FIELD_DEFAULTS.DEFAULT_PITCH;
   const pitch = (): number => {
     const h = pool[0]?.element.getBoundingClientRect().height ?? 0;
@@ -209,10 +215,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (measured !== lastPitch) {
       const prev = lastPitch;
       lastPitch = measured;
-      if (engine && !engine.moving()) {
-        engine.rebase(currentIndex * measured);
+      if (engine && !(engine.moving() || engine.pressed() || engine.wheeling())) {
+        engine.rebase(trackOf(measured), currentIndex * measured);
       } else if (engine && prev > 0) {
-        engine.rebase((engine.position() / prev) * measured);
+        engine.rebase(trackOf(measured), (engine.position() / prev) * measured);
       }
     }
     return measured;
@@ -319,43 +325,49 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     }
   };
 
-  const engine = createScrollEngineAdapter({
+  const snapToAllowedRow = (projectedPx: number, velocity: number, direction: -1 | 0 | 1): number => {
+    const p = pitch();
+    if (items.length === 0) return 0;
+    const rawRow = Math.round(projectedPx / p);
+    const dir = direction !== 0 ? direction : velocity;
+    const allowedIdx = nearestAllowedIndex(rawRow, dir);
+    if (!loop) return allowedIdx * p;
+    const count = items.length;
+    const cycle = Math.floor(rawRow / count);
+    let bestRow = cycle * count + allowedIdx;
+    for (const delta of [-count, count]) {
+      const cand = bestRow + delta;
+      if (Math.abs(cand - rawRow) < Math.abs(bestRow - rawRow)) bestRow = cand;
+    }
+    return bestRow * p;
+  };
+
+  engine = createScrollEngine({
     axis: "y",
-    track: () => (loop ? "loop" : "finite"),
-    count: () => items.length,
-    pitch,
+    track: trackOf(lastPitch),
+    snap: (_px, speed, intent) => snapToAllowedRow(intent.projected, speed, intent.direction),
+    wheel: { quietMs: 110, notchMs: 160, pitch },
     reducedMotion,
     connected: () => element.isConnected,
-    disabled: () => disabled || mode === "input" || items.length === 0,
-    snap: (projectedPx, velocity) => {
-      const p = pitch();
-      const rawRow = Math.round(projectedPx / p);
-      if (items.length === 0) return 0;
-      const allowedIdx = nearestAllowedIndex(rawRow, velocity);
-      if (!loop) return allowedIdx * p;
-      // Pick the wrapped occurrence closest to rawRow.
-      const count = items.length;
-      const cycle = Math.floor(rawRow / count);
-      let bestRow = cycle * count + allowedIdx;
-      for (const delta of [-count, count]) {
-        const cand = bestRow + delta;
-        if (Math.abs(cand - rawRow) < Math.abs(bestRow - rawRow)) bestRow = cand;
-      }
-      return bestRow * p;
-    },
     onFrame: (pos) => renderAt(pos),
-    onSettle: (pos) => {
+    onRest: (pos) => {
       const p = pitch();
       const settledRow = Math.round(pos / p);
       const settledIdx = nearestAllowedIndex(settledRow);
       currentIndex = settledIdx;
       lastReportedIndex = settledIdx;
       // Re-normalise position to [0, count) * pitch at rest without re-triggering onRest.
-      engine.rebase(settledIdx * p);
-      renderAt(settledIdx * p);
+      engine!.rebase(trackOf(p), settledIdx * p);
       syncAria();
       emit("change", true);
     },
+  });
+
+  const isEngineMoving = (): boolean =>
+    Boolean(engine && (engine.moving() || engine.pressed() || engine.wheeling()));
+
+  const detachEngine = attachScrollInput(engine, list, {
+    enabled: () => !disabled && mode !== "input" && items.length > 0,
     onTap: (ev) => {
       if (disabled || mode === "input") return;
       const hit = (ev.target as HTMLElement | null)?.closest<HTMLElement>(`.${cls("item")}`);
@@ -367,18 +379,16 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       }
       if (!isIndexAllowed(hitIdx)) return;
       const p = pitch();
-      const curRow = Math.round(engine.position() / p);
+      const curRow = Math.round(engine!.position() / p);
       let delta = hitIdx - clampOrWrapIndex(curRow);
       if (loop && items.length > 0) {
         if (delta > items.length / 2) delta -= items.length;
         if (delta < -items.length / 2) delta += items.length;
       }
-      engine.scrollTo((curRow + delta) * p, { animate: true });
+      engine!.scrollTo((curRow + delta) * p, "animate");
     },
     onLost: () => config.onLost?.(),
   });
-
-  const detachEngine = engine.attach(list);
 
   // --- Input modality tracking (keyboard-only focus ring) ---
   const onPointerDownModality = (): void => {
@@ -435,7 +445,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     const nextRaw = curRow + delta;
     if (!loop && (nextRaw < 0 || nextRaw >= items.length)) {
       const clamped = nearestAllowedIndex(nextRaw < 0 ? 0 : items.length - 1, delta);
-      engine.scrollTo(clamped * p, { animate: true });
+      engine.scrollTo(clamped * p, "animate");
       return;
     }
     const targetIdx = nearestAllowedIndex(nextRaw, delta);
@@ -448,7 +458,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
           return curRow + d;
         })()
       : targetIdx;
-    engine.scrollTo(stepRow * p, { animate: true });
+    engine.scrollTo(stepRow * p, "animate");
   };
 
   const onContainerKeyDown = (e: KeyboardEvent): void => {
@@ -468,11 +478,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     } else if (e.key === "Home") {
       e.preventDefault();
       const first = nearestAllowedIndex(0, 1);
-      engine.scrollTo(first * pitch(), { animate: true });
+      engine.scrollTo(first * pitch(), "animate");
     } else if (e.key === "End") {
       e.preventDefault();
       const last = nearestAllowedIndex(items.length - 1, -1);
-      engine.scrollTo(last * pitch(), { animate: true });
+      engine.scrollTo(last * pitch(), "animate");
     } else if ((e.key === "Enter" || e.key === " ") && allowTextInput) {
       e.preventDefault();
       setMode("input");
@@ -482,7 +492,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       typeTimer = setTimeout(() => { typeBuffer = ""; }, 700);
       const match = findTypedMatch(typeBuffer);
       if (match >= 0) {
-        engine.scrollTo(match * pitch(), { animate: true });
+        engine.scrollTo(match * pitch(), "animate");
         const maxLen = Math.max(...items.map((it) => formatValue(it).length));
         if (typeBuffer.length >= maxLen) {
           typeBuffer = "";
@@ -499,8 +509,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (match >= 0) {
       currentIndex = match;
       lastReportedIndex = match;
-      engine.jump(match * pitch());
-      renderAt(match * pitch());
+      const p = pitch();
+      engine.rebase(trackOf(p), match * p);
       input.value = formatValue(items[match]!);
       syncAria();
       emit("change", true);
@@ -522,8 +532,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (match >= 0 && match !== currentIndex) {
       currentIndex = match;
       lastReportedIndex = match;
-      engine.jump(match * pitch());
-      renderAt(match * pitch());
+      const p = pitch();
+      engine.rebase(trackOf(p), match * p);
       syncAria();
       emit("input", false);
     }
@@ -564,7 +574,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (!allowTextInput && nextMode === "input") return api;
     if (nextMode === mode) return api;
     mode = nextMode;
-    engine.stop(true);
+    engine.stop("finish");
     if (mode === "input") {
       const cur = items[currentIndex];
       input.value = cur ? formatValue(cur) : "";
@@ -584,15 +594,15 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   syncRootClasses();
   syncBounds();
   syncError();
-  engine.rebase(currentIndex * pitch());
-  renderAt(currentIndex * pitch());
+  const initialPitch = pitch();
+  engine.rebase(trackOf(initialPitch), currentIndex * initialPitch);
   syncAria();
 
   const api: ScrollFieldComponent = {
     element,
     getValue: () => items[currentIndex]?.value,
     setValue: (value, opts) => {
-      if (engine.moving() && !opts?.force) return api;
+      if (isEngineMoving() && !opts?.force) return api;
       const idx = items.findIndex((item) => item.value === value);
       if (idx < 0) return api;
       return api.setIndex(idx, opts);
@@ -600,17 +610,16 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     update: (value) => api.setValue(value),
     getIndex: () => currentIndex,
     setIndex: (index, opts) => {
-      if (engine.moving() && !opts?.force) return api;
+      if (isEngineMoving() && !opts?.force) return api;
       if (items.length === 0) return api;
       const target = nearestAllowedIndex(index);
       currentIndex = target;
       lastReportedIndex = target;
       const p = pitch();
       if (opts?.animate) {
-        engine.scrollTo(target * p, { animate: true });
+        engine.scrollTo(target * p, "animate");
       } else {
-        engine.jump(target * p);
-        renderAt(target * p);
+        engine.rebase(trackOf(p), target * p);
         syncAria();
         if (mode === "input" && items[target]) input.value = formatValue(items[target]!);
       }
@@ -625,8 +634,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       lastReportedIndex = currentIndex;
       syncRootClasses();
       syncBounds();
-      engine.jump(currentIndex * pitch());
-      renderAt(currentIndex * pitch());
+      const p = pitch();
+      engine.rebase(trackOf(p), currentIndex * p);
       syncAria();
       return api;
     },
@@ -636,7 +645,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     isDisabled: () => disabled,
     setDisabled: (next) => {
       disabled = Boolean(next);
-      if (disabled) engine.stop(false);
+      if (disabled) engine.stop("cancel");
       syncRootClasses();
       syncAria();
       return api;
@@ -646,21 +655,22 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       syncError();
       return api;
     },
-    isMoving: () => engine.moving(),
+    isMoving: () => isEngineMoving(),
     stop: (finish = false) => {
-      engine.stop(finish);
+      engine.stop(finish ? "finish" : "cancel");
       return api;
     },
     syncBounds: () => {
       syncBounds();
+      const p = pitch();
       if (items.length > 0 && !isIndexAllowed(currentIndex)) {
         const next = nearestAllowedIndex(currentIndex);
         currentIndex = next;
         lastReportedIndex = next;
-        engine.jump(next * pitch());
-        renderAt(next * pitch());
+        engine.rebase(trackOf(p), next * p);
+      } else {
+        renderAt(engine.position());
       }
-      renderAt(engine.position());
       syncAria();
       return api;
     },
@@ -680,6 +690,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     destroy: () => {
       if (typeTimer) clearTimeout(typeTimer);
       detachEngine();
+      engine.destroy();
       container.removeEventListener("pointerdown", onPointerDownModality);
       container.removeEventListener("keydown", onKeyDownModality);
       container.removeEventListener("focus", onContainerFocus);
