@@ -117,6 +117,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let preEditIndex = currentIndex;
   let suppressRestChange = false;
   let caughtOnPress = false;
+  let lastWheelStamp = -Infinity;
   let lastInputModality: "keyboard" | "pointer" = "keyboard";
   let typeBuffer = "";
   let typeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -399,6 +400,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const mapWheelStep = (event: WheelEvent, p: number | undefined): { delta: number; notched?: boolean } | null => {
     const size = p ?? pitch();
     if (!size || !event.deltaY) return null;
+    const gap = event.timeStamp - lastWheelStamp;
+    lastWheelStamp = event.timeStamp;
     const way = Math.sign(event.deltaY);
     const { wheelDeltaY = 0 } = event as WheelEvent & { wheelDeltaY?: number };
     let clicks = 0;
@@ -410,7 +413,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     if (clicks !== 0) {
       return { delta: clicks * size, notched: true };
     }
-    if (!Number.isInteger(event.deltaY)) {
+    if (!Number.isInteger(event.deltaY) && gap > 110) {
       return { delta: way * size, notched: true };
     }
     return { delta: event.deltaY, notched: false };
@@ -481,6 +484,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     onTap: (ev) => {
       if (caughtOnPress) {
         caughtOnPress = false;
+        const p = pitch();
+        const curRow = Math.round(engine.position() / p);
+        const nearest = nearestAllowedIndex(curRow);
+        const targetRow = loop ? curRow + ((nearest - clampOrWrapIndex(curRow) + items.length + Math.floor(items.length / 2)) % items.length - Math.floor(items.length / 2)) : nearest;
+        engine.scrollTo(targetRow * p, "animate");
         return;
       }
       if (disabled || mode === "input") return;
