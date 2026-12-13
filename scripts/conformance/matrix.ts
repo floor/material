@@ -1,9 +1,10 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
+import { concurrencyLine, resolveFixtureConcurrency } from "./concurrency";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
@@ -20,7 +21,6 @@ import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetail
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
-export const matrixPoolSize = Math.min(16, Math.max(1, availableParallelism()));
 
 /** Run `run` over `items` with at most `limit` workers. Results stay in input order. */
 export async function mapInOrder<T, R>(
@@ -53,6 +53,8 @@ type MatrixOptions = {
   out?: string;
   components?: string[];
   rowIds?: ReadonlySet<string>;
+  /** Fixture scripts measured at once; the run's flag or env value when omitted. */
+  concurrency?: number;
   readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
 };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
@@ -487,6 +489,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (options.readComponent && options.out === undefined) {
     throw new Error("Custom matrix readings require a separate output file");
   }
+  const concurrency = options.concurrency ?? resolveFixtureConcurrency();
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`The matrix needs a positive fixture-script count, got ${concurrency}`);
+  }
+  // Diagnostics go to stderr: some entries write their JSON result to stdout.
+  console.error(concurrencyLine(concurrency));
   const activeEngines = options.engines ?? engines;
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
@@ -628,7 +636,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  const measuredPages = await mapInOrder(selected, matrixPoolSize, async binding => {
+  const measuredPages = await mapInOrder(selected, concurrency, async binding => {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair]
