@@ -368,6 +368,13 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - Plain merge commits only; squash is never used.
 - A change under `src/` ships with a `.changes/<slug>.md` fragment; a documentation-only change
   needs none. Only a release pull request edits `CHANGELOG.md`.
+- Commits keep the `Agent:` trailer in the final trailer paragraph. Where the agent's vendor has a
+  verified GitHub account, also add its `Co-authored-by:` line in that same trailer paragraph:
+  - Claude: `Co-authored-by: Claude <noreply@anthropic.com>`
+  - GPT / Codex: `Co-authored-by: Codex <noreply@openai.com>`
+  - Cursor: `Co-authored-by: Cursor Agent <cursoragent@cursor.com>`
+  - Gemini: `Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>`
+  Other vendors use the `Agent:` trailer only — never a guessed address.
 - A spec-driven change names its source in the commit body, after the description:
 
   ```text
@@ -377,6 +384,7 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
   CornerSmall, Compose Material 3 1.5.0 with the tooling pin 08ec699d.
 
   Agent: <name> · <role>
+  Co-authored-by: <vendor account> <<verified address>>
   ```
 
 - A pull request body carries, in this order: what was wrong and how it was measured; the failing
