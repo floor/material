@@ -31,9 +31,9 @@
  * the animations, and then the steps above run from there. It is semantic
  * readiness only; it is not a second scan of the animations.
  *
- * An expired animation wait lists the animations still running. A caller
- * that supplies an end-state check can recover if the final scan is empty
- * and its expected value has landed.
+ * If the deadline beats the next frame, recheck both the captured animations
+ * and the current subtree. When both are quiet, any caller-supplied end-state
+ * check must still confirm the expected paint.
  *
  *   import { settle } from "./browser-settle";
  *
@@ -130,12 +130,11 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       // A running animation with no end — an indeterminate progress bar, a
       // pulsing badge — never finishes, and a paused one is not moving, so
       // neither is awaited: only what will end is what "settled" means.
-      const running = (includeInfinite = false): Animation[] => scopesOf()
+      const isRunning = (animation: Animation): boolean =>
+        animation.playState === "running" && Number.isFinite(animation.effect?.getComputedTiming().iterations ?? 0);
+      const running = (): Animation[] => scopesOf()
         .flatMap((scope) => (scope instanceof Element ? scope.getAnimations({ subtree: true }) : scope.getAnimations()))
-        .filter((animation) => {
-          if (animation.playState !== "running") return false;
-          return includeInfinite || Number.isFinite(animation.effect?.getComputedTiming().iterations ?? 0);
-        });
+        .filter(isRunning);
       const started = performance.now();
       const left = (): number => cap - (performance.now() - started);
       const nextFrame = (remaining: number): Promise<"done" | "timeout"> => new Promise((resolve) => {
@@ -145,9 +144,12 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
           resolve("done");
         });
       });
-      const timedOut = (wait: "animation completion" | "animation confirmation frame") => ({
+      let pending = running();
+      // The timer can win after the last animation ended but before its frame
+      // callback. A fresh scan also catches a child transition that just began.
+      const atDeadline = (wait: "animation completion" | "animation confirmation frame") => ({
         wait,
-        running: running(true).map(animation => {
+        running: [...new Set([...running(), ...pending.filter(isRunning)])].map(animation => {
           const effect = animation.effect instanceof KeyframeEffect ? animation.effect : null;
           const element = effect?.target;
           const name = animation instanceof CSSTransition ? animation.transitionProperty
@@ -158,20 +160,19 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         }),
       });
 
-      let pending = running();
       for (;;) {
         // WebKit can report a finished card ripple while its finished promise
         // is still pending. Check only the captured animations between scans.
         while (pending.some(animation => animation.playState === "running")) {
           const remaining = left();
           if (remaining <= 0 || (await nextFrame(remaining)) === "timeout") {
-            return timedOut("animation completion");
+            return atDeadline("animation completion");
           }
         }
         // Confirm on the next frame so a later transition joins the next batch.
         const remaining = left();
         if (remaining <= 0 || (await nextFrame(remaining)) === "timeout" || left() <= 0) {
-          return timedOut("animation confirmation frame");
+          return atDeadline("animation confirmation frame");
         }
         pending = running();
         if (pending.length === 0) return "finished" as const;
@@ -182,7 +183,7 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
   if (animations === "missing") throw new Error(`settle: ${target} is not in the page`);
   if (typeof animations === "object") {
     const { wait, running } = animations;
-    if (running.length || !verifyAnimationEnd || !await verifyAnimationEnd()) {
+    if (running.length || (verifyAnimationEnd && !await verifyAnimationEnd())) {
       throw new Error(
         `settle: ${target ?? "the document"} timed out waiting for ${wait} after ${animationCapMs} ms (running animations: ${running.join(", ") || "none"})`,
       );
