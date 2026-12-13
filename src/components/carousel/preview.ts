@@ -1,11 +1,11 @@
-// src/components/carousel/engine/preview.ts
+// src/components/carousel/preview.ts
 //
 // The opening paint, and the size the server uses when the host has no layout.
 // Both are installed on the SSR bridge. A browser bundle does not import this
 // module; the engine asks the bridge and finds nothing.
 
-import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../constants";
-import { isServerMount } from "../../../elements/lifecycle";
+import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "./constants";
+import { isServerMount } from "../../elements/lifecycle";
 import { PREVIEW_STYLE, type SlideRecord } from "./slides";
 import type { Layout, Placement } from "./geometry";
 

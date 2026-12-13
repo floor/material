@@ -38,7 +38,7 @@ const bundle = await Bun.build({
   entrypoints: ["carousel-reference-entry.ts"],
   target: "browser",
   format: "iife",
-  plugins: [...plantFault({ nopadding: [/carousel\/engine\/windowed\.ts$/, "createLayout({ config, variant, gap, padding, size,", "createLayout({ config, variant, gap, padding: 0, size,"] }, { probe: true }), {
+  plugins: [...plantFault({ nopadding: [/carousel\/windowed\.ts$/, "createLayout({ config, variant, gap, padding, size,", "createLayout({ config, variant, gap, padding: 0, size,"] }, { probe: true }), {
     name: "virtual-entry",
     setup(build) {
       build.onResolve({ filter: /^carousel-reference-entry\.ts$/ }, () => ({ path: "carousel-reference-entry.ts", namespace: "carousel-reference" }));

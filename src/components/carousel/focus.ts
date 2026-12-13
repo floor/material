@@ -1,9 +1,9 @@
-// src/components/carousel/engine/focus.ts
+// src/components/carousel/focus.ts
 //
 // Leaving the carousel: the tab stop before or after it in the page around.
 
-import { tabStops } from "../../../core/dom/focus";
-import { shadowHost } from "../../../core/dom/shadow-host";
+import { tabStops } from "../../core/dom/focus";
+import { shadowHost } from "../../core/dom/shadow-host";
 
 /**
  * The nearest tab stop before or after a container, in the page's tab order,

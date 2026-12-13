@@ -33,7 +33,7 @@ import { plantFault } from "./carousel-faults";
 
 const bundle = await Bun.build({
   entrypoints: [resolve("scripts/carousel-click-drag-entry.ts")], target: "browser", format: "esm", minify: true,
-  plugins: plantFault({ focusmoves: [/carousel\/engine\/windowed\.ts$/, "    if (ignorePointerFocus) {\n      ignorePointerFocus = false;\n      return;\n    }\n", ""] }, { probe: true }),
+  plugins: plantFault({ focusmoves: [/carousel\/windowed\.ts$/, "    if (ignorePointerFocus) {\n      ignorePointerFocus = false;\n      return;\n    }\n", ""] }, { probe: true }),
 });
 assert(bundle.success, String(bundle.logs));
 const js = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
