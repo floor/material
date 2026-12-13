@@ -14,6 +14,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 700 }, reducedMotion: "no-preference" });
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
+    assert.ok(server.port, "Expected an HTTP port for the replay");
     await open(page, server.port, "engineReplay");
     assert.deepEqual(streams.map(stream => stream.name).sort(), Object.keys(baseline.runs).sort());
     let samples = 0;
