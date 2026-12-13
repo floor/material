@@ -64,9 +64,10 @@ test("the reduced-motion preview resets the mask variables the inline styles car
   // Ordinary motion writes the mask variables inline on each slide…
   expect(inline).toContain("--mtrl-carousel-mask-inset");
   expect(inline).toContain("--mtrl-carousel-mask-offset");
-  // …so reduced motion must reset both, or the mask keeps cropping the slide.
-  expect(media).toContain("--mtrl-carousel-mask-inset:0px!important");
-  expect(media).toContain("--mtrl-carousel-mask-offset:0px!important");
+  // …so reduced motion must carry the placement's real inset (0px would size
+  // the image to the narrow box instead of the full item) and its offset.
+  expect(media).toMatch(/--mtrl-carousel-mask-inset:[1-9][0-9.]*px!important/);
+  expect(media).toMatch(/--mtrl-carousel-mask-offset:-?[0-9.]+px!important/);
 });
 
 

@@ -59,8 +59,14 @@ export const openingPreview = (
         + `clip-path:none!important;`
         + `--${prefix}-carousel-inset:${insetOf(0, vertical)}!important;`
         + `--${prefix}-carousel-fade:${fade.toFixed(3)}!important;`
-        + `--${prefix}-carousel-mask-inset:0px!important;`
-        + `--${prefix}-carousel-mask-offset:0px!important}`);
+        // The image is laid out wider than the box and cropped by the mask;
+        // keep the placement's real inset so the preview paints the same
+        // image rect the upgraded element paints (0px would shrink it).
+        + `--${prefix}-carousel-mask-inset:${inset}px!important;`
+        + `--${prefix}-carousel-mask-offset:${-inset}px!important}`);
+      if (inset > 0) {
+        rules.push(`${selector}:dir(rtl){--${prefix}-carousel-mask-offset:${inset}px!important}`);
+      }
     }
     rules.push("}");
   }

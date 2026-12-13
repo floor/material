@@ -1,0 +1,211 @@
+#!/usr/bin/env bun
+// scripts/check-carousel-ssr-preview.ts
+// The server preview must paint what the upgraded element paints under
+// prefers-reduced-motion: reduce — no shift at upgrade (#1615).
+//
+// For each layout (multi-browse and hero at 682x240, LTR and RTL) the check
+// server-renders <m-carousel>, loads the markup in Chromium and WebKit with
+// reduced motion forced, measures every slide's item box and image rect,
+// then upgrades the element with the client bundle and measures again.
+// Every per-item delta (box x/width, image x/width) must stay within 1 px.
+//
+//   bun run scripts/check-carousel-ssr-preview.ts
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { compileString, Logger } from "sass";
+import { launchChromium } from "./browser-profile";
+import { renderElement } from "../src/ssr/index";
+import "./fixtures/ssr-css";
+import { componentStyles, resolveStyleDependencies } from "./style-manifest";
+
+const root = resolve(import.meta.dir, "..");
+const compile = (source: string): string => compileString(`@use "${source}";`, {
+  loadPaths: [resolve(root, "src/styles")],
+  logger: Logger.silent,
+}).css;
+const css = [compile("themes/baseline"), compile("base/reset"), compile("components/carousel")].join("\n");
+// The client bundle cannot import sass, so compile the full registry here and inline it.
+const allCss = Object.fromEntries(
+  [["ripple", "utilities/ripple"], ...resolveStyleDependencies(Object.keys(componentStyles)).map((name) => [name, componentStyles[name].source])]
+    .map(([name, source]) => [name, compile(source)]),
+);
+
+const entry = "carousel-ssr-preview-entry.ts";
+const bundle = await Bun.build({
+  entrypoints: [entry],
+  target: "browser",
+  format: "iife",
+  plugins: [{
+    name: "carousel-ssr-preview-fixture",
+    setup(build) {
+      build.onResolve({ filter: /^carousel-ssr-preview-entry\.ts$/ }, () => ({ path: resolve(root, entry) }));
+      build.onLoad({ filter: /carousel-ssr-preview-entry\.ts$/ }, () => ({
+        contents: `
+          import { defineCarousel } from "./src/elements/carousel";
+          import { registerStyles } from "./src/elements/styles";
+          registerStyles(${JSON.stringify(allCss)});
+          defineCarousel();
+        `,
+        loader: "ts",
+      }));
+    },
+  }],
+});
+assert.ok(bundle.success, String(bundle.logs));
+const client = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
+
+const colors = ["#1976d2", "#388e3c", "#f57c00", "#7b1fa2", "#c2185b", "#00796b"];
+const svgImage = (index: number): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">` +
+  `<rect width="640" height="480" fill="${colors[index % colors.length]}"/>` +
+  `<circle cx="320" cy="240" r="140" fill="#ffffff" fill-opacity="0.3"/>` +
+  `<text x="320" y="255" text-anchor="middle" font-size="64" fill="#fff">${index + 1}</text></svg>`;
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(req) {
+    const match = /^\/img\/(\d+)\.svg$/.exec(new URL(req.url).pathname);
+    if (match) {
+      return new Response(svgImage(Number(match[1])), {
+        headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+    return new Response("not found", { status: 404 });
+  },
+});
+const baseUrl = `http://localhost:${server.port}/`;
+
+interface Spec {
+  name: string;
+  variant: "multi-browse" | "hero";
+  rtl: boolean;
+}
+const SPECS: readonly Spec[] = [
+  { name: "multi-browse", variant: "multi-browse", rtl: false },
+  { name: "multi-browse-rtl", variant: "multi-browse", rtl: true },
+  { name: "hero", variant: "hero", rtl: false },
+  { name: "hero-rtl", variant: "hero", rtl: true },
+];
+const HOST_STYLE = "width:682px;height:240px;margin:16px";
+
+type Rects = Record<string, { box: [number, number]; img: [number, number] }>;
+const measure = (page: Page): Promise<Rects> => page.evaluate(() => {
+  const host = document.querySelector("m-carousel")!;
+  const out: Record<string, { box: [number, number]; img: [number, number] }> = {};
+  for (const item of host.shadowRoot!.querySelectorAll<HTMLElement>('[part="layer"] > [part="item"]')) {
+    const ir = item.getBoundingClientRect();
+    const img = item.querySelector<HTMLElement>(".mtrl-carousel__image");
+    const mr = img?.getBoundingClientRect();
+    out[item.getAttribute("data-index") ?? "?"] = {
+      box: [ir.x, ir.width],
+      img: mr ? [mr.x, mr.width] : [NaN, NaN],
+    };
+  }
+  return out;
+});
+
+const TOLERANCE_PX = 1;
+const failures: string[] = [];
+
+const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Promise<void> => {
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.setDefaultTimeout(15_000);
+  try {
+    const items = Array.from({ length: 6 }, (_, i) =>
+      `<m-carousel-item src="${baseUrl}img/${i}.svg" label="Slide ${i + 1}"></m-carousel-item>`).join("");
+    const markup = renderElement("m-carousel", {
+      variant: spec.variant,
+      style: HOST_STYLE,
+      ...(spec.rtl ? { dir: "rtl" } : {}),
+    }, items);
+    await page.setContent(
+      `<!doctype html><html${spec.rtl ? ' dir="rtl"' : ""}><head><meta charset="utf-8"></head>` +
+      `<body style="margin:0">${markup}</body></html>`,
+      { waitUntil: "domcontentloaded" },
+    );
+    await page.addStyleTag({ content: css });
+    assert.equal(await page.evaluate(() => customElements.get("m-carousel")), undefined, `${engine} ${spec.name}: upgraded too early`);
+
+    // Off-window slides load lazily; wait only for the painted ones to decode.
+    await page.waitForFunction(() => {
+      const imgs = [...document.querySelector("m-carousel")!.shadowRoot!.querySelectorAll<HTMLImageElement>(".mtrl-carousel__image")];
+      return imgs.some((img) => img.complete && img.naturalWidth === 640 && img.naturalHeight === 480);
+    });
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const before = await measure(page);
+
+    // Upgrade with the client bundle and let the engine settle.
+    await page.addScriptTag({ content: client });
+    try {
+      await page.waitForFunction(() => customElements.get("m-carousel") !== undefined);
+    } catch (cause) {
+      console.log(`${engine} ${spec.name}: upgrade wait failed; pageerrors=${JSON.stringify(errors)} defined=${await page.evaluate(() => customElements.get("m-carousel") !== undefined)}`);
+      throw cause;
+    }
+    await page.waitForTimeout(350);
+    await page.waitForFunction(() => {
+      const items = [...document.querySelector("m-carousel")!.shadowRoot!.querySelectorAll<HTMLElement>('[part="layer"] > [part="item"]')];
+      return items.every((item) => {
+        if (item.getBoundingClientRect().width <= 1) return true;
+        const img = item.querySelector<HTMLImageElement>(".mtrl-carousel__image");
+        return !img || (img.complete && img.naturalWidth === 640);
+      });
+    });
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    const after = await measure(page);
+
+    let maxDelta = 0;
+    for (const index of Object.keys(after)) {
+      const b = before[index];
+      const a = after[index];
+      // Compare only slides painted in both states (the window hides the rest).
+      if (!b || b.box[1] <= 1 || a.box[1] <= 1) continue;
+      for (const [label, bv, av] of [
+        ["box.x", b.box[0], a.box[0]],
+        ["box.width", b.box[1], a.box[1]],
+        ["img.x", b.img[0], a.img[0]],
+        ["img.width", b.img[1], a.img[1]],
+      ] as const) {
+        const delta = Math.abs(bv - av);
+        maxDelta = Math.max(maxDelta, delta);
+        if (delta > TOLERANCE_PX) {
+          failures.push(`${engine} ${spec.name} item #${index}: ${label} shifted ${delta.toFixed(1)}px at upgrade (${bv.toFixed(1)} -> ${av.toFixed(1)})`);
+        }
+      }
+    }
+    console.log(`${engine} ${spec.name}: items=${Object.keys(after).length} maxUpgradeΔ=${maxDelta.toFixed(1)}px`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+};
+
+const options = { viewport: { width: 900, height: 750 }, reducedMotion: "reduce" } as const;
+try {
+  const chromium = await launchChromium({ headless: true, ...options });
+  try {
+    for (const spec of SPECS) await runSpec(chromium, "chromium", spec);
+  } finally {
+    await chromium.close();
+  }
+  const webkitBrowser: Browser = await webkit.launch({ headless: true });
+  try {
+    const webkitContext = await webkitBrowser.newContext(options);
+    try {
+      for (const spec of SPECS) await runSpec(webkitContext, "webkit", spec);
+    } finally {
+      await webkitContext.close();
+    }
+  } finally {
+    await webkitBrowser.close();
+  }
+} finally {
+  server.stop(true);
+}
+
+assert.equal(failures.length, 0, failures.join("\n"));
+console.log("Passed: the reduced-motion server preview paints the upgraded layout.");
