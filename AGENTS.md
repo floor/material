@@ -368,10 +368,10 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - Plain merge commits only; squash is never used.
 - A change under `src/` ships with a `.changes/<slug>.md` fragment; a documentation-only change
   needs none. Only a release pull request edits `CHANGELOG.md`.
-- Commits keep the `Agent:` trailer in the final trailer paragraph, including the model, version,
+- The final non-empty line of every commit message is its `Agent:` trailer, including the model, version,
   effort and role (read the model and effort from `team status --json`):
   `Agent: <model> <version> · <effort> · <role>`. Where the agent's vendor has a verified GitHub
-  account, also add its `Co-authored-by:` line in that same trailer paragraph using the plain
+  account, put its `Co-authored-by:` line before `Agent:` in that same trailer paragraph using the plain
   vendor name and address:
   - Claude: `Co-authored-by: Claude <noreply@anthropic.com>`
   - GPT / Codex: `Co-authored-by: Codex <noreply@openai.com>`
@@ -386,8 +386,8 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
   The pressed state drew 4 dp where the container is 20 dp. ShapeTokens.kt,
   CornerSmall, Compose Material 3 1.5.0 with the tooling pin 08ec699d.
 
-  Agent: <model> <version> · <effort> · <role>
   Co-authored-by: <vendor name> <<verified vendor address>>
+  Agent: <model> <version> · <effort> · <role>
   ```
 
 - A pull request body carries, in this order: what was wrong and how it was measured; the failing

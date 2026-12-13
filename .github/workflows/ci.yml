@@ -261,7 +261,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.changes.outputs.nightly_next_revision }}
-          fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
+          fetch-depth: 0 # Matrix provenance and the commit-message check need release history.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -278,7 +278,7 @@ jobs:
         env:
           MATRIX_CUTOVER_BASE: ${{ needs.changes.outputs.promotion_base || github.event.pull_request.base.sha }}
         run: bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"
-      - name: Types, ratchets, lint, test naming, test types, internal ids and public names (in parallel)
+      - name: Types, ratchets, lint, naming, ids and commit messages (in parallel)
         # The step's shell stops at the first failing command (bash -e), in the
         # background shells too. `|| status=$?` keeps a failing script from ending
         # its shell before the status is written: without it a failure printed
@@ -286,13 +286,13 @@ jobs:
         run: |
           logs=$(mktemp -d)
           pids=()
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check commit-messages:check; do
             (status=0; bun run "$script" > "$logs/$script.log" 2>&1 || status=$?; echo "$status" > "$logs/$script.status") &
             pids+=($!)
           done
           wait "${pids[@]}" || true
           failed=0
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check commit-messages:check; do
             status=$(cat "$logs/$script.status" 2> /dev/null || echo "not recorded")
             echo "::group::$script (exit $status)"
             cat "$logs/$script.log" || true
