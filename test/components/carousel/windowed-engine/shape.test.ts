@@ -9,7 +9,7 @@ import { createMotion } from "../../../../src/core/scroll/motion";
 import { createSlides } from "../../../../src/components/carousel/engine/slides";
 import type { CarouselConfig } from "../../../../src/components/carousel/types";
 
-const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "notched", "lone"] as const;
+const NAMES = ["position", "destination", "moving", "releaseSpeed", "pressed", "tracking", "tapActive"] as const;
 
 let dom: JSDOM;
 

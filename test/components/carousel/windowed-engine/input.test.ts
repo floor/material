@@ -46,7 +46,7 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
     viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {},
     onDrag: (dragging) => told.push(dragging ? "drag" : "end"),
     onRelease: (speed) => { told.push("release"); released.push(speed); },
-    onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+    onWheel: () => false, onTurn: () => {}, onCross: () => {},
   });
   const stamp = (event: Event, time: number, more = {}) => {
     for (const [key, value] of Object.entries({ timeStamp: time, ...more })) Object.defineProperty(event, key, { value });
@@ -392,7 +392,7 @@ describe("a press that ends without its pointerup", () => {
       onPress: () => {}, onCatch: () => {},
       onDrag: (dragging) => order.push(dragging ? "onDrag(true)" : "onDrag(false)"),
       onRelease: () => order.push("onRelease"),
-      onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+      onWheel: () => false, onTurn: () => {}, onCross: () => {},
     });
     at.input.destroy();
     at.drag(A1.samples);

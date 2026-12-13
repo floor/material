@@ -369,7 +369,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   // ── Movement ────────────────────────────────────────────────
 
   /** Goes to a slide, or the next one in a direction, round a strip without ends. */
-  const go = (to: number, way = 0): void => {
+  const go = (to: number, way = 0, tap = false): void => {
     epoch++;
     core.endInput();
     const count = slides.records.length;
@@ -381,7 +381,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       const { stops } = layout;
       const near = core.destination();
       pending = true;
-      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near), tap ? "tap" : "animate");
     } else anchor = null;
     select(target);
   };
@@ -485,7 +485,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const handleClick = (e: MouseEvent): void => {
     const record = slides.recordOf(e.target);
-    if (record && record.index !== index) go(record.index);
+    if (record && record.index !== index) go(record.index, 0, true);
   };
 
   // ── Hand and wheel ──────────────────────────────────────────
@@ -511,6 +511,23 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         told = false;
       }
     },
+    onTap: (event, retarget) => {
+      if (!retarget) return false;
+      // The window sees a shadow host as the target. Find the slide in this
+      // strip, including when a nested control received the release.
+      const path = event.composedPath();
+      if (!path.includes(scroller)) return false;
+      const item = path.find(node => (node as Node).parentNode === layer);
+      const record = slides.recordOf(item);
+      caught = false;
+      ignorePointerFocus = false;
+      if (!record) {
+        pending = true;
+        return "resume";
+      }
+      go(record.index, 0, true);
+      return;
+    },
     onDrag: (dragging) => {
       if (dragging) {
         element.dataset.dragging = "true";
@@ -522,10 +539,14 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       }
     },
     onWheel: () => {
-      if (!layout) return false;
       resize();
-      pending = false;
-      told = false;
+      if (!layout) return false;
+      // A snapping turn reports its target through onTarget. A tail below
+      // threshold must leave the pending selection and announcement alone.
+      if (!snap) {
+        pending = false;
+        told = false;
+      }
       return true;
     },
     crossWheel: () => {
