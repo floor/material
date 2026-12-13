@@ -66,6 +66,7 @@ scenario(basics, {
     const sync = () => {
       out.textContent = `hour=${hours.getValue()} (${hours.getMode()}) | volume=${liters.getValue()} (${liters.getMode()}) | month=${month.getValue()} (${month.getMode()})`;
     };
+    for (const field of [hours, liters, month]) field.on("mode", sync);
     row.append(hours.element, liters.element, month.element);
     body.append(row, out);
     sync();

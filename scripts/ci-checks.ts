@@ -56,7 +56,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field"],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
@@ -114,7 +114,7 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
   { group: "carousel-behaviour-keys", browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"] },
-  { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check", "carousel-iframe-drag:check"] },
+  { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check", "carousel-engine-parity:check", "carousel-iframe-drag:check"] },
   { group: "carousel-compare", browsers: "chromium firefox webkit", checks: ["carousel-compare:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
   // The check runs about 520 s over both engines, above the job limit: one
@@ -134,6 +134,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
+  { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
@@ -209,6 +210,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-behaviour-b:check": ["carousel"],
   "carousel-behaviour-keys:check": ["carousel"],
   "carousel-engine:check": ["carousel"],
+  "carousel-engine-parity:check": ["carousel"],
   "carousel-iframe-drag:check": ["carousel", "timepicker"],
   "carousel-compare:check": ["carousel"],
   "carousel-reference:check": ["carousel"],
@@ -235,6 +237,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "tabs:check": ["tabs"],
   "tabs-scrollable:check": ["tabs"],
   "timepicker-scroll:check": ["timepicker"],
+  "scroll-field:check": ["scroll-field"],
   "tabs-fixed-row:check": ["tabs"],
   "tabs-divider-hit-target:check": ["tabs"],
   "icon-button-tooltip:check": ["icon-button", "tooltip"],

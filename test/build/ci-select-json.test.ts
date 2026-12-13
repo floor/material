@@ -50,14 +50,14 @@ const sorted = (values: readonly string[]): string[] => [...new Set(values)].sor
 
 describe("select --json", () => {
   test("a fast pick prints the human picks once each, sorted", () => {
-    const result = pick(["src/components/carousel/engine/core.ts"]);
+    const result = pick(["src/components/carousel/scroll.ts"]);
     expect(result.full).toBe(false);
     const picks = selectionPicks(result);
     expect(picks.length).toBeGreaterThan(0);
     expect(picks).toEqual([...picks].sort());
     expect(new Set(picks).size).toBe(picks.length);
     expect(picks).toEqual(sorted(result.matrix.flatMap((group) => [...group.checks])));
-    expect(cli("src/components/carousel/engine/core.ts\n", ["--json"]))
+    expect(cli("src/components/carousel/scroll.ts\n", ["--json"]))
       .toBe(`${JSON.stringify({ picks })}\n`);
   });
 
@@ -83,7 +83,7 @@ describe("select --json", () => {
   test("every pick is an existing package script in TeamCLI's token alphabet", () => {
     const token = /^[A-Za-z0-9._:@/-]+$/;
     const picks = [
-      ...selectionPicks(pick(["src/components/carousel/engine/core.ts"])),
+      ...selectionPicks(pick(["src/components/carousel/scroll.ts"])),
       ...selectionPicks(pick(["src/core/compose/component.ts"])),
       ...NO_BROWSER_BASELINE,
     ];
@@ -95,7 +95,7 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      "the fast tier for carousel: 34 of 213 checks",
+      "the fast tier for carousel: 35 of 215 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",
@@ -105,7 +105,7 @@ describe("select --json", () => {
       "  carousel-behaviour-a [chromium]: carousel-behaviour-a:check",
       "  carousel-behaviour-b [chromium]: carousel-behaviour-b:check",
       "  carousel-behaviour-keys [firefox webkit]: carousel-behaviour-keys:check",
-      "  carousel-engine [chromium firefox webkit]: carousel-engine:check carousel-iframe-drag:check",
+      "  carousel-engine [chromium firefox webkit]: carousel-engine:check carousel-engine-parity:check carousel-iframe-drag:check",
       "  carousel-compare [chromium firefox webkit]: carousel-compare:check",
       "  carousel-reference [chromium webkit]: carousel-reference:check",
       "  carousel-layout-padding-chromium [chromium]: carousel-layout-padding-chromium:check",
@@ -126,7 +126,7 @@ describe("select --json", () => {
       "  layout-count [chromium]: layout-count:check",
       "",
     ].join("\n");
-    expect(cli("src/components/carousel/engine/core.ts\n")).toBe(expected);
-    expect(cli("src/components/carousel/engine/core.ts\n", ["--json"]).startsWith('{"picks":')).toBe(true);
+    expect(cli("src/components/carousel/scroll.ts\n")).toBe(expected);
+    expect(cli("src/components/carousel/scroll.ts\n", ["--json"]).startsWith('{"picks":')).toBe(true);
   });
 });
