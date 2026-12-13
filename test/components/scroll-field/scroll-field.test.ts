@@ -300,11 +300,18 @@ describe("createScrollField", () => {
     });
     const container = sf.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
 
-    // Two rapid ArrowDowns without waiting for animation
+    // Two rapid ArrowDowns without waiting for animation; never emits old value on frame 0
+    const liveValues: unknown[] = [];
+    sf.on("input", (e) => liveValues.push(e.value));
     key(container, "ArrowDown");
     key(container, "ArrowDown");
     expect(sf.getValue()).toBe(30);
     expect(container.getAttribute("aria-valuenow")).toBe("30");
+    expect(liveValues).toEqual([]);
+
+    // Modifier keys (Ctrl/Meta/Alt) are not intercepted
+    container.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", ctrlKey: true, bubbles: true, cancelable: true }));
+    expect(sf.getValue()).toBe(30);
 
     // PageDown on 4-item list steps by min(10, len - 1) = 3 (less than a full turn)
     sf.setIndex(0, { force: true });
