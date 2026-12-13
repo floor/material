@@ -12,20 +12,20 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH, createMotion } from "../../../core/scroll/motion";
+import { createMotion } from "../../../core/scroll/motion";
 import { tabNeighbor } from "./focus";
 import { type Layout, createLayout } from "./geometry";
 import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
-import { ahead as landingAhead } from "../../../core/scroll/landing";
+import { ahead as landingAhead, nearestToEnd } from "../../../core/scroll/landing";
 import { FLING_SPEED, REST_DISTANCE, flingDistance, release } from "../../../core/scroll/release";
 import { type SlideRecord, createSlides } from "./slides";
 
 /** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
 const WHEEL_REACH = 1;
-/** One notch alone, from rest on a stop, lands on one it has passed by less than this (px), the smallest of them: it always goes on. */
-const NOTCH_REACH = WHEEL_NOTCH;
-/** How long (s) a wheel's notch takes from where it put the strip to a stop */
-const NOTCH_GLIDE = 0.3;
+/** How far a snapping wheel turn must travel before it commits (px). */
+const WHEEL_TURN_THRESHOLD = 3;
+/** Velocity projection horizon for snapping wheel turns (ms). */
+const WHEEL_TURN_CARRY_MS = 250;
 /** The spring of the `wheel` option, as in native scrolling (rad/s) */
 const WHEEL_RATE = 12;
 
@@ -336,7 +336,12 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       const landing = pending ? stops.of(index, position) : null;
       if (core.tracking() || (moving && position !== landing)) {
         // What moves it goes on from there, at its speed, to its slide's stop.
+        const shift = position - core.position();
         core.rebase(position);
+        if (along.time !== -Infinity) {
+          along.start += shift;
+          along.target += shift;
+        }
         draw();
         if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination());
         else if (moving && landing !== null) throwTo(landing, releaseSpeed!);
@@ -407,7 +412,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   /** Goes to a slide, or the next one in a direction, round a strip without ends. */
   const go = (to: number, way = 0): void => {
     epoch++;
-    turn.time = -Infinity;
+    along.time = turn.time = -Infinity;
     // It takes the strip from a hand that is dragging it.
     input?.end();
     const count = slides.records.length;
@@ -532,6 +537,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
 
   /** The `wheel` option: the deltas of a gesture add up, and go to the stop they reach. */
+  let along = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0, speed: 0, active: false };
   const turnWheel = (e: WheelEvent): void => {
     if (!wheel || vertical || !layout || !e.deltaY) return;
     resize();
@@ -542,6 +548,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
     e.preventDefault();
     input?.end();
+    along.time = -Infinity;
     const fresh = e.timeStamp - turn.time >= WHEEL_QUIET || way !== turn.way;
     if (way !== turn.way) core.cancel();
     if (fresh) turn = { time: 0, way, start: position, delta: 0, target: position };
@@ -577,7 +584,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       // The focus another button gives does not move the strip.
       ignorePointerFocus = !primary;
       if (!primary) return;
-      turn.time = -Infinity;
+      along.time = turn.time = -Infinity;
       pending = false;
       resize();
     },
@@ -604,34 +611,56 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     onWheel: () => {
       if (!layout) return false;
       resize();
-      turn.time = -Infinity;
+      along.time = turn.time = -Infinity;
       pending = false;
       told = false;
       return true;
     },
-    fine: !snap,
+    onWheelTurn: snap ? (event, delta) => {
+      if (!layout) return;
+      const { stops } = layout;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? size : 1;
+      const pixels = delta * unit;
+      const way = Math.sign(pixels);
+      if (!way) return;
+      const elapsed = event.timeStamp - along.time;
+      if (elapsed >= WHEEL_QUIET || way !== along.way) {
+        const start = core.position();
+        along = { time: event.timeStamp, way, start, delta: 0, target: start, speed: 0, active: false };
+      } else {
+        // Smooth the rate in px/ms, bounding coalesced events to an 8 ms interval.
+        along.speed += 0.3 * (pixels / Math.max(8, elapsed) - along.speed);
+      }
+      along.time = event.timeStamp;
+      along.delta += pixels;
+      if (Math.abs(along.delta) < WHEEL_TURN_THRESHOLD) {
+        event.preventDefault();
+        return;
+      }
+      const raw = along.start + along.delta + along.speed * WHEEL_TURN_CARRY_MS;
+      const projected = stops.bounds ? Math.max(stops.bounds[0], Math.min(stops.bounds[1], raw)) : raw;
+      const stop = nearestToEnd(stops, along.start, way, Math.abs(projected - along.start));
+      const advance = way * (stop - along.target) > 0;
+      event.preventDefault();
+      if (!advance) return;
+      resize();
+      turn.time = -Infinity;
+      pending = false;
+      told = false;
+      // Reject noise before interrupting an active release. A new direction
+      // must never inherit the old spring's velocity.
+      if (!along.active && way * (core.destination() - core.position()) < 0) core.cancel();
+      along.active = true;
+      along.target = stop;
+      travelTo(stop, WHEEL_RATE);
+    } : undefined,
+    fine: true,
     onTurn: (travelled) => {
       // A strip about to rest on a stop is on it, or a click would go to where it already goes.
       if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
       else core.moveTo(core.destination() + travelled);
     },
-    onClicks: (way) => {
-      if (!layout) return;
-      const { stops } = layout;
-      const position = core.position();
-      const lone = core.lone();
-      const reach = lone !== null && Math.abs(stops.nearest(lone) - lone) < WHEEL_REACH ? NOTCH_REACH : WHEEL_REACH;
-      let stop = stops.before(position);
-      // The last one passed, this way.
-      if (way < 0 && stop < position) stop = stops.next(stop, 1) ?? stop;
-      for (let next: number | undefined = stop; next !== undefined && way * (position - stop) >= reach; next = stops.next(stop, way)) stop = next;
-      const gap = stop - position;
-      pending = true;
-      // From where the notches put it, losing speed all the way.
-      if (gap) throwTo(stop, Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / NOTCH_GLIDE));
-      select(indexAt(stop));
-      if (!gap) settled();
-    },
+    onClicks: () => letGo(0),
     onCross: turnWheel,
   }) : undefined;
 
