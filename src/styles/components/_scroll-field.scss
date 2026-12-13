@@ -114,6 +114,7 @@ $component: '#{base.$prefix}-scroll-field';
     font-size: var(--#{base.$prefix}-scroll-field-inactive-font-size, 45px);
     line-height: var(--#{base.$prefix}-scroll-field-inactive-line-height, 52px);
     font-weight: 400;
+    letter-spacing: normal;
     color: t.color('outline');
     white-space: nowrap;
     transition: color 120ms ease, font-size 120ms ease;
