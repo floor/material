@@ -396,9 +396,8 @@ describe("windowedEngine", () => {
     expect(carousel.getValue()).toBe(10 + slides);
     expect(place(10 + slides)).toBe(start);
   });
-  // Past the quiet gap each turn starts at the displayed position. While the
-  // spring is still short of the first stop a small turn targets it again.
-  for (const [size, count] of [[100, 2], [53, 3], [120, 2], [-100, 2]] as const) test(`${count} turns of ${size} px 150 ms apart reset speed`, () => {
+  // Each separate turn counts from the last stop even during a spring.
+  for (const [size, count] of [[100, 2], [53, 3], [120, 2], [-100, 2]] as const) test(`${count} turns of ${size} px 150 ms apart each advance one stop`, () => {
     const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     settle();
@@ -412,7 +411,7 @@ describe("windowedEngine", () => {
       }
     }
     settle();
-    expect(carousel.getValue()).toBe(10 + Math.sign(size));
+    expect(carousel.getValue()).toBe(10 + count * Math.sign(size));
   });
   test("at an end a notch does nothing, and with snap off it is its delta alone", async () => {
     const carousel = create({ initialSlide: 39 });

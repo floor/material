@@ -269,11 +269,12 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     const cssPitch = element.isConnected && win
       ? parseFloat(win.getComputedStyle(element).getPropertyValue(`--${prefix}-scroll-field-pitch`))
       : 0;
-    const h = cssPitch > 0 ? cssPitch : (rowWindow.entries[0]?.node.element.getBoundingClientRect().height ?? 0);
+    // Transforms already scale row translations. Measuring a transformed
+    // rectangle here would apply the ancestor's scale to the pitch twice.
+    const row = rowWindow.entries[0]?.node.element;
+    const h = cssPitch > 0 ? cssPitch : row && win ? parseFloat(win.getComputedStyle(row).height) : 0;
     const measured = h > 0 ? h : lastPitch;
-    // Translated bounding boxes can jitter by a few millionths of a pixel.
-    // Keep the track and its rendered rows on the same pitch between changes.
-    if (Math.abs(measured - lastPitch) > 0.001) {
+    if (measured !== lastPitch) {
       const prev = lastPitch;
       lastPitch = measured;
       if (!(engine.moving() || engine.pressed() || engine.wheeling())) {
