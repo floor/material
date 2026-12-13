@@ -192,7 +192,7 @@ const registerDialMotion = (host: HTMLElement): void => {
 const timepickerSpec = {
   name: "timepicker",
   create: (config) => create(config as TimepickerElementConfig),
-  styles: ["progress", "button", "icon-button", "timepicker"],
+  styles: ["progress", "button", "icon-button", "scroll-field", "timepicker"],
   // The dialog opens in the top layer, so its wrapper needs no box in normal flow.
   hostStyles: `:host{display:contents}:host(:not([inline]))>.${PREFIX}-time-picker{display:contents}`,
   attributes: {

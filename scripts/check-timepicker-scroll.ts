@@ -38,7 +38,7 @@ window.make = (options = {}) => {
   picker.on("change", () => changes.push(picker.getValue()));
 };
 window.hours = () => document.querySelector(".mtrl-time-picker__hours");
-window.list = () => hours().querySelector(".mtrl-time-picker__scroll-list");
+window.list = () => hours().querySelector(".mtrl-scroll-field__list");
 window.wheel = (init, delta) => {
   const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 0, ...init });
   if (delta !== undefined) Object.defineProperty(event, "wheelDeltaY", { value: delta });
@@ -46,9 +46,12 @@ window.wheel = (init, delta) => {
   return event.defaultPrevented;
 };
 window.position = () => {
-  const rows = [...hours().querySelectorAll(".mtrl-time-picker__scroll-item")];
+  const rows = [...hours().querySelectorAll(".mtrl-scroll-field__item")];
   const row = rows.find(item => item.hasAttribute("data-selected"));
-  return Number(row.textContent) % 12 - Number(row.style.getPropertyValue("--mtrl-time-picker-offset"));
+  const m = row.style.transform.match(/translate3d\\(0(?:px)?,\\s*([-\\d.]+)px/);
+  const dy = m ? Number(m[1]) : 0;
+  const pitch = row.getBoundingClientRect().height || 60;
+  return Number(row.textContent) % 12 - dy / pitch;
 };
 make();
 window.ready = true;
@@ -135,7 +138,7 @@ const settled = async (page: Page, where: string): Promise<void> => {
     let size = NaN;
     for (let i = 0; i < 20; i++) {
       await new Promise(done => requestAnimationFrame(done));
-      const rows = [...field.querySelectorAll<HTMLElement>(".mtrl-time-picker__scroll-item")];
+      const rows = [...field.querySelectorAll<HTMLElement>(".mtrl-scroll-field__item")];
       seen.push(rows.map(row => `${row.textContent}@${row.getBoundingClientRect().top.toFixed(1)}`).sort().join());
       const row = field.querySelector<HTMLElement>("[data-selected]")!;
       const rect = row.getBoundingClientRect();
@@ -176,9 +179,9 @@ const cases = async (name: string, page: Page): Promise<void> => {
         const made = getComputedStyle(field.querySelector(selector)!);
         return { fontSize: made.fontSize, lineHeight: made.lineHeight, letterSpacing: made.letterSpacing };
       };
-      const selected = label(".mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label");
-      const unselected = label(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
-      const item = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item")!.getBoundingClientRect();
+      const selected = label(".mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label");
+      const unselected = label(".mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label");
+      const item = field.querySelector<HTMLElement>(".mtrl-scroll-field__item")!.getBoundingClientRect();
       // container-{3,4}-digits.min-width, measured on the field the picker
       // renders: the renderer marks the widest value's digit count on this
       // element, so the token must hold here, not on a detached probe.
@@ -240,7 +243,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
       await page.waitForTimeout(300);
       const got = await page.evaluate(() => [...document.querySelectorAll("[role=spinbutton]")].map(field => {
         const box = field.getBoundingClientRect();
-        return [...field.querySelectorAll(".mtrl-time-picker__scroll-item")].find(row => {
+        return [...field.querySelectorAll(".mtrl-scroll-field__item")].find(row => {
           const rect = row.getBoundingClientRect();
           return Math.abs(rect.top + rect.height / 2 - box.top - box.height / 2) < 1;
         })?.textContent;
@@ -262,7 +265,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
 
   await check("five rows a field", async () => {
     await make();
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[role=spinbutton]")].map(field => field.querySelectorAll(".mtrl-time-picker__scroll-item").length)), [5, 5]);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("[role=spinbutton]")].map(field => field.querySelectorAll(".mtrl-scroll-field__item").length)), [5, 5]);
   });
 
   const step = 4.000244140625;
@@ -489,7 +492,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
     await page.waitForTimeout(150);
     await page.evaluate(() => document.getElementById("a")!.append((window as unknown as { picker: { element: HTMLElement } }).picker.element));
     assert.deepEqual(await page.evaluate(() => [document.querySelector("[data-dragging]"), (window as unknown as Fixture).position()]), [null, 7]);
-    await page.locator(".mtrl-time-picker__hours").focus();
+    await page.locator(".mtrl-time-picker__hours [role=spinbutton]").focus();
     await page.keyboard.press("ArrowDown");
     await rest();
     assert.equal(`${await value()} ${await changes()}`, "08:46 08:46");
@@ -542,7 +545,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
         const fields = [...dialog.querySelectorAll<HTMLElement>(".mtrl-time-picker__hours, .mtrl-time-picker__minutes, .mtrl-time-picker__seconds")];
         const cells = [...fields, ...dialog.querySelectorAll<HTMLElement>(".mtrl-time-picker__period")].map(cell => cell.getBoundingClientRect()).filter(cell => cell.width);
         const digits = fields.map(field => {
-          const label = field.querySelector("[data-selected] .mtrl-time-picker__scroll-label");
+          const label = field.querySelector("[data-selected] .mtrl-scroll-field__label");
           if (!label) return (field as HTMLInputElement).scrollWidth - field.clientWidth;
           const range = document.createRange();
           range.selectNodeContents(label);
@@ -580,7 +583,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
       for (const unit of ["hours", "minutes"]) {
         const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 100 });
         Object.defineProperty(event, "wheelDeltaY", { value: -120 });
-        document.querySelector(`.mtrl-time-picker__${unit} .mtrl-time-picker__scroll-list`)!.dispatchEvent(event);
+        document.querySelector(`.mtrl-time-picker__${unit} .mtrl-scroll-field__list`)!.dispatchEvent(event);
         await new Promise(done => setTimeout(done, 60));
       }
       await new Promise(done => setTimeout(done, 1200));
@@ -590,7 +593,7 @@ const cases = async (name: string, page: Page): Promise<void> => {
   await check("with reduced motion a key lands at once", async () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await make();
-    await page.locator(".mtrl-time-picker__hours").focus();
+    await page.locator(".mtrl-time-picker__hours [role=spinbutton]").focus();
     await page.keyboard.press("ArrowDown");
     const at = await page.evaluate(() => (window as unknown as Fixture).position());
     await page.emulateMedia({ reducedMotion: null });

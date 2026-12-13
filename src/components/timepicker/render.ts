@@ -154,7 +154,6 @@ export const renderTimePicker = (
         class: `${config.prefix}-time-picker__scroll-field ${config.prefix}-time-picker__${CLASS[unit]}`,
       });
       const spinbutton = (scroll.element.querySelector('[role="spinbutton"]') ?? scroll.element) as HTMLDivElement;
-      scroll.element.setAttribute("data-type", unit);
       spinbutton.setAttribute("data-type", unit);
       wrapper.appendChild(scroll.element);
       selectors.appendChild(wrapper);
@@ -791,7 +790,7 @@ export const renderTimePicker = (
       timeValue.seconds = value;
     }
     // Another field still moves: the time is whole when both have come to rest.
-    if (!final || Object.values(scrolls).some(field => field.isMoving())) return;
+    if (!final || Object.entries(scrolls).some(([other, field]) => other !== unit && field.isMoving())) return;
     const previousValue = started;
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
