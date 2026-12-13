@@ -44,7 +44,13 @@ export interface ScrollEngine extends Motion {
 }
 
 export const createScrollEngine = (options: ScrollEngineOptions): ScrollEngine => {
-  const motion = createMotion(options);
+  const motion = createMotion({
+    bounds: options.bounds,
+    reducedMotion: options.reducedMotion,
+    connected: options.connected,
+    onFrame: () => options.onFrame(motion.position()),
+    onRest: () => options.onRest(motion.position()),
+  });
   const bindings = new Map<HTMLElement, () => void>();
   const engine: ScrollEngine = {
     ...motion,
