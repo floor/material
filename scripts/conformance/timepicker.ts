@@ -34,7 +34,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   if (!disabled) picker.open();
   if (toggleToInput) picker.setType("input" as TimePickerType);
   if (experimental === "scroll" && !toggleToInput) {
-    const unselected = picker.element.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label");
+    const unselected = picker.element.querySelector<HTMLElement>(".mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label");
     if (unselected) {
       const style = getComputedStyle(unselected);
       const matrix = new DOMMatrixReadOnly(style.transform);
@@ -75,13 +75,13 @@ const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
   part("inlineSide", ".mtrl-time-picker__inline .mtrl-time-picker__side"),
-  part("inlineScroll", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field"),
-  part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label"),
-  part("scroll", piece("scroll-field")),
-  part("scrollSelectedItem", `${piece("scroll-field")} .mtrl-time-picker__scroll-item[data-selected]`),
-  part("scrollNextItem", `${piece("scroll-field")} .mtrl-time-picker__scroll-item:not([data-selected])`),
-  part("scrollSelectedLabel", `${piece("scroll-field")} .mtrl-time-picker__scroll-item[data-selected] > .mtrl-time-picker__scroll-label`),
-  part("scrollUnselectedLabel", `${piece("scroll-field")} .mtrl-time-picker__scroll-item:not([data-selected]) > .mtrl-time-picker__scroll-label`),
+  part("inlineScroll", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field .mtrl-scroll-field__container"),
+  part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label"),
+  part("scroll", `${piece("scroll-field")} .mtrl-scroll-field__container`),
+  part("scrollSelectedItem", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected]`),
+  part("scrollNextItem", `${piece("scroll-field")} .mtrl-scroll-field__item:not([data-selected])`),
+  part("scrollSelectedLabel", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label`),
+  part("scrollUnselectedLabel", `${piece("scroll-field")} .mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label`),
   part("scrollUnselectedPainted", "[data-scroll-unselected-painted]"),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
   part("content", piece("content")), part("actions", piece("actions")), part("actionButtons", piece("action-buttons")),
@@ -112,20 +112,21 @@ for (const type of ["dial", "input"] as const) {
     });
   };
   if (type === "input") {
+    const scrollTarget = `${piece("scroll-field")} [role="spinbutton"]`;
     add("scroll", { ...setup, verifyRest: true, experimental: "scroll" });
-    add("scroll-rtl", { ...setup, verifyRest: true, experimental: "scroll", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
-    add("scroll-24h/rtl", { ...setup, verifyRest: true, experimental: "scroll", format: "24h", direction: "rtl" }, "light", 0, "rest", piece("scroll-field"));
+    add("scroll-rtl", { ...setup, verifyRest: true, experimental: "scroll", direction: "rtl" }, "light", 0, "rest", scrollTarget);
+    add("scroll-24h/rtl", { ...setup, verifyRest: true, experimental: "scroll", format: "24h", direction: "rtl" }, "light", 0, "rest", scrollTarget);
     for (const state of ["hover", "focus", "pressed"] as const) {
       add(`scroll-period-selected/${state}`, { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, state, selectedPeriod);
     }
     add("scroll-period-unselected/hover", { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, "hover", restPeriod);
     add("inline", { ...setup, verifyRest: true, experimental: "inline" });
     for (const scheme of ["light", "dark"] as const) {
-      add(`scroll/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "rest", piece("scroll-field"));
-      add(`scroll-24h/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", format: "24h" }, scheme, 0, "rest", piece("scroll-field"));
-      add(`scroll-hover/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "hover", piece("scroll-field"));
+      add(`scroll/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "rest", scrollTarget);
+      add(`scroll-24h/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", format: "24h" }, scheme, 0, "rest", scrollTarget);
+      add(`scroll-hover/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "hover", scrollTarget);
       add(`scroll-active/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", toggleToInput: true }, scheme, 0, "focus", piece("hours"));
-      add(`scroll-disabled/${scheme}`, { ...setup, verifyRest: true, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field");
+      add(`scroll-disabled/${scheme}`, { ...setup, verifyRest: true, experimental: "inline-scroll", disabled: true }, scheme, 0, "rest", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field [role='spinbutton']");
       add(`scroll-active-disabled/${scheme}`, { ...setup, verifyRest: true, experimental: "inline-scroll", disabled: true, toggleToInput: true }, scheme, 0, "rest", ".mtrl-time-picker__inline input");
     }
   }
@@ -235,7 +236,7 @@ for (const type of ["dial", "input"] as const) {
 addCapture("field/hover", "input", piece("hours"), { variant: "input", group: "time-input-field" }, "hover");
 addCapture("scroll/separator/rest", "input", piece("separator"), { variant: "scroll" }, "rest", { experimental: "scroll" });
 addCapture("scroll/focus", "input", selectedPeriod, { variant: "expressive" }, "focus", { experimental: "scroll" });
-addCapture("scroll/field-focus", "input", piece("scroll-field"), { variant: "expressive" }, "focus", { experimental: "scroll", verifyRest: true });
+addCapture("scroll/field-focus", "input", `${piece("scroll-field")} [role="spinbutton"]`, { variant: "expressive" }, "focus", { experimental: "scroll", verifyRest: true });
 for (const [selected, name, target] of [
   [true, "selected", selectedPeriod], [false, "unselected", restPeriod],
 ] as const) {

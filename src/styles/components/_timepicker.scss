@@ -683,18 +683,17 @@ $_standard-default-spatial: 325ms v.spring-linear((
   position: relative;
   box-sizing: border-box;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
-    pointer-events: none;
-  }
-
   .#{base.$prefix}-scroll-field__container {
     width: 100%;
     min-width: 0;
     padding-inline: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
+    }
   }
 }
 

@@ -22,9 +22,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
 const dialog = ".mtrl-time-picker__dialog[open]";
 const cases: Case[] = [];
 function add(id: string, config: ScrollConfig, state: State = "rest") {
-  const target = `${dialog} .mtrl-time-picker__scroll-field[data-type="${config.unit}"][role="spinbutton"]`;
-  const selected = `${target} .mtrl-time-picker__scroll-item[data-selected]`;
-  const other = `${target} .mtrl-time-picker__scroll-item:not([data-selected], [data-disabled])`;
+  const target = `${dialog} .mtrl-time-picker__scroll-field [data-type="${config.unit}"][role="spinbutton"]`;
+  const selected = `${target} .mtrl-scroll-field__item[data-selected]`;
+  const other = `${target} .mtrl-scroll-field__item:not([data-selected], [data-disabled])`;
   const marker = state === "dragged" ? { selector: target + "[data-dragging]", document: true }
     : state === "rest" ? { selector: selected, document: true } : undefined;
   const readsComposite = config.unit === "hour" && (state === "rest" || state === "hover");
@@ -42,10 +42,10 @@ function add(id: string, config: ScrollConfig, state: State = "rest") {
     parts: [
       part("container", target),
       ...(readsComposite ? [part("state-layer composite", target)] : []),
-      part("scroll-list", `${target} .mtrl-time-picker__scroll-list`),
-      part("selected-label", `${selected} .mtrl-time-picker__scroll-label`),
-      part("unselected-label", `${other} .mtrl-time-picker__scroll-label`),
-      part("disabled-label", `${target} [data-disabled] .mtrl-time-picker__scroll-label`),
+      part("scroll-list", `${target} .mtrl-scroll-field__list`),
+      part("selected-label", `${selected} .mtrl-scroll-field__label`),
+      part("unselected-label", `${other} .mtrl-scroll-field__label`),
+      part("disabled-label", `${target} [data-disabled] .mtrl-scroll-field__label`),
     ],
     properties: [...fieldProperties, "backgroundImage", "boxShadow", "outlineOffset", "transitionDuration", "transform"],
     stateProbe: {
