@@ -464,4 +464,41 @@ describe("createScrollField", () => {
     expect(changes).toEqual([]);
     sf.destroy();
   });
+
+  test("a11y: visible label wires aria-labelledby, string lists use 1-based valuenow + valuetext, numeric strings infer inputmode=numeric, deferred setValues populates input mode", () => {
+    // Visible label wires aria-labelledby on spinbutton and input (when ariaLabel is not explicitly set)
+    const months = mount({
+      label: "Month",
+      values: ["Jan", "Feb", "Mar"],
+      value: "Feb",
+    });
+    const mLabel = months.element.querySelector(".mtrl-scroll-field__field-label") as HTMLLabelElement;
+    const mContainer = months.element.querySelector(".mtrl-scroll-field__container") as HTMLElement;
+    const mInput = months.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+    expect(mLabel.id).toBeTruthy();
+    expect(mContainer.getAttribute("aria-labelledby")).toBe(mLabel.id);
+    expect(mContainer.getAttribute("aria-label")).toBeNull();
+    expect(mInput.getAttribute("aria-labelledby")).toBe(mLabel.id);
+    expect(mLabel.htmlFor).toBe(mInput.id);
+    // String list: 1-based aria-valuenow/min/max + visible string in aria-valuetext
+    expect(mContainer.getAttribute("aria-valuemin")).toBe("1");
+    expect(mContainer.getAttribute("aria-valuemax")).toBe("3");
+    expect(mContainer.getAttribute("aria-valuenow")).toBe("2");
+    expect(mContainer.getAttribute("aria-valuetext")).toBe("Feb");
+    expect(mInput.inputMode).toBe("text");
+    months.destroy();
+
+    // Numeric string list infers inputmode="numeric"; deferred setValues populates input.value in input mode
+    const mins = mount({
+      label: "Minutes",
+      values: [],
+      mode: "input",
+    });
+    const minInput = mins.element.querySelector(".mtrl-scroll-field__input") as HTMLInputElement;
+    expect(minInput.value).toBe("");
+    mins.setValues(["00", "15", "30", "45"]);
+    expect(minInput.value).toBe("00");
+    expect(minInput.inputMode).toBe("numeric");
+    mins.destroy();
+  });
 });
