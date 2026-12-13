@@ -160,7 +160,7 @@
     "components/fab/constants.js": "cc1312b5f7f87c8f13a1e650d621ddb19b0e1de580256dfd446cbc0baae86f2d",
     "components/fab/fab.js": "a810bb45c70df0be2180744dfeb513609b932c0f04b1ef6cdc086a78ab72b8c4",
     "components/fab/index.js": "554a1e3157badc6c1db8c3be36e682412346129728e0555aaf78642b1f77ac1c",
-    "components/icon-button/api.js": "0083a94f0c7593e59c52ce9fd85bf7020f0584e2ecb5d24bf4af3579137cfee3",
+    "components/icon-button/api.js": "1e7984c3ee94c5cd943089e7d6df09218890ae9e835069776517be409b769852",
     "components/icon-button/config.js": "9b70f05e40b02ffcfd5672ee7a49399c933d3cb0787c553de8bf7c362332d879",
     "components/icon-button/constants.js": "4c6f06a4da8a94a6788020d37950bd9a51c3495550a9634f76c09dddb599b7d9",
     "components/icon-button/features/toggle.js": "7264b2f138d27fb129273753c875ff4a0792d364d333f4e9d65b55ba35130c3b",
