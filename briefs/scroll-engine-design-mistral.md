@@ -173,7 +173,7 @@ carousel's existing preview-window behavior via `ssr.limit`.
 `snap: (pos) => pos` (free scrolling, no snap), window layer for rows, input =
 default wheel/touchpad/keys. The API fits **unchanged**: no-snap is just an
 identity `snap`, free scrolling is `track: "finite"` without landing, and
-wheel/touchpad feel comes from the engine's existing gesture code.
+wheel/touchpad feel comes from the engine's existing gesture code. Per the owner's decision (2026-12-13), `core/scroll` is synthetic only — no native mode, no auto hand-over — so the list runs on the synthetic engine like every other surface.
 What moves: the list's row pool becomes the window layer; its own scroll handling
 deletes. Slice: after slice 2 (scroll field proves the layer), as its own PR into
 next. Risk to carousel feel: none from the API (carousel already uses this layer
