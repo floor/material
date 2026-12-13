@@ -4308,9 +4308,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menu/list-item/label-text/line-height",
@@ -4985,9 +4984,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Expressive label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/label-text/line-height",
@@ -5182,9 +5180,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the BodySmall supporting text to Roboto, sans-serif. BodySmall identifies the measured size, weight, line height and tracking, while the M3 font-family token names Google Sans Text.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/supporting-text/line-height",
@@ -5379,9 +5376,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "Font family: #1332. Chromium and WebKit resolve the Expressive shortcut to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "menu/m3/menus/menu-item/trailing-supporting-text/line-height",
@@ -5588,8 +5584,8 @@
         "property": "Active state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.active.state-layer.color",
-        "case": "standard/light/unselected/hover",
-        "element": "layer",
+        "case": "standard/submenu-active",
+        "element": "submenuLayer",
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -5632,8 +5628,8 @@
         "property": "Active state layer opacity",
         "aspect": "other",
         "m3Token": "md.comp.menus.standard.menu-item.active.state-layer.opacity",
-        "case": "standard/light/unselected/hover",
-        "element": "layer",
+        "case": "standard/submenu-active",
+        "element": "submenuLayer",
         "variant": "standard",
         "state": "hover",
         "density": 0,
@@ -5666,7 +5662,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.focused.state-layer.color",
-        "case": "standard/light/selected/focus",
+        "case": "standard/light/unselected/focus",
         "element": "layer",
         "variant": "standard",
         "state": "rest",
@@ -5690,28 +5686,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/focused/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.focused.state-layer.opacity",
-        "case": "standard/light/selected/focus",
+        "case": "standard/light/unselected/focus",
         "element": "layer",
         "variant": "standard",
         "state": "rest",
@@ -5745,7 +5740,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.hovered.state-layer.color",
-        "case": "standard/light/selected/hover",
+        "case": "standard/light/unselected/hover",
         "element": "layer",
         "variant": "standard",
         "state": "hover",
@@ -5769,28 +5764,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/hovered/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.hovered.state-layer.opacity",
-        "case": "standard/light/selected/hover",
+        "case": "standard/light/unselected/hover",
         "element": "layer",
         "variant": "standard",
         "state": "hover",
@@ -5824,7 +5818,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.pressed.state-layer.color",
-        "case": "standard/light/selected/pressed",
+        "case": "standard/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "standard",
         "state": "pressed",
@@ -5848,28 +5842,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#31111D",
-            "dark": "#FFD8E4",
-            "seed": "#244C5B"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/standard/menu-item/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.standard.menu-item.pressed.state-layer.opacity",
-        "case": "standard/light/selected/pressed",
+        "case": "standard/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "standard",
         "state": "pressed",
@@ -6137,8 +6130,8 @@
         "property": "Active state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.active.state-layer.color",
-        "case": "vibrant/light/unselected/hover",
-        "element": "layer",
+        "case": "vibrant/submenu-active",
+        "element": "submenuLayer",
         "variant": "vibrant",
         "state": "hover",
         "density": 0,
@@ -6161,29 +6154,28 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/active/state-layer/opacity",
         "property": "Active state layer opacity",
         "aspect": "other",
         "m3Token": "md.comp.menus.vibrant.menu-item.active.state-layer.opacity",
-        "case": "vibrant/light/unselected/hover",
-        "element": "layer",
+        "case": "vibrant/submenu-active",
+        "element": "submenuLayer",
         "variant": "vibrant",
         "state": "hover",
         "density": 0,
@@ -6216,7 +6208,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.focused.state-layer.color",
-        "case": "vibrant/light/selected/focus",
+        "case": "vibrant/light/unselected/focus",
         "element": "layer",
         "variant": "vibrant",
         "state": "rest",
@@ -6240,28 +6232,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/focused/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.focused.state-layer.opacity",
-        "case": "vibrant/light/selected/focus",
+        "case": "vibrant/light/unselected/focus",
         "element": "layer",
         "variant": "vibrant",
         "state": "rest",
@@ -6295,7 +6286,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.hovered.state-layer.color",
-        "case": "vibrant/light/selected/hover",
+        "case": "vibrant/light/unselected/hover",
         "element": "layer",
         "variant": "vibrant",
         "state": "hover",
@@ -6319,28 +6310,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/hovered/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.hovered.state-layer.opacity",
-        "case": "vibrant/light/selected/hover",
+        "case": "vibrant/light/unselected/hover",
         "element": "layer",
         "variant": "vibrant",
         "state": "hover",
@@ -6374,7 +6364,7 @@
         "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.pressed.state-layer.color",
-        "case": "vibrant/light/selected/pressed",
+        "case": "vibrant/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "vibrant",
         "state": "pressed",
@@ -6398,28 +6388,27 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnTertiary",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFFFFF",
-            "dark": "#492532",
-            "seed": "#FFFFFF"
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "menu/m3/menus/vibrant/menu-item/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
         "m3Token": "md.comp.menus.vibrant.menu-item.pressed.state-layer.opacity",
-        "case": "vibrant/light/selected/pressed",
+        "case": "vibrant/light/unselected/pressed",
         "element": "pressedLayer",
         "variant": "vibrant",
         "state": "pressed",
@@ -8160,7 +8149,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34157ae1b49c0a25f2d09f71e02383da5a18611e4c54c7343b5fed879914c746",
-    "measurementHash": "77904052719697f7850bd70ccc6b8ae8998762de0bca4724fc5a69601d99c625"
+    "inputHash": "70ce5ea11ace9af5ef43e9318138b0b0be974cdb603daa565305140645128753",
+    "measurementHash": "331ece48d4817d1d98fbc16ffff3692643616886ad429e8ea04f7d0a86b95755"
   }
 }
