@@ -95,7 +95,6 @@ interface LayoutSpec {
   itemWidth?: number;
   slideWidths?: number[];
   dir?: "ltr" | "rtl";
-  customContent?: boolean;
 }
 
 const LAYOUTS: readonly LayoutSpec[] = [
@@ -105,10 +104,7 @@ const LAYOUTS: readonly LayoutSpec[] = [
   { name: "uncontained", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, itemWidth: 240 },
   { name: "uncontained-multi-aspect", variant: "uncontained", vertical: false, fixedItemBox: true, hostWidth: 720, hostHeight: 320, slideWidths: [280, 180, 320, 200, 260, 220] },
   { name: "full-screen", variant: "full-screen", vertical: true, fixedItemBox: false, hostWidth: 420, hostHeight: 600 },
-  { name: "full-screen-custom-content", variant: "full-screen", vertical: true, fixedItemBox: false, customContent: true, hostWidth: 420, hostHeight: 600 },
-  { name: "full-screen-custom-content-rtl", variant: "full-screen", vertical: true, fixedItemBox: false, customContent: true, hostWidth: 420, hostHeight: 600, dir: "rtl" },
   { name: "multi-browse-rtl", variant: "multi-browse", vertical: false, fixedItemBox: false, hostWidth: 720, hostHeight: 320, dir: "rtl" },
-  { name: "multi-browse-custom-content", variant: "multi-browse", vertical: false, fixedItemBox: false, customContent: true, hostWidth: 720, hostHeight: 320 },
 ];
 
 interface ItemTrack {
@@ -149,22 +145,13 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
       host.id = "host";
       host.style.cssText = `width:${spec.hostWidth}px;height:${spec.hostHeight}px;margin:16px`;
       document.body.append(host);
-      const slides = Array.from({ length: 6 }, (_, i) => {
-        if (spec.customContent && i < 2) {
-          const photo = new Image();
-          photo.src = `${baseUrl}img/${i}.svg`;
-          photo.alt = `Slide ${i + 1}`;
-          photo.style.cssText = "width:100%;height:100%;display:block;object-fit:cover";
-          return { content: photo };
-        }
-        return {
-          image: `${baseUrl}img/${i}.svg`,
-          title: `Slide ${i + 1}`,
-          alt: `Slide ${i + 1}`,
-          loading: "eager" as const,
-          ...(spec.slideWidths ? { itemWidth: spec.slideWidths[i] } : {}),
-        };
-      });
+      const slides = Array.from({ length: 6 }, (_, i) => ({
+        image: `${baseUrl}img/${i}.svg`,
+        title: `Slide ${i + 1}`,
+        alt: `Slide ${i + 1}`,
+        loading: "eager" as const,
+        ...(spec.slideWidths ? { itemWidth: spec.slideWidths[i] } : {}),
+      }));
       const c = (window as unknown as {
         createCarousel: (cfg: object) => { element: HTMLElement };
       }).createCarousel({
@@ -175,9 +162,9 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
       host.append(c.element);
     }, { spec, baseUrl });
 
-    // Wait for mounted images (built-in and custom content) to decode with their known 640x480 natural size.
+    // Wait for mounted images to decode with their known 640x480 natural size.
     await page.waitForFunction(() => {
-      const imgs = [...document.querySelectorAll<HTMLImageElement>(".mtrl-carousel__item img")];
+      const imgs = [...document.querySelectorAll<HTMLImageElement>(".mtrl-carousel__image")];
       return imgs.length > 0 && imgs.every((img) => img.complete && img.naturalWidth === 640 && img.naturalHeight === 480);
     });
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
@@ -195,7 +182,7 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
           const ir = item.getBoundingClientRect();
           if (ir.width <= 0 || ir.height <= 0) continue;
           if (ir.right <= sb.left + 0.5 || ir.left >= sb.right - 0.5 || ir.bottom <= sb.top + 0.5 || ir.top >= sb.bottom - 0.5) continue;
-          const img = item.querySelector<HTMLImageElement>("img");
+          const img = item.querySelector<HTMLImageElement>(".mtrl-carousel__image");
           if (!img) continue;
           const mr = img.getBoundingClientRect();
           if (mr.width <= 0 || mr.height <= 0) continue;
@@ -394,7 +381,7 @@ const runWindowResize = async (context: BrowserContext, engine: string): Promise
           if (style.visibility === "hidden" || style.display === "none" || item.hasAttribute("data-offscreen")) continue;
           const ir = item.getBoundingClientRect();
           if (ir.width <= 0 || ir.right <= sb.left + 0.5 || ir.left >= sb.right - 0.5) continue;
-          const img = item.querySelector<HTMLImageElement>("img");
+          const img = item.querySelector<HTMLImageElement>(".mtrl-carousel__image");
           if (!img) continue;
           const mr = img.getBoundingClientRect();
           if (mr.width <= 0 || mr.height <= 0) continue;

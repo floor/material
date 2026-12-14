@@ -23,14 +23,8 @@ const imageSrc = (url: string): string => {
 const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: string): void => {
   el.replaceChildren();
   if (slide.content !== undefined) {
-    // Give custom content a placement-sized containing block behind the item's
-    // rounded overflow mask so percentage-sized children (e.g. width/height: 100%)
-    // are cropped without resizing mid-scroll. (#1613)
-    const host = document.createElement("div");
-    host.className = `${prefix}__custom`;
-    if (typeof slide.content === "string") setHTML(host, slide.content);
-    else host.appendChild(slide.content);
-    el.appendChild(host);
+    if (typeof slide.content === "string") setHTML(el, slide.content);
+    else el.appendChild(slide.content);
     return;
   }
   if (slide.image) {

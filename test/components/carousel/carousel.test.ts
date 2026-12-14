@@ -87,7 +87,7 @@ describe('carousel', () => {
     expect(images[0]!.alt).toBe('Alpha');
     expect(images[1]!.alt).toBe('');
     expect(carousel.element.querySelector('.mtrl-carousel__button')!.getAttribute('href')).toBe('/c');
-    expect(carousel.element.querySelectorAll('.mtrl-carousel__item')[3]!.querySelector('.mtrl-carousel__custom')!.innerHTML).toBe('<p>Custom</p>');
+    expect(carousel.element.querySelectorAll('.mtrl-carousel__item')[3]!.innerHTML).toBe('<p>Custom</p>');
   });
 
   test('slide image attributes: size and decoding from the slide, loading from the position', () => {

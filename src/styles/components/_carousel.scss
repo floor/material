@@ -154,23 +154,6 @@ $component: '#{base.$prefix}-carousel';
     transform: translateY(var(--#{base.$prefix}-carousel-mask-inset, 0px));
   }
 
-  // Custom slide content gets a placement-sized containing block behind the
-  // item's rounded overflow mask so percentage-sized children are cropped
-  // without resizing or zooming mid-scroll in both horizontal and vertical
-  // layouts. (#1613)
-  &__custom {
-    position: relative;
-    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
-    height: 100%;
-    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
-  }
-
-  &--vertical &__custom {
-    width: 100%;
-    height: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
-    transform: translateY(calc(-1 * var(--#{base.$prefix}-carousel-mask-inset, 0px)));
-  }
-
   // The content is laid out at the placement size like the image, cropped by
   // the mask. It is pinned to the item's physical left and pulled left by the
   // inset in both directions: the image's in-flow overflow changes side in

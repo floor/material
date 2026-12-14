@@ -131,9 +131,9 @@ const failures: string[] = [];
 const checkEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
   let browser: Browser | undefined;
   const ctx: BrowserContext = engine === "chromium"
-    ? await launchChromium({ headless: true, viewport: { width: 600, height: 700 }, deviceScaleFactor: 1 })
+    ? await launchChromium({ headless: true, viewport: { width: 800, height: 700 }, deviceScaleFactor: 1 })
     : await (browser = await webkit.launch({ headless: true })).newContext({
-      viewport: { width: 600, height: 700 },
+      viewport: { width: 800, height: 700 },
       deviceScaleFactor: 1,
     });
 
@@ -217,6 +217,95 @@ const checkEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
         } else if (scan.ringPixelsInGap < 2) {
           failures.push(`${tag}: outward focus ring not painted in gap between slides (ringPixels=${scan.ringPixelsInGap}, gap=${scan.redEnd}..${scan.blueStart})`);
         }
+      }
+
+      // Regression guard (#1613 / #1697): custom slides stay direct children of
+      // .mtrl-carousel__item in both orientations, and horizontal multi-browse
+      // keeps its visible-item card sizing so edge buttons remain hit-testable
+      // in LTR and inherited RTL.
+      for (const dir of ["ltr", "rtl"] as const) {
+        const tag = `${engine} multi-browse(custom-hit) ${dir}`;
+        await page.goto(server.url.href);
+        await page.waitForFunction(() => Reflect.get(window, "__ready") === true);
+        await page.evaluate((direction) => {
+          document.documentElement.dir = direction;
+          const host = document.getElementById("host")!;
+          host.style.cssText = "width:720px;height:320px;margin:24px";
+          host.replaceChildren();
+          const createCarousel = Reflect.get(window, "__createCarousel") as (cfg: Record<string, unknown>) => { element: HTMLElement };
+          const slides = Array.from({ length: 9 }, (_, i) => {
+            const card = document.createElement("div");
+            card.className = "card";
+            card.style.cssText = "position:relative;width:100%;height:100%";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = `${i}`;
+            btn.style.cssText = "position:absolute;inset-inline-start:6px;top:45%;width:30px;height:24px;padding:0;border:0";
+            card.append(btn);
+            return { content: card };
+          });
+          const c = createCarousel({ variant: "multi-browse", slides });
+          host.append(c.element);
+        }, dir);
+        await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const res = await page.evaluate(() => {
+          const item = document.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="3"]')!;
+          const card = item.querySelector<HTMLElement>(".card")!;
+          const btn = card.querySelector<HTMLButtonElement>("button")!;
+          const ir = item.getBoundingClientRect();
+          const cr = card.getBoundingClientRect();
+          const br = btn.getBoundingClientRect();
+          const hit = document.elementFromPoint((br.left + br.right) / 2, (br.top + br.bottom) / 2);
+          return {
+            itemW: ir.width,
+            cardW: cr.width,
+            btnRelLeft: br.left - ir.left,
+            directChild: item.querySelector(":scope > .card") === card,
+            closestDirect: btn.closest(".mtrl-carousel__item > .card") === card,
+            hitButton: hit === btn,
+          };
+        });
+        console.log(
+          `${tag}: itemW=${res.itemW.toFixed(1)} cardW=${res.cardW.toFixed(1)} ` +
+          `btnRelLeft=${res.btnRelLeft.toFixed(1)} direct=${res.directChild} hit=${res.hitButton}`,
+        );
+        if (!res.directChild || !res.closestDirect) {
+          failures.push(`${tag}: custom .card is not a direct child of .mtrl-carousel__item (${JSON.stringify(res)})`);
+        }
+        if (Math.abs(res.cardW - res.itemW) > 0.5) {
+          failures.push(`${tag}: horizontal custom .card width ${res.cardW.toFixed(2)}px != item width ${res.itemW.toFixed(2)}px`);
+        }
+        if (!res.hitButton) {
+          failures.push(`${tag}: edge button center missed elementFromPoint (${JSON.stringify(res)})`);
+        }
+      }
+
+      // Full-screen also preserves direct-child custom DOM.
+      await page.goto(server.url.href);
+      await page.waitForFunction(() => Reflect.get(window, "__ready") === true);
+      await page.evaluate(() => {
+        document.documentElement.dir = "ltr";
+        const host = document.getElementById("host")!;
+        host.style.cssText = "width:420px;height:600px;margin:24px";
+        host.replaceChildren();
+        const createCarousel = Reflect.get(window, "__createCarousel") as (cfg: Record<string, unknown>) => { element: HTMLElement };
+        const slides = Array.from({ length: 4 }, () => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.style.cssText = "width:100%;height:100%";
+          return { content: card };
+        });
+        const c = createCarousel({ variant: "full-screen", slides });
+        host.append(c.element);
+      });
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+      const fsDirect = await page.evaluate(() => {
+        const item = document.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="0"]')!;
+        const card = item.querySelector<HTMLElement>(".card")!;
+        return item.querySelector(":scope > .card") === card;
+      });
+      if (!fsDirect) {
+        failures.push(`${engine} full-screen(custom-dom): custom .card is not a direct child of .mtrl-carousel__item`);
       }
     } finally {
       await page.close();
