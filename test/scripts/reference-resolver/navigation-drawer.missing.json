@@ -1,0 +1,6 @@
+{
+  "issueKeyPrefixes": ["navigation-drawer"],
+  "rows": [
+    { "token": "md.comp.navigation-drawer.bottom.container.shape", "issue": 1161, "issueKey": "navigation-drawer/bottom" }
+  ]
+}

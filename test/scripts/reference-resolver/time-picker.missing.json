@@ -1,0 +1,30 @@
+{
+  "issueKeyPrefixes": ["time-pickers"],
+  "rows": [
+    { "token": "md.comp.time-pickers.dial.face.container.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.face.container.size", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.gap.vertical", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.gap.fields-periods", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.gap.horizontal", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.gap.vertical", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.padding.horizontal", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.padding.vertical", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.period-selector.gap", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.period-selector.selected.shape", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.horizontal.period-selector.width", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.hour.label-text.type", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.hour.selected.label-text.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.hour.unselected.label-text.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.center.container.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.center.container.size", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.handle.container.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.handle.container.size", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.selected.state-layer.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.track.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.selector.track.width", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.dial.vertical.scroll-field.container.width", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.inline.period-selector.selected.shape", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.inline.period-selector.width", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
+    { "token": "md.comp.time-pickers.inline.scroll-field.items.gap", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" }
+  ]
+}
