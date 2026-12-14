@@ -127,6 +127,23 @@ describe("release:prepare preview dry run", () => {
     });
   }
 
+  test("a fragment already in a dated section is skipped and still consumed with the rest", async () => {
+    const root = await fixture();
+    try {
+      const changelogFile = join(root, "CHANGELOG.md");
+      const text = await readFile(changelogFile, "utf8");
+      await writeFile(changelogFile, text.replace("First.", "### Fixed\n\n- **Old fix.** A released bullet. (#9)\n\nFirst."));
+      await writeFile(join(root, ".changes/dup.md"), "Section: Fixed\n\n**Old fix.** A released bullet. (#9)\n");
+      const child = spawnPrepare(root, ["--version", "1.1.0", "--dry-run"]);
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toContain("CHANGELOG.md: a 1.1.0 section from 1 fragment(s) (1 already released and skipped: .changes/dup.md), and .changes/dup.md, .changes/one.md deleted");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("requires the preview install command in the README", async () => {
     const root = await fixture();
     try {
