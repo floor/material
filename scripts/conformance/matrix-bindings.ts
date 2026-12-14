@@ -19,6 +19,7 @@ import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import { extendedFabFontBindings } from "./extended-fab-bindings";
 import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
+import { iconButtonBindings } from "./icon-button-bindings";
 import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
@@ -665,6 +666,7 @@ export const bindings: FixtureBinding[] = [
     ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
     ["focus-ring/filled/focus", "Focus indicator", "focus", "filled/m/focus", outline("root"), undefined, "filled"],
+    ...iconButtonBindings,
   ]),
   fixture("list", "List", [
     ...listCoverageSpecs,
