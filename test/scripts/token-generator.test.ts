@@ -731,10 +731,22 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
-  expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(manual.some(entry => entry.token === "md.comp.input-chip.outline.color")).toBe(false);
+  expect(rows.find(row => row.m3Token === "md.comp.chips.focused.indicator.offset")?.probe).toEqual({
+    part: "action", style: "outlineOffset",
+  });
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
+    case: "assist/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
+  });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
     part: "label", style: "fontSize", requireFont: "Google Sans Text",

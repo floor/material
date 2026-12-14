@@ -12944,6 +12944,18 @@
   "section": "Tokens & specs · md.comp.time-input.time-input-field.separator.tracking",
   "read": "2026-12-06"
  },
+ "chips/m3/chips/gap/horizontal": {
+  "value": "4dp",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.gap.horizontal",
+  "read": "2026-12-06"
+ },
+ "chips/m3/chips/padding/vertical": {
+  "value": "6dp",
+  "url": "https://m3.material.io/components/chips/specs",
+  "section": "Tokens & specs · md.comp.chips.padding.vertical",
+  "read": "2026-12-06"
+ },
  "chips/probe/chips/label-type": {
   "value": "LabelLarge",
   "url": "https://m3.material.io/components/chips/specs",
@@ -12954,30 +12966,6 @@
   "value": "LabelLarge",
   "url": "https://m3.material.io/components/chips/specs",
   "section": "Tokens & specs · md.comp.chips.label-text",
-  "read": "2026-12-06"
- },
- "chips/probe/input/dragged-trailing-icon": {
-  "value": "OnSurfaceVariant",
-  "url": "https://m3.material.io/components/chips/specs",
-  "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
-  "read": "2026-12-06"
- },
- "chips/probe/input/pressed-leading-icon": {
-  "value": "OnSurfaceVariant",
-  "url": "https://m3.material.io/components/chips/specs",
-  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
-  "read": "2026-12-06"
- },
- "chips/probe/input/focus-leading-icon": {
-  "value": "OnSurfaceVariant",
-  "url": "https://m3.material.io/components/chips/specs",
-  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
-  "read": "2026-12-06"
- },
- "chips/probe/input/hover-leading-icon": {
-  "value": "OnSurfaceVariant",
-  "url": "https://m3.material.io/components/chips/specs",
-  "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
   "read": "2026-12-06"
  },
  "chips/probe/input/label-font": {
@@ -13109,12 +13097,6 @@
   "value": "0.4",
   "url": "https://m3.material.io/components/bottom-sheets/specs",
   "section": "Tokens & specs · md.comp.sheet.bottom.docked.drag-handle.opacity",
-  "read": "2026-12-06"
- },
- "chips/probe/input/outline-color": {
-  "value": "Outline",
-  "url": "https://m3.material.io/components/chips/specs",
-  "section": "Tokens & specs · md.comp.input-chip.outline.color",
   "read": "2026-12-06"
  }
 }
