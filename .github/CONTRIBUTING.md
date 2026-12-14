@@ -320,7 +320,7 @@ bun run test:coverage                      # with a coverage report
   - `ssr:check` for server rendering, in Chromium, Firefox and WebKit.
 
   Install Chromium once with `node node_modules/playwright/cli.js install chromium`.
-- Register a new browser check in `package.json` and one group of `GROUPS` in `scripts/ci-checks.ts`. The workload test discovers the command automatically. Update only the affected selector fixture in `test/fixtures/ci-select/` if its output changes. A run takes as long as its slowest group, so give a long check a group of its own.
+- Register a new browser check in `package.json` and one group of `GROUPS` in `scripts/ci-checks.ts`, and list it in the manifest of each component it covers (`scripts/ci-checks/<component>.json`). The workload test discovers the command automatically. Update only the affected selector fixture in `test/fixtures/ci-select/` if its output changes. A run takes as long as its slowest group, so give a long check a group of its own.
 
 ## Documentation
 
