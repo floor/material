@@ -7,7 +7,7 @@
  * script changes it. `range` adds a second handle, whose `second-value` and
  * `secondValue` work the same way. `input` fires while the
  * value moves and `change` when an interaction ends. `aria-label` names the
- * handles.
+ * handles. `variant="baseline"` uses the circular thumb and thin track.
  *
  * Parts: `slider`, `container`, `track`, `handle`, `value`, `visual`, `segment`, `ticks`, `dot`,
  * `inset-icon`.
@@ -103,6 +103,7 @@ const sliderSpec = {
     max: { type: "number", config: "max", update: (c, v) => void c.setMax(number(v) ?? 100) },
     step: { type: "number", config: "step", update: (c, v) => void c.setStep(number(v) ?? 1) },
     disabled: { type: "boolean", config: "disabled", update: (c, v) => void (v ? c.disable() : c.enable()) },
+    variant: { type: "string", config: "variant" },
     range: { type: "boolean", config: "range" },
     centered: { type: "boolean", config: "centered" },
     ticks: { type: "boolean", config: "ticks", update: (c, v) => void c.showTicks(!!v) },
