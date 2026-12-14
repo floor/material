@@ -247,12 +247,7 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     key: "slider/overlap-handle-outline",
     issue: 1167,
   },
-  {
-    pattern: /^md\.comp\.slider\.(?:with-tick-marks\.|label\.(?:container\.|label-text\.(?!type$))|handle\.(?:elevation|shadow-color)$)/,
-    key: "slider/baseline",
-    issue: 1680,
-    reason: "Pre-Expressive Material 3 baseline slider (28dp Primary teardrop label, 2dp 0.38-opacity tick marks, elevated circular handle) is not implemented; the library implements the Material 3 Expressive slider.",
-  },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
+  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
   {
     pattern: /^md\.comp\.fab\.small\./,
     key: "fab/small",

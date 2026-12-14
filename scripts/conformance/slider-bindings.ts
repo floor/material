@@ -54,7 +54,38 @@ const handleWidth = (token: string, fixtureCase: string): RowSpec => [
   cite(token),
 ];
 
+const baseline = (
+  suffix: string, property: string, aspect: RowSpec[2], probe: Probe, state = "rest",
+): RowSpec => cited(`md.comp.slider.${suffix}`, property, aspect, `baseline/${state}/light`, probe, "baseline");
+
+const baselineSpecs: RowSpec[] = [
+  baseline("handle.elevation", "Handle elevation", "elevation", elevation("handleInk")),
+  baseline("handle.shadow-color", "Handle shadow colour", "colour", { part: "handleInk", style: "boxShadow", shadowColour: true }),
+  baseline("label.container.color", "Label container colour", "colour", css("bubble", "backgroundColor"), "focus"),
+  baseline("label.container.elevation", "Label container elevation", "elevation", elevation("bubble"), "focus"),
+  baseline("label.container.height", "Label container height", "size", css("bubble", "height"), "focus"),
+  baseline("label.label-text.color", "Label text colour", "colour", css("bubble", "color"), "focus"),
+  baseline("label.label-text.font", "Label text font", "typography",
+    { part: "bubble", style: "fontFamily", requireFont: "Google Sans Text" }, "focus"),
+  ...([
+    ["font-size", "fontSize"], ["line-height", "lineHeight"],
+    ["size", "fontSize"], ["tracking", "letterSpacing"], ["weight", "fontWeight"],
+  ] as const).map(([name, style]) => baseline(`label.label-text.${name}`, `Label text ${name}`, "typography", css("bubble", style), "focus")),
+  baseline("with-tick-marks.container.shape", "Tick shape", "shape", css("tickStroke", "strokeLinecap")),
+  baseline("with-tick-marks.container.size", "Tick size", "size", css("tickStroke", "strokeWidth")),
+  ...([
+    ["active", "activeTickStroke", "activeTicks", "rest"],
+    ["inactive", "tickStroke", "ticks", "rest"],
+    ["disabled", "tickStroke", "ticks", "disabled"],
+  ] as const).flatMap(([state, stroke, layer, fixtureState]) => [
+    baseline(`with-tick-marks.${state}.container.color`, `${state} tick colour`, "colour", css(stroke, "stroke"), fixtureState),
+    baseline(`with-tick-marks.${state}.container.opacity`, `${state} tick opacity`, "colour",
+      { part: stroke, read: "opacity", paint: "stroke", opacityAncestor: layer }, fixtureState),
+  ]),
+];
+
 export const sliderCoverageSpecs: RowSpec[] = [
+  ...baselineSpecs,
   cornerRow("md.comp.slider.inactive.track.shape", "rest", "borderTopRightRadius", "xs/rest/light", undefined, true),
   cornerRow("md.comp.slider.active.track.shape", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
   cornerRow("md.comp.slider.active.track.outer-corner.corner-size", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
@@ -74,8 +105,7 @@ export const sliderCoverageSpecs: RowSpec[] = [
       "active", "borderTopLeftRadius", `${size}/rest/light`, `size ${size}`,
     ),
   ]),
-  // The value indicator font is read on the Expressive value bubble; pre-Expressive
-  // baseline label/tick/elevated-handle tokens are tracked in #1680.
+  // The Expressive value indicator has its own typography.
   cited("md.comp.slider.value-indicator.label.label-text.font", "Value indicator font", "typography", "xs/focus/light", css("bubble", "fontFamily")),
   // The track and disabled handle paint no shadow, so the reading is Level0.
   cited("md.comp.slider.track.elevation", "Track elevation", "elevation", "xs/rest/light", elevation("track")),

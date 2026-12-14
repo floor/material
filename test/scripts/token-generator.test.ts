@@ -617,12 +617,18 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
       probe: expect.objectContaining({ part: "bubble" }),
     })]);
   }
-  for (const baselineToken of [
-    "md.comp.slider.label.label-text.size",
-    "md.comp.slider.with-tick-marks.inactive.container.opacity",
-    "md.comp.slider.handle.elevation",
-  ]) {
-    expect(sliderRow(baselineToken)).toEqual([]);
+  const baseline = slider.filter(row => row.variant === "baseline");
+  expect(baseline).toHaveLength(20);
+  expect(new Set(baseline.map(row => row.m3Token)).size).toBe(20);
+  for (const [token, fixtureCase, part] of [
+    ["label.label-text.size", "baseline/focus/light", "bubble"],
+    ["with-tick-marks.inactive.container.opacity", "baseline/rest/light", "tickStroke"],
+    ["handle.elevation", "baseline/rest/light", "handleInk"],
+  ] as const) {
+    expect(sliderRow(`md.comp.slider.${token}`)).toEqual([expect.objectContaining({
+      case: fixtureCase,
+      probe: expect.objectContaining({ part }),
+    })]);
   }
   for (const token of [
     "md.comp.slider.inactive.track.shape",

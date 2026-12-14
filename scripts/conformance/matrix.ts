@@ -418,6 +418,8 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
+  // A zero-length SVG path with a round cap paints a fully rounded dot.
+  if (probe.style === "strokeLinecap" && value === "round") return "CornerFull";
   const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
   if (radiusPercent) {
     const fraction = Number(radiusPercent[1]) / 100;

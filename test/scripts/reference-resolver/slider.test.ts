@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { resolveToken } from "../../../scripts/conformance/reference-resolver";
 
-describe("reference-resolver: slider baseline gaps (#1680)", () => {
-  test("pre-Expressive baseline slider tokens stay in the denominator under #1680", () => {
+describe("reference-resolver: slider baseline coverage", () => {
+  test("baseline slider rows can count as measured", () => {
     for (const token of [
       "md.comp.slider.with-tick-marks.container.size",
       "md.comp.slider.with-tick-marks.active.container.color",
@@ -11,12 +11,9 @@ describe("reference-resolver: slider baseline gaps (#1680)", () => {
       "md.comp.slider.handle.elevation",
       "md.comp.slider.handle.shadow-color",
     ]) {
-      expect(resolveToken(token)).toMatchObject({
-        state: "not-implemented",
-        inDenominator: true,
-        issue: 1680,
-        issueKey: "slider/baseline",
-      });
+      const row = resolveToken(token, { cataloguePage: "sliders", measured: new Set([token]) });
+      expect(row).toMatchObject({ state: "measured", inDenominator: true });
+      expect(row.issue).toBeUndefined();
     }
     expect(resolveToken("md.comp.slider.label.label-text.type")).toMatchObject({
       state: "no-value",
