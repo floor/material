@@ -83,6 +83,18 @@ describe('snackbar', () => {
     expect(createSnackbar({ message: 'x', dismissible: true, closeLabel: 'Fermer' }).closeButton!.getAttribute('aria-label')).toBe('Fermer');
   });
 
+  test('compactClose puts the compact modifier on the close button and omits it otherwise', () => {
+    const compact = createSnackbar({ message: 'Saved', dismissible: true, compactClose: true });
+    expect(compact.closeButton!.classList.contains('mtrl-snackbar__close')).toBe(true);
+    expect(compact.closeButton!.classList.contains('mtrl-snackbar__close--compact')).toBe(true);
+
+    const defaulted = createSnackbar({ message: 'Saved', dismissible: true });
+    expect(defaulted.closeButton!.classList.contains('mtrl-snackbar__close--compact')).toBe(false);
+
+    const explicitFalse = createSnackbar({ message: 'Saved', dismissible: true, compactClose: false });
+    expect(explicitFalse.closeButton!.classList.contains('mtrl-snackbar__close--compact')).toBe(false);
+  });
+
   test('duration: 4 s without an action, indefinite with one, presets and milliseconds', () => {
     expect(createSnackbar({ message: 'a' }).getDuration()).toBe(4000);
     expect(createSnackbar({ message: 'a', action: 'Undo' }).getDuration()).toBe(0);
