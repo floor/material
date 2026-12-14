@@ -1,0 +1,31 @@
+{
+  "rows": [
+    { "token": "md.comp.slider.active.stop-indicator.container.color", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
+    { "token": "md.comp.slider.active.stop-indicator.container.opacity", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
+    { "token": "md.comp.slider.disabled.active.stop-indicator.container.color", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
+    { "token": "md.comp.slider.disabled.stop-indicator.color-selected", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
+    { "token": "md.comp.slider.handle.elevation", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.handle.shadow-color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.container.color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.container.elevation", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.container.height", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.font", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.font-size", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.line-height", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.size", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.tracking", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.label.label-text.weight", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.stop-indicator.color-selected", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
+    { "token": "md.comp.slider.with-overlap.handle.outline.color", "issue": 1167, "issueKey": "slider/overlap-handle-outline" },
+    { "token": "md.comp.slider.with-overlap.handle.outline.width", "issue": 1167, "issueKey": "slider/overlap-handle-outline" },
+    { "token": "md.comp.slider.with-tick-marks.active.container.color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.active.container.opacity", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.container.shape", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.container.size", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.disabled.container.color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.disabled.container.opacity", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.inactive.container.color", "issue": 1680, "issueKey": "slider/baseline" },
+    { "token": "md.comp.slider.with-tick-marks.inactive.container.opacity", "issue": 1680, "issueKey": "slider/baseline" }
+  ]
+}

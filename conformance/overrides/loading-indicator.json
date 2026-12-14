@@ -1,0 +1,18 @@
+{
+ "loading-indicator/container-height": {
+  "spec": {
+   "value": "48dp",
+   "url": "https://m3.material.io/components/loading-indicator/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ },
+ "loading-indicator/container-width": {
+  "spec": {
+   "value": "48dp",
+   "url": "https://m3.material.io/components/loading-indicator/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ }
+}
