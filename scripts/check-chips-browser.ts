@@ -76,8 +76,8 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
   }));
   for (const [index, result] of geometry.entries()) {
     assert.equal(result.height, 32);
-    if (index === 5 || index === 6) {
-      assert.ok(Number.parseFloat(result.radius) >= result.height / 2, "Selected chips have full caps");
+    if (index === 5 || index === 6 || index === 7) {
+      assert.ok(Number.parseFloat(result.radius) >= result.height / 2, "Selected chips and avatar input chips have full caps");
     } else {
       assert.equal(result.radius, "8px");
     }
