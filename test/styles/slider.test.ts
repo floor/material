@@ -64,13 +64,17 @@ describe('slider handle', () => {
 });
 
 describe('slider value indicator', () => {
-  test('inverse surface, 48 x 44, 12px above the handle', () => {
+  test('inverse surface, 48 x 44, 12px above the handle, with body-large weight and tracking', () => {
     const indicator = `${root}__value`;
     expect(value(indicator, 'background-color')).toBe('var(--mtrl-sys-color-inverse-surface)');
     expect(value(indicator, 'color')).toBe('var(--mtrl-sys-color-inverse-on-surface)');
     expect(value(indicator, 'min-width')).toBe('48px');
     expect(value(indicator, 'height')).toBe('44px');
     expect(value(indicator, 'bottom')).toBe('calc(50% + var(--mtrl-slider-handle-height, 44px) / 2 + 12px)');
+    expect(value(indicator, 'font-size')).toBe('14px');
+    expect(value(indicator, 'line-height')).toBe('20px');
+    expect(value(indicator, 'font-weight')).toBe('400');
+    expect(value(indicator, 'letter-spacing')).toBe('0.5px');
   });
 });
 

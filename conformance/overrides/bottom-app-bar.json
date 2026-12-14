@@ -1,0 +1,18 @@
+{
+ "bottom-app-bar/end-padding/no-fab/rest": {
+  "reason": "Compose applies 4 dp end padding when there is no FAB. The diagram labels 16 dp beside the FAB and leaves the no-FAB end unspecified.",
+  "compose": {
+   "value": "4dp",
+   "file": "AppBar.kt",
+   "symbol": "BottomAppBarHorizontalPadding",
+   "line": 2651,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2651"
+  },
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/toolbars/specs",
+   "section": "Bottom app bar (baseline) · Measurements",
+   "read": "2026-11-26"
+  }
+ }
+}

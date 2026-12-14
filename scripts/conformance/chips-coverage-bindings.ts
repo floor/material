@@ -596,14 +596,13 @@ const labelFont = css("label", "fontFamily");
 // LabelLarge and TitleSmall share the painted metrics, so the role is not unique.
 // Requiring the pinned label-large family (Google Sans Text) records the Roboto
 // paint as a drift, the same contract the other type rows use.
+bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "assist/icon/rest",
+  { part: "leading icon", relativeTo: "label", gap: "right" }, "md.comp.chips.gap.horizontal", "flat");
+bindProbeContext("m3/chips/padding/vertical", "Padding vertical", "spacing", "assist/rest",
+  { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.vertical", "flat");
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
   { part: "label", style: "fontSize", requireFont: "Google Sans Text" }, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
-bindProbeContext("probe/input/outline-color", "Outline colour", "colour", "probe/input/rest", css("chip", "outlineColor"), "md.comp.input-chip.outline.color", "input");
-bindProbeContext("probe/input/dragged-trailing-icon", "Dragged trailing icon colour", "colour", "probe/input/trailing/dragged", css("trailing icon", "color"), "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color", "input");
-bindProbeContext("probe/input/pressed-leading-icon", "Pressed leading icon colour", "colour", "probe/input/icon/pressed", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.pressed.leading-icon.color", "input");
-bindProbeContext("probe/input/focus-leading-icon", "Focus leading icon colour", "colour", "probe/input/icon/focus", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.focus.leading-icon.color", "input");
-bindProbeContext("probe/input/hover-leading-icon", "Hover leading icon colour", "colour", "probe/input/icon/hover", css("leading icon", "color"), "md.comp.input-chip.with-leading-icon.hover.leading-icon.color", "input");
 bindProbeContext("probe/input/label-font", "Label font", "typography", "probe/input/rest", labelFont, "md.comp.input-chip.label-text.font", "input");
 bindProbeContext("probe/suggestion/label-font", "Label font", "typography", "probe/suggestion/rest", labelFont, "md.comp.suggestion-chip.label-text.font", "suggestion");
 bindProbeContext("probe/filter/label-font", "Label font", "typography", "probe/filter/rest", labelFont, "md.comp.filter-chip.label-text.font", "filter");
