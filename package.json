@@ -754,7 +754,7 @@
     "carousel-click-retarget:check": "bun run scripts/check-carousel-click-retarget.ts",
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
-    "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts",
+    "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts && bun run scripts/check-text-field-focus-tokens.ts",
     "text-field-preupgrade:check": "bun run scripts/check-text-field-select-preupgrade.ts && bun run scripts/check-text-field-ssr-notch.ts && bun run scripts/check-text-field-label-typography.ts",
     "text-field-error-alert:check": "bun run scripts/check-text-field-error-alert.ts",
     "text-field-submit-invalid:check": "bun run scripts/check-text-field-submit-invalid.ts",
