@@ -6201,13 +6201,16 @@ try {
         }
         const failures: string[] = [];
         await park();
-        matches(where, await readRows(runs), runsRest, failures);
+        const restRows = await readRows(runs);
+        matches(where, restRows, runsRest, failures);
+        const echoRestOpacity = rowOf(restRows, "Echo")?.opacity;
+        if (echoRestOpacity !== "0.1") failures.push(`${where} Echo disabled rest opacity ${echoRestOpacity} != 0.1`);
         matches(where, await readRows(solo), { Solo: R16 }, failures);
         await named(runs, "Alpha").hover();
         matches(where, await readRows(runs), { ...runsRest, Alpha: R12 }, failures);
         await park();
         // A disabled action is not the hit target (the headline is), so the pointer
-        // moves onto the row itself. The row stays at rest: hover does not apply.
+        // moves onto the row itself. It keeps its disabled paint and rest shape.
         const echoBox = await page.evaluate((listName) => {
           const list = document.querySelector(`[aria-label="${listName}"]`);
           const root = (list?.shadowRoot ?? list) as ParentNode;
@@ -6217,9 +6220,12 @@ try {
         }, runs);
         if (!echoBox) throw new Error(`no box for ${runs} / Echo`);
         await page.mouse.move(echoBox.x + echoBox.width / 2, echoBox.y + echoBox.height / 2);
-        matches(where, await readRows(runs), runsRest, failures);
-        const echo = rowOf(await readRows(runs), "Echo");
-        if (echo && Number(echo.opacity) !== 0) failures.push(`${where} Echo disabled hover opacity ${echo.opacity}`);
+        const hoveredRows = await readRows(runs);
+        matches(where, hoveredRows, runsRest, failures);
+        const echoHoverOpacity = rowOf(hoveredRows, "Echo")?.opacity;
+        if (echoHoverOpacity !== echoRestOpacity) {
+          failures.push(`${where} Echo disabled hover opacity ${echoHoverOpacity} != rest ${echoRestOpacity}`);
+        }
         await park();
         await named(ends, "First").hover();
         matches(where, await readRows(ends), { First: R12, Last: "4px 4px 16px 16px" }, failures);

@@ -249,6 +249,12 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     issue: 1167,
   },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
   {
+    pattern: /^md\.comp\.fab\.small\./,
+    key: "fab/small",
+    issue: 1662,
+    reason: "3.0.0 removed the 40dp small FAB size (deprecated in M3 Expressive: \"Small FAB — Not recommended. Use a larger size\", https://m3.material.io/components/floating-action-button/specs, read 2026-12-13).",
+  },
+  {
     pattern: /^md\.comp\.extended-fab\.(?:icon-label-space|trailing-space|label-text|(?:primary|secondary|tertiary)\.label-text\.(?:font|size|line-height|tracking))$/,
     key: "extended-fab/baseline",
     issue: 1671,

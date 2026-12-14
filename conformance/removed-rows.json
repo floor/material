@@ -14,5 +14,9 @@
   "extended-fab/m3/extended-fab/tertiary/label-text/size",
   "extended-fab/m3/extended-fab/tertiary/label-text/tracking",
   "extended-fab/m3/extended-fab/trailing-space",
-  "fab/m3/fab/container/shape"
+  "fab/m3/fab/container/shape",
+  "fab/m3/fab/small/container/height",
+  "fab/m3/fab/small/container/shape",
+  "fab/m3/fab/small/container/width",
+  "fab/m3/fab/small/icon/size"
 ]
