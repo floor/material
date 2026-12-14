@@ -31,6 +31,14 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.6] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination. (#1651)
+- **Carousel**: The wheel goes to a slide without pulling back or stalling. (#1648)
+- **Icon button**: [@jay23606](https://github.com/jay23606) fixed `setShape("round")`, so the round class, radii and pressed morph apply again. (#1597)
+
 ## [3.18.5] - 2026-12-13
 
 ### Fixed
@@ -446,7 +454,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.5...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.6...HEAD
+[3.18.6]: https://github.com/floor/material/compare/v3.18.5...v3.18.6
 [3.18.5]: https://github.com/floor/material/compare/v3.18.4...v3.18.5
 [3.18.4]: https://github.com/floor/material/compare/v3.18.3...v3.18.4
 [3.18.3]: https://github.com/floor/material/compare/v3.18.2...v3.18.3

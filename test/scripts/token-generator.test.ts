@@ -121,8 +121,8 @@ test("the two pins retain all catalogue tokens without double-counting the curat
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
   expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
-  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4883);
-  expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
+  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4933);
+  expect(generateComponentRows("text-field", empty).counts.total).toBe(427);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
   expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
   expect(generatedTokenSpec("split-button", "md.comp.button.filled.pressed.state-layer.opacity")?.value).toBe("0.1");
@@ -480,6 +480,17 @@ test("nested picker and dialog tokens use the fixture for their actual family an
   expect(row("dialog", "full-screen-dialog.header.icon.size")).toMatchObject({
     case: "360/fullscreen/light/header", probe: { part: "closeIcon", box: "width" },
   });
+});
+
+test("baseline menu tokens use baseline cases and preserve explicit selections", () => {
+  const menu = generateComponentRows("menu").rows;
+  const row = (suffix: string) => menu.find(entry => entry.m3Token === `md.comp.menu.list-item.${suffix}`);
+  expect(row("container.height")?.case).toBe("baseline/light/unselected/rest");
+  expect(row("focus.label-text.color")?.case).toBe("baseline/light/unselected/focus");
+  expect(row("pressed.state-layer.color")?.case).toBe("baseline/light/unselected/pressed");
+  expect(row("with-leading-icon.hover.icon.color")?.case).toBe("baseline/light/unselected/hover");
+  expect(row("selected.label-text.color")?.case).toBe("baseline/light/selected/rest");
+  expect(row("selected.with-leading-icon.leading-icon.color")?.case).toBe("baseline/light/selected/rest");
 });
 
 test("menu colour sets and list content resolve to the matching fixture parts", () => {

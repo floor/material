@@ -146,7 +146,7 @@ async function generatorFixture() {
   const repo = resolve(import.meta.dir, "../..");
   // Use the real generator and a single probe that reads the built fixture module.
   // The fixture child and token loader keep this test independent of browsers and the network.
-  for (const name of ["matrix", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "entries"]) {
+  for (const name of ["matrix", "concurrency", "drift-confirmations", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "entries"]) {
     const path = `scripts/conformance/${name}.ts`;
     write(root, path, await Bun.file(join(repo, path)).text());
   }
