@@ -2564,6 +2564,44 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/handle/elevation",
+        "property": "Handle elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.slider.handle.elevation",
+        "case": "baseline/rest/light",
+        "element": "handleInk",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level1",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.handle.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level1",
+          "engines": null,
+          "resolved": {
+            "elevation": "1dp",
+            "shadow": "color(srgb 0 0 0 / 0.3) 0px 1px 2px 0px, color(srgb 0 0 0 / 0.15) 0px 1px 3px 1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/handle/height",
         "property": "Handle height",
         "aspect": "size",
@@ -2594,6 +2632,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/handle/shadow-color",
+        "property": "Handle shadow colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.handle.shadow-color",
+        "case": "baseline/rest/light",
+        "element": "handleInk",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.handle.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -2996,6 +3078,407 @@
           "engines": null,
           "resolved": {
             "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/container/color",
+        "property": "Label container colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.label.container.color",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/container/elevation",
+        "property": "Label container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.slider.label.container.elevation",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/container/height",
+        "property": "Label container height",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.label.container.height",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/color",
+        "property": "Label text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.label.label-text.color",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/font",
+        "property": "Label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.font",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Roboto, sans-serif",
+          "engines": null,
+          "resolved": {
+            "font": "Roboto, sans-serif",
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/font-size",
+        "property": "Label text font-size",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.font-size",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "12sp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.font-size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/line-height",
+        "property": "Label text line-height",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.line-height",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "16.0sp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.size",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "12sp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.tracking",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.5sp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.5px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.slider.label.label-text.weight",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -4361,6 +4844,308 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/with-tick-marks/active/container/color",
+        "property": "active tick colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.active.container.color",
+        "case": "baseline/rest/light",
+        "element": "activeTickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.active.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/active/container/opacity",
+        "property": "active tick opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.active.container.opacity",
+        "case": "baseline/rest/light",
+        "element": "activeTickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.active.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/container/shape",
+        "property": "Tick shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.slider.with-tick-marks.container.shape",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/container/size",
+        "property": "Tick size",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.with-tick-marks.container.size",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.container.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/disabled/container/color",
+        "property": "disabled tick colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.disabled.container.color",
+        "case": "baseline/disabled/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.disabled.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/disabled/container/opacity",
+        "property": "disabled tick opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.disabled.container.opacity",
+        "case": "baseline/disabled/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.disabled.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/inactive/container/color",
+        "property": "inactive tick colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.inactive.container.color",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.inactive.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/inactive/container/opacity",
+        "property": "inactive tick opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-tick-marks.inactive.container.opacity",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.inactive.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/xlarge/active/handle/height",
         "property": "Active handle height",
         "aspect": "size",
@@ -5314,7 +6099,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "bf9ce7e05e12b47e601e6898ff2b8fc6f70baa8aa34ff4b1f98ad2da351bc5a9",
-    "measurementHash": "55dcd21e5cac80ab3ec50d8bec35e1a840ceaf392fcf3c1c56dfb387b44cb7f0"
+    "inputHash": "f83eba7348b7f0bba8211c6f5e06abbe78c54c3b383f0072f3aaa1d5c8f45180",
+    "measurementHash": "0cdb53a66bd9eeca8610388dd347148552f05f1a94c4982978e79ec66927d977"
   }
 }

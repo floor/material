@@ -2203,6 +2203,13 @@
       "number"
     ]
   },
+  "SliderVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
+    ]
+  },
   "SnackbarCloseReason": {
     "kind": "union",
     "members": [
