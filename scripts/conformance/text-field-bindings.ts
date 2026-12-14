@@ -301,7 +301,7 @@ const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: strin
   ["error.supporting-text.color", "Error supporting text colour", "colour", "filled/coverage/error-rest", css("helper", "color")],
   ["error.trailing-icon.color", "Error trailing icon colour", "colour", "filled/coverage/error-rest", css("trailing", "color")],
   ["focused.indicator.color", "Focused indicator colour", "colour", "outlined/coverage/focus", css("outline", "borderTopColor")],
-  ["focused.indicator.outline.offset", "Focused indicator outline offset", "focus", "outlined/coverage/focus", css("outline", "outlineOffset")],
+  ["focused.indicator.outline.offset", "Focused indicator outline offset", "focus", "outlined/coverage/focus", css("focusOffset", "outlineOffset")],
   ["focused.indicator.thickness", "Focused indicator thickness", "size", "outlined/coverage/focus", css("outline", "borderTopWidth")],
   ["focused.state-layer.opacity", "Focused state layer opacity", "colour", "filled/coverage/focus", { part: "input", read: "opacity", paint: "backgroundImage" }],
   ["gap.container-supporting-text", "Container to supporting text gap", "spacing", "filled/coverage/rest", css("support", "paddingTop")],
@@ -313,11 +313,10 @@ const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: strin
   ["input-text.suffix.color", "Suffix text colour", "colour", "filled/coverage/rest", css("suffix", "color")],
   ["input-text.type", "Input text typography", "typography", "filled/coverage/rest", css("input", "fontSize")],
   ["label-text.color", "Label text colour", "colour", "filled/coverage/rest", css("label", "color")],
-  // The label styles as BodyLarge and floats via transform: scale(0.75) (painting 12px/400/16px)
-  // rather than switching to Expressive LabelSmall (11sp/500/16sp); read its resting CSS typescale
-  // role on filled/light/rest so the matrix records BodyLarge vs LabelSmall (drift, tracked in #1699)
-  // instead of an unresolvable scaled line-height (no-value).
-  ["label-text.type", "Populated label text typography", "typography", "filled/light/rest", css("label", "fontSize")],
+  // Measure the floated label on the populated fixture with its scaled size,
+  // line height and tracking plus the actual label's weight, keeping the empty
+  // resting label separate on filled/light/rest.
+  ["label-text.type", "Populated label text typography", "typography", "filled/coverage/populated-label", css("paintedLabel", "fontSize")],
   ["label-text.without-placeholder.type", "Resting label text typography", "typography", "filled/light/rest", css("label", "fontSize")],
   ["leading-icon.color", "Leading icon colour", "colour", "filled/coverage/rest", css("leading", "color")],
   ["leading-icon.size", "Leading icon size", "size", "filled/coverage/rest", width("leadingIcon")],
@@ -335,9 +334,15 @@ const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: strin
   ["with-input-text.padding.vertical", "Populated vertical padding", "spacing", "outlined/coverage/no-icons", { part: "input", contentInset: "bottom", relativeTo: "field" }],
 ];
 
+const labelSmallResolved = { size: "11pt", weight: "500", lineHeight: "16pt", tracking: "0.5pt" } as const;
+
 const m3TextFieldsRows: RowSpec[] = m3TextFieldsSpecs.map(([suffix, property, aspect, fixture, probe, variant]) => {
   const token = `md.comp.text-fields.${suffix}`;
-  return [m3Key(token), property, aspect, fixture, probe, undefined, variant, token, citeTextField(token)];
+  const spec = citeTextField(token);
+  const reference: SpecReference = suffix === "label-text.type" && spec.value === "LabelSmall"
+    ? { ...spec, resolved: labelSmallResolved }
+    : spec;
+  return [m3Key(token), property, aspect, fixture, probe, undefined, variant, token, reference];
 });
 
 export const textFieldCoverageSpecs: RowSpec[] = [

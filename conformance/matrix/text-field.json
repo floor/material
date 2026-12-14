@@ -6139,7 +6139,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -6179,7 +6179,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -7241,7 +7241,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -7281,7 +7281,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -10250,7 +10250,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -10290,7 +10290,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -11316,7 +11316,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -11356,7 +11356,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -12547,7 +12547,7 @@
         "aspect": "focus",
         "m3Token": "md.comp.text-fields.focused.indicator.outline.offset",
         "case": "outlined/coverage/focus",
-        "element": "outline",
+        "element": "focusOffset",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -12564,15 +12564,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "-3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/focused/indicator/thickness",
@@ -12998,15 +12998,21 @@
         "property": "Populated label text typography",
         "aspect": "typography",
         "m3Token": "md.comp.text-fields.label-text.type",
-        "case": "filled/light/rest",
-        "element": "label",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "LabelSmall",
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.text-fields.label-text.type",
-          "read": "2026-12-13"
+          "read": "2026-12-13",
+          "resolved": {
+            "size": "11pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
         },
         "compose": {
           "value": null,
@@ -13016,20 +13022,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "16px",
+            "size": "12px",
             "weight": "400",
-            "lineHeight": "24px",
-            "tracking": "0.5px"
+            "lineHeight": "16px",
+            "tracking": "0.375px"
           }
         },
         "status": {
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": "https://github.com/floor/material/issues/1699"
       },
       {
@@ -16578,7 +16584,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "584fb40f0bed69793621c1d560aec6bee2f8df31a3eb90a01e93bf7f9abaa5a9",
-    "measurementHash": "ded34966df2d6f251a647a70e830b126fd9839b7643b20ca1ee3f45a2d87b76f"
+    "inputHash": "4ac66e47871c22334dae99070f30beda04d7de901009bed88bf63d08ddfa48c2",
+    "measurementHash": "a909843bc25b6810b314937526aa4e5d18a9ee1e04b93e4e20455c30ceae9e13"
   }
 }
