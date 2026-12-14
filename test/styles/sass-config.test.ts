@@ -56,6 +56,7 @@ describe("public configure-once Sass", () => {
   // The time picker period alignment in components/_timepicker.scss moves main.
   // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   // The disabled List action state layer in components/_list.scss moves main.
+  // The baseline slider styles in components/_slider.scss move main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
