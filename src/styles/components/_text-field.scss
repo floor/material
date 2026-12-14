@@ -708,9 +708,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             top: 50%;
         }
 
-        // Populated field (not empty) or focused field label position
+        // Populated field (not empty) or focused field label position.
+        // The floated line is Body Small (16sp); divide out the 0.75 scale,
+        // matching the filled variant so the painted line height is 16px.
+        $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with
@@ -723,6 +727,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Floated from the input's own state too, as the filled variant is
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with

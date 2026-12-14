@@ -6074,7 +6074,7 @@
         "property": "Label text line height",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.line-height",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -6093,30 +6093,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "21.33px",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/populated/line-height",
-        "property": "Label text line height",
+        "property": "Populated label line height",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.populated.line-height",
-        "case": "filled/coverage/rest",
-        "element": "label",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -6134,30 +6133,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "21.33px",
+          "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "16px",
+            "size": "12px",
             "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
+            "lineHeight": "16px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/populated/size",
-        "property": "Label text size",
+        "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.populated.size",
-        "case": "filled/coverage/rest",
-        "element": "label",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -6175,29 +6173,28 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "16px",
+            "size": "12px",
             "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
+            "lineHeight": "16px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/size",
         "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.size",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -6221,7 +6218,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -6229,7 +6226,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -6237,7 +6234,7 @@
         "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.tracking",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -6261,7 +6258,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -6269,7 +6266,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -6277,7 +6274,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.weight",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -6301,7 +6298,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -6309,7 +6306,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7179,7 +7176,7 @@
         "property": "Label text line height",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.line-height",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -7198,30 +7195,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "21.33px",
+          "value": "24px",
           "engines": null,
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/label-text/populated/line-height",
-        "property": "Label text line height",
+        "property": "Populated label line height",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.populated.line-height",
-        "case": "filled/coverage/rest",
-        "element": "label",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -7239,30 +7235,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "21.33px",
+          "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "16px",
+            "size": "12px",
             "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
+            "lineHeight": "16px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/label-text/populated/size",
-        "property": "Label text size",
+        "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.populated.size",
-        "case": "filled/coverage/rest",
-        "element": "label",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
         "variant": "filled",
         "state": "rest",
         "density": 0,
@@ -7280,29 +7275,28 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "16px",
+            "size": "12px",
             "weight": "400",
-            "lineHeight": "21.3333px",
-            "tracking": "0.5px"
+            "lineHeight": "16px",
+            "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/label-text/size",
         "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.size",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -7326,7 +7320,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -7334,7 +7328,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7342,7 +7336,7 @@
         "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.tracking",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -7366,7 +7360,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -7374,7 +7368,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7382,7 +7376,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.weight",
-        "case": "filled/coverage/rest",
+        "case": "filled/light/rest",
         "element": "label",
         "variant": "filled",
         "state": "rest",
@@ -7406,7 +7400,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "21.3333px",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -7414,7 +7408,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -10191,7 +10185,7 @@
         "property": "Label text line height",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.line-height",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -10250,22 +10244,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "18px",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
             "weight": "400",
-            "lineHeight": "18px",
+            "lineHeight": "16px",
             "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px. Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/label-text/populated/size",
@@ -10296,7 +10289,7 @@
           "resolved": {
             "size": "12px",
             "weight": "400",
-            "lineHeight": "18px",
+            "lineHeight": "16px",
             "tracking": "0px"
           }
         },
@@ -10312,7 +10305,7 @@
         "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.size",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -10352,7 +10345,7 @@
         "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.tracking",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -10392,7 +10385,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.weight",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -11258,7 +11251,7 @@
         "property": "Label text line height",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.label-text.line-height",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -11317,22 +11310,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "18px",
+          "value": "16px",
           "engines": null,
           "resolved": {
             "size": "12px",
             "weight": "400",
-            "lineHeight": "18px",
+            "lineHeight": "16px",
             "tracking": "0px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px. Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/label-text/populated/size",
@@ -11363,7 +11355,7 @@
           "resolved": {
             "size": "12px",
             "weight": "400",
-            "lineHeight": "18px",
+            "lineHeight": "16px",
             "tracking": "0px"
           }
         },
@@ -11379,7 +11371,7 @@
         "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.label-text.size",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -11419,7 +11411,7 @@
         "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.label-text.tracking",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -11459,7 +11451,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.label-text.weight",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/light/rest",
         "element": "label",
         "variant": "outlined",
         "state": "rest",
@@ -11688,6 +11680,51 @@
         },
         "note": "",
         "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/filled/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.filled.container.color",
+        "case": "filled/coverage/rest",
+        "element": "input",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainer",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.filled.container.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerHighest",
+          "engines": null,
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/outline-colour/outlined/disabled",
@@ -14678,7 +14715,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ad8d35d58ae8ecfe46b0ce7cb7a6051b934ef09ee0d4afdd142808810a130843",
-    "measurementHash": "64faac4684cc5667b1ab9449a310729620f4d6f031b31354e6fd56ef5a2d2b40"
+    "inputHash": "430d48d15f21b51aca0118efdca48b68a771e78381132ae2ddfe8c58efcc04ce",
+    "measurementHash": "c7ef8ac6d8aab0ed083e80b3cee0ac86f8dd56b417d19b709da3554a85183f38"
   }
 }

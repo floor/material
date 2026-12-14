@@ -37,6 +37,13 @@ const tables: ComponentTables = {
     { suffix: "state-layer.opacity", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined hover paints no state layer; those rows are hand-measured." },
   ],
   cases: variants.flatMap(variant => [
+    // Resting unpopulated label-text metrics come from light/rest; coverage/rest
+    // mounts a populated field so input text is painted, which floats the label.
+    {
+      match: { variant, state: "rest" },
+      fixtureCase: `${variant}/light/rest`,
+      properties: ["label-text.line-height", "label-text.size", "label-text.weight", "label-text.tracking"],
+    },
     ...fieldStates.flatMap(([state, fixture]) => [
       { match: { variant, state }, fixtureCase: `${variant}/coverage/${fixture}` },
       ...(state !== "disabled" ? [{ match: { variant, state, scope: "error" as const }, fixtureCase: `${variant}/coverage/error-${fixture}` }] : []),

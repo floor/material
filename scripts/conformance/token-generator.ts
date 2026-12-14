@@ -261,6 +261,8 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   const search = name === "search-bar" || name === "search-view";
   const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
   const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
+  // The Material Baseline menu uses the singular list-item namespace.
+  if (name === "menu" && parts[0] === "list-item") match.variant ??= "baseline";
   if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
