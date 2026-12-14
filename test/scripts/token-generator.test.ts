@@ -611,20 +611,18 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     })]);
   }
   expect(sliderRow("md.comp.slider.handle.height")[0]?.probe).toEqual({ part: "handleInk", box: "height" });
-  for (const property of ["color", "size", "font-size", "line-height", "weight", "tracking"]) {
-    expect(sliderRow(`md.comp.slider.label.label-text.${property}`)).toEqual([expect.objectContaining({
+  for (const property of ["color", "size", "line-height", "weight", "tracking"]) {
+    expect(sliderRow(`md.comp.slider.value-indicator.label.label-text.${property}`)).toEqual([expect.objectContaining({
       case: "xs/focus/light",
       probe: expect.objectContaining({ part: "bubble" }),
     })]);
   }
-  for (const [token, part] of [
-    ["md.comp.slider.with-tick-marks.inactive.container.opacity", "ticks"],
-    ["md.comp.slider.with-tick-marks.active.container.opacity", "activeTicks"],
-    ["md.comp.slider.with-tick-marks.disabled.container.opacity", "ticks"],
-  ] as const) {
-    expect(sliderRow(token)).toEqual([expect.objectContaining({
-      probe: { part, read: "opacity", paint: "color" },
-    })]);
+  for (const baselineToken of [
+    "md.comp.slider.label.label-text.size",
+    "md.comp.slider.with-tick-marks.inactive.container.opacity",
+    "md.comp.slider.handle.elevation",
+  ]) {
+    expect(sliderRow(baselineToken)).toEqual([]);
   }
   for (const token of [
     "md.comp.slider.inactive.track.shape",
