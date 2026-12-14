@@ -112,6 +112,15 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   const layer = document.createElement("div");
   layer.className = `${prefix}__layer`;
   track.appendChild(layer);
+  // Full-screen shows its keyline with a clip-path on the item, and the clip
+  // takes the item's outward focus ring with it. The ring is painted on an
+  // unclipped sibling at the focused item's visible keyline instead, so the
+  // item box, and the image and custom content laid out in it, keep the
+  // placement size the clip was cut for (#1613).
+  const focusRing = document.createElement("div");
+  focusRing.className = `${prefix}__focus-ring`;
+  focusRing.setAttribute("aria-hidden", "true");
+  let ringMounted = false;
   scroller.appendChild(track);
   host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
@@ -272,6 +281,27 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       told[2] = fade;
       element.style.setProperty(fadeProperty, fade.toFixed(3));
     }
+    // Full-screen paints its keyline with the item's clip, which takes the
+    // outward focus ring with it; the ring is drawn on the unclipped sibling at
+    // this same visible keyline instead (#1613).
+    if (vertical && !offscreen && paintSpan >= 1 && (element.getRootNode() as Document | ShadowRoot).activeElement === element) {
+      let focusVisible = false;
+      try {
+        focusVisible = element.matches(":focus-visible");
+      } catch {
+        focusVisible = false;
+      }
+      if (focusVisible) {
+        if (!ringMounted) {
+          track.append(focusRing);
+          ringMounted = true;
+        }
+        focusRing.style.display = "block";
+        focusRing.style.height = `${paintSpan}px`;
+        focusRing.style.transform = transformOf(visual, 1, true);
+        focusRing.style.borderRadius = corner;
+      }
+    }
   };
 
   const reindex = (): void => {
@@ -336,6 +366,9 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
      * is the focused one.
      */
     draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }, leadingBand = 0, extent = 0): boolean {
+      // Only this frame's focused record may show the ring: hide it and let
+      // its own placement below bring it back.
+      if (ringMounted) focusRing.style.display = "none";
       const at = layout.place(position);
       return strip.update({
         count: records.length, revision, loop: !layout.stops.bounds, identity: "key",
@@ -366,7 +399,10 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         if (clearOrigin) record.origin = 0;
       }
     },
-    clear: () => strip.clear(),
+    clear(): void {
+      focusRing.style.display = "none";
+      strip.clear();
+    },
     // The public slides API still exposes the last frame after teardown.
     destroy: () => strip.destroy(true),
   };
