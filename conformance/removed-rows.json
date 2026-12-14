@@ -1,4 +1,9 @@
 [
+  "chips/probe/input/dragged-trailing-icon",
+  "chips/probe/input/focus-leading-icon",
+  "chips/probe/input/hover-leading-icon",
+  "chips/probe/input/outline-color",
+  "chips/probe/input/pressed-leading-icon",
   "dialog/m3/dialog/headline/color",
   "extended-fab/m3/extended-fab/icon-label-space",
   "extended-fab/m3/extended-fab/label-text",
