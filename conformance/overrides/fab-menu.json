@@ -1,0 +1,20 @@
+{
+ "fab-menu/button-height": {
+  "spec": {
+   "value": "56dp",
+   "url": "https://m3.material.io/components/fab-menu/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ },
+ "fab-menu/item-icon": {
+  "reason": "Compose accepts a caller-sized item icon.",
+  "compose": {
+   "value": null,
+   "file": "FabMenuBaselineTokens.kt",
+   "symbol": "ListItemIconSize",
+   "line": 57,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FabMenuBaselineTokens.kt#L57"
+  }
+ }
+}

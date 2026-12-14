@@ -1,0 +1,36 @@
+{
+ "badge/container-colour/large": {
+  "reason": "The released badge shares the same colour across both sizes.",
+  "compose": {
+   "value": "Error",
+   "file": "BadgeTokens.kt",
+   "symbol": "Color",
+   "line": 24,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L24"
+  }
+ },
+ "badge/container-height/large": {
+  "spec": {
+   "value": "16dp",
+   "url": "https://m3.material.io/components/badges/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ },
+ "badge/container-height/small": {
+  "spec": {
+   "value": "6dp",
+   "url": "https://m3.material.io/components/badges/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ },
+ "badge/container-width/small": {
+  "spec": {
+   "value": "6dp",
+   "url": "https://m3.material.io/components/badges/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ }
+}

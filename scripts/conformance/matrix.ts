@@ -16,6 +16,7 @@ import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe, shadowColour, typographyRoleValue, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
+import { readAllOverrides } from "./overrides";
 import type { StockParts } from "./real-theme-parts";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
@@ -521,7 +522,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const referenceFile = Bun.file(join(root, referencePath));
   const referenceText = await referenceFile.text();
   const pin = JSON.parse(referenceText) as typeof referencePin;
-  const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
+  const overrides: Record<string, Override> = await readAllOverrides(root);
   // A generated difference is a candidate until a hand check confirms it real;
   // per-component confirmed ids live under conformance/drift-confirmations/<id>.json
   // so parallel PRs do not collide and the mark survives a rebind.
