@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
+import { readComponentDriftConfirmations } from "./drift-confirmations";
 import { entries } from "./entries";
 import { canonicalJson, sha256, sourceFiles } from "./matrix-hash";
 import type { FixtureBinding } from "./matrix-types";
@@ -516,8 +517,11 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
       return [id, overrides[id] ?? null, specs[id] ?? null];
     });
     const modules = pageModulesById.get(binding.id) ?? [];
+    const confirmations = [...await readComponentDriftConfirmations(root, binding.id)]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([id, issue]) => [id, issue ?? null]);
     return [binding.id, sha256(canonicalJson({
-      schema: 3, common, modules, selected, fixture: sha256(fixture), binding, citations,
+      schema: 3, common, modules, selected, fixture: sha256(fixture), binding, citations, confirmations,
     }))] as const;
   })));
 }

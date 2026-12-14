@@ -28,6 +28,7 @@ import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
+import { assertDistFromTree } from "./dist-stamp";
 
 interface Options {
   version: string;
@@ -186,6 +187,9 @@ async function main(): Promise<void> {
       }
     }
   } else if (options.measure) {
+    // A dist built from another revision stamps this release from code it
+    // does not contain; refuse before any measurement writes scratch.
+    await assertDistFromTree(options.root);
     await run(["bun", "run", "size"], options.root);
     await run(["bun", "run", "size:check"], options.root);
   }

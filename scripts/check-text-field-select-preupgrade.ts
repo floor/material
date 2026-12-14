@@ -399,10 +399,10 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
     }
 
     // Transform-only float motion (no label layout reflow, no live outline notch
-    // overshoot) and settled LTR outlined box parity with v3.17.1 (18px height, -9px top).
+    // overshoot) and settled LTR outlined box parity (16px height, -8px top, M3 Body Small).
     for (const item of edgeOnly || only.length > 0 ? [] : [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false, expectedHeight: 16 },
-      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true, expectedHeight: 18 },
+      { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true, expectedHeight: 16 },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false, expectedHeight: 16 },
       { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16 },
     ] as const) {
