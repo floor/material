@@ -196,21 +196,23 @@ const fontFamilyRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(vari
   ),
 );
 
-// The outlined floated label scales by 0.75. The probe part carries the painted
-// size and line height; coverage/rest keeps the unscaled label for its own rows.
-const outlinedPopulatedRows: RowSpec[] = (["text-field", "autocomplete"] as const).flatMap(family =>
-  ([
-    ["size", "fontSize", "12sp", "Populated label size"],
-    ["line-height", "lineHeight", "16.0sp", "Populated label line height"],
-  ] as const).map(([metric, style, value, property]): RowSpec => {
-    const token = family === "text-field"
-      ? `md.comp.outlined-text-field.label-text.populated.${metric}`
-      : `md.comp.outlined-autocomplete.text-field.label-text.populated.${metric}`;
-    return [
-      m3Key(token), property, "typography", "outlined/coverage/populated-label", css("paintedLabel", style),
-      undefined, "outlined", token, citation(token, value),
-    ];
-  }),
+// Both filled and outlined floated labels scale by 0.75. The probe part carries
+// the painted size and line height; light/rest keeps the unscaled resting label.
+const populatedLabelRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant =>
+  (["text-field", "autocomplete"] as const).flatMap(family =>
+    ([
+      ["size", "fontSize", "12sp", "Populated label size"],
+      ["line-height", "lineHeight", "16.0sp", "Populated label line height"],
+    ] as const).map(([metric, style, value, property]): RowSpec => {
+      const token = family === "text-field"
+        ? `md.comp.${variant}-text-field.label-text.populated.${metric}`
+        : `md.comp.${variant}-autocomplete.text-field.label-text.populated.${metric}`;
+      return [
+        m3Key(token), property, "typography", `${variant}/coverage/populated-label`, css("paintedLabel", style),
+        undefined, variant, token, citation(token, value),
+      ];
+    }),
+  ),
 );
 
 // Outlined hover leaves the input background transparent. That is the state
@@ -269,7 +271,7 @@ export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
   ...fontFamilyRows,
-  ...outlinedPopulatedRows,
+  ...populatedLabelRows,
   ...outlinedStateLayerRows,
   ...filledHoverStateLayerSpecs,
 ];

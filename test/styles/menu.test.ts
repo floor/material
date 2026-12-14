@@ -279,7 +279,7 @@ describe('menu stylesheet', () => {
       expect(denseItemIdx).toBeGreaterThan(verticalItemIdx);
       expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBe('32px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).not.toContain('--mtrl-density');
+      expect(value('.mtrl-menu__item', 'min-height')).toBe('48px');
     });
   });
 

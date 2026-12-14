@@ -7,7 +7,11 @@ REF = os.environ.get("M3_MATRIX_REF", "origin/next")
 
 sys.path.insert(0, os.path.join(WT, "scripts/conformance/md3io"))
 from generator_guard import classify, generator_failure  # noqa: E402
-from export_totals import gate_line, global_totals  # noqa: E402
+from export_totals import (  # noqa: E402
+    compute_export_totals,
+    gate_line,
+    verify_export_agreement,
+)
 
 
 def fail(msg, code=2):
@@ -699,10 +703,7 @@ def build(slug, comp):
     if compose_unmapped:
         out["composeUnmapped"] = compose_unmapped
     FAMILY_TOKENS.append((norm(slug), out["tokens"]))
-    os.makedirs(OUT, exist_ok=True)
-    fn = os.path.join(OUT, f"{norm(slug)}-family.json")
-    with open(fn, "w", encoding="utf-8") as family_file:
-        json.dump(out, family_file, indent=1)
+    FAMILY_DOCS.append((norm(slug), out))
     files_written.append((
         norm(slug),
         len(tokens),
@@ -713,6 +714,8 @@ def build(slug, comp):
     ))
     return True
 
+
+FAMILY_DOCS = []
 
 components = CATALOGUE.get("components")
 if not isinstance(components, dict) or not components:
@@ -726,13 +729,44 @@ for slug in sorted(components):
     else:
         skipped.append(slug)
 
+ref_compose = {}
+ref_path = os.path.join(WT, "conformance/reference.json")
+if os.path.isfile(ref_path):
+    try:
+        ref_compose = (json.loads(open(ref_path, encoding="utf-8").read()).get("reference") or {}).get("compose") or {}
+    except Exception:
+        ref_compose = {}
+
+computed = compute_export_totals(
+    FAMILY_TOKENS,
+    compose_version=ref_compose.get("version"),
+    compose_date=ref_compose.get("released"),
+)
+owners = computed["owners"]
+totals = computed["totals"]
+compose = computed["compose"]
+per_family = computed["families"]
+shared_keys = computed["sharedKeys"]
+
+os.makedirs(OUT, exist_ok=True)
+for fam_slug, doc in FAMILY_DOCS:
+    doc["counts"] = per_family[fam_slug]
+    doc["sharedKeys"] = shared_keys[fam_slug]
+    for tok in doc["tokens"]:
+        owner = owners.get(tok.get("key"))
+        if owner and owner != fam_slug:
+            tok["shared"] = True
+            tok["owner"] = owner
+    fn = os.path.join(OUT, f"{fam_slug}-family.json")
+    with open(fn, "w", encoding="utf-8") as family_file:
+        json.dump(doc, family_file, indent=1)
+
 print("built", len(done), "skipped", len(skipped))
 for row in files_written:
     print("%-24s active=%-4d mat=%-3d matMeasured=%-3d comp=%-3d fl=%d" % row)
 if skipped:
     print("SKIPPED", skipped[:5])
 
-totals = global_totals(FAMILY_TOKENS)
 # Set M3_EXPORT_GENERATED_AT (ISO-8601 UTC) in the publisher so totals.json and head.json share
 # one timestamp; when unset, this script falls back to its own UTC clock.
 generated_at = (
@@ -747,12 +781,18 @@ with open(totals_path, "w", encoding="utf-8") as totals_file:
     json.dump(
         {
             "schema": 1,
-            "note": "unique md.comp.* token keys across the per-family files",
+            "note": "unique md.comp.* token keys across the per-family files; each key is owned and counted once",
             "material": material_stamp,
             "generatedAt": generated_at,
             "totals": totals,
+            "compose": compose,
+            "families": per_family,
         },
         totals_file,
         indent=1,
     )
+try:
+    verify_export_agreement(OUT)
+except ValueError as e:
+    fail(f"totals/family agreement check failed: {e}", code=4)
 print(gate_line(totals))
