@@ -4,5 +4,20 @@
   "fab/m3/fab/small/container/height",
   "fab/m3/fab/small/container/shape",
   "fab/m3/fab/small/container/width",
-  "fab/m3/fab/small/icon/size"
+  "fab/m3/fab/small/icon/size",
+  "slider/m3/slider/handle/elevation",
+  "slider/m3/slider/label/label-text/color",
+  "slider/m3/slider/label/label-text/font",
+  "slider/m3/slider/label/label-text/font-size",
+  "slider/m3/slider/label/label-text/line-height",
+  "slider/m3/slider/label/label-text/size",
+  "slider/m3/slider/label/label-text/tracking",
+  "slider/m3/slider/label/label-text/weight",
+  "slider/m3/slider/with-tick-marks/active/container/color",
+  "slider/m3/slider/with-tick-marks/active/container/opacity",
+  "slider/m3/slider/with-tick-marks/container/size",
+  "slider/m3/slider/with-tick-marks/disabled/container/color",
+  "slider/m3/slider/with-tick-marks/disabled/container/opacity",
+  "slider/m3/slider/with-tick-marks/inactive/container/color",
+  "slider/m3/slider/with-tick-marks/inactive/container/opacity"
 ]
