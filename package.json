@@ -801,6 +801,7 @@
     "list-trailing-gap:check": "bun run scripts/check-list-trailing-gap.ts",
     "list-row-targets:check": "bun run scripts/check-list-row-targets.ts",
     "select:check": "bun run scripts/check-select-on-demand.ts && bun run scripts/check-icon-registry-expand-more.ts && bun run scripts/check-select-popup-surface.ts && bun run scripts/check-select-conformance.ts && bun run scripts/check-select-outlined-hover-layer.ts",
+    "select-popup:check": "bun run scripts/check-select-popup.ts",
     "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
     "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
     "select-pressed-state:check": "bun run scripts/check-select-pressed-state.ts && bun run scripts/check-select-pressed-state.ts --webkit",

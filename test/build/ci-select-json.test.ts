@@ -95,8 +95,9 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      // +1 check: button-disabled-container:check added to button-group-coupled; +1 check: carousel-fullscreen-focus-ring:check.
-      "the fast tier for carousel: 38 of 219 checks",
+      // +1 check: button-disabled-container:check added to button-group-coupled;
+      // +1 check: carousel-fullscreen-focus-ring:check; +1 check: select-popup:check.
+      "the fast tier for carousel: 38 of 220 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",

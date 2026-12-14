@@ -134,11 +134,14 @@ const outlinedField: SelectRow[] = [
 
 // The open menu. The M3 select token table carries these as menu tokens with
 // no Compose autocomplete symbol; the rows stay bound to the M3 names through
-// conformance/spec-values.json and measure the popup case.
+// conformance/spec-values.json and measure the popup case. The container rows
+// and the selected row measure the baseline popup: the select's token set is
+// the opt-in baseline look, while the default popup is the menu's expressive
+// surface (owner decision 2026-12-14), which the menu family measures.
 const menu: SelectRow[] = [
-  ["menu-container-colour", "Menu container colour", "colour", "popup", "MenuContainerColor", colour("popup"), "light/popup"],
-  ["menu-container-elevation", "Menu container elevation", "elevation", "popup", "MenuContainerElevation", elevation("popup"), "light/popup"],
-  ["menu-container-shape", "Menu container shape", "shape", "popup", "MenuContainerShape", corner("popup"), "light/popup"],
+  ["menu-container-colour", "Menu container colour", "colour", "popup", "MenuContainerColor", colour("popup"), "light/popup-baseline"],
+  ["menu-container-elevation", "Menu container elevation", "elevation", "popup", "MenuContainerElevation", elevation("popup"), "light/popup-baseline"],
+  ["menu-container-shape", "Menu container shape", "shape", "popup", "MenuContainerShape", corner("popup"), "light/popup-baseline"],
   ["option-height", "Inline popup option height", "size", "popup-inline", undefined, height("option"), "light/popup"],
   ["option-height", "Top-layer popup option height", "size", "popup-top-layer", undefined, height("option"), "popup-top"],
   ["selected-option-colour", "Selected option container colour", "colour", "popup", undefined, colour("selected"), "light/popup-baseline"],
