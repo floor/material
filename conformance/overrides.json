@@ -2964,7 +2964,7 @@
   }
  },
  "text-field/outline-width/outlined-focus": {
-  "reason": "Compose uses a 2 dp border, matching the token in the released 1.5.0 artifact.",
+  "reason": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
   "compose": {
    "value": "2dp",
    "file": "TextFieldDefaults.kt",
@@ -2972,6 +2972,12 @@
    "line": 910,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L910"
   }
+ },
+ "text-field/active-indicator-height/filled/focus": {
+  "reason": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The filled text field follows the 3dp focus-indicator thickness token."
+ },
+ "text-field/m3/outlined-text-field/focus/indicator/outline/color": {
+  "reason": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary."
  },
  "text-field/padding-left-with-icons/filled/rest": {
   "reason": "The pinned calculation centres a 24dp icon in the default 48dp interactive box, leaving 12dp on each side.",

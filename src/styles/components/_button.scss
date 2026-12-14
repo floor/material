@@ -381,7 +381,6 @@ $content-color: (
     border: v.button('outline-width-s') solid t.color('outline-variant');
 
     &:disabled {
-      background-color: transparent;
       border-color: t.alpha('outline-variant', 0.1);
     }
   }
@@ -405,10 +404,6 @@ $content-color: (
       &.#{$component}--#{$size} {
         padding: 0 toolbar-padding(v.button('padding-#{$size}'));
       }
-    }
-
-    &:disabled {
-      background-color: transparent;
     }
   }
 
@@ -498,10 +493,6 @@ $content-color: (
       background-color: t.alpha('on-surface', 0.1);
       border-color: t.alpha('outline-variant', 0.1);
       box-shadow: none;
-    }
-
-    &.#{$component}--outlined:disabled {
-      background-color: transparent;
     }
   }
 

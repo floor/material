@@ -180,14 +180,14 @@ describe("G5 — Filled TextField active indicator in forced-colors", () => {
   const filledFocusBefore =
     ".mtrl-text-field--filled.mtrl-text-field--focused .mtrl-text-field__field::before";
 
-  test("replaces the stripped background-color bar with a 2px solid CanvasText border-top in forced-colors", () => {
+  test("replaces the stripped background-color bar with a 3px solid CanvasText border-top in forced-colors", () => {
     expect(declValue(hc, filledFocusBefore, "opacity")).toBe("1");
     expect(declValue(hc, filledFocusBefore, "background-color")).toMatch(
       /^transparent|rgba\(0,\s*0,\s*0,\s*0\)$/
     );
     expect(declValue(hc, filledFocusBefore, "height")).toBe("0");
     expect(declValue(hc, filledFocusBefore, "border-top")).toBe(
-      "2px solid CanvasText"
+      "3px solid CanvasText"
     );
   });
 });
