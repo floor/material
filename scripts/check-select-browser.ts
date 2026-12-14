@@ -65,7 +65,13 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       ...(["ltr", "rtl"] as const).map((dir) => ({ dir, width: 280, baseline: true })),
     ];
     for (const { dir, width, baseline } of cases) {
-      const expressive = !baseline && width === 280;
+      // The owner's decision (2026-12-14): a select with no popupSurface shows
+      // the menu's expressive surface, so every default row is expressive and
+      // only an explicit baseline row keeps the select token set's 4px corner.
+      const expressive = !baseline;
+      // One row still asks for "expressive" by name: the value stays accepted
+      // until 4.0 even though it is no longer needed to get that look.
+      const explicitExpressive = expressive && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;
       cell.style.cssText = "position:absolute;top:24px;left:24px;right:24px";
@@ -79,7 +85,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           const host = document.createElement("m-select");
           host.setAttribute("label", "Pet");
           host.setAttribute("value", "cat");
-          if (expressive) host.setAttribute("popup-surface", "expressive");
+          if (explicitExpressive) host.setAttribute("popup-surface", "expressive");
           host.style.width = `${width}px`;
           for (const option of options) {
             const declared = document.createElement("m-select-option");
@@ -98,7 +104,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
             options,
             ...(api === "factory-top" ? { layer: "top" } : {}),
             ...(baseline ? { menu: { variant: "baseline" } } : {}),
-            ...(expressive ? { popupSurface: "expressive" } : {}),
+            ...(explicitExpressive ? { popupSurface: "expressive" } : {}),
           });
           made.element.style.width = `${width}px`;
           cell.append(made.element);

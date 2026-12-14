@@ -33,6 +33,21 @@
     { "token": "md.comp.extended-fab.branded.pressed.container.elevation", "issue": 1126, "issueKey": "extended-fab/branded" },
     { "token": "md.comp.extended-fab.branded.pressed.label-text.color", "issue": 1126, "issueKey": "extended-fab/branded" },
     { "token": "md.comp.extended-fab.branded.pressed.state-layer.color", "issue": 1126, "issueKey": "extended-fab/branded" },
-    { "token": "md.comp.extended-fab.branded.pressed.state-layer.opacity", "issue": 1126, "issueKey": "extended-fab/branded" }
+    { "token": "md.comp.extended-fab.branded.pressed.state-layer.opacity", "issue": 1126, "issueKey": "extended-fab/branded" },
+    { "token": "md.comp.extended-fab.icon-label-space", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.label-text", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.primary.label-text.font", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.primary.label-text.line-height", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.primary.label-text.size", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.primary.label-text.tracking", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.secondary.label-text.font", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.secondary.label-text.line-height", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.secondary.label-text.size", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.secondary.label-text.tracking", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.tertiary.label-text.font", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.tertiary.label-text.line-height", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.tertiary.label-text.size", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.tertiary.label-text.tracking", "issue": 1671, "issueKey": "extended-fab/baseline" },
+    { "token": "md.comp.extended-fab.trailing-space", "issue": 1671, "issueKey": "extended-fab/baseline" }
   ]
 }

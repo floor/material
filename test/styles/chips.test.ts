@@ -42,6 +42,10 @@ describe('chip targets and geometry', () => {
   test('a disabled avatar is dimmed to 38%', () => {
     expect(value(`${root}--disabled${root}--avatar ${root}__leading-icon`, 'opacity')).toBe('0.38');
   });
+
+  test('an avatar input chip is fully rounded (CornerFull) in unselected and selected states', () => {
+    expect(value(`${root}--input${root}--avatar`, 'border-radius')).toBe('var(--mtrl-sys-shape-corner-full, 9999px)');
+  });
 });
 
 describe('chip focus and motion', () => {

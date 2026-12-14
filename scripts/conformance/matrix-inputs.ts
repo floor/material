@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
 import { readComponentDriftConfirmations } from "./drift-confirmations";
+import { readAllOverrides } from "./overrides";
 import { entries } from "./entries";
 import { canonicalJson, sha256, sourceFiles } from "./matrix-hash";
 import type { FixtureBinding } from "./matrix-types";
@@ -18,7 +19,7 @@ const buildInputs = ["bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/s
 const reportOnly = new Set([
   "check.ts", "coverage.ts", "determinism.ts", "firefox.ts", "rtl.ts", "rtl-bindings.ts",
   "matrix-store.ts", "matrix-hash.ts", "matrix-inputs.ts", "matrix-plants.ts",
-  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts",
+  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts", "overrides.ts",
 ]);
 
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };
@@ -497,7 +498,7 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
 
   const read = async (name: string) => Bun.file(join(root, "conformance", name)).json() as Promise<Record<string, unknown>>;
   const [{ materialCommit: _publication, measured: _date, ...reference }, overrides, specs] = await Promise.all([
-    read("reference.json"), read("overrides.json"), read("spec-values.json"),
+    read("reference.json"), readAllOverrides(root), read("spec-values.json"),
   ]);
   const manifest = await Bun.file(join(root, "package.json")).json() as Record<string, unknown>;
   const resolution = Object.fromEntries(["exports", "imports", "main", "module", "type", "sideEffects"].map(key => [key, manifest[key]]));
