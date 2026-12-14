@@ -449,6 +449,23 @@ Keep `next` as a merge-only branch to preserve its history. Preview pull request
 target `next` and require green CI at the reviewed commit, review from another
 lab, and the size gate.
 
+For a forward-port, start on a branch from `origin/next` and use
+`git merge --no-ff --no-commit origin/main`. Resolve conflicts first. Even a
+clean merge can leave stale combined pins because the branches build different
+stylesheets. Regenerate the pins from the resolved tree before committing.
+
+```sh
+bun run build
+bun run pins:update
+bun run pins:update --combined
+bun run combined-stylesheet-pins:check
+git diff -- scripts/fixtures/sass-config-baseline.json
+git add scripts/fixtures/sass-config-baseline.json
+```
+
+Include the reviewed pin changes in the two-parent merge commit. The
+changelog check requires that merge to remain the pull request tip.
+
 Use `bun run release:prepare --version 3.17.0-next.0 --dry-run` to check the
 release plan after preparing the install sections and size measurements. Preview
 tags publish to npm's `next` dist-tag. Stable releases control `latest`.
