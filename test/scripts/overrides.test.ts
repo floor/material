@@ -67,4 +67,30 @@ describe("per-component conformance overrides", () => {
     await write("conformance/overrides/button.json", { "button/height/filled": "not an object" });
     await expect(readAllOverrides(root)).rejects.toThrow("conformance/overrides/button.json: override button/height/filled must be an object");
   }));
+
+  test("rejects a key repeated inside one file, which JSON.parse would drop", () => withDir(async (root, write) => {
+    await write("conformance/overrides/button.json",
+      '{\n "button/height/filled": { "reason": "one" },\n "button/height/filled": { "reason": "two" }\n}\n');
+    await expect(readComponentOverrides(root, "button")).rejects.toThrow(
+      "Duplicate override button/height/filled in conformance/overrides/button.json",
+    );
+    await expect(readAllOverrides(root)).rejects.toThrow(
+      "Duplicate override button/height/filled in conformance/overrides/button.json",
+    );
+  }));
+
+  test("rejects a key repeated inside one override object", () => withDir(async (root, write) => {
+    await write("conformance/overrides/button.json",
+      '{\n "button/height/filled": { "reason": "one", "reason": "two" }\n}\n');
+    await expect(readAllOverrides(root)).rejects.toThrow(
+      "Duplicate key button/height/filled.reason in conformance/overrides/button.json",
+    );
+  }));
+
+  test("reads JSON text inside a string value as a string, not as keys", () => withDir(async (root, write) => {
+    const reason = 'text {"a": 1, "a": 2} and a \\ escape';
+    await write("conformance/overrides/button.json",
+      JSON.stringify({ "button/height/filled": { reason } }, null, 1) + "\n");
+    expect(await readComponentOverrides(root, "button")).toEqual({ "button/height/filled": { reason } });
+  }));
 });

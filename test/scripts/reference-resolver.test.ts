@@ -2,7 +2,8 @@
 //
 // Generic mechanics and global catalogue invariants for the one reference
 // resolver (conformance mechanism v2, section 1). Component-specific
-// disposition and issue assertions live under test/scripts/reference-resolver/.
+// disposition and issue assertions live under test/scripts/reference-resolver/,
+// together with each component's missing rows in <component>.missing.json.
 import { describe, expect, test } from "bun:test";
 import pins from "../../conformance/reference-pins.json";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
@@ -10,6 +11,7 @@ import {
   composeTypescaleValue, librarySetFor, m3Snapshot,
   resolveCatalogue, resolveReference, resolveToken, supersededBy,
 } from "../../scripts/conformance/reference-resolver";
+import { checkMissingFixtures, loadMissingFixtures } from "./reference-resolver/missing-fixtures";
 
 describe("the reference resolver keeps M3 first and labels Compose falls back", () => {
   test("an M3 colour resolves from the dated snapshot", () => {
@@ -127,15 +129,24 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
       state: "not-yet-measured", inDenominator: true,
     });
-    expect(missing).toHaveLength(446);
-    expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
-    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
-      [1141, 13], [1142, 12], [1143, 15], [1144, 8],
-      [1146, 6], [1147, 3], [1148, 7], [1150, 1],
-      [1154, 65], [1155, 3], [1158, 6], [1159, 15], [1161, 1], [1162, 1], [1163, 1], [1166, 5], [1167, 2], [1168, 18],
-      [1236, 3], [1237, 1], [1238, 5], [1306, 34], [1312, 2], [1318, 25], [1334, 4], [1354, 2], [1378, 3], [1379, 1], [1380, 1], [1383, 2], [1662, 4], [1671, 15], [1680, 20], [981, 16],
-    ]);
+    expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant"
+      && typeof row.issue === "number" && typeof row.issueKey === "string")).toBe(true);
+    // The expected missing rows live in per-component fixtures
+    // (test/scripts/reference-resolver/<prefix>.missing.json). Each file is
+    // named after the issueKey prefix it owns and holds only rows under that
+    // prefix; the global total is their sum.
+    const fixtures = loadMissingFixtures();
+    const declared = fixtures.flatMap(fixture => fixture.rows);
+    const actual = missing.map(row => ({ token: row.token, issue: row.issue!, issueKey: row.issueKey! }));
+    expect(missing).toHaveLength(declared.length);
+    expect(checkMissingFixtures(actual, fixtures)).toEqual([]);
+    // The per-issue counts are derived from the fixtures too.
+    const issueCounts = (list: { issue: number }[]): [number, number][] => {
+      const counts = new Map<number, number>();
+      for (const row of list) counts.set(row.issue, (counts.get(row.issue) ?? 0) + 1);
+      return [...counts].sort((a, b) => a[0] - b[0]);
+    };
+    expect(issueCounts(actual)).toEqual(issueCounts(declared));
     expect(resolveToken("md.comp.fab.small.container.height")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1662, issueKey: "fab/small", reasonCode: "unimplemented-variant",
     });

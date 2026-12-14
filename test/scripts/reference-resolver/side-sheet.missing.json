@@ -1,0 +1,6 @@
+{
+  "rows": [
+    { "token": "md.comp.sheet.side.detached.container.shape", "issue": 1237, "issueKey": "side-sheet/detached" },
+    { "token": "md.comp.sheet.side.docked.divider.color", "issue": 1379, "issueKey": "side-sheet/docked-divider" }
+  ]
+}
