@@ -12,6 +12,13 @@ describe("reference-resolver: list", () => {
     expect(row.reason).toContain("2026-11-19");
   });
 
+  test("the disabled action state-layer opacity can be measured", () => {
+    const token = "md.comp.list.list-item.disabled.state-layer.opacity";
+    const row = resolveToken(token, { cataloguePage: "lists", measured: new Set([token]) });
+    expect(row).toMatchObject({ state: "measured", inDenominator: true });
+    expect(row.issue).toBeUndefined();
+  });
+
   test("List behaviour gaps keep their own issues without masking available parts", () => {
     const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
     for (const [token, issue] of [
