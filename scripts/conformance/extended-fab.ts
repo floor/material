@@ -62,6 +62,12 @@ const restProbe: StateProbe = {
 for (const size of SIZES) {
   cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties, stateProbe: restProbe });
 }
+// Baseline extended FAB (not recommended in Expressive): 56dp height,
+// LabelLarge typography, 12dp icon-label gap, 16dp leading / 20dp trailing padding.
+cases.push({ id: "size/baseline/rest", mount, config: { size: "baseline" }, parts, properties, stateProbe: restProbe });
+for (const variant of ["primary", "secondary", "tertiary"] as const) {
+  cases.push({ id: `${variant}/baseline/rest`, mount, config: { variant, size: "baseline" }, parts, properties });
+}
 
 // Disabled, at every size: the control is really disabled and the layer and
 // shadow are read through the same probe.

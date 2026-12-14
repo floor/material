@@ -12,6 +12,7 @@ const tables: ComponentTables = {
     "pressed.state-layer": "ripple wave",
   },
   cases: [
+    { match: { size: "s" }, fixtureCase: "size/small/rest" },
     { match: { size: "m" }, fixtureCase: "size/medium/rest" },
     { match: { size: "l" }, fixtureCase: "size/large/rest" },
     ...colours.map(variant => ({ match: { variant }, fixtureCase: `${variant}/default/rest` })),

@@ -32,11 +32,12 @@ export type FabVariant =
  *
  * @category Components
  * @remarks
- * - default: 56px diameter, for standard primary actions (default)
+ * - small: 40px container, 12px corner (`CornerMedium`), 24px icon — baseline, not recommended in Expressive
+ * - default: 56px container, 24px icon, for standard primary actions (default)
  * - medium: 80px container, 28px icon
- * - large: 96px container, 32px icon
+ * - large: 96px container, 36px icon
  */
-export type FabSize = "default" | "medium" | "large";
+export type FabSize = "small" | "default" | "medium" | "large";
 
 /**
  * FAB position options

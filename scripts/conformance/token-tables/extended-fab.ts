@@ -14,6 +14,18 @@ const tables: ComponentTables = {
     "pressed.state-layer": "ripple wave",
   },
   cases: [
+    // Material 3 baseline extended FAB (not recommended in Expressive):
+    // 12dp icon-label gap, 20dp trailing padding, LabelLarge typography (#1671).
+    {
+      match: {},
+      fixtureCase: "size/baseline/rest",
+      properties: ["icon-label-space", "trailing-space"],
+    },
+    ...(["primary", "secondary", "tertiary"] as const).map(variant => ({
+      match: { variant },
+      fixtureCase: `${variant}/baseline/rest`,
+      properties: ["label-text.size", "label-text.line-height", "label-text.tracking"],
+    })),
     ...sizes.flatMap(([size, name]) => [
       ...colours.map(variant => ({ match: { size, variant }, fixtureCase: `${variant}/${name}/rest` })),
       { match: { size }, fixtureCase: `size/${name}/rest` },
@@ -37,16 +49,10 @@ const tables: ComponentTables = {
     [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
   ])),
   manual: [
-    // Deprecated pre-Expressive baseline extended FAB layout and LabelLarge typography tokens (#1671).
-    { suffix: "md.comp.extended-fab.icon-label-space", reason: "Deprecated baseline extended FAB spacing (12dp) is not implemented; M3 Expressive small extended FAB uses 8dp (#1671)." },
-    { suffix: "md.comp.extended-fab.trailing-space", reason: "Deprecated baseline extended FAB trailing padding (20dp) is not implemented; M3 Expressive small extended FAB uses 16dp (#1671)." },
-    { suffix: "md.comp.extended-fab.label-text", reason: "Deprecated baseline extended FAB LabelLarge typography is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671)." },
-    ...(["primary", "secondary", "tertiary"] as const).flatMap(colour =>
-      (["size", "line-height", "tracking"] as const).map(metric => ({
-        suffix: `md.comp.extended-fab.${colour}.label-text.${metric}`,
-        reason: "Deprecated baseline extended FAB LabelLarge typography metric is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671).",
-      })),
-    ),
+    // Composite LabelLarge token bound manually in extended-fab-bindings.ts with
+    // requireFont so it evaluates against both font family and the four metrics
+    // (LabelLarge and TitleSmall share identical 14/500/20/0.1 metrics).
+    { suffix: "md.comp.extended-fab.label-text", reason: "Composite LabelLarge token bound in extended-fab-bindings.ts with requireFont alongside the individual LabelLarge metrics." },
   ],
 };
 

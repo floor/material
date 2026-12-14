@@ -14,7 +14,7 @@
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 import type { StateProbe } from "./state-driver";
 
-const SIZES = ["default", "medium", "large"] as const;
+const SIZES = ["small", "default", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
 
 const parts = [
