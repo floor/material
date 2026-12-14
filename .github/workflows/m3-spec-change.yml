@@ -1,0 +1,39 @@
+name: M3 spec change
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: m3-spec-change
+  cancel-in-progress: false
+
+jobs:
+  check-m3-spec:
+    name: Check m3.material.io token tables
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: next
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Diff live M3 DSDB against pinned snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ ! -f scripts/conformance/m3-spec-change.ts ]; then
+            echo "scripts/conformance/m3-spec-change.ts not yet on next; skipping."
+            exit 0
+          fi
+          bun run scripts/conformance/m3-spec-change.ts --open-issue

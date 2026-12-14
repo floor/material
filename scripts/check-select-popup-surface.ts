@@ -17,8 +17,9 @@ try {
   for (const mode of ["light", "dark"] as const) {
     for (const variant of ["filled", "outlined"] as const) {
       for (const layer of [undefined, "top"] as const) {
-        for (const expressive of [false, true]) {
-          await page.evaluate(({ mode, variant, layer, expressive }) => {
+        for (const surface of ["default", "baseline"] as const) {
+          const baseline = surface === "baseline";
+          await page.evaluate(({ mode, variant, layer, baseline }) => {
             document.documentElement.dataset.themeMode = mode;
             const fixture = window as unknown as Fixture;
             fixture.measuredSelect?.destroy();
@@ -27,26 +28,26 @@ try {
               options: [{ id: "red", text: "Red" }, { id: "blue", text: "Blue" }],
               variant,
               layer,
-              ...(expressive ? { popupSurface: "expressive" } : {}),
+              ...(baseline ? { popupSurface: "baseline" } : {}),
             });
             document.querySelector("#mount")!.replaceChildren(fixture.measuredSelect.element);
             fixture.measuredSelect.open();
-          }, { mode, variant, layer, expressive });
+          }, { mode, variant, layer, baseline });
           const popup = page.locator(".mtrl-select__menu");
           await popup.waitFor({ state: "visible" });
           await settle(page, { target: ".mtrl-select__menu" });
-          const { actual, expected, radius } = await popup.evaluate((menu, expressive) => {
+          const { actual, expected, radius } = await popup.evaluate((menu, baseline) => {
             const probe = document.createElement("span");
-            probe.style.color = `var(--mtrl-sys-color-surface-container${expressive ? "-low" : ""})`;
+            probe.style.color = `var(--mtrl-sys-color-surface-container${baseline ? "" : "-low"})`;
             menu.append(probe);
             const expected = getComputedStyle(probe).color;
             probe.remove();
             const style = getComputedStyle(menu);
             return { actual: style.backgroundColor, expected, radius: style.borderTopLeftRadius };
-          }, expressive);
-          const name = `${mode} ${variant} ${layer ?? "inline"} ${expressive ? "expressive" : "default"}`;
-          if (actual !== expected || radius !== (expressive ? "16px" : "4px")) {
-            failures.push(`${name}: measured ${actual} / ${radius}; expected ${expected} / ${expressive ? 16 : 4}px`);
+          }, baseline);
+          const name = `${mode} ${variant} ${layer ?? "inline"} ${surface}`;
+          if (actual !== expected || radius !== (baseline ? "4px" : "16px")) {
+            failures.push(`${name}: measured ${actual} / ${radius}; expected ${expected} / ${baseline ? 4 : 16}px`);
           }
         }
       }

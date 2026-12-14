@@ -124,7 +124,7 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-loop-inset", browsers: "chromium firefox webkit", checks: ["carousel-loop-inset:check"] },
   { group: "carousel-size-stability", browsers: "chromium webkit", checks: ["carousel-size-stability:check", "carousel-ssr-preview:check", "carousel-wheel-snap:check", "carousel-click-retarget:check"] },
-  { group: "carousel-ax-tree", browsers: "chromium webkit", checks: ["carousel-ax-tree:check", "carousel-offscreen-sliver:check", "carousel-clipped-corners:check"] },
+  { group: "carousel-ax-tree", browsers: "chromium webkit", checks: ["carousel-ax-tree:check", "carousel-offscreen-sliver:check", "carousel-clipped-corners:check", "carousel-fullscreen-focus-ring:check"] },
   { group: "carousel-fluid", browsers: "chromium", checks: ["carousel-fluid-sweep:check"] },
   { group: "carousel-fluid-firefox", browsers: "firefox", checks: ["carousel-fluid-sweep-firefox:check"] },
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
@@ -135,7 +135,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
@@ -223,6 +223,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "carousel-ax-tree:check": ["carousel"],
   "carousel-offscreen-sliver:check": ["carousel"],
   "carousel-clipped-corners:check": ["carousel"],
+  "carousel-fullscreen-focus-ring:check": ["carousel"],
   "carousel-fluid-sweep:check": ["carousel"],
   "carousel-fluid-sweep-firefox:check": ["carousel"],
   "carousel-fluid-sweep-webkit:check": ["carousel"],
@@ -289,6 +290,7 @@ export const COVERS: Readonly<Record<string, readonly string[]>> = {
   "card-vertical-actions:check": ["card"],
   "split-button:check": ["split-button"],
   "select:check": ["select"],
+  "select-popup:check": ["select"],
   "select-opening-keys:check": ["select"],
   "select-pressed-state:check": ["select"],
   "menu-pending-keys:check": ["menu", "split-button", "fab-menu"],
@@ -476,8 +478,8 @@ export const SMOKE: readonly string[] = ["core:check", "consumer:check"];
 /** A pull request with this label runs the full matrix. */
 export const FULL_LABEL = "full-ci";
 
-/** Files that change with most pull requests and that another job already verifies. */
-const NEUTRAL = new Set(["scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/type-shapes.json"]);
+/** Pin fixtures and tooling covered by the package and unit checks. */
+const NEUTRAL = new Set(["scripts/pins-update.ts", "scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/type-shapes.json"]);
 
 export interface Selection {
   /** The whole matrix, the comparators included. */

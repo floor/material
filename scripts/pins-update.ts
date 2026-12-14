@@ -7,6 +7,9 @@
 //
 //   bun run build && bun run pins:update
 //
+// Release preparation uses --combined to refresh only the four aggregate
+// pins. Ordinary changes keep their per-file updates independent.
+//
 // The pins (`payloads` in scripts/fixtures/sass-config-baseline.json) hold one
 // hash for every default JS and CSS file the package ships. A change to a
 // source file moves the hash of what it builds to, and the package job
@@ -29,11 +32,11 @@
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { compatFiles } from "./build-compat";
 import { optionalStyleFiles } from "./optional-style-profiles";
-import { combinedStylesheetPayloads, stylesheetPayloadDigest } from "./stylesheet-pins";
+import { combinedStylesheetPayloads, stylesheetBaseline as FIXTURE, stylesheetPayloadDigest } from "./stylesheet-pins";
 
-const FIXTURE = "scripts/fixtures/sass-config-baseline.json";
 const LEGACY_CHECK = "scripts/check-bottom-app-bar-toolbar.ts";
 
 export interface MovedPin {
@@ -47,8 +50,8 @@ export interface MovedPin {
 /**
  * The pins a build moves: a hash that changed, a file that is new, a file that
  * is gone. The two combined stylesheet payloads have their own check and their
- * own pins (scripts/check-combined-stylesheet-pins.ts): a changed hash there is
- * not this command's to move, as it is not the package job's to refuse.
+ * own pins (scripts/check-combined-stylesheet-pins.ts). Only --combined
+ * updates those hashes.
  */
 export const movedPins = (built: Record<string, string>, pinned: Record<string, string>): MovedPin[] => {
   const moved: MovedPin[] = [];
@@ -177,8 +180,31 @@ export const updatePins = async (root: string, options: PinsOptions = {}): Promi
   return { moved, pinned, written: write, bytes, pinnedBytes };
 };
 
+export async function updateCombinedPins(root: string, check = false): Promise<boolean> {
+  const { assertDistFromTree } = await import("./dist-stamp");
+  await assertDistFromTree(root);
+  const { measureCombinedPins } = await import("./check-combined-stylesheet-pins");
+  const { fixture, measured, pinned } = await measureCombinedPins(root);
+  const changed = !isDeepStrictEqual(measured, pinned);
+  if (changed) {
+    console.log(`Combined stylesheet measurements\n${JSON.stringify(measured, null, 2)}`);
+    if (!check) {
+      Object.assign(fixture.sources, measured.sources);
+      Object.assign(fixture.payloads, measured.payloads);
+      fixture.contrastSplit = measured.contrastSplit;
+      await writeFile(join(root, FIXTURE), `${JSON.stringify(fixture, null, 2)}\n`);
+    }
+  }
+  return changed;
+}
+
 if (import.meta.main) {
   const check = process.argv.includes("--check");
+  if (process.argv.includes("--combined")) {
+    const changed = await updateCombinedPins(process.cwd(), check);
+    if (!changed) console.log("All four combined stylesheet pins match.");
+    process.exit(check && changed ? 1 : 0);
+  }
   const result = await updatePins(process.cwd(), { check, remove: process.argv.includes("--remove") });
   for (const { path, was, now } of result.moved) {
     if (now === undefined) console.log(`- ${path}: not in the build (was ${was})`);
