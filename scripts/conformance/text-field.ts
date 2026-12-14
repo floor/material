@@ -2,10 +2,10 @@ import type { TextFieldComponent, TextFieldConfig } from "../../src/components/t
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel} = data as Data;
+  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset} = data as Data;
   document.documentElement.dir = direction;
   host.style.width = "360px";
   host.style.display = "block";
@@ -28,9 +28,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   const input = field.element.querySelector<HTMLInputElement|HTMLTextAreaElement>(".mtrl-text-field__input");
   if (!input || input.disabled !== (state==="disabled") || !input.required) throw new Error("Incorrect field state");
   if (paintedLabel) {
-    // The outlined label's transform scales the painted type. Computed font-size
-    // stays the resting size, so copy the scaled size and line height onto a
-    // part the matrix can read without changing the label other rows measure.
+    // The floated label's transform scales the painted type. Computed font-size
+    // stays the resting size, so copy the scaled size, line height and tracking
+    // along with the actual label's weight and family onto a part the matrix
+    // can read without changing the label other rows measure.
     const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
     if (!label) throw new Error("Missing label for painted metrics");
     const style = getComputedStyle(label);
@@ -38,15 +39,46 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     const scale = Math.hypot(matrix.a, matrix.b);
     const size = Number.parseFloat(style.fontSize);
     const line = Number.parseFloat(style.lineHeight);
-    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(size) || !Number.isFinite(line)) {
-      throw new Error("Outlined label scale is not measurable");
+    const tracking = style.letterSpacing === "normal" ? 0 : Number.parseFloat(style.letterSpacing);
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(size) || !Number.isFinite(line) || !Number.isFinite(tracking)) {
+      throw new Error("Populated label scale is not measurable");
     }
     const probe = document.createElement("span");
     probe.dataset.paintedLabel = "";
     probe.textContent = label.textContent;
     probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-size:${size * scale}px;line-height:${line * scale}px`;
+    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${size * scale}px;line-height:${line * scale}px;letter-spacing:${tracking * scale}px`;
     host.append(probe);
+  }
+  if (focusOffset) {
+    // Outlined focus draws its 3px indicator as an inward border on the outline
+    // segments rather than a CSS outline. Measure the signed distance from the
+    // field's outer top edge to the painted inner top edge of the straight
+    // trailing segment: a flush 3px inward border yields -3px, and shifting the
+    // segment moves the reading by the same signed amount.
+    const probe = document.createElement("span");
+    probe.dataset.focusOffset = "";
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;inset:auto;width:1px;height:1px;visibility:hidden;pointer-events:none;outline:0 solid transparent";
+    host.append(probe);
+    const sync = () => {
+      if (!field.element.isConnected) return;
+      const fieldEl = field.element.querySelector<HTMLElement>(".mtrl-text-field__field");
+      const segment = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
+      if (!fieldEl || !segment) throw new Error("Missing field or outline trailing segment for focus offset");
+      const fieldRect = fieldEl.getBoundingClientRect();
+      const segRect = segment.getBoundingClientRect();
+      const borderTop = Number.parseFloat(getComputedStyle(segment).borderTopWidth);
+      if (!Number.isFinite(borderTop) || borderTop <= 0) return;
+      const signedOffset = Math.round((fieldRect.top - (segRect.top + borderTop)) * 100) / 100;
+      probe.style.outlineOffset = `${signedOffset}px`;
+    };
+    sync();
+    input.addEventListener("focus", () => {
+      sync();
+      requestAnimationFrame(sync);
+    });
+    new MutationObserver(sync).observe(field.element, { attributes: true, attributeFilter: ["class"] });
   }
 };
 
@@ -80,7 +112,18 @@ for (const variant of ["filled","outlined"] as const) {
   }
   // A populated input exposes the painted text in each interaction state.
   for (const state of ["rest","hover","focus","disabled"] as const) {
-    add(`coverage/${state}`,{...base,state,populated:true});
+    const withFocusOffset = variant === "outlined" && state === "focus";
+    cases.push({
+      id: `${variant}/coverage/${state}`,
+      mount,
+      config: { ...base, state, populated: true, ...(withFocusOffset && { focusOffset: true }) },
+      scheme: "light",
+      density: 0,
+      state,
+      focusTarget: state === "focus" ? input : undefined,
+      properties: [...fieldProperties, "webkitTextFillColor"],
+      parts: [...parts, ...(withFocusOffset ? [part("focusOffset", "[data-focus-offset]")] : []), ...interaction("verifiedState", input, state)],
+    });
     if (state!=="disabled") add(`coverage/error-${state}`,{...base,state,error:true,populated:true});
   }
   add("coverage/no-icons",{
@@ -161,4 +204,5 @@ await runFieldFixture("text-field", cases, id => [
   ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
   ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
   ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
+  ...(id === "outlined/coverage/focus" ? ["focusOffset"] : []),
 ], true);
