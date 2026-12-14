@@ -253,6 +253,12 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     issue: 1662,
     reason: "3.0.0 removed the 40dp small FAB size (deprecated in M3 Expressive: \"Small FAB — Not recommended. Use a larger size\", https://m3.material.io/components/floating-action-button/specs, read 2026-12-13).",
   },
+  {
+    pattern: /^md\.comp\.extended-fab\.(?:icon-label-space|trailing-space|label-text|(?:primary|secondary|tertiary)\.label-text\.(?:font|size|line-height|tracking))$/,
+    key: "extended-fab/baseline",
+    issue: 1671,
+    reason: "The library implements M3 Expressive small, medium and large extended FABs (TitleMedium, 16dp padding, 8dp gap), not the deprecated baseline extended FAB (LabelLarge, 20dp trailing padding, 12dp gap; https://m3.material.io/components/extended-fab/specs, read 2026-12-13).",
+  },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },
