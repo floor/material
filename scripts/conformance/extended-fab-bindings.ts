@@ -29,6 +29,14 @@ const labelFont = (variant: "primary" | "secondary" | "tertiary"): RowSpec => ci
 );
 
 export const extendedFabFontBindings: RowSpec[] = [
+  cited(
+    "md.comp.extended-fab.label-text",
+    "Label text",
+    "typography",
+    "size/baseline/rest",
+    { part: "text", style: "fontSize", requireFont: "Google Sans Text" },
+    "baseline",
+  ),
   labelFont("primary"),
   labelFont("secondary"),
   labelFont("tertiary"),

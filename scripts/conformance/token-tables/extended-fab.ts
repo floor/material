@@ -19,7 +19,7 @@ const tables: ComponentTables = {
     {
       match: {},
       fixtureCase: "size/baseline/rest",
-      properties: ["icon-label-space", "trailing-space", "label-text"],
+      properties: ["icon-label-space", "trailing-space"],
     },
     ...(["primary", "secondary", "tertiary"] as const).map(variant => ({
       match: { variant },
@@ -48,7 +48,12 @@ const tables: ComponentTables = {
     [`md.comp.extended-fab.${size}.icon.size`, `extended-fab/icon-size/${size}`],
     [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
   ])),
-  manual: [],
+  manual: [
+    // Composite LabelLarge token bound manually in extended-fab-bindings.ts with
+    // requireFont so it evaluates against both font family and the four metrics
+    // (LabelLarge and TitleSmall share identical 14/500/20/0.1 metrics).
+    { suffix: "md.comp.extended-fab.label-text", reason: "Composite LabelLarge token bound in extended-fab-bindings.ts with requireFont alongside the individual LabelLarge metrics." },
+  ],
 };
 
 export default tables;

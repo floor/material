@@ -504,7 +504,7 @@
         "m3Token": "md.comp.extended-fab.label-text",
         "case": "size/baseline/rest",
         "element": "text",
-        "variant": "extended-fab",
+        "variant": "baseline",
         "state": "label-text",
         "density": 0,
         "spec": {
@@ -524,6 +524,7 @@
           "value": "14px",
           "engines": null,
           "resolved": {
+            "font": "Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -531,10 +532,10 @@
           }
         },
         "status": {
-          "spec": "no-value",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -9027,7 +9028,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "67806afce8f4d3ef8d8596075831821fa9984bed439ef2aed96e7399c1bd6c60",
-    "measurementHash": "eb6ab46ec83fd7776e8d7677e8aa3d4a043f86cfd5d9208c1bc923b17a6ee64b"
+    "inputHash": "8fc0fe317c31040d8f856b2be078f5482d02683dfbe72965cb9205c1c16863e0",
+    "measurementHash": "2e8528ab47226c427a996387a129019b5f22359b60ceb82ca28bdb14fb362dac"
   }
 }
