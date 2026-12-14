@@ -450,14 +450,15 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // The 2dp focus indicator, at the container's bottom edge
+        // The 3dp focus active indicator, at the container's bottom edge
+        // (md.comp.filled-text-field.focus.active-indicator.thickness = 3dp).
         .#{$component}__field::before {
             content: "";
             position: absolute;
             opacity: 0;
             bottom: 0;
             width: 100%;
-            height: 2px;
+            height: 3px;
             background-color: t.color("primary");
             border-radius: 0;
             pointer-events: none;
@@ -571,7 +572,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             opacity: 1;
             background-color: transparent;
             height: 0;
-            border-top: 2px solid CanvasText;
+            border-top: 3px solid CanvasText;
         }
     }
 
@@ -746,10 +747,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // Focus state
+        // Focus state (md.comp.outlined-text-field.focus.outline.width = 3dp,
+        // md.comp.outlined-text-field.focus.indicator.outline.thickness = 3dp)
         &.#{$component}--focused {
             --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: 2px;
+            --#{$component}-outline-width: 3px;
 
             .#{$component}__label {
                 color: t.color("primary");

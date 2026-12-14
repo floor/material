@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import * as sass from "sass";
 
 import { matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "../../scripts/heap-budget-report";
@@ -24,7 +25,15 @@ const spawnPrepare = (root: string, args: string[], nightly: "fresh" | "stale" |
     env: { ...process.env, FIXTURE_STYLESHEET_NIGHTLY: nightly },
   });
 
-const fixture = async (): Promise<string> => {
+const pins = "scripts/fixtures/sass-config-baseline.json";
+const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
+const expectedPins = {
+  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
+  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
+};
+
+const fixture = async (withStyles = false): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "release-prepare-"));
   await mkdir(join(root, ".changes"), { recursive: true });
   await mkdir(join(root, "conformance"), { recursive: true });
@@ -50,6 +59,20 @@ const fixture = async (): Promise<string> => {
     results: [{ name: "core", minBytes: 1024, gzBytes: 900, brBytes: 800, deferredGzBytes: 0, minKB: 1, gzKB: 0.9, deltaKB: 0 }],
   }));
   await writeFile(join(root, "analysis/package-size.json"), JSON.stringify({ rows: [], sizes, package: { size: 1000 } }));
+  if (withStyles) {
+    await mkdir(join(root, "scripts/fixtures"), { recursive: true });
+    await mkdir(join(root, "src/styles"));
+    await mkdir(join(root, "dist/elements"), { recursive: true });
+    await writeFile(join(root, "src/styles/main.scss"), ".field { color: red; }");
+    await writeFile(join(root, "dist/source-hash"), await sourceHash(root));
+    await writeFile(join(root, "dist/styles.css"), "/*! material v1.0.0 */\nbuilt CSS");
+    await writeFile(join(root, "dist/elements/styles.js"), "built JS");
+    await writeFile(join(root, pins), JSON.stringify({
+      bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
+      sources: { main: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
+      payloads: { "styles.css": "old", "elements/styles.js": "old", "menu.js": "unchanged" },
+    }));
+  }
   // The release guard checks the fixture's recorded source content hash.
   await git(root, "init", "-q");
   await git(root, "config", "user.email", "fixture@example.com");
@@ -343,6 +366,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("(dry run)");
       expect(stdout).toContain("no file written");
+      expect(stdout).toContain("pins:update --combined");
       expect(stderr).toBe("");
       expect(await readFile(join(root, "tmp/size/sentinel.txt"), "utf8")).toBe("survives a dry run\n");
       expect(await readFile(join(root, "size-ran.txt"), "utf8").catch(() => null)).toBeNull();
@@ -386,8 +410,29 @@ describe("release:prepare refuses to write outside its own files", () => {
     }
   });
 
+  test("pins:update --combined refreshes only the release pins from a fresh build", async () => {
+    const root = await fixture(true);
+    try {
+      const update = (...args: string[]) => Bun.spawn(["bun", resolve(import.meta.dir, "../../scripts/pins-update.ts"),
+        "--combined", ...args], { cwd: root, stdout: "ignore", stderr: "ignore" }).exited;
+      const file = Bun.file(join(root, pins));
+      const original = await file.text();
+      expect(await update("--check")).toBe(1);
+      expect(await file.text()).toBe(original);
+      expect(await update()).toBe(0);
+      expect(await file.json()).toMatchObject(expectedPins);
+      expect(await update("--check")).toBe(0);
+      const refreshed = await file.text();
+      await writeFile(join(root, "src/styles/main.scss"), ".changed { color: blue; }");
+      expect(await update()).toBe(1);
+      expect(await file.text()).toBe(refreshed);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
-    const root = await fixture();
+    const root = await fixture(true);
     try {
       const report: HeapBudgetReport = await Bun.file(HEAP_JSON).json();
       report.version = "1.1.0";
@@ -413,6 +458,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [1.1.0] - 2026-11-28");
       expect(await readFile(join(root, ".changes/one.md"), "utf8").catch(() => null)).toBeNull();
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
+      expect(JSON.parse(await git(root, "show", `HEAD:${pins}`))).toMatchObject(expectedPins);
       expect(JSON.parse(await git(root, "show", `HEAD:${HEAP_JSON}`))).toEqual(report);
       expect(await git(root, "show", `HEAD:${HEAP_MARKDOWN}`)).toBe(renderHeapMarkdown(report));
     } finally {
