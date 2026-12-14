@@ -21,7 +21,7 @@
 //
 //   bun run scripts/check-select-popup.ts
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
@@ -332,6 +332,7 @@ try {
   await run("webkit", webkit);
 } finally {
   server.stop(true);
+  rmSync(outDir, { recursive: true, force: true });
 }
 
 if (failures.length > 0) {
