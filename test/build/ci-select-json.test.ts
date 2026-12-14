@@ -95,8 +95,9 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
-      // +1 check: button-disabled-container:check added to button-group-coupled.
-      "the fast tier for carousel: 37 of 219 checks",
+      // +1 check: button-disabled-container:check added to button-group-coupled;
+      // +1 check: carousel-fullscreen-focus-ring:check; +1 check: select-popup:check.
+      "the fast tier for carousel: 38 of 220 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",
@@ -114,7 +115,7 @@ describe("select --json", () => {
       "  carousel-uncontained-widths [chromium firefox webkit]: carousel-uncontained-widths:check",
       "  carousel-loop-inset [chromium firefox webkit]: carousel-loop-inset:check",
       "  carousel-size-stability [chromium webkit]: carousel-size-stability:check carousel-ssr-preview:check carousel-wheel-snap:check carousel-click-retarget:check",
-      "  carousel-ax-tree [chromium webkit]: carousel-ax-tree:check carousel-offscreen-sliver:check carousel-clipped-corners:check",
+      "  carousel-ax-tree [chromium webkit]: carousel-ax-tree:check carousel-offscreen-sliver:check carousel-clipped-corners:check carousel-fullscreen-focus-ring:check",
       "  carousel-fluid [chromium]: carousel-fluid-sweep:check",
       "  carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check",
       "  carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check",
