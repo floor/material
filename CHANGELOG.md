@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.18.7] - 2026-12-14
+
+### Fixed
+
+- **Carousel**: Full-screen keeps its outward focus ring unclipped mid-scroll, with images and custom content at placement size while moving. (#1703)
+
 ## [3.18.6] - 2026-12-13
 
 ### Fixed
@@ -454,7 +460,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.6...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.18.7...HEAD
+[3.18.7]: https://github.com/floor/material/compare/v3.18.6...v3.18.7
 [3.18.6]: https://github.com/floor/material/compare/v3.18.5...v3.18.6
 [3.18.5]: https://github.com/floor/material/compare/v3.18.4...v3.18.5
 [3.18.4]: https://github.com/floor/material/compare/v3.18.3...v3.18.4
