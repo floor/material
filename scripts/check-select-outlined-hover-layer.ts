@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { webkit, type Browser } from "playwright";
+import { webkit, type Browser, type BrowserContext } from "playwright";
 import * as sass from "sass";
 import type createSelect from "../src/components/select";
 import { launchChromium } from "./browser-profile";
@@ -46,8 +46,9 @@ const parseColour = (value: string): [number, number, number, number] | null => 
   return [Math.round(Number(m[1])), Math.round(Number(m[2])), Math.round(Number(m[3])), m[4] === undefined ? 1 : Number(m[4])];
 };
 
-async function run(browser: Browser, engine: string) {
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+async function run(browser: Browser | BrowserContext, engine: string) {
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 800, height: 600 });
   try {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setContent(`<!doctype html><html data-theme="baseline" data-theme-mode="light"><body style="padding:32px"></body></html>`);

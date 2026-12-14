@@ -28,8 +28,8 @@
  * chosen, and `color="vibrant"` is the vertical menu's vibrant colours.
  * `selected-indicator="check"` reserves a leading check on every item and
  * paints it on the selected one. `density` from 0 to -3 shortens only the
- * top and bottom padding, by 4px a step. The deprecated `dense` attribute
- * is unchanged.
+ * top and bottom padding, by 4px a step in total. Default rows reserve a
+ * 48px touch target. Denser rows use their own bounds as the target.
  *
  * Pointer presses ripple by default. Use `no-ripple` or `ripple="false"`
  * to keep the static pressed layer.
@@ -188,8 +188,8 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
         mount();
       } else menu.open();
     },
-    // Focus goes back to the anchor when it was in the menu, not otherwise
-    hide: (): void => void menu.close(undefined, menu.element.matches(":focus-within")),
+    // Submenus sit beside the main surface in the same shadow root.
+    hide: (): void => void menu.close(undefined, host.shadowRoot?.activeElement != null),
     toggle: (event?: Event): MenuComponent => {
       findPending(menu);
       return toggle(event);

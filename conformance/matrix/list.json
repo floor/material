@@ -3068,16 +3068,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/focus/state-layer/color",
@@ -3839,21 +3838,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/disabled/state-layer/opacity",
@@ -3878,16 +3876,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/focus/state-layer/color",
@@ -6450,7 +6447,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "88dc0a08ab56cfb0682b8316ed03811797196c88c715da69b8345d50c68ca075",
-    "measurementHash": "39a6755e6a57a16c49a241ac078917e2547b9c9b1fd8cc2c969f3d084d61120e"
+    "inputHash": "1a8a951fd64a07c92217b867b46ce18fbc0f29896421530161ed6a79b97b4dea",
+    "measurementHash": "068971e6a0e14641b4f3d3983f0112feedb3be4e8384f95a1e2df83a2cfe715b"
   }
 }
