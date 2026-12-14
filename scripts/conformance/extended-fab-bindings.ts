@@ -1,5 +1,35 @@
-import type { RowSpec } from "./matrix-types";
+import type { Probe, RowSpec, SpecReference } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
-// Baseline extended-FAB label-text.font tokens (LabelLarge) belong to the
-// unimplemented deprecated baseline extended FAB variant tracked in #1671.
-export const extendedFabFontBindings: RowSpec[] = [];
+const cite = (token: string): SpecReference => {
+  const spec = generatedTokenSpec("extended-fab", token);
+  if (!spec?.value) throw new Error(`extended fab citation missing for ${token}`);
+  return spec;
+};
+
+/** A row the generator leaves manual, cited from the pinned extended FAB token. */
+const cited = (
+  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, variant?: string,
+): RowSpec => [
+  `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+  property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
+];
+
+// The generator keeps the shared-font refusal. Each row binds the Material 3
+// baseline extended FAB (`size: "baseline"`, LabelLarge, not recommended in
+// Expressive) and records the computed family together with size, weight, line
+// height and tracking.
+const labelFont = (variant: "primary" | "secondary" | "tertiary"): RowSpec => cited(
+  `md.comp.extended-fab.${variant}.label-text.font`,
+  `${variant[0]!.toUpperCase()}${variant.slice(1)} label font`,
+  "typography",
+  `${variant}/baseline/rest`,
+  { part: "text", style: "fontFamily", requireFont: "Google Sans Text" },
+  variant,
+);
+
+export const extendedFabFontBindings: RowSpec[] = [
+  labelFont("primary"),
+  labelFont("secondary"),
+  labelFont("tertiary"),
+];

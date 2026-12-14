@@ -148,8 +148,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     };
     expect(issueCounts(actual)).toEqual(issueCounts(declared));
     expect(resolveToken("md.comp.fab.small.container.height")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1662, issueKey: "fab/small", reasonCode: "unimplemented-variant",
+      state: "not-yet-measured", inDenominator: true,
     });
+    expect(resolveToken("md.comp.fab.small.container.height").issue).toBeUndefined();
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
     });

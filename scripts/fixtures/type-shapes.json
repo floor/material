@@ -1014,6 +1014,7 @@
   "ExtendedFabSize": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"large\"",
       "\"medium\"",
       "\"small\""
@@ -1168,7 +1169,8 @@
     "members": [
       "\"default\"",
       "\"large\"",
-      "\"medium\""
+      "\"medium\"",
+      "\"small\""
     ]
   },
   "FabVariant": {
