@@ -231,6 +231,28 @@ describe("the generated changelog index", () => {
     expect(assemble(unreleased, [repeat], "3.17.3", "2026-12-06").skipped).toEqual([]);
   });
 
+  test("an undated version heading is not a released section and does not skip a fragment", () => {
+    const undated = CHANGELOG.replace("## [3.14.1] - 2026-11-13", "## [3.14.1]");
+    const older = fragment(".changes/older.md", "Fixed", "**Older fix.** Body.");
+    const result = assemble(undated, [older], "3.16.0", "2026-12-06");
+    expect(result.skipped).toEqual([]);
+    expect(result.section).toContain("- **Older fix.** Body.");
+  });
+
+  test("a multiline bullet matches only when the whole rendered entry matches", () => {
+    const shipped = fragment(".changes/shipped.md", "Fixed", "**Button**: First line.\nSame continuation. (#123)");
+    const different = fragment(".changes/different.md", "Fixed", "**Button**: First line.\nOther continuation. (#124)");
+    const first = assemble(CHANGELOG, [shipped], "3.16.0", "2026-12-01");
+    expect(first.skipped).toEqual([]);
+    expect(first.section).toContain("- **Button**: First line.\n  Same continuation. (#123)");
+    const next = assemble(first.changelog, [shipped, different], "3.16.1", "2026-12-02");
+    expect(next.skipped).toEqual([".changes/shipped.md"]);
+    expect(next.section).toContain("- **Button**: First line.\n  Other continuation. (#124)");
+    expect(next.section).not.toContain("Same continuation");
+    const firstLineOnly = fragment(".changes/first.md", "Fixed", "**Button**: First line.");
+    expect(assemble(first.changelog, [firstLineOnly], "3.16.2", "2026-12-03").skipped).toEqual([]);
+  });
+
   test("reports the exact legacy fragment that must be migrated before a stable release", () => {
     const legacy = [fragment(".changes/legacy.md", "Fixed", "**Old.** A change.")];
     expect(() => assemble(CHANGELOG, legacy, "3.17.3", "2026-12-06")).toThrow(".changes/legacy.md");

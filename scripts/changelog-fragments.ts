@@ -162,6 +162,11 @@ export function fragmentEntry({ path, section, text, migration }: Fragment): Cha
 const byPath = (a: Fragment, b: Fragment): number => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 /** The grouped `###` blocks for a set of fragments, without a version heading. */
+const renderedBullet = (fragment: Fragment): string => {
+  const text = fragment.text.split("\n").join("\n  ");
+  return `- ${text}${fragment.migration === undefined ? "" : ` Migration: ${fragment.migration}`}`;
+};
+
 export function renderSection(fragments: readonly Fragment[]): string {
   const grouped = new Map<Section, Fragment[]>();
   for (const fragment of fragments) {
@@ -173,10 +178,7 @@ export function renderSection(fragments: readonly Fragment[]): string {
   for (const section of SECTION_ORDER) {
     const list = grouped.get(section);
     if (list === undefined || list.length === 0) continue;
-    const bullets = [...list].sort(byPath).map(fragment => {
-      const text = fragment.text.split("\n").join("\n  ");
-      return `- ${text}${fragment.migration === undefined ? "" : ` Migration: ${fragment.migration}`}`;
-    });
+    const bullets = [...list].sort(byPath).map(renderedBullet);
     blocks.push(`### ${section}\n\n${bullets.join("\n")}`);
   }
   return blocks.join("\n\n");
@@ -229,20 +231,27 @@ export function latestVersion(changelog: string): string | undefined {
   return undefined;
 }
 
-/** Exact bullet lines that dated sections of CHANGELOG.md already carry. */
-function releasedBulletLines(changelog: string): Set<string> {
-  const bullets = new Set<string>();
+/** Entries of released sections: dated version headings only, whole rendered bullets with their continuation lines. */
+function releasedBulletEntries(changelog: string): Set<string> {
+  const entries = new Set<string>();
   for (const block of changelogBlocks(changelog).sections) {
-    if (block.version === "Unreleased" || versionParts(block.version) === undefined) continue;
-    for (const line of block.content.split("\n")) if (line.startsWith("- ")) bullets.add(line);
+    const heading = block.content.slice(0, block.content.indexOf("\n"));
+    if (!/^## \[\d+\.\d+\.\d+(?:-next\.\d+)?\] - \d{4}-\d{2}-\d{2}$/.test(heading)) continue;
+    let current: string[] | undefined;
+    for (const line of block.content.split("\n").slice(1)) {
+      if (line.startsWith("- ")) {
+        if (current) entries.add(current.join("\n"));
+        current = [line];
+      } else if (current && line.startsWith("  ")) {
+        current.push(line);
+      } else if (current) {
+        entries.add(current.join("\n"));
+        current = undefined;
+      }
+    }
+    if (current) entries.add(current.join("\n"));
   }
-  return bullets;
-}
-
-/** The single bullet line a fragment renders, or undefined if it has none. */
-function fragmentBullet(fragment: Fragment): string | undefined {
-  const bullets = renderSection([fragment]).split("\n").filter(line => line.startsWith("- "));
-  return bullets.length === 1 ? bullets[0] : undefined;
+  return entries;
 }
 
 export type Assembly = {
@@ -278,12 +287,11 @@ export function assemble(
   if (unreleased === -1) throw new Error("CHANGELOG.md has no ## [Unreleased] heading");
   const previous = latestVersion(changelog);
   if (previous === undefined) throw new Error("CHANGELOG.md has no released section to compare against");
-  const released = releasedBulletLines(changelog);
+  const released = releasedBulletEntries(changelog);
   const kept: Fragment[] = [];
   const skipped: string[] = [];
   for (const fragment of fragments) {
-    const bullet = fragmentBullet(fragment);
-    if (bullet !== undefined && released.has(bullet)) skipped.push(fragment.path);
+    if (released.has(renderedBullet(fragment))) skipped.push(fragment.path);
     else kept.push(fragment);
   }
   if (kept.length === 0) {
