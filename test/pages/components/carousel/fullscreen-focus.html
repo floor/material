@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>carousel — full-screen focus mid-scroll</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+</head>
+<body>
+<header id="tp-header"></header>
+<div id="tp-toolbar"></div>
+<main id="tp-main"></main>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createCarousel } from "../../../../dist/components/carousel/index.js";
+
+await initPage({ name: "carousel — full-screen focus mid-scroll" });
+const main = document.getElementById("tp-main");
+
+const slides = Array.from({ length: 6 }, (_, i) => ({
+  image: `slides/slide-${i + 1}.svg`,
+  title: `Slide ${i + 1}`,
+  alt: `Slide ${i + 1}`,
+}));
+
+const sec = section(main, "Full-screen mid-scroll focus ring (#1613)");
+
+scenario(sec, {
+  title: "Default full-screen carousel (focus slide 0 and scroll vertically)",
+  lookFor: "28dp rounded corners between slides mid-scroll, outward 3px focus ring visible in the 16dp gap without clipping, and constant <img> size",
+  expected: "clip-path stays none on visible slides; border-radius stays 28px; <img> height stays constant at 600px",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px;align-items:center;margin-bottom:12px";
+
+    const focusBtn = document.createElement("button");
+    focusBtn.type = "button";
+    focusBtn.textContent = "Focus slide 0";
+
+    const wheelBtn = document.createElement("button");
+    wheelBtn.type = "button";
+    wheelBtn.textContent = "Focus + wheel mid-scroll";
+
+    const readout = document.createElement("pre");
+    readout.style.cssText = "margin:12px 0 0;font:12px/1.4 monospace;white-space:pre-wrap";
+
+    const host = document.createElement("div");
+    host.style.cssText = "width:420px;height:600px;padding:8px;background:var(--mtrl-sys-color-surface-container,#f0f0f0)";
+
+    controls.append(focusBtn, wheelBtn);
+    body.append(controls, host, readout);
+
+    // Default full-screen config (no overrides).
+    const carousel = createCarousel({ variant: "full-screen", slides });
+    host.append(carousel.element);
+
+    const updateReadout = () => {
+      const s0 = carousel.element.querySelector('.mtrl-carousel__item[data-index="0"]');
+      if (!s0) {
+        readout.textContent = "slide 0 unmounted";
+        return;
+      }
+      const r = s0.getBoundingClientRect();
+      const cs = getComputedStyle(s0);
+      const img = s0.querySelector("img");
+      const ir = img ? img.getBoundingClientRect() : null;
+      readout.textContent = [
+        `slide 0 box: ${r.width.toFixed(1)}×${r.height.toFixed(1)}px`,
+        `clip-path: ${cs.clipPath} | border-radius: ${cs.borderRadius}`,
+        `focus-visible: ${s0.matches(":focus-visible")} | outline: ${cs.outlineWidth} ${cs.outlineStyle} (offset ${cs.outlineOffset})`,
+        `img box: ${ir ? `${ir.width.toFixed(1)}×${ir.height.toFixed(1)}px` : "n/a"}`,
+      ].join("\n");
+    };
+
+    const tick = () => {
+      updateReadout();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    focusBtn.addEventListener("click", () => {
+      const s0 = carousel.element.querySelector('.mtrl-carousel__item[data-index="0"]');
+      if (s0 instanceof HTMLElement) s0.focus({ focusVisible: true });
+    });
+
+    wheelBtn.addEventListener("click", () => {
+      const s0 = carousel.element.querySelector('.mtrl-carousel__item[data-index="0"]');
+      const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      if (s0 instanceof HTMLElement) s0.focus({ focusVisible: true });
+      if (scroller) {
+        scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: 220, bubbles: true, cancelable: true }));
+      }
+    });
+  },
+});
+</script>
+</body>
+</html>

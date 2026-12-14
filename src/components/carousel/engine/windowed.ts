@@ -135,7 +135,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   const { element } = host;
   const prefix = host.getClass("carousel");
-  const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() }, initial?.elements);
+  const slides = createSlides(host, { config, vertical, onChange: () => rebuild() }, initial?.elements);
   const { scroller, layer } = slides;
   let previewStyle = initial?.style;
   if (previewStyle) element.append(previewStyle);

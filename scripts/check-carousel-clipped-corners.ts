@@ -177,6 +177,7 @@ const checkEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
                 return {
                   idx: Number(el.dataset.index),
                   clipPath: cs.clipPath,
+                  borderRadius: cs.borderRadius,
                   left: r.left,
                   right: r.right,
                   visTop: r.top + topInset,
@@ -187,8 +188,11 @@ const checkEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
 
           const png = await page.screenshot();
           for (const it of mid) {
-            if (!/round\s+28px/.test(it.clipPath)) {
-              failures.push(`${tag} mid-scroll slide ${it.idx}: clipPath missing round 28px (${it.clipPath})`);
+            if (it.clipPath !== "none") {
+              failures.push(`${tag} mid-scroll slide ${it.idx}: expected clipPath none so focus ring stays unclipped, got ${it.clipPath}`);
+            }
+            if (it.borderRadius !== "28px") {
+              failures.push(`${tag} mid-scroll slide ${it.idx}: expected borderRadius 28px, got ${it.borderRadius}`);
             }
             const py = it.idx === 0 ? it.visBottom - 3 : it.visTop + 3;
             const [pL, pR, pC] = await samplePixels(page, png, [
