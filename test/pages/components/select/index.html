@@ -74,16 +74,16 @@ scenario(variants, {
 
 let popupExamples;
 scenario(variants, {
-  title: "Default and expressive popup surfaces",
-  lookFor: "open each select and compare the surface and corners",
-  expected: "the default uses SurfaceContainer with 4 px corners; the expressive option uses SurfaceContainerLow with 16 px corners",
+  title: "Default and baseline popup surfaces",
+  lookFor: "open each select and compare the surface, the corners and the rows",
+  expected: "the default is the expressive surface, SurfaceContainerLow with 16 px corners and pill rows; popupSurface: \"baseline\" uses SurfaceContainer with 4 px corners and full-width rows",
   mount: (body) => {
     popupExamples = body;
-    for (const popupSurface of ["baseline", "expressive"]) {
+    for (const popupSurface of ["default", "baseline"]) {
       const select = createSelect({
-        label: popupSurface === "expressive" ? "Expressive popup" : "Default popup",
+        label: popupSurface === "baseline" ? "Baseline popup" : "Default popup",
         options,
-        ...(popupSurface === "expressive" ? { popupSurface } : {}),
+        ...(popupSurface === "baseline" ? { popupSurface } : {}),
       });
       body.append(select.element);
     }
