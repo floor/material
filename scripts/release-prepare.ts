@@ -224,7 +224,7 @@ async function main(): Promise<void> {
 
   const changes = [
     `package.json: version ${manifest.version} → ${options.version}`,
-    `CHANGELOG.md: a ${options.version} section from ${fragments.length} fragment(s), and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
+    `CHANGELOG.md: a ${options.version} section from ${fragments.length - changelog.skipped.length} fragment(s)${changelog.skipped.length ? ` (${changelog.skipped.length} already released and skipped: ${changelog.skipped.join(", ")})` : ""}, and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
     `${stylesheetBaseline}: pins:update --combined from the build`,

@@ -229,17 +229,44 @@ export function latestVersion(changelog: string): string | undefined {
   return undefined;
 }
 
+/** Exact bullet lines that dated sections of CHANGELOG.md already carry. */
+function releasedBulletLines(changelog: string): Set<string> {
+  const bullets = new Set<string>();
+  for (const block of changelogBlocks(changelog).sections) {
+    if (block.version === "Unreleased" || versionParts(block.version) === undefined) continue;
+    for (const line of block.content.split("\n")) if (line.startsWith("- ")) bullets.add(line);
+  }
+  return bullets;
+}
+
+/** The single bullet line a fragment renders, or undefined if it has none. */
+function fragmentBullet(fragment: Fragment): string | undefined {
+  const bullets = renderSection([fragment]).split("\n").filter(line => line.startsWith("- "));
+  return bullets.length === 1 ? bullets[0] : undefined;
+}
+
+export type Assembly = {
+  changelog: string;
+  section: string;
+  json?: string;
+  /** Fragment paths already present in an earlier dated section; the caller deletes them with the rest. */
+  skipped: string[];
+};
+
 /**
  * Insert the assembled section after `## [Unreleased]` and move the comparison
  * links: `[Unreleased]` against the new version, a new entry for it against the
  * previous one. Pure; the caller writes the file and deletes the fragments.
+ * A fragment whose exact rendered entry already appears in an earlier dated
+ * section is skipped (so a forward-port cannot repeat a released entry) and
+ * reported in `skipped`, so the caller consumes it with the others.
  */
 export function assemble(
   changelog: string,
   fragments: readonly Fragment[],
   version: string,
   date: string,
-): { changelog: string; section: string; json?: string } {
+): Assembly {
   if (fragments.length === 0) throw new Error(`${FRAGMENT_DIR}/ has no fragments to assemble`);
   if (!/^\d+\.\d+\.\d+(?:-next\.\d+)?$/.test(version)) throw new Error(`not a version: ${JSON.stringify(version)}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`not a date (YYYY-MM-DD): ${JSON.stringify(date)}`);
@@ -251,11 +278,22 @@ export function assemble(
   if (unreleased === -1) throw new Error("CHANGELOG.md has no ## [Unreleased] heading");
   const previous = latestVersion(changelog);
   if (previous === undefined) throw new Error("CHANGELOG.md has no released section to compare against");
+  const released = releasedBulletLines(changelog);
+  const kept: Fragment[] = [];
+  const skipped: string[] = [];
+  for (const fragment of fragments) {
+    const bullet = fragmentBullet(fragment);
+    if (bullet !== undefined && released.has(bullet)) skipped.push(fragment.path);
+    else kept.push(fragment);
+  }
+  if (kept.length === 0) {
+    throw new Error(`${FRAGMENT_DIR}/ has no new fragments to assemble; ${skipped.length} already appear in CHANGELOG.md`);
+  }
   const indexRelease = indexedRelease(version);
   if (indexRelease) {
-    for (const fragment of fragments) fragmentEntry(fragment);
+    for (const fragment of kept) fragmentEntry(fragment);
   }
-  const section = renderSection(fragments);
+  const section = renderSection(kept);
   lines.splice(unreleased + 1, 0, "", `## [${version}] - ${date}`, "", section);
 
   const link = (name: string): number => lines.findIndex(line => line.startsWith(`[${name}]: `));
@@ -271,8 +309,8 @@ export function assemble(
   }
   const updated = lines.join("\n");
   return indexRelease
-    ? { changelog: updated, section, json: changelogJson(updated, version) }
-    : { changelog: updated, section };
+    ? { changelog: updated, section, json: changelogJson(updated, version), skipped }
+    : { changelog: updated, section, skipped };
 }
 
 /** Fragments are consumed under the release branch; other branches keep them. */
@@ -444,7 +482,7 @@ async function assembleCommand(version: string | undefined, date: string | undef
   if (result.json !== undefined) await writeFile(CHANGELOG_JSON, result.json);
   for (const fragment of fragments) await rm(fragment.path);
   console.log(result.section);
-  console.log(`\nAssembled ${fragments.length} fragment(s) into ${version}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
+  console.log(`\nAssembled ${fragments.length - result.skipped.length} fragment(s) into ${version}${result.skipped.length ? ` (skipped ${result.skipped.length} already released: ${result.skipped.join(", ")})` : ""}; deleted ${fragments.map(fragment => fragment.path).join(", ")}.`);
 }
 
 async function git(args: string[], options: { encoding?: BufferEncoding; allowExitOne?: boolean } = {}): Promise<string> {

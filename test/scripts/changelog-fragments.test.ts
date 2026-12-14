@@ -207,6 +207,30 @@ describe("the generated changelog index", () => {
     expect(assemble(CHANGELOG, fragments, "3.17.3-next.0", "2026-12-06").json).toBeUndefined();
   });
 
+  test("a fragment whose exact entry already appears in an earlier dated section is skipped", () => {
+    const shipped = fragment(".changes/shipped.md", "Fixed", "**Carousel**: Wheel turns settle on the next slide. (#1648)");
+    const fresh = fragment(".changes/fresh.md", "Fixed", "**Button**: The pressed layer stays aligned. (#123)");
+    const first = assemble(CHANGELOG, [shipped], "3.17.3", "2026-12-06");
+    expect(first.skipped).toEqual([]);
+    const second = assemble(first.changelog, [shipped, fresh], "3.17.4", "2026-12-07");
+    expect(second.skipped).toEqual([".changes/shipped.md"]);
+    expect(second.section).toContain("**Button**: The pressed layer stays aligned. (#123)");
+    expect(second.section).not.toContain("Wheel turns settle on the next slide");
+    expect(second.changelog.split("Wheel turns settle on the next slide. (#1648)").length - 1).toBe(1);
+    expect(JSON.parse(second.json!).entries).toEqual([
+      { type: "Fixed", component: "Button", summary: "The pressed layer stays aligned.", pr: 123 },
+    ]);
+    // Same number, different bullet: still new.
+    const different = fragment(".changes/different.md", "Fixed", "**Carousel**: Wheel turns keep momentum. (#1648)");
+    expect(assemble(first.changelog, [different], "3.17.5", "2026-12-08").skipped).toEqual([]);
+    // All duplicates: nothing new to assemble.
+    expect(() => assemble(first.changelog, [shipped], "3.17.6", "2026-12-09")).toThrow(/no new fragments to assemble/);
+    // An entry only in the Unreleased section is not released and still assembles.
+    const unreleased = CHANGELOG.replace("## [3.14.1] - 2026-11-13", "- **Button**: An unreleased bullet. (#124)\n\n## [3.14.1] - 2026-11-13");
+    const repeat = fragment(".changes/u.md", "Fixed", "**Button**: An unreleased bullet. (#124)");
+    expect(assemble(unreleased, [repeat], "3.17.3", "2026-12-06").skipped).toEqual([]);
+  });
+
   test("reports the exact legacy fragment that must be migrated before a stable release", () => {
     const legacy = [fragment(".changes/legacy.md", "Fixed", "**Old.** A change.")];
     expect(() => assemble(CHANGELOG, legacy, "3.17.3", "2026-12-06")).toThrow(".changes/legacy.md");
