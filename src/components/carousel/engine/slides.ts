@@ -116,7 +116,6 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   focusRing.className = `${prefix}__focus-ring`;
   focusRing.setAttribute("aria-hidden", "true");
   let ringMounted = false;
-  scroller.addEventListener("focusout", () => { focusRing.style.display = "none"; });
   scroller.appendChild(track);
   host.element.appendChild(scroller);
   const insetProperty = `--${config.prefix}-carousel-inset`;
