@@ -202,6 +202,23 @@ $component: '#{base.$prefix}-carousel';
     }
   }
 
+  // Full-screen's item is clipped to its visible keyline, so its outward focus
+  // ring is painted here, on an unclipped sibling the engine keeps at the
+  // focused item's visible keyline (#1613). The item keeps its placement size
+  // and its clip, so its image and custom content never resize mid-scroll.
+  &__focus-ring {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 4;
+    pointer-events: none;
+    display: none;
+    // 3dp Secondary, 2dp outside the visible item, as the item's own ring.
+    // https://m3.material.io/components/carousel/specs
+    outline: 3px solid t.color('secondary');
+    outline-offset: 2px;
+  }
+
   // Reduced motion: no smooth scrolling; the component keeps every item one size
   @media (prefers-reduced-motion: reduce) {
     &__scroller {

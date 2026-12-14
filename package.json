@@ -1,6 +1,6 @@
 {
   "name": "material",
-  "version": "3.18.6",
+  "version": "3.18.7",
   "description": "Material Design 3 components for the web: plain JavaScript, web components, and React, Vue, Svelte and Solid components. TypeScript, zero dependencies.",
   "author": "floor",
   "license": "MIT",
@@ -735,6 +735,7 @@
     "carousel-ax-tree:check": "bun run scripts/check-carousel-ax-tree.ts",
     "carousel-offscreen-sliver:check": "bun run scripts/check-carousel-offscreen-sliver.ts",
     "carousel-clipped-corners:check": "bun run scripts/check-carousel-clipped-corners.ts",
+    "carousel-fullscreen-focus-ring:check": "bun run scripts/check-carousel-fullscreen-focus-ring.ts",
     "carousel-size-stability:check": "bun run scripts/check-carousel-size-stability.ts",
     "carousel-ssr-preview:check": "bun run scripts/check-carousel-ssr-preview.ts",
     "carousel-wheel-snap:check": "bun run scripts/check-carousel-wheel-snap.ts",
