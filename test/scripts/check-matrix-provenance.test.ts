@@ -146,7 +146,7 @@ async function generatorFixture() {
   const repo = resolve(import.meta.dir, "../..");
   // Use the real generator and a single probe that reads the built fixture module.
   // The fixture child and token loader keep this test independent of browsers and the network.
-  for (const name of ["matrix", "concurrency", "drift-confirmations", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "entries"]) {
+  for (const name of ["matrix", "concurrency", "drift-confirmations", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "overrides", "entries"]) {
     const path = `scripts/conformance/${name}.ts`;
     write(root, path, await Bun.file(join(repo, path)).text());
   }
@@ -167,7 +167,7 @@ async function generatorFixture() {
     }));
   `);
   write(root, "conformance/reference.json", JSON.stringify(reference));
-  for (const name of ["overrides", "spec-values"]) write(root, `conformance/${name}.json`, "{}\n");
+  write(root, "conformance/spec-values.json", "{}\n");
   write(root, "package.json", '{ "version": "1.0.0" }\n');
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
   const { generateMatrix } = await import(join(root, "scripts/conformance/matrix.ts")) as typeof import("../../scripts/conformance/matrix");

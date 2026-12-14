@@ -431,7 +431,9 @@
     ".mtrl-chip--filter:not(.mtrl-chip--disabled):not(.mtrl-chip--selected):active:not(:has(>.mtrl-chip__action:active>.mtrl-ripple))::after",
     ".mtrl-chip--input",
     ".mtrl-chip--input .mtrl-chip__action",
+    ".mtrl-chip--input.mtrl-chip--avatar",
     ".mtrl-chip--input.mtrl-chip--avatar .mtrl-chip__action",
+    ".mtrl-chip--input.mtrl-chip--avatar:focus-visible:not(.mtrl-chip--pointer-focus)::before",
     ".mtrl-chip--input.mtrl-chip--leading .mtrl-chip__action",
     ".mtrl-chip--input.mtrl-chip--trailing .mtrl-chip__action",
     ".mtrl-chip--input:not(.mtrl-chip--disabled).mtrl-chip--dragged",
@@ -2696,6 +2698,7 @@
   "properties": [
     "--active",
     "--assist",
+    "--avatar",
     "--bar",
     "--between",
     "--button",

@@ -13,6 +13,7 @@
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
@@ -103,10 +104,13 @@ export async function collectMatrixInputPaths(root: string): Promise<Set<string>
   const paths = new Set<string>([
     "package.json",
     "conformance/reference.json",
-    "conformance/overrides.json",
     "conformance/spec-values.json",
     "scripts/conformance/matrix-bindings.ts",
   ]);
+  const overridesDir = join(root, "conformance/overrides");
+  if (existsSync(overridesDir)) {
+    for (const name of readdirSync(overridesDir)) paths.add(`conformance/overrides/${name}`);
+  }
   for (const file of await sourceFiles(root)) paths.add(file);
   const build = await matrixBuildInputs(async (path) => {
     const file = Bun.file(join(root, path));
