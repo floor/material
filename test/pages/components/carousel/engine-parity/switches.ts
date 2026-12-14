@@ -16,7 +16,7 @@ export interface Switch {
   proof: Array<{ names: string[]; by: "positions" | "refused" | "captured" | "rests"; with?: string[] }>;
 }
 
-const input = /carousel\/engine\/input\.ts$/;
+const input = /core\/scroll\/viewport\.ts$/;
 const shared = /core\/scroll\/input\.ts$/;
 const core = /core\/scroll\/motion\.ts$/;
 const wiring = /carousel\/engine\/windowed\.ts$/;
@@ -48,7 +48,7 @@ export const switches: Switch[] = [
     ] },
   { name: "anyButton", row: 7, product: "the first finger or the primary button", other: "any", proof: [{ names: ["the right button", "a second finger"], by: "positions" }],
     edits: [
-      [input, "    if (!e.isPrimary) return;\n", ""],
+      [input, "    if (!e.isPrimary || options.enabled?.() === false) return;\n", ""],
       [input, "const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === \"mouse\");", "const primary = true;"],
       [shared, "(event.buttons & 1) !== 0", "(event.buttons) !== 0"],
     ] },
@@ -65,15 +65,16 @@ export const switches: Switch[] = [
   { name: "softEnds", row: 13, product: "no position is past an end", other: "a spring can swing past one and back", proof: [{ names: ["outward at the first slide"], by: "positions" }],
     edits: [
       [core, "      position = clamp(at);\n", "      position = at;\n"],
-      [wiring, "    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));\n",
-        "    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));\n    if (speed && stop === position) { pending = true; throwTo(stop, speed); select(indexAt(stop)); return; }\n"],
+      [/core\/scroll\/engine\.ts$/, "    if (gap) {", "    if (gap || speed) {"],
     ] },
   { name: "wheelAnyAxis", row: 14, product: "a wheel mostly across is the page's", other: "any deltaX is the strip's", proof: [{ names: ["a wheel mostly across"], by: "positions", with: ["wheelStays"] }, { names: ["a wheel mostly across"], by: "refused" }],
     edits: [[input, "if (Math.abs(delta) < Math.abs(cross)) {", "if (!delta) {"]] },
   { name: "wheelStays", row: 14, product: "fine wheel deltas come to rest on a stop", other: "they stay where they end", proof: [{ names: ["fine wheel deltas, then silence"], by: "positions" }],
+    // The prototype followed pixels immediately and left them there. Bypass
+    // both projected turns and the free strip's end-of-gesture release.
     edits: [
-      [input, "    if (options.onWheelTurn) {\n", "    if (false && options.onWheelTurn) {\n"],
-      [input, "        else options.onRelease(0);", "        else void options;"],
+      [input, "if (options.onWheelTurn && !mapped?.notched) {", "if (false) {"],
+      [input, "        options.onRelease(0, true);", "        void options;"],
     ] },
 ];
 

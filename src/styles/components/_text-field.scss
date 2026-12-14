@@ -450,14 +450,15 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // The 2dp focus indicator, at the container's bottom edge
+        // The 3dp focus active indicator, at the container's bottom edge
+        // (md.comp.filled-text-field.focus.active-indicator.thickness = 3dp).
         .#{$component}__field::before {
             content: "";
             position: absolute;
             opacity: 0;
             bottom: 0;
             width: 100%;
-            height: 2px;
+            height: 3px;
             background-color: t.color("primary");
             border-radius: 0;
             pointer-events: none;
@@ -571,7 +572,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             opacity: 1;
             background-color: transparent;
             height: 0;
-            border-top: 2px solid CanvasText;
+            border-top: 3px solid CanvasText;
         }
     }
 
@@ -707,9 +708,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             top: 50%;
         }
 
-        // Populated field (not empty) or focused field label position
+        // Populated field (not empty) or focused field label position.
+        // The floated line is Body Small (16sp); divide out the 0.75 scale,
+        // matching the filled variant so the painted line height is 16px.
+        $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with
@@ -722,6 +727,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Floated from the input's own state too, as the filled variant is
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with
@@ -741,10 +747,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // Focus state
+        // Focus state (md.comp.outlined-text-field.focus.outline.width = 3dp,
+        // md.comp.outlined-text-field.focus.indicator.outline.thickness = 3dp)
         &.#{$component}--focused {
             --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: 2px;
+            --#{$component}-outline-width: 3px;
 
             .#{$component}__label {
                 color: t.color("primary");

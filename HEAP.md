@@ -1,15 +1,15 @@
 # Idle JavaScript heap
 
-Measured for material 3.18.7 at ceecb6116aeb5305b13e337ba9093a6a171133ae on 2026-12-14 (UTC).
+Measured for material 3.19.0 at bcaac7ad013bba53c3c052eb2d7ff8d720aba572 on 2026-12-14 (UTC).
 Figures are bytes per idle instance, shown as measured / ceiling.
 
 | Component | Instances per trial | Factory | Custom element |
 | --- | ---: | ---: | ---: |
-| textField | 1000 | 9843.2/9920 (pass) | 11538.9/11579 (pass) |
-| carousel | 200 | 12140.0/12993 (pass) | 13444.9/14530 (pass) |
-| button | 1000 | 5228.8/5989 (pass) | 6265.3/7031 (pass) |
-| switch | 1000 | 5325.5/6157 (pass) | 6349.6/7116 (pass) |
-| checkbox | 1000 | 4878.7/5030 (pass) | 5911.7/6062 (pass) |
+| textField | 1000 | 9623.0/9920 (pass) | 11338.6/11579 (pass) |
+| carousel | 200 | 12875.4/12993 (pass) | 14307.9/14530 (pass) |
+| button | 1000 | 5008.2/5989 (pass) | 6044.6/7031 (pass) |
+| switch | 1000 | 5095.1/6157 (pass) | 6128.1/7116 (pass) |
+| checkbox | 1000 | 4657.9/5030 (pass) | 5689.3/6062 (pass) |
 
 ## Method
 

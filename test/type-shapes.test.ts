@@ -22,7 +22,7 @@ describe("the public types' shapes", () => {
   });
 
   test("a config's accepted values are pinned, sorted so the pin does not move with the checker's union order", () => {
-    expect(now.FabSize).toEqual({ kind: "union", members: ['"default"', '"large"', '"medium"'] });
+    expect(now.FabSize).toEqual({ kind: "union", members: ['"default"', '"large"', '"medium"', '"small"'] });
   });
 
   test("a union written through a constant's values is pinned member by member, untruncated", () => {

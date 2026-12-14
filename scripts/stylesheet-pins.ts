@@ -1,6 +1,7 @@
 // scripts/stylesheet-pins.ts
 import { createHash } from "node:crypto";
 
+export const stylesheetBaseline = "scripts/fixtures/sass-config-baseline.json";
 export const combinedStylesheetPayloads = ["elements/styles.js", "styles.css"] as const;
 
 export const stylesheetPayloadDigest = (text: string): string =>

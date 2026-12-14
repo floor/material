@@ -386,6 +386,55 @@
         "issue": null
       },
       {
+        "id": "dialog/headline-colour/basic",
+        "property": "Headline tone",
+        "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.dialog.headline.color"
+        ],
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · Dialog - Basic · Dialog headline color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": "OnSurface",
+          "file": "DialogTokens.kt",
+          "symbol": "HeadlineColor",
+          "line": 48,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L48",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/m3/dialog/action/focus/label-text/color",
         "property": "Action label text color",
         "aspect": "colour",
@@ -985,50 +1034,6 @@
           "resolved": {
             "elevation": "6dp",
             "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 3px 0px, rgba(0, 0, 0, 0.15) 0px 4px 8px 3px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "dialog/m3/dialog/headline/color",
-        "property": "Headline color",
-        "aspect": "colour",
-        "m3Token": "md.comp.dialog.headline.color",
-        "case": "900/medium/light/basic-geometry",
-        "element": "title",
-        "variant": "basic",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/dialogs/specs",
-          "section": "Tokens & specs · md.comp.dialog.headline.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "OnSurface",
-          "engines": null,
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
           }
         },
         "status": {
@@ -3194,7 +3199,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7605a9fa2e461ea8a91c1d34e7fdce7c26cdc74c0e501245e60523d0e8fe5001",
-    "measurementHash": "0c1549ca438360ee71eef869d0c911454acbae2dcab06c2838b8363af1338261"
+    "inputHash": "59a695b9eb7e84741b55dddbf4d0d2de11f4518d721d1530613f9a587a620a8d",
+    "measurementHash": "206457e70888d595fc5f7bf68bcdbfd9347f46b6e98db8746077da70a76df1b7"
   }
 }

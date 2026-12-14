@@ -8,6 +8,7 @@
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
 import { createSlideElement } from "../features/slides";
 import { getHTMLPolicy } from "../../../core/dom/html";
+import { createWindow, type Slot } from "../../../core/scroll/window";
 import type { Layout, Placement } from "./geometry";
 
 /** Slides out of the window whose elements are kept */
@@ -79,6 +80,10 @@ const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
 
 const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
+const slot = (key: SlideRecord): Slot<SlideRecord> => ({ key, index: key.index, occurrence: key.occurrence });
+const unmount = (element: HTMLElement): void => element.remove();
+const dispose = (_: HTMLElement, { key }: Slot<SlideRecord>): void => { key.element = null; };
+
 const loadingOf = ({ slide, index }: SlideRecord): "eager" | "lazy" => slide.loading ?? (index === 0 ? "eager" : "lazy");
 
 // The element layer annotates these nodes with parts after the slide renderer runs.
@@ -128,12 +133,9 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   const maskInsetProperty = `--${config.prefix}-carousel-mask-inset`;
   const maskOffsetProperty = `--${config.prefix}-carousel-mask-offset`;
 
-  let records: SlideRecord[] = [];
-  /** The slides in the page, in order */
-  let mounted: SlideRecord[] = [];
-  let kept: Set<SlideRecord> | undefined;
-  /** The window in the page, until the collection changes */
-  let current: unknown[] = [];
+  const records = (config.slides ?? []).map(toRecord);
+  records.forEach((record, index) => { record.index = index; });
+  let revision = 0;
   const placement: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
 
   const make = (record: SlideRecord): HTMLElement =>
@@ -154,75 +156,50 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     element.setAttribute("aria-label", nameOf(record));
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
-  /** Gives up an element: the next time, the slide is drawn again. */
-  const drop = (record: SlideRecord): void => {
-    kept?.delete(record);
-    record.element?.remove();
-    record.element = null;
-  };
-  const mount = (record: SlideRecord): void => {
-    if (!kept?.delete(record)) record.element = make(record);
-    record.told = null;
-    record.origin = 0;
-    label(record);
-  };
-  const unmount = (record: SlideRecord): void => {
-    record.element!.remove();
-    (kept ??= new Set()).add(record);
-    if (kept.size > KEPT) drop(kept.values().next().value!);
-  };
+  const seed: [Slot<SlideRecord>, HTMLElement][] = [];
+  if (adopted) {
+    for (const element of adopted) {
+      const index = Number(element.dataset.index);
+      const record = records[index];
+      if (!record || record.element || String(index) !== element.dataset.index
+        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
+        || element.tabIndex !== 0) continue;
+      const expected = make(record);
+      // The declarations may have changed since serialization. Keep the
+      // wrapper when it still describes this slot and refresh stale content.
+      if (!sameChildren(element, expected)) element.replaceChildren(...expected.childNodes);
+      record.element = element;
+      label(record);
+      layer.append(element);
+      seed.push([slot(record), element]);
+    }
+  }
 
-  /**
-   * Puts a window in the page and returns whether that changed it. What stays in
-   * the window is not touched, and the focused slide never is, so it keeps its
-   * focus. The order in the page is that of the strip.
-   */
-  const reconcile = (first: number, last: number, endless: boolean, pins: Pins): boolean => {
-    const next = [first, last, ...pins];
-    if (next.every((value, i) => value === current[i])) return false;
-    current = next;
-    const count = records.length;
-    const wanted = new Set<SlideRecord>();
-    for (let at = endless ? first : Math.max(0, first); at <= (endless ? last : Math.min(count - 1, last)); at++) {
-      const record = records[((at % count) + count) % count]!;
-      record.occurrence = at;
-      wanted.add(record);
-    }
-    for (const pin of pins) {
-      if (!pin || wanted.has(pin) || records[pin.index] !== pin) continue;
-      // The occurrence nearest the window
-      pin.occurrence = endless ? pin.index + count * Math.round(((first + last) / 2 - pin.index) / count) : pin.index;
-      wanted.add(pin);
-    }
-    let changed = false;
-    for (const record of mounted) {
-      if (wanted.has(record)) continue;
-      unmount(record);
-      changed = true;
-    }
-    const before = mounted;
-    mounted = [...wanted].sort((a, b) => a.occurrence - b.occurrence);
-    for (const record of mounted) {
-      if (before.includes(record)) continue;
-      mount(record);
-      changed = true;
-    }
-    // Round a short lap the slides in the page stay the same and change places.
-    if (!changed && mounted.every((record, i) => record === before[i])) return false;
-    // Placed around the focused slide, which is not moved, as that would take its
-    // focus; or around one in the middle, so that those at the ends move.
-    const stay = mounted.filter((record) => before.includes(record));
-    const pivot = Math.max(0, mounted.indexOf(pins[0] && wanted.has(pins[0]) ? pins[0] : stay[stay.length >> 1]!));
-    const put = (i: number): void => {
-      const element = mounted[i]!.element!;
-      const after = mounted[i + 1]?.element ?? null;
-      if (element.parentNode !== layer || element.nextSibling !== after) layer.insertBefore(element, after);
-    };
-    if (mounted.length && mounted[pivot]!.element!.parentNode !== layer) layer.append(mounted[pivot]!.element!);
-    for (let i = mounted.length - 1; i > pivot; i--) put(i);
-    for (let i = pivot - 1; i >= 0; i--) put(i);
-    return true;
-  };
+  const strip = createWindow<SlideRecord, HTMLElement>({
+    keep: KEPT,
+    mount({ key: record }, reusable) {
+      record.element = reusable ?? make(record);
+      record.told = null;
+      record.origin = 0;
+      label(record);
+      return record.element;
+    },
+    unmount, dispose,
+    order(nodes, fixed) {
+      if (!nodes.length) return;
+      // Insert on each side so the focused slide never leaves the document.
+      const pivot = fixed ? nodes.indexOf(fixed) : 0;
+      const put = (i: number): void => {
+        const element = nodes[i]!;
+        const after = nodes[i + 1] ?? null;
+        if (element.parentNode !== layer || element.nextSibling !== after) layer.insertBefore(element, after);
+      };
+      if (nodes[pivot]!.parentNode !== layer) layer.append(nodes[pivot]!);
+      for (let i = nodes.length - 1; i > pivot; i--) put(i);
+      for (let i = pivot - 1; i >= 0; i--) put(i);
+    },
+  }, seed);
 
   const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number): void => {
     const element = record.element!;
@@ -328,9 +305,9 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
   };
 
   const reindex = (): void => {
-    current = [];
+    revision++;
     records.forEach((record, index) => { record.index = index; });
-    mounted.forEach(label);
+    for (const { slot } of strip.entries) label(slot.key);
   };
   const changed = (): void => {
     reindex();
@@ -351,9 +328,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const [record] = index >= 0 ? records.splice(index, 1) : [];
       if (!record) return api;
       record.index = -1;
-      mounted = mounted.filter((other) => other !== record);
+      strip.forget(record);
       reindex();
-      drop(record);
       onChange();
       return api;
     },
@@ -371,29 +347,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     getSlide: (index) => records[index]?.slide ?? null,
     getCount: () => records.length,
     /** The slides in the page now, in order: the window, not the collection. */
-    getElements: () => mounted.map(({ element }) => element!),
+    getElements: () => strip.entries.map(({ node }) => node),
   };
-
-  records = (config.slides ?? []).map(toRecord);
-  reindex();
-  if (adopted) {
-    for (const element of adopted) {
-      const index = Number(element.dataset.index);
-      const record = records[index];
-      if (!record || record.element || String(index) !== element.dataset.index
-        || element.localName !== "div" || element.className !== `${prefix}__item`
-        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
-        || element.tabIndex !== 0) continue;
-      const expected = make(record);
-      // The declarations may have changed since serialization. Keep the
-      // wrapper when it still describes this slot and refresh stale content.
-      if (!sameChildren(element, expected)) element.replaceChildren(...expected.childNodes);
-      record.element = element;
-      label(record);
-      layer.append(element);
-      mounted.push(record);
-    }
-  }
 
   return {
     api,
@@ -403,56 +358,53 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     records,
     /** The slide an event happened on */
     recordOf(target: EventTarget | null | undefined): SlideRecord | null {
-      return mounted.find(({ element }) => element!.contains(target as Node | null)) ?? null;
+      return strip.entries.find(({ node }) => node.contains(target as Node | null))?.slot.key ?? null;
     },
     /**
      * Draws the strip at a position, and returns whether the window in the page
      * changed. Pinned slides are mounted and shown, wherever they are; the first
      * is the focused one.
      */
-    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }, leadingBand = 0): boolean {
+    draw(layout: Layout, position: number, sign: number, pins: Pins, preview?: { limit: number; index: number }, leadingBand = 0, extent = 0): boolean {
       // Only this frame's focused record may show the ring: hide it and let
       // its own placement below bring it back.
       if (ringMounted) focusRing.style.display = "none";
-      let [first, last] = layout.range(position);
-      if (preview && last - first + 1 > preview.limit) {
-        const occurrence = layout.stops.bounds ? preview.index
-          : preview.index + records.length * Math.round(((first + last) / 2 - preview.index) / records.length);
-        first = Math.max(first, Math.min(last - preview.limit + 1, occurrence - Math.floor(preview.limit / 2)));
-        last = first + preview.limit - 1;
-      }
-      const changed = reconcile(first, last, !layout.stops.bounds, pins);
       const at = layout.place(position);
-      for (const record of mounted) {
-        at(record.occurrence, placement);
+      return strip.update({
+        count: records.length, revision, loop: !layout.stops.bounds, identity: "key",
+        key: index => records[index]!, range: layout.range, preview,
+      }, position, extent, pins.map(pin => pin && slot(pin)), (_, { key: record, occurrence }) => {
+        record.occurrence = occurrence;
+        at(occurrence, placement);
         // Release a preview inset only while its style is still unwritten. A later
         // draw keeps the anchor: the cached style rewrites the transform and leaves
         // the old left in place, so clearing the anchor there would add the inset twice.
         if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
         placeOne(record, layout, sign, pins.includes(record), leadingBand);
-      }
-      return changed;
+      });
     },
     /** Preserves each adopted preview slide's inline-start layout anchor across upgrade. */
     anchor(rtl: boolean): void {
       if (vertical) return;
-      for (const record of mounted) {
+      for (const { slot: { key: record } } of strip.entries) {
         const value = Number.parseFloat(getComputedStyle(record.element!)[rtl ? "right" : "left"]);
         if (Number.isFinite(value)) record.origin = value;
       }
     },
     /** Every element is told everything again: the layout or the direction is another one. */
     invalidate(clearOrigin = false): void {
-      current = [];
-      for (const record of mounted) {
+      revision++;
+      for (const { slot: { key: record } } of strip.entries) {
         record.told = null;
         if (clearOrigin) record.origin = 0;
       }
     },
     clear(): void {
       focusRing.style.display = "none";
-      reconcile(0, -1, false, []);
+      strip.clear();
     },
+    // The public slides API still exposes the last frame after teardown.
+    destroy: () => strip.destroy(true),
   };
 };
 

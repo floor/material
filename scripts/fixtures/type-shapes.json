@@ -1014,6 +1014,7 @@
   "ExtendedFabSize": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"large\"",
       "\"medium\"",
       "\"small\""
@@ -1168,7 +1169,8 @@
     "members": [
       "\"default\"",
       "\"large\"",
-      "\"medium\""
+      "\"medium\"",
+      "\"small\""
     ]
   },
   "FabVariant": {
@@ -1874,6 +1876,68 @@
       "\"light\""
     ]
   },
+  "ScrollFieldConfig.error": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "string"
+    ]
+  },
+  "ScrollFieldEventType": {
+    "kind": "union",
+    "members": [
+      "\"change\"",
+      "\"input\"",
+      "\"mode\""
+    ]
+  },
+  "ScrollFieldInputMode": {
+    "kind": "union",
+    "members": [
+      "\"decimal\"",
+      "\"numeric\"",
+      "\"text\""
+    ]
+  },
+  "ScrollFieldItem": {
+    "kind": "union",
+    "members": [
+      "ScrollFieldOption",
+      "number",
+      "string"
+    ]
+  },
+  "ScrollFieldMode": {
+    "kind": "union",
+    "members": [
+      "\"input\"",
+      "\"scroll\""
+    ]
+  },
+  "ScrollFieldSize": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"large\"",
+      "\"medium\"",
+      "\"small\""
+    ]
+  },
+  "ScrollFieldSizing": {
+    "kind": "union",
+    "members": [
+      "\"fill\"",
+      "\"fixed\"",
+      "\"hug\""
+    ]
+  },
+  "ScrollFieldValue": {
+    "kind": "union",
+    "members": [
+      "number",
+      "string"
+    ]
+  },
   "SearchConfig.suggestions": {
     "kind": "union",
     "members": [
@@ -2137,6 +2201,13 @@
       "\"XL\"",
       "\"XS\"",
       "number"
+    ]
+  },
+  "SliderVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "SnackbarCloseReason": {

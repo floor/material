@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "fab-baseline-options:check",
+    "fab-list-escape:check",
+    "fab-menu-items:check",
+    "fab-menu-position:check",
+    "fab-menu-ripple:check",
+    "forced-colors-buttons:check",
+    "ripple-zoom:check"
+  ]
+}

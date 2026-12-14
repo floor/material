@@ -213,6 +213,17 @@ async function validateRuntimeDependencies(outdir: string) {
   try {
     for (const [name, entry] of Object.entries(componentStyles)) {
       const provided = new Set(resolveStyleDependencies([name]));
+      if (entry.embedded?.length) {
+        const { loadedUrls } = compileTheme([entry.source], "all");
+        const loaded = new Set(loadedUrls.map(url => fileURLToPath(url)));
+        for (const child of entry.embedded) {
+          const sheet = componentStyles[child];
+          assert(sheet?.optIn && !sheet.dependencies.length, `${child} must be a self-contained opt-in sheet`);
+          const path = resolve("src/styles", sheet.source.replace(/\/([^/]+)$/, "/_$1.scss"));
+          assert(loaded.has(path), `${name} must include the embedded ${child} partial`);
+          provided.add(child);
+        }
+      }
       const optional = new Set(resolveStyleDependencies(
         [...provided].flatMap(style => componentStyles[style]!.optionalDependencies ?? []),
       ));
@@ -259,7 +270,8 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   // Use Sass's parsed dependency graph, not text matching, to detect manifest drift.
   const loaded = full.loadedUrls.map(url => relative(resolve("src/styles"), fileURLToPath(url)).split(sep).join("/"));
   const components = loaded.filter(path => path.startsWith("components/")).sort();
-  const declared = [...Object.values(componentStyles).filter(entry => !entry.optIn).map(entry => entry.source), ...fullOnlyStyles]
+  const declared = [...new Set(Object.values(componentStyles).filter(entry => !entry.optIn)
+    .flatMap(entry => [entry.source, ...(entry.embedded ?? []).map(name => componentStyles[name]!.source)])), ...fullOnlyStyles]
     .map(source => source.replace(/\/([^/]+)$/, "/_$1.scss")).sort();
   assert.deepEqual(components, declared, "Component CSS manifest differs from the full stylesheet");
   const themes = loaded.filter(path => path.startsWith("themes/") && !["themes/_index.scss", "themes/_base-theme.scss"].includes(path)).sort();

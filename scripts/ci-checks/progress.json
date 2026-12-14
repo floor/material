@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "progress-context-retry:check",
+    "progress-updates:check",
+    "progress:check",
+    "ssr-progress-first-frame:check",
+    "theme-documents:check"
+  ]
+}

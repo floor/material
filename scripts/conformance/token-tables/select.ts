@@ -23,11 +23,13 @@ const tables: ComponentTables = {
       [`md.comp.${variant}-select.menu.cascading-menu-indicator.icon.color`, `select/m3/${variant}-select/menu/cascading-menu-indicator/icon/color`],
       [`md.comp.${variant}-select.menu.cascading-menu-indicator.icon.size`, `select/m3/${variant}-select/menu/cascading-menu-indicator/icon/size`],
     ]),
-    ...(["hover", "error.hover"] as const).flatMap(state =>
-      (["color", "opacity"] as const).map(metric => [
-        `md.comp.filled-select.text-field.${state}.state-layer.${metric}`,
-        `select/m3/filled-select/text-field/${state.replaceAll(".", "/")}/state-layer/${metric}`,
-      ]),
+    ...variants.flatMap(variant =>
+      (["hover", "error.hover"] as const).flatMap(state =>
+        (["color", "opacity"] as const).map(metric => [
+          `md.comp.${variant}-select.text-field.${state}.state-layer.${metric}`,
+          `select/m3/${variant}-select/text-field/${state.replaceAll(".", "/")}/state-layer/${metric}`,
+        ]),
+      ),
     ),
   ]),
   cases: variants.flatMap(variant => [

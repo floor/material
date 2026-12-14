@@ -15,18 +15,29 @@ const cited = (
   property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
 ];
 
-// The generator keeps the shared-font refusal. Each row records the computed
-// family together with size, weight, line height and tracking.
-const labelFont = (variant: "secondary" | "tertiary"): RowSpec => cited(
+// The generator keeps the shared-font refusal. Each row binds the Material 3
+// baseline extended FAB (`size: "baseline"`, LabelLarge, not recommended in
+// Expressive) and records the computed family together with size, weight, line
+// height and tracking.
+const labelFont = (variant: "primary" | "secondary" | "tertiary"): RowSpec => cited(
   `md.comp.extended-fab.${variant}.label-text.font`,
-  `${variant === "secondary" ? "Secondary" : "Tertiary"} label font`,
+  `${variant[0]!.toUpperCase()}${variant.slice(1)} label font`,
   "typography",
-  `${variant}/small/rest`,
+  `${variant}/baseline/rest`,
   { part: "text", style: "fontFamily", requireFont: "Google Sans Text" },
   variant,
 );
 
 export const extendedFabFontBindings: RowSpec[] = [
+  cited(
+    "md.comp.extended-fab.label-text",
+    "Label text",
+    "typography",
+    "size/baseline/rest",
+    { part: "text", style: "fontSize", requireFont: "Google Sans Text" },
+    "baseline",
+  ),
+  labelFont("primary"),
   labelFont("secondary"),
   labelFont("tertiary"),
 ];

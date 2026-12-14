@@ -15,9 +15,9 @@ import { mountScroll } from "./scroll.js";
 
 const main = await initPage({ name: "timepicker" });
 let picker;
-const states = section(main, "States");
-
 mountScroll(section(main, "Scroll"));
+
+const states = section(main, "States");
 
 const contrastPickers = new Map();
 scenario(states, {

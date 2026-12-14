@@ -3,56 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browserShards, GROUPS } from "../../scripts/ci-checks";
-
-// What CI runs across its events. The jobs can be split, merged or reordered
-// to make a run faster, and this list must come out the same: a check that moves
-// stays in it, a check that is dropped fails here. Adding a check to CI adds it
-// to this list in the same change.
-const COMMANDS = [
-  // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
-  // tests
-  "bun test",
-  // build, and the checks that read the built package
-  "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
-  "adapters:size", "size:report",
-  // on a release candidate only
-  "combined-stylesheet-pins:check", "matrix:provenance",
-  // the catalogue identity gate builds the merge base beside this tree, so
-  // `build` runs a second time there (the step no-ops before it reaches the
-  // build when no catalogue input changed)
-  "build", "catalogue:identity:check",
-  "comparators:check",
-  "ssr-worker:check",
-  // The nightly conformance step.
-  "conformance-firefox:check",
-  "conformance-rtl:check",
-  // the browser checks
-  "matrix:variants:check",
-  "timepicker-dial-targets:check",
-  "elements:check:a", "elements:check:b", "shadow-styles:check", "button-part-position:check", "form-control-state:check", "boolean-value-default:check",
-  "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
-  "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
-  // the same SSR checks on the lowest peer version package.json allows
-  "solid-ssr:floor", "vue-ssr:floor",
-  "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
-  "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-role-name:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "search-input-focus:check", "search-zoom:check", "search-pressed-state:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "search-focus-margins:check", "app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-scroll-layout:check", "layout-count:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "matrix:check", "closed-surfaces:check", "button-profile:check", "md2:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "scaffold-split-pane:check", "scaffold-pane-bars:check", "scaffold-rail-regions:check", "scaffold-drag-handle:check", "scaffold-rulers:check", "scaffold-third-pane:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check", "segmented-button:check", "segmented-button-keyboard:check", "segmented-button-aria-label:check", "segmented-button-server:check", "segmented-button-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "icon-button-tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-focus:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "navigation-rail-pressed-state:check", "carousel:check", "carousel-reference:check", "carousel-fluid-sweep:check", "carousel-fluid-sweep-firefox:check", "carousel-fluid-sweep-webkit:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-focus:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check", "carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-engine:check", "carousel-iframe-drag:check", "carousel-compare:check", "carousel-layout-padding-chromium:check", "carousel-layout-padding-webkit:check", "carousel-uncontained-widths:check", "carousel-loop-inset:check", "carousel-ax-tree:check", "carousel-offscreen-sliver:check", "carousel-clipped-corners:check", "carousel-fullscreen-focus-ring:check", "carousel-size-stability:check", "carousel-ssr-preview:check", "carousel-wheel-snap:check", "carousel-click-retarget:check",
-  "timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-scroll:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check", "core:check", "a11y-svg:check", "aria-describedby:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "ssr-nonce-csp:check", "input-chip-selection:check", "chip-hit-target:check",
-  "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check",
-  "button-selected-square:check", 
-  "button-group-coupled:check", "button-group-equal-width:check", "segmented-button-focus:check",
-  "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "text-field-preupgrade:check", "text-field-error-alert:check", "text-field-submit-invalid:check", "modal-focus-trap:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "drawer-modal-focus:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check", "tabs-divider-hit-target:check",
-  "radio-pressed-state:check",
-  "ripple-zoom:check", "progress-updates:check", "progress-context-retry:check", "ssr-progress-first-frame:check",
-  "datepicker-menu-buttons:check", "datepicker-pressed-state:check",
-  "side-sheet-pressed-state:check",
-  "heap-budgets:check", "select-check-dense:check",
-  // On the nightly run only.
-  "matrix:determinism",
-  "release-sync:check",
-];
+import { browserShards, DISPATCH_ONLY, GROUPS, NIGHTLY_ONLY, RELEASE_ONLY } from "../../scripts/ci-checks";
+import { COVERED_ALIASES, isCheckCommand, NON_GROUP_COMMANDS } from "./ci-workload";
 
 interface Step {
   id?: string; name?: string; uses?: string; run?: string; if?: string; env?: Record<string, string>;
@@ -80,6 +32,13 @@ const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as Workflow;
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
+
+// Derive the browser inventory independently of the workflow and GROUPS.
+// Registering a package check without scheduling it must fail too.
+const browserCommands = Object.keys(scripts).filter(name =>
+  isCheckCommand(name) && !NON_GROUP_COMMANDS.includes(name) && !(name in COVERED_ALIASES)
+  && !(name in RELEASE_ONLY) && !(name in NIGHTLY_ONLY) && !(name in DISPATCH_ONLY));
+const COMMANDS = [...NON_GROUP_COMMANDS, ...browserCommands];
 
 // The commands of one step: `bun test`, `bun run <script>` (direct or through
 // the browser runner), and the scripts of a
@@ -241,6 +200,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(upload.with?.["if-no-files-found"]).toBe("error");
     expect(browser.steps.indexOf(upload)).toBeGreaterThan(browser.steps.indexOf(collect));
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
+  });
+
+  test("schedules each browser package check in exactly one group", () => {
+    expect(GROUPS.flatMap(group => group.checks).sort()).toEqual([...browserCommands].sort());
+  });
+
+  test("keeps the browser checks from before automatic discovery", async () => {
+    // Frozen at the migration. Never append new checks here. This catches a
+    // simultaneous deletion from package.json and GROUPS during the switch.
+    const original = await Bun.file("test/fixtures/ci-browser-baseline.txt").text();
+    const current = new Set(browserCommands);
+    expect(original.trim().split(/\s+/).filter(name => !current.has(name))).toEqual([]);
   });
 
   test("runs each required command once across the workload", () => {

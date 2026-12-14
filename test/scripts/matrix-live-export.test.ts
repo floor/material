@@ -33,9 +33,10 @@ test("live export reads every planned batch, verifies proofs and writes both agg
   try {
     const files = [
       "conformance-plan/case-plan", "conformance-plan/comparison", "conformance-plan/merge-plan",
-      "conformance-plan/stylesheet-proof", "conformance/matrix", "conformance/matrix-colours",
+      "conformance-plan/stylesheet-proof", "conformance/matrix", "conformance/concurrency",
+      "conformance/drift-confirmations", "conformance/matrix-colours",
       "conformance/matrix-metrics", "conformance/matrix-hash", "conformance/matrix-store",
-      "conformance/matrix-inputs", "check-matrix-provenance", "style-manifest",
+      "conformance/matrix-inputs", "conformance/overrides", "conformance/removed-rows", "conformance/resolver-rule-path", "check-matrix-provenance", "style-manifest",
     ];
     await Promise.all(files.map(async name => {
       const file = "scripts/" + name + ".ts";
@@ -78,7 +79,6 @@ test("live export reads every planned batch, verifies proofs and writes both agg
     await write("conformance/matrix/index.json", JSON.stringify({
       schema: 1, material: "1.0.0", commit, measured, references, method, components: ["badge"],
     }));
-    await write("conformance/overrides.json", "{}\n");
     await write("conformance/spec-values.json", "{}\n");
     await write("src/index.ts", "export const widths = { rest: 16, wide: 32, behavior: 24 };\n");
     await mkdir(join(root, "analysis"));

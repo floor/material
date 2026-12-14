@@ -72,8 +72,10 @@ export const startDragSession = (options: DragSessionOptions): DragSession => {
   let lastEvent: Event | undefined;
   const unlisten: Array<() => void> = [];
 
+  // A cancellation can omit the type. A different named device can share
+  // the ID even when its press happened outside the viewport.
   const matches = (event: PointerEvent): boolean =>
-    event.pointerId === pointerId && (pointerType === undefined || event.pointerType === pointerType);
+    event.pointerId === pointerId && (pointerType === undefined || !event.pointerType || event.pointerType === pointerType);
 
   const claim = (event: Event): boolean => {
     if (!active || event === lastEvent) return false;

@@ -96,6 +96,7 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
           { id: "a", text: "Alpha", icon },
           { id: "b", text: "Beta", icon },
           { id: "c", text: "Gamma", icon },
+          { id: "v-more", text: "More", hasSubmenu: true, submenu: [{ id: "v-child", text: "Child" }] },
         ],
       });
       lab.baseline = lab.mtrl.createMenu({
@@ -154,6 +155,16 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       }
     };
 
+    const checkVibrantLayer = async (label: string, id = "a", pressed = false) => {
+      const reading = await page.locator(`.mtrl-menu--vibrant [data-id="${id}"]`).evaluate((item, held) => {
+        const wave = held ? item.querySelector(".mtrl-ripple-wave") : null;
+        return wave ? getComputedStyle(wave).backgroundColor : getComputedStyle(item, "::before").backgroundColor;
+      }, pressed);
+      const description = `${name} vibrant ${label} state layer`;
+      if (reading === tokens.onTertiaryContainer) passed.push(description);
+      else failures.push(`${description}: got ${reading}, expected ${tokens.onTertiaryContainer}`);
+    };
+
     // Rest: the vibrant item's own supporting colour (on-tertiary-container).
     await page.evaluate(() => (window as unknown as Lab).vibrant!.open());
     await page.waitForTimeout(400);
@@ -164,11 +175,13 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.waitForTimeout(200);
     }, tokens.tertiary);
+    await checkVibrantLayer("hover");
 
     await check("vibrant leading icon on press", async () => {
       await page.mouse.down();
       await page.waitForTimeout(150);
     }, tokens.tertiary);
+    await checkVibrantLayer("pressed", "a", true);
     await page.mouse.up();
     await page.mouse.move(1, 1);
     await page.keyboard.press("Escape");
@@ -180,6 +193,14 @@ const run = async (name: Engine, launcher: typeof chromium | typeof webkit): Pro
       await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(200);
     }, tokens.tertiary);
+    await checkVibrantLayer("focus");
+    const submenuOpener = page.locator('.mtrl-menu--vibrant [data-id="v-more"]');
+    await submenuOpener.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.locator('.mtrl-menu--submenu.mtrl-menu--visible [data-id="v-child"]').waitFor();
+    assert.equal(await submenuOpener.getAttribute("aria-expanded"), "true");
+    await checkVibrantLayer("active submenu", "v-more");
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(200);
 

@@ -10,14 +10,16 @@
 //
 // The browser matrix lives here, not in the workflow: the `changes` job runs
 // `bun scripts/ci-checks.ts select` and hands the result to the `browser` job
-// as its matrix. test/build/ci-checks.test.ts keeps this file whole: every
-// check is tagged, and every folder of src/components is either covered by a
-// tagged check or listed as having none.
+// as its matrix. Each component's coverage lives in its own manifest,
+// scripts/ci-checks/<component>.json, merged here at read time;
+// test/build/ci-checks.test.ts keeps them whole: every check is known to
+// GROUPS, and every folder of src/components has a manifest.
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
-import { join, posix } from "node:path";
+import { join, posix, resolve } from "node:path";
+import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
 
 export interface Group {
   /** The job's name: `browser (<group>)`. */
@@ -56,7 +58,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field"],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
@@ -109,7 +111,7 @@ export const GROUPS: readonly Group[] = [
   { group: "shadow-styles", browsers: "chromium", checks: ["shadow-styles:check"] },
   { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "split-button:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
@@ -130,15 +132,16 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
   { group: "progress-updates", browsers: "chromium firefox webkit", checks: ["progress-updates:check", "ssr-progress-first-frame:check"] },
   { group: "button-group-pressed-corner", browsers: "chromium webkit", checks: ["button-group-pressed-corner:check"] },
-  { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check"] },
+  { group: "button-group-coupled", browsers: "chromium firefox webkit", checks: ["button-group-coupled:check", "button-group-equal-width:check", "button-selected-square:check", "button-disabled-container:check"] },
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
+  { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
-  { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check"] },
+  { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check"] },
@@ -149,7 +152,7 @@ export const GROUPS: readonly Group[] = [
   { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-role-name:check", "menu-opening-focus:check", "menu-dense-padding:check", "menu-visible-startup:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
-  { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check"] },
+  { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check"] },
   { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-pressed-state:check"] },
@@ -196,6 +199,18 @@ export const GROUPS: readonly Group[] = [
 ];
 
 /**
+ * The check manifests, merged at read time. Each manifest
+ * (scripts/ci-checks/<component>.json) lists the checks that cover that
+ * component, so parallel pull requests edit their own component's file.
+ */
+const checkManifests = readCheckManifests(resolve(import.meta.dir, ".."));
+const unknownManifest = unknownManifestChecks(checkManifests, new Set(GROUPS.flatMap((group) => [...group.checks])));
+if (unknownManifest.length > 0) {
+  throw new Error(`scripts/ci-checks manifests name checks not in GROUPS: ${unknownManifest.join(", ")}`);
+}
+const mergedManifests = mergeCheckManifests(checkManifests);
+
+/**
  * The components a check covers, tagged by hand for the component's own checks.
  * A check not listed here is mapped by `checkExercises`, derived from the code:
  * it runs for a component change when it explicitly names the component (an
@@ -203,180 +218,7 @@ export const GROUPS: readonly Group[] = [
  * reaches components only through the library/elements index, or names none at
  * all, runs in the full matrix only (next, nightly, pre-cut).
  */
-export const COVERS: Readonly<Record<string, readonly string[]>> = {
-  "carousel:check": ["carousel"],
-  "carousel-behaviour-a:check": ["carousel"],
-  "carousel-behaviour-b:check": ["carousel"],
-  "carousel-behaviour-keys:check": ["carousel"],
-  "carousel-engine:check": ["carousel"],
-  "carousel-iframe-drag:check": ["carousel", "timepicker"],
-  "carousel-compare:check": ["carousel"],
-  "carousel-reference:check": ["carousel"],
-  "carousel-layout-padding-chromium:check": ["carousel"],
-  "carousel-layout-padding-webkit:check": ["carousel"],
-  "carousel-uncontained-widths:check": ["carousel"],
-  "carousel-loop-inset:check": ["carousel"],
-  "carousel-size-stability:check": ["carousel"],
-  "carousel-wheel-snap:check": ["carousel"],
-  "carousel-click-retarget:check": ["carousel"],
-  "carousel-ax-tree:check": ["carousel"],
-  "carousel-offscreen-sliver:check": ["carousel"],
-  "carousel-clipped-corners:check": ["carousel"],
-  "carousel-fullscreen-focus-ring:check": ["carousel"],
-  "carousel-fluid-sweep:check": ["carousel"],
-  "carousel-fluid-sweep-firefox:check": ["carousel"],
-  "carousel-fluid-sweep-webkit:check": ["carousel"],
-  "elements:check:a": ["carousel"],
-  "ssr:check:a": ["carousel"],
-  "ssr:check:b": ["carousel"],
-  "ssr-upgrade:check": ["carousel"],
-  "md2:check": ["button", "text-field", "card", "switch", "top-app-bar"],
-  "button-selected-square:check": ["button", "button-group"],
-  "button-group-pressed-corner:check": ["button-group"],
-  "button-group-coupled:check": ["button-group"],
-  "button-group-equal-width:check": ["button-group"],
-  "tabs:check": ["tabs"],
-  "tabs-scrollable:check": ["tabs"],
-  "timepicker-scroll:check": ["timepicker"],
-  "tabs-fixed-row:check": ["tabs"],
-  "tabs-divider-hit-target:check": ["tabs"],
-  "icon-button-tooltip:check": ["icon-button", "tooltip"],
-  "tooltip:check": ["tooltip"],
-  "tooltip-menu:check": ["tooltip", "menu"],
-  "tooltip-hide-delay:check": ["tooltip"],
-  "tooltip-zoom:check": ["tooltip"],
-  "drawer:check": ["drawer"],
-  "drawer-header:check": ["drawer"],
-  "drawer-divider:check": ["drawer", "divider"],
-  "drawer-label-weight:check": ["drawer"],
-  "navigation-bar:check": ["navigation-bar"],
-  "navigation-rail:check": ["navigation-rail"],
-  "navigation-rail-pressed-state:check": ["navigation-rail"],
-  "timepicker-element-motion:check": ["timepicker"],
-  "timepicker-input-focus-border:check": ["timepicker"],
-  "timepicker-focus-ring:check": ["timepicker"],
-  "timepicker-dialog-targets:check": ["timepicker"],
-  "timepicker-inline-targets:check": ["timepicker"],
-  "timepicker-keyboard:check": ["timepicker"],
-  "timepicker-dial-targets:check": ["timepicker"],
-  "upgrade-focus-rest:check": ["button", "card", "list", "select", "slider", "tabs"],
-  "upgrade-focus:check": ["navigation-bar", "navigation-rail"],
-  "upgrade-control-focus:check": ["checkbox", "switch", "radios", "text-field"],
-  "text-field-pressed-state:check": ["text-field"],
-  "text-field-preupgrade:check": ["text-field", "select"],
-  "text-field-error-alert:check": ["text-field"],
-  "text-field-submit-invalid:check": ["text-field"],
-  "modal-focus-trap:check": ["navigation-rail", "datepicker", "timepicker"],
-  "drawer-headline:check": ["drawer"],
-  "upgrade-checked-state:check": ["checkbox", "switch", "radios"],
-  "upgrade-text-state:check": ["text-field"],
-  "form-control-state:check": ["text-field", "search", "select"],
-  "form-reconnect:check": ["button", "checkbox", "datepicker", "icon-button", "radios", "search", "select", "slider", "switch", "text-field", "timepicker"],
-  "toolbar-card:check": ["toolbar", "card"],
-  "toolbar-collapse-label:check": ["toolbar", "button", "split-button"],
-  "toolbar-vibrant-selected-button:check": ["toolbar", "button"],
-  "card-state-layers:check": ["card"],
-  "card-last-region:check": ["card"],
-  "card-names:check": ["card"],
-  "input-chip-selection:check": ["chips"],
-  "button-part-position:check": ["button"],
-  "chip-hit-target:check": ["chips"],
-  "snackbar-conformance:check": ["snackbar"],
-  "card-actions-gap:check": ["card"],
-  "card-vertical-actions:check": ["card"],
-  "split-button:check": ["split-button"],
-  "select:check": ["select"],
-  "select-opening-keys:check": ["select"],
-  "select-pressed-state:check": ["select"],
-  "menu-pending-keys:check": ["menu", "split-button", "fab-menu"],
-  "datepicker-deferred:check": ["datepicker"],
-  "progress:check": ["progress"],
-  "progress-context-retry:check": ["progress"],
-  "progress-updates:check": ["progress"],
-  "ssr-progress-first-frame:check": ["progress", "loading-indicator"],
-  "theme-documents:check": ["progress", "loading-indicator"],
-  "dialog-afteropen:check": ["dialog"],
-  "dialog-reduced-motion:check": ["dialog"],
-  "dialog-small-viewport:check": ["dialog"],
-  "closed-surfaces:check": ["dialog", "snackbar"],
-  "switch-transition:check": ["switch"],
-  "bottom-sheet:check": ["bottom-sheet"],
-  "bottom-sheet-top-inset:check": ["bottom-sheet"],
-  "sheet-closed-focus:check": ["bottom-sheet", "side-sheet", "dialog", "drawer"],
-  "side-sheet-pressed-state:check": ["side-sheet"],
-  "divider-sheet-conformance:check": ["divider", "side-sheet", "bottom-sheet"],
-  "slider:check": ["slider"],
-  "menu-deferred:check": ["menu"],
-  "menu-container-space:check": ["menu"],
-  "menu-item-checked:check": ["menu"],
-  "menu-focus-ring:check": ["menu"],
-  "menu-drifts:check": ["menu"],
-  "menu-role-name:check": ["menu"],
-  "menu-opening-focus:check": ["menu"],
-  "menu-dense-padding:check": ["menu"],
-  "menu-submenu-state:check": ["menu"],
-  "menu-visible-startup:check": ["menu"],
-  "fab-menu-ripple:check": ["fab-menu", "fab"],
-  "fab-menu-position:check": ["fab-menu", "fab"],
-  "fab-menu-items:check": ["fab-menu", "fab"],
-  "fab-list-escape:check": ["fab-menu", "fab"],
-  "app-bar-flexible:check": ["top-app-bar"],
-  "app-bar-conformance:check": ["top-app-bar", "bottom-app-bar"],
-  "app-bar-actions:check": ["top-app-bar", "bottom-app-bar"],
-  "top-app-bar:check": ["top-app-bar"],
-  "app-bar-scroll-layout:check": ["top-app-bar", "bottom-app-bar"],
-  "material-compat:check": ["top-app-bar", "split-button", "tabs", "snackbar", "tooltip", "select", "list", "timepicker", "drawer", "card", "chips"],
-  "bottom-app-bar-slots:check": ["bottom-app-bar"],
-  "bottom-app-bar-toolbar:check": ["bottom-app-bar", "bottom-app-bar-toolbar", "toolbar"],
-  "list-conformance:check": ["list"],
-  "list-drifts:check": ["list"],
-  "list-trailing-gap:check": ["list"],
-  "list-row-targets:check": ["list"],
-  "forced-colors-buttons:check": ["button", "icon-button", "split-button", "button-group", "fab", "extended-fab", "fab-menu"],
-  "forced-colors-edges:check": ["side-sheet", "bottom-sheet", "datepicker", "timepicker", "search", "tooltip", "fab-menu", "card"],
-  "forced-colors-state:check": ["checkbox", "radios", "switch"],
-  "checkbox-selected-outline:check": ["checkbox"],
-  "radio-pressed-state:check": ["radios"],
-  "listbox:check": ["listbox", "list"],
-  "scaffold:check": ["scaffold"],
-  "scaffold-server:check": ["scaffold"],
-  "scaffold-adapters:check": ["scaffold"],
-  "scaffold-split-pane:check": ["scaffold"],
-  "scaffold-drag-handle:check": ["scaffold"],
-  "scaffold-pane-bars:check": ["scaffold"],
-  "scaffold-rail-regions:check": ["scaffold"],
-  "scaffold-rulers:check": ["scaffold"],
-  "scaffold-third-pane:check": ["scaffold"],
-  "scaffold-reflow:check": ["scaffold"],
-  "scaffold-nav-swap:check": ["scaffold", "navigation-bar", "navigation-rail"],
-  "scaffold-webkit-zoom:check": ["scaffold"],
-  "segmented-button:check": ["segmented-button"],
-  "segmented-button-keyboard:check": ["segmented-button"],
-  "segmented-button-aria-label:check": ["segmented-button"],
-  "segmented-button-server:check": ["segmented-button"],
-  "segmented-button-adapters:check": ["segmented-button"],
-  "segmented-button-focus:check": ["segmented-button"],
-  "boolean-value-default:check": ["card", "snackbar", "tooltip"],
-  "search-input-focus:check": ["search"],
-  "search-pressed-state:check": ["search"],
-  "search-zoom:check": ["search"],
-  "zoom-shadow:check": ["menu", "tooltip", "carousel"],
-  "ripple-zoom:check": ["button", "card", "chips", "list", "fab", "icon-button", "button-group", "navigation-bar", "navigation-rail"],
-  "datepicker-menu-buttons:check": ["datepicker"],
-  "datepicker-pressed-state:check": ["datepicker"],
-  "search-trailing-space:check": ["search"],
-  "search-focus-margins:check": ["search"],
-  "button-profile:check": ["button", "button-group"],
-  // The #820 width regression: these read the button-group sheet, and the
-  // fast tier missed them because they were not tagged to the component.
-  "preupgrade:check": ["button-group"],
-  "density:check": ["button-group"],
-  // check-spring-tokens.ts reads these sheets by path. A change to one of
-  // them has to run that check.
-  "spring-tokens:check": ["bottom-sheet", "button", "button-group", "checkbox", "chips", "drawer", "fab-menu", "list", "menu", "navigation-bar", "navigation-rail", "radios", "side-sheet", "slider", "snackbar", "split-button", "switch", "tabs", "timepicker", "toolbar"],
-  "heap-budgets:check": ["carousel", "text-field", "button", "switch", "checkbox"],
-  "select-check-dense:check": ["select"],
-};
+export const COVERS: Readonly<Record<string, readonly string[]>> = mergedManifests.covers;
 
 export type NonGroupEvent = "release:prepare" | "nightly" | "dispatch";
 
@@ -459,13 +301,12 @@ export const DISPATCH_ONLY: Readonly<Record<string, NonGroupCheck>> = {
 };
 
 /**
- * Components with no browser check of their own. A change to one of them runs
- * the full matrix: only the checks of the whole library exercise it. A new
- * folder of src/components goes into COVERS (with its check) or here.
+ * Components with no browser check of their own (a manifest with
+ * `"noCheckOfItsOwn": true`). A change to one of them runs the full matrix:
+ * only the checks of the whole library exercise it. A new folder of
+ * src/components adds its manifest under scripts/ci-checks/.
  */
-export const NO_CHECK_OF_ITS_OWN: readonly string[] = [
-  "badge",
-];
+export const NO_CHECK_OF_ITS_OWN: readonly string[] = mergedManifests.noCheckOfItsOwn;
 
 /** Run in the fast tier whenever library code changed: the core's own check and a consumer's build. */
 export const SMOKE: readonly string[] = ["core:check", "consumer:check"];
@@ -473,8 +314,8 @@ export const SMOKE: readonly string[] = ["core:check", "consumer:check"];
 /** A pull request with this label runs the full matrix. */
 export const FULL_LABEL = "full-ci";
 
-/** Files that change with most pull requests and that another job already verifies. */
-const NEUTRAL = new Set(["scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/type-shapes.json"]);
+/** Pin fixtures and tooling covered by the package and unit checks. */
+const NEUTRAL = new Set(["scripts/pins-update.ts", "scripts/fixtures/sass-config-baseline.json", "scripts/fixtures/type-shapes.json"]);
 
 export interface Selection {
   /** The whole matrix, the comparators included. */

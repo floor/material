@@ -248,17 +248,22 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
 
+    // In RTL the scroller's offsets are negative (scrollLeft in [-max, 0]),
+    // so every driver must push toward the negative end, not past 0.
+    const rtl = spec.dir === "rtl";
+
     // 1. Wheel deltas.
     await page.mouse.move(cx, cy);
+    const wheelX = spec.vertical ? 0 : rtl ? -90 : 90;
     for (let i = 0; i < 4; i++) {
-      await page.mouse.wheel(spec.vertical ? 0 : 90, spec.vertical ? 140 : 0);
+      await page.mouse.wheel(wheelX, spec.vertical ? 140 : 0);
       await page.waitForTimeout(45);
     }
 
     // 2. Pointer drag.
-    const startX = spec.vertical ? cx : box.x + box.width * 0.75;
+    const startX = spec.vertical ? cx : box.x + box.width * (rtl ? 0.25 : 0.75);
     const startY = spec.vertical ? box.y + box.height * 0.75 : cy;
-    const endX = spec.vertical ? cx : box.x + box.width * 0.25;
+    const endX = spec.vertical ? cx : box.x + box.width * (rtl ? 0.75 : 0.25);
     const endY = spec.vertical ? box.y + box.height * 0.25 : cy;
     await page.mouse.move(startX, startY);
     await page.mouse.down();
@@ -267,15 +272,16 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
     await page.waitForTimeout(180);
 
     // 3. Direct scrollLeft / scrollTop steps.
-    await page.evaluate(async (vertical: boolean) => {
+    await page.evaluate(async ({ vertical, rtl }: { vertical: boolean; rtl: boolean }) => {
       const scroller = document.querySelector<HTMLElement>(".mtrl-carousel__scroller")!;
       const prop = vertical ? "scrollTop" : "scrollLeft";
       const max = vertical ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth;
+      const sign = vertical || !rtl ? 1 : -1;
       for (const frac of [0.15, 0.35, 0.55, 0.75, 0.4, 0.0]) {
-        scroller[prop] = Math.round(max * frac);
+        scroller[prop] = Math.round(sign * max * frac);
         await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       }
-    }, spec.vertical);
+    }, { vertical: spec.vertical, rtl });
 
     // Wait for motion to settle (~350 ms) and take final settled sample.
     await page.waitForTimeout(350);
@@ -324,6 +330,16 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
           `(${t.minImgShift.toFixed(1)}..${t.maxImgShift.toFixed(1)}px off the item)`,
         );
       }
+    }
+    // The RTL case must actually scroll: a transitioning slide's mask changes
+    // width mid-motion, so a constant item width proves the drivers never
+    // moved the scroller off its clamped start edge.
+    if (rtl) {
+      assert.ok(
+        tracks.some((t) => t.maxItemW - t.minItemW > 1),
+        `${engine} ${spec.name}: RTL case never scrolled mid-motion ` +
+        `(maxItemΔ=${maxItemDelta.toFixed(1)}px across ${tracks.length} items)`,
+      );
     }
     console.log(
       `${engine} ${spec.name}: items=${tracks.length} maxItemΔ=${maxItemDelta.toFixed(1)}px maxImgΔ=${maxImgDelta.toFixed(1)}px`,

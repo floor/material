@@ -1,0 +1,7 @@
+{
+  "note": "Generated switch differences (rows with an m3Token) whose non-match a hand check confirmed real.",
+  "confirmed": [
+    "switch/m3/switch/handle/height",
+    "switch/m3/switch/handle/width"
+  ]
+}

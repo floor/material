@@ -3068,16 +3068,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/focus/state-layer/color",
@@ -3839,21 +3838,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSecondaryContainer",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#1D192B",
-            "dark": "#E8DEF8",
-            "seed": "#354B40"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/disabled/state-layer/opacity",
@@ -3878,16 +3876,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/focus/state-layer/color",
@@ -3930,8 +3927,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/focus/state-layer/opacity",
@@ -4007,8 +4003,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/hover/state-layer/opacity",
@@ -4084,8 +4079,7 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "list/m3/list/list-item/selected/pressed/state-layer/opacity",
@@ -6450,7 +6444,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f80bcb86ea6e4200ee80dd1937d5732b92309edbdef1ae99aa3922a5a4dea8ca",
-    "measurementHash": "259dcbc5f607b8850cd4929365faf58ec72786c97c27034ce3a4c6c2d3b6ef73"
+    "inputHash": "29f00cab3680b5b737b266567e8865246d009422b1223f1023b47dc9e123ca4f",
+    "measurementHash": "66cebbaa06f10c70135dc3ea83971a8848093085d7a60f67315eb573ea96623d"
   }
 }

@@ -7,6 +7,8 @@ import { publicNameRefs } from "./public-names";
 const EXTRA_SEAT = /\b(?:auditor|architect)-[0-9a-z]+\b/gi;
 const historicalExceptions: Readonly<Record<string, string>> = {
   "8e642fb3ddeda1c3710ad95b9a1b572b1b4060a2": "published merge metadata predates this check",
+  "f251804a7d5bd725bde3b02b3f39da593807e0a8": "pushed before the check existed; branch name in the default merge subject",
+  "29d1d674a1d31559b18f0af356403e12357772c1": "pushed before the check existed; branch name in the default merge subject",
 };
 
 export function commitMessageFindings(message: string) {

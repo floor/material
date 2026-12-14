@@ -17,6 +17,8 @@ export { SLIDER_COLORS, SLIDER_EVENTS, SLIDER_SIZES };
 /**
  * Available slider color variants
  */
+export type SliderVariant = "expressive" | "baseline";
+
 export type SliderColor = "primary" | "secondary" | "tertiary" | "error";
 
 /**
@@ -35,6 +37,8 @@ export type SliderEventType =
  * @interface SliderConfig
  */
 export interface SliderConfig extends BaseComponentConfig {
+  /** Visual style. Baseline uses its fixed track and thumb dimensions. Defaults to Expressive. */
+  variant?: SliderVariant;
   /**
    * Put ariaLabel only on the input/handle, omitting the generated wrapper label.
    * Opt-in changes wrapper serialization and [aria-label] selectors.

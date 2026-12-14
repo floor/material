@@ -167,8 +167,8 @@ $default-radius: calc(#{$default-size} / 2);
         background-color v.motion("duration-short2") v.motion("easing-standard"),
         color v.motion("duration-short2") v.motion("easing-standard"),
         border-color v.motion("duration-short2") v.motion("easing-standard"),
-        border-radius v.motion("duration-short1")
-            v.motion("easing-standard-accelerate"),
+        border-radius v.motion("spring-fast-spatial-duration")
+            v.motion("spring-fast-spatial-easing"),
         transform v.motion("duration-short1")
             v.motion("easing-standard-accelerate"),
         box-shadow v.motion("duration-short2") v.motion("easing-standard");

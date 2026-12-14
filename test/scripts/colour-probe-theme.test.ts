@@ -1,6 +1,6 @@
 // Every colour role the resolver can name has one probe hex, and no two roles share it.
 import { describe, expect, test } from "bun:test";
-import catalogue from "../../conformance/m3-tokens-all-components-2026-12-07.json";
+import catalogue from "../../conformance/m3-tokens-all-components-2026-12-08.json";
 import { resolveToken } from "../../scripts/conformance/reference-resolver";
 import {
   COLOUR_PROBE_ROLES,

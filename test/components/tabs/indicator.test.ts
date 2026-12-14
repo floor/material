@@ -44,4 +44,14 @@ describe('indicator options', () => {
     expect(createTabIndicator({ visible: false }).element.style.opacity).toBe('0');
     expect(createTabIndicator({ visible: undefined }).element.style.opacity).toBe('');
   });
+
+  test('fixed width adds its modifier and custom property, defaulting to 40px', () => {
+    const fixed = createTabIndicator({ widthStrategy: 'fixed', fixedWidth: 24 });
+    expect(fixed.element.classList.contains('mtrl-tabs__indicator--fixed')).toBe(true);
+    expect(fixed.element.style.getPropertyValue('--mtrl-tabs-indicator-width')).toBe('24px');
+
+    const fallback = createTabIndicator({ widthStrategy: 'fixed' });
+    expect(fallback.element.classList.contains('mtrl-tabs__indicator--fixed')).toBe(true);
+    expect(fallback.element.style.getPropertyValue('--mtrl-tabs-indicator-width')).toBe('40px');
+  });
 });

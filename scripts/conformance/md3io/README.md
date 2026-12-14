@@ -17,16 +17,37 @@ the sha256-verified M3 catalogue and Flutter token pins, `conformance/compose-to
 and `conformance/matrix/*.json` at `M3_MATRIX_REF`) and fails loudly if any required input is missing,
 its pin sha256 does not match, or the token generator / reference resolver fails.
 
-It writes `totals.json` next to the family files and prints the gate-log totals line. Those global
-totals count each unique `md.comp.*` token key once across all family pages (measured once if any
-family page measured it):
+It writes `totals.json` next to the family files and prints the gate-log totals line. Both
+`totals.json` and every `<family>-family.json` file's `counts` object are derived from one function
+(`compute_export_totals` in `export_totals.py`), enforcing one definition and one number:
+
+- **Keys:** Every `md.comp.*` token key across the 37 per-family files; keys outside `md.comp.*` are ignored.
+- **Canonical owner & deduplication:** Each unique `md.comp.*` key is owned and counted once by one
+  canonical family. When a key appears on multiple family pages (for example, the 202 `md.comp.button.*`
+  keys listed on both `buttons` and `split-button`), the family whose stem matches the key's
+  `md.comp.<component>` prefix owns and counts it (`buttons`), falling back to the first family
+  alphabetically. If any family page measured the key (`match`, `differs`, `drift-candidate`), that
+  measured status wins globally. Secondary families keep all their rows in `tokens` for component-page
+  display, mark shared rows with `"shared": true, "owner": "<owner>"`, and exclude them from their own
+  `counts` (recording `sharedKeys`).
+- **Denominator & exclusions:** Keys whose deduplicated material status is `not-applicable` or
+  `no-value` sit outside `denominator` and are reported separately (`excludedNotApplicable`,
+  `excludedNoValue`).
 
 `denominator = measured + notYetMeasured + notMeasurable + notImplemented + acceptedDeviation`
 
-Keys whose deduplicated status is `not-applicable` or `no-value` stay outside `denominator` and are
-reported separately (`excludedNotApplicable`, `excludedNoValue`). An unbound token whose committed M3
-catalogue value is `null` yields `no-value` (outside `denominator`); a bound token whose committed
-catalogue value is `null` stays `measured` (in `denominator`) only when its matrix row cites an
-`m3.material.io` specification page value and read date. Tokens with non-null catalogue values
-(including resolved typescale references and palette references) remain in `denominator`. The
-per-family files keep every entry — a token legitimately appears on two pages.
+For every bucket (`match`, `candidate`, `differs`, `notYetMeasured`, `notMeasurable`, `notImplemented`,
+`acceptedDeviation`, `measured`, `denominator`, `excludedNotApplicable`, `excludedNoValue`),
+`sum(family.counts[bucket]) == totals.json.totals[bucket]`, verified at export time by
+`verify_export_agreement`.
+
+`totals.json` carries top-level `material` (`commit`, and `branch` when known from
+`M3_MATERIAL_BRANCH` or a named `M3_MATRIX_REF`; omitted on a detached `HEAD` or bare SHA),
+`generatedAt` (ISO-8601 UTC; set `M3_EXPORT_GENERATED_AT` in the publisher so `totals.json` and
+`head.json` share the same timestamp), `totals` (global material counts), `compose` (Compose
+Material 3 counts over the exact same `totals.denominator`, plus optional `version` and `date` from
+`conformance/reference.json`), and `families` (per-family `counts` map). An unbound token whose
+committed M3 catalogue value is `null` yields `no-value` (outside `denominator`); a bound token whose
+committed catalogue value is `null` stays `measured` (in `denominator`) only when its matrix row cites
+an `m3.material.io` specification page value and read date. Tokens with non-null catalogue values
+(including resolved typescale references and palette references) remain in `denominator`.

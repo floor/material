@@ -270,7 +270,6 @@
         "ActionLabelTextFont",
         "ActionPressedLabelTextColor",
         "ContainerElevation",
-        "HeadlineColor",
         "HeadlineFont",
         "IconColor",
         "IconSize",
@@ -301,6 +300,9 @@
       "unmeasured": []
     },
     "ExtendedFabPrimaryTokens.kt": {
+      "measured": {
+        "LabelTextFont": "extended-fab/m3/extended-fab/primary/label-text/font"
+      },
       "unmeasured": [
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",

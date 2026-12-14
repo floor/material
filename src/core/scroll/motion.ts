@@ -13,6 +13,8 @@
 import { REST_DISTANCE, REST_SPEED, SETTLE_RATE, type ReleaseMotion } from "./release";
 
 export interface MotionOptions {
+  /** The input viewport's clock, including when mounted inside a frame. */
+  view?: () => Window;
   /** Where the position can go; null when it has no ends */
   bounds: () => readonly [start: number, end: number] | null;
   reducedMotion: () => boolean;
@@ -35,14 +37,12 @@ const MAX_VELOCITY = 8000;
 const SAMPLE = 100;
 /** An unseen end this long (ms) after the last sample says nothing of the hand. */
 const LATE = 250;
-/** A wheel silent for this long (ms) starts again from rest, and is read again. */
-const WHEEL_GAP = 100;
-/** A gesture whose first pixel delta is from here on may be a wheel's notches. */
-export const WHEEL_NOTCH = 30;
-
 export const createMotion = (options: MotionOptions) => {
+  const view = options.view ?? (() => window);
   let position = 0;
   let velocity = 0;
+  let tapSpring = false;
+  let interrupted: { speed: number; since: number | null; time: number } | null = null;
   let phase: "idle" | "pending" | "tracking" | "moving" = "idle";
   let pointer: number | null = null;
   let locked = false;
@@ -53,15 +53,8 @@ export const createMotion = (options: MotionOptions) => {
   let frame = 0;
   /** The time a spring was last drawn at: a spring that takes over loses none */
   let clock: number | null = null;
-  let wheelTime: number | null = null;
-  /** The first delta of a gesture that may be notches, or 0 */
-  let notch = 0;
-  /** Where a gesture of one event so far began at rest, or null */
-  let lone: number | null = null;
   /** The speed of a release's motion, while it runs */
   let releaseSpeed: (() => number) | null = null;
-  /** Captured spring state when a press catches a running spring */
-  let caught: { velocity: number; clock: number | null; time: number } | null = null;
   /** How far the position has been moved under it */
   let shift = 0;
   let target = 0;
@@ -73,12 +66,13 @@ export const createMotion = (options: MotionOptions) => {
 
   /** Stops where it is. */
   const cancel = (): void => {
-    if (frame) window.cancelAnimationFrame(frame);
+    if (frame) view().cancelAnimationFrame(frame);
     frame = 0;
     velocity = 0;
     clock = null;
+    tapSpring = false;
+    interrupted = null;
     releaseSpeed = null;
-    caught = null;
     shift = 0;
     pointer = null;
     phase = "idle";
@@ -110,23 +104,26 @@ export const createMotion = (options: MotionOptions) => {
         cancel();
         position = clamp(target);
       } else {
-        frame = window.requestAnimationFrame(tick);
+        frame = view().requestAnimationFrame(tick);
       }
       options.onFrame();
       if (over) rest();
     };
-    frame = window.requestAnimationFrame(tick);
+    frame = view().requestAnimationFrame(tick);
   };
 
   /** Goes to a position on a spring; a spring already running keeps its speed. */
-  const moveTo = (to: number, rate = SETTLE_RATE): void => {
-    const [speed, since] = [velocity, clock];
+  const moveTo = (to: number, rate = SETTLE_RATE, tap = false): void => {
+    const resume = tap ? interrupted : null;
+    const speed = resume?.speed ?? velocity;
+    const since = resume?.since ?? clock;
     cancel();
     target = clamp(to);
     if (options.reducedMotion() || target === position) {
       jump(target);
       return;
     }
+    tapSpring = tap;
     velocity = speed;
     clock = since;
     phase = "moving";
@@ -146,16 +143,6 @@ export const createMotion = (options: MotionOptions) => {
     });
   };
 
-  /** Resumes a caught spring toward a target, keeping its velocity and frame clock. */
-  const resumeTo = (to: number, rate = SETTLE_RATE): void => {
-    if (caught) {
-      velocity = caught.velocity;
-      clock = caught.clock;
-      caught = null;
-    }
-    moveTo(to, rate);
-  };
-
   /** Lets go on a motion of the owner's: to land somewhere, or where it ends. */
   const letGo = (motion: ReleaseMotion, landing: number | null): void => {
     cancel();
@@ -167,8 +154,8 @@ export const createMotion = (options: MotionOptions) => {
     phase = "moving";
     // The release's own clock, read when the frame runs: the frame's time can
     // be earlier than the release.
-    const releasedAt = window.performance.now();
-    const elapsed = (): number => Math.max(0, (window.performance.now() - releasedAt) / 1000);
+    const releasedAt = view().performance.now();
+    const elapsed = (): number => Math.max(0, (view().performance.now() - releasedAt) / 1000);
     releaseSpeed = () => (motion.at(elapsed() + 1e-3) - motion.at(elapsed())) / 1e-3;
     const step = (): boolean => {
       const t = elapsed();
@@ -205,7 +192,13 @@ export const createMotion = (options: MotionOptions) => {
     /** The speed of a release that is running, or null. Calls the closure, not this method. */
     releaseSpeed() { return releaseSpeed && releaseSpeed(); },
     pressed() { return pointer !== null; },
-    caughtTap() { return caught !== null; },
+    tapActive() { return tapSpring || interrupted !== null; },
+    endTap(resume: boolean) {
+      // The hit row can move away between taps. Keep the original target,
+      // velocity and frame clock for a tap on the space it just vacated.
+      if (resume && interrupted) moveTo(target, undefined, true);
+      interrupted = null;
+    },
     tracking() { return phase === "tracking"; },
     /** Whether a press that ends here has moved: its last sample is recent, or a drag has gone on from one less so. */
     moves: (now: number, along: number): boolean =>
@@ -213,7 +206,6 @@ export const createMotion = (options: MotionOptions) => {
     cancel,
     jump,
     moveTo,
-    resumeTo,
     letGo,
     /** Moves the position under what is happening to it: a drag, a spring or a coast goes on from there. */
     rebase(value: number): void {
@@ -225,9 +217,11 @@ export const createMotion = (options: MotionOptions) => {
     },
     /** A locked press that goes across the axis is the page's. */
     press(id: number, along: number, across: number, time: number, lock: boolean): void {
-      const saved = phase === "moving" && !releaseSpeed ? { velocity, clock, time } : null;
+      // Stop on contact. Only a second item tap can inherit this spring,
+      // never a drag, a wheel turn or a press catching a throw.
+      const resume = tapSpring ? { speed: velocity, since: clock, time } : null;
       cancel();
-      caught = saved;
+      interrupted = resume;
       pointer = id;
       locked = lock;
       startAlong = lastAlong = along;
@@ -252,38 +246,25 @@ export const createMotion = (options: MotionOptions) => {
         }
         phase = "tracking";
       }
-      caught = null;
       position = clamp(position + lastAlong - along);
       lastAlong = along;
       options.onFrame();
       return true;
     },
     /** Ends a press, and returns the hand's speed if it was a drag, else null. */
-    lift(time: number): number | null {
+    lift(time: number, tap = false): number | null {
       const dragged = phase === "tracking";
-      if (dragged || (caught && time - caught.time >= TAP_HOLD)) caught = null;
+      if (!tap || dragged || (interrupted && time - interrupted.time >= TAP_HOLD)) interrupted = null;
       pointer = null;
       phase = "idle";
       return dragged ? handSpeed(time) : null;
     },
-    /** Whether the wheel's gesture looks like notches: each a whole number of its first one, which is not small. */
-    notched() { return notch > 0; },
-    lone() { return lone; },
     /**
      * A turn of the wheel along the axis. Pixels move it at once. Lines and
      * pages return how far they ask to go, for a stop to be found.
      */
-    wheel(delta: number, mode: number, time: number): number | null {
-      lone = null;
-      if (wheelTime === null || time - wheelTime > WHEEL_GAP) {
-        if (phase === "idle") lone = position;
-        if (wheelTime !== null) cancel();
-        notch = mode || Math.abs(delta) < WHEEL_NOTCH ? 0 : Math.abs(delta);
-      }
-      wheelTime = time;
+    wheel(delta: number, mode: number): number | null {
       if (mode === 0) {
-        const notches = Math.abs(delta) / notch;
-        if (!(notches > 0.5 && Math.abs(notches - Math.round(notches)) <= 0.02)) notch = 0;
         cancel();
         position = clamp(position + delta);
         options.onFrame();
