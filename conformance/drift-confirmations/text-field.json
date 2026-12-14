@@ -1,0 +1,57 @@
+{
+  "note": "Material 3 Expressive text-fields tokens whose divergence from the library's Material 3 Baseline text field implementation is confirmed and tracked under #1699.",
+  "confirmed": [
+    {
+      "id": "text-field/m3/text-fields/container/shape",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/disabled/container/opacity",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/error/container/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/error/state-layer/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/filled/container/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/focused/indicator/outline/offset",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/focused/state-layer/opacity",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/gap/container-supporting-text",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/input-text/prefix/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/input-text/suffix/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/label-text/type",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/outline/color",
+      "issue": "https://github.com/floor/material/issues/1699"
+    },
+    {
+      "id": "text-field/m3/text-fields/supporting-text/type",
+      "issue": "https://github.com/floor/material/issues/1699"
+    }
+  ]
+}
