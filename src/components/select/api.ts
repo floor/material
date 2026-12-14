@@ -1,6 +1,7 @@
 // src/components/select/api.ts
-import { SelectComponent, ApiOptions, SelectOption, BaseComponent } from "./types";
+import { SelectConfig, SelectComponent, ApiOptions, SelectOption, BaseComponent } from "./types";
 import { MENU } from "../menu/inner";
+import { menuDensityFor } from "./features";
 
 /**
  * Enhances a select component with API methods
@@ -66,6 +67,9 @@ export const withAPI =
       if (component.textField?.setDensity) {
         component.textField.setDensity(density);
       }
+      // The menu follows the field's compact density, and its own step wins.
+      const config = (component as BaseComponent & { config?: SelectConfig }).config;
+      component[MENU]?.setDensity?.(menuDensityFor(config ?? {}, density));
       return this;
     },
 

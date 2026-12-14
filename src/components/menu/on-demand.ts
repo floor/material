@@ -47,6 +47,11 @@ export interface OnDemandMenu {
   setPosition(value: MenuPosition): OnDemandMenu;
   getPosition(): MenuPosition;
   setSelected(value: string | null): OnDemandMenu;
+  /**
+   * The row density's step below the published one, live and for the menu
+   * this stand-in creates. `undefined` is the published row.
+   */
+  setDensity(value: number | undefined): OnDemandMenu;
   on<T extends keyof MenuEvents>(event: T, handler: MenuEvents[T]): OnDemandMenu;
   on(event: string, handler: EventCallback): OnDemandMenu;
   destroy(): void;
@@ -68,6 +73,8 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
   let asked: [Event | undefined, "mouse" | "keyboard" | undefined] = [undefined, undefined];
   let current = items;
   let selected: string | null | undefined;
+  /** The row density step, kept for the menu this stand-in creates */
+  let density = settings.density;
   let position: MenuPosition = settings.position ?? "bottom-end";
   const openerElement: HTMLElement | null = typeof settings.opener === "string"
     ? null
@@ -95,6 +102,12 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
     for (const listener of listeners.get(event) ?? []) listener(payload);
   };
 
+  /** The density step is the menu root's `density` attribute, as the menu sets it. */
+  const applyDensity = (element: HTMLElement): void => {
+    if (density === -1 || density === -2 || density === -3) element.setAttribute("density", String(density));
+    else element.removeAttribute("density");
+  };
+
   const attach = (created: MenuComponent): void => {
     menu = created;
     // What was set while it loaded, before the listeners: the open() that
@@ -102,6 +115,7 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
     // one when the surface arrives.
     if (selected !== undefined) created.setSelected(selected);
     if (position !== settings.position) created.setPosition(position);
+    if (density !== undefined) applyDensity(created.element);
     if (opened) created.open(asked[0], asked[1]);
     for (const [event, set] of listeners) for (const listener of set) created.on(event, listener);
     listeners.clear();
@@ -180,6 +194,13 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
     setSelected(value: string | null): OnDemandMenu {
       if (menu) menu.setSelected(value);
       else selected = value;
+      return api;
+    },
+
+    setDensity(value: number | undefined): OnDemandMenu {
+      density = value as MenuSettings["density"];
+      if (menu) applyDensity(menu.element);
+      else applyDensity(placeholder);
       return api;
     },
 
