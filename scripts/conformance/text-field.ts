@@ -89,15 +89,13 @@ for (const variant of ["filled","outlined"] as const) {
     labelWidth:variant==="outlined"?"120.625px":undefined,
   });
   add("coverage/with-icons",{...base,withoutAffixes:true,populated:true});
-  if (variant === "outlined") {
-    cases.push({
-      id: "outlined/coverage/populated-label",
-      mount,
-      config: { ...base, populated: true, paintedLabel: true },
-      properties: fieldProperties,
-      parts: [...parts, part("paintedLabel", "[data-painted-label]")],
-    });
-  }
+  cases.push({
+    id: `${variant}/coverage/populated-label`,
+    mount,
+    config: { ...base, populated: true, paintedLabel: true },
+    properties: fieldProperties,
+    parts: [...parts, part("paintedLabel", "[data-painted-label]")],
+  });
   if (variant === "filled") {
     cases.push({
       id: "filled/target/no-icons",

@@ -36,13 +36,11 @@ export const createPositioner = (
   ): void => {
     if (!menuElement || !openerElement) return;
 
-    // [dir=rtl] does not cross a shadow boundary. The sheet also matches
-    // menu--rtl, from the computed direction, which does. Set before
-    // measuring: the mirror changes the submenu item's padding.
-    menuElement.classList.toggle(
-      component.getClass("menu--rtl"),
-      getComputedStyle(menuElement).direction === "rtl",
-    );
+    // Computed direction crosses a shadow boundary and respects a local
+    // LTR override inside a surrounding RTL document.
+    const rtl = getComputedStyle(menuElement).direction === "rtl";
+    menuElement.classList.toggle(component.getClass("menu--rtl"), rtl);
+    menuElement.classList.toggle(component.getClass("menu--ltr"), !rtl);
 
     // In the top layer the menu is fixed to the viewport: its coordinates are
     // the opener's client rect, with no scroll and no container offset

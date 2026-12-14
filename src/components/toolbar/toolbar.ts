@@ -8,6 +8,7 @@ import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { getCleanup } from "../../core/compose/cleanup";
 import { PREFIX } from "../../core/config";
 import { createRoving } from "../../core/dom/roving";
+import { isServerDocument } from "../../core/dom/server-document";
 import createIconButton from "../icon-button/icon-button";
 import createButton from "../button";
 import { createConfig, resolveColor, OVERFLOW_ICON } from "./config";
@@ -203,10 +204,31 @@ const createToolbar = (config: ToolbarConfig = {}): ToolbarComponent => {
       target === window ? window.scrollY : (target as HTMLElement).scrollTop;
     const threshold = settings.scrollThreshold;
     // Where the scroll last turned: the toolbar changes state once the
-    // content has moved the threshold away from it.
-    let anchor = position();
+    // content has moved the threshold away from it. It is read on the first
+    // frame, not at creation: an element upgrading while connected would force
+    // a layout per toolbar. Until that frame, or a scroll event, it is the top.
+    let anchor: number | null = null;
+    const owner = root.ownerDocument;
+    const view = owner.defaultView;
+    const schedule = !isServerDocument(owner) && view
+      && typeof view.requestAnimationFrame === "function"
+      && typeof view.cancelAnimationFrame === "function"
+      ? view
+      : null;
+    if (schedule) {
+      const frame = schedule.requestAnimationFrame(() => {
+        anchor ??= position();
+      });
+      resources.add(() => schedule.cancelAnimationFrame(frame));
+    } else {
+      anchor = position();
+    }
     const onScroll = () => {
       const y = position();
+      if (anchor === null) {
+        anchor = y;
+        if (y > 0) return;
+      }
       const open = settings.exit ? visible : !collapsed;
       if (y <= 0) {
         if (settings.exit) setVisible(true);
