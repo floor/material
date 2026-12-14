@@ -1,9 +1,7 @@
 {
-  "issueKeyPrefixes": ["dialog","full-screen-dialog"],
   "rows": [
     { "token": "md.comp.dialog.with-icon.icon.color", "issue": 1238, "issueKey": "dialog/with-icon" },
     { "token": "md.comp.dialog.with-icon.icon.size", "issue": 1238, "issueKey": "dialog/with-icon" },
-    { "token": "md.comp.full-screen-dialog.action-bar.on-scroll.container.elevation", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" },
     { "token": "md.comp.full-screen-dialog.header.action.focus.label-text.color", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
     { "token": "md.comp.full-screen-dialog.header.action.focus.state-layer.color", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
     { "token": "md.comp.full-screen-dialog.header.action.focus.state-layer.opacity", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
@@ -19,8 +17,6 @@
     { "token": "md.comp.full-screen-dialog.header.action.label-text.weight", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
     { "token": "md.comp.full-screen-dialog.header.action.pressed.label-text.color", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
     { "token": "md.comp.full-screen-dialog.header.action.pressed.state-layer.color", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
-    { "token": "md.comp.full-screen-dialog.header.action.pressed.state-layer.opacity", "issue": 981, "issueKey": "dialog/fullscreen-header-action" },
-    { "token": "md.comp.full-screen-dialog.header.on-scroll.container.color", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" },
-    { "token": "md.comp.full-screen-dialog.header.on-scroll.container.elevation", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" }
+    { "token": "md.comp.full-screen-dialog.header.action.pressed.state-layer.opacity", "issue": 981, "issueKey": "dialog/fullscreen-header-action" }
   ]
 }

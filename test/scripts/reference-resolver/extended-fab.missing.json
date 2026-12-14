@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["extended-fab"],
   "rows": [
     { "token": "md.comp.extended-fab.branded.container.color", "issue": 1126, "issueKey": "extended-fab/branded" },
     { "token": "md.comp.extended-fab.branded.container.elevation", "issue": 1126, "issueKey": "extended-fab/branded" },

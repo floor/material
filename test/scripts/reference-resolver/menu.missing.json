@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["menu"],
   "rows": [
     { "token": "md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.color", "issue": 1136, "issueKey": "menu/trailing-icon-slot" },
     { "token": "md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.opacity", "issue": 1136, "issueKey": "menu/trailing-icon-slot" },

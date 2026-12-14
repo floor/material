@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["time-pickers"],
   "rows": [
     { "token": "md.comp.time-pickers.dial.face.container.color", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },
     { "token": "md.comp.time-pickers.dial.face.container.size", "issue": 1318, "issueKey": "time-pickers/expressive-dial-layout" },

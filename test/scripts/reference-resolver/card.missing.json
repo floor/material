@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["card"],
   "rows": [
     { "token": "md.comp.elevated-card.icon.color", "issue": 1155, "issueKey": "card/icon" },
     { "token": "md.comp.elevated-card.icon.size", "issue": 1378, "issueKey": "card/owned-icon" },

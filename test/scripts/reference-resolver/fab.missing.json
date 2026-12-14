@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["fab"],
   "rows": [
     { "token": "md.comp.extended-fab.surface.container.color", "issue": 1154, "issueKey": "fab/surface" },
     { "token": "md.comp.extended-fab.surface.container.elevation", "issue": 1154, "issueKey": "fab/surface" },

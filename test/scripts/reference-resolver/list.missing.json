@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["list"],
   "rows": [
     { "token": "md.comp.list.expand.collapsed.list-item.trailing-icon.container.color", "issue": 1144, "issueKey": "list/expand" },
     { "token": "md.comp.list.expand.collapsed.list-item.trailing-icon.icon.color", "issue": 1144, "issueKey": "list/expand" },

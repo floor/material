@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["text-field"],
   "rows": [
     { "token": "md.comp.filled-autocomplete.menu.cascading-menu-indicator.icon.color", "issue": 1306, "issueKey": "text-field/autocomplete-menu" },
     { "token": "md.comp.filled-autocomplete.menu.cascading-menu-indicator.icon.size", "issue": 1306, "issueKey": "text-field/autocomplete-menu" },

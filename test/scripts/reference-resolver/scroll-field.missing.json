@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["scroll-field"],
   "rows": [
     { "token": "md.comp.scroll-field.container-3-digits.min-width", "issue": 1354, "issueKey": "scroll-field/multi-digit-widths" },
     { "token": "md.comp.scroll-field.container-4-digits.min-width", "issue": 1354, "issueKey": "scroll-field/multi-digit-widths" }

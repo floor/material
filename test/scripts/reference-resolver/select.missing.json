@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["select"],
   "rows": [
     { "token": "md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.color", "issue": 1334, "issueKey": "select/menu-trailing-icon" },
     { "token": "md.comp.filled-select.menu.list-item.with-trailing-icon.trailing-icon.size", "issue": 1334, "issueKey": "select/menu-trailing-icon" },

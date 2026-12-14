@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["tooltip"],
   "rows": [
     { "token": "md.comp.rich-tooltip.action.focus.label-text.color", "issue": 1159, "issueKey": "tooltip/action" },
     { "token": "md.comp.rich-tooltip.action.focus.state-layer.color", "issue": 1159, "issueKey": "tooltip/action" },

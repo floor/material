@@ -1,5 +1,4 @@
 {
-  "issueKeyPrefixes": ["carousel"],
   "rows": [
     { "token": "md.comp.carousel-item.container.shadow-color", "issue": 1380, "issueKey": "carousel/item-rest-shadow" },
     { "token": "md.comp.carousel-item.disabled.container.color", "issue": 1147, "issueKey": "carousel/disabled-item" },
