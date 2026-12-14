@@ -364,10 +364,12 @@ before pushing: it writes the pins that moved and prints each one, so the change
 and its pins go up together and get green in one CI run. `bun run pins:check`
 prints them without writing. The package job stays the gate.
 
-The nightly main build and the tagged release verifier check the hashes for
+Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
-Use the values printed by the failing CI job when updating the combined pins.
-To run the same check locally, build first and run `bun run combined-stylesheet-pins:check`.
+After `bun run build`, `bun run release:prepare` refreshes these four pins in
+the release commit, including when `--skip-measure` reuses size and heap reports.
+To refresh just these pins, run `bun run pins:update --combined` after building.
+Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
 when GitHub Actions has no successful scheduled run on `main` in the previous
 36 hours or when its history is unavailable. The warning allows preparation to continue.
