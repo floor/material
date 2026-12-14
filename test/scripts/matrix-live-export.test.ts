@@ -36,7 +36,7 @@ test("live export reads every planned batch, verifies proofs and writes both agg
       "conformance-plan/stylesheet-proof", "conformance/matrix", "conformance/concurrency",
       "conformance/drift-confirmations", "conformance/matrix-colours",
       "conformance/matrix-metrics", "conformance/matrix-hash", "conformance/matrix-store",
-      "conformance/matrix-inputs", "conformance/overrides", "conformance/removed-rows", "check-matrix-provenance", "style-manifest",
+      "conformance/matrix-inputs", "conformance/overrides", "conformance/removed-rows", "conformance/resolver-rule-path", "check-matrix-provenance", "style-manifest",
     ];
     await Promise.all(files.map(async name => {
       const file = "scripts/" + name + ".ts";
