@@ -159,6 +159,7 @@ const mount = async (page: Page, path: Path, config: Config): Promise<void> => {
       const create = Reflect.get(globalThis, "createSelect") as (c: Config) => { element: HTMLElement };
       const select = create({ label: "Fruit", value, ...config, options });
       host.append(select.element);
+      Reflect.set(globalThis, "current", select);
       return;
     }
     const select = document.createElement("m-select");
@@ -244,6 +245,23 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
       if (r.density === "-3") note(`${tag("compact+menuDensity 0")}: the explicit menu density did not win (still dense)`);
       if (r.items.some((item) => !near(item.height, 48))) note(`${tag("compact+menuDensity 0")}: rows ${JSON.stringify(r.items.map((item) => item.height))}, expected 48px`);
       console.log(`${tag("compact+menuDensity 0")}: density=${JSON.stringify(r.density)} rows=${JSON.stringify(r.items.map((item) => item.height))}`);
+
+      // 3b. The API's setDensity carries into the menu, and an explicit step wins.
+      if (path === "factory") {
+        await fresh({});
+        await page.evaluate(() => (Reflect.get(globalThis, "current") as { setDensity?: (density: string) => void }).setDensity?.("compact"));
+        await open(page);
+        r = await read(page);
+        if (r.density !== "-3") note(`${tag("setDensity compact")}: menu density ${JSON.stringify(r.density)}, expected -3`);
+        console.log(`${tag("setDensity compact")}: density=${JSON.stringify(r.density)}`);
+
+        await fresh({ menuDensity: -1 });
+        await page.evaluate(() => (Reflect.get(globalThis, "current") as { setDensity?: (density: string) => void }).setDensity?.("compact"));
+        await open(page);
+        r = await read(page);
+        if (r.density !== "-1") note(`${tag("setDensity compact, menuDensity -1")}: menu density ${JSON.stringify(r.density)}, expected -1`);
+        console.log(`${tag("setDensity compact, menuDensity -1")}: density=${JSON.stringify(r.density)}`);
+      }
 
       // 4. One option height inline and in the top layer.
       for (const layer of ["inline", "top"] as const) {

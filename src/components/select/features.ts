@@ -29,6 +29,11 @@ const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
 export const menuDensityFor = (config: SelectConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
   menuDensityStep(config.menu?.density ?? config.menuDensity) ?? (fieldDensity === "compact" ? -3 : undefined);
 
+/** What a select carries for its API's setDensity, after the menu exists. */
+export interface SelectMenuDensityOwner {
+  selectMenuDensity?: (fieldDensity: string) => void;
+}
+
 /**
  * Creates a text field for the select component
  * @param config - Select configuration
@@ -568,33 +573,43 @@ export const withMenu =
     ].filter((name): name is string => !!name).join(" ");
     const menuDensity = menuDensityFor(config, config.density || "default");
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
-    const menu = createOnDemandMenu(
-      {
-        opener: component.textField,
-        // Placed against the field, not the root: the supporting text row sits
-        // under it
-        positionTarget: component.textField.field,
-        position: (config.placement || "bottom-start") as MenuPosition,
-        width: "100%",
-        class: menuRootClass,
-        closeOnSelect: true,
-        closeOnClickOutside: true,
-        closeOnEscape: true,
-        closeOnResize: true,
-        offset: 0,
-        container: component.element,
-        ...(config.layer ? { layer: config.layer } : {}),
-        ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        // The baseline look is the rows too, not the surface alone; an
-        // explicit menu variant is the caller's, and comes after it.
-        ...(baselineSurface ? { variant: "baseline" as const } : {}),
-        ...menuRest,
-        selectedIndicator,
-        ...(menuDensity === undefined ? {} : { density: menuDensity }),
-        prepareSurface: compat?.select(component.element, config),
-      },
-      initialItems,
-    );
+    // One settings object, kept: a density set after creation and before the
+    // first open is what the menu is created with.
+    const menuSettings = {
+      opener: component.textField,
+      // Placed against the field, not the root: the supporting text row sits
+      // under it
+      positionTarget: component.textField.field,
+      position: (config.placement || "bottom-start") as MenuPosition,
+      width: "100%",
+      class: menuRootClass,
+      closeOnSelect: true,
+      closeOnClickOutside: true,
+      closeOnEscape: true,
+      closeOnResize: true,
+      offset: 0,
+      container: component.element,
+      ...(config.layer ? { layer: config.layer } : {}),
+      ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
+      // The baseline look is the rows too, not the surface alone; an
+      // explicit menu variant is the caller's, and comes after it.
+      ...(baselineSurface ? { variant: "baseline" as const } : {}),
+      ...menuRest,
+      selectedIndicator,
+      ...(menuDensity === undefined ? {} : { density: menuDensity }),
+      prepareSurface: compat?.select(component.element, config),
+    };
+    const menu = createOnDemandMenu(menuSettings, initialItems);
+    // The field's compact density carries into the menu; an explicit menu step
+    // wins. Called by the API's setDensity, and read here for the first menu.
+    const applyMenuDensity = (fieldDensity: string): void => {
+      const step = menuDensityFor(config, fieldDensity);
+      if (step === undefined) delete menuSettings.density;
+      else menuSettings.density = step;
+      const element = menu.element;
+      if (step === -1 || step === -2 || step === -3) element.setAttribute("density", String(step));
+      else element.removeAttribute("density");
+    };
 
     // The pointer and the focus that precede a first open start the menu's
     // chunk, so it arrives with the gesture that opens the listbox
@@ -768,6 +783,8 @@ export const withMenu =
     return {
       ...component,
       [MENU]: menu,
+      // The menu's density follows the field's, and an explicit step wins.
+      selectMenuDensity: applyMenuDensity,
 
       // Select controller
       select: {
