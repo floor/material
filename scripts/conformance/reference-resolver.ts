@@ -248,6 +248,12 @@ const missingVariants: ReadonlyArray<{ pattern: RegExp; key: string; issue: numb
     key: "slider/overlap-handle-outline",
     issue: 1167,
   },  { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
+  {
+    pattern: /^md\.comp\.fab\.small\./,
+    key: "fab/small",
+    issue: 1662,
+    reason: "3.0.0 removed the 40dp small FAB size (deprecated in M3 Expressive: \"Small FAB — Not recommended. Use a larger size\", https://m3.material.io/components/floating-action-button/specs, read 2026-12-13).",
+  },
   { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
   { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
   { pattern: /^md\.comp\.app-bar\.(?:small|medium|large)\.subtitle\.font$/, key: "app-bar/subtitle", issue: 1236 },

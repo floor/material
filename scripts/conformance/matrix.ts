@@ -1,9 +1,11 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
+import { concurrencyLine, resolveFixtureConcurrency } from "./concurrency";
+import { readAllDriftConfirmations } from "./drift-confirmations";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
@@ -20,7 +22,6 @@ import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetail
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
-export const matrixPoolSize = Math.min(16, Math.max(1, availableParallelism()));
 
 /** Run `run` over `items` with at most `limit` workers. Results stay in input order. */
 export async function mapInOrder<T, R>(
@@ -53,6 +54,8 @@ type MatrixOptions = {
   out?: string;
   components?: string[];
   rowIds?: ReadonlySet<string>;
+  /** Fixture scripts measured at once; the run's flag or env value when omitted. */
+  concurrency?: number;
   readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
 };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
@@ -487,6 +490,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (options.readComponent && options.out === undefined) {
     throw new Error("Custom matrix readings require a separate output file");
   }
+  const concurrency = options.concurrency ?? resolveFixtureConcurrency();
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`The matrix needs a positive fixture-script count, got ${concurrency}`);
+  }
+  // Diagnostics go to stderr: some entries write their JSON result to stdout.
+  console.error(concurrencyLine(concurrency));
   const activeEngines = options.engines ?? engines;
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
@@ -514,15 +523,9 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const pin = JSON.parse(referenceText) as typeof referencePin;
   const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
   // A generated difference is a candidate until a hand check confirms it real;
-  // the confirmed ids live with the records so the mark survives a rebind.
-  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
-    .catch(() => ({ confirmed: [] as (string | { id: string; issue?: string })[] })) as
-      { confirmed?: (string | { id: string; issue?: string })[] };
-  const confirmedDrifts = new Map<string, string | undefined>();
-  for (const entry of confirmations.confirmed ?? []) {
-    if (typeof entry === "string") confirmedDrifts.set(entry, undefined);
-    else if (entry?.id) confirmedDrifts.set(entry.id, entry.issue);
-  }
+  // per-component confirmed ids live under conformance/drift-confirmations/<id>.json
+  // so parallel PRs do not collide and the mark survives a rebind.
+  const confirmedDrifts = await readAllDriftConfirmations(root);
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();
@@ -628,7 +631,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  const measuredPages = await mapInOrder(selected, matrixPoolSize, async binding => {
+  const measuredPages = await mapInOrder(selected, concurrency, async binding => {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair]

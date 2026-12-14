@@ -1,0 +1,21 @@
+{
+  "note": "Generated menu differences (rows with an m3Token) whose non-match a hand check confirmed real.",
+  "confirmed": [
+    {
+      "id": "menu/m3/menu/list-item/label-text/font",
+      "issue": "https://github.com/floor/material/issues/1332"
+    },
+    {
+      "id": "menu/m3/menus/menu-item/label-text/font",
+      "issue": "https://github.com/floor/material/issues/1332"
+    },
+    {
+      "id": "menu/m3/menus/menu-item/supporting-text/font",
+      "issue": "https://github.com/floor/material/issues/1332"
+    },
+    {
+      "id": "menu/m3/menus/menu-item/trailing-supporting-text/font",
+      "issue": "https://github.com/floor/material/issues/1332"
+    }
+  ]
+}

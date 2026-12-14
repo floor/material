@@ -54,7 +54,7 @@ function runExporter(wt: string, extraEnv: Record<string, string> = {}) {
   return { code: proc.exitCode, out: proc.stdout.toString(), err: proc.stderr.toString(), outDir };
 }
 
-const importTotals = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from export_totals import global_totals, gate_line`;
+const importTotals = `import sys; sys.path.insert(0, ${JSON.stringify(md3ioDir)}); from export_totals import COUNT_KEYS, compose_totals, compute_export_totals, global_totals, gate_line, verify_export_agreement`;
 
 describe("md3.io global export totals", () => {
   test("deduplicates by md.comp.* key and keeps not-applicable and no-value outside denominator", () => {
@@ -239,6 +239,74 @@ print(json.dumps(global_totals(families)))`);
       const explicitDoc = JSON.parse(readFileSync(join(explicitOut, "totals.json"), "utf8"));
       expect(explicitDoc.material).toEqual({ commit: expectedCommit, branch: "next" });
       expect(explicitDoc.generatedAt).toBe(stampTime);
+      expect(explicitDoc.compose).toBeDefined();
+      expect(explicitDoc.compose.version).toBe("1.5.0");
+      expect(explicitDoc.compose.date).toBe("2026-11-18");
+      expect(explicitDoc.compose.denominator).toBe(explicitDoc.totals.denominator);
+      // Every per-family file's counts must match totals.json.families and sum to totals.json.totals
+      const countKeys = [
+        "match",
+        "candidate",
+        "differs",
+        "notYetMeasured",
+        "notMeasurable",
+        "notImplemented",
+        "acceptedDeviation",
+        "measured",
+        "denominator",
+        "excludedNotApplicable",
+        "excludedNoValue",
+      ] as const;
+      const familyFiles = readdirSync(explicitOut).filter(f => f.endsWith("-family.json")).sort();
+      expect(familyFiles.length).toBeGreaterThan(30);
+      const summed = Object.fromEntries(countKeys.map(k => [k, 0])) as Record<string, number>;
+      for (const file of familyFiles) {
+        const slug = file.slice(0, -"-family.json".length);
+        const famDoc = JSON.parse(readFileSync(join(explicitOut, file), "utf8"));
+        expect(famDoc.counts).toEqual(explicitDoc.families[slug]);
+        for (const k of countKeys) summed[k] += famDoc.counts[k];
+      }
+      for (const k of countKeys) {
+        expect(summed[k], `sum(family.counts.${k}) === totals.${k}`).toBe(explicitDoc.totals[k]);
+      }
+      const splitDoc = JSON.parse(readFileSync(join(explicitOut, "split-button-family.json"), "utf8"));
+      expect(splitDoc.sharedKeys).toBe(202);
+      expect(splitDoc.counts.denominator).toBe(61);
+      expect(splitDoc.counts.excludedNotApplicable).toBe(0);
+      expect(splitDoc.counts.candidate).toBe(0);
+      expect(splitDoc.tokens.filter((t: { shared?: boolean; owner?: string }) => t.shared === true && t.owner === "buttons").length).toBe(202);
+
+      // Agreement verifier passes on the real export, and fails when totals.json differs from family sums
+      const agreeOk = runPython(`${importTotals}\nverify_export_agreement(${JSON.stringify(explicitOut)})`);
+      expect(agreeOk.code, agreeOk.err).toBe(0);
+
+      splitDoc.counts.candidate += 1;
+      splitDoc.counts.measured += 1;
+      splitDoc.counts.denominator += 1;
+      writeFileSync(join(explicitOut, "split-button-family.json"), JSON.stringify(splitDoc, null, 1));
+      explicitDoc.families["split-button"] = splitDoc.counts;
+      writeFileSync(join(explicitOut, "totals.json"), JSON.stringify(explicitDoc, null, 1));
+      const agreeFail = runPython(`${importTotals}\nverify_export_agreement(${JSON.stringify(explicitOut)})`);
+      expect(agreeFail.code).not.toBe(0);
+      expect(agreeFail.err).toContain("!= sum of family counts");
+      expect(explicitDoc.compose.valued).toBe(
+        explicitDoc.compose.match
+        + explicitDoc.compose.differs
+        + explicitDoc.compose.declared
+        + explicitDoc.compose.candidate,
+      );
+      expect(
+        explicitDoc.compose.match
+        + explicitDoc.compose.differs
+        + explicitDoc.compose.declared
+        + explicitDoc.compose.candidate
+        + explicitDoc.compose.notYetMeasured
+        + explicitDoc.compose.notMeasurable
+        + explicitDoc.compose.notImplemented
+        + explicitDoc.compose.acceptedDeviation
+        + explicitDoc.compose.notApplicable
+        + explicitDoc.compose.noValue,
+      ).toBe(explicitDoc.compose.denominator);
 
       const envWithoutBranch = { ...process.env };
       delete envWithoutBranch.M3_MATERIAL_BRANCH;
@@ -263,6 +331,42 @@ print(json.dumps(global_totals(families)))`);
       rmSync(detachedOut, { recursive: true, force: true });
     }
   }, 30_000);
+
+  test("compose_totals shares material's applicable denominator and deduplicates keys", () => {
+    const { code, out, err } = runPython(`${importTotals}
+import json
+families = [
+  ("alpha", [
+    {"key": "md.comp.shared.match", "implementations": {"material": {"status": "match"}, "compose": {"status": "match"}}},
+    {"key": "md.comp.decl", "implementations": {"material": {"status": "match"}, "compose": {"status": "has-value"}}},
+    {"key": "md.comp.diff", "implementations": {"material": {"status": "differs"}, "compose": {"status": "differs"}}},
+    {"key": "md.comp.missing", "implementations": {"material": {"status": "not-implemented"}, "compose": {"status": "no-value"}}},
+    {"key": "md.comp.mat.noval", "implementations": {"material": {"status": "no-value"}, "compose": {"status": "has-value"}}},
+    {"key": "md.comp.mat.na", "implementations": {"material": {"status": "not-applicable"}, "compose": {"status": "match"}}},
+  ]),
+  ("beta", [
+    {"key": "md.comp.shared.match", "implementations": {"material": {"status": "match"}, "compose": {"status": "no-value"}}},
+  ]),
+]
+print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`);
+    expect(code, err).toBe(0);
+    expect(JSON.parse(out.trim())).toEqual({
+      version: "1.5.0",
+      date: "2026-11-18",
+      match: 1,
+      differs: 1,
+      declared: 1,
+      candidate: 0,
+      notYetMeasured: 0,
+      notMeasurable: 0,
+      notImplemented: 0,
+      acceptedDeviation: 0,
+      notApplicable: 0,
+      noValue: 1,
+      valued: 3,
+      denominator: 4,
+    });
+  });
 
   test("fails loudly when any required committed input, pin hash, ref, generator, or resolver fails", () => {
     const pins = JSON.parse(readFileSync(join(repo, "conformance/reference-pins.json"), "utf8"));
