@@ -193,6 +193,14 @@ $container: "#{base.$prefix}-chips";
         --#{base.$prefix}-chip-leading-color: #{t.color("on-surface")};
     }
     &--avatar &__leading-icon :is(svg, img) { width: 24px; height: 24px; object-fit: cover; }
+    // People/avatar input chips are fully rounded in both unselected and selected
+    // states (md.comp.chips.input.with-avatar.unselected.container.shape = CornerFull).
+    &--input.#{$component}--avatar {
+        border-radius: v.shape("full");
+        &:focus-visible:not(.#{$component}--pointer-focus)::before {
+            border-radius: calc(#{v.shape("full")} + 5px);
+        }
+    }
 
     &--selected {
         // Selected filter and input chips use a full pill and a zero-width outline.

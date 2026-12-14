@@ -5230,7 +5230,7 @@
           "spec": "drift",
           "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual assist-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -5282,7 +5282,7 @@
           "spec": "drift",
           "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual filter-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -5334,7 +5334,7 @@
           "spec": "drift",
           "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual input-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -5386,7 +5386,7 @@
           "spec": "drift",
           "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual suggestion-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -7068,7 +7068,7 @@
         "aspect": "focus",
         "m3Token": "md.comp.chips.focused.indicator.offset",
         "case": "assist/focus",
-        "element": "chip",
+        "element": "action",
         "variant": "flat",
         "state": "focus",
         "density": 0,
@@ -7086,16 +7086,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "-1px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/chips/focused/indicator/outline/offset",
@@ -7201,11 +7200,14 @@
       },
       {
         "id": "chips/m3/chips/gap/horizontal",
-        "property": "Gap horizontal",
+        "property": "Gap horizontal · md.comp.chips.gap.horizontal",
         "aspect": "spacing",
         "m3Token": "md.comp.chips.gap.horizontal",
-        "case": "chips/set/rest",
-        "element": "set",
+        "case": "assist/icon/rest",
+        "element": "leading icon",
+        "m3Tokens": [
+          "md.comp.chips.gap.horizontal"
+        ],
         "variant": "flat",
         "state": "rest",
         "density": 0,
@@ -7230,9 +7232,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (8px measured between the leading icon and label, matching Compose HorizontalSpacing).",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/height",
@@ -7303,9 +7304,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive sets hovered chip container elevation to Level1; flat selected filter chips already paint Level1 on hover (chips/selected-hover-elevation/filter), while flat unselected chips stay Level0 per baseline FilterChipTokens.FlatUnselectedHoverContainerElevation.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/hovered/state-layer/opacity",
@@ -7433,19 +7433,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerSmall",
+          "value": "CornerFull",
           "engines": null,
           "resolved": {
-            "radius": "8px"
+            "radius": "9999px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/chips/leading-icon/size",
@@ -7483,11 +7482,14 @@
       },
       {
         "id": "chips/m3/chips/padding/vertical",
-        "property": "Padding vertical",
+        "property": "Padding vertical · md.comp.chips.padding.vertical",
         "aspect": "spacing",
         "m3Token": "md.comp.chips.padding.vertical",
         "case": "assist/rest",
-        "element": "chip",
+        "element": "label",
+        "m3Tokens": [
+          "md.comp.chips.padding.vertical"
+        ],
         "variant": "flat",
         "state": "rest",
         "density": 0,
@@ -7505,16 +7507,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "6px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "chips/m3/chips/pressed/container/shape",
@@ -7780,9 +7781,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled selected container opacity; the library keeps baseline 0.12 matching FilterChipTokens.FlatDisabledSelectedContainerOpacity and ChipsTokens.SelectedDisabledContainerOpacity.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/selected/dragged/state-layer/opacity",
@@ -8191,9 +8191,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected filter and input chips to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching FilterChipTokens.ContainerShape and InputChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/unselected/disabled/outline/color",
@@ -8270,9 +8269,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled outline opacity; the library keeps baseline 0.12 matching Assist/Filter/Input/SuggestionChipTokens disabled outline opacity.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/unselected/dragged/state-layer/opacity",
@@ -8461,9 +8459,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses OnSurfaceVariant for unselected leading icons; filter chips keep baseline Primary matching FilterChipTokens.UnselectedLeadingIconColor (input chips already paint OnSurfaceVariant at rest).",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/unselected/outline/color",
@@ -8611,9 +8608,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected chip shape to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching baseline *ChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/chips/unselected/trailing-icon/color",
@@ -9996,9 +9992,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant when dragged; the library keeps baseline Primary matching FilterChipTokens.UnselectedDraggedLeadingIconColor.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/focus/icon/color",
@@ -10041,9 +10036,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on focus; the library keeps baseline Primary matching FilterChipTokens.UnselectedFocusLeadingIconColor.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/hover/icon/color",
@@ -10086,9 +10080,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on hover; the library keeps baseline Primary matching FilterChipTokens.UnselectedHoverLeadingIconColor.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/icon/color",
@@ -10131,9 +10124,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant; the library keeps baseline Primary matching md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color and FilterChipTokens.UnselectedLeadingIconColor.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/pressed/icon/color",
@@ -10176,9 +10168,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on press; the library keeps baseline Primary matching FilterChipTokens.UnselectedPressedLeadingIconColor.",
+        "issue": "#1674"
       },
       {
         "id": "chips/m3/filter-chip/with-leading-icon/disabled/leading-icon/color",
@@ -15560,9 +15551,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "chips/probe/chips/label",
@@ -15648,9 +15638,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "chips/probe/filter/label-font",
@@ -15692,144 +15681,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "chips/probe/input/dragged-trailing-icon",
-        "property": "Dragged trailing icon colour · md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
-        "aspect": "colour",
-        "m3Token": "md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
-        "case": "probe/input/trailing/dragged",
-        "element": "trailing icon",
-        "variant": "input",
-        "state": "dragged-trailing-icon",
-        "density": 0,
-        "spec": {
-          "value": "OnSurfaceVariant",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-trailing-icon.dragged.trailing-icon.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Primary",
-          "engines": null,
-          "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "chips/probe/input/focus-leading-icon",
-        "property": "Focus leading icon colour · md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
-        "aspect": "colour",
-        "m3Token": "md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
-        "case": "probe/input/icon/focus",
-        "element": "leading icon",
-        "variant": "input",
-        "state": "focus-leading-icon",
-        "density": 0,
-        "spec": {
-          "value": "OnSurfaceVariant",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.focus.leading-icon.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Primary",
-          "engines": null,
-          "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "chips/probe/input/hover-leading-icon",
-        "property": "Hover leading icon colour · md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
-        "aspect": "colour",
-        "m3Token": "md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
-        "case": "probe/input/icon/hover",
-        "element": "leading icon",
-        "variant": "input",
-        "state": "hover-leading-icon",
-        "density": 0,
-        "spec": {
-          "value": "OnSurfaceVariant",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.hover.leading-icon.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Primary",
-          "engines": null,
-          "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "chips/probe/input/label-font",
@@ -15871,102 +15724,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "chips/probe/input/outline-color",
-        "property": "Outline colour · md.comp.input-chip.outline.color",
-        "aspect": "colour",
-        "m3Token": "md.comp.input-chip.outline.color",
-        "case": "probe/input/rest",
-        "element": "chip",
-        "m3Tokens": [
-          "md.comp.input-chip.outline.color"
-        ],
-        "variant": "input",
-        "state": "outline-color",
-        "density": 0,
-        "spec": {
-          "value": "Outline",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.outline.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "OutlineVariant",
-          "engines": null,
-          "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "chips/probe/input/pressed-leading-icon",
-        "property": "Pressed leading icon colour · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
-        "aspect": "colour",
-        "m3Token": "md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
-        "case": "probe/input/icon/pressed",
-        "element": "leading icon",
-        "variant": "input",
-        "state": "pressed-leading-icon",
-        "density": 0,
-        "spec": {
-          "value": "OnSurfaceVariant",
-          "url": "https://m3.material.io/components/chips/specs",
-          "section": "Tokens & specs · md.comp.input-chip.with-leading-icon.pressed.leading-icon.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Primary",
-          "engines": null,
-          "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "chips/probe/suggestion/label-font",
@@ -16008,9 +15767,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "chips/selected-colour/filter",
@@ -18584,7 +18342,7 @@
           "spec": "drift",
           "compose": "drift"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -21633,7 +21391,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "704fb54ad25ae0effefb3b5f452cbdef169fc1edac2eecad4fcdc23f6e8e1a07",
-    "measurementHash": "2a58f7762178995835ee7d58f739c0b9196ea632cecfafed06e4eb50a860d305"
+    "inputHash": "9b58c00dcf4e3834765cb61c6c1effdbbef246a588faec7ae4e9407df2eb9eb7",
+    "measurementHash": "24b9b662eeda894a63078a2a7f1277c0fc6030aa7aae6641c743553521b430b3"
   }
 }
