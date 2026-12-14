@@ -18,8 +18,10 @@ export const EXTENDED_FAB_VARIANTS = {
   TERTIARY: 'tertiary'
 } as const;
 
-/** Expressive extended FAB sizes. */
+/** Extended FAB sizes (`BASELINE` is baseline, not recommended in Expressive). */
 export const EXTENDED_FAB_SIZES = {
+  /** 56px container, LabelLarge label, 12px gap, 20px trailing padding (baseline, not recommended in Expressive) */
+  BASELINE: 'baseline',
   SMALL: 'small',
   MEDIUM: 'medium',
   LARGE: 'large'

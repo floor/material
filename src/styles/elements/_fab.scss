@@ -8,7 +8,8 @@
 @use '../abstract/floating-placement' as placement;
 
 // As the sizes in components/_fab.scss: container and shape.
-$sizes: ('default': (56px, 'large'), 'medium': (80px, 'large-increased'), 'large': (96px, 'extra-large'));
+// 'small' is baseline, not recommended in Expressive.
+$sizes: ('small': (40px, 'medium'), 'default': (56px, 'large'), 'medium': (80px, 'large-increased'), 'large': (96px, 'extra-large'));
 
 @mixin size($size) {
   $values: map.get($sizes, $size);

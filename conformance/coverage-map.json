@@ -300,16 +300,15 @@
       "unmeasured": []
     },
     "ExtendedFabPrimaryTokens.kt": {
+      "measured": {
+        "LabelTextFont": "extended-fab/m3/extended-fab/primary/label-text/font"
+      },
       "unmeasured": [
-        "LabelTextFont",
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
         "LoweredHoverContainerElevation",
         "LoweredPressedContainerElevation"
-      ],
-      "unmeasuredNotes": {
-        "LabelTextFont": "Deprecated baseline extended FAB LabelLarge typography is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671)."
-      }
+      ]
     },
     "ExtendedFabSmallTokens.kt": {
       "unmeasured": []
@@ -330,18 +329,7 @@
       "unmeasured": []
     },
     "FabSmallTokens.kt": {
-      "unmeasured": [
-        "ContainerHeight",
-        "ContainerShape",
-        "ContainerWidth",
-        "IconSize"
-      ],
-      "unmeasuredNotes": {
-        "ContainerHeight": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
-        "ContainerShape": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
-        "ContainerWidth": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
-        "IconSize": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662)."
-      }
+      "unmeasured": []
     }
   },
   "fab-menu": {

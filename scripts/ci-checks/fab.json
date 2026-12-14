@@ -1,5 +1,6 @@
 {
   "checks": [
+    "fab-baseline-options:check",
     "fab-list-escape:check",
     "fab-menu-items:check",
     "fab-menu-position:check",

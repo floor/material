@@ -1,5 +1,6 @@
 {
   "checks": [
+    "fab-baseline-options:check",
     "forced-colors-buttons:check"
   ]
 }
