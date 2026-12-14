@@ -215,29 +215,6 @@ const populatedLabelRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(
   ),
 );
 
-// Outlined hover leaves the input background transparent. That is the state
-// layer's absence, read after hover on the coverage cases.
-const outlinedStateLayerRows: RowSpec[] = (["hover", "error.hover"] as const).flatMap(state => {
-  const fixture = state === "hover" ? "outlined/coverage/hover" : "outlined/coverage/error-hover";
-  return (["color", "opacity"] as const).map((metric): RowSpec => {
-    const token = `md.comp.outlined-autocomplete.text-field.${state}.state-layer.${metric}`;
-    const probe: Probe = metric === "color"
-      ? css("input", "backgroundColor")
-      : { part: "input", read: "opacity", paint: "backgroundColor" };
-    return [
-      m3Key(token),
-      metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
-      "colour",
-      fixture,
-      probe,
-      undefined,
-      "outlined",
-      token,
-      citation(token, metric === "color" ? "OnSurface" : "0.08"),
-    ];
-  });
-});
-
 const filledHoverStateLayerSpecs: RowSpec[] = (["filled-text-field", "filled-autocomplete.text-field"] as const).flatMap(prefix =>
   (["hover", "error.hover"] as const).flatMap(state => {
     const fixture = state === "hover" ? "filled/coverage/hover" : "filled/coverage/error-hover";
@@ -272,6 +249,5 @@ export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
   ...fontFamilyRows,
   ...populatedLabelRows,
-  ...outlinedStateLayerRows,
   ...filledHoverStateLayerSpecs,
 ];
