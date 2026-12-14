@@ -698,15 +698,17 @@ test("Search binds the placeholder's line box and decomposes its painted state b
   }
 });
 
-test("state-free switch handle dimensions read both rest states", () => {
+test("state-free switch handle dimensions read both rest states and shadow-color reads thumb boxShadow", () => {
   const { manual, rows } = generateComponentRows("switch");
-  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
   for (const axis of ["width", "height"] as const) {
     expect(rows.find(row => row.m3Token === `md.comp.switch.handle.${axis}`)).toMatchObject({
       case: "unselected/rest", probe: { part: "thumb", [`${axis}Pair`]: "selected/rest" }, spec: { value: "20dp" },
     });
   }
-  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+  expect(rows.find(row => row.m3Token === "md.comp.switch.handle.shadow-color")).toMatchObject({
+    case: "unselected/rest", probe: { part: "thumb", style: "boxShadow", shadowColour: true }, spec: { value: "Shadow" },
+  });
+  expect(manual.some(row => row.token === "md.comp.switch.handle.shadow-color")).toBe(false);
   expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
   const bound = bindings.find(binding => binding.id === "switch")!.rows
     .find(row => row.m3Token === "md.comp.switch.handle.elevation");

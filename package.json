@@ -725,7 +725,7 @@
     "rtl:check": "bun run scripts/check-rtl.ts",
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
     "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
-    "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts",
+    "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts && bun run scripts/check-switch-icon-and-shadow.ts",
     "navigation-bar:check": "bun run scripts/check-navigation-bar.ts",
     "navigation-rail:check": "bun run scripts/check-navigation-rail.ts",
     "navigation-rail-pressed-state:check": "bun run scripts/check-navigation-rail-pressed-state.ts && bun run scripts/check-navigation-rail-pressed-state.ts --webkit",
