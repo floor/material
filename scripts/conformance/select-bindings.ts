@@ -292,36 +292,38 @@ const selectM3Specs: RowSpec[] = (["filled", "outlined"] as const).flatMap((vari
   ],
 ]);
 
-const filledSelectHoverStateLayerSpecs: RowSpec[] = (["hover", "error.hover"] as const).flatMap(state => {
-  const fixture = state === "hover" ? "filled/light/hover" : "filled/light/error-hover";
-  return (["color", "opacity"] as const).map((metric): RowSpec => {
-    const token = `md.comp.filled-select.text-field.${state}.state-layer.${metric}`;
-    const spec: SpecReference = {
-      value: metric === "color" ? "OnSurface" : "0.08",
-      url: "https://m3.material.io/components/text-fields/specs",
-      section: `Tokens & specs · ${token}`,
-      read: "2026-12-06",
-    };
-    const probe: Probe = metric === "color"
-      ? { part: "input", style: "backgroundImage", gradientLayer: true }
-      : { part: "input", read: "opacity", paint: "backgroundImage" };
-    return [
-      `m3/filled-select/text-field/${state.replaceAll(".", "/")}/state-layer/${metric}`,
-      metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
-      "colour",
-      fixture,
-      probe,
-      undefined,
-      "filled",
-      token,
-      spec,
-    ];
-  });
-});
+const selectHoverStateLayerSpecs: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant =>
+  (["hover", "error.hover"] as const).flatMap(state => {
+    const fixture = state === "hover" ? `${variant}/light/hover` : `${variant}/light/error-hover`;
+    return (["color", "opacity"] as const).map((metric): RowSpec => {
+      const token = `md.comp.${variant}-select.text-field.${state}.state-layer.${metric}`;
+      const spec: SpecReference = {
+        value: metric === "color" ? "OnSurface" : "0.08",
+        url: "https://m3.material.io/components/text-fields/specs",
+        section: `Tokens & specs · ${token}`,
+        read: "2026-12-06",
+      };
+      const probe: Probe = metric === "color"
+        ? { part: "input", style: "backgroundImage", gradientLayer: true }
+        : { part: "input", read: "opacity", paint: "backgroundImage" };
+      return [
+        `m3/${variant}-select/text-field/${state.replaceAll(".", "/")}/state-layer/${metric}`,
+        metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
+        "colour",
+        fixture,
+        probe,
+        undefined,
+        variant,
+        token,
+        spec,
+      ];
+    });
+  }),
+);
 
 export const selectCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledAutocompleteTokens", [...filledField, ...menu]),
   ...bind("outlined", "OutlinedAutocompleteTokens", [...outlinedField, ...menu]),
   ...selectM3Specs,
-  ...filledSelectHoverStateLayerSpecs,
+  ...selectHoverStateLayerSpecs,
 ];

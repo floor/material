@@ -6332,12 +6332,11 @@
       },
       {
         "id": "icon-button/m3/icon-button/selected/focus/icon/color",
-        "property": "Selected focus icon colour",
+        "property": "Icon color",
         "aspect": "colour",
         "m3Token": "md.comp.icon-button.selected.focus.icon.color",
-        "case": "standard/m/toggle selected/focus-visible",
+        "case": "filled/m/toggle selected/focus-visible",
         "element": "icon",
-        "variant": "standard",
         "state": "focus-visible",
         "density": 0,
         "spec": {
@@ -6359,29 +6358,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnPrimary",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "icon-button/m3/icon-button/selected/focus/state-layer/color",
-        "property": "Selected focus state layer colour",
+        "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.icon-button.selected.focus.state-layer.color",
-        "case": "standard/m/toggle selected/focus-visible",
+        "case": "filled/m/toggle selected/focus-visible",
         "element": "state layer",
-        "variant": "standard",
         "state": "focus-visible",
         "density": 0,
         "spec": {
@@ -6403,20 +6402,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnPrimary",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "icon-button/m3/icon-button/selected/focus/state-layer/opacity",
@@ -6544,12 +6544,11 @@
       },
       {
         "id": "icon-button/m3/icon-button/selected/hover/icon/color",
-        "property": "Selected hover icon colour",
+        "property": "Icon color",
         "aspect": "colour",
         "m3Token": "md.comp.icon-button.selected.hover.icon.color",
-        "case": "standard/m/toggle selected/hover",
+        "case": "filled/m/toggle selected/hover",
         "element": "icon",
-        "variant": "standard",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -6571,29 +6570,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnPrimary",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "icon-button/m3/icon-button/selected/hover/state-layer/color",
-        "property": "Selected hover state layer colour",
+        "property": "State layer color",
         "aspect": "colour",
         "m3Token": "md.comp.icon-button.selected.hover.state-layer.color",
-        "case": "standard/m/toggle selected/hover",
+        "case": "filled/m/toggle selected/hover",
         "element": "state layer",
-        "variant": "standard",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -6615,20 +6614,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnPrimary",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "icon-button/m3/icon-button/selected/hover/state-layer/opacity",
@@ -13009,7 +13009,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "955729e2b05d7fa4660fd8ff8fdb2b64249e76f80f1d0994e78c9c2f6b2d827d",
-    "measurementHash": "ee4c3cb0535221f64c551c44a4192f45d6ba0b74e73a5f11d988ca3dcda867c7"
+    "inputHash": "8eaacf33db611176ed100a7f5160ee27d7cf4649546d153ead34fcb6ee5c37a5",
+    "measurementHash": "9604fd2d4c2e7650e9abf14a50b0cf3494ae12d0492ca9c32df8253b48295dba"
   }
 }

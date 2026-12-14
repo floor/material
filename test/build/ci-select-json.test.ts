@@ -95,8 +95,9 @@ describe("select --json", () => {
 
   test("the default output is the human rendering, unchanged", () => {
     const expected = [
+      // +1 check: button-disabled-container:check added to button-group-coupled.
       // +1 check: icon-button-spring-motion:check added to tooltip-hide-delay.
-      "the fast tier for carousel: 37 of 218 checks",
+      "the fast tier for carousel: 37 of 219 checks",
       "  elements-a [chromium]: elements:check:a",
       "  elements-b [chromium]: elements:check:b",
       "  shadow-styles [chromium]: shadow-styles:check",
