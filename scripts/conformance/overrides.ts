@@ -12,6 +12,81 @@ const DIR = join("conformance", "overrides");
 const LEGACY = join("conformance", "overrides.json");
 const COMPONENT = /^[a-z0-9-]+$/;
 
+/**
+ * Paths of object keys repeated inside one JSON text. JSON.parse silently keeps
+ * only the last value of a repeated key, so the raw text is scanned before it.
+ */
+function duplicateJsonKeyPaths(text: string): string[][] {
+  const duplicates: string[][] = [];
+  let i = 0;
+  const whitespace = (): void => { while (i < text.length && /\s/.test(text[i]!)) i++; };
+  const fail = (): never => { throw new SyntaxError("invalid JSON text"); };
+  const string = (): string => {
+    if (text[i] !== '"') fail();
+    const start = i++;
+    while (i < text.length) {
+      const char = text[i]!;
+      if (char === "\\") { i += 2; continue; }
+      if (char === '"') { i++; return JSON.parse(text.slice(start, i)) as string; }
+      i++;
+    }
+    return fail();
+  };
+  const value = (path: string[]): void => {
+    whitespace();
+    const char = text[i];
+    if (char === "{") {
+      i++; whitespace();
+      if (text[i] === "}") { i++; return; }
+      const seen = new Set<string>();
+      for (;;) {
+        whitespace();
+        const key = string();
+        const child = [...path, key];
+        if (seen.has(key)) duplicates.push(child);
+        seen.add(key);
+        whitespace();
+        if (text[i] !== ":") fail();
+        i++;
+        value(child);
+        whitespace();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "}") { i++; return; }
+        fail();
+      }
+    } else if (char === "[") {
+      i++; whitespace();
+      if (text[i] === "]") { i++; return; }
+      for (;;) {
+        value(path);
+        whitespace();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "]") { i++; return; }
+        fail();
+      }
+    } else if (char === '"') {
+      string();
+    } else {
+      const start = i;
+      while (i < text.length && !/[\s,\]}]/.test(text[i]!)) i++;
+      if (i === start) fail();
+    }
+  };
+  value([]);
+  return duplicates;
+}
+
+function parseJson(file: string, text: string): unknown {
+  const data = JSON.parse(text) as unknown;
+  const [duplicate] = duplicateJsonKeyPaths(text);
+  if (duplicate) {
+    throw new Error(duplicate.length === 1
+      ? `Duplicate override ${duplicate[0]} in ${file}`
+      : `Duplicate key ${duplicate.join(".")} in ${file}`);
+  }
+  return data;
+}
+
 function parseEntry(file: string, id: string, value: unknown): Override {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error(`${file}: override ${id} must be an object`);
@@ -45,7 +120,7 @@ export async function readComponentOverrides(root: string, componentId: string):
   const file = join(DIR, `${componentId}.json`);
   const full = join(root, file);
   if (!existsSync(full)) return {};
-  const entries = parseFile(componentId, file, await Bun.file(full).json() as unknown);
+  const entries = parseFile(componentId, file, parseJson(file, await Bun.file(full).text()));
   checkOwnership(componentId, file, entries);
   return entries;
 }
@@ -65,7 +140,7 @@ export async function readAllOverrides(root: string): Promise<Record<string, Ove
       throw new Error(`Stray file ${file}: expected <component>.json`);
     }
     const componentId = name.slice(0, -".json".length);
-    files.push({ componentId, file, entries: parseFile(componentId, file, await Bun.file(full).json() as unknown) });
+    files.push({ componentId, file, entries: parseFile(componentId, file, parseJson(file, await Bun.file(full).text())) });
   }
   // A row id appears in exactly one file. The duplicate check runs before the
   // ownership check so a key copied into another component's file is named as
