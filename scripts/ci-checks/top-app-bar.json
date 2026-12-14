@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "app-bar-actions:check",
+    "app-bar-conformance:check",
+    "app-bar-flexible:check",
+    "app-bar-scroll-layout:check",
+    "material-compat:check",
+    "md2:check",
+    "top-app-bar:check"
+  ]
+}

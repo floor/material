@@ -354,7 +354,7 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
-- A new component folder under `src/components` must be placed in `scripts/ci-checks.ts`: tagged on at least one check in `COVERS`, or listed in `NO_CHECK_OF_ITS_OWN`. `test/build/ci-checks.test.ts` fails otherwise.
+- A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `GROUPS` of `scripts/ci-checks.ts`. `test/build/ci-checks.test.ts` fails otherwise.
 - Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
