@@ -1,5 +1,7 @@
 // test/scripts/coverage-totals.test.ts
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { generateCoverage } from "../../scripts/conformance/coverage";
 
 type CoverageReport = {
@@ -9,16 +11,48 @@ type CoverageReport = {
 };
 
 const { totals, entries, foundation } = JSON.parse(await generateCoverage()) as CoverageReport;
+const matrixDir = resolve(import.meta.dir, "../../conformance/matrix");
+const committedRowIds = new Set(
+  readdirSync(matrixDir)
+    .filter(file => file.endsWith(".json"))
+    .flatMap(file => {
+      const record = JSON.parse(readFileSync(join(matrixDir, file), "utf8")) as {
+        component?: { properties?: { id: string }[] };
+      };
+      return record.component?.properties?.map(property => property.id) ?? [];
+    }),
+);
 
 describe("conformance coverage totals", () => {
-  test("computes component coverage from the applicable token counts", () => {
+  test("computes component coverage from the committed matrix records and applicable token counts", () => {
     const { tokens, measured, unmeasured, notApplicable, coveragePercent } = totals;
+    const priority: Record<string, number> = { "not-applicable": 0, unmeasured: 1, measured: 2 };
+    const distinct = new Map<string, string>();
+    for (const entry of entries) {
+      if (entry.status === "measured") {
+        expect(entry.rowId).toBeDefined();
+        expect(committedRowIds.has(entry.rowId!)).toBe(true);
+      }
+      const key = `${entry.file}:${entry.token}`;
+      const previous = distinct.get(key);
+      if (!previous || (priority[entry.status] ?? -1) > (priority[previous] ?? -1)) {
+        distinct.set(key, entry.status);
+      }
+    }
+    const distinctStatuses = [...distinct.values()];
+    const expectedMeasured = distinctStatuses.filter(status => status === "measured").length;
+    const expectedUnmeasured = distinctStatuses.filter(status => status === "unmeasured").length;
+    const expectedNotApplicable = distinctStatuses.filter(status => status === "not-applicable").length;
     const applicable = measured + unmeasured;
+
+    expect(tokens).toBe(distinct.size);
     expect(tokens).toBe(applicable + notApplicable);
+    expect(measured).toBe(expectedMeasured);
+    expect(unmeasured).toBe(expectedUnmeasured);
+    expect(notApplicable).toBe(expectedNotApplicable);
+    expect(measured).toBeGreaterThan(0);
+    expect(applicable).toBeGreaterThan(0);
     expect(coveragePercent).toBe(Math.round(10_000 * measured / applicable) / 100);
-    expect(measured).toBe(1673);
-    expect(applicable).toBe(2_113);
-    expect(coveragePercent).toBe(79.18);
   });
 
   test.each(["DragHandleTokens.kt", "ScrimTokens.kt"])(
