@@ -1,0 +1,136 @@
+{
+ "split-button/gap/size-m": {
+  "reason": "The released split layout uses the shared gap default.",
+  "compose": {
+   "value": "2dp",
+   "file": "SplitButton.kt",
+   "symbol": "Spacing",
+   "line": 212,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L212"
+  }
+ },
+ "split-button/height/filled-m/density-minus-1": {
+  "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
+  "spec": {
+   "value": "52dp",
+   "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+   "section": "Density",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/height/filled-m/density-minus-2": {
+  "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
+  "spec": {
+   "value": "48dp",
+   "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+   "section": "Density",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/height/filled-m/density-minus-3": {
+  "reason": "An explicit density reduces the 56 dp default by 4 dp per step.",
+  "spec": {
+   "value": "44dp",
+   "url": "https://m3.material.io/foundations/layout/grids-spacing/density",
+   "section": "Density",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/hit-target-height/filled-s-leading": {
+  "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+  "spec": {
+   "value": "48dp minimum",
+   "url": "https://m3.material.io/components/buttons/specs",
+   "section": "Target areas",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/hit-target-height/filled-s-trailing": {
+  "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+  "spec": {
+   "value": "48dp minimum",
+   "url": "https://m3.material.io/components/buttons/specs",
+   "section": "Target areas",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/hit-target-height/filled-xs-leading": {
+  "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+  "spec": {
+   "value": "48dp minimum",
+   "url": "https://m3.material.io/components/buttons/specs",
+   "section": "Target areas",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/hit-target-height/filled-xs-trailing": {
+  "reason": "Measure the part of the pointer target that extends equally above and below the visual centre.",
+  "spec": {
+   "value": "48dp minimum",
+   "url": "https://m3.material.io/components/buttons/specs",
+   "section": "Target areas",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/menu-icon-offset/filled-l/rest": {
+  "reason": "The site moves the unselected icon slightly toward the leading half.",
+  "spec": {
+   "value": "-3dp",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/menu-icon-offset/filled-m/rest": {
+  "reason": "The site moves the unselected icon slightly toward the leading half.",
+  "spec": {
+   "value": "-2dp",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/menu-icon-offset/filled-s/rest": {
+  "reason": "The site moves the unselected icon slightly toward the leading half.",
+  "spec": {
+   "value": "-1dp",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/menu-icon-offset/filled-xl/rest": {
+  "reason": "The site moves the unselected icon slightly toward the leading half.",
+  "spec": {
+   "value": "-6dp",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/menu-icon-offset/filled-xs/rest": {
+  "reason": "The site moves the unselected icon slightly toward the leading half.",
+  "spec": {
+   "value": "-1dp",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  }
+ },
+ "split-button/state-layer/filled-trailing/selected": {
+  "reason": "The website specifies a selected layer over the unchanged container tone. Compose uses pressed opacity underneath the ripple.",
+  "spec": {
+   "value": "Visible state layer",
+   "url": "https://m3.material.io/components/split-button/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "0.1",
+   "file": "SplitButton.kt",
+   "symbol": "TrailingButtonStateLayerAlpha",
+   "line": 421,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SplitButton.kt#L421"
+  }
+ }
+}

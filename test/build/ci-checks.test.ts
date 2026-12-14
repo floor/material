@@ -368,7 +368,7 @@ describe("what runs the full matrix", () => {
 
 describe("the conformance data", () => {
   test("the conformance data and its modules run the scoped matrix check", () => {
-    const result = pick(["conformance/matrix/button.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+    const result = pick(["conformance/matrix/button.json", "conformance/overrides/button.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["matrix:check", "matrix:variants:check"]);
     expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] }]);

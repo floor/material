@@ -1,0 +1,37 @@
+{
+ "toolbar/collapse-into-fab/floating-with-fab/scroll": {
+  "reason": "The probe scrolls a floating toolbar with a FAB and checks its collapsed state.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/toolbars/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "FloatingToolbar.kt",
+   "symbol": "HorizontalFloatingToolbar",
+   "line": 175,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L175"
+  }
+ },
+ "toolbar/container-elevation/floating-horizontal-no-fab/rest": {
+  "reason": "The site depicts a raised floating toolbar. Compose defaults to Level 0 without a FAB. The reference choice is pending.",
+  "spec": {
+   "value": "Raised",
+   "url": "https://m3.material.io/components/toolbars/guidelines",
+   "section": "Floating toolbars",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Level0",
+   "file": "FloatingToolbar.kt",
+   "symbol": "ContainerExpandedElevation",
+   "line": 640,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L640",
+   "resolved": {
+    "elevation": "0dp"
+   }
+  }
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "timepicker/dialog-bottom-padding/dial-vertical": {
+  "reason": "Measure the actions bottom padding in the baseline vertical dial. The pinned Compose comparison is the space below the actions in its portrait layout.",
+  "compose": {
+   "value": "24dp",
+   "file": "TimePickerDialog.kt",
+   "symbol": "portActionsBottomPadding",
+   "line": 253,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L253"
+  }
+ },
+ "timepicker/dialog-content-side-padding/input": {
+  "reason": "Measure the input dialog content start padding. The baseline Compose layout reserves 24 dp on each side.",
+  "compose": {
+   "value": "24dp",
+   "file": "TimePickerDialog.kt",
+   "symbol": "contentPadding",
+   "line": 246,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L246"
+  }
+ },
+ "timepicker/dialog-corner/dial": {
+  "reason": "The released time picker dialog uses the shared dialog shape.",
+  "compose": {
+   "value": "CornerExtraLarge",
+   "file": "DialogTokens.kt",
+   "symbol": "ContainerShape",
+   "line": 45,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L45",
+   "resolved": {
+    "radius": "28dp"
+   }
+  }
+ },
+ "timepicker/dialog-corner/input": {
+  "reason": "The released time picker dialog uses the shared dialog shape.",
+  "compose": {
+   "value": "CornerExtraLarge",
+   "file": "DialogTokens.kt",
+   "symbol": "ContainerShape",
+   "line": 45,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L45",
+   "resolved": {
+    "radius": "28dp"
+   }
+  }
+ },
+ "timepicker/dialog-top-padding/dial-vertical": {
+  "reason": "Measure the title top padding in the baseline vertical dial. The pinned Compose comparison is the title position in its portrait layout.",
+  "compose": {
+   "value": "24dp",
+   "file": "TimePickerDialog.kt",
+   "symbol": "portTitleTopPadding",
+   "line": 252,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePickerDialog.kt#L252"
+  }
+ },
+ "timepicker/focus-indicator/input/period-focus": {
+  "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",
+  "spec": {
+   "value": "3dp solid Secondary at 2dp",
+   "url": "https://m3.material.io/components/time-pickers/specs",
+   "section": "Tokens & specs · Focused · Time pickers focused indicator outline offset",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "0.10 opacity focus layer",
+   "file": "Ripple.kt",
+   "symbol": "ThemeConfiguration",
+   "line": 360,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Ripple.kt#L360"
+  }
+ },
+ "timepicker/inline-embedding/input/rest": {
+  "reason": "Compose provides composable TimeInput separately from its dialog.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/time-pickers/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "TimePicker.kt",
+   "symbol": "TimeInput",
+   "line": 313,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L313"
+  }
+ },
+ "timepicker/scroll-variant/scroll/rest": {
+  "reason": "The released expressive time picker exposes a scrolling time selector.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/time-pickers/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "TimePicker.kt",
+   "symbol": "TimeScroll",
+   "line": 423,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
+  }
+ }
+}

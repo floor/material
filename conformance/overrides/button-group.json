@@ -1,0 +1,68 @@
+{
+ "button-group/button-height/connected/s/density-minus-3": {
+  "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+  "spec": {
+   "value": "28dp",
+   "url": "https://m3.material.io/components/button-groups/specs",
+   "section": "Density",
+   "read": "2026-11-28"
+  }
+ },
+ "button-group/button-height/standard/s/density-minus-3": {
+  "reason": "The group follows the 28 dp height of its small buttons at density −3.",
+  "spec": {
+   "value": "28dp",
+   "url": "https://m3.material.io/components/button-groups/specs",
+   "section": "Density",
+   "read": "2026-11-28"
+  }
+ },
+ "button-group/item-size/standard/rest": {
+  "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/button-groups/specs",
+   "section": "Configurations",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "ButtonGroup.kt",
+   "symbol": "ButtonGroupScope",
+   "line": 817,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+  }
+ },
+ "button-group/item-variant/standard/rest": {
+  "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/button-groups/specs",
+   "section": "Configurations",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "ButtonGroup.kt",
+   "symbol": "ButtonGroupScope",
+   "line": 817,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+  }
+ },
+ "button-group/item-width/standard/rest": {
+  "reason": "Compose accepts separately configured item content. The Material probe supplies the option on the first item of a standard group.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/button-groups/specs",
+   "section": "Configurations",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "ButtonGroup.kt",
+   "symbol": "ButtonGroupScope",
+   "line": 817,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt#L817"
+  }
+ }
+}
