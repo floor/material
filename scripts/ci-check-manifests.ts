@@ -42,10 +42,11 @@ export function parseCheckManifest(file: string, data: unknown): CheckManifest {
     if (seen.has(check)) throw new Error(`${file}: duplicate check ${check}`);
     seen.add(check);
   }
-  const noCheck = record.noCheckOfItsOwn;
-  if (noCheck !== undefined && typeof noCheck !== "boolean") {
+  const flag = record.noCheckOfItsOwn;
+  if (flag !== undefined && typeof flag !== "boolean") {
     throw new Error(`${file}: noCheckOfItsOwn must be a boolean`);
   }
+  const noCheck = flag as boolean | undefined;
   if (noCheck === true && checks.length > 0) {
     throw new Error(`${file}: a component with no check of its own must not list checks`);
   }
