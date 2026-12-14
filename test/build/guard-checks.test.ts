@@ -319,6 +319,30 @@ describe("scripts/guard-checks.ts", () => {
     expect(dividerDiff.entriesOnly).toBe(false);
   });
 
+  test("an edit to the COVERS initializer stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, "= mergedManifests.covers;", "= {};");
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: ciDiff,
+    });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
+    expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("an edit to the manifest loader call stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, 'readCheckManifests(resolve(import.meta.dir, ".."))', 'readCheckManifests("/")');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
+  });
+
   test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     const headSource = replaceExact(baseSource, 'if (!files.length)', 'if (files.length === 0)');

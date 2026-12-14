@@ -225,24 +225,25 @@ function parseCiChecksFile(source: string): {
 } | null {
   const sf = ts.createSourceFile("ci-checks.ts", source, ts.ScriptTarget.Latest, true);
   let groupsInit: ts.Expression | null = null;
-  let coversInit: ts.Expression | null = null;
 
   for (const stmt of sf.statements) {
     if (!ts.isVariableStatement(stmt)) continue;
     for (const decl of stmt.declarationList.declarations) {
       if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
       if (decl.name.text === "GROUPS") groupsInit = decl.initializer;
-      else if (decl.name.text === "COVERS") coversInit = decl.initializer;
     }
   }
   if (!groupsInit) return null;
   const groups = parseGroupsLiteral(groupsInit);
   if (!groups) return null;
 
+  // Only GROUPS is masked. Every other line of ci-checks.ts, the COVERS
+  // initializer and the manifest loader call included, stays in the skeleton,
+  // so an edit there fails wide instead of narrowing to no checks.
   const skeleton: string[] = [];
   const walk = (node: ts.Node): void => {
-    if (node === groupsInit || node === coversInit) {
-      skeleton.push(node === groupsInit ? "<GROUPS>" : "<COVERS>");
+    if (node === groupsInit) {
+      skeleton.push("<GROUPS>");
       return;
     }
     skeleton.push(String(node.kind));
