@@ -270,7 +270,6 @@
         "ActionLabelTextFont",
         "ActionPressedLabelTextColor",
         "ContainerElevation",
-        "HeadlineColor",
         "HeadlineFont",
         "IconColor",
         "IconSize",
@@ -327,7 +326,18 @@
       "unmeasured": []
     },
     "FabSmallTokens.kt": {
-      "unmeasured": []
+      "unmeasured": [
+        "ContainerHeight",
+        "ContainerShape",
+        "ContainerWidth",
+        "IconSize"
+      ],
+      "unmeasuredNotes": {
+        "ContainerHeight": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
+        "ContainerShape": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
+        "ContainerWidth": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662).",
+        "IconSize": "3.0.0 removed the 40dp small FAB size (M3 Expressive marks Small FAB not recommended; #1662)."
+      }
     }
   },
   "fab-menu": {

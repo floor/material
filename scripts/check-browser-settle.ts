@@ -157,6 +157,26 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
     }
     const deadline = page.locator("#deadline");
     const animationCapMs = 200;
+    // A WebKit card ripple can already be finished while the captured
+    // Animation.finished promise is pending. Hold back only the notification.
+    await deadline.evaluate(button => {
+      const animation = button.animate([{ opacity: 0 }, { opacity: 0.6 }], {
+        duration: 200, fill: "forwards", id: "late-notification",
+      });
+      Object.defineProperty(animation, "finished", { value: new Promise(() => {}) });
+    });
+    try {
+      await settle(page, { target: "#deadline", animationCapMs: 1_000 });
+      const state = await deadline.evaluate(button => ({
+        opacity: Number(getComputedStyle(button).opacity),
+        playState: button.getAnimations().find(animation => animation.id === "late-notification")?.playState,
+      }));
+      assert.deepEqual(state, { opacity: 0.6, playState: "finished" });
+      lines.push(`${engine} finished animation with a pending notification`);
+    } catch (error) {
+      failures.push(`${engine} late notification: ${error instanceof Error ? error.message : String(error)}`);
+    }
+
     for (const expectedOpacity of [0.08, 0.09]) {
       await deadline.evaluate(async (button) => {
         const animation = button.animate([{ opacity: 0 }, { opacity: 0.08 }], { duration: 40, fill: "forwards" });

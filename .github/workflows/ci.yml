@@ -261,7 +261,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.changes.outputs.nightly_next_revision }}
-          fetch-depth: 0 # Matrix provenance compares row IDs with the last release.
+          fetch-depth: 0 # Matrix provenance and the commit-message check need release history.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -278,7 +278,7 @@ jobs:
         env:
           MATRIX_CUTOVER_BASE: ${{ needs.changes.outputs.promotion_base || github.event.pull_request.base.sha }}
         run: bun run conformance --matrix --verify-cutover "$MATRIX_CUTOVER_BASE"
-      - name: Types, ratchets, lint, test naming, test types, internal ids and public names (in parallel)
+      - name: Types, ratchets, lint, naming, ids and commit messages (in parallel)
         # The step's shell stops at the first failing command (bash -e), in the
         # background shells too. `|| status=$?` keeps a failing script from ending
         # its shell before the status is written: without it a failure printed
@@ -286,13 +286,13 @@ jobs:
         run: |
           logs=$(mktemp -d)
           pids=()
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check commit-messages:check; do
             (status=0; bun run "$script" > "$logs/$script.log" 2>&1 || status=$?; echo "$status" > "$logs/$script.status") &
             pids+=($!)
           done
           wait "${pids[@]}" || true
           failed=0
-          for script in ts:check lint test:naming test:types ids:check public-names:check; do
+          for script in ts:check lint test:naming test:types ids:check public-names:check commit-messages:check; do
             status=$(cat "$logs/$script.status" 2> /dev/null || echo "not recorded")
             echo "::group::$script (exit $status)"
             cat "$logs/$script.log" || true
@@ -580,6 +580,51 @@ jobs:
       - name: Matrix provenance on a release candidate
         if: steps.release.outputs.candidate == 'true'
         run: bun run matrix:provenance
+      - name: Pack release candidate tarball
+        if: steps.release.outputs.candidate == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          mkdir -p analysis/release-candidate
+          bun scripts/stage-package.ts
+          (
+            cd .package-stage
+            npm pkg delete scripts eslintConfig typedocOptions
+            npm pack --pack-destination ../analysis/release-candidate
+          )
+          set -- analysis/release-candidate/material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one candidate tarball, found $#" >&2
+            exit 1
+          fi
+          tgz="$1"
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const crypto = require("crypto");
+            const { execFileSync } = require("child_process");
+            const tgz = process.argv[1];
+            const bytes = fs.readFileSync(tgz);
+            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+            const meta = {
+              name: pkg.name,
+              version: pkg.version,
+              filename: path.basename(tgz),
+              sha512,
+              integrity,
+              commit: process.env.GITHUB_SHA || "",
+            };
+            fs.writeFileSync("analysis/release-candidate/release-tarball.json", JSON.stringify(meta, null, 2) + "\n");
+          ' "$tgz"
+      - name: Upload release candidate tarball
+        if: steps.release.outputs.candidate == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-candidate-package
+          path: analysis/release-candidate/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
       - name: Check for a size report
         id: size-report
         if: always()

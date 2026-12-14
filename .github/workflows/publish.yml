@@ -714,6 +714,53 @@ jobs:
           echo "::error::Expected latest=$latest and next=$VERSION with matching integrity and provenance; saw ${tags:-no registry response}"
           exit 1
 
+  # Produces heap-budgets.json for the published -next.N preview and attaches it
+  # as a run artifact (never included in the npm package).
+  preview-heap:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted && vars.NEXT_PRERELEASE_PUBLISH == '1' && needs.preview-publish.outputs.version != ''
+    needs: preview-publish
+    runs-on: ubuntu-24.04
+    container:
+      # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.heap.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned Bun in the Playwright container
+        # Match the browser jobs: the image has npm but lacks unzip.
+        run: |
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
+          install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - name: Measure heap budgets for preview
+        id: heap
+        env:
+          VERSION: ${{ needs.preview-publish.outputs.version }}
+        run: |
+          bun run heap-budgets:check -- --write --version="$VERSION" --output-dir="analysis/preview-heap"
+          test -s analysis/preview-heap/heap-budgets.json
+          echo "artifact=preview-heap-report" >> "$GITHUB_OUTPUT"
+
+      - name: Upload preview heap report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-heap-report
+          path: analysis/preview-heap/heap-budgets.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
   # Automatic stable publish on merge into `main` when a PR labelled `release`
   # merges (OD-20261213-04). Verifies tree-identical green full CI (on the
   # release PR head or a merged fix PR head with the same tree), cross-lab sign
@@ -733,7 +780,8 @@ jobs:
       version: ${{ steps.gate.outputs.version }}
       name: ${{ steps.gate.outputs.name }}
       prior_latest: ${{ steps.gate.outputs.prior_latest }}
-      tarball_sha512: ${{ steps.pack.outputs.sha512 }}
+      tarball_sha512: ${{ steps.candidate.outputs.reused == 'true' && steps.candidate.outputs.sha512 || steps.pack.outputs.sha512 }}
+      tarball_integrity: ${{ steps.candidate.outputs.reused == 'true' && steps.candidate.outputs.integrity || steps.pack.outputs.integrity }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -754,33 +802,74 @@ jobs:
           TEAM_LOGINS: "floor,drjonze"
         run: bun scripts/release-on-merge.ts verify
 
-      - if: steps.gate.outputs.release == 'true'
+      - name: Reuse release candidate tarball from verified CI
+        id: candidate
+        if: steps.gate.outputs.release == 'true' && steps.gate.outputs.ci_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ steps.gate.outputs.ci_run }}
+          EXPECTED_NAME: ${{ steps.gate.outputs.name }}
+          EXPECTED_VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          if ! gh run download "$CI_RUN" -n release-candidate-package -D candidate-pkg 2>/dev/null; then
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set -- candidate-pkg/material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ] || [ ! -f candidate-pkg/release-tarball.json ]; then
+            echo "candidate artifact incomplete; falling back to local pack" >&2
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tgz="$1"
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const { execFileSync } = require("child_process");
+            const tgz = process.argv[1];
+            const meta = JSON.parse(fs.readFileSync("candidate-pkg/release-tarball.json", "utf8"));
+            const bytes = fs.readFileSync(tgz);
+            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+            if (pkg.name !== process.env.EXPECTED_NAME || pkg.version !== process.env.EXPECTED_VERSION) {
+              throw new Error(`candidate tarball holds ${pkg.name}@${pkg.version}, expected ${process.env.EXPECTED_NAME}@${process.env.EXPECTED_VERSION}`);
+            }
+            if (meta.name !== pkg.name || meta.version !== pkg.version || meta.sha512 !== sha512 || meta.integrity !== integrity) {
+              throw new Error("candidate tarball metadata mismatch");
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `reused=true\nsha512=${sha512}\nintegrity=${integrity}\n`);
+          ' "$tgz"
+          cp "$tgz" .
+          echo "Reused release candidate tarball from CI run $CI_RUN" >> "$GITHUB_STEP_SUMMARY"
+
+      - if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         run: bun install --frozen-lockfile
 
-      - if: steps.gate.outputs.release == 'true'
+      - if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         run: bun run build
 
       - name: Verify the combined stylesheet pins
-        if: steps.gate.outputs.release == 'true'
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         run: bun run combined-stylesheet-pins:check
 
       - name: Matrix provenance
-        if: steps.gate.outputs.release == 'true'
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         run: bun run matrix:provenance
 
       - name: Stage the published tree
-        if: steps.gate.outputs.release == 'true'
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         run: bun scripts/stage-package.ts
 
       - name: The published manifest and README
-        if: steps.gate.outputs.release == 'true'
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         working-directory: .package-stage
         run: |
           npm pkg delete scripts eslintConfig typedocOptions
 
       - name: Pack the tarball
         id: pack
-        if: steps.gate.outputs.release == 'true'
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
         working-directory: .package-stage
         run: |
           npm pack --pack-destination ..
@@ -790,7 +879,8 @@ jobs:
             exit 1
           fi
           sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
-          printf 'sha512=%s\n' "$sha512" >> "$GITHUB_OUTPUT"
+          integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")"
+          printf 'sha512=%s\nintegrity=%s\n' "$sha512" "$integrity" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.gate.outputs.release == 'true'
@@ -808,6 +898,9 @@ jobs:
     environment: npm-publish
     permissions:
       id-token: write
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
+      integrity: ${{ steps.publish.outputs.integrity }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -821,10 +914,12 @@ jobs:
       - run: npm install -g npm@11.21.0
 
       - name: Publish the tarball
+        id: publish
         env:
           EXPECTED_NAME: ${{ needs.release-verify.outputs.name }}
           EXPECTED_VERSION: ${{ needs.release-verify.outputs.version }}
           EXPECTED_SHA512: ${{ needs.release-verify.outputs.tarball_sha512 }}
+          EXPECTED_INTEGRITY: ${{ needs.release-verify.outputs.tarball_integrity }}
           PRIOR_LATEST: ${{ needs.release-verify.outputs.prior_latest }}
         run: |
           set -- material-*.tgz
@@ -836,6 +931,11 @@ jobs:
           actual_sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$tgz")"
           if [ "$actual_sha512" != "$EXPECTED_SHA512" ]; then
             echo "tarball sha512 mismatch: expected $EXPECTED_SHA512, got $actual_sha512" >&2
+            exit 1
+          fi
+          actual_integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$tgz")"
+          if [ "$actual_integrity" != "$EXPECTED_INTEGRITY" ]; then
+            echo "tarball integrity mismatch: expected $EXPECTED_INTEGRITY, got $actual_integrity" >&2
             exit 1
           fi
           name="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
@@ -856,6 +956,7 @@ jobs:
             exit 1
           fi
           npm publish "$tgz" --provenance --access public --tag latest
+          printf 'version=%s\nintegrity=%s\n' "$version" "$actual_integrity" >> "$GITHUB_OUTPUT"
 
       - name: Move the next dist-tag after a stable publish
         run: |
@@ -954,6 +1055,38 @@ jobs:
           fi
           bun scripts/release-notes.ts "$VERSION" > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
+
+  # Notifies floor/md3.io after a successful stable or preview npm publish.
+  # Never writes to npm (no OIDC token); skips cleanly with a notice when
+  # MD3IO_DISPATCH_TOKEN is absent so an unconfigured token never fails a release.
+  notify-md3io:
+    if: >-
+      always() && github.repository == 'floor/material' && !github.event.deleted && (
+        (needs.release-publish.result == 'success' && needs.release-dist-tags.result == 'success') ||
+        (needs.preview-publish.result == 'success' && needs.preview-dist-tags.result == 'success')
+      )
+    needs: [release-publish, release-dist-tags, preview-publish, preview-dist-tags, preview-heap]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Dispatch material-published to floor/md3.io
+        env:
+          MD3IO_DISPATCH_TOKEN: ${{ secrets.MD3IO_DISPATCH_TOKEN }}
+          MD3IO_REPOSITORY: floor/md3.io
+          DISPATCH_VERSION: ${{ needs.release-publish.result == 'success' && needs.release-publish.outputs.version || needs.preview-publish.outputs.version }}
+          DISPATCH_DIST_TAG: ${{ needs.release-publish.result == 'success' && 'latest' || 'next' }}
+          DISPATCH_INTEGRITY: ${{ needs.release-publish.result == 'success' && needs.release-publish.outputs.integrity || needs.preview-publish.outputs.integrity }}
+          DISPATCH_COMMIT: ${{ github.sha }}
+          DISPATCH_RUN_ID: ${{ github.run_id }}
+          DISPATCH_HEAP_REPORT: ${{ needs.preview-publish.result == 'success' && needs.preview-heap.result == 'success' && needs.preview-heap.outputs.artifact || '' }}
+        run: bun scripts/notify-md3io.ts
 
   # Roll back npm `latest` via workflow_dispatch (OD-20261213-04).
   # Verifies against the npm registry that `inputs.version` is an existing

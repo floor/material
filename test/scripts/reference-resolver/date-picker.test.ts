@@ -1,0 +1,42 @@
+import { describe, expect, test } from "bun:test";
+import { resolveToken } from "../../../scripts/conformance/reference-resolver";
+
+describe("reference-resolver: date-picker", () => {
+  test("the docked disabled menu-button icon rows share their issue", () => {
+    for (const token of [
+      "md.comp.date-picker.docked.menu-button.disabled.icon.color",
+      "md.comp.date-picker.docked.menu-button.disabled.icon.opacity",
+    ] as const) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "not-implemented", inDenominator: true,
+        issue: 1312, issueKey: "date-picker/disabled-menu-button-icon", reasonCode: "unimplemented-variant",
+      });
+    }
+  });
+
+  test("the date-picker spec spelling typos leave the denominator and name their replacement", () => {
+    for (const state of ["hover", "focus", "pressed"] as const) {
+      const row = resolveToken(`md.comp.date-picker.modal.range-selection.date.in-range.${state}.state-layer.opcaity`);
+      expect(row.state).toBe("not-applicable");
+      expect(row.inDenominator).toBe(false);
+      expect(row.reasonCode).toBe("not-applicable");
+      expect(row.replacement).toBe(`md.comp.date-picker.modal.range-selection.date.in-range.${state}.state-layer.opacity`);
+      expect(row.reason).toContain("https://m3.material.io/components/date-pickers/specs");
+    }
+  });
+
+  test("the date-picker composite .type tokens resolve noValue outside the total", () => {
+    for (const token of [
+      "md.comp.date-picker.modal.header.headline.type",
+      "md.comp.date-picker.docked.date.label-text.type",
+      "md.comp.date-input.modal.header.supporting-text.type",
+      "md.comp.date-picker.modal.range-selection.month.subhead.type",
+    ] as const) {
+      const row = resolveToken(token, { cataloguePage: "date-pickers" });
+      expect(row.state).toBe("not-applicable");
+      expect(row.inDenominator).toBe(false);
+      expect(row.reasonCode).toBe("not-applicable");
+      expect(row.reason).toContain("noValue");
+    }
+  });
+});

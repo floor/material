@@ -119,7 +119,8 @@ const displayNames: Readonly<Record<string, string>> = {
   "fab-menu": "FAB menu",
   timepicker: "Time picker",
 };
-const extraScopes = ["Themes", "SSR"] as const;
+// "Components" is a core change every component receives (the lifecycle, the element base).
+const extraScopes = ["Components", "Themes", "SSR"] as const;
 const componentNames = new Set([
   ...readdirSync(new URL("../src/components/", import.meta.url), { withFileTypes: true })
     .filter(entry => entry.isDirectory())

@@ -318,7 +318,7 @@ describe("windowedEngine", () => {
   });
 
   // On a fake clock. A throw at the hand's top speed, and a tick against it at 100 ms.
-  for (const variant of ["multi-browse", "uncontained"] as const) test(`a wheel turned back during a throw takes no step in its direction, ${variant}`, async () => {
+  for (const variant of ["multi-browse", "uncontained"] as const) test(`a wheel turned back during a throw takes no step in its direction, ${variant}`, () => {
     const carousel = create({ variant, snap: true });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     pointer("pointerdown", strip, 900, 0);
@@ -345,24 +345,23 @@ describe("windowedEngine", () => {
     expect(last).toBeGreaterThan(20);
     const before = places();
     strip.dispatchEvent(new dom.window.WheelEvent("wheel", { deltaX: -120, bubbles: true, cancelable: true }));
-    // Its own delta at once, and no more until it is over.
-    for (const [el, at] of places()) if (before.has(el)) expect(before.get(el)! - at).toBeLessThan(0.01);
-    expect(Math.min(...[...places()].map(([el, at]) => before.has(el) ? before.get(el)! - at : 0))).toBeLessThan(-50);
-    expect(frames.length ? frame() : 0).toBe(0);
-    await new Promise((done) => setTimeout(done, 80));
+    // The spring starts in place and never inherits forward momentum.
+    expect(places()).toEqual(before);
     const steps: number[] = [];
     for (let i = 0; i < 200 && frames.length; i++) steps.push(frame());
     expect(Math.max(...steps)).toBeLessThan(0.01);
     expect(Math.min(...steps)).toBeLessThan(-1);
   });
 
-  const notch = (strip: Element, delta: number, vertical = false): void => {
-    strip.dispatchEvent(new dom.window.WheelEvent("wheel", { [vertical ? "deltaY" : "deltaX"]: delta, bubbles: true, cancelable: true }));
+  const notch = (strip: Element, delta: number, vertical = false, stamp = now): void => {
+    const event = new dom.window.WheelEvent("wheel", { [vertical ? "deltaY" : "deltaX"]: delta, bubbles: true, cancelable: true });
+    Object.defineProperty(event, "timeStamp", { value: stamp });
+    strip.dispatchEvent(event);
   };
   for (const [label, options, way, vertical] of [
     ["multi-browse", {}, 1, false], ["multi-browse in a loop", { loop: true }, 1, false],
     ["hero", { variant: "hero" }, 1, false], ["hero-center", { variant: "hero-center" }, 1, false], ["full-screen", { variant: "full-screen" }, 1, true],
-  ] as Array<[string, CarouselConfig, number, boolean]>) test(`an isolated notch reaches the next stop, at first by its own delta: ${label}`, async () => {
+  ] as Array<[string, CarouselConfig, number, boolean]>) test(`an isolated notch reaches the next stop on a spring: ${label}`, () => {
     const carousel = create({ ...options, initialSlide: 4 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     settle();
@@ -370,57 +369,65 @@ describe("windowedEngine", () => {
     carousel.on("change", ({ value }) => changes.push(value));
     for (const [size, to] of [[100, 5], [53, 6], [120, 7], [-100, 6]] as const) {
       notch(strip, way * size, vertical);
-      // Its delta, and nothing more while it may go on.
-      expect(frames.filter(Boolean).length).toBe(0);
-      await new Promise((done) => setTimeout(done, 80));
       expect(frames.length).toBe(1);
       settle();
       expect(carousel.getValue()).toBe(to);
-      // The next one is a gesture of its own.
-      await new Promise((done) => setTimeout(done, 60));
     }
     expect(changes).toEqual([5, 6, 7, 6]);
   });
-  // Pitches of 287 and 108 px. One alone, from a stop, lands on a stop it has passed by less than 30 px; several on the next.
+  // At 16 ms spacing the second 100 px event projects to 668.75 px,
+  // the third to 1096.875 px. A single event has no speed estimate.
   for (const loop of [false, true]) for (const [itemWidth, deltas, slides] of [
-    [279, [30], 1], [279, [100], 1], [279, [287], 1], [279, [288], 1], [279, [300], 1], [279, [316], 1], [279, [317], 2], [279, [600], 2], [279, [604], 3],
-    [279, [100, 100], 1], [279, [100, 100, 100], 2], [279, [120, 120, 120], 2], [279, [53, 53, 53], 1], [279, [-100, -100, -100], -2], [279, [-100], -1], [279, [-300], -1], [279, [-320], -2], [279, [100, -100], 0],
-    [100, [53], 1], [100, [100], 1], [100, [120], 1], [100, [137], 1], [100, [138], 2], [100, [108, 108], 2], [100, [120, 120], 3], [100, [130, 130], 3], [100, [-130, -130], -3], [100, [-120], -1],
-  ] as Array<[number, number[], number]>) test(`notches of ${deltas.join(", ")} px with slides ${itemWidth + 8} px apart${loop ? " in a loop" : ""} go ${slides}, and not back beyond 30 px`, async () => {
+    [279, [1], 0], [279, [1, 1, 1], 1], [279, [30], 1], [279, [100], 1], [279, [287], 1], [279, [288], 1],
+    [279, [300], 1], [279, [316], 1], [279, [317], 1], [279, [430], 1], [279, [431], 2], [279, [600], 2], [279, [604], 2],
+    [279, [100, 100], 2], [279, [100, 100, 100], 4], [279, [120, 120, 120], 5], [279, [53, 53, 53], 2],
+    [279, [-100, -100, -100], -4], [279, [-100], -1], [279, [-300], -1], [279, [-320], -1], [279, [100, -100], -1],
+    [100, [53], 1], [100, [100], 1], [100, [120], 1], [100, [137], 1], [100, [138], 1], [100, [161], 1], [100, [162], 2],
+    [100, [108, 108], 7], [100, [120, 120], 7], [100, [130, 130], 8], [100, [-130, -130], -8], [100, [-120], -1],
+  ] as Array<[number, number[], number]>) test(`turns of ${deltas.join(", ")} px at pitch ${itemWidth + 8}${loop ? " in a loop" : ""} go ${slides}`, () => {
     const carousel = create({ variant: "uncontained", snap: true, itemWidth, loop, initialSlide: 10 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     settle();
-    const slide = carousel.slides.getElements().find((el) => el.dataset.index === "10")!;
-    const place = () => -parseFloat(/translate3d\((-?[\d.]+)px/.exec(slide.style.transform)![1]!);
-    const start = place();
-    for (const delta of deltas) notch(strip, delta);
-    const total = deltas.reduce((sum, delta) => sum + delta, 0);
-    expect(place() - start).toBeCloseTo(total, 1);
-    await new Promise((done) => setTimeout(done, 80));
+    const place = (index: number) => carousel.slides.getElements().find(el => el.dataset.index === String(index))!.style.transform;
+    const start = place(10);
+    deltas.forEach((delta, i) => notch(strip, delta, false, now + i * 16));
+    expect(place(10)).toBe(start);
     settle();
     expect(carousel.getValue()).toBe(10 + slides);
-    expect(place() - start).toBeCloseTo(slides * (itemWidth + 8), 1);
-    expect(Math.sign(total) * (total - slides * (itemWidth + 8))).toBeLessThan(30);
+    expect(place(10 + slides)).toBe(start);
   });
-  // The next one comes while the strip still goes on from the one before: it is not alone.
-  for (const [size, count, slides] of [[100, 2, 2], [53, 3, 2], [120, 2, 2], [-100, 2, -2]] as const) test(`${count} notches of ${size} px 150 ms apart go ${slides}`, async () => {
+  // Each separate turn counts from the last stop even during a spring.
+  for (const [size, count] of [[100, 2], [53, 3], [120, 2], [-100, 2]] as const) test(`${count} turns of ${size} px 150 ms apart each advance one stop`, () => {
     const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
     const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
     settle();
     for (let i = 0; i < count; i++) {
       notch(strip, size);
-      await new Promise((done) => setTimeout(done, 130));
-      // 80 ms of the glide, which takes 300: the next one puts it 26 px past the first stop.
-      for (let at = 0; at < 80; at += 16) {
+      for (let at = 0; at < 150; at += 15) {
         const batch = frames;
         frames = [];
-        now += 16;
+        now += 15;
         for (const frame of batch) frame(now);
       }
     }
-    await new Promise((done) => setTimeout(done, 80));
     settle();
-    expect(carousel.getValue()).toBe(10 + slides);
+    expect(carousel.getValue()).toBe(10 + count * Math.sign(size));
+  });
+  test("a wheel turn during goTo starts from the current position, not goTo's destination", () => {
+    const carousel = create({ variant: "uncontained", snap: true, itemWidth: 279, initialSlide: 10 });
+    const strip = carousel.element.querySelector(".mtrl-carousel__scroller")!;
+    settle();
+    carousel.goTo(30);
+    // Advance a few frames so the strip is moving toward 30 but still near 10.
+    for (let i = 0; i < 3; i++) {
+      const batch = frames;
+      frames = [];
+      now += 15;
+      for (const frame of batch) frame(now);
+    }
+    notch(strip, 18);
+    settle();
+    expect(carousel.getValue()).toBeLessThan(30);
   });
   test("at an end a notch does nothing, and with snap off it is its delta alone", async () => {
     const carousel = create({ initialSlide: 39 });

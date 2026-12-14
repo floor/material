@@ -1,12 +1,24 @@
 {
-  "version": "3.18.4",
+  "version": "3.18.6",
   "date": "2026-12-13",
   "entries": [
     {
       "type": "Fixed",
       "component": "Carousel",
-      "summary": "Full-screen items have rounded corners again by default (square since 3.18.1).",
-      "pr": 1620
+      "summary": "Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination.",
+      "pr": 1651
+    },
+    {
+      "type": "Fixed",
+      "component": "Carousel",
+      "summary": "The wheel goes to a slide without pulling back or stalling.",
+      "pr": 1648
+    },
+    {
+      "type": "Fixed",
+      "component": "Icon button",
+      "summary": "[@jay23606](https://github.com/jay23606) fixed `setShape(\"round\")`, so the round class, radii and pressed morph apply again.",
+      "pr": 1597
     }
   ]
 }

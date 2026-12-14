@@ -139,8 +139,14 @@ export const withLifecycle = () =>
     let mounted = false;
     let destroyed = false;
     const destroyElement = component.destroy?.bind(component);
-    const emitter: Emitter = createEmitter();
-    resources.add(() => emitter.clear());
+    // The lifecycle channel is made on the first mount/unmount subscription:
+    // a component nobody subscribes to keeps no emitter for it.
+    let emitter: Emitter | null = null;
+    const channel = (): Emitter => (emitter ??= createEmitter());
+    resources.add(() => {
+      emitter?.clear();
+      emitter = null;
+    });
 
     // Standalone rather than a method: around twenty feature wrappers save
     // `lifecycle.destroy` and call it back as a plain function, which leaves
@@ -149,20 +155,20 @@ export const withLifecycle = () =>
     const unmount = () => {
       if (mounted) {
         mounted = false;
-        emitter.emit('unmount');
-        emitter.clear();
+        emitter?.emit('unmount');
+        emitter?.clear();
       }
     };
 
     const lifecycle: Lifecycle = {
       // Mount/Unmount state management
-      onMount: (handler: () => void) => emitter.on('mount', handler),
-      onUnmount: (handler: () => void) => emitter.on('unmount', handler),
+      onMount: (handler: () => void) => (destroyed ? () => {} : channel().on('mount', handler)),
+      onUnmount: (handler: () => void) => (destroyed ? () => {} : channel().on('unmount', handler)),
       
       mount: () => {
         if (!mounted && !destroyed) {
           mounted = true;
-          emitter.emit('mount');
+          emitter?.emit('mount');
         }
       },
 
@@ -177,7 +183,8 @@ export const withLifecycle = () =>
         // First trigger unmount
         unmount();
 
-        emitter.clear();
+        emitter?.clear();
+        emitter = null;
         resources.destroy();
 
         // Clean up all event listeners

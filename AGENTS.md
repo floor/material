@@ -368,6 +368,16 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - Plain merge commits only; squash is never used.
 - A change under `src/` ships with a `.changes/<slug>.md` fragment; a documentation-only change
   needs none. Only a release pull request edits `CHANGELOG.md`.
+- The final non-empty line of every commit message is its `Agent:` trailer, including the model, version,
+  effort and role (read the model and effort from `team status --json`):
+  `Agent: <model> <version> · <effort> · <role>`. Where the agent's vendor has a verified GitHub
+  account, put its `Co-authored-by:` line before `Agent:` in that same trailer paragraph using the plain
+  vendor name and address:
+  - Claude: `Co-authored-by: Claude <noreply@anthropic.com>`
+  - GPT / Codex: `Co-authored-by: Codex <noreply@openai.com>`
+  - Cursor: `Co-authored-by: Cursor Agent <cursoragent@cursor.com>`
+  - Gemini: `Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>`
+  Other vendors use the `Agent:` trailer only — never a guessed address.
 - A spec-driven change names its source in the commit body, after the description:
 
   ```text
@@ -376,7 +386,8 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
   The pressed state drew 4 dp where the container is 20 dp. ShapeTokens.kt,
   CornerSmall, Compose Material 3 1.5.0 with the tooling pin 08ec699d.
 
-  Agent: <name> · <role>
+  Co-authored-by: <vendor name> <<verified vendor address>>
+  Agent: <model> <version> · <effort> · <role>
   ```
 
 - A pull request body carries, in this order: what was wrong and how it was measured; the failing
@@ -402,7 +413,7 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
 
-See [Issue status](.github/CONTRIBUTING.md#issue-status) for how issue statuses work, how contributors claim `Todo` issues, and why maintainers close issues merged into `next`.
+See [Issue status](.github/CONTRIBUTING.md#issue-status) for how contributors claim `Todo` issues and how pull requests update the board.
 
 ## Never
 
