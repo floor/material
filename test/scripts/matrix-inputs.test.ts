@@ -313,6 +313,25 @@ test("a generator-wide edit rehashes every page", () => withLiveEdit(
   },
 ), 120_000);
 
+test("editing a component's resolver rules rehashes only that page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver/datepicker.ts",
+  text => text.replace("The library keeps 568dp", "The library keeps 568dp."),
+  changed => {
+    expect(changed).toEqual(["datepicker"]);
+  },
+), 120_000);
+
+test("editing the shared resolver core rehashes every page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver.ts",
+  text => text.replace(
+    "export function supersededBy(token: string): string | undefined {",
+    "export function supersededBy(token: string): string | undefined { /* core edit */",
+  ),
+  changed => {
+    expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
 test("mapInOrder returns results in input order", async () => {
   const result = await mapInOrder([1, 2, 3, 4], 2, async value => {
     await new Promise(resolve => setTimeout(resolve, value === 1 ? 40 : 1));
