@@ -1,0 +1,17 @@
+{
+  "checks": [
+    "button-disabled-container:check",
+    "button-part-position:check",
+    "button-profile:check",
+    "button-selected-square:check",
+    "forced-colors-buttons:check",
+    "form-reconnect:check",
+    "heap-budgets:check",
+    "md2:check",
+    "ripple-zoom:check",
+    "spring-tokens:check",
+    "toolbar-collapse-label:check",
+    "toolbar-vibrant-selected-button:check",
+    "upgrade-focus-rest:check"
+  ]
+}

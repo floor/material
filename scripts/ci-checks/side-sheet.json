@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "divider-sheet-conformance:check",
+    "forced-colors-edges:check",
+    "sheet-closed-focus:check",
+    "side-sheet-pressed-state:check",
+    "spring-tokens:check"
+  ]
+}

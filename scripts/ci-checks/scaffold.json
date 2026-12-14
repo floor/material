@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "scaffold-adapters:check",
+    "scaffold-drag-handle:check",
+    "scaffold-nav-swap:check",
+    "scaffold-pane-bars:check",
+    "scaffold-rail-regions:check",
+    "scaffold-reflow:check",
+    "scaffold-rulers:check",
+    "scaffold-server:check",
+    "scaffold-split-pane:check",
+    "scaffold-third-pane:check",
+    "scaffold-webkit-zoom:check",
+    "scaffold:check"
+  ]
+}

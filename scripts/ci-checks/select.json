@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "form-control-state:check",
+    "form-reconnect:check",
+    "material-compat:check",
+    "select-check-dense:check",
+    "select-opening-keys:check",
+    "select-popup:check",
+    "select-pressed-state:check",
+    "select:check",
+    "text-field-preupgrade:check",
+    "upgrade-focus-rest:check"
+  ]
+}

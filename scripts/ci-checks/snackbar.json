@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "boolean-value-default:check",
+    "closed-surfaces:check",
+    "material-compat:check",
+    "snackbar-conformance:check",
+    "spring-tokens:check"
+  ]
+}

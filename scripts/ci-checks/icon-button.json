@@ -1,0 +1,8 @@
+{
+  "checks": [
+    "forced-colors-buttons:check",
+    "form-reconnect:check",
+    "icon-button-tooltip:check",
+    "ripple-zoom:check"
+  ]
+}

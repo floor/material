@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "bottom-sheet-top-inset:check",
+    "bottom-sheet:check",
+    "divider-sheet-conformance:check",
+    "forced-colors-edges:check",
+    "sheet-closed-focus:check",
+    "spring-tokens:check"
+  ]
+}
