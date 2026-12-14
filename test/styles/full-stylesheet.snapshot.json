@@ -356,6 +356,7 @@
     ".mtrl-carousel__content",
     ".mtrl-carousel__content>*",
     ".mtrl-carousel__description",
+    ".mtrl-carousel__focus-ring",
     ".mtrl-carousel__image",
     ".mtrl-carousel__item",
     ".mtrl-carousel__item:active",

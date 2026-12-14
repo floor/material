@@ -6,6 +6,7 @@ const knownSchedules = new Map([
   ["ci.yml", [{ cron: "17 3 * * *" }]], // Run the overnight browser matrix.
   ["combined-stylesheet-pins.yml", [{ cron: "19 3 * * *" }]], // Check published stylesheet pins.
   ["heap-budgets.yml", [{ cron: "37 3 * * *" }]], // Monitor overnight heap budgets.
+  ["m3-spec-change.yml", [{ cron: "17 4 * * *" }]], // Detect upstream M3 DSDB token changes.
 ]);
 
 test("workflows use no pull_request_target or new schedules", async () => {
