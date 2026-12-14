@@ -107,12 +107,17 @@ $menu: "#{base.$prefix}-menu";
     }
 
     // Outlined select tokens (M3 Text field - Select, outlined):
-    // SurfaceContainerHighest container, 3dp focus outline, 16sp populated label line-height.
+    // SurfaceContainerHighest container, OnSurface 0.08 hover state layer,
+    // 3dp focus outline, 16sp populated label line-height.
     $floating-line-height: m.typography-value("body-small", "line-height", 16px);
     &.#{$field}--outlined {
         .#{$field}__field {
             background-color: t.color("surface-container-highest");
             border-radius: v.shape("extra-small");
+        }
+
+        &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(:has(.#{$field}__input:disabled)) .#{$field}__input {
+            background-image: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
         }
 
         &.#{$field}--focused {
