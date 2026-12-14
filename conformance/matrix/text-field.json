@@ -5115,41 +5115,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/filled-autocomplete/text-field/focus/active-indicator/height",
-        "property": "Active indicator height",
-        "aspect": "size",
-        "m3Token": "md.comp.filled-autocomplete.text-field.focus.active-indicator.height",
-        "case": "filled/coverage/focus",
-        "element": "indicator",
-        "variant": "filled",
-        "state": "focus",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-autocomplete.text-field.focus.active-indicator.height",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "3px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "text-field/m3/filled-autocomplete/text-field/focus/input-text/color",
         "property": "Input text color",
         "aspect": "colour",
@@ -6139,7 +6104,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -6179,7 +6144,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -6352,41 +6317,6 @@
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "text-field/m3/filled-autocomplete/text-field/leading-icon/size",
-        "property": "Leading icon size",
-        "aspect": "size",
-        "m3Token": "md.comp.filled-autocomplete.text-field.leading-icon.size",
-        "case": "filled/coverage/rest",
-        "element": "leadingIcon",
-        "variant": "filled",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "20dp",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.filled-autocomplete.text-field.leading-icon.size",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "24px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/color",
@@ -7241,7 +7171,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -7281,7 +7211,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -7649,51 +7579,6 @@
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "text-field/m3/outlined-autocomplete/text-field/container/color",
-        "property": "Container color",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.container.color",
-        "case": "outlined/coverage/rest",
-        "element": "input",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "SurfaceContainerHighest",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.container.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/container/height",
@@ -8753,86 +8638,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/color",
-        "property": "Hover state layer colour",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.error.hover.state-layer.color",
-        "case": "outlined/coverage/error-hover",
-        "element": "input",
-        "variant": "outlined",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.error.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "Outlined hover paints no state layer, so the input background stays transparent.",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/opacity",
-        "property": "Hover state layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.error.hover.state-layer.opacity",
-        "case": "outlined/coverage/error-hover",
-        "element": "input",
-        "variant": "outlined",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.error.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "Outlined hover paints no state layer, so the input background stays transparent.",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/error/hover/supporting-text/color",
         "property": "Supporting text color",
         "aspect": "colour",
@@ -9361,41 +9166,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/focus/outline/width",
-        "property": "Outline width",
-        "aspect": "size",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.focus.outline.width",
-        "case": "outlined/coverage/focus",
-        "element": "outline",
-        "variant": "outlined",
-        "state": "focus",
-        "density": 0,
-        "spec": {
-          "value": "2dp",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.focus.outline.width",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "3px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/supporting-text/color",
         "property": "Supporting text color",
         "aspect": "colour",
@@ -9528,51 +9298,6 @@
         "issue": null
       },
       {
-        "id": "text-field/m3/outlined-autocomplete/text-field/hover/label-text/color",
-        "property": "Label text color",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.hover.label-text.color",
-        "case": "outlined/coverage/hover",
-        "element": "label",
-        "variant": "outlined",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurfaceVariant",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.hover.label-text.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "OnSurface",
-          "engines": null,
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "text-field/m3/outlined-autocomplete/text-field/hover/leading-icon/color",
         "property": "Leading icon color",
         "aspect": "colour",
@@ -9693,86 +9418,6 @@
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/color",
-        "property": "Hover state layer colour",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.hover.state-layer.color",
-        "case": "outlined/coverage/hover",
-        "element": "input",
-        "variant": "outlined",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "OnSurface",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.hover.state-layer.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "Outlined hover paints no state layer, so the input background stays transparent.",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/opacity",
-        "property": "Hover state layer opacity",
-        "aspect": "colour",
-        "m3Token": "md.comp.outlined-autocomplete.text-field.hover.state-layer.opacity",
-        "case": "outlined/coverage/hover",
-        "element": "input",
-        "variant": "outlined",
-        "state": "hover",
-        "density": 0,
-        "spec": {
-          "value": "0.08",
-          "url": "https://m3.material.io/components/text-fields/specs",
-          "section": "Tokens & specs · md.comp.outlined-autocomplete.text-field.hover.state-layer.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "Outlined hover paints no state layer, so the input background stays transparent.",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/hover/supporting-text/color",
@@ -10250,7 +9895,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -10290,7 +9935,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -11316,7 +10961,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -11356,7 +11001,7 @@
             "size": "12px",
             "weight": "400",
             "lineHeight": "16px",
-            "tracking": "0px"
+            "tracking": "0.375px"
           }
         },
         "status": {
@@ -11682,6 +11327,779 @@
         "issue": null
       },
       {
+        "id": "text-field/m3/text-fields/caret/color",
+        "property": "Caret colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.caret.color",
+        "case": "filled/coverage/focus",
+        "element": "input",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.caret.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/container/min-height",
+        "property": "Container minimum height",
+        "aspect": "size",
+        "m3Token": "md.comp.text-fields.container.min-height",
+        "case": "filled/coverage/rest",
+        "element": "field",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "56dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.container.min-height",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "56px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.text-fields.container.shape",
+        "case": "outlined/coverage/rest",
+        "element": "outline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.container.shape",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerExtraSmall",
+          "engines": null,
+          "resolved": {
+            "radius": "4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/active-indicator/opacity",
+        "property": "Disabled active indicator opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.active-indicator.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "input",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.active-indicator.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/container/opacity",
+        "property": "Disabled container opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.container.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "input",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.container.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.04",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/input-text/opacity",
+        "property": "Disabled input text opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.input-text.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "input",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.input-text.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/label-text/opacity",
+        "property": "Disabled label text opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.label-text.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "label",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.label-text.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/leading-icon/opacity",
+        "property": "Disabled leading icon opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.leading-icon.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "leading",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.leading-icon.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/supporting-text/opacity",
+        "property": "Disabled supporting text opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.supporting-text.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "helper",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.supporting-text.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/disabled/trailing-icon/opacity",
+        "property": "Disabled trailing icon opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.disabled.trailing-icon.opacity",
+        "case": "filled/coverage/disabled",
+        "element": "trailing",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.disabled.trailing-icon.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/caret/color",
+        "property": "Error caret colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.caret.color",
+        "case": "filled/coverage/error-focus",
+        "element": "input",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.caret.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/container/color",
+        "property": "Error container colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.container.color",
+        "case": "filled/coverage/error-rest",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "ErrorContainer",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.container.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#F9DEDC",
+            "dark": "#8C1D18",
+            "seed": "#FFDAD6"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerHighest",
+          "engines": null,
+          "resolved": {
+            "light": "#E6E0E9",
+            "dark": "#36343B",
+            "seed": "#DEE4DE"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/error/container/outline",
+        "property": "Error container outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.container.outline",
+        "case": "outlined/coverage/error-rest",
+        "element": "outline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.container.outline",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/input-text/color",
+        "property": "Error input text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.input-text.color",
+        "case": "filled/coverage/error-rest",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.input-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/input-text/placeholder/color",
+        "property": "Error placeholder colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.input-text.placeholder.color",
+        "case": "filled/light/error-focus",
+        "element": "placeholder",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.input-text.placeholder.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/label-text/color",
+        "property": "Error label text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.label-text.color",
+        "case": "filled/coverage/error-rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.label-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/leading-icon/color",
+        "property": "Error leading icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.leading-icon.color",
+        "case": "filled/coverage/error-rest",
+        "element": "leading",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.leading-icon.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/state-layer/color",
+        "property": "Error state layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.state-layer.color",
+        "case": "filled/coverage/error-hover",
+        "element": "input",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnError",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.state-layer.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/error/supporting-text/color",
+        "property": "Error supporting text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.supporting-text.color",
+        "case": "filled/coverage/error-rest",
+        "element": "helper",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.supporting-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/error/trailing-icon/color",
+        "property": "Error trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.error.trailing-icon.color",
+        "case": "filled/coverage/error-rest",
+        "element": "trailing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Error",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.error.trailing-icon.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Error",
+          "engines": null,
+          "resolved": {
+            "light": "#B3261E",
+            "dark": "#F2B8B5",
+            "seed": "#BA1A1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "text-field/m3/text-fields/filled/container/color",
         "property": "Container color",
         "aspect": "colour",
@@ -11723,8 +12141,1104 @@
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/focused/indicator/color",
+        "property": "Focused indicator colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.focused.indicator.color",
+        "case": "outlined/coverage/focus",
+        "element": "outline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.focused.indicator.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/focused/indicator/outline/offset",
+        "property": "Focused indicator outline offset",
+        "aspect": "focus",
+        "m3Token": "md.comp.text-fields.focused.indicator.outline.offset",
+        "case": "outlined/coverage/focus",
+        "element": "focusOffset",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "-3dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.focused.indicator.outline.offset",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "-3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/focused/indicator/thickness",
+        "property": "Focused indicator thickness",
+        "aspect": "size",
+        "m3Token": "md.comp.text-fields.focused.indicator.thickness",
+        "case": "outlined/coverage/focus",
+        "element": "outline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "3dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.focused.indicator.thickness",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "3px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/focused/state-layer/opacity",
+        "property": "Focused state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.focused.state-layer.opacity",
+        "case": "filled/coverage/focus",
+        "element": "input",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.focused.state-layer.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/gap/container-supporting-text",
+        "property": "Container to supporting text gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.gap.container-supporting-text",
+        "case": "filled/coverage/rest",
+        "element": "support",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.gap.container-supporting-text",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/gap/horizontal",
+        "property": "Icon to input text horizontal gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.gap.horizontal",
+        "case": "filled/coverage/with-icons",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.gap.horizontal",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/hovered/state-layer/opacity",
+        "property": "Hovered state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.hovered.state-layer.opacity",
+        "case": "filled/coverage/hover",
+        "element": "input",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "0.08",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.hovered.state-layer.opacity",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/input-text/color",
+        "property": "Input text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.input-text.color",
+        "case": "filled/coverage/rest",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.input-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/input-text/placeholder/color",
+        "property": "Placeholder colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.input-text.placeholder.color",
+        "case": "filled/light/focus",
+        "element": "placeholder",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.input-text.placeholder.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/input-text/prefix/color",
+        "property": "Prefix text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.input-text.prefix.color",
+        "case": "filled/coverage/rest",
+        "element": "prefix",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.input-text.prefix.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/input-text/suffix/color",
+        "property": "Suffix text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.input-text.suffix.color",
+        "case": "filled/coverage/rest",
+        "element": "suffix",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.input-text.suffix.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/input-text/type",
+        "property": "Input text typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.text-fields.input-text.type",
+        "case": "filled/coverage/rest",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodyLarge",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.input-text.type",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/label-text/color",
+        "property": "Label text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.label-text.color",
+        "case": "filled/coverage/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.label-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/label-text/type",
+        "property": "Populated label text typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.text-fields.label-text.type",
+        "case": "filled/coverage/populated-label",
+        "element": "paintedLabel",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelSmall",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.label-text.type",
+          "read": "2026-12-13",
+          "resolved": {
+            "size": "11pt",
+            "weight": "500",
+            "lineHeight": "16pt",
+            "tracking": "0.5pt"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.375px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/label-text/without-placeholder/type",
+        "property": "Resting label text typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.text-fields.label-text.without-placeholder.type",
+        "case": "filled/light/rest",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "BodyLarge",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.label-text.without-placeholder.type",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/leading-icon/color",
+        "property": "Leading icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.leading-icon.color",
+        "case": "filled/coverage/rest",
+        "element": "leading",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.leading-icon.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/leading-icon/size",
+        "property": "Leading icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.text-fields.leading-icon.size",
+        "case": "filled/coverage/rest",
+        "element": "leadingIcon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.leading-icon.size",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/outline/color",
+        "property": "Outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.outline.color",
+        "case": "outlined/coverage/rest",
+        "element": "outline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OutlineVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.outline.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/outline/width",
+        "property": "Outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.text-fields.outline.width",
+        "case": "outlined/coverage/rest",
+        "element": "outline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.outline.width",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/padding/horizontal",
+        "property": "Horizontal padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.padding.horizontal",
+        "case": "filled/coverage/no-icons",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.padding.horizontal",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/padding/vertical",
+        "property": "Vertical padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.padding.vertical",
+        "case": "filled/coverage/with-icons",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.padding.vertical",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/state-layer/color",
+        "property": "State layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.state-layer.color",
+        "case": "filled/coverage/hover",
+        "element": "input",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.state-layer.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/supporting-text/color",
+        "property": "Supporting text colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.supporting-text.color",
+        "case": "filled/coverage/rest",
+        "element": "helper",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.supporting-text.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/supporting-text/gap/horizontal",
+        "property": "Supporting text to counter gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.supporting-text.gap.horizontal",
+        "case": "filled/coverage/rest",
+        "element": "support",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.supporting-text.gap.horizontal",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/supporting-text/padding/horizontal",
+        "property": "Supporting text horizontal padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.supporting-text.padding.horizontal",
+        "case": "filled/coverage/rest",
+        "element": "support",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.supporting-text.padding.horizontal",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/supporting-text/type",
+        "property": "Supporting text typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.text-fields.supporting-text.type",
+        "case": "filled/coverage/rest",
+        "element": "helper",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelSmall",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.supporting-text.type",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodySmall",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "400",
+            "lineHeight": "16px",
+            "tracking": "0.4px"
+          }
+        },
+        "status": {
+          "spec": "drift",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": "https://github.com/floor/material/issues/1699"
+      },
+      {
+        "id": "text-field/m3/text-fields/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.text-fields.trailing-icon.color",
+        "case": "filled/coverage/rest",
+        "element": "trailing",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.trailing-icon.color",
+          "read": "2026-12-13",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/trailing-icon/size",
+        "property": "Trailing icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.text-fields.trailing-icon.size",
+        "case": "filled/coverage/rest",
+        "element": "trailingIcon",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.trailing-icon.size",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "text-field/m3/text-fields/with-input-text/padding/vertical",
+        "property": "Populated vertical padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.text-fields.with-input-text.padding.vertical",
+        "case": "outlined/coverage/no-icons",
+        "element": "input",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/text-fields/specs",
+          "section": "Tokens & specs · md.comp.text-fields.with-input-text.padding.vertical",
+          "read": "2026-12-13"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/outline-colour/outlined/disabled",
@@ -14715,7 +16229,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "20e65681fbc78eaf8a0c881deec9875b19927691ccd54891d727ef9fadd7e997",
-    "measurementHash": "8df72d6bcfad9b379412f5549a50a55fa76cadc23302debc7cfc8b29cb4c717c"
+    "inputHash": "c4d695facc8da4fad39e82e3b224fe621ac75b460ec6e5fa82b7fb6893eb428a",
+    "measurementHash": "8518ab98f239b7776cc10f30d07afcf4696deb95da347c51c95876bc2cc2313b"
   }
 }
