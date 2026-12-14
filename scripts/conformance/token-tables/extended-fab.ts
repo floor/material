@@ -37,8 +37,16 @@ const tables: ComponentTables = {
     [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
   ])),
   manual: [
-    // Family tokens use the generator's shared-font refusal. A suffix here would also classify null fonts.
-    { suffix: "md.comp.extended-fab.label-text", reason: "The composite type token names a role without resolved metrics and the part paints another role; its individual typography metrics are measured by their own tokens (#1119)." },
+    // Deprecated pre-Expressive baseline extended FAB layout and LabelLarge typography tokens (#1671).
+    { suffix: "md.comp.extended-fab.icon-label-space", reason: "Deprecated baseline extended FAB spacing (12dp) is not implemented; M3 Expressive small extended FAB uses 8dp (#1671)." },
+    { suffix: "md.comp.extended-fab.trailing-space", reason: "Deprecated baseline extended FAB trailing padding (20dp) is not implemented; M3 Expressive small extended FAB uses 16dp (#1671)." },
+    { suffix: "md.comp.extended-fab.label-text", reason: "Deprecated baseline extended FAB LabelLarge typography is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671)." },
+    ...(["primary", "secondary", "tertiary"] as const).flatMap(colour =>
+      (["size", "line-height", "tracking"] as const).map(metric => ({
+        suffix: `md.comp.extended-fab.${colour}.label-text.${metric}`,
+        reason: "Deprecated baseline extended FAB LabelLarge typography metric is not implemented; M3 Expressive small extended FAB uses TitleMedium (#1671).",
+      })),
+    ),
   ],
 };
 
