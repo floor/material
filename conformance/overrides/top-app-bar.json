@@ -1,0 +1,136 @@
+{
+ "top-app-bar/large-flexible/expressive/rest": {
+  "reason": "The fixture mounts the large flexible variant directly.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "AppBar.kt",
+   "symbol": "LargeFlexibleTopAppBar",
+   "line": 814,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L814"
+  }
+ },
+ "top-app-bar/leading-space/small/rest": {
+  "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
+  "compose": {
+   "value": "4dp",
+   "file": "AppBar.kt",
+   "symbol": "TopAppBarHorizontalPadding",
+   "line": 3610,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
+  }
+ },
+ "top-app-bar/medium-flexible/expressive/rest": {
+  "reason": "The fixture mounts the medium flexible variant directly.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "AppBar.kt",
+   "symbol": "MediumFlexibleTopAppBar",
+   "line": 618,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L618"
+  }
+ },
+ "top-app-bar/search-variant/expressive/rest": {
+  "reason": "Compose uses the search bar component for this app bar pattern. The probe requests a search variant on the Material app bar.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "SearchBar.kt",
+   "symbol": "SearchBar",
+   "line": 260,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L260"
+  }
+ },
+ "top-app-bar/subtitle/expressive/rest": {
+  "reason": "The fixture measures a visible subtitle on the medium flexible bar.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "AppBar.kt",
+   "symbol": "MediumFlexibleTopAppBar",
+   "line": 618,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L618"
+  }
+ },
+ "top-app-bar/title-inset/large-no-leading/rest": {
+  "reason": "Compose adds title inset to the outer row padding for a combined 16 dp.",
+  "spec": {
+   "value": "16dp",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "16dp",
+   "file": "AppBar.kt",
+   "symbol": "TopAppBarTitleInset",
+   "line": 3615,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3615"
+  }
+ },
+ "top-app-bar/title-inset/medium-no-leading/rest": {
+  "reason": "Compose adds title inset to the outer row padding for a combined 16 dp.",
+  "spec": {
+   "value": "16dp",
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Measurements",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "16dp",
+   "file": "AppBar.kt",
+   "symbol": "TopAppBarTitleInset",
+   "line": 3615,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3615"
+  }
+ },
+ "top-app-bar/trailing-icon-gap/small-compact-compat-3-16/rest": {
+  "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 480 px viewport. The reading uses the published 3.16 compatibility sheet.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Small top app bar",
+   "read": "2026-11-26"
+  }
+ },
+ "top-app-bar/trailing-icon-gap/small-compat-3-16/rest": {
+  "reason": "The gap between adjacent trailing buttons is not stated by part in text. Measured between button boxes at a 880 px viewport. The reading uses the published 3.16 compatibility sheet.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/app-bars/specs",
+   "section": "Small top app bar",
+   "read": "2026-11-26"
+  }
+ },
+ "top-app-bar/trailing-space/small/rest": {
+  "reason": "The 48 dp Compose target begins 4 dp from the bar edge. Its 24 dp glyph therefore begins 16 dp from that edge.",
+  "compose": {
+   "value": "4dp",
+   "file": "AppBar.kt",
+   "symbol": "TopAppBarHorizontalPadding",
+   "line": 3610,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
+  }
+ }
+}
