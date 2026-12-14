@@ -33,8 +33,15 @@ const tables: ComponentTables = {
   // reader scores a solid background, so those tokens stay hand-measured or
   // unbound. Outlined hover draws no layer; its rows are hand-measured.
   manual: [
-    { suffix: "state-layer.color", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined hover paints no state layer; those rows are hand-measured." },
-    { suffix: "state-layer.opacity", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined hover paints no state layer; those rows are hand-measured." },
+    { suffix: "state-layer.color", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined autocomplete hover is not implemented (#1306)." },
+    { suffix: "state-layer.opacity", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined autocomplete hover is not implemented (#1306)." },
+    // Autocomplete-specific text-field tokens whose M3 values diverge from plain
+    // text-field; the library does not implement an autocomplete component (#1306).
+    { suffix: "md.comp.filled-autocomplete.text-field.leading-icon.size", reason: "Autocomplete variant not implemented (#1306); plain filled text field uses 24dp." },
+    { suffix: "md.comp.filled-autocomplete.text-field.focus.active-indicator.height", reason: "Autocomplete variant not implemented (#1306)." },
+    { suffix: "md.comp.outlined-autocomplete.text-field.container.color", reason: "Autocomplete variant not implemented (#1306); plain outlined text field container is transparent." },
+    { suffix: "md.comp.outlined-autocomplete.text-field.hover.label-text.color", reason: "Autocomplete variant not implemented (#1306); plain outlined text field hover label is OnSurface." },
+    { suffix: "md.comp.outlined-autocomplete.text-field.focus.outline.width", reason: "Autocomplete variant not implemented (#1306); plain outlined text field focus outline is 3dp." },
   ],
   cases: variants.flatMap(variant => [
     // Resting unpopulated label-text metrics come from light/rest; coverage/rest
