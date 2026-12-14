@@ -295,8 +295,9 @@ describe("the fast tier", () => {
     expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
-  test("documents and unit tests run no browser check", () => {
-    for (const files of [["docs/guide.md"], ["CONTRIBUTING.md", ".changes/note.md"], ["test/core/utils.test.ts"], ["scripts/fixtures/type-shapes.json"]]) {
+  test("documents, pin updates and unit tests run no browser check", () => {
+    for (const files of [["docs/guide.md"], ["CONTRIBUTING.md", ".changes/note.md"], ["test/core/utils.test.ts"],
+      ["scripts/fixtures/type-shapes.json"], ["scripts/pins-update.ts"]]) {
       const result = pick(files);
       expect(result.full).toBe(false);
       expect(result.matrix).toEqual([]);

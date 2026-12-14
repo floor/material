@@ -26,11 +26,12 @@ const mount:Case["mount"] = (mtrl,host,data) => {
   const create=mtrl.createSelect as unknown as (config:SelectConfig)=>SelectComponent;
   const menuConfig = {
     ...(nearBottom ? { container: document.body, maxHeight: "280px" } : {}),
-    ...(baseline ? { variant: "baseline" as const } : {}),
   };
   const select=create({
     options,value:popup?"1":undefined,variant,density:compact?"compact":"default",disabled:state==="disabled",
     required:true,label:"Country",supportingText:"Choose one option",error,layer:top?"top":undefined,
+    // The baseline case measures the documented option, not a menu variant.
+    ...(baseline ? { popupSurface: "baseline" as const } : {}),
     menu:Object.keys(menuConfig).length>0?menuConfig:undefined,
   });
   page.conformanceSelect=select;

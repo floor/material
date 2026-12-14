@@ -43,6 +43,19 @@ test('expansion keeps destination nodes and focus and emits only on changes', ()
     rail.collapse();
     expect(rail.isExpanded()).toBe(false);
 });
+test('expandLabel and collapseLabel name the toggle button with defaults when omitted', () => {
+    const custom = make({ expandLabel: 'Open rail', collapseLabel: 'Close rail' });
+    const customToggle = custom.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(customToggle.getAttribute('aria-label')).toBe('Open rail');
+    custom.expand();
+    expect(customToggle.getAttribute('aria-label')).toBe('Close rail');
+
+    const defaulted = make();
+    const defaultToggle = defaulted.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Expand navigation');
+    defaulted.expand();
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Collapse navigation');
+});
 test('keyboard moves focus past disabled items without changing selection', () => {
     const rail = make({ items: [{ id: 'a', label: 'A', icon: 'A', active: true }, { id: 'b', label: 'B', icon: 'B', disabled: true }, { id: 'c', label: 'C', icon: 'C' }] });
     const a = rail.element.querySelector<HTMLElement>('[data-id="a"]')!;

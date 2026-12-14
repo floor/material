@@ -16,7 +16,8 @@
  * difference from the committed ones, writes nothing, and does not measure —
  * the size commands write scratch under the checkout. It needs the analysis a
  * previous `bun run size` and `bun run size:check` left in `analysis/`, or
- * `--analysis <dir>`. `--skip-measure` does the same for a real run.
+ * `--analysis <dir>`. `--skip-measure` reuses size and heap reports. Every
+ * real run reads the combined stylesheet pins from a fresh build.
  */
 import assert from "node:assert/strict";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -28,6 +29,7 @@ import { hasSplitMatrix, legacyMatrixPath, matrixIndexPath } from "./conformance
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "./heap-budget-report";
 import { FILES, installSectionProblems } from "./readme-blocks";
 import { buildReleaseTables, tableDiffs } from "./release-tables";
+import { stylesheetBaseline } from "./stylesheet-pins";
 import { assertDistFromTree } from "./dist-stamp";
 
 interface Options {
@@ -225,6 +227,7 @@ async function main(): Promise<void> {
     `CHANGELOG.md: a ${options.version} section from ${fragments.length} fragment(s), and ${fragments.map((fragment) => fragment.path).join(", ")} deleted`,
     ...(changelog.json === undefined ? [] : [`${CHANGELOG_JSON}: generated from the same release entries`]),
     `${matrixFile}: material ${matrix.material} → ${options.version}`,
+    `${stylesheetBaseline}: pins:update --combined from the build`,
     ...Object.keys(tables).map((path) => `${path}: ${committed[path] === undefined ? "created" : diffs.some((diff) => diff.startsWith(`${path}:`)) ? "changed" : "unchanged"} from the local measurement`),
     ...(hasHeapCheck ? [`${HEAP_MARKDOWN} and ${HEAP_JSON}: release heap measurements`] : []),
   ];
@@ -237,6 +240,8 @@ async function main(): Promise<void> {
     return;
   }
 
+  const { updateCombinedPins } = await import("./pins-update");
+  const pinsChanged = await updateCombinedPins(options.root);
   const nextManifest = `${JSON.stringify({ ...manifest, version: options.version }, null, 2)}\n`;
   await writeFile(paths.manifest, nextManifest);
   await writeFile(paths.changelog, changelog.changelog);
@@ -248,6 +253,7 @@ async function main(): Promise<void> {
 
   const staged = ["package.json", "CHANGELOG.md", matrixFile, ...Object.keys(tables), ...fragments.map((fragment) => fragment.path)];
   staged.push(...Object.keys(heapReports));
+  if (pinsChanged) staged.push(stylesheetBaseline);
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
   await run(["git", "add", "--", ...staged], options.root);
   await run(["git", "commit", "-m", `release: bump material to ${options.version}`, "-m", options.trailer!], options.root);

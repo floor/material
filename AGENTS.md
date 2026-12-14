@@ -198,8 +198,9 @@ pull request.
 
 To run a check in CI: add a `package.json` script such as `"menu-container-space:check": "bun run
 scripts/check-menu-container-space.ts"`, put that script name in one group of `GROUPS` in
-`scripts/ci-checks.ts` (the manifest the fast tier and the full matrix both read), and add it to
-the list in `test/build/ci-commands.test.ts` (the test fails when CI stops running a command).
+`scripts/ci-checks.ts` (the manifest the fast tier and the full matrix both read). The command
+test discovers browser checks from the package scripts and compares them with the groups and
+the workflow. Leave the frozen migration baseline alone.
 Choose the group by area when a fitting one exists — `components-a`/`components-b` for factories,
 `elements-a`/`elements-b` for the elements, `shadow-styles` for the styles — and give a slow
 check a group of its own, because a run takes as long as its slowest group. The group's
@@ -345,8 +346,7 @@ styles) and `browser`, a matrix of groups read from `scripts/ci-checks.ts`, each
 `ssr-worker`. Which browser groups and comparators run is selected by `scripts/ci-checks.ts` (see
 *CI tiers* below). `ci-ok` passes when every required job succeeds, accepts the jobs a run was
 meant to skip, and fails when a job the run was meant to run was skipped; the `check` job mirrors
-`ci-ok`. A new check joins a group of `GROUPS` in `scripts/ci-checks.ts` and the list in
-`test/build/ci-commands.test.ts`.
+`ci-ok`. The workload test in `test/build/ci-commands.test.ts` checks the exact command counts.
 
 ## CI tiers
 
@@ -355,7 +355,7 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
 - A new component folder under `src/components` must be placed in `scripts/ci-checks.ts`: tagged on at least one check in `COVERS`, or listed in `NO_CHECK_OF_ITS_OWN`. `test/build/ci-checks.test.ts` fails otherwise.
-- A new browser check goes into one group of `GROUPS` and into the command list of `test/build/ci-commands.test.ts`.
+- Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
