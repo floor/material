@@ -345,11 +345,11 @@ const runLayout = async (context: BrowserContext, engine: string, spec: LayoutSp
       }
     }
     // The RTL case must actually scroll: a transitioning slide's mask changes
-    // width mid-motion, so a constant item width proves the drivers never
+    // main-axis span mid-motion, so a constant span proves the drivers never
     // moved the scroller off its clamped start edge.
     if (rtl) {
       assert.ok(
-        tracks.some((t) => t.maxItemW - t.minItemW > 1),
+        tracks.some((t) => (spec.vertical ? t.maxItemH - t.minItemH : t.maxItemW - t.minItemW) > 1),
         `${engine} ${spec.name}: RTL case never scrolled mid-motion ` +
         `(maxItemΔ=${maxItemDelta.toFixed(1)}px across ${tracks.length} items)`,
       );
