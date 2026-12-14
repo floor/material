@@ -62,8 +62,9 @@ const tables: ComponentTables = {
   // All three catalogue values are LabelLarge. TitleSmall shares every pinned
   // property, so a role citation has no unique role and stays without a value.
   // The 12 spring motion tokens specify symbolic fast-spatial physics parameters
-  // (stiffness 1400, damping 0.9) that CSS expresses as a pre-sampled linear()
-  // curve + 425ms duration rather than readable spring physics properties.
+  // that CSS expresses as a pre-sampled linear() curve + 425ms duration rather
+  // than readable spring physics properties (ExpressiveMotionTokens: stiffness
+  // 800, damping 0.6 in src/styles/abstract/_variables.scss:9).
   declared: [
     ...["label-text", "small.label-text", "xsmall.label-text"].map(token => ({
       suffix: `md.comp.button.${token}`,
@@ -71,11 +72,11 @@ const tables: ComponentTables = {
     })),
     {
       suffix: "pressed.container.corner-size.motion.spring.stiffness",
-      reason: "CSS has no spring-physics stiffness property; border-radius transitions with the pre-sampled fast-spatial linear() curve and 425ms duration (stiffness 1400, damping 0.9, verified by scripts/check-spring-tokens.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.stiffness with no resolved numeric scalar (https://m3.material.io/components/buttons/specs, read 2026-12-13).",
+      reason: "CSS has no spring-physics stiffness property; border-radius transitions with the pre-sampled Expressive fast-spatial linear() curve and 425ms duration (ExpressiveMotionTokens stiffness 800, damping 0.6 in src/styles/abstract/_variables.scss:9, verified by scripts/check-spring-tokens.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.stiffness with no resolved numeric scalar (https://m3.material.io/components/buttons/specs, read 2026-12-13).",
     },
     {
       suffix: "pressed.container.corner-size.motion.spring.damping",
-      reason: "CSS has no spring-physics damping property; border-radius transitions with the pre-sampled fast-spatial linear() curve and 425ms duration (stiffness 1400, damping 0.9, verified by scripts/check-spring-tokens.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.damping with no resolved numeric scalar (https://m3.material.io/components/buttons/specs, read 2026-12-13).",
+      reason: "CSS has no spring-physics damping property; border-radius transitions with the pre-sampled Expressive fast-spatial linear() curve and 425ms duration (ExpressiveMotionTokens stiffness 800, damping 0.6 in src/styles/abstract/_variables.scss:9, verified by scripts/check-spring-tokens.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.damping with no resolved numeric scalar (https://m3.material.io/components/buttons/specs, read 2026-12-13).",
     },
   ],
 };
