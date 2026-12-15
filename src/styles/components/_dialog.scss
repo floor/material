@@ -340,6 +340,9 @@ dialog.#{$component} {
     width: 24px;
     height: 24px;
     color: t.color("secondary");
+    // The icon wrapper paints the glyph in the secondary role; an explicit
+    // fill on the SVG or its shapes still wins over the inherited fill.
+    fill: currentColor;
 
     svg {
         width: 100%;

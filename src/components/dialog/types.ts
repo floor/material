@@ -391,6 +391,8 @@ export interface DialogStructure {
   /** The <hr> elements between the sections, only while shown */
   headerDivider: HTMLElement | null;
   footerDivider: HTMLElement | null;
+  /** Basic dialog hero icon wrapper; detached while the size is fullscreen, null without an icon */
+  icon: HTMLElement | null;
   container: HTMLElement;
 }
 

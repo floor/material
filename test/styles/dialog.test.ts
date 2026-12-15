@@ -60,6 +60,8 @@ describe('dialog stylesheet', () => {
     expect(value('.mtrl-dialog__icon', 'color')).toBe('var(--mtrl-sys-color-secondary)');
     expect(value('.mtrl-dialog__icon', 'width')).toBe('24px');
     expect(value('.mtrl-dialog__icon', 'height')).toBe('24px');
+    // A plain SVG without its own fill paints in the secondary role.
+    expect(value('.mtrl-dialog__icon', 'fill')).toBe('currentColor');
     expect(value('.mtrl-dialog__icon svg', 'width')).toBe('100%');
     expect(value('.mtrl-dialog__icon svg', 'height')).toBe('100%');
     const slotted = '.mtrl-dialog__icon > slot[name=icon]::slotted(svg)';

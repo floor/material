@@ -28,6 +28,21 @@ const DIALOG_EVENTS = {
   AFTER_CLOSE: "afterclose",
 };
 
+/** The basic dialog's hero icon wrapper; a caller node stays inside it across size changes. */
+const createDialogIcon = (
+  component: Pick<DialogFeatureComponent, "getClass">,
+  icon: HTMLElement | string,
+): HTMLElement => {
+  const element = document.createElement("div");
+  element.classList.add(component.getClass("dialog__icon"));
+  if (typeof icon === "string") {
+    setHTML(element, icon);
+  } else {
+    element.appendChild(icon);
+  }
+  return element;
+};
+
 /**
  * Creates the dialog DOM structure with proper divider handling
  * @param config Dialog configuration
@@ -65,19 +80,14 @@ export const withStructure =
     config.closeButton ?? config.size === "fullscreen";
 
   // Create internal structure
+  let iconElement: HTMLElement | null = null;
   const createHeader = () => {
     const header = document.createElement("div");
     header.classList.add(component.getClass("dialog__header"));
 
     if (showIcon) {
-      const icon = document.createElement("div");
-      icon.classList.add(component.getClass("dialog__icon"));
-      if (typeof config.icon === "string") {
-        setHTML(icon, config.icon);
-      } else if (config.icon) {
-        icon.appendChild(config.icon);
-      }
-      header.appendChild(icon);
+      iconElement = createDialogIcon(component, config.icon!);
+      header.appendChild(iconElement);
     }
 
     const headerContent = document.createElement("div");
@@ -271,6 +281,7 @@ export const withStructure =
       footer,
       headerDivider,
       footerDivider,
+      icon: iconElement,
       container,
     },
   };
@@ -1224,6 +1235,27 @@ export const withSize =
             component.element,
             `${component.getClass("dialog")}--${size}`,
           );
+        }
+
+        // The hero icon and its centered layout belong to the basic dialog;
+        // a full-screen dialog leads with its close affordance. Keep the
+        // wrapper (and a caller node inside it) across size changes.
+        const showIcon = Boolean(component.config.icon) && size !== "fullscreen";
+        const header = component.structure.header;
+        const headerContent = header.querySelector(
+          `.${component.getClass("dialog__header-content")}`,
+        );
+        if (showIcon) {
+          let icon = component.structure.icon;
+          if (!icon) {
+            icon = createDialogIcon(component, component.config.icon!);
+            component.structure.icon = icon;
+          }
+          if (icon.parentElement !== header) header.insertBefore(icon, headerContent);
+          addClass(component.element, `${component.getClass("dialog")}--with-icon`);
+        } else {
+          component.structure.icon?.remove();
+          removeClass(component.element, `${component.getClass("dialog")}--with-icon`);
         }
       },
     },

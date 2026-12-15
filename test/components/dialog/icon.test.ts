@@ -68,4 +68,43 @@ describe('dialog hero icon', () => {
     expect(dialog.element.querySelector('.mtrl-dialog__header-close')).not.toBeNull();
     dialog.destroy();
   });
+
+  test('setSize hides the icon going to fullscreen and restores the same node coming back', () => {
+    const icon = document.createElement('span');
+    icon.className = 'author-icon';
+    const dialog = createDialog({
+      title: 'Delete file?', content: 'Body', icon, closeButton: true,
+    });
+    dialog.setSize('fullscreen');
+    expect(dialog.element.querySelector('.mtrl-dialog__icon')).toBeNull();
+    expect(dialog.element.classList.contains('mtrl-dialog--with-icon')).toBe(false);
+    expect(dialog.element.classList.contains('mtrl-dialog--fullscreen')).toBe(true);
+
+    dialog.setSize('medium');
+    const wrapper = dialog.element.querySelector('.mtrl-dialog__icon')!;
+    expect(wrapper.children[0]).toBe(icon);
+    expect(Array.from(dialog.element.querySelector('.mtrl-dialog__header')!.children).map((child) => child.classList[0])).toEqual([
+      'mtrl-dialog__icon', 'mtrl-dialog__header-content', 'mtrl-dialog__header-close',
+    ]);
+    expect(dialog.element.classList.contains('mtrl-dialog--with-icon')).toBe(true);
+    expect(dialog.element.classList.contains('mtrl-dialog--fullscreen')).toBe(false);
+    dialog.destroy();
+  });
+
+  test('setSize to medium shows the icon of a dialog created fullscreen', () => {
+    const dialog = createDialog({
+      size: 'fullscreen', title: 'Full screen', content: 'Body',
+      icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+    });
+    expect(dialog.element.querySelector('.mtrl-dialog__icon')).toBeNull();
+    dialog.setSize('medium');
+    const header = dialog.element.querySelector('.mtrl-dialog__header')!;
+    expect(Array.from(header.children).map((child) => child.classList[0])).toEqual([
+      'mtrl-dialog__icon', 'mtrl-dialog__header-content', 'mtrl-dialog__header-close',
+    ]);
+    expect(header.querySelector('.mtrl-dialog__icon svg')).not.toBeNull();
+    expect(dialog.element.classList.contains('mtrl-dialog--with-icon')).toBe(true);
+    expect(dialog.element.classList.contains('mtrl-dialog--fullscreen')).toBe(false);
+    dialog.destroy();
+  });
 });
