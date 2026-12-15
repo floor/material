@@ -296,7 +296,8 @@ describe("Material date picker", () => {
     key(query(docked, '[data-month="7"]'), "Y", true);
     expect(docked.calendar.getCurrentView()).toBe("year");
     expect(dMonth().disabled).toBe(true);
-    expect(dMonth().querySelector("svg")).toBeNull();
+    // The disabled month menu button keeps its dropdown icon (#1312); the year selector still drops its own.
+    expect(dMonth().querySelector("svg")).not.toBeNull();
     key(query(docked, "dialog"), "Escape");
     expect(docked.isOpen()).toBe(true);
     expect(docked.calendar.getCurrentView()).toBe("day");

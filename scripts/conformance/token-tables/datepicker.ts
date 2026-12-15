@@ -71,7 +71,10 @@ const tables: ComponentTables = {
     })),
     {
       match: { variant: "docked", state: "disabled" },
-      properties: ["menu-button.label-text.color", "menu-button.label-text.opacity"],
+      properties: [
+        "menu-button.label-text.color", "menu-button.label-text.opacity",
+        "menu-button.icon.color", "menu-button.icon.opacity",
+      ],
       fixtureCase: "docked/single/year/light",
     },
     ...variants.flatMap(variant => [
@@ -91,8 +94,6 @@ const tables: ComponentTables = {
     { suffix: "type", reason: "The pinned composite type has no comparison value. Its individual typography metrics remain distinct tokens." },
     { suffix: "surface-tint-layer.color", reason: "The rendered surface does not expose a separate elevation tint layer." },
     { suffix: "state-layer.opcaity", reason: "M3 spec spelling typo duplicating md.comp.date-picker.modal.range-selection.date.in-range.{hover,focus,pressed}.state-layer.opacity (counted once)." },
-    { suffix: "menu-button.disabled.icon.color", reason: "A disabled docked menu button drops its dropdown icon (_datepicker.scss), so no icon element is rendered." },
-    { suffix: "menu-button.disabled.icon.opacity", reason: "A disabled docked menu button drops its dropdown icon (_datepicker.scss), so no icon element is rendered." },
   ],
 };
 
