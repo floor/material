@@ -1,0 +1,17 @@
+{
+  "name": "material-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun src/build.js",
+    "test": "bun test test/",
+    "test:browser": "bun src/check.js",
+    "serve": "bun src/serve.js"
+  },
+  "dependencies": {
+    "material": "3.19.0"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
