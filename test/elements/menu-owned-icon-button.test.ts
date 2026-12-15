@@ -76,4 +76,33 @@ describe("<m-menu>.openerIconButton (#1135)", () => {
     expect(el.shadowRoot?.querySelector("button")).toBeNull();
     expect(el.anchor).toBe(anchor);
   });
+
+  test("replacing and clearing openerIconButton while open syncs aria-expanded and active state", () => {
+    const anchor = document.createElement("button");
+    anchor.id = "ext-anchor-open";
+    anchor.type = "button";
+    anchor.textContent = "External";
+    container.append(anchor);
+
+    const el = document.createElement("m-menu") as MenuElement;
+    el.setAttribute("anchor", "ext-anchor-open");
+    el.innerHTML = '<m-menu-item value="edit">Edit</m-menu-item>';
+    container.append(el);
+
+    el.openerIconButton = { icon: MORE_ICON, label: "First" };
+    el.show();
+    const firstBtn = el.shadowRoot?.querySelector("button");
+    expect(firstBtn?.getAttribute("aria-expanded")).toBe("true");
+
+    el.openerIconButton = { icon: MORE_ICON, label: "Second" };
+    const secondBtn = el.shadowRoot?.querySelector("button");
+    expect(secondBtn?.getAttribute("aria-label")).toBe("Second");
+    expect(secondBtn?.getAttribute("aria-expanded")).toBe("true");
+    expect(secondBtn?.classList.contains("mtrl-menu__opener--active")).toBe(true);
+
+    el.openerIconButton = null;
+    expect(el.shadowRoot?.querySelector("button")).toBeNull();
+    expect(anchor.getAttribute("aria-expanded")).toBe("true");
+    expect(anchor.classList.contains("mtrl-menu__opener--active")).toBe(true);
+  });
 });

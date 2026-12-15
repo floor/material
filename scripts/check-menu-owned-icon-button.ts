@@ -15,6 +15,8 @@ assert(bundle.success, String(bundle.logs));
 const menuJs = await bundle.outputs[0].text();
 
 const MORE_ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
+const PLAIN_CIRCLE_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>';
+const EXPLICIT_RED_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="rgb(255, 0, 0)"/></svg>';
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -28,11 +30,16 @@ const server = Bun.serve({
       return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head>
         <body>
           <div id="actions"></div>
+          <div id="second-mount"></div>
           <div id="disabled-actions"></div>
           <div id="vibrant-actions"></div>
+          <div id="explicit-fill-actions"></div>
+          <a id="ext-disabled-link" href="#should-not-navigate" aria-disabled="true">External link</a>
           <script type="module">
             import createMenu from "/menu.js";
             const icon = ${JSON.stringify(MORE_ICON)};
+            const plainCircle = ${JSON.stringify(PLAIN_CIRCLE_ICON)};
+            const explicitRed = ${JSON.stringify(EXPLICIT_RED_ICON)};
             const items = [
               { id: "edit", text: "Edit" },
               { id: "delete", text: "Delete" },
@@ -48,10 +55,36 @@ const server = Bun.serve({
               color: "standard",
             });
             window.__vibrantMenu = createMenu({
-              opener: { kind: "icon-button", mount: document.getElementById("vibrant-actions"), icon, label: "Vibrant actions", selected: true },
+              opener: { kind: "icon-button", mount: document.getElementById("vibrant-actions"), icon: plainCircle, label: "Vibrant actions", selected: true },
               items,
               color: "vibrant",
             });
+            window.__explicitFillMenu = createMenu({
+              opener: { kind: "icon-button", mount: document.getElementById("explicit-fill-actions"), icon: explicitRed, label: "Explicit fill", selected: true },
+              items,
+              color: "vibrant",
+            });
+            window.__extDisabledLinkMenu = createMenu({
+              opener: document.getElementById("ext-disabled-link"),
+              items,
+            });
+            window.__replaceOpener = () => {
+              window.__menu.setOpener({
+                kind: "icon-button",
+                mount: document.getElementById("second-mount"),
+                icon,
+                label: "Replaced actions",
+              });
+            };
+            window.__destroyAndSetOpener = () => {
+              window.__disabledMenu.destroy();
+              window.__disabledMenu.setOpener({
+                kind: "icon-button",
+                mount: document.getElementById("second-mount"),
+                icon,
+                label: "Orphan",
+              });
+            };
           </script>
         </body></html>`, { headers: { "Content-Type": "text/html" } });
     }
@@ -118,9 +151,47 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
   await page.waitForTimeout(100);
   assert.equal(await disBtn.getAttribute("aria-expanded"), "false", `${engine}: disabled button stays closed`);
 
-  // Vibrant selected button has tertiary container and on-tertiary icon
+  // Vibrant selected button paints plain SVG child with currentColor (white) and preserves explicit fills
   const vibBtn = page.locator("#vibrant-actions button");
   assert.equal(await vibBtn.count(), 1, `${engine}: vibrant selected button mounted`);
+  const circlePaint = await page.evaluate(() => {
+    const plainCircle = document.querySelector("#vibrant-actions button circle");
+    const explicitCircle = document.querySelector("#explicit-fill-actions button circle");
+    const iconWrap = document.querySelector("#vibrant-actions button .mtrl-menu__opener-icon");
+    return {
+      iconColor: iconWrap ? getComputedStyle(iconWrap).color : null,
+      plainFill: plainCircle ? getComputedStyle(plainCircle).fill : null,
+      explicitFill: explicitCircle ? getComputedStyle(explicitCircle).fill : null,
+    };
+  });
+  assert.equal(circlePaint.plainFill, circlePaint.iconColor, `${engine}: plain SVG child inherits currentColor`);
+  assert.equal(circlePaint.explicitFill, "rgb(255, 0, 0)", `${engine}: explicit SVG fill is preserved`);
+
+  // External <a href="#should-not-navigate" aria-disabled="true"> opens menu without navigating
+  const extLink = page.locator("#ext-disabled-link");
+  await extLink.click();
+  await page.waitForTimeout(100);
+  assert.equal(await extLink.getAttribute("aria-expanded"), "true", `${engine}: external aria-disabled link opens menu`);
+  assert.equal(await page.evaluate(() => window.location.hash), "", `${engine}: external aria-disabled link does not navigate`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+
+  // Replacing owned opener while open syncs aria-expanded, active class, and Escape focus return
+  await btn.click();
+  await page.waitForTimeout(100);
+  await page.evaluate(() => (window as Window & { __replaceOpener: () => void }).__replaceOpener());
+  const replacedBtn = page.locator("#second-mount button");
+  assert.equal(await btn.count(), 0, `${engine}: old owned button removed`);
+  assert.equal(await replacedBtn.getAttribute("aria-expanded"), "true", `${engine}: replaced button inherits aria-expanded="true"`);
+  assert.equal(await replacedBtn.evaluate((el) => el.classList.contains("mtrl-menu__opener--active")), true, `${engine}: replaced button inherits active class`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+  assert.equal(await replacedBtn.getAttribute("aria-expanded"), "false", `${engine}: replaced button closes on Escape`);
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Replaced actions", `${engine}: Escape focuses replaced button`);
+
+  // setOpener after destroy mounts no orphan button
+  await page.evaluate(() => (window as Window & { __destroyAndSetOpener: () => void }).__destroyAndSetOpener());
+  assert.equal(await page.locator("#second-mount button").count(), 1, `${engine}: setOpener after destroy mounts no orphan`);
 
   // Custom element <m-menu>.openerIconButton
   await page.goto(`${base}/element`, { waitUntil: "load" });
@@ -139,20 +210,46 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
   assert.equal(elState.expanded, "false", `${engine}: element button aria-expanded`);
   assert.equal(elState.hasSvg, true, `${engine}: element button svg`);
 
-  // Clearing openerIconButton restores external anchor
+  // Replace openerIconButton while open, then clear back to external anchor while open
+  await page.evaluate(() => {
+    const el = document.getElementById("el-menu") as HTMLElement & { openerIconButton: unknown; show: () => void };
+    el.show();
+    el.openerIconButton = { icon: ${JSON.stringify(MORE_ICON)}, label: "Replaced element actions" };
+  });
+  const replacedElState = await page.evaluate(() => {
+    const el = document.getElementById("el-menu") as HTMLElement;
+    const srBtn = el.shadowRoot?.querySelector("button");
+    return {
+      label: srBtn?.getAttribute("aria-label"),
+      expanded: srBtn?.getAttribute("aria-expanded"),
+      active: srBtn?.classList.contains("mtrl-menu__opener--active"),
+    };
+  });
+  assert.equal(replacedElState.label, "Replaced element actions", `${engine}: replaced element button label`);
+  assert.equal(replacedElState.expanded, "true", `${engine}: replaced element button stays expanded`);
+  assert.equal(replacedElState.active, true, `${engine}: replaced element button keeps active class`);
+
+  // Clearing openerIconButton while open restores external anchor with expanded=true, then Escape focuses anchor
   await page.evaluate(() => {
     const el = document.getElementById("el-menu") as HTMLElement & { openerIconButton: unknown };
     el.openerIconButton = null;
   });
   const afterClear = await page.evaluate(() => {
     const el = document.getElementById("el-menu") as HTMLElement & { anchor: HTMLElement | null };
+    const ext = document.getElementById("ext-anchor");
     return {
       hasShadowBtn: !!el.shadowRoot?.querySelector("button"),
       anchorId: el.anchor?.id,
+      extExpanded: ext?.getAttribute("aria-expanded"),
     };
   });
   assert.equal(afterClear.hasShadowBtn, false, `${engine}: clearing openerIconButton removes owned button`);
   assert.equal(afterClear.anchorId, "ext-anchor", `${engine}: clearing openerIconButton restores anchor`);
+  assert.equal(afterClear.extExpanded, "true", `${engine}: restored anchor gets aria-expanded="true" while open`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.getElementById("ext-anchor")?.getAttribute("aria-expanded")), "false", `${engine}: restored anchor clears aria-expanded on Escape`);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "ext-anchor", `${engine}: Escape returns focus to restored external anchor`);
 
   assert.deepEqual(errors, [], `${engine}: no page errors`);
   console.log(`${engine}: menu-owned icon-button opener passed`);

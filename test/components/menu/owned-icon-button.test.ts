@@ -137,4 +137,71 @@ describe("Menu owned icon-button opener (#1135)", () => {
       }),
     ).toThrow(/accessible label/i);
   });
+
+  test("preserves external anchor click and keyboard activation even with aria-disabled and href", () => {
+    window.location.hash = "";
+    const link = document.createElement("a");
+    link.href = "#should-not-navigate";
+    link.setAttribute("aria-disabled", "true");
+    link.textContent = "External link";
+    mount.append(link);
+
+    const menu = createMenu({
+      opener: link,
+      items: [{ id: "a", text: "Alpha" }],
+    });
+
+    const clickEv = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(clickEv);
+    expect(clickEv.defaultPrevented).toBe(true);
+    expect(menu.isOpen()).toBe(true);
+    expect(window.location.hash).toBe("");
+
+    menu.close(undefined, false, true);
+    const keyEv = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    link.dispatchEvent(keyEv);
+    expect(keyEv.defaultPrevented).toBe(true);
+    expect(menu.isOpen()).toBe(true);
+
+    menu.destroy();
+  });
+
+  test("replacing owned opener while open syncs expanded state and active class", () => {
+    const secondMount = document.createElement("div");
+    document.body.append(secondMount);
+    try {
+      const menu = createMenu({
+        opener: { kind: "icon-button", mount, icon: MORE_ICON, label: "Old" },
+        items: [{ id: "a", text: "Alpha" }],
+      });
+      menu.open(undefined, "mouse");
+      expect(menu.isOpen()).toBe(true);
+
+      menu.setOpener({ kind: "icon-button", mount: secondMount, icon: MORE_ICON, label: "New" });
+      expect(mount.querySelector("button")).toBeNull();
+      const newBtn = secondMount.querySelector("button");
+      expect(newBtn).not.toBeNull();
+      expect(newBtn?.getAttribute("aria-expanded")).toBe("true");
+      expect(newBtn?.classList.contains("mtrl-menu__opener--active")).toBe(true);
+      menu.destroy();
+    } finally {
+      secondMount.remove();
+    }
+  });
+
+  test("setOpener after destroy never mounts an orphan button", () => {
+    const secondMount = document.createElement("div");
+    document.body.append(secondMount);
+    try {
+      const menu = createMenu({
+        opener: { kind: "icon-button", mount, icon: MORE_ICON, label: "Old" },
+        items: [{ id: "a", text: "Alpha" }],
+      });
+      menu.destroy();
+      menu.setOpener({ kind: "icon-button", mount: secondMount, icon: MORE_ICON, label: "Orphan" });
+      expect(secondMount.querySelector("button")).toBeNull();
+    } finally {
+      secondMount.remove();
+    }
+  });
 });
