@@ -169,10 +169,18 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
 
   // External <a href="#should-not-navigate" aria-disabled="true"> opens menu without navigating
   const extLink = page.locator("#ext-disabled-link");
-  await extLink.click();
+  const extBox = await extLink.boundingBox();
+  assert(extBox, `${engine}: #ext-disabled-link boundingBox`);
+  await page.mouse.click(extBox.x + extBox.width / 2, extBox.y + extBox.height / 2);
   await page.waitForTimeout(100);
   assert.equal(await extLink.getAttribute("aria-expanded"), "true", `${engine}: external aria-disabled link opens menu`);
   assert.equal(await page.evaluate(() => window.location.hash), "", `${engine}: external aria-disabled link does not navigate`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(150);
+  await extLink.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+  assert.equal(await extLink.getAttribute("aria-expanded"), "true", `${engine}: external aria-disabled link opens on Enter`);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(150);
 
