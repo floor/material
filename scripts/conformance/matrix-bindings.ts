@@ -15,6 +15,7 @@ import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
+import { withTextFieldBaseline } from "./text-field-baseline";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import { extendedFabFontBindings } from "./extended-fab-bindings";
@@ -1104,7 +1105,7 @@ export const bindings: FixtureBinding[] = [
       undefined, "secondary", "md.comp.secondary-navigation-tab.label-text.font",
       generatedTokenSpec("tabs", "md.comp.secondary-navigation-tab.label-text.font")],
   ]),
-  fixture("text-field", "Text field", [
+  withTextFieldBaseline(fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,
     ["trailing-action-focus-ring/filled/focus", "Trailing action focus ring", "focus", "filled/trailing-focus", outline("trailing")],
     ["trailing-action-focus-ring/outlined/focus", "Trailing action focus ring", "focus", "outlined/trailing-focus", outline("trailing")],
@@ -1114,7 +1115,7 @@ export const bindings: FixtureBinding[] = [
     ["corner/outlined", "Container corner radius", "shape", "outlined/light/rest", corner("outline"), "OutlinedTextFieldTokens.ContainerShape", "outlined"],
     ["outline-width/outlined-focus", "Focus outline width", "focus", "outlined/light/focus", css("outline", "borderTopWidth"), "OutlinedTextFieldTokens.FocusOutlineWidth", "outlined"],
     ["leading-icon/filled", "Leading icon size", "size", "filled/light/rest", width("leadingIcon"), "FilledTextFieldTokens.LeadingIconSize", "filled"],
-  ]),
+  ])),
   fixture("time-picker", "Time picker", [
     ["scroll-variant/scroll/rest", "Scroll variant", "other", "input/scroll", present("scroll")],
     ["inline-embedding/input/rest", "Inline input embedding", "other", "input/inline", present("inline")],

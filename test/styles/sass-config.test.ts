@@ -38,6 +38,7 @@ describe("public configure-once Sass", () => {
   // scrim in components/_dialog.scss.
   // The inline time picker reservation and wrapped labels in
   // elements/_timepicker.scss refresh the pre-upgrade pins.
+  // Text Field Expressive first-paint styles move the elements digest (#1791).
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
   // The segmented button logical corner radii in
