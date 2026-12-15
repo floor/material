@@ -189,8 +189,9 @@ $calendar-width: 360px;
   @container #{$component} (min-width: #{$calendar-width}) {
     &--docked &__navigation { min-width: max-content; }
     &--docked &__prev, &--docked &__next { flex-shrink: 0; }
-    // A disabled peer drops its 18px dropdown icon and 4px gap. Keep its label in place.
-    &--docked &__month-selector:disabled, &--docked &__year-selector:disabled { padding-inline-end: 22px; }
+    // A disabled year selector drops its 18px dropdown icon and 4px gap. Keep its label
+    // in place; the disabled month selector keeps its icon and natural width.
+    &--docked &__year-selector:disabled { padding-inline-end: 22px; }
   }
   &--animate[open] { animation: #{$component}-appear v.motion('duration-short3') v.motion('easing-standard'); }
   @media (prefers-reduced-motion: reduce) { &--animate[open] { animation: none; } }
