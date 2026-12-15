@@ -4,6 +4,46 @@
     "name": "Navigation drawer",
     "properties": [
       {
+        "id": "navigation-drawer/bottom-container-shape",
+        "property": "Bottom drawer corner radius",
+        "aspect": "shape",
+        "m3Token": "md.comp.navigation-drawer.bottom.container.shape",
+        "case": "modal-bottom/light/ltr/selected/rest/0",
+        "element": "container",
+        "variant": "bottom",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeTop",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.bottom.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLargeTop",
+          "file": "NavigationDrawerTokens.kt",
+          "symbol": "BottomContainerShape",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L60",
+          "resolved": {
+            "radius": "16.0dp"
+          }
+        },
+        "material": {
+          "value": "CornerLargeTop",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-drawer/container-width/modal",
         "property": "Container width",
         "aspect": "size",
@@ -2572,7 +2612,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3c13d297b94cfadb0308cb2b7436fa02e153d080af287db525acfa260d9a976b",
-    "measurementHash": "6d3b760307f74008c6b703ac73dce9ef712773e78d13b533f09a488abae73c92"
+    "inputHash": "88caa6428aeadfe4fee853bea8ca86493c7b332d9e36da66e863ac93e003e7db",
+    "measurementHash": "44918d7c8a44c9e8052f57a0c5b388abb1858650d97aa4db0876ce0d2ab84c46"
   }
 }
