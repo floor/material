@@ -33,6 +33,33 @@ const scenarios = [
   { name: "card", component: "card" },
   { name: "dialog", component: "dialog" },
   { name: "snackbar", component: "snackbar" },
+  // The remaining factory sheets, each in its rest state. The sheets a mounted
+  // dependency already exercises are not repeated here: progress (the button
+  // case shows its loading state), menu (select-open and split-button-open),
+  // icon-button (button-group, snackbar), badge (tabs, navigation-bar here)
+  // and divider (dialog).
+  { name: "slider", component: "slider" },
+  { name: "switch", component: "switch" },
+  { name: "top-app-bar", component: "top-app-bar" },
+  { name: "fab", component: "fab" },
+  { name: "fab-menu", component: "fab-menu" },
+  { name: "extended-fab", component: "extended-fab" },
+  { name: "carousel", component: "carousel" },
+  { name: "chips", component: "chips" },
+  { name: "drawer", component: "drawer" },
+  { name: "bottom-app-bar", component: "bottom-app-bar" },
+  { name: "bottom-sheet", component: "bottom-sheet" },
+  { name: "side-sheet", component: "side-sheet" },
+  { name: "loading-indicator", component: "loading-indicator" },
+  { name: "radios", component: "radios" },
+  { name: "datepicker", component: "datepicker" },
+  { name: "timepicker", component: "timepicker" },
+  { name: "search", component: "search" },
+  { name: "navigation-bar", component: "navigation-bar" },
+  { name: "navigation-rail", component: "navigation-rail" },
+  { name: "list", component: "list" },
+  { name: "toolbar", component: "toolbar" },
+  { name: "tooltip", component: "tooltip" },
 ];
 try {
   // The types-only JSX entries resolve from the installed package, through its
