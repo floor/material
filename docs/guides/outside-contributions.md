@@ -16,6 +16,9 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
    enabled we add one commit on your branch, keep your commits and never force-push.
    If edits are unavailable, we offer a patch and agree how to apply it. Check the permissions
    on your fork before granting access to workflows.
+   Maintainers push with a user account. Within two minutes of our first push, we verify
+   that the PR is mergeable and CI has started on the new commit. We resolve any conflict
+   or missing run immediately.
 3. We ask you to decide only genuine design questions. The maintainer states the question,
    suggests an answer and follows up in the same thread.
 4. Three independent labs approve the exact commit. A lab that authored a commit on the

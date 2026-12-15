@@ -151,6 +151,26 @@ describe("outside PR delivery", () => {
     }
   });
 
+  test("an open member PR sharing the outside head cannot grant it success", async () => {
+    const { api, writes } = fixture([pr, { ...pr, number: 43, author_association: "OWNER" }]);
+    await reconcile(api, "workflow_run", { workflow_run: run }, now);
+    expect(writes.filter(w => Array.isArray(w) && w[1] === "statuses/" + sha)).toEqual([
+      ["POST", "statuses/" + sha, expect.objectContaining({ state: "pending" })],
+    ]);
+  });
+
+  test("a later page can revoke approval and a stale check cannot advance a newer head", async () => {
+    const { api, writes } = fixture();
+    await reconcile(api, "check_suite", { check_suite: { head_sha: old } }, now);
+    expect(writes).toEqual([]);
+    await reconcile(async (path, method, data) => {
+      if (!path.startsWith("issues/42/comments?")) return api(path, method, data);
+      if (path.endsWith("page=1")) return Response.json(approvals, { headers: { link: '<url>; rel="next"' } });
+      return Response.json([comment("Changes requested at " + sha, 1)]);
+    }, "workflow_run", { workflow_run: run }, now);
+    expect(writes).toContainEqual(["POST", "statuses/" + sha, expect.objectContaining({ state: "pending" })]);
+  });
+
   test("a scheduled sweep creates and pins once, removes closed entries and adds overdue separately", async () => {
     const { api, writes } = fixture([pr], [wait], [], true);
     await reconcile(api, "schedule", {}, now);
