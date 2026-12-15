@@ -193,24 +193,60 @@ async function measureTooltipBehavior() {
       return t.top >= a.bottom ? { side: "below", gap: t.top - a.bottom } : { side: "above", gap: a.top - t.bottom };
     });
     // Return the promise inside a handle so setup finishes before the mouse moves.
+    // The hide delay is the timer the tooltip schedules on pointer exit. Its
+    // firing time also contains the browser's timer scheduling lag (WebKit can
+    // fire a 1500 ms timeout one 25 ms bucket late under load), so read the
+    // delay from the timer whose callback removes the visible class and fall
+    // back to the elapsed state-change time only when no timer did it.
     const hide = await page.evaluateHandle(() => ({ delay: new Promise<number>((resolve, reject) => {
       const tip = document.querySelector(".first-tooltip")!;
       const anchor = document.querySelector("#first-anchor")!;
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      const originalSetTimeout = window.setTimeout;
       let observer: MutationObserver | undefined;
-      const onLeave = () => {
-        const start = performance.now();
+      let bound = 0;
+      let start = 0;
+      let settled = false;
+      let hideDelayValue: number | undefined;
+      function restore() {
+        window.setTimeout = originalSetTimeout;
+        window.clearTimeout(bound);
+        observer?.disconnect();
+        anchor.removeEventListener("mouseleave", onLeave);
+      }
+      function settle(value: number | Error) {
+        if (settled) return;
+        settled = true;
+        restore();
+        if (value instanceof Error) reject(value);
+        else resolve(value);
+      }
+      function onLeave() {
+        start = performance.now();
         observer = new MutationObserver(() => {
           if (tip.classList.contains("mtrl-tooltip--visible")) return;
-          clearTimeout(timer);
-          observer?.disconnect();
-          resolve(performance.now() - start);
+          settle(hideDelayValue ?? performance.now() - start);
         });
         observer.observe(tip, { attributes: true, attributeFilter: ["class"] });
-      };
-      const timer = setTimeout(() => {
-        anchor.removeEventListener("mouseleave", onLeave);
-        observer?.disconnect();
-        reject(new Error("Timed out waiting for tooltip to hide after mouseleave"));
+      }
+      window.setTimeout = (function (handler: TimerHandler, delay?: number, ...args: unknown[]) {
+        if (typeof handler !== "function") return nativeSetTimeout(handler, delay, ...args);
+        const scheduledAt = performance.now();
+        const scheduledDelay = Number(delay) || 0;
+        const wrapped = function (this: unknown, ...callbackArgs: unknown[]) {
+          const wasVisible = tip.classList.contains("mtrl-tooltip--visible");
+          try {
+            return handler.apply(this, callbackArgs);
+          } finally {
+            if (wasVisible && !tip.classList.contains("mtrl-tooltip--visible")) {
+              hideDelayValue = Math.max(0, scheduledAt - start) + scheduledDelay;
+            }
+          }
+        };
+        return nativeSetTimeout(wrapped, delay, ...args);
+      }) as unknown as typeof window.setTimeout;
+      bound = nativeSetTimeout(() => {
+        settle(new Error("Timed out waiting for tooltip to hide after mouseleave"));
       }, 5000);
       anchor.addEventListener("mouseleave", onLeave, { once: true });
     }) }));
@@ -230,7 +266,7 @@ async function measureTooltipBehavior() {
     assert.deepEqual(errors, []);
     const behavior = { mounted, placement, hideDelay, visibleAfterOtherHover, focusAfterEscape };
     if (process.argv.includes("--matrix-behavior")) {
-      // A timer can be a few milliseconds late on a shared CI runner.
+      // The scheduled delay is quantised to the nearest 25 ms.
       const style = { hideDelay: `${Math.round(hideDelay / 25) * 25}ms`, visibleAfterOtherHover: String(visibleAfterOtherHover) };
       const rect = { x: 0, y: 0, width: 0, height: 0 };
       const rows = [{ id: "behavior", state: "rest", density: 0, zoom: 1, parts: { behavior: { rect, style } } }];
