@@ -740,7 +740,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
-          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+          if ("style" in row.probe && row.probe.style === "fontFamily") {
             const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
             return firstFamily(value) === firstFamily(comparison);
           }
