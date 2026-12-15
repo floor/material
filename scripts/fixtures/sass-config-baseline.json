@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "f1b9de0300d2941cbb6719dda5496342d8020b02e39d84bae9c2798910c4d6ce",
-    "length": 497266
+    "sha256": "f87a1927c8bc93db6f13d6b7fccb3d99e0fa31183b15d8d29c2519b2b117dc05",
+    "length": 501181
   },
   "sources": {
-    "main": "af988d02d032e394d291ae5507124e6949da13a22411e7b92cfb8e1a2237c5d9",
+    "main": "84c1dd8b1825a8136752d04901653ab5853bd487c348b94c77235f8296e263b2",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "573a8b3b81d8575f48c9f5d1a3dd7c22e2b702e80ad88c28d6e6d489a32ed6ad",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -656,7 +656,7 @@
     "elements/slider.js": "abaaf04a7589f41fcb4f2c7bfcf264268db6cc7f53dbb5cda050af7662513b86",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "f4f7a93459254f273814d7aaf2abd8d69e9f15234bb2ee32eaa49bb0ef88c8d0",
+    "elements/styles.js": "f8c03c42d15d3a500459090eef697cec352298f301c199902608039c4506ed25",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "20a0ba1a4346068e978dfb5b3f3470ef14914a28e74c8d6487decf86330bec8f",
@@ -781,7 +781,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "13dc4d25cc54240f4b6e346bdec9673dc2d18051545c506ac7a58f4be3c738fb",
+    "styles.css": "cce3ac20745bc436c5e81b34467130447e96bcdea34d03576b07ba69010d371e",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
