@@ -25,7 +25,7 @@ try {
   }
   await page.screenshot({path:`captures/home-${width}-${colorScheme}.png`,fullPage:true});
   const group=page.locator('m-button-group');await group.scrollIntoViewIfNeeded();
-  await group.getByRole('radio',{name:'12 oz'}).click();assert.equal(await group.evaluate(el=>el.value),'12');
+  await group.getByRole('button',{name:'12 oz'}).click();assert.equal(await group.evaluate(el=>el.value),'12');
   await page.locator('[data-open-time]').click();await page.waitForTimeout(1000);
   assert(await page.getByRole('dialog').isVisible(),'time picker opens');await page.keyboard.press('Escape');
   const date=page.locator('m-datepicker');await date.scrollIntoViewIfNeeded();await date.getByRole('button').click();await page.waitForTimeout(1000);
