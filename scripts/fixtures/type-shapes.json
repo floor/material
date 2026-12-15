@@ -894,6 +894,7 @@
   "DrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1546,6 +1547,7 @@
   "NavigationDrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
