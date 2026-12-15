@@ -342,6 +342,13 @@
       "string"
     ]
   },
+  "CardHeaderConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "CardHeadingLevel": {
     "kind": "union",
     "members": [
@@ -741,6 +748,13 @@
       "string"
     ]
   },
+  "DialogConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "DialogConfig.role": {
     "kind": "union",
     "members": [
@@ -880,6 +894,7 @@
   "DrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1532,6 +1547,7 @@
   "NavigationDrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1547,6 +1563,13 @@
     "kind": "extends",
     "bases": [
       "BaseComponentConfig"
+    ]
+  },
+  "NavigationRailConfig.indicatorWidth": {
+    "kind": "union",
+    "members": [
+      "'content-width'",
+      "'full-width'"
     ]
   },
   "NavigationRailConfig.layout": {

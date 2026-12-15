@@ -15,6 +15,9 @@ Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and pl
 npm install material
 ```
 <!-- /install -->
+
+Previews of the next release are built from the `next` branch at [next.md3.io](https://next.md3.io).
+
 <!-- example: run, shows "Sign up" -->
 ```html
 <script type="module">

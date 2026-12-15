@@ -299,6 +299,8 @@ const navigationRailRules = {
   "vertical-space": gapBetween("item", "next-item"),
   "container.vertical-space": insetBetween("label-text", "item", "bottom"),
   "header-space-minimum": gapBetween("header", "item"),
+  // The content-width expanded indicator's trailing gap is the label's end edge to the pill's end edge.
+  "active-indicator.trailing-space": insetBetween("label-text", "active-indicator", "right"),
 };
 const directionalRailInsets = {
   "leading-space": insetBetween("icon", "active-indicator", "left"),

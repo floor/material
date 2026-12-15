@@ -4,6 +4,46 @@
     "name": "Navigation drawer",
     "properties": [
       {
+        "id": "navigation-drawer/bottom-container-shape",
+        "property": "Bottom drawer corner radius",
+        "aspect": "shape",
+        "m3Token": "md.comp.navigation-drawer.bottom.container.shape",
+        "case": "modal-bottom/light/ltr/selected/rest/0",
+        "element": "container",
+        "variant": "bottom",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeTop",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.bottom.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLargeTop",
+          "file": "NavigationDrawerTokens.kt",
+          "symbol": "BottomContainerShape",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L60",
+          "resolved": {
+            "radius": "16.0dp"
+          }
+        },
+        "material": {
+          "value": "CornerLargeTop",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-drawer/container-width/modal",
         "property": "Container width",
         "aspect": "size",
@@ -2572,7 +2612,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "680739a2b1bcf068dceec434253b3383a060fc135ff91544da58779e17601545",
-    "measurementHash": "8020e0c8194b05e0c51d5b4a7d88c71490655a5f7bf2e6e47cbd6e6e82ba47d4"
+    "inputHash": "e78a39b548a2d8cf331fd545ffa5b06e1a165846db6939c181d7dfb91b03f27e",
+    "measurementHash": "c0200840354ab1158a5cf1e94d8d04f8c8939441c6a303c0f142cd4e7923253b"
   }
 }

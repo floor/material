@@ -9,7 +9,7 @@ const tables: ComponentTables = {
     action: "action", divider: "divider",
     "action.state-layer": "action.state-layer",
     "pressed.action.state-layer": "action.state-layer",
-    header: "header", "header.headline": "title", "header.icon": "closeIcon",
+    header: "header", "header.headline": "title", "header.icon": "closeIcon", icon: "icon",
     "action-bar": "footer", "action-bar.label-text": "action",
     "action-bar.state-layer": "action-bar.state-layer",
     "pressed.action-bar.state-layer": "action-bar.state-layer",
@@ -17,6 +17,7 @@ const tables: ComponentTables = {
   cases: [
     { match: { variant: "basic" }, fixtureCase: "900/medium/light/basic-geometry" },
     { match: { variant: "basic", scope: "with-subtitle" }, fixtureCase: "900/medium/light/subhead" },
+    { match: { variant: "basic", scope: "with-icon" }, fixtureCase: "900/medium/light/icon" },
     { match: { variant: "basic", scope: "with-divider" }, fixtureCase: "900/medium/light/rest" },
     { match: { variant: "basic", state: "hover" }, fixtureCase: "900/medium/light/hover" },
     { match: { variant: "basic", state: "focus-visible" }, fixtureCase: "900/medium/light/focus" },
@@ -37,8 +38,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "type", reason: "The pinned composite type has no comparison value. Its individual typography metrics remain distinct tokens." },
-    { suffix: "with-icon.icon.color", reason: "The basic dialog fixture does not mount a leading icon." },
-    { suffix: "with-icon.icon.size", reason: "The basic dialog fixture does not mount a leading icon." },
   ],
 };
 

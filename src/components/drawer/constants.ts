@@ -18,6 +18,8 @@ export const DRAWER_POSITIONS = {
   START: "start",
   /** End edge (right in LTR, left in RTL) */
   END: "end",
+  /** Bottom edge — the bottom drawer surface with large top corners */
+  BOTTOM: "bottom",
 } as const;
 
 /**

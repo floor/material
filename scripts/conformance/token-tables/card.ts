@@ -4,17 +4,21 @@ import type { ComponentTables } from "../token-tables";
  * Card. The fixture mounts one card per variant and interacts with it directly:
  * the card element is the container, with separate hover, drag and press
  * layers. Focus paints the outline ring on the card and does not paint the
- * state-layer pseudo. The fixture has no icon.
+ * state-layer pseudo. The icon cases add the card-owned header icon.
  */
 const tables: ComponentTables = {
   parts: {
     container: "card",
+    icon: "icon",
     "hover.state-layer": "layer",
     "dragged.state-layer": "layer",
     "pressed.state-layer": "layer",
     "focus-visible.state-layer": "layer",
   },
   cases: [
+    { match: { variant: "elevated" }, fixtureCase: "elevated/light/icon", properties: ["icon.color", "icon.size"] },
+    { match: { variant: "filled" }, fixtureCase: "filled/light/icon", properties: ["icon.color", "icon.size"] },
+    { match: { variant: "outlined" }, fixtureCase: "outlined/light/icon", properties: ["icon.color", "icon.size"] },
     // Rest is level 0. Hover paints level 1, so the state-free shadow colour
     // is read there, as a filled button reads its hover shadow.
     { match: { variant: "filled", state: "rest" }, fixtureCase: "filled/light/hover", properties: ["container.shadow-color"] },
@@ -37,9 +41,6 @@ const tables: ComponentTables = {
     { match: { variant: "outlined", state: "disabled" }, fixtureCase: "outlined/light/disabled" },
     { match: { variant: "outlined", state: "dragged" }, fixtureCase: "outlined/light/dragged" },
     { match: { variant: "outlined", state: "rest" }, fixtureCase: "outlined/light/rest" },
-  ],
-  manual: [
-    { suffix: "icon.size", reason: "The card paints no icon. A slotted action is content, not this icon-size token." },
   ],
 };
 
