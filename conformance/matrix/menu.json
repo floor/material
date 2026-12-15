@@ -899,12 +899,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L36"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
         "note": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target.",
         "issue": null
@@ -936,15 +936,15 @@
           }
         },
         "material": {
-          "value": "CornerLarge",
+          "value": "CornerSmall",
           "engines": null,
           "resolved": {
-            "radius": "16px"
+            "radius": "8px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall.",
         "issue": null
@@ -9073,7 +9073,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b78717002c5f2b2b01045192fe9fa8670de6623931713df7d334d026a4d57992",
-    "measurementHash": "7f1821dfdad5ac1c8e1cc17754490ecec64ec5ac50cc1f5b5f2b9b86e2bebdeb"
+    "inputHash": "36b4e9d143618a784c490de3c608a6522bd058be088602c39d14f46922a49cbd",
+    "measurementHash": "5dd66f9cb83ccfcba7dcc90c2340a3a04c5f3b1127741c75efd8157353e131f7"
   }
 }

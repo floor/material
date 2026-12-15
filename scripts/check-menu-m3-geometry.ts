@@ -81,7 +81,18 @@ async function verify(page: Page, engine: string): Promise<void> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${base}/geometry`, { waitUntil: "load" });
-  await page.waitForTimeout(200);
+  // The menu scales in on a spring and the settle is not reachable from the
+  // menu's own subtree alone: poll until two readings agree, as the avatar
+  // check does, and read only the settled geometry
+  await page.waitForFunction(() => {
+    const item = document.querySelectorAll(".mtrl-menu__item")[1] as HTMLElement | undefined;
+    if (!item) return false;
+    const height = item.getBoundingClientRect().height;
+    const settled = (window as unknown as { __lastItemHeight?: number }).__lastItemHeight;
+    (window as unknown as { __lastItemHeight?: number }).__lastItemHeight = height;
+    return settled !== undefined && Math.abs(settled - height) < 0.05 && height > 40;
+  }, undefined, { timeout: 5000, polling: 100 });
+  await page.waitForTimeout(100);
 
   // The M3 defaults this change ships: the group's own padding reads 2dp
   // (md.comp.menus.group.padding, measured at the list the group wraps) and
@@ -104,7 +115,13 @@ async function verify(page: Page, engine: string): Promise<void> {
   // (md.comp.menus.inactive.container.shape = CornerSmall); the active
   // submenu keeps its own large corner
   await page.hover('.mtrl-menu__item[data-id="d"]');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(300);
+  // The parent's corner eases to the inactive value: settle before reading
+  await page.evaluate(async () => {
+    const menus = [...document.querySelectorAll(".mtrl-menu")];
+    await Promise.all(menus.flatMap(menu => menu.getAnimations({ subtree: true })).map(animation => animation.finished));
+  });
+  await page.waitForTimeout(100);
   const corners = await page.evaluate(`(() => {
     const parent = document.querySelector(".mtrl-menu:not(.mtrl-menu--submenu)");
     const active = document.querySelector(".mtrl-menu--submenu");
