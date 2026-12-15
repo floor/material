@@ -917,6 +917,7 @@
     "icon-button-tooltip:check": "bun run scripts/check-icon-button-tooltip.ts",
     "icon-button-spring-motion:check": "bun run scripts/check-icon-button-spring-motion.ts",
     "fab-baseline-options:check": "bun run scripts/check-fab-baseline-options.ts",
+    "fab-surface:check": "bun run scripts/check-fab-surface.ts",
     "carousel-fluid-sweep:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=chromium",
     "carousel-fluid-sweep-firefox:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=firefox",
     "carousel-fluid-sweep-webkit:check": "bun run scripts/check-carousel-fluid-sweep.ts --engine=webkit",

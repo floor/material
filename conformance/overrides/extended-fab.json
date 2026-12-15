@@ -72,6 +72,9 @@
  "extended-fab/m3/extended-fab/secondary/label-text/font": {
   "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  },
+ "extended-fab/m3/extended-fab/surface/label-text/font": {
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+ },
  "extended-fab/m3/extended-fab/tertiary/label-text/font": {
   "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
  }
