@@ -6,6 +6,7 @@ import { createElementConfig } from '../../core/config/component';
 import { createEmitter } from '../../core/state/emitter';
 import { mountRailRipple } from '../../core/navigation/ripple';
 import { createBaseConfig } from './config';
+import { NAVIGATION_RAIL_DEFAULTS } from './constants';
 import type { NavigationRailConfig, NavigationRailComponent, NavigationRailItemConfig } from './types';
 import { setHTML } from "../../core/dom/html";
 import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
@@ -67,6 +68,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         root.append(header);
     root.append(destinations);
     root.style.setProperty(`--${PREFIX}-navigation-rail-collapsed-width`, `${options.collapsedWidth}px`);
+    root.style.setProperty(`--${PREFIX}-navigation-rail-collapsed-shift`, `${(NAVIGATION_RAIL_DEFAULTS.COLLAPSED_WIDTH - options.collapsedWidth!) / 2}px`);
     root.style.setProperty(`--${PREFIX}-navigation-rail-expanded-width`, `${options.expandedWidth}px`);
     const updateBadge = (item: NavigationRailItemConfig, element: HTMLElement): void => updateDestinationBadge(item, element, cls);
     const updateSelection = (): void => updateDestinations(items, nodes, cls);

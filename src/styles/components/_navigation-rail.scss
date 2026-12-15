@@ -56,7 +56,8 @@ $snap: 0s linear $midpoint;
     gap: 8px;
     margin-block-end: 40px;
     // 24dp in the 96dp rail, 16dp in the 80dp narrow rail: the 48dp toggle stays centred.
-    padding-inline-start: calc(50% - 24px);
+    // The shift is fixed per rail, never a percentage of the animating width.
+    padding-inline-start: calc(24px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px));
     transition: padding-inline-start $spatial;
   }
   &--expanded &__header {
@@ -128,14 +129,15 @@ $snap: 0s linear $midpoint;
     position: absolute;
     z-index: -1;
     inset-block-start: 6px;
-    // Centred in the rail: 20dp from the start in 96dp, 12dp in 80dp.
-    @include d.start(calc(50% - 28px), $arm: false);
+    // 20dp from the start in 96dp, 12dp in 80dp.
+    @include d.start(calc(20px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)), $arm: false);
     inline-size: 56px;
     block-size: 32px;
     border-radius: v.shape('full'); // NavigationRailTokens active-indicator-shape
     overflow: hidden;
     pointer-events: none;
     transition:
+      d.transition(inset-inline-start, $spatial),
       inset-block-start $spatial,
       inline-size $spatial,
       block-size $spatial;
@@ -214,12 +216,12 @@ $snap: 0s linear $midpoint;
     display: grid;
     place-items: center;
     inset-block-start: 10px;
-    // Centred in the rail: 36dp from the start in 96dp, 28dp in 80dp.
-    @include d.start(calc(50% - 12px), $arm: false);
+    // 36dp from the start in 96dp, 28dp in 80dp.
+    @include d.start(calc(36px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)), $arm: false);
     inline-size: 24px;
     block-size: 24px;
     color: t.color('on-surface-variant');
-    transition: inset-block-start $spatial, color $effects;
+    transition: d.transition(inset-inline-start, $spatial), inset-block-start $spatial, color $effects;
     svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
   }
   &__item--active &__icon { color: t.color('on-secondary-container'); }
@@ -235,8 +237,8 @@ $snap: 0s linear $midpoint;
     position: absolute;
     box-sizing: border-box;
     inset-block-start: 42px;
-    // Centred in the rail: 16dp from the start in 96dp, 8dp in 80dp.
-    @include d.start(calc(50% - 32px), $arm: false);
+    // 16dp from the start in 96dp, 8dp in 80dp.
+    @include d.start(calc(16px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)), $arm: false);
     inline-size: 64px;
     text-align: center;
     white-space: nowrap;
@@ -277,7 +279,7 @@ $snap: 0s linear $midpoint;
   &__badge {
     position: absolute;
     box-sizing: border-box;
-    @include d.start(50%, $arm: false);
+    @include d.start(calc(48px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)), $arm: false);
     inset-block-start: 8px;
     min-inline-size: 16px;
     min-block-size: 16px;
@@ -295,7 +297,7 @@ $snap: 0s linear $midpoint;
       min-inline-size: 0;
       min-block-size: 0;
       padding: 0;
-      @include d.start(calc(50% + 6px), $arm: false);
+      @include d.start(calc(54px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)), $arm: false);
       inset-block-start: 10px;
     }
   }
@@ -305,11 +307,11 @@ $snap: 0s linear $midpoint;
   // The start-edge insets above are the left-to-right form; these arms write
   // the mirrored one, a marker on the rail root included. Nothing of this in
   // the logical form, where the insets mirror natively.
-  @include d.arms-selector('.#{$component}__indicator') { right: calc(50% - 28px); left: auto; }
-  @include d.arms-selector('.#{$component}__icon') { right: calc(50% - 12px); left: auto; }
-  @include d.arms-selector('.#{$component}__label') { right: calc(50% - 32px); left: auto; }
-  @include d.arms-selector('.#{$component}__badge') { right: 50%; left: auto; }
-  @include d.arms-selector('.#{$component}__badge--dot') { right: calc(50% + 6px); left: auto; }
+  @include d.arms-selector('.#{$component}__indicator') { right: calc(20px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
+  @include d.arms-selector('.#{$component}__icon') { right: calc(36px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
+  @include d.arms-selector('.#{$component}__label') { right: calc(16px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
+  @include d.arms-selector('.#{$component}__badge') { right: calc(48px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
+  @include d.arms-selector('.#{$component}__badge--dot') { right: calc(54px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px)); left: auto; }
 
   // The expanded rules carry the variant class, so a marker on the root
   // needs the self form (the fab-menu bottom-start trap).
@@ -327,6 +329,11 @@ $snap: 0s linear $midpoint;
   // expanded row becomes a flex line whose border box is the pill: 16dp
   // leading and trailing padding around the icon, the 8dp gap and the label's
   // own width, capped at the full-width pill so long labels still ellipsize.
+  // Content-width switches layout at the state change; its label and badge
+  // switch positions with it instead of holding the old insets to the midpoint.
+  &--content-width-indicator &__label,
+  &--content-width-indicator &__badge { transition: none; }
+
   &--content-width-indicator.#{$component}--expanded {
     .#{$component}__content {
       position: relative;
@@ -344,26 +351,39 @@ $snap: 0s linear $midpoint;
     .#{$component}__indicator {
       position: absolute;
       inset: 0;
+      margin: 0;
       inline-size: auto;
       block-size: auto;
     }
     .#{$component}__icon {
       position: relative;
       inset: auto;
+      margin-inline-start: 0;
       flex: none;
     }
     .#{$component}__label {
       position: relative;
       inset: auto;
+      margin-inline-start: 0;
       min-inline-size: 0;
       inline-size: auto;
       flex: 0 1 auto;
       text-align: start;
     }
+    .#{$component}__item--badged .#{$component}__label { inline-size: auto; }
     .#{$component}__badge {
       position: relative;
       inset: auto;
+      margin-inline-end: 0;
       flex: none;
+    }
+  }
+  // The modal's 14dp gutter sits beside the content pill: 20 + 14 = 34dp, and
+  // the pill keeps the old modal maximum width.
+  &--content-width-indicator.#{$component}--expanded.#{$component}--modal {
+    .#{$component}__content {
+      @include d.start(34px);
+      max-inline-size: calc(100% - 68px);
     }
   }
 
