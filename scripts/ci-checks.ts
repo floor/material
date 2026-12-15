@@ -153,7 +153,7 @@ export const GROUPS: readonly Group[] = [
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check"] },
-  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
+  { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-pressed-state:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },

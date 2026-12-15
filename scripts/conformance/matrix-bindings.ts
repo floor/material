@@ -1357,6 +1357,9 @@ export const bindings: FixtureBinding[] = [
       "md.comp.app-bar.medium.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.icon.size")],
     ["title-type/medium", "Title typography", "typography", "medium/rest/light", css("title", "fontSize"), "AppBarMediumTokens.TitleFont", "medium",
       "md.comp.app-bar.medium.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.title.font")],
+    // The LabelLarge metrics also match TitleSmall. Compare weight and retain the full metrics.
+    ["subtitle-type/medium", "Subtitle typography", "typography", "probe/medium/native-subtitle", css("subtitle", "fontWeight"), undefined, "medium",
+      "md.comp.app-bar.medium.subtitle.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.subtitle.font")],
     ["container-height/medium-flexible", "Bar height", "size", "small/medium-flexible", height("root"), "AppBarMediumFlexibleTokens.ContainerHeight", "medium flexible",
       "md.comp.app-bar.medium-flexible.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.container.height")],
     ["container-height/medium-flexible/with-subtitle", "Bar height with subtitle", "size", "small/subtitle", height("root"), "AppBarMediumFlexibleTokens.LargeContainerHeight", "medium flexible",
