@@ -159,4 +159,38 @@ export const menuCoverageSpecs: RowSpec[] = [
   cited("md.comp.menus.menu-item.label-text.font", "Menu item label font", "typography", "standard/coverage/unselected/rest", css("label", "fontFamily"), "standard"),
   cited("md.comp.menus.menu-item.supporting-text.font", "Menu item supporting text font", "typography", "standard/coverage/unselected/rest", css("itemSupport", "fontFamily"), "standard"),
   cited("md.comp.menus.menu-item.trailing-supporting-text.font", "Menu item trailing supporting text font", "typography", "standard/coverage/unselected/rest", css("shortcut", "fontFamily"), "standard"),
+  // The dedicated trailing icon slot (#1136): 21 issue targets plus the
+  // resolver's size and opacity keys. The unselected-disabled and
+  // selected-disabled contexts read separate cases -- the pin gives the
+  // standard mapping on-surface and on-tertiary-container there, the vibrant
+  // one on-tertiary-container -- and no value is inferred for a state the
+  // pin does not carry (vibrant selected-disabled has an opacity only).
+  cited("md.comp.menus.standard.menu-item.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/rest", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.hovered.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/hover", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.focused.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/focus", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.pressed.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/pressed", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/disabled", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/standard/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/rest", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.hovered.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/hover", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.focused.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/focus", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.pressed.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/pressed", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color", "Selected disabled trailing icon colour", "colour", "trailing-icon/standard/selected/disabled", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.opacity", "Selected disabled trailing icon opacity", "other", "trailing-icon/standard/selected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "standard"),
+  cited("md.comp.menus.vibrant.menu-item.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/rest", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.hovered.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/hover", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.focused.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/focus", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.pressed.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/pressed", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/disabled", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/vibrant/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.selected.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/vibrant/selected/rest", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.selected.disabled.trailing-icon.opacity", "Selected disabled trailing icon opacity", "other", "trailing-icon/vibrant/selected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "vibrant"),
+  cited("md.comp.menus.menu-item.trailing-icon.size", "Trailing icon width", "size", "trailing-icon/standard/unselected/rest", { part: "trailingIconSvg", box: "width" }, "standard"),
+  cited("md.comp.menu.list-item.with-trailing-icon.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/rest", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", "Trailing icon width", "size", "trailing-icon/baseline/unselected/rest", { part: "trailingIconSvg", box: "width" }, "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.hover.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/hover", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.focus.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/focus", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.pressed.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/pressed", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/disabled", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/baseline/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "baseline"),
 ];

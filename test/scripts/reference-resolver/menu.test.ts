@@ -10,9 +10,16 @@ describe("reference-resolver: menu", () => {
     expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1135,
     });
+    // The trailing icon slot shipped (#1136): the tokens read as measured
+    // inventory, with no open issue left on them
     expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1136,
+      state: "not-yet-measured", inDenominator: true,
     });
+    expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color").issue).toBeUndefined();
+    expect(menu("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true,
+    });
+    expect(menu("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color").issue).toBeUndefined();
     for (const token of [
       "md.comp.menus.standard.section-label-text.color",
       "md.comp.menus.vibrant.section-label-text.color",
@@ -28,7 +35,6 @@ describe("reference-resolver: menu", () => {
     for (const [token, issue] of [
       ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
       ["md.comp.menus.standard.icon-button.container.color", 1135],
-      ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
     ] as const) {
       expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
     }

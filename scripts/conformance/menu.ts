@@ -14,13 +14,14 @@ type Config = {
   submenu?: boolean;
   firstItemSupportingText?: boolean;
   group?: "menu-item";
-  scope?: "supporting" | "submenu" | "with-leading-icon";
+  scope?: "supporting" | "submenu" | "with-leading-icon" | "with-trailing-icon";
   toggle?: true;
   focusIndicator?: true;
+  trailingIcon?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,trailingIcon} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
@@ -31,7 +32,7 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   host.append(opener);
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const items:MenuContent[] = [
-    {id:"a",text:"First",icon,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
+    {id:"a",text:"First",icon,trailingIcon:trailingIcon?icon:undefined,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
     {id:"b",text:"Second",icon,supportingText:"Extra context"},
     {id:"c",text:"Third",icon},
     grouped ? {type:"gap"} : {type:"divider"},
@@ -105,6 +106,31 @@ for (const [name,variant,color,grouped] of [
   if(variant==="vertical") add("submenu-active",{...base,state:"hover",submenu:true});
 }
 const proofBase: Config = { variant: "baseline", color: "standard", direction: "ltr", state: "rest" };
+// #1136: the dedicated trailing icon slot, on the measured item, one family
+// per variant. The unselected-disabled and selected-disabled contexts stay
+// separate cases: the pin gives the standard mappings on-surface and
+// on-tertiary-container there, the vibrant one on-tertiary-container.
+const trailingIconParts = [
+  part("trailingIcon",`${item} .mtrl-menu__item-trailing-icon`),
+  part("trailingIconSvg",`${item} .mtrl-menu__item-trailing-icon svg`),
+];
+for (const [name,variant,color] of [
+  ["baseline","baseline","standard"],["standard","vertical","standard"],["vibrant","vertical","vibrant"],
+] as const) {
+  for (const selected of [false,true]) {
+    for (const state of ["rest","hover","focus","pressed","disabled"] as const) {
+      cases.push({
+        id:`trailing-icon/${name}/${selected?"selected":"unselected"}/${state}`,
+        mount,
+        config:{variant,color,direction:"ltr",state,selected,trailingIcon:true},
+        scheme:"light",density:0,before:300,
+        state:state==="focus"?"rest":state,keys:state==="focus"?[tabKey,"ArrowDown"]:undefined,
+        properties:[...fieldProperties,"maxWidth"],
+        parts:[...parts,...trailingIconParts,...interaction("verifiedState",item,state)],
+      });
+    }
+  }
+}
 const proofParts = [part("root", menu), part("opener", "#menu-opener"), part("item", item),
   part("icon", `${item} .mtrl-menu__item-icon`), part("label", `${item} .mtrl-menu__item-text`),
   part("divider", ".mtrl-menu__divider")];
@@ -154,4 +180,5 @@ await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",..
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
   ...(id.endsWith("/focus-indicator") ? ["container"] : []),
-  ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : [])]);
+  ...(id === "probe-gap/item/selected-with-leading-icon" ? ["trailing-icon"] : []),
+  ...(id.startsWith("trailing-icon/") ? ["trailingIcon", "trailingIconSvg"] : [])]);
