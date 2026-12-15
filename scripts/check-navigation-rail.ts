@@ -345,6 +345,42 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     if (!(rtlLong.indicator.w > rtlShort.indicator.w + 40))
         fail(`content-width RTL indicator should grow with the label: short ${rtlShort.indicator.w.toFixed(1)}, long ${rtlLong.indicator.w.toFixed(1)}`);
 
+    // Modal + content-width at rest: the modal gutters must not collapse the badged label.
+    const modalItems = [
+        { id: 'short', label: 'Inbox', icon, active: true, badge: 3 },
+        { id: 'long', label: 'Destinations', icon },
+    ];
+    await page.evaluate((items) => {
+        document.documentElement.dir = 'ltr';
+        window.mountRail({ layout: 'modal', expanded: true, showToggle: false, indicatorWidth: 'content-width', items } as never);
+    }, modalItems);
+    await page.locator('dialog[open]').waitFor();
+    await settle(page);
+    const modalRest = await page.evaluate(() => {
+        const nav = document.querySelector('.mtrl-navigation-rail')!;
+        const box = (element: Element | null | undefined) => {
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: rect.right, b: rect.bottom };
+        };
+        const read = (id: string) => {
+            const item = nav.querySelector(`[data-id="${id}"]`)!;
+            return {
+                item: box(item)!, label: box(item.querySelector('.mtrl-navigation-rail__label'))!,
+                badge: box(item.querySelector('.mtrl-navigation-rail__badge')), indicator: box(item.querySelector('.mtrl-navigation-rail__indicator'))!,
+            };
+        };
+        return { rail: box(nav)!, short: read('short'), long: read('long') };
+    });
+    if (!(modalRest.short.label.w > 20))
+        fail(`modal content-width badged label should not collapse: measured width ${modalRest.short.label.w.toFixed(1)}`);
+    if (modalRest.short.badge && modalRest.short.label.r > modalRest.short.badge.x + 0.51)
+        fail(`modal content-width badged label overlaps its badge: label right ${modalRest.short.label.r.toFixed(1)}, badge left ${modalRest.short.badge.x.toFixed(1)}`);
+    near(modalRest.short.indicator.r - modalRest.short.badge!.r, 16, 'modal content-width badged trailing gap');
+    near(modalRest.long.indicator.r - modalRest.long.label.r, 16, 'modal content-width unbadged trailing gap');
+    near(modalRest.long.indicator.x - modalRest.long.item.x, 34, 'modal content-width indicator gutter');
+    near(modalRest.short.indicator.x - modalRest.long.item.x, 34, 'modal content-width badged indicator gutter');
+
     // The element path: collapsed-width and indicator-width attributes.
     await page.goto(new URL('variants-element', server.url).href);
     await page.waitForFunction(() => Reflect.get(window, 'navigationElementsReady') === true);
@@ -359,6 +395,102 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     near(elementShort.indicator.r - elementShort.label.r, 16, 'element content-width trailing gap');
     if (!(elementLong.indicator.w > elementShort.indicator.w + 40))
         fail(`element content-width indicator should grow with the label: short ${elementShort.indicator.w.toFixed(1)}, long ${elementLong.indicator.w.toFixed(1)}`);
+    return failures;
+}
+
+async function checkRailMotion(page: Page, engine: string, url: string): Promise<string[]> {
+    const failures: string[] = [];
+    const fail = (message: string) => failures.push(`${engine} motion: ${message}`);
+    const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+    const items = [
+        { id: 'short', label: 'Inbox', icon, active: true, badge: 3 },
+        { id: 'long', label: 'Destinations', icon },
+    ];
+    await page.goto(url);
+    await page.waitForFunction(() => !!window.mountRail);
+    await page.setViewportSize({ width: 900, height: 720 });
+    await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+
+    const sample = (config: Record<string, unknown>, actions: string[], read: string) => page.evaluate(async ({ config, actions, read }) => {
+        window.mountRail(config as never);
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const frames: Record<string, number>[] = [];
+        const readFrame = (phase: string) => {
+            const nav = document.querySelector('.mtrl-navigation-rail')!;
+            const item = nav.querySelector('[data-id="short"]')!;
+            const navRect = nav.getBoundingClientRect();
+            const box = (element: Element | null) => {
+                if (!element) return { x: 0, y: 0, w: 0, h: 0, r: 0, b: 0 };
+                const rect = element.getBoundingClientRect();
+                return { x: rect.x, y: rect.y, w: rect.width, h: rect.height, r: rect.right, b: rect.bottom };
+            };
+            const iconBox = box(item.querySelector('.mtrl-navigation-rail__icon'));
+            const indicatorBox = box(item.querySelector('.mtrl-navigation-rail__indicator'));
+            const labelBox = box(item.querySelector('.mtrl-navigation-rail__label'));
+            const badgeBox = box(item.querySelector('.mtrl-navigation-rail__badge'));
+            const row: Record<string, number> = {
+                railW: navRect.width, railR: navRect.right,
+                iconX: iconBox.x - navRect.x, indicatorX: indicatorBox.x - navRect.x,
+                indicatorR: indicatorBox.r - navRect.x,
+                labelX: labelBox.x - navRect.x, labelR: labelBox.r - navRect.x, labelW: labelBox.w,
+                labelT: labelBox.y, labelB: labelBox.b,
+                badgeX: badgeBox.x - navRect.x, badgeR: badgeBox.r - navRect.x, badgeW: badgeBox.w,
+                badgeT: badgeBox.y, badgeB: badgeBox.b,
+            };
+            frames.push(row);
+        };
+        readFrame('start');
+        for (const action of actions) {
+            if (action === 'expand') window.rail.expand();
+            else window.rail.collapse();
+            const start = performance.now();
+            await new Promise<void>(resolve => {
+                const tick = () => {
+                    readFrame(action);
+                    if (performance.now() - start > 700) resolve();
+                    else requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            });
+            readFrame(`${action}-end`);
+        }
+        return { frames, read: read === 'content' ? 'content' : 'default' };
+    }, { config, actions, read });
+
+    // Default rail: next's motion keeps the icon at 36 and the pill at 20 for
+    // the whole expand/collapse spring, with the pill inside the rail.
+    const normal = await sample({ showToggle: false, items }, ['expand', 'collapse'], 'default');
+    const iconXs = normal.frames.map(f => f.iconX);
+    const indicatorXs = normal.frames.map(f => f.indicatorX);
+    if (Math.max(...iconXs) - Math.min(...iconXs) > 1 || Math.min(...iconXs) < 30 || Math.max(...iconXs) > 42)
+        fail(`default rail icon must stay at 36px through motion, measured ${Math.min(...iconXs).toFixed(1)}..${Math.max(...iconXs).toFixed(1)}`);
+    if (Math.max(...indicatorXs) - Math.min(...indicatorXs) > 1 || Math.min(...indicatorXs) < 14 || Math.max(...indicatorXs) > 26)
+        fail(`default rail indicator must stay at 20px through motion, measured ${Math.min(...indicatorXs).toFixed(1)}..${Math.max(...indicatorXs).toFixed(1)}`);
+    const clipped = normal.frames.filter(f => f.indicatorR > f.railW + 0.51);
+    if (clipped.length)
+        fail(`default rail indicator leaves the rail during motion: ${clipped[0]!.indicatorR.toFixed(1)} right of ${clipped[0]!.railW.toFixed(1)} (${clipped.length} frames)`);
+
+    // Narrow collapsed rail: the same smooth spring between 36px expanded and 28px collapsed.
+    const narrow = await sample({ showToggle: false, collapsedWidth: 80, items }, ['expand', 'collapse'], 'default');
+    const narrowIconXs = narrow.frames.map(f => f.iconX);
+    if (Math.max(...narrowIconXs) > 43 || Math.min(...narrowIconXs) < 25)
+        fail(`narrow rail icon jumps during motion, measured ${Math.min(...narrowIconXs).toFixed(1)}..${Math.max(...narrowIconXs).toFixed(1)}`);
+
+    // Content-width: the label and its badge must never overlap while the row
+    // moves between the collapsed and expanded layouts.
+    const content = await sample({ showToggle: false, expanded: true, indicatorWidth: 'content-width', items }, ['collapse', 'expand'], 'content');
+    let worst = 0;
+    let worstPhase = '';
+    for (const frame of content.frames) {
+        const overlapX = Math.min(frame.labelR, frame.badgeR) - Math.max(frame.labelX, frame.badgeX);
+        const overlapY = Math.min(frame.labelB, frame.badgeB) - Math.max(frame.labelT, frame.badgeT);
+        if (overlapX > 0.51 && overlapY > 0.51 && overlapX > worst) {
+            worst = overlapX;
+            worstPhase = `label ${frame.labelX.toFixed(1)}..${frame.labelR.toFixed(1)}, badge ${frame.badgeX.toFixed(1)}..${frame.badgeR.toFixed(1)}, rail ${frame.railW.toFixed(1)}`;
+        }
+    }
+    if (worst > 0.51)
+        fail(`content-width label overlaps its badge during motion by ${worst.toFixed(1)}px (${worstPhase})`);
     return failures;
 }
 
@@ -382,6 +514,15 @@ try {
             modalFailures.push(...await checkModalGeometry(webkitPage, url, 'webkit'));
             variantFailures.push(...await checkRailVariants(page, 'chromium', url));
             variantFailures.push(...await checkRailVariants(webkitPage, 'webkit', url));
+        }
+        const motionPage = await browser.browser()!.newPage();
+        const motionWebkitPage = await webkitBrowser.newPage();
+        try {
+            variantFailures.push(...await checkRailMotion(motionPage, 'chromium', urls[0]));
+            variantFailures.push(...await checkRailMotion(motionWebkitPage, 'webkit', urls[0]));
+        } finally {
+            await motionPage.close();
+            await motionWebkitPage.close();
         }
     } finally {
         await webkitBrowser.close();
