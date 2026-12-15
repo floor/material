@@ -71,7 +71,9 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
   let position: MenuPosition = settings.position ?? "bottom-end";
   const openerElement: HTMLElement | null = typeof settings.opener === "string"
     ? null
-    : (settings.opener as { element?: HTMLElement }).element ?? (settings.opener as HTMLElement);
+    : settings.opener && typeof settings.opener === "object" && "kind" in settings.opener && settings.opener.kind === "icon-button"
+      ? null
+      : (settings.opener as { element?: HTMLElement }).element ?? (settings.opener as HTMLElement);
   // The menu's opener names the menu it controls, with an id of this shape
   // (menu/features/opener.ts), before the menu is ever shown. The stand-in is
   // that name until the real menu is created and replaces it: the component's

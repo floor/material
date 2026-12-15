@@ -131,7 +131,7 @@ export type { CardSpec, CardElement } from "./card";
 export { carouselElement, carouselItemDeclaration, defineCarousel } from "./carousel";
 export type { CarouselSpec, CarouselElement, CarouselItemAttributes } from "./carousel";
 export { menuElement, menuItemDeclaration, defineMenu } from "./menu";
-export type { MenuSpec, MenuElement, MenuItemAttributes, MenuAnchor, MenuElementComponent } from "./menu";
+export type { MenuSpec, MenuElement, MenuItemAttributes, MenuAnchor, MenuElementComponent, MenuElementIconButtonOpener } from "./menu";
 export { fabMenuElement, fabMenuItemDeclaration, defineFabMenu } from "./fab-menu";
 export type { FabMenuSpec, FabMenuElement, FabMenuItemAttributes, FabMenuElementComponent } from "./fab-menu";
 export { selectElement, selectOptionDeclaration, defineSelect } from "./select";
