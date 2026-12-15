@@ -590,7 +590,13 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     case: "filled/light/focus", probe: { part: "card", style: "outlineColor" },
   });
   for (const variant of ["elevated", "filled", "outlined"]) {
-    expect(card.manual.find(row => row.token === `md.comp.${variant}-card.icon.size`)?.reason).toContain("no icon");
+    expect(card.manual.some(row => row.token.endsWith("-card.icon.size"))).toBe(false);
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.icon.color`)).toMatchObject({
+      case: `${variant}/light/icon`, probe: { part: "icon", style: "color" }, spec: { value: "Primary" },
+    });
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.icon.size`)).toMatchObject({
+      case: `${variant}/light/icon`, probe: { part: "icon", box: "width" }, spec: { value: "24dp" },
+    });
     expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.color`)?.probe).toEqual({ part: "layer", style: "backgroundColor" });
     expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.opacity`)?.probe).toEqual({ part: "layer", read: "opacity" });
   }
