@@ -135,6 +135,95 @@ for (const engine of [chromium, webkit]) {
       return out;
     });
     for (const failure of result) failures.push(`${engine.name()} ${failure}`);
+
+    // The 16px gap shows the page (over the scrim for modal), never the sheet
+    // surface overshoot shadow, and a 400px sheet fits a 320px viewport.
+    const samplePixel = async (x: number, y: number): Promise<[number, number, number]> => {
+      const shot = await page.screenshot({ animations: "disabled", clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 } });
+      return await page.evaluate(async (b64) => {
+        const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext("2d", { willReadFrequently: true })!;
+        context.drawImage(image, 0, 0);
+        const pixel = context.getImageData(0, 0, 1, 1).data;
+        return [pixel[0]!, pixel[1]!, pixel[2]!] as [number, number, number];
+      }, shot.toString("base64"));
+    };
+    const dist = (a: [number, number, number], b: [number, number, number]) =>
+      Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+    for (const dir of ["ltr", "rtl"] as const) {
+      for (const variant of ["standard", "modal"] as const) {
+        for (const position of ["start", "end"] as const) {
+          await page.evaluate(async ({ dir, variant, position }) => {
+            type Sheet = { element: HTMLElement; open: () => void; destroy: () => void };
+            const api = (window as unknown as { sideSheetDetached: { createSideSheet(config: Record<string, unknown>): Sheet } }).sideSheetDetached;
+            const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            document.documentElement.dir = dir;
+            document.body.style.direction = "";
+            document.body.style.background = "#123456";
+            document.body.replaceChildren();
+            const sheet = api.createSideSheet({ variant, position, detached: true, title: "Filters", content: "Body" });
+            (window as unknown as { gapSheet?: Sheet }).gapSheet = sheet;
+            sheet.open();
+            await frame();
+            return undefined;
+          }, { dir, variant, position });
+          const geom = await page.evaluate(() => {
+            const sheet = (window as unknown as { gapSheet: { element: HTMLElement } }).gapSheet;
+            const c = sheet.element.querySelector<HTMLElement>(".mtrl-side-sheet__container")!.getBoundingClientRect();
+            return { left: c.left, right: c.right, top: c.top, bottom: c.bottom, width: c.width, height: c.height, vw: window.innerWidth, vh: window.innerHeight };
+          });
+          const yMid = (geom.top + geom.bottom) / 2;
+          const atRight = geom.left > geom.vw / 2;
+          const gapX = atRight ? (geom.right + geom.vw) / 2 : geom.left / 2;
+          const farX = atRight ? 8 : geom.vw - 8;
+          const inside = await samplePixel(geom.left + geom.width / 2, geom.top + geom.height * 0.7);
+          const gap = await samplePixel(gapX, yMid);
+          const far = await samplePixel(farX, yMid);
+          if (dist(gap, far) > 24) failures.push(`${engine.name()} ${dir} ${variant} ${position}: gap pixel ${gap} vs backdrop ${far}`);
+          if (dist(gap, inside) < 24) failures.push(`${engine.name()} ${dir} ${variant} ${position}: gap pixel ${gap} matches surface ${inside}`);
+          await page.evaluate(async () => {
+            const sheet = (window as unknown as { gapSheet: { destroy: () => void } }).gapSheet;
+            const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+            sheet.destroy();
+            await frame();
+          });
+        }
+      }
+    }
+    await page.setViewportSize({ width: 320, height: 600 });
+    const narrow = await page.evaluate(async () => {
+      type Sheet = { element: HTMLElement; open: () => void; destroy: () => void };
+      const api = (window as unknown as { sideSheetDetached: { createSideSheet(config: Record<string, unknown>): Sheet } }).sideSheetDetached;
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const out: string[] = [];
+      document.documentElement.dir = "ltr";
+      document.body.style.direction = "";
+      for (const variant of ["standard", "modal"] as const) {
+        for (const position of ["start", "end"] as const) {
+          for (const hasMax of [false, true]) {
+            document.body.replaceChildren();
+            const sheet = api.createSideSheet({
+              variant, position, detached: true, width: 400, ...(hasMax ? { maxWidth: 300 } : {}),
+              title: "Filters", content: "Body",
+            });
+            sheet.open();
+            await frame();
+            const r = sheet.element.querySelector<HTMLElement>(".mtrl-side-sheet__container")!.getBoundingClientRect();
+            const label = `${variant} ${position}${hasMax ? " maxWidth300" : ""}`;
+            if (r.left < 15.5 || r.right > window.innerWidth - 15.5 || r.width > window.innerWidth - 31.5) {
+              out.push(`${label}: box ${r.left.toFixed(1)}..${r.right.toFixed(1)} width ${r.width.toFixed(1)} in 320 viewport`);
+            }
+            sheet.destroy();
+            await frame();
+          }
+        }
+      }
+      document.body.replaceChildren();
+      return out;
+    });
+    for (const failure of narrow) failures.push(`${engine.name()} narrow ${failure}`);
   } finally {
     await browser.close();
   }
