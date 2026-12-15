@@ -32,11 +32,7 @@
     }
   },
   "bottom-app-bar": {
-    "BottomAppBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation"
-      ]
-    }
+    "BottomAppBarTokens.kt": {}
   },
   "bottom-sheet": {
     "DragHandleTokens.kt": {
