@@ -264,7 +264,8 @@ for (const entry of cases) {
 for (const id of new Set(Object.values(chipBaselineRows))) {
   const basis = cases.find(entry => entry.id === id);
   if (!basis) throw new Error(`Missing Baseline chip case: ${id}`);
-  cases.push({ ...basis, id: chipBaselineCase(id), config: { ...basis.config, compat: true, compatCss } });
+  const config = basis.config as MountOptions | undefined;
+  cases.push({ ...basis, id: chipBaselineCase(id), config: { ...config, compat: true, compatCss } });
 }
 
 const chosen = selectFixtureCases(cases);
