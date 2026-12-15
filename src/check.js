@@ -15,6 +15,7 @@ try {
   await page.waitForFunction(()=>customElements.get('m-timepicker')&&document.querySelector('m-card')?.shadowRoot?.querySelector('[part="card"]'));
   await page.waitForTimeout(1200);
   assert.equal(await page.locator('m-card').count(),9);
+  assert(await page.locator('.links .mtrl-button--filled').evaluate(el=>{const sample=document.createElement('span');sample.style.color='var(--mtrl-sys-color-on-primary)';document.body.append(sample);const expected=getComputedStyle(sample).color;sample.remove();return getComputedStyle(el).color===expected;}),'filled hero link keeps material on-primary text');
   assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://md3.io/');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page must not overflow');
   for(const card of await page.locator('m-card').all()){
