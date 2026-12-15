@@ -1,6 +1,0 @@
-{
-  "rows": [
-    { "token": "md.comp.nav-rail.collapsed.narrow.container.width", "issue": 1162, "issueKey": "navigation-rail/narrow" },
-    { "token": "md.comp.nav-rail.item.active-indicator.trailing-space", "issue": 1163, "issueKey": "navigation-rail/content-width-indicator" }
-  ]
-}

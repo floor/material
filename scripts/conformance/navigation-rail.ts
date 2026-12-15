@@ -2,18 +2,18 @@ import type { NavigationRailConfig, NavigationRailComponent } from "../../src/co
 import type { Case, Part } from "./measure";
 import { measureNavigation, type NavigationCase } from "./navigation-fixture";
 
-type Config = NavigationCase & Pick<NavigationRailConfig, "expanded" | "layout" | "expandedWidth"> & {
+type Config = NavigationCase & Pick<NavigationRailConfig, "expanded" | "layout" | "expandedWidth" | "collapsedWidth" | "indicatorWidth"> & {
   omitBadges?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { expanded, layout, expandedWidth, direction, selected, disabled, state, omitBadges } = data as Config;
+  const { expanded, layout, expandedWidth, collapsedWidth, indicatorWidth, direction, selected, disabled, state, omitBadges } = data as Config;
   document.documentElement.dir = direction;
   host.style.height = "500px";
   const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
   const create = mtrl.createNavigationRail as unknown as (config: NavigationRailConfig) => NavigationRailComponent;
   const rail = create({
-    expanded, layout, expandedWidth, showToggle: state !== "focus", ripple: false,
+    expanded, layout, expandedWidth, collapsedWidth, indicatorWidth, showToggle: state !== "focus", ripple: false,
     items: ["Home", "Trips", "Saved"].map((label, index) => ({
       id: String(index), label, icon, active: index === (selected ? 0 : 1),
       badge: omitBadges ? undefined : index === 0 ? 3 : index === 1 ? true : undefined,
@@ -56,5 +56,7 @@ await measureNavigation({
     modal: { config: { expanded: true, layout: "modal" }, parts, geometryOnly: true },
     minimum: { config: { expanded: true, expandedWidth: 10 }, parts, geometryOnly: true },
     maximum: { config: { expanded: true, expandedWidth: 500 }, parts, geometryOnly: true },
+    narrow: { config: { expanded: false, collapsedWidth: 80 }, parts, geometryOnly: true },
+    "content-width": { config: { expanded: true, indicatorWidth: "content-width", omitBadges: true }, parts, geometryOnly: true },
   },
 });

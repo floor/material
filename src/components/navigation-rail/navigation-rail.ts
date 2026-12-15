@@ -47,6 +47,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         root.classList.add(cls('--modal'));
     if (options.hideWhenCollapsed)
         root.classList.add(cls('--hide-collapsed'));
+    if (options.indicatorWidth === 'content-width')
+        root.classList.add(cls('--content-width-indicator'));
     const nodes = new Map<string, HTMLElement>();
     const destinations = document.createElement('div');
     destinations.className = cls('__items');
@@ -64,6 +66,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     if (header.childElementCount)
         root.append(header);
     root.append(destinations);
+    root.style.setProperty(`--${PREFIX}-navigation-rail-collapsed-width`, `${options.collapsedWidth}px`);
     root.style.setProperty(`--${PREFIX}-navigation-rail-expanded-width`, `${options.expandedWidth}px`);
     const updateBadge = (item: NavigationRailItemConfig, element: HTMLElement): void => updateDestinationBadge(item, element, cls);
     const updateSelection = (): void => updateDestinations(items, nodes, cls);
