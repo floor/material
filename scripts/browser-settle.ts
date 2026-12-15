@@ -152,24 +152,22 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         // so a hidden tab or a stalled page cannot hang the check.
         let settled = false;
         let expired = false;
-        let timer: ReturnType<typeof setTimeout> | undefined;
         let grace: ReturnType<typeof setTimeout> | undefined;
-        let frame = 0;
         const finish = (outcome: "done" | "timeout"): void => {
           if (settled) return;
           settled = true;
-          if (timer !== undefined) clearTimeout(timer);
+          clearTimeout(timer);
           if (grace !== undefined) clearTimeout(grace);
           resolve(outcome);
         };
-        frame = requestAnimationFrame(() => finish(expired ? "timeout" : "done"));
-        timer = setTimeout(() => {
+        const timer = setTimeout(() => {
           expired = true;
           grace = setTimeout(() => {
             cancelAnimationFrame(frame);
             finish("timeout");
           }, FRAME_GRACE_MS);
         }, remaining);
+        const frame = requestAnimationFrame(() => finish(expired ? "timeout" : "done"));
       });
       let pending = running();
       // The timer can win after the last animation ended but before its frame
