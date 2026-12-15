@@ -17,19 +17,16 @@ type Config = {
   scope?: "supporting" | "submenu" | "with-leading-icon" | "with-trailing-icon";
   toggle?: true;
   focusIndicator?: true;
+  ownedIconButton?: true;
   trailingIcon?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,trailingIcon} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,trailingIcon} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
   host.style.width = "400px";
-  const opener = document.createElement("button");
-  opener.id="menu-opener";
-  opener.textContent="Actions";
-  host.append(opener);
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const items:MenuContent[] = [
     {id:"a",text:"First",icon,trailingIcon:trailingIcon?icon:undefined,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
@@ -40,6 +37,20 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     {id:"e",text:"Last",icon},
   ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
+  if (ownedIconButton) {
+    const openerMount = document.createElement("div");
+    openerMount.id = "menu-opener-mount";
+    host.append(openerMount);
+    page.conformanceMenu = create({
+      opener: { kind: "icon-button", mount: openerMount, icon, label: "Actions", selected, disabled: state === "disabled" },
+      variant, color, items, width: "240px", offset: 8, layer: top ? "top" : undefined,
+    });
+    return;
+  }
+  const opener = document.createElement("button");
+  opener.id="menu-opener";
+  opener.textContent="Actions";
+  host.append(opener);
   // The focus driver Tabs into an already-open menu. Use its manual-open
   // mode so the opener's own blur dismissal does not close it during entry.
   const focusOptions = focusIndicator ? { manualOpen: true, closeOnEscape: false } : {};
@@ -175,7 +186,35 @@ cases.push(
       selectionMarker: { selector: `${item}.mtrl-menu__item--selected`, document: true } },
     parts: [...proofParts, part("trailing-icon", item, "::after")] },
 );
-await runFieldFixture("menu",cases,id=>["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+const ownedOpener = ".mtrl-menu__opener--icon-button";
+const ownedOpenerParts = [
+  part("openerButton", ownedOpener),
+  part("openerIcon", `${ownedOpener} .mtrl-menu__opener-icon`),
+  part("openerLayer", ownedOpener, "::before"),
+];
+for (const color of ["standard", "vibrant"] as const) {
+  for (const selected of [false, true]) {
+    for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+      cases.push({
+        id: `owned-icon-button/${color}/${selected ? "selected" : "unselected"}/${state}`,
+        mount,
+        config: { variant: "vertical", color, direction: "ltr", state, selected, ownedIconButton: true },
+        scheme: "light",
+        density: 0,
+        before: 300,
+        state: state === "rest" || state === "disabled" ? state : state,
+        ...(state === "hover" || state === "focus" || state === "pressed"
+          ? { stateProbe: { target: { selector: ownedOpener, document: true } } }
+          : {}),
+        properties: [...fieldProperties, "maxWidth"],
+        parts: [...ownedOpenerParts, ...interaction("verifiedState", ownedOpener, state)],
+      });
+    }
+  }
+}
+await runFieldFixture("menu",cases,id=>id.startsWith("owned-icon-button/")
+  ? ["openerButton", "openerIcon"]
+  : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),

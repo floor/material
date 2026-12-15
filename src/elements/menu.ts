@@ -43,7 +43,7 @@
 import createMenu from "../components/menu";
 import type { MenuInternalConfig } from "../components/menu/on-demand";
 import { RENDERED_HOST_ATTRIBUTE } from "./styles";
-import type { MenuComponent, MenuConfig, MenuContent, MenuItem, MenuPosition, MenuSelectEvent } from "../components/menu/types";
+import type { MenuComponent, MenuConfig, MenuContent, MenuIconButtonOpener, MenuItem, MenuPosition, MenuSelectEvent } from "../components/menu/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
   type ElementInstance, type ElementSpec,
@@ -59,6 +59,9 @@ export type MenuElementComponent = MenuComponent & {
 
 /** An anchor as a property takes it: an element, or an id. */
 export type MenuAnchor = HTMLElement | string | null;
+
+/** Descriptor for `<m-menu>.openerIconButton`. */
+export type MenuElementIconButtonOpener = Omit<MenuIconButtonOpener, "kind" | "mount">;
 
 /** The item text: the `label` attribute, or the text beside nested items. */
 const itemText = (child: Element, tag: string): string =>
@@ -105,12 +108,16 @@ export const declaredMenuItems = (parent: Element, tag: string): MenuContent[] =
 interface MenuElementConfig extends Partial<MenuConfig> {
   host: HTMLElement;
   anchor?: MenuAnchor;
+  openerIconButton?: MenuElementIconButtonOpener | null;
   noCloseOnSelect?: boolean;
 }
 
 /** The element each menu belongs to, and the stand-in opener used while it has no anchor. */
 const hosts = new WeakMap<MenuComponent, HTMLElement>();
 const standIns = new WeakMap<MenuComponent, HTMLElement>();
+const iconButtonOpeners = new WeakMap<MenuComponent, MenuElementIconButtonOpener | null>();
+const openerMounts = new WeakMap<MenuComponent, HTMLElement>();
+const storedAnchors = new WeakMap<MenuComponent, MenuAnchor | undefined>();
 /** The items last applied, which an update compares against. */
 const applied = new WeakMap<MenuComponent, string>();
 
@@ -136,6 +143,8 @@ const unlinkSurface = (c: MenuComponent): void => {
 
 /** Points the menu at its anchor, or at the stand-in while there is none. */
 const setAnchor = (c: MenuComponent, anchor: MenuAnchor | undefined): void => {
+  storedAnchors.set(c, anchor);
+  if (iconButtonOpeners.get(c)) return;
   const host = hosts.get(c);
   const standIn = standIns.get(c);
   if (!host || !standIn) return;
@@ -146,14 +155,35 @@ const setAnchor = (c: MenuComponent, anchor: MenuAnchor | undefined): void => {
   }
 };
 
+/** Applies or clears the owned icon-button opener, taking precedence over anchor while set. */
+const applyIconButtonOpener = (c: MenuComponent, descriptor: MenuElementIconButtonOpener | null): void => {
+  iconButtonOpeners.set(c, descriptor);
+  const host = hosts.get(c);
+  if (!host) return;
+  if (descriptor) {
+    const mount = openerMounts.get(c);
+    if (!mount) return;
+    c.setOpener({ kind: "icon-button", mount, ...descriptor });
+    return;
+  }
+  const fallbackAnchor = storedAnchors.get(c) ?? host.getAttribute("anchor");
+  const standIn = standIns.get(c);
+  const element = findAnchor(host, fallbackAnchor) ?? standIn;
+  if (element && c.getOpener() !== element) {
+    c.setOpener(element);
+    unlinkSurface(c);
+  }
+};
+
 /** An anchor given as an id may be rendered after the menu: looked up again before opening. */
 const findPending = (c: MenuComponent): void => {
+  if (iconButtonOpeners.get(c)) return;
   const host = hosts.get(c);
   if (host && c.getOpener() === standIns.get(c) && host.hasAttribute("anchor")) setAnchor(c, host.getAttribute("anchor"));
 };
 
 const create = (config: MenuElementConfig): MenuElementComponent => {
-  const { host, anchor, noCloseOnSelect, ...rest } = config;
+  const { host, anchor, openerIconButton, noCloseOnSelect, ...rest } = config;
   // The factory needs an opener: a detached stand-in until the anchor is found
   const standIn = document.createElement("span");
   // A property kept over a recreation may be null: the attribute then decides
@@ -173,6 +203,8 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
   unlinkSurface(menu);
   hosts.set(menu, host);
   standIns.set(menu, standIn);
+  storedAnchors.set(menu, anchor);
+  iconButtonOpeners.set(menu, openerIconButton ?? null);
   applied.set(menu, JSON.stringify(menu.getItems()));
 
   // Reflected before the element dispatches the events, so a listener reads
@@ -268,11 +300,17 @@ const menuSpec = {
   properties: {
     anchor: {
       get: (c): HTMLElement | null => {
+        if (iconButtonOpeners.get(c)) return null;
         const opener = c.getOpener();
         return opener === standIns.get(c) ? null : opener;
       },
       set: (c, v) => setAnchor(c, v as MenuAnchor),
       config: "anchor",
+    },
+    openerIconButton: {
+      get: (c): MenuElementIconButtonOpener | null => iconButtonOpeners.get(c) ?? null,
+      set: (c, v) => applyIconButtonOpener(c, (v as MenuElementIconButtonOpener | null | undefined) ?? null),
+      config: "openerIconButton",
     },
   },
   methods: ["show", "hide", "toggle"] as const,
@@ -288,6 +326,12 @@ const menuSpec = {
   }),
   setup: (host, c) => {
     const root = host.shadowRoot as ShadowRoot;
+    const openerMount = document.createElement("span");
+    openerMount.style.display = "contents";
+    root.insertBefore(openerMount, c.element);
+    openerMounts.set(c, openerMount);
+    const initialIconButton = iconButtonOpeners.get(c);
+    if (initialIconButton) applyIconButtonOpener(c, initialIconButton);
     // The factory takes a closed top-layer menu out of the DOM; the element
     // keeps it in its shadow root, so it opens there again with its styles
     const keep = new MutationObserver(() => {

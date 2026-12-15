@@ -8,11 +8,6 @@ export const rules: ComponentRules = {
       issue: 1134,
     },
     {
-      pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
-      key: "menu/owned-icon-button",
-      issue: 1135,
-    },
-    {
       pattern: /^md\.comp\.menus\.(?:standard|vibrant)\.section-label-text\.color$/,
       key: "menu/section-label",
       issue: 1383,
