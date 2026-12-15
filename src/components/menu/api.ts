@@ -1,6 +1,6 @@
 // src/components/menu/api.ts
 
-import { MenuComponent, MenuContent, MenuPosition } from "./types";
+import { MenuComponent, MenuContent, MenuIconButtonOpener, MenuPosition } from "./types";
 import type { EventCallback } from "../../core/state/emitter";
 
 /**
@@ -30,7 +30,7 @@ export interface ApiOptions {
     getSelected: () => string | null;
   };
   opener: {
-    setOpener: (opener: HTMLElement | string) => void;
+    setOpener: (opener: HTMLElement | string | MenuIconButtonOpener) => void;
     getOpener: () => HTMLElement;
   };
   submenu?: {
@@ -155,7 +155,7 @@ const withAPI =
        * @param openerElement - New opener element or selector
        * @returns Menu component for chaining
        */
-      setOpener(openerElement: HTMLElement | string) {
+      setOpener(openerElement: HTMLElement | string | MenuIconButtonOpener) {
         opener.setOpener(openerElement);
         return this;
       },

@@ -8,11 +8,6 @@ export const rules: ComponentRules = {
       issue: 1134,
     },
     {
-      pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
-      key: "menu/owned-icon-button",
-      issue: 1135,
-    },
-    {
       pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
       key: "menu/trailing-icon-slot",
       issue: 1136,
