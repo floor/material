@@ -1,10 +1,12 @@
-import { installGlobals } from "../dom-globals";
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import { defineMenu, type MenuElement } from "../../src/elements/menu";
+import { createDeclarationClass, createElementClass } from "../../src/elements/define";
+import { menuElement, menuItemDeclaration, type MenuElement } from "../../src/elements/menu";
 import { registerStyles } from "../../src/elements/styles";
 
 const MORE_ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
+const TAG = "test-menu-owned-icon-button";
+const ITEM_TAG = "test-menu-owned-icon-button-item";
 
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
 const globals = {
@@ -19,28 +21,36 @@ const globals = {
   FocusEvent: dom.window.FocusEvent,
   CustomEvent: dom.window.CustomEvent,
   MutationObserver: dom.window.MutationObserver,
-  customElements: dom.window.customElements,
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
 };
+const previous = new Map<string, PropertyDescriptor | undefined>();
 
-let restoreDOM: (() => void) | undefined;
-afterAll(() => dom.window.close());
+beforeAll(() => {
+  for (const [key, value] of Object.entries(globals)) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+  registerStyles({ ripple: "", menu: "" });
+  if (!dom.window.customElements.get(ITEM_TAG)) {
+    dom.window.customElements.define(ITEM_TAG, createDeclarationClass(menuItemDeclaration.attributes));
+  }
+  if (!dom.window.customElements.get(TAG)) {
+    dom.window.customElements.define(TAG, createElementClass(menuElement.spec));
+  }
+});
+
+afterAll(() => {
+  for (const [key, descriptor] of previous) {
+    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+    else delete (globalThis as Record<string, unknown>)[key];
+  }
+  dom.window.close();
+});
 
 describe("<m-menu>.openerIconButton (#1135)", () => {
-  let container: HTMLElement;
-
-  beforeEach(() => {
-    restoreDOM = installGlobals(globals);
-    registerStyles({ ripple: "", menu: "" });
-    defineMenu();
-    container = document.createElement("div");
-    document.body.append(container);
-  });
-
   afterEach(async () => {
-    container.remove();
+    dom.window.document.body.replaceChildren();
     await new Promise((r) => setTimeout(r, 0));
-    restoreDOM?.();
   });
 
   test("creates owned button, takes precedence over anchor, and restores anchor when cleared", () => {
@@ -48,12 +58,12 @@ describe("<m-menu>.openerIconButton (#1135)", () => {
     anchor.id = "ext-anchor";
     anchor.type = "button";
     anchor.textContent = "External";
-    container.append(anchor);
+    document.body.append(anchor);
 
-    const el = document.createElement("m-menu") as MenuElement;
+    const el = document.createElement(TAG) as MenuElement;
     el.setAttribute("anchor", "ext-anchor");
-    el.innerHTML = '<m-menu-item value="edit">Edit</m-menu-item>';
-    container.append(el);
+    el.innerHTML = `<${ITEM_TAG} value="edit">Edit</${ITEM_TAG}>`;
+    document.body.append(el);
 
     expect(el.anchor).toBe(anchor);
     expect(el.shadowRoot?.querySelector("button")).toBeNull();
@@ -71,7 +81,6 @@ describe("<m-menu>.openerIconButton (#1135)", () => {
     expect(ownedBtn?.querySelector("svg")).not.toBeNull();
     expect(el.anchor).toBeNull();
 
-    // Clearing restores the external anchor
     el.openerIconButton = null;
     expect(el.shadowRoot?.querySelector("button")).toBeNull();
     expect(el.anchor).toBe(anchor);
@@ -82,12 +91,12 @@ describe("<m-menu>.openerIconButton (#1135)", () => {
     anchor.id = "ext-anchor-open";
     anchor.type = "button";
     anchor.textContent = "External";
-    container.append(anchor);
+    document.body.append(anchor);
 
-    const el = document.createElement("m-menu") as MenuElement;
+    const el = document.createElement(TAG) as MenuElement;
     el.setAttribute("anchor", "ext-anchor-open");
-    el.innerHTML = '<m-menu-item value="edit">Edit</m-menu-item>';
-    container.append(el);
+    el.innerHTML = `<${ITEM_TAG} value="edit">Edit</${ITEM_TAG}>`;
+    document.body.append(el);
 
     el.openerIconButton = { icon: MORE_ICON, label: "First" };
     el.show();

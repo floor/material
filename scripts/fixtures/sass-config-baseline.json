@@ -200,7 +200,7 @@
     "components/menu/features/keyboard.js": "d9bbe87f4d95cdbc5a1f443427e2d8a970f328ea3641f6176eab8de179d86a37",
     "components/menu/features/layer.js": "8dcb70bfcdd6ebdb506b230f152af761531f2cb9658901b9a6ac9b999589ef8b",
     "components/menu/features/loader.js": "3623f25f641deb5ee81036176b71184f778fa4a92fcec9fc099951636a86a99a",
-    "components/menu/features/opener.js": "18bcf4b14d2c936435cafc8d8d889fa160391186971a8deb88a344eadb35e6bb",
+    "components/menu/features/opener.js": "ae504a1ca326febcc21ab845ba90c2ad4fa411b5cc81cab48e785ac438ce5b27",
     "components/menu/features/position.js": "554bf8a3ce0de54dae7cf4d286bb7fc4050d135c8e073de7a41c96cfecb3d342",
     "components/menu/features/registry.js": "492c02a4ff64ef203120d0003f2e2e80ac2db45cbe9fc1133bebae30e3b2a0b2",
     "components/menu/features/submenu.js": "16d5a076b21db66ff408ec24cabfed0f127a983f1d3266d99d5580495f15148e",

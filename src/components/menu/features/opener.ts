@@ -176,8 +176,9 @@ const withOpener =
     element: HTMLElement;
     component: OpenerComponent | null;
     owned?: boolean;
+    syncLiveState?: boolean;
   }): void => {
-    const { element: openerElement, component: openerComponent, owned = false } = openerData;
+    const { element: openerElement, component: openerComponent, owned = false, syncLiveState = false } = openerData;
 
     if (tasks.destroyed || !openerElement) return;
 
@@ -230,7 +231,8 @@ const withOpener =
 
     // If the menu is already open while its opener is replaced, sync the live
     // expanded state, active class, and surface position to the new opener.
-    if (component.menu?.isOpen()) {
+    // Skip during initial setup so `visible: true` menus wait for attachment.
+    if (syncLiveState && component.menu?.isOpen()) {
       openerElement.setAttribute("aria-expanded", "true");
       setOpenerActive(true);
       component.position?.positionMenu(openerElement);
@@ -536,7 +538,7 @@ const withOpener =
         if (tasks.destroyed) return component;
         const resolved = resolveOpener(opener);
         if (resolved.element) {
-          setupOpenerEvents({ element: resolved.element, component: resolved.component, owned: resolved.owned });
+          setupOpenerEvents({ element: resolved.element, component: resolved.component, owned: resolved.owned, syncLiveState: true });
         }
         return component;
       },
