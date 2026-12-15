@@ -28,6 +28,19 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
    the deadline is four hours from opening. If a design question or a failing check prevents
    a merge, we explain the blocker and the next step.
 
+## Known trap when matrix hashes conflict
+
+You never need to rebase to resolve a conflict in the conformance matrix’s provenance
+hashes. These hashes record which inputs produced each measurement. A merge into
+`next` can change them even when the measurements stay the same.
+
+Maintainers combine approved pull requests in a merge train. We keep each signed
+commit unchanged, regenerate the hashes with the project tool and check the measured
+values against the reviewed changes. If values conflict, we stop and review them.
+We run full CI on the combined result before merging into `next`.
+
+[Track the work to prevent these conflicts in #1779](https://github.com/floor/material/issues/1779).
+
 ## Reading the queue
 
 The pinned **Outside queue** lists each open outside pull request. The first line of a
