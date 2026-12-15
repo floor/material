@@ -415,7 +415,7 @@ async function checkRailMotion(page: Page, engine: string, url: string): Promise
         window.mountRail(config as never);
         await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
         const frames: Record<string, number>[] = [];
-        const readFrame = (phase: string) => {
+        const readFrame = () => {
             const nav = document.querySelector('.mtrl-navigation-rail')!;
             const item = nav.querySelector('[data-id="short"]')!;
             const navRect = nav.getBoundingClientRect();
@@ -439,20 +439,20 @@ async function checkRailMotion(page: Page, engine: string, url: string): Promise
             };
             frames.push(row);
         };
-        readFrame('start');
+        readFrame();
         for (const action of actions) {
             if (action === 'expand') window.rail.expand();
             else window.rail.collapse();
             const start = performance.now();
             await new Promise<void>(resolve => {
                 const tick = () => {
-                    readFrame(action);
+                    readFrame();
                     if (performance.now() - start > 700) resolve();
                     else requestAnimationFrame(tick);
                 };
                 requestAnimationFrame(tick);
             });
-            readFrame(`${action}-end`);
+            readFrame();
         }
         return { frames, read: read === 'content' ? 'content' : 'default' };
     }, { config, actions, read });
