@@ -372,7 +372,7 @@
     "core/canvas/index.js": "9a8d68e5edff4b4d34be628af502ed2b7031eae4ad8946f8a7f2feeb14d12de0",
     "core/canvas/resize.js": "e4942abccdff8e1a866e8eee7949780480b14495f6c39c8671c3081c8b5b587a",
     "core/canvas/utils.js": "21aafc477d1667eeba3ec4e4357976c724b082e547856775f1bfda4a4d47ea73",
-    "core/combobox.js": "0920ea36e13f4a618b544950d994d7ca2739cbf31674da3e499016917f2f1ae7",
+    "core/combobox.js": "4118d2483d130db52a205000efcf48fc36b60b8cd19f13ad70d213a93d20f326",
     "core/compose/base.js": "c122726c809de3cfe6290b955cd8660e16757efc0511fa41aade16907d78601f",
     "core/compose/cleanup.js": "59e1aaf5b22c76d9f604a39ba22db5ff59d274f7fa12f0147cc60f52b4d4cdee",
     "core/compose/component.js": "da5de57bcb65b0712164ff922bf9b85aaf574f23f3c9f6ea82f410b9c815b265",

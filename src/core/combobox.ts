@@ -109,13 +109,11 @@ export function connectCombobox<T>(options: ComboboxOptions<T>) {
     try { commit(items[index]); } finally { committing = false; }
   }
 
-  function move(direction: number) {
+  function move(direction: -1 | 1) {
     if (!open) update();
     if (!open) return;
-    let at = active < 0 && direction < 0 ? visible.length : visible.indexOf(active);
-    while (true) {
-      at += direction;
-      if (at < 0 || at >= visible.length) return;
+    const start = active < 0 && direction < 0 ? visible.length : visible.indexOf(active);
+    for (let at = start + direction; at >= 0 && at < visible.length; at += direction) {
       if (!disabled(items[visible[at]])) return highlight(visible[at]);
     }
   }

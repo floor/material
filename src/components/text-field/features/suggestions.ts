@@ -13,7 +13,7 @@ export function bindSuggestions(field: TextFieldComponent, { suggestions, filter
   const { destroy } = field;
   let dispose: (() => void) | undefined;
   let loading = false;
-  let direction = 0;
+  let direction: -1 | 0 | 1 = 0;
   let closed = false;
   const load = async () => {
     if (loading || control.disabled || control.readOnly) return;

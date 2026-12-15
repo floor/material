@@ -5,7 +5,7 @@ import type { TextFieldComponent, TextFieldConfig } from "../types";
 export function attach(
   field: TextFieldComponent, input: HTMLInputElement,
   items: NonNullable<TextFieldConfig["suggestions"]>, filter: TextFieldConfig["filter"],
-  closed: boolean, direction: number,
+  closed: boolean, direction: -1 | 0 | 1,
 ) {
   const doc = input.ownerDocument;
   const view = doc.defaultView!;
