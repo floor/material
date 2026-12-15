@@ -519,7 +519,7 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
       )
       .map(([name]) => name)
       .sort();
-    expect(npmWriters).toEqual(["preview-publish", "publish", "release-publish", "rollback-latest"]);
+    expect(npmWriters).toEqual(["publish", "release-publish", "rollback-latest"]);
     for (const name of npmWriters) {
       expect(workflow.jobs[name]!.environment).toBe("npm-publish");
     }
