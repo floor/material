@@ -97,7 +97,13 @@ const fixture = async (withStyles = false): Promise<string> => {
   return root;
 };
 
-const stableInstall = "<!-- install -->\n\n```sh\nnpm install material\n```\n\n<!-- /install -->";
+const stableInstall = `<!-- install -->
+
+\`\`\`sh
+npm install material
+\`\`\`
+
+<!-- /install -->`;
 
 describe("release:prepare preview dry run", () => {
   for (const [current, version] of [
