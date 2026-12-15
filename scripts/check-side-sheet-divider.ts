@@ -102,6 +102,37 @@ for (const engine of [chromium, webkit]) {
       return out;
     });
     for (const failure of result) failures.push(`${engine.name()} ${failure}`);
+    await page.emulateMedia({ forcedColors: "active" });
+    const forced = await page.evaluate(async () => {
+      type Sheet = { element: HTMLElement; open: () => void; destroy: () => void };
+      const api = (window as unknown as { sideSheetDivider: { createSideSheet(config: Record<string, unknown>): Sheet } }).sideSheetDivider;
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const out: string[] = [];
+      document.documentElement.dir = "ltr";
+      for (const position of ["start", "end"] as const) {
+        document.body.replaceChildren();
+        const sheet = api.createSideSheet({ variant: "standard", position, title: "Filters", content: "Body" });
+        sheet.open();
+        await frame();
+        const container = sheet.element.querySelector<HTMLElement>(".mtrl-side-sheet__container")!;
+        const divider = sheet.element.querySelector<HTMLElement>(".mtrl-side-sheet__divider")!;
+        const swatch = document.createElement("span");
+        swatch.style.forcedColorAdjust = "none";
+        swatch.style.color = "CanvasText";
+        document.body.append(swatch);
+        const ink = getComputedStyle(swatch).color;
+        swatch.remove();
+        const d = getComputedStyle(divider);
+        const c = getComputedStyle(container);
+        if (!matchMedia("(forced-colors: active)").matches) out.push(`${position}: forced colors did not activate`);
+        if (d.backgroundColor !== ink) out.push(`${position}: divider ${d.backgroundColor}, expected CanvasText ${ink}`);
+        if (d.backgroundColor === c.backgroundColor) out.push(`${position}: divider matches the container (${d.backgroundColor})`);
+        sheet.destroy();
+      }
+      document.body.replaceChildren();
+      return out;
+    });
+    for (const failure of forced) failures.push(`${engine.name()} forced-colors ${failure}`);
   } finally {
     await browser.close();
   }
