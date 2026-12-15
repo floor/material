@@ -126,6 +126,16 @@ cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }
 cases.push({ id: "input/trailing/rest", mount, config: { kind: "input", trailing: true }, parts });
 cases.push({ id: "suggestion/icon/rest", mount, config: { kind: "suggestion", icon: true }, parts });
 
+// #1790 browser regression coverage for the opt-in baseline pixels.
+for (const state of ["rest", "hover", "disabled"] as const) {
+  const compatConfig = { kind: "filter", icon: true, compat: true, compatCss, disabled: state === "disabled" };
+  cases.push({ id: `filter/icon/${state}/compat-3.16`, state, mount, config: compatConfig, parts });
+}
+cases.push({
+  id: "filter/selected/disabled/compat-3.16", state: "disabled", mount,
+  config: { kind: "filter", selected: true, disabled: true, compat: true, compatCss }, parts,
+});
+
 // Probe-context cases for shared md.comp.chips.*, filter-chip with-icon disabled,
 // and input-chip dragged tokens (preserving every existing case's id and state).
 cases.push({ id: "filter/with-icon/disabled", state: "disabled", mount, config: { kind: "filter", icon: true, disabled: true, variant: "flat", group: "filter-chip", scope: "with-icon" }, parts });

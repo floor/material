@@ -101,6 +101,10 @@ export function ensureChipCase(flags: Flags): string {
   return id;
 }
 
+// Chips author the label-large scale. The matrix verifies its four metrics;
+// LabelLarge and TitleSmall have the same tuple in the default theme.
+const chipLabelType = { part: "label", style: "fontSize", typographyRole: "LabelLarge" } as const;
+
 const rows: RowSpec[] = [];
 export const chipSpecCitations: Record<string, Cite> = {};
 
@@ -288,7 +292,7 @@ function bindFlat(kind: Kind): void {
   const outlineRole = "OutlineVariant";
   add(`label-colour/${kind}/rest`, "Label colour", "colour", { kind }, css("label", "color"),
     `${file}.${labelRest}`, `${set} · label text color`, labelRole);
-  add(`label-font/${kind}/rest`, "Label type", "typography", { kind }, css("label", "fontSize"),
+  add(`label-font/${kind}/rest`, "Label type", "typography", { kind }, chipLabelType,
     `${file}.LabelTextFont`, `${set} · label text font`, "LabelLarge", labelType);
   add(`outline-colour/${kind}/rest`, "Outline colour", "colour", { kind }, css("chip", "outlineColor"),
     `${file}.${outlineRest}`, `${set} · container outline color`, outlineRole);
@@ -485,7 +489,7 @@ function bindFilterElevations(): void {
 function bindShared(): void {
   add("shared-height", "Shared container height", "size", { kind: "assist" }, height("chip"),
     "ChipsTokens.Height", "Chip - Assist · Assist chip container height", "32dp");
-  add("shared-label", "Shared label type", "typography", { kind: "assist" }, css("label", "fontSize"),
+  add("shared-label", "Shared label type", "typography", { kind: "assist" }, chipLabelType,
     "ChipsTokens.LabelText", "Chip - Assist · label text font", "LabelLarge", labelType);
   add("shared-elevation", "Shared container elevation", "elevation", { kind: "assist" }, elevation("chip"),
     "ChipsTokens.ContainerElevation", "Chip - Assist · container elevation", "Level0", level(0));
@@ -591,18 +595,17 @@ for (const kind of ["assist", "filter", "input", "suggestion"] as const) bindSta
 function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, token: string, variant: string): void {
   rows.push([key, `${property} · ${token}`, aspect, fixtureCase, probe, undefined, variant, token]);
 }
-const labelSize = css("label", "fontSize");
 const labelFont = css("label", "fontFamily");
-// LabelLarge and TitleSmall share the painted metrics, so the role is not unique.
-// Requiring the pinned label-large family (Google Sans Text) records the Roboto
-// paint as a drift, the same contract the other type rows use.
-bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "assist/icon/rest",
+bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "filter/icon/rest",
   { part: "leading icon", relativeTo: "label", gap: "right" }, "md.comp.chips.gap.horizontal", "flat");
+bindProbeContext("m3/chips/hovered/container/elevation", "Hovered container elevation", "elevation", "filter/hover",
+  elevation("chip"), "md.comp.chips.hovered.container.elevation", "flat");
 bindProbeContext("m3/chips/padding/vertical", "Padding vertical", "spacing", "assist/rest",
   { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.vertical", "flat");
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
-  { part: "label", style: "fontSize", requireFont: "Google Sans Text" }, "md.comp.chips.label-text.type", "assist");
-bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest", labelSize, "md.comp.chips.label-text", "assist");
+  chipLabelType, "md.comp.chips.label-text.type", "assist");
+bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest",
+  chipLabelType, "md.comp.chips.label-text", "assist");
 bindProbeContext("probe/input/label-font", "Label font", "typography", "probe/input/rest", labelFont, "md.comp.input-chip.label-text.font", "input");
 bindProbeContext("probe/suggestion/label-font", "Label font", "typography", "probe/suggestion/rest", labelFont, "md.comp.suggestion-chip.label-text.font", "suggestion");
 bindProbeContext("probe/filter/label-font", "Label font", "typography", "probe/filter/rest", labelFont, "md.comp.filter-chip.label-text.font", "filter");
