@@ -1,0 +1,47 @@
+name: Bug report (form)
+description: Broken behaviour, or a difference from the Material 3 specification or Compose
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: "What happens and what should happen instead, in two to four lines. Say which version you run: the npm package version, or the commit. A difference from the Material 3 specification (m3.material.io) or from Compose Material 3 is a bug too: name the value or behaviour that differs and the page it comes from."
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: The checkable outcome that means the bug is fixed.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Check
+      description: "Required: the command that proves it and the result it should give, for example `bun run <check>` → fails on main and passes on the branch."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: The files or areas this touches, and what not to touch.
+      placeholder: "In: ...  ·  Out: ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: gates
+    attributes:
+      label: Gates
+      description: "One of: none | cross-lab review | release | the owner's go"
+      options:
+        - none
+        - cross-lab review
+        - release
+        - the owner's go
+    validations:
+      required: true
