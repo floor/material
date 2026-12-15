@@ -2240,6 +2240,7 @@
     ".mtrl-text-field:has(.mtrl-text-field__input:disabled) .mtrl-text-field__label,.mtrl-text-field:has(.mtrl-text-field__input:disabled) .mtrl-text-field__supporting",
     ".mtrl-text-field:has(>.mtrl-text-field__field>.mtrl-text-field__label):not(.mtrl-text-field--focused) .mtrl-text-field__input::placeholder",
     ".mtrl-text-field:not(.mtrl-text-field--empty) .mtrl-text-field__label",
+    ".mtrl-text-field:not(.mtrl-text-field--empty) .mtrl-text-field__outline-notch[data-label]::before",
     ".mtrl-text-field__counter",
     ".mtrl-text-field__field",
     ".mtrl-text-field__helper",

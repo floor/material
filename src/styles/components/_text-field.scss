@@ -7,6 +7,9 @@
 
 // Define the component once
 $component: "#{base.$prefix}-text-field";
+$populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
+$populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
+$populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
 $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.125px)";
 
 @mixin centered-label-preview {
@@ -883,10 +886,20 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
     // The label's positioning uses a 0.75 scale. Supply prescaled metrics
     // so the populated label paints the Label Small role at its scored size.
-    &:not(.#{$component}--empty) .#{$component}__label {
-        font-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
-        font-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
-        letter-spacing: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
+    &:not(.#{$component}--empty) {
+        .#{$component}__label {
+            font-size: $populated-label-size;
+            font-weight: $populated-label-weight;
+            letter-spacing: $populated-label-tracking;
+        }
+
+        // The server-rendered notch measures the same painted type before
+        // placement measures the label's unscaled box.
+        .#{$component}__outline-notch[data-label]::before {
+            font-size: calc(#{$populated-label-size} * 0.75);
+            font-weight: $populated-label-weight;
+            letter-spacing: calc(#{$populated-label-tracking} * 0.75);
+        }
     }
 
     // Disabled is resolved before error. TextFieldDefaults
