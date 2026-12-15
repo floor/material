@@ -839,6 +839,138 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         failures.push(`${engineName} phone ${width}px RTL zoom 1.25: ${JSON.stringify(phoneFit)}`);
       }
     }
+
+    // 5b. Disabled year-list view at phone widths in LTR and RTL, 1x and 1.25x zoom,
+    // factory and element: the disabled month selector keeps its label width, start
+    // alignment and contained 18px icon; the disabled year selector keeps its
+    // no-icon geometry; enabled controls keep their label widths and start positions.
+    for (const width of [320, 412] as const) {
+      await page.setViewportSize({ width, height: 820 });
+      const phoneDisabled = await page.evaluate(async () => {
+        const w = window as unknown as MtrlWindow;
+        w.mtrl.defineDatepicker();
+        const stage = document.getElementById("stage")!;
+        stage.style.padding = "0";
+        document.body.style.padding = "0";
+        const out: Array<Record<string, unknown>> = [];
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const startDist = (label: ReturnType<typeof box>, dialog: ReturnType<typeof box>, dir: string) =>
+          dir === "ltr" ? label.left - dialog.left : dialog.right - label.right;
+        const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const read = (dialog: Element, dir: string) => {
+          const dialogBox = box(dialog);
+          const month = dialog.querySelector(".mtrl-datepicker__month-selector")!;
+          const year = dialog.querySelector(".mtrl-datepicker__year-selector")!;
+          const monthLabel = month.querySelector(".mtrl-button__text")!;
+          const yearLabel = year.querySelector(".mtrl-button__text")!;
+          const monthSvg = month.querySelector("svg");
+          const yearSvg = year.querySelector("svg");
+          const monthBox = box(month);
+          const yearBox = box(year);
+          const monthLabelBox = box(monthLabel);
+          const yearLabelBox = box(yearLabel);
+          const svgBox = monthSvg ? box(monthSvg) : null;
+          const range = document.createRange();
+          range.selectNodeContents(monthLabel);
+          return {
+            monthRangeWidth: range.getBoundingClientRect().width,
+            monthWrong: (month as HTMLButtonElement).disabled,
+            yearWrong: (year as HTMLButtonElement).disabled,
+            monthLabelWidth: monthLabelBox.width,
+            monthLabelStart: startDist(monthLabelBox, dialogBox, dir),
+            monthStart: startDist(monthBox, dialogBox, dir),
+            monthInDialog: monthBox.left >= dialogBox.left - 0.5 && monthBox.right <= dialogBox.right + 0.5,
+            monthSvgWidth: svgBox?.width ?? 0,
+            monthSvgHeight: svgBox?.height ?? 0,
+            monthSvgInside: !!svgBox && svgBox.left >= monthBox.left - 0.5 && svgBox.right <= monthBox.right + 0.5,
+            monthHasSvg: !!monthSvg,
+            yearLabelWidth: yearLabelBox.width,
+            yearLabelStart: startDist(yearLabelBox, dialogBox, dir),
+            yearInDialog: yearBox.left >= dialogBox.left - 0.5 && yearBox.right <= dialogBox.right + 0.5,
+            yearHasSvg: !!yearSvg,
+          };
+        };
+        for (const [dir, locale] of [["ltr", "en-US"], ["rtl", "fi-FI"]] as const) {
+          for (const zoom of ["", "1.25"] as const) {
+            document.documentElement.dir = dir;
+            stage.style.zoom = zoom;
+            for (const api of ["factory", "element"] as const) {
+              stage.replaceChildren();
+              let picker: ReturnType<typeof w.mtrl.createDatePicker>;
+              let dialog: Element;
+              let element: HTMLElement | undefined;
+              if (api === "factory") {
+                picker = w.mtrl.createDatePicker({ variant: "docked", locale, value: "2025-11-20", animate: false });
+                stage.append(picker.element);
+                picker.open();
+                dialog = picker.element.querySelector("dialog")!;
+              } else {
+                element = document.createElement("m-datepicker") as HTMLElement & {
+                  component: ReturnType<typeof w.mtrl.createDatePicker>;
+                };
+                element.setAttribute("variant", "docked");
+                element.setAttribute("locale", locale);
+                element.setAttribute("value", "2025-11-20");
+                stage.append(element);
+                await frames();
+                picker = element.component;
+                picker.open();
+                dialog = element.shadowRoot!.querySelector("dialog")!;
+              }
+              await frames();
+              const day = read(dialog, dir);
+              dialog.querySelector<HTMLButtonElement>(".mtrl-datepicker__month-selector")!.click();
+              await frames();
+              const monthView = read(dialog, dir);
+              dialog.querySelector<HTMLButtonElement>(".mtrl-datepicker__month-selector")!.click();
+              await frames();
+              dialog.querySelector<HTMLButtonElement>(".mtrl-datepicker__year-selector")!.click();
+              await frames();
+              const yearView = read(dialog, dir);
+              out.push({ width: window.innerWidth, dir, zoom: zoom || "1x", api, day, monthView, yearView });
+              if (api === "factory") picker.destroy();
+              else { element!.remove(); picker.destroy(); }
+            }
+          }
+        }
+        stage.style.zoom = "";
+        stage.style.padding = "";
+        document.body.style.padding = "";
+        document.documentElement.dir = "ltr";
+        return out;
+      });
+      for (const row of phoneDisabled) {
+        const day = row.day as Record<string, number>;
+        const monthView = row.monthView as Record<string, number>;
+        const yearView = row.yearView as Record<string, number>;
+        const near = (a: number, b: number, tolerance = 1) => Math.abs(a - b) <= tolerance;
+        const scale = row.zoom === "1.25" ? 1.25 : 1;
+        const svg = 18 * scale;
+        const ok =
+          !day.monthWrong && !day.yearWrong &&
+          day.monthHasSvg && near(day.monthSvgWidth, svg, 0.5) && near(day.monthSvgHeight, svg, 0.5) &&
+          !monthView.monthWrong && monthView.yearWrong && !monthView.yearHasSvg &&
+          monthView.monthHasSvg && near(monthView.monthSvgWidth, svg, 0.5) &&
+          monthView.monthInDialog && monthView.yearInDialog &&
+          monthView.yearLabelWidth > 0 &&
+          yearView.monthWrong && !yearView.yearWrong &&
+          yearView.monthHasSvg && near(yearView.monthSvgWidth, svg, 0.5) && near(yearView.monthSvgHeight, svg, 0.5) &&
+          yearView.monthSvgInside && yearView.monthInDialog &&
+          yearView.yearHasSvg && yearView.yearLabelWidth > 0 && yearView.yearInDialog &&
+          // The disabled month selector keeps the base label width: at least the day
+          // view's enabled width within layout rounding, never collapsed or clipped by
+          // the added icon. The 2px tolerance covers the zoomed phone layout (next base
+          // differs from the day view by up to ~1.7px at 320px/1.25x).
+          yearView.monthLabelWidth > 0 && yearView.monthLabelWidth >= day.monthLabelWidth - 2 &&
+          near(yearView.monthLabelStart, monthView.monthLabelStart) &&
+          near(yearView.yearLabelStart, monthView.yearLabelStart) &&
+          near(yearView.monthStart, monthView.monthStart);
+        if (!ok) failures.push(`${engineName} phone ${width}px disabled year-list ${JSON.stringify(row)}`);
+      }
+    }
     await page.setViewportSize({ width: 900, height: 800 });
 
     // 6. 1.25 CSS zoom & 1900-2100 year list opening at selected year with no scroll jump
