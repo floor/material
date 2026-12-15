@@ -85,6 +85,18 @@ describe('drawer creation', () => {
     expect(make({ width: 280 }).element.style.getPropertyValue('--mtrl-drawer-width')).toBe('280px');
   });
 
+  test('section items fall back to sectionLabel when label is omitted', () => {
+    const fromSectionLabel = make({
+      items: [{ type: 'section', sectionLabel: 'Recent' }, { id: 'a', label: 'A' }],
+    });
+    expect(fromSectionLabel.element.querySelector('.mtrl-drawer__section-label')!.textContent).toBe('Recent');
+
+    const withBoth = make({
+      items: [{ type: 'section', label: 'Files', sectionLabel: 'Recent' }, { id: 'a', label: 'A' }],
+    });
+    expect(withBoth.element.querySelector('.mtrl-drawer__section-label')!.textContent).toBe('Files');
+  });
+
   test('a modal drawer is a dialog with a scrim before its sheet', () => {
     const drawer = make({ variant: 'modal' });
     expect(drawer.element.getAttribute('role')).toBe('dialog');
