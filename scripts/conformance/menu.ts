@@ -130,6 +130,11 @@ for (const [name,variant,color] of [
 ] as const) {
   for (const selected of [false,true]) {
     for (const state of ["rest","hover","focus","pressed","disabled"] as const) {
+      // A menu item is an li with aria-disabled, so the disabled state is
+      // verified by its class, as the shared cases' own check does
+      const check = state==="disabled"
+        ? [part("verifiedState",item+".mtrl-menu__item--disabled")]
+        : interaction("verifiedState",item,state);
       cases.push({
         id:`trailing-icon/${name}/${selected?"selected":"unselected"}/${state}`,
         mount,
@@ -137,7 +142,7 @@ for (const [name,variant,color] of [
         scheme:"light",density:0,before:300,
         state:state==="focus"?"rest":state,keys:state==="focus"?[tabKey,"ArrowDown"]:undefined,
         properties:[...fieldProperties,"maxWidth"],
-        parts:[...parts,...trailingIconParts,...interaction("verifiedState",item,state)],
+        parts:[...parts,...trailingIconParts,...check],
       });
     }
   }
