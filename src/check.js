@@ -24,21 +24,20 @@ try {
    assert(await demo.evaluate(el=>[...el.querySelectorAll('*')].some(x=>x.localName.startsWith('m-')&&x.shadowRoot)));
   }
   const fabStage=await page.locator('.demo').filter({has:page.locator('m-fab-menu')}).boundingBox();
-  for(const name of ['Playlist','Collection']){const b=await page.locator('m-fab-menu').getByRole('button',{name,exact:true}).boundingBox();assert(b&&b.y>=fabStage.y&&b.y+b.height<=fabStage.y+fabStage.height,'FAB actions must fit in their demo');}
+  for(const name of ['Playlist','Collection']){const b=await page.locator('m-fab-menu').getByRole('menuitem',{name,exact:true}).boundingBox();assert(b&&b.y>=fabStage.y&&b.y+b.height<=fabStage.y+fabStage.height,'FAB actions must fit in their demo');}
   await page.screenshot({path:`captures/home-${width}-${colorScheme}.png`,fullPage:true});
+  if(process.env.CAPTURE_EXPORT==='1'){const name=`home-${width}-${colorScheme}.png`;console.log('CAPTURE '+name+' '+Buffer.from(await Bun.file(`captures/${name}`).arrayBuffer()).toString('base64'));}
   const group=page.locator('m-button-group');await group.scrollIntoViewIfNeeded();
   await group.getByRole('button',{name:'12 oz'}).click();assert.equal(await group.evaluate(el=>el.value),'12');
   await page.locator('[data-open-time]').click();await page.waitForTimeout(1000);
-  assert(await page.getByRole('dialog').isVisible(),'time picker opens');await page.keyboard.press('Escape');
+  assert(await page.getByRole('dialog').isVisible(),'time picker opens');await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
   const date=page.locator('m-datepicker');await date.scrollIntoViewIfNeeded();await date.getByRole('button').click();await page.waitForTimeout(1000);
-  assert(await page.getByRole('dialog').isVisible(),'date picker opens');await page.keyboard.press('Escape');
+  assert(await page.getByRole('dialog').isVisible(),'date picker opens');await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
   await page.goto(new URL('/material/',server.url).href);await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').textContent(),'Skip to components');
   results.push(`${width}px ${colorScheme}: 9 live cards, no horizontal overflow, group selection and pickers work, skip link reachable`);
   await context.close();
  }
  assert.deepEqual(errors,[],'no browser errors');
  console.log(results.join('\n'));console.log('Browser checks: 4/4 layouts passed; no console, page, or asset errors.');
- if(process.env.CAPTURE_EXPORT==='1')for(const width of [390,1280])for(const mode of ['light','dark']){
-  const name=`home-${width}-${mode}.png`;console.log('CAPTURE '+name+' '+Buffer.from(await Bun.file(`captures/${name}`).arrayBuffer()).toString('base64'));
- }
+
 } finally { await browser.close();server.stop(true); }
