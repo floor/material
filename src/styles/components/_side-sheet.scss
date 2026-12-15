@@ -205,6 +205,14 @@ $component: "#{base.$prefix}-side-sheet";
             inset-inline-start: 0;
         }
 
+        // Forced colors suppress the theme colour; keep the 1px inner edge
+        // in the system ink rather than matching the Canvas surface.
+        @include m.high-contrast {
+            .#{$component}__divider {
+                background-color: CanvasText;
+            }
+        }
+
         &.#{$component}--start .#{$component}__container {
             box-shadow: calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface");
             padding-inline-end: 1px;
