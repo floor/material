@@ -592,24 +592,53 @@ for (const kind of ["assist", "filter", "input", "suggestion"] as const) bindSta
 // Painted tokens that were fixture-gap because no entered case carried their
 // probe context. The citation is the generator's token spec, not a page section.
 // The two rest state-layer colours are declared gaps and have no row.
-function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, token: string, variant: string): void {
-  rows.push([key, `${property} · ${token}`, aspect, fixtureCase, probe, undefined, variant, token]);
+function bindProbeContext(key: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, token: string, variant: string, reference?: RowSpec[8]): void {
+  rows.push([key, `${property} · ${token}`, aspect, fixtureCase, probe, undefined, variant, token, reference]);
 }
 const labelFont = css("label", "fontFamily");
 bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "filter/icon/rest",
   { part: "leading icon", relativeTo: "label", gap: "right" }, "md.comp.chips.gap.horizontal", "flat");
 bindProbeContext("m3/chips/hovered/container/elevation", "Hovered container elevation", "elevation", "filter/hover",
-  elevation("chip"), "md.comp.chips.hovered.container.elevation", "flat");
+  elevation("chip"), "md.comp.chips.hovered.container.elevation", "flat", {
+    value: "Level1", url, section: "Tokens & specs · md.comp.chips.hovered.container.elevation", read: "2026-12-15",
+  });
 bindProbeContext("m3/chips/padding/vertical", "Padding vertical", "spacing", "assist/rest",
   { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.vertical", "flat");
 bindProbeContext("probe/chips/label-type", "Label type", "typography", "probe/chips/rest",
   chipLabelType, "md.comp.chips.label-text.type", "assist");
 bindProbeContext("probe/chips/label", "Label type", "typography", "probe/chips/rest",
-  chipLabelType, "md.comp.chips.label-text", "assist");
+  css("label", "fontSize"), "md.comp.chips.label-text", "assist");
 bindProbeContext("probe/input/label-font", "Label font", "typography", "probe/input/rest", labelFont, "md.comp.input-chip.label-text.font", "input");
 bindProbeContext("probe/suggestion/label-font", "Label font", "typography", "probe/suggestion/rest", labelFont, "md.comp.suggestion-chip.label-text.font", "suggestion");
 bindProbeContext("probe/filter/label-font", "Label font", "typography", "probe/filter/rest", labelFont, "md.comp.filter-chip.label-text.font", "filter");
 bindProbeContext("probe/assist/label-font", "Label font", "typography", "probe/assist/rest", labelFont, "md.comp.assist-chip.label-text.font", "assist");
+
+// These pinned Baseline references share paint with the Expressive tokens.
+// Measure the documented compatibility rendering for the legacy references.
+export const chipBaselineRows: Readonly<Record<string, string>> = {
+  "container-corner/filter": "filter/rest",
+  "container-corner/input": "input/rest",
+  "element-gap/filter-with-icons": "filter/icons/rest",
+  "icon-colour/filter/hover": "filter/icon/hover",
+  "icon-colour/filter/focus": "filter/icon/focus",
+  "icon-colour/filter/pressed": "filter/icon/pressed",
+  "icon-colour/filter/dragged": "filter/icon/dragged",
+  "outline-opacity/filter/disabled": "filter/disabled",
+  "icon-colour/filter/rest": "filter/icon/rest",
+  "outline-opacity/input/disabled": "input/disabled",
+  "selected-disabled-opacity/filter": "filter/selected/disabled",
+  "selected-disabled-opacity/input": "input/selected/disabled",
+  "flat-hover-elevation/filter": "filter/hover",
+  "shared-selected-disabled-opacity": "filter/selected/disabled",
+  "m3/filter-chip/with-leading-icon/leading-icon/unselected/color": "filter/icon/rest",
+  "m3/filter-chip/with-leading-icon/unselected/dragged/leading-icon/color": "filter/icon/dragged",
+  "m3/filter-chip/with-leading-icon/unselected/focus/leading-icon/color": "filter/icon/focus",
+  "m3/filter-chip/with-leading-icon/unselected/hover/leading-icon/color": "filter/icon/hover",
+  "m3/filter-chip/with-leading-icon/unselected/leading-icon/color": "filter/icon/rest",
+  "m3/filter-chip/with-leading-icon/unselected/pressed/leading-icon/color": "filter/icon/pressed",
+  "m3/input-chip/disabled/outline/opacity": "input/disabled",
+};
+export const chipBaselineCase = (id: string) => `${id}/baseline-3.16-opt-in`;
 
 export const chipCoverageSpecs: RowSpec[] = rows;
 export const chipExtraCases: ChipExtra[] = extras;

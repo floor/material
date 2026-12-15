@@ -2,7 +2,7 @@ import measuredProbeBindings from "../../conformance/probe-measurement-bindings.
 import { badgeBindings } from "./badge-bindings";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
-import { chipCoverageSpecs } from "./chips-coverage-bindings";
+import { chipBaselineCase, chipBaselineRows, chipCoverageSpecs } from "./chips-coverage-bindings";
 import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
@@ -79,9 +79,14 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
     const aliases = [...new Set(aliasTokens.get(row.key) ?? [])];
     return aliases.length ? { ...row, m3Tokens: aliases } : row;
   });
-  return { fixture: fixtureName, id, name, rows: [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens),
-    ...additional,
-  ] };
+  const rows = [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens), ...additional];
+  if (id === "chips") {
+    for (const row of rows) {
+      const baseline = chipBaselineRows[row.key];
+      if (baseline) row.case = chipBaselineCase(baseline);
+    }
+  }
+  return { fixture: fixtureName, id, name, rows };
 }
 
 const buttonSizes = [

@@ -12,7 +12,7 @@
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts --only=AssistChipTokens,FilterChipTokens,InputChipTokens,SuggestionChipTokens
  */
 import type createChipsFactory from "../../src/components/chips/chips";
-import { chipExtraCases } from "./chips-coverage-bindings";
+import { chipBaselineCase, chipBaselineRows, chipExtraCases } from "./chips-coverage-bindings";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The chip element is first: the harness aims hover/press at parts[0].
@@ -259,6 +259,12 @@ for (const entry of cases) {
       disposition: "literal",
     }];
   }
+}
+
+for (const id of new Set(Object.values(chipBaselineRows))) {
+  const basis = cases.find(entry => entry.id === id);
+  if (!basis) throw new Error(`Missing Baseline chip case: ${id}`);
+  cases.push({ ...basis, id: chipBaselineCase(id), config: { ...basis.config, compat: true, compatCss } });
 }
 
 const chosen = selectFixtureCases(cases);
