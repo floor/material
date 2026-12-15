@@ -3783,10 +3783,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "LabelLarge",
+          "value": null,
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.filled-autocomplete.menu.list-item.label-text.type",
-          "read": "2026-12-15"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -3809,7 +3809,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -8475,10 +8475,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "LabelLarge",
+          "value": null,
           "url": "https://m3.material.io/components/text-fields/specs",
           "section": "Tokens & specs · md.comp.outlined-autocomplete.menu.list-item.label-text.type",
-          "read": "2026-12-15"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -8501,7 +8501,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -17281,7 +17281,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fb2096b8e16f78b90d25aeb1e81614aff5d3e752d79c8327d7e61dc2c0454eef",
-    "measurementHash": "73da4e17c3bfe26e2d54553032418bd0dde950137cb92add307f54ce1c8f13c9"
+    "inputHash": "4144126500729ef880a6007aa03de88377a54e53f89e7c12295ae390bdc7dc21",
+    "measurementHash": "b3fd02aaa46659ad8e0034df30dca63ddf9c4b4def92a4128fb9900e591dce1c"
   }
 }

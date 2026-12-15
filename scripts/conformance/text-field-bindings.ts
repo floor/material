@@ -342,11 +342,11 @@ const suggestionSpecs: [string, string, Aspect, Probe][] = [
 const suggestions = (["filled", "outlined"] as const).flatMap(variant =>
   suggestionSpecs.map(([suffix, property, aspect, probe]): RowSpec => {
     const token = `md.comp.${variant}-autocomplete.menu.${suffix}`;
-    // The composite type has no scalar value. Its five reference chains
-    // point to Label Large in the text-fields specs table.
+    // Keep the composite token's null value. Its five properties have separate probes.
     const reference = suffix === "list-item.label-text.type"
-      ? { ...citation(token, "LabelLarge"), read: "2026-12-15" }
+      ? generatedTokenSpec("text-field", token)
       : citeTextField(token);
+    if (!reference) throw new Error(`Missing suggestion token ${token}`);
     return [m3Key(token), property, aspect, `${variant}/suggestions`, probe, undefined, variant, token, reference];
   }),
 );
