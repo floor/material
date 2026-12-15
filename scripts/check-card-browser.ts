@@ -29,6 +29,10 @@ type CardCompositions = {
 type CardWindow = Window & {
   cardParts: typeof Card;
   cardCompositions: CardCompositions;
+  cardElement?: {
+    defineCard: () => string;
+    registerStyles?: (styles: Record<string, string>) => void;
+  };
   cards: ReturnType<typeof Card.default>[];
   finishLoadingCard: (text: string) => void;
 };
@@ -46,6 +50,8 @@ async function buildPublicEntryBundle(): Promise<string> {
         paths: {
           "material": [join(root, `index.${ext}`)],
           "material/components/*": [join(root, `components/*/index.${ext}`)],
+          "material/elements": [join(root, `elements/index.${ext}`)],
+          "material/elements/css/*": [join(root, `elements/css/*.js`)],
         },
       },
     }));
@@ -53,8 +59,11 @@ async function buildPublicEntryBundle(): Promise<string> {
     await writeFile(entry, `
       import { createCard, createCardHeader, createCardContent, createCardActions, createCardMedia, createProgress, createIconButton } from "material";
       import * as cardParts from "material/components/card";
+      import { defineCard, registerStyles } from "material/elements";
+      ${built ? 'import "material/elements/css/card";' : ""}
       window.cardCompositions = { createCard, createCardHeader, createCardContent, createCardActions, createCardMedia, createProgress, createIconButton };
       if (!window.cardParts) window.cardParts = cardParts;
+      window.cardElement = { defineCard, registerStyles };
     `);
     const result = await Bun.build({ entrypoints: [entry], target: "browser", format: "iife", minify: true });
     assert(result.success, String(result.logs));
@@ -66,7 +75,9 @@ async function buildPublicEntryBundle(): Promise<string> {
 }
 
 export async function checkCard(page: Page, artifacts: string): Promise<void> {
-  await page.addScriptTag({ content: await buildPublicEntryBundle() });
+  if (!(await page.evaluate(() => !!(window as unknown as CardWindow).cardParts))) {
+    await page.addScriptTag({ content: await buildPublicEntryBundle() });
+  }
   await page.setViewportSize({ width: 800, height: 1400 });
   await page.route("https://mtrl.test/card.svg", route => route.fulfill({
     contentType: "image/svg+xml",
@@ -317,24 +328,94 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
   await page.evaluate(() => (window as unknown as CardWindow).cards.forEach(card => card.destroy()));
   assert.equal(await page.locator(".mtrl-card").count(), 0);
   await page.unroute("https://mtrl.test/card.svg");
+  await checkCardIconSlot(page);
   console.log("Passed packed Card: BEM builders, replacement selectors, media geometry, themes, actions, and loading/expandable compositions.");
+}
+
+/** The m-card header-icon slot: a viewBox-only, 16 and 48 SVG fill the 24dp box in both directions. */
+export async function checkCardIconSlot(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = window as unknown as CardWindow;
+    if (!state.cardElement) throw new Error("cardElement bundle missing");
+    if (!customElements.get("m-card")) state.cardElement.defineCard();
+    document.body.replaceChildren();
+    document.documentElement.setAttribute("data-theme", "baseline");
+    document.documentElement.setAttribute("data-theme-mode", "light");
+    const icons = [
+      ["viewBox", 'viewBox="0 0 24 24" fill="currentColor"'],
+      ["16", 'width="16" height="16" viewBox="0 0 24 24" fill="currentColor"'],
+      ["48", 'width="48" height="48" viewBox="0 0 24 24" fill="currentColor"'],
+    ] as const;
+    for (const dir of ["ltr", "rtl"] as const) {
+      const stage = document.createElement("div");
+      stage.dir = dir;
+      for (const [name, attrs] of icons) {
+        const host = document.createElement("m-card");
+        host.setAttribute("headline", "Title");
+        host.dataset.case = `${dir}-${name}`;
+        host.innerHTML = `<svg slot="header-icon" ${attrs}><circle cx="12" cy="12" r="12"/></svg>`;
+        stage.append(host);
+      }
+      document.body.append(stage);
+    }
+  });
+  await settle(page);
+  const rows = await page.evaluate(() => [...document.querySelectorAll("m-card")].map((host) => {
+    const wrapper = host.shadowRoot?.querySelector(".mtrl-card__header-icon") as HTMLElement | null;
+    const svg = host.querySelector('svg[slot="header-icon"]')!;
+    const box = (element: Element | null) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return [Math.round(rect.width), Math.round(rect.height)];
+    };
+    return {
+      name: host.dataset.case,
+      wrapper: box(wrapper),
+      svg: box(svg),
+      color: wrapper ? getComputedStyle(wrapper).color : null,
+    };
+  }));
+  assert.equal(rows.length, 6, "slotted icon cases mounted");
+  for (const row of rows) {
+    assert.deepEqual(row.wrapper, [24, 24], `${row.name}: header-icon wrapper`);
+    assert.deepEqual(row.svg, [24, 24], `${row.name}: assigned SVG fills the 24dp header-icon box`);
+    assert.equal(row.color, "rgb(103, 80, 164)", `${row.name}: wrapper colour is primary`);
+  }
+  await page.evaluate(() => document.body.replaceChildren());
 }
 
 if (import.meta.main) {
   const artifacts = resolve("analysis/core");
   await mkdir(artifacts, { recursive: true });
+  const sass = await import("sass");
   let css: string;
   if (existsSync(resolve("dist/styles.css"))) {
     css = await readFile(resolve("dist/styles.css"), "utf8");
   } else {
-    const sass = await import("sass");
     css = sass.compile(resolve("src/styles/main.scss"), { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent }).css;
+  }
+  const cardCss = sass.compileString(`@use "components/card";`, { loadPaths: [resolve("src/styles")], style: "expanded", logger: sass.Logger.silent }).css;
+  const bundle = await buildPublicEntryBundle();
+  const { webkit } = await import("playwright");
+  const webkitBrowser = await webkit.launch({ headless: true });
+  try {
+    const page = await webkitBrowser.newPage();
+    await page.setContent("<!doctype html><html><body></body></html>");
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: bundle });
+    await page.evaluate((text) => (window as unknown as CardWindow).cardElement!.registerStyles!({ card: text }), cardCss);
+    await checkCardIconSlot(page);
+    console.log("Passed Card header-icon slot in WebKit.");
+  } finally {
+    await webkitBrowser.close();
   }
   const browser = await launchChromium({ headless: true });
   try {
     const page = await browser.newPage();
     await page.setContent("<!doctype html><html><body></body></html>");
     await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: bundle });
+    await page.evaluate((text) => (window as unknown as CardWindow).cardElement!.registerStyles!({ card: text }), cardCss);
     await checkCard(page, artifacts);
   } finally {
     await browser.close();
