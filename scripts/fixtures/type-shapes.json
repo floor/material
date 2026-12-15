@@ -2517,6 +2517,13 @@
       "\"default\""
     ]
   },
+  "TextFieldSuggestion": {
+    "kind": "union",
+    "members": [
+      "string",
+      "{ text: string; value?: string | undefined; disabled?: boolean | undefined; }"
+    ]
+  },
   "TextFieldVariant": {
     "kind": "union",
     "members": [
