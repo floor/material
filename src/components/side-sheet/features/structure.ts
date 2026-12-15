@@ -51,7 +51,11 @@ export const withStructure =
       const prefix = config.prefix ?? PREFIX;
       container.style.setProperty(`--${prefix}-side-sheet-width`, `${config.width}px`);
     }
-    if (config.maxWidth) container.style.maxWidth = `${config.maxWidth}px`;
+    if (config.maxWidth) {
+      container.style.maxWidth = config.detached
+        ? `min(${config.maxWidth}px, calc(100vw - 32px))`
+        : `${config.maxWidth}px`;
+    }
 
     let title: HTMLElement | null = null;
     let closeButton: HTMLButtonElement | null = null;
