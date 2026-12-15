@@ -17,19 +17,18 @@ import assert from "node:assert/strict";
 
 export const FILES = ["README.md"] as const;
 
-/** Installation instructions must match the package version's dist-tag. */
-export function installSectionProblems(file: string, text: string, version: string): string[] {
-  const preview = version.split("+")[0].includes("-");
-  const install = preview ? "npm install material@next" : "npm install material";
+/** Installation instructions use the stable package; next previews are served from next.md3.io, not npm. */
+export function installSectionProblems(file: string, text: string): string[] {
+  const install = "npm install material";
   const section = /<!-- install -->([\s\S]*?)<!-- \/install -->/.exec(text)?.[1];
   if (!section) return [`${file}: no <!-- install --> section`];
   const lines = section.split("\n").filter(line => line.startsWith("npm install"));
   const problems: string[] = [];
   if (lines.length !== 1 || lines[0] !== install) {
-    problems.push(`${file}: the install line is ${JSON.stringify(lines)}. Version ${version} requires "${install}"`);
+    problems.push(`${file}: the install line is ${JSON.stringify(lines)}. It must be "${install}"`);
   }
-  if (!preview && /`next` tag|material@next/.test(section)) {
-    problems.push(`${file}: the install section still speaks of the next tag. Version ${version} is a stable release`);
+  if (/`next` tag|material@next/.test(section)) {
+    problems.push(`${file}: the install section must not name the npm next tag or material@next; previews are built at next.md3.io`);
   }
   return problems;
 }
