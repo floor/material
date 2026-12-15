@@ -694,45 +694,6 @@
         "issue": null
       },
       {
-        "id": "app-bar/m3/app-bar/medium/subtitle/font",
-        "property": "Subtitle font",
-        "aspect": "typography",
-        "m3Token": "md.comp.app-bar.medium.subtitle.font",
-        "case": "probe/medium/native-subtitle",
-        "element": "subtitle",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "LabelLarge",
-          "url": "https://m3.material.io/components/app-bars/specs",
-          "section": "Tokens & specs · md.comp.app-bar.medium.subtitle.font",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "14px",
-          "engines": null,
-          "resolved": {
-            "size": "14px",
-            "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
-          }
-        },
-        "status": {
-          "spec": "no-value",
-          "compose": "no-value"
-        },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null
-      },
-      {
         "id": "app-bar/m3/app-bar/small/subtitle/font",
         "property": "Subtitle font",
         "aspect": "typography",
@@ -1067,6 +1028,56 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/subtitle-type/medium",
+        "property": "Subtitle typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.medium.subtitle.font",
+        "case": "probe/medium/native-subtitle",
+        "element": "subtitle",
+        "m3Tokens": [
+          "md.comp.app-bar.medium.subtitle.font"
+        ],
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.medium.subtitle.font",
+          "read": "2026-12-06",
+          "token": "md.comp.app-bar.medium.subtitle.font",
+          "resolved": {
+            "size": "14pt",
+            "weight": "500",
+            "lineHeight": "20pt",
+            "tracking": "0.1pt"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1942,7 +1953,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "99025f8137028a1a83c0ec62d34732059ef65f0ef74da6b9421aecf9d5bb8699",
-    "measurementHash": "70aa67e273bae9c96a7fa2282ca2ed81e5874a7dcf0242439feacdee06d50c65"
+    "inputHash": "11883249d7b2e9a82c36ea1687fc4f8a95110e90c55ae3527dee6b023ef6fd3a",
+    "measurementHash": "f3aa568d5435a3c480fba5e6bee9d9c51ac2433b7753d5f580461409c221129f"
   }
 }
