@@ -23,3 +23,7 @@ labels: "good first issue"
 
 The maintainers regenerate generated files for you. Please include your source change and a
 focused test. We will help with fixtures, lint and the remaining checks on your pull request.
+
+## Gates
+
+Maintainer agents from three different labs review the change. CI must pass on the final commit.

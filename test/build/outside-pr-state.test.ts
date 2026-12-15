@@ -187,12 +187,16 @@ describe("outside PR delivery", () => {
 
   test("permissionless signal, default-branch writer, no checkout or fork artifact", async () => {
     const read = (file: string) => Bun.file(".github/workflows/outside-pr-state" + file + ".yml").text();
-    const source = Bun.YAML.parse(await read("-pr"));
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const source = YAML.parse(await read("-pr")) as {
+      permissions: object;
+      on: { pull_request: { types: string[] }; pull_request_review: { types: string[] } };
+    };
     expect(source.permissions).toEqual({});
     expect(source.on.pull_request.types).toEqual(expect.arrayContaining(["opened", "synchronize", "reopened", "ready_for_review"]));
     expect(source.on.pull_request_review.types).toContain("submitted");
     const raw = await read("");
-    const writer = Bun.YAML.parse(raw);
+    const writer = YAML.parse(raw) as { permissions: object; on: { schedule: { cron: string }[] } };
     expect(writer.permissions).toEqual({ actions: "read", issues: "write", "pull-requests": "read", statuses: "write" });
     expect(writer.on.schedule).toEqual([{ cron: "7,37 * * * *" }]);
     expect(raw).toContain("$GITHUB_WORKFLOW_SHA");
