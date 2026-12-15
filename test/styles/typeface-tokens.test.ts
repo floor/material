@@ -19,8 +19,8 @@ describe('components read the typeface tokens', () => {
       .headline { @include m.typography('headline-small'); }
       .display { @include m.typography('display-large'); }`);
     const family = (selector: string) => css.match(new RegExp(`\\.${selector}\\s*\\{[^}]*font-family:\\s*([^;]+);`))?.[1];
-    for (const role of ['label', 'body']) expect(family(role)).toBe('var(--mtrl-ref-typeface-plain, Roboto, sans-serif)');
-    for (const role of ['title', 'headline', 'display']) expect(family(role)).toBe('var(--mtrl-ref-typeface-brand, Roboto, sans-serif)');
+    for (const role of ['label', 'body']) expect(family(role)).toBe('var(--mtrl-ref-typeface-plain, Google Sans Text, Roboto, sans-serif)');
+    for (const role of ['title', 'headline', 'display']) expect(family(role)).toBe('var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)');
   });
 
   test('no component compiles a bare family', () => {
@@ -32,7 +32,7 @@ describe('components read the typeface tokens', () => {
 
   test('base declares both faces', () => {
     const css = compile(`@use 'base/tokens';`);
-    expect(css).toContain('--mtrl-ref-typeface-brand: Roboto, sans-serif');
-    expect(css).toContain('--mtrl-ref-typeface-plain: Roboto, sans-serif');
+    expect(css).toContain('--mtrl-ref-typeface-brand: Google Sans Text, Roboto, sans-serif');
+    expect(css).toContain('--mtrl-ref-typeface-plain: Google Sans Text, Roboto, sans-serif');
   });
 });
