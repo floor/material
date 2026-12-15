@@ -179,7 +179,13 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
       .#{$component}__row:has(> .#{$component}__subtitle:not([hidden])) {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
+      }
+
+      .#{$component}__headline,
+      .#{$component}__subtitle {
+        max-inline-size: 100%;
+        min-inline-size: 0;
       }
 
       .#{$component}__headline { margin-bottom: 0; }
@@ -230,7 +236,13 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
 
       .#{$component}__row:has(> .#{$component}__subtitle:not([hidden])) {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
+      }
+
+      .#{$component}__headline,
+      .#{$component}__subtitle {
+        max-inline-size: 100%;
+        min-inline-size: 0;
       }
 
       .#{$component}__headline { margin-bottom: 0; }
