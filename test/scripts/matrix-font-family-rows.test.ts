@@ -9,11 +9,12 @@ import { bindings, matrixRowId } from "../../scripts/conformance/matrix-bindings
 
 const root = join(import.meta.dir, "../..");
 const ROLE = /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/;
-const FONT_STACK = /^"?Google Sans Text"?, Roboto, sans-serif$/;
+const FONT_STACK = /^"?(Google Sans(?: Text)?)"?, Roboto, sans-serif$/;
 
 type MatrixRow = {
   id: string;
   material: { value: string; resolved?: unknown };
+  spec: { value: string };
   status: { spec: string };
 };
 
@@ -41,10 +42,12 @@ function fontFamilyRows(): { id: string; row: MatrixRow }[] {
 test("every font-family row records the measured stack, never a typescale role", () => {
   const rows = fontFamilyRows();
   expect(rows.length).toBeGreaterThan(0);
-  const offenders = rows.flatMap(({ id, row }) =>
-    ROLE.test(row.material.value) || !FONT_STACK.test(row.material.value)
-      ? [`${id}: ${row.material.value}`] : [],
-  );
+  const offenders = rows.flatMap(({ id, row }) => {
+    const match = FONT_STACK.exec(row.material.value);
+    const first = match?.[1];
+    return ROLE.test(row.material.value) || !match || first !== row.spec.value
+      ? [`${id}: ${row.material.value} (spec ${row.spec.value})`] : [];
+  });
   expect(offenders).toEqual([]);
   expect(rows.filter(({ row }) => row.status.spec !== "match").map(({ id, row }) => `${id}: ${row.status.spec}`)).toEqual([]);
 });

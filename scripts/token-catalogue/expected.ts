@@ -68,10 +68,13 @@ export const typefaceSplit = {
   plain: { roles: ["body", "label"], pageWords: "smaller type styles, like Body and Label" },
 } as const;
 
-/** The default stack: Google Sans Text first with Roboto fallback (owner decision
+/** The default stacks: each M3 face first with Roboto fallback (owner decision
  * of 2026-12-15; no font is shipped). The type-scale page states Roboto as the
  * default for both faces, which stays as the fallback. */
-export const typefaceDefault = "Google Sans Text, Roboto, sans-serif";
+export const typefaceDefaults = {
+  brand: "Google Sans, Roboto, sans-serif",
+  plain: "Google Sans Text, Roboto, sans-serif",
+} as const;
 
 export const MOTION_SOURCE = "m3-motion-tokens";
 

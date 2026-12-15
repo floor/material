@@ -3,63 +3,63 @@
   "scope": "Five declarations compiled from the baseline typography mixin for every role; selected fallbacks preserve these defaults.",
   "roles": {
     "display-large": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "57px",
       "line-height": "64px",
       "letter-spacing": "-0.25px",
       "font-weight": "400"
     },
     "display-medium": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "45px",
       "line-height": "52px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "display-small": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "36px",
       "line-height": "44px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "headline-large": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "32px",
       "line-height": "40px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "headline-medium": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "28px",
       "line-height": "36px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "headline-small": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "24px",
       "line-height": "32px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "title-large": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "22px",
       "line-height": "28px",
       "letter-spacing": "0",
       "font-weight": "400"
     },
     "title-medium": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "16px",
       "line-height": "24px",
       "letter-spacing": ".15px",
       "font-weight": "500"
     },
     "title-small": {
-      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif)",
+      "font-family": "var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif)",
       "font-size": "14px",
       "line-height": "20px",
       "letter-spacing": ".1px",

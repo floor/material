@@ -108,7 +108,7 @@ describe("opt-in typography consumers", () => {
     for (const role of ["headline-small", "headline-large"]) {
       expect(css).toContain(`var(--mtrl-sys-typescale-${role}-letter-spacing, 0)`);
       expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font-weight, 400)`);
-      expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font, var(--mtrl-ref-typeface-brand, Google Sans Text, Roboto, sans-serif))`);
+      expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font, var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif))`);
     }
   });
 });

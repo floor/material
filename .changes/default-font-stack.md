@@ -1,3 +1,3 @@
 Section: Changed
 
-**Typography**: the default font stack is now `Google Sans Text, Roboto, sans-serif` across the type scale; no font is shipped. (#1332)
+**Typography**: the default stacks now put the M3 typefaces first, `Google Sans` for brand roles and `Google Sans Text` for plain roles, with `Roboto` as fallback; no font is shipped. (#1332)

@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { type Page, type ElementHandle } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { walkCss, sha256, type CssReference } from "./token-catalogue/css";
-import { shapeScale, typescale, typefaceDefault } from "./token-catalogue/expected";
+import { shapeScale, typescale, typefaceDefaults } from "./token-catalogue/expected";
 import { UNCONSUMED_STEPS } from "./token-catalogue/rows";
 import { checks } from "./token-catalogue/checks";
 import { buildCatalogue, renderFullCatalogue, inputsDigest, INPUT_FILES } from "./generate-token-catalogue";
@@ -206,7 +206,7 @@ try {
       const expected = typescale[role]!;
       const face = expected.face === "brand" ? "brand" : "plain";
       const want: Record<string, string> = {
-        "font": typefaceDefault,
+        "font": face === "brand" ? typefaceDefaults.brand : typefaceDefaults.plain,
         "font-size": `${expected.size}px`,
         "line-height": `${expected.lineHeight}px`,
         "letter-spacing": `${expected.tracking}px`,
@@ -250,7 +250,8 @@ try {
       return [style.getPropertyValue("--mtrl-ref-typeface-brand"), style.getPropertyValue("--mtrl-ref-typeface-plain")];
     });
     for (const [index, name] of ["brand", "plain"].entries()) {
-      assert(sameValue(values[index]!, typefaceDefault), `--mtrl-ref-typeface-${name}: computed ${JSON.stringify(values[index]!)}, expected ${JSON.stringify(typefaceDefault)}, the default stack`);
+      const expected = typefaceDefaults[name as "brand" | "plain"];
+      assert(sameValue(values[index]!, expected), `--mtrl-ref-typeface-${name}: computed ${JSON.stringify(values[index]!)}, expected ${JSON.stringify(expected)}, the default stack`);
     }
     pass("typeface.ref.defaults", 2);
   }
@@ -283,7 +284,7 @@ try {
         assert(token.trim() === "ProbeBrand, serif", `--mtrl-sys-typescale-${role}-font substituted ${JSON.stringify(token)} under the brand probe`);
       } else {
         assert(family.replace(/^["']/, "").startsWith("Google Sans Text"), `.mtrl-${role}: with the brand face probed the plain family is ${JSON.stringify(family)} — a plain role must not follow it`);
-        assert(sameValue(token, typefaceDefault), `--mtrl-sys-typescale-${role}-font substituted ${JSON.stringify(token)}; the plain face stays ${typefaceDefault}`);
+        assert(sameValue(token, typefaceDefaults.plain), `--mtrl-sys-typescale-${role}-font substituted ${JSON.stringify(token)}; the plain face stays ${typefaceDefaults.plain}`);
       }
       cases++;
     }

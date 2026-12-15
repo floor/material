@@ -54,7 +54,7 @@ export const checks: CheckRecord[] = [
     id: "typeface.ref.defaults",
     file: "scripts/check-token-catalogue-browser.ts",
     scope: ":root --mtrl-ref-typeface-brand and -plain",
-    rule: "computed :root values equal 'Google Sans Text, Roboto, sans-serif', the default stack decided 2026-12-15 (Google Sans Text first, Roboto fallback)",
+    rule: "computed :root values equal 'Google Sans, Roboto, sans-serif' (brand) and 'Google Sans Text, Roboto, sans-serif' (plain), the default stacks decided 2026-12-15 with Roboto fallback",
     surface: "dist/styles.css in a browser",
     evidence: "browser-computed",
   },
