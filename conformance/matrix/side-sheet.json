@@ -983,8 +983,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "22px",
             "weight": "400",
@@ -993,12 +996,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "side-sheet/m3/sheet/side/docked/headline/line-height",
@@ -1391,7 +1393,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5c6bfd78d0d5e6dd2aba074d26db5267777bb7d0993d269fe7319d3c2d5cff92",
-    "measurementHash": "fedb2ce07fd3df811be27f8b8895d61b1b4bbaf1b231c11f977f501b42b6dd3c"
+    "inputHash": "eba414c417943c5b25a836529224763bec4d98dc6bc80b4dd166864e7409f8fc",
+    "measurementHash": "32d163d2b248ec633ca1c2594e66562ca2243c47429832c8b1ba734fd0117a8f"
   }
 }
