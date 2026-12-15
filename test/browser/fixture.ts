@@ -88,10 +88,10 @@ const cases: Record<string, () => unknown> = {
     add(createTopAppBar({ title: "Settings" }));
   },
   fab() {
-    add(createFab({ icon }));
+    add(createFab({ icon, ariaLabel: "Add" }));
   },
   "fab-menu"() {
-    add(createFabMenu({ icon, items: [
+    add(createFabMenu({ icon, ariaLabel: "Actions", items: [
       { id: "share", text: "Share", icon }, { id: "link", text: "Copy link", icon },
     ] }));
   },
@@ -127,7 +127,7 @@ const cases: Record<string, () => unknown> = {
     add(createLoadingIndicator({}));
   },
   radios() {
-    add(createRadios({ options: [
+    add(createRadios({ name: "radios", options: [
       { value: "alpha", label: "Alpha" }, { value: "beta", label: "Beta" }, { value: "gamma", label: "Gamma", disabled: true },
     ] }));
   },
