@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "46d13e2fff3cc7c88d3d229080039b04b313115a6608c50f3691466f700a0153",
-    "length": 486464
+    "sha256": "fd6ee789b0b39b6c5f007ab9829328d6608a26a1c9da2b3433fe868f4c9e3781",
+    "length": 486548
   },
   "sources": {
-    "main": "9dfe5fe4578eb4d536fdaa027d90d12ca607b38943f2edcbabb3ca572e55cdb0",
+    "main": "0552c2569a5ed489539354159ad963c28653f28356bf94d6b8690a25fd3432cb",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "573a8b3b81d8575f48c9f5d1a3dd7c22e2b702e80ad88c28d6e6d489a32ed6ad",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -475,7 +475,7 @@
     "elements/css/button-group.js": "c2495f6db815cecac748a2300115f91c20ba2c04e5a9ba728ed7fe9c4bcf271e",
     "elements/css/button.css": "e0e4097733140201d87f20d48ecada9fe531a7f9bb61bdc0af5d9cb552b0daa3",
     "elements/css/button.js": "689c93947dcbb4c1c05f399502cf39f4f22b2d64af445bf9a35e1b2a97054879",
-    "elements/css/card.css": "05222cd2b1f03394730a18504fe0ad86e359b17e322ab6a36b69f0b6d2929d7d",
+    "elements/css/card.css": "2de034de7dc8eda34d4683113c0c2a28cdf2ff281fa7dcb53ef337fce5dd3659",
     "elements/css/card.js": "6482678c4e9e3550a6c564bc6907e4b62e96d7de5e22c979747c7a80b150180a",
     "elements/css/carousel.css": "5db3dcdd91fb479ec1eb16e1b990a42645ba10a2aae750a79ed3e84e80c0a01a",
     "elements/css/carousel.js": "550ae38a03077dd03578d6e7f1151027ed4281841676e0da8d61dcd86f97dcf7",
@@ -656,7 +656,7 @@
     "elements/slider.js": "abaaf04a7589f41fcb4f2c7bfcf264268db6cc7f53dbb5cda050af7662513b86",
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
-    "elements/styles.js": "77d372a74aa5d9722fe92adc3546db2ef133712c21b8d34ee7c2f8699f417823",
+    "elements/styles.js": "620b6bdba72730f620e2d98ccacf9e943b4854c14fa1db8bee12f5bdbfc5c7f3",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "c769e9f6771651f5a3ee137115ac68c9a55ab37cefa5bd9902b24c92ed9a26f2",
     "elements/text-field.js": "20a0ba1a4346068e978dfb5b3f3470ef14914a28e74c8d6487decf86330bec8f",
@@ -781,7 +781,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "c7467985d3843bd29432a3aec1c6c038518b98ce617dd2d3506696faca3b49de",
+    "styles.css": "bcd47b5f6ff19637f574c69725c8ea9afe5734adfd0a6ab5fa5ba66cb6101a5d",
     "styles/badge.css": "be52dc9de18a3afbcb5d1004cbe52db5befa9c3cb3585e008aa090952e456c71",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "29815804190414dd559b36fc74db0204003d859e9c90633d498af64913144ad2",
@@ -800,7 +800,7 @@
     "styles/button-group.js": "7c2b15d4123e8a2c31343cb2538c7c796bfa11f2e0077f0a55128f7f87ad87a8",
     "styles/button.css": "4a9040cc38501b19e777ef9c79953a9984e772a04372f0aed48f600e726e20af",
     "styles/button.js": "9b40a73e98ff73b85188eb19cbff0d076bb1a6d0bd2a775858de3e4f92c5a12b",
-    "styles/card.css": "aacf3ee03a5bd0f5d12d8259db8bc12bb408201d6e08ae055ad0fcebfca44bf8",
+    "styles/card.css": "0bda9b5afe2e1eeb6def3ad6be0b6a8caaf3880cc4632f312eac4939fb39e762",
     "styles/card.js": "4c87b35d02ef74d39b3d989bbfa581a5284c5e3fbe1fff7bcd11d092329e0b0f",
     "styles/carousel.css": "1f36fbce5c9d1a0e7effefce75b28558a42f31e36ccbad3b06b950fa2c012706",
     "styles/carousel.js": "d16dbdcc55808c8f1653615495ace9334fe9f2b7a94eb2e1f8b50ccd67a259b0",
