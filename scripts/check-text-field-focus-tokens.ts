@@ -37,9 +37,9 @@ const css = sass.compileString(
     componentStyles["text-field"].source,
     componentStyles.menu.source,
     componentStyles.select.source,
-    "compat/3.16",
   ]
     .map(s => `@use "${s}";`)
+    .concat('@use "compat/3.16" as compatibility;')
     .join("\n"),
   { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent },
 ).css;
