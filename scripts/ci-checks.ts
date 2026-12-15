@@ -149,7 +149,7 @@ export const GROUPS: readonly Group[] = [
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
   { group: "menu-focus-ring", browsers: "chromium webkit", checks: ["menu-focus-ring:check"] },
   { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check"] },
-  { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-role-name:check", "menu-opening-focus:check", "menu-owned-icon-button:check", "menu-dense-padding:check", "menu-visible-startup:check"] },
+  { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-role-name:check", "menu-opening-focus:check", "menu-owned-icon-button:check", "menu-m3-geometry:check", "menu-dense-padding:check", "menu-visible-startup:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
   { group: "fab-menu-items", browsers: "chromium webkit", checks: ["fab-menu-items:check", "fab-list-escape:check", "fab-baseline-options:check"] },

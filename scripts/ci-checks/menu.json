@@ -8,6 +8,7 @@
     "menu-item-checked:check",
     "menu-opening-focus:check",
     "menu-owned-icon-button:check",
+    "menu-m3-geometry:check",
     "menu-pending-keys:check",
     "menu-role-name:check",
     "menu-submenu-state:check",
