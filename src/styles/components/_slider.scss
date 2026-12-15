@@ -233,6 +233,18 @@ $component: '#{base.$prefix}-slider';
     }
   }
 
+  // Coincident range handles show the with-overlap outline around the painted
+  // thumb: 1px solid in md.sys.color.on-primary (md.comp.slider.with-overlap.handle.outline.width
+  // = 1dp and .color = md.sys.color.on-primary; m3.material.io/components/sliders/specs
+  // read 2026-12-15; values from the pinned catalogue, read 2026-12-06). Keyboard
+  // focus keeps its own focus ring.
+  &--overlap {
+    .#{$component}__handle:not(:focus-visible)::before {
+      outline: 1px solid t.color('on-primary');
+      outline-offset: 0;
+    }
+  }
+
   // Range slider styles
   &--range {
     .#{$component}__handle {
