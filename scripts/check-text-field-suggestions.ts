@@ -19,6 +19,7 @@ const server = Bun.serve({
       </form>
       <script type="module">
         import { createTextField } from "/dist/components/text-field/index.js";
+        import "/dist/elements/css/text-field.js";
         import { defineTextField } from "/dist/elements/text-field.js";
         const form = document.querySelector("form");
         const suggestions = [{text:"Alabama", disabled:true}, {text:"Alaska", value:"AK"}, "Alberta",
@@ -46,7 +47,7 @@ async function check(page: Page, element: boolean, variant: string) {
   assert.equal(await input.getAttribute("autocomplete"), "address-level2");
   assert.equal(await input.getAttribute("role"), "combobox");
   await input.focus();
-  const popup = page.locator('[role="listbox"]');
+  const popup = page.locator(".mtrl-text-field__suggestions");
   await popup.waitFor({ timeout: 3000 });
   const rows = popup.locator('[role="option"]');
   assert.equal(await rows.count(), 50);
@@ -58,11 +59,15 @@ async function check(page: Page, element: boolean, variant: string) {
   assert.equal((await rows.first().boundingBox())?.height, 48);
   await input.fill("AL");
   assert.equal(await rows.count(), 3);
-  assert.equal(await input.getAttribute("aria-controls"), await popup.getAttribute("id"));
+  assert.equal(await input.getAttribute("aria-controls"), await popup.locator('[role="listbox"]').getAttribute("id"));
   await input.press("ArrowDown");
   assert.equal(await input.getAttribute("aria-activedescendant"), await rows.nth(1).getAttribute("id"));
-  await input.press("Home");
-  assert.equal(await input.evaluate(el => (el as HTMLInputElement).selectionStart), 0);
+  // Native Home on macOS may scroll instead of moving the caret. Never consume it
+  // or move the active option, regardless of the platform editing shortcut.
+  assert(await input.evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Home", bubbles: true, cancelable: true,
+  }))));
+  assert.equal(await input.getAttribute("aria-activedescendant"), await rows.nth(1).getAttribute("id"));
   await input.press("Enter");
   assert.equal(await input.inputValue(), "AK");
   assert.equal(await input.getAttribute("aria-expanded"), "false");
@@ -87,6 +92,21 @@ async function check(page: Page, element: boolean, variant: string) {
   assert.equal(await input.getAttribute("aria-expanded"), "false");
   await input.press("Enter");
   await page.waitForSelector("form[data-submit]", { timeout: 3000 });
+  if (element) {
+    await page.evaluate(() => {
+      const field = document.querySelector("m-text-field")!;
+      field.suggestions = ["New choice"];
+      field.closest("form")!.reset();
+    });
+    await input.focus();
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 1);
+    assert.equal(await rows.first().innerText(), "New choice");
+    await page.evaluate(() => { document.querySelector("m-text-field")!.suggestions = undefined; });
+    assert.equal(await input.getAttribute("role"), null);
+    assert.equal(await popup.count(), 0);
+    assert.equal(await input.getAttribute("autocomplete"), "address-level2");
+  }
 }
 
 try {
