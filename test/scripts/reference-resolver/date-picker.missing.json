@@ -1,6 +1,0 @@
-{
-  "rows": [
-    { "token": "md.comp.date-picker.docked.menu-button.disabled.icon.color", "issue": 1312, "issueKey": "date-picker/disabled-menu-button-icon" },
-    { "token": "md.comp.date-picker.docked.menu-button.disabled.icon.opacity", "issue": 1312, "issueKey": "date-picker/disabled-menu-button-icon" }
-  ]
-}
