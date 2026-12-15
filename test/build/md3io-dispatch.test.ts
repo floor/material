@@ -22,6 +22,7 @@ interface WorkflowStep {
 interface WorkflowJob {
   if?: string;
   needs?: string | string[];
+  env?: Record<string, string>;
   environment?: string | { name?: string };
   permissions?: Record<string, string>;
   outputs?: Record<string, string>;
@@ -199,6 +200,10 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     expect(heapJob.needs).toBe("preview-publish");
     expect(heapJob.permissions).toEqual({ contents: "read" });
     expect(heapJob.environment).toBeUndefined();
+    // The job runs in the Playwright container, where the checked-out tree is
+    // owned by another uid: the build must not call git rev-parse HEAD.
+    const buildStep = heapJob.steps.find((s) => s.run === "bun run build");
+    expect(buildStep?.env?.MTRL_CATALOGUE_COMMIT).toBe("${{ github.sha }}");
     const heapStep = heapJob.steps.find((s) => s.name === "Measure heap budgets for preview");
     expect(heapStep?.run).toContain("heap-budgets:check -- --write");
     expect(heapStep?.run).toContain("--version=\"$VERSION\"");
