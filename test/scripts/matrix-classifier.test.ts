@@ -101,7 +101,7 @@ async function withFixture(css: string, run: (fixture: {
       write("src/toolbar.ts", `import { render as button } from "./button";
         export const render = () => "<div class=mtrl-toolbar>" + button() + "</div>";`),
       ...fixtures.map(id => write(`scripts/conformance/${id}.ts`, `export { render } from "../../src/${id}";`)),
-      ...["reference", "overrides", "spec-values"].map(name => write(`conformance/${name}.json`, "{}")),
+      ...["reference", "spec-values"].map(name => write(`conformance/${name}.json`, "{}")),
       write("package.json", "{}"),
       write(stylesheet.entry, css),
     ]);

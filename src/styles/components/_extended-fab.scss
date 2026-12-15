@@ -81,6 +81,22 @@ $sizes: (
     }
   }
 
+  // Material 3 baseline extended FAB (baseline, not recommended in Expressive):
+  // 56dp height, 24dp icon, LabelLarge label, 16dp leading / 20dp trailing
+  // padding, 12dp icon-label gap, CornerLarge (16dp) shape.
+  &--baseline {
+    --#{base.$prefix}-extended-fab-height: 56px;
+    --#{base.$prefix}-extended-fab-icon-size: 24px;
+    --#{base.$prefix}-extended-fab-padding: 16px;
+    --#{base.$prefix}-extended-fab-gap: 12px;
+    --#{base.$prefix}-extended-fab-radius: #{f.get-shape('large')};
+    padding-inline-end: var(--#{base.$prefix}-extended-fab-compact, 20px);
+
+    .#{$component}__text {
+      @include m.typography('label-large');
+    }
+  }
+
   // Focus styles
   &:focus {
     outline: none;

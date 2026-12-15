@@ -2568,8 +2568,9 @@
         "property": "Handle elevation",
         "aspect": "elevation",
         "m3Token": "md.comp.slider.handle.elevation",
-        "case": "xs/rest/light",
+        "case": "baseline/rest/light",
         "element": "handleInk",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -2586,20 +2587,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level1",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "1dp",
+            "shadow": "color(srgb 0 0 0 / 0.3) 0px 1px 2px 0px, color(srgb 0 0 0 / 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/handle/height",
@@ -2632,6 +2632,50 @@
           "compose": "no-value"
         },
         "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/handle/shadow-color",
+        "property": "Handle shadow colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.handle.shadow-color",
+        "case": "baseline/rest/light",
+        "element": "handleInk",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Shadow",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.handle.shadow-color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "#000000",
+          "engines": null,
+          "resolved": {
+            "light": "#000000",
+            "dark": "#000000",
+            "seed": "#000000"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
         "issue": null
       },
       {
@@ -3044,12 +3088,129 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/label/container/color",
+        "property": "Label container colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.label.container.color",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/container/elevation",
+        "property": "Label container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.slider.label.container.elevation",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/label/container/height",
+        "property": "Label container height",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.label.container.height",
+        "case": "baseline/focus/light",
+        "element": "bubble",
+        "variant": "baseline",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "28dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.label.container.height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "28px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/label/label-text/color",
-        "property": "Label label text color",
+        "property": "Label text colour",
         "aspect": "colour",
         "m3Token": "md.comp.slider.label.label-text.color",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3091,8 +3252,9 @@
         "property": "Label text font",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.font",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3112,10 +3274,11 @@
           "value": "Roboto, sans-serif",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "font": "Roboto, sans-serif",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -3123,16 +3286,16 @@
           "compose": "no-value"
         },
         "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/label/label-text/font-size",
-        "property": "Label label text font size",
+        "property": "Label text font-size",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.font-size",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3149,30 +3312,30 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/label/label-text/line-height",
-        "property": "Label label text line height",
+        "property": "Label text line-height",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.line-height",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3189,30 +3352,30 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "20px",
+          "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/label/label-text/size",
-        "property": "Label label text size",
+        "property": "Label text size",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.size",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3229,30 +3392,30 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "12px",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/label/label-text/tracking",
-        "property": "Label label text tracking",
+        "property": "Label text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.tracking",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3269,30 +3432,30 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.1px",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/label/label-text/weight",
-        "property": "Label label text weight",
+        "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.slider.label.label-text.weight",
-        "case": "xs/focus/light",
+        "case": "baseline/focus/light",
         "element": "bubble",
+        "variant": "baseline",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -3312,17 +3475,17 @@
           "value": "500",
           "engines": null,
           "resolved": {
-            "size": "14px",
+            "size": "12px",
             "weight": "500",
-            "lineHeight": "20px",
-            "tracking": "0.1px"
+            "lineHeight": "16px",
+            "tracking": "0.5px"
           }
         },
         "status": {
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -4511,9 +4674,9 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "20px",
-            "tracking": "0.1px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -4551,9 +4714,9 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "20px",
-            "tracking": "0.1px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -4590,9 +4753,9 @@
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "20px",
-            "tracking": "0.1px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -4625,22 +4788,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.1px",
+          "value": "0.5px",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "20px",
-            "tracking": "0.1px"
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/value-indicator/label/label-text/weight",
@@ -4665,30 +4827,30 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "500",
+          "value": "400",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "500",
+            "weight": "400",
             "lineHeight": "20px",
-            "tracking": "0.1px"
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/with-tick-marks/active/container/color",
-        "property": "With tick marks active container color",
+        "property": "active tick colour",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.active.container.color",
-        "case": "xs/discrete/light",
-        "element": "activeTicks",
+        "case": "baseline/rest/light",
+        "element": "activeTickStroke",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4710,29 +4872,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SecondaryContainer",
+          "value": "OnPrimary",
           "engines": null,
           "resolved": {
-            "light": "#E8DEF8",
-            "dark": "#4A4458",
-            "seed": "#CFE9D9"
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/with-tick-marks/active/container/opacity",
-        "property": "With tick marks active container opacity",
+        "property": "active tick opacity",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.active.container.opacity",
-        "case": "xs/discrete/light",
-        "element": "activeTicks",
+        "case": "baseline/rest/light",
+        "element": "activeTickStroke",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4749,24 +4911,58 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-tick-marks/container/shape",
+        "property": "Tick shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.slider.with-tick-marks.container.shape",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-tick-marks.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/with-tick-marks/container/size",
-        "property": "Tick mark size",
+        "property": "Tick size",
         "aspect": "size",
         "m3Token": "md.comp.slider.with-tick-marks.container.size",
-        "case": "xs/discrete/light",
+        "case": "baseline/rest/light",
         "element": "tickStroke",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4783,24 +4979,24 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/with-tick-marks/disabled/container/color",
-        "property": "With tick marks container color",
+        "property": "disabled tick colour",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.disabled.container.color",
-        "case": "xs/discrete-disabled/light",
-        "element": "ticks",
+        "case": "baseline/disabled/light",
+        "element": "tickStroke",
+        "variant": "baseline",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -4839,11 +5035,12 @@
       },
       {
         "id": "slider/m3/slider/with-tick-marks/disabled/container/opacity",
-        "property": "With tick marks container opacity",
+        "property": "disabled tick opacity",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.disabled.container.opacity",
-        "case": "xs/discrete-disabled/light",
-        "element": "ticks",
+        "case": "baseline/disabled/light",
+        "element": "tickStroke",
+        "variant": "baseline",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -4872,11 +5069,12 @@
       },
       {
         "id": "slider/m3/slider/with-tick-marks/inactive/container/color",
-        "property": "With tick marks inactive container color",
+        "property": "inactive tick colour",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.inactive.container.color",
-        "case": "xs/discrete/light",
-        "element": "ticks",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4898,29 +5096,29 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/with-tick-marks/inactive/container/opacity",
-        "property": "With tick marks inactive container opacity",
+        "property": "inactive tick opacity",
         "aspect": "colour",
         "m3Token": "md.comp.slider.with-tick-marks.inactive.container.opacity",
-        "case": "xs/discrete/light",
-        "element": "ticks",
+        "case": "baseline/rest/light",
+        "element": "tickStroke",
+        "variant": "baseline",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4937,16 +5135,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1",
+          "value": "0.38",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "slider/m3/slider/xlarge/active/handle/height",
@@ -5902,7 +6099,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2b6f1810e30c405c3b991ebf825406f018677e452b68e3001d35ca42a66af3be",
-    "measurementHash": "edc4c4d2473e906192b209ee9294ae322565b32c8490e4ac214ba6a88f04095f"
+    "inputHash": "112c7a9e1509d8db7daebdcbed213a9fcbb57a18f2acf48c056ac31668bbe68c",
+    "measurementHash": "6a3d71f6b4fb5f5dc81bd47e356f9ce8dbcc4d1fee8cb9276fd26f09cf05e4ec"
   }
 }

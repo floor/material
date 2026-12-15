@@ -25,7 +25,8 @@ jobs:
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.event == 'pull_request' &&
-       github.event.workflow_run.conclusion == 'success')
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.path == '.github/workflows/outside-intake-pr.yml')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -93,9 +94,19 @@ jobs:
             const prNumber = Number(raw);
             if (!Number.isSafeInteger(prNumber) || prNumber < 1) throw new Error('Invalid pull request number');
             issue = await (await request('GET', repoPath + '/pulls/' + prNumber)).json();
-            const runHeadSha = event.workflow_run?.head_sha;
-            if (typeof runHeadSha !== 'string' || runHeadSha === '' || issue?.head?.sha !== runHeadSha) {
+            const run = event.workflow_run;
+            if (!/^[0-9a-f]{40}$/.test(run?.head_sha) || !Number.isSafeInteger(run?.head_repository?.id)
+              || issue.base?.repo?.full_name !== repository || issue.head?.sha !== run.head_sha
+              || issue.head?.repo?.id !== run.head_repository.id || issue.head?.ref !== run.head_branch
+              || run.pull_requests?.length && !run.pull_requests.some((pull) => pull.number === prNumber)) {
               process.exit(0);
+            }
+            if (!run.pull_requests?.length) {
+              const source = encodeURIComponent(run.head_repository.owner.login + ':' + run.head_branch);
+              const candidates = await (await request('GET', repoPath + '/pulls?state=all&head=' + source + '&per_page=100')).json();
+              const matching = candidates.filter(pull => pull.head?.sha === run.head_sha
+                && pull.head?.repo?.id === run.head_repository.id && pull.head?.ref === run.head_branch);
+              if (candidates.length === 100 || matching.length !== 1 || matching[0].number !== prNumber) process.exit(0);
             }
           }
           const subject = isComment ? event.comment : issue;

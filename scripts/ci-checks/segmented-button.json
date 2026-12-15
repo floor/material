@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "segmented-button-adapters:check",
+    "segmented-button-aria-label:check",
+    "segmented-button-focus:check",
+    "segmented-button-keyboard:check",
+    "segmented-button-server:check",
+    "segmented-button:check"
+  ]
+}

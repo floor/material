@@ -33,7 +33,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 // bundlers lower logical insets and :dir() into :lang() lists that miss
 // dir="rtl".
 @mixin mirrored {
-    [dir='rtl'] &,
+    [dir='rtl'] &:not(:where(.#{$component}--ltr)),
     &.#{$component}--rtl {
         @content;
     }
@@ -133,6 +133,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // Menu items
     &__item {
+        $state-layer-color: var(--#{$prefix}-menu-label, #{t.color("on-surface")});
         @include m.typography("label-large");
         @include m.flex-row;
 
@@ -155,7 +156,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         // State layer effects
         &:hover {
-            @include m.state-layer(t.color("on-surface"), "hover");
+            @include m.state-layer($state-layer-color, "hover");
         }
 
         // The focus layer is for a person navigating by key. Focus moves into
@@ -176,7 +177,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         &:focus-visible,
             &--active {
-            @include m.state-layer(t.color("on-surface"), "focus");
+            @include m.state-layer($state-layer-color, "focus");
         }
 
         // The select's active option is where the keyboard is, but focus
@@ -191,7 +192,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         &:active {
-            @include m.state-layer(t.color("on-surface"), "pressed");
+            @include m.state-layer($state-layer-color, "pressed");
         }
 
         // Submenu indicator
@@ -217,7 +218,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
 
             &[aria-expanded="true"] {
-                @include m.state-layer(t.color("on-surface"), "hover");
+                @include m.state-layer($state-layer-color, "hover");
 
                 &::after {
                     opacity: 1;
@@ -320,6 +321,17 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     }
                 }
             }
+        }
+
+        // The extra hit area belongs to the item for pointer events.
+        &-target {
+            display: none;
+            position: absolute;
+            z-index: -1;
+            inset-inline: 0;
+            top: 50%;
+            height: 48px;
+            transform: translateY(-50%);
         }
 
         // Content containers inside menu items
@@ -708,12 +720,28 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Density 0 is the published row. Each step below it takes 4px off the
-    // row, 2px from the top padding and 2px from the bottom
-    // (m3.material.io/foundations/layout/grids-spacing/density). The minimum
-    // height follows so the shorter padding is the height. A select's own
-    // minimum is more specific and starts from 3rem. The deprecated dense
-    // row is later and keeps its own padding.
+    // Compose centres a 44px item in a 48px slot without an additional
+    // gap inside a group. Keep the 2px gap between groups. Select's own
+    // default option is already 48px tall.
+    &--vertical:not(.#{$component}--dense, .#{$prefix}-select__menu, [density="-1"], [density="-2"], [density="-3"]) {
+        .#{$component}__list:not(:has(> .#{$component}__group)),
+        .#{$component}__group > ul {
+            gap: 0;
+        }
+
+        .#{$component}__item {
+            margin-block: 2px;
+            overflow: visible;
+            isolation: isolate;
+
+            > .#{$component}__item-target {
+                display: block;
+            }
+        }
+    }
+
+    // Each density step decreases the visible row by 4px. A denser
+    // menu uses the painted row as the target.
     &:not(&--vertical) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
         &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
@@ -815,9 +843,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
-            min-height: 32px;
             padding: 4px 12px;
             padding-inline-end: 32px;
+            min-height: 32px;
 
             &--submenu {
                 padding-inline-end: 36px;
@@ -921,11 +949,13 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // --position-top is its own class. A suffix on the --rtl compound would
     // compile to menu--rtl--position-top, which nothing carries.
-    [dir='rtl'] &--position-top,
+    [dir='rtl'] &:not(:where(.#{$component}--ltr)).#{$component}--position-top,
     &.#{$component}--rtl.#{$component}--position-top {
         transform-origin: bottom right;
     }
 
+    // A positioned menu has its own computed direction, which can differ
+    // from a more distant ancestor's dir. The ancestor rule covers static CSS.
     @include mirrored {
         .#{$component}__item--submenu {
             // The item's own ends stay 12dp; the label reserves the arrow.

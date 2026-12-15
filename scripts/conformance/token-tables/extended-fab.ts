@@ -14,6 +14,18 @@ const tables: ComponentTables = {
     "pressed.state-layer": "ripple wave",
   },
   cases: [
+    // Material 3 baseline extended FAB (not recommended in Expressive):
+    // 12dp icon-label gap, 20dp trailing padding, LabelLarge typography (#1671).
+    {
+      match: {},
+      fixtureCase: "size/baseline/rest",
+      properties: ["icon-label-space", "trailing-space"],
+    },
+    ...(["primary", "secondary", "tertiary"] as const).map(variant => ({
+      match: { variant },
+      fixtureCase: `${variant}/baseline/rest`,
+      properties: ["label-text.size", "label-text.line-height", "label-text.tracking"],
+    })),
     ...sizes.flatMap(([size, name]) => [
       ...colours.map(variant => ({ match: { size, variant }, fixtureCase: `${variant}/${name}/rest` })),
       { match: { size }, fixtureCase: `size/${name}/rest` },
@@ -37,8 +49,10 @@ const tables: ComponentTables = {
     [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
   ])),
   manual: [
-    // Family tokens use the generator's shared-font refusal. A suffix here would also classify null fonts.
-    { suffix: "md.comp.extended-fab.label-text", reason: "The composite type token names a role without resolved metrics and the part paints another role; its individual typography metrics are measured by their own tokens (#1119)." },
+    // Composite LabelLarge token bound manually in extended-fab-bindings.ts with
+    // requireFont so it evaluates against both font family and the four metrics
+    // (LabelLarge and TitleSmall share identical 14/500/20/0.1 metrics).
+    { suffix: "md.comp.extended-fab.label-text", reason: "Composite LabelLarge token bound in extended-fab-bindings.ts with requireFont alongside the individual LabelLarge metrics." },
   ],
 };
 

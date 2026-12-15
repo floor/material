@@ -90,3 +90,15 @@ test("allows a common token and reads menu palette and layout independently", ()
     { coordinate: "spec", expected: "segmented", cited: "standard" },
   ]);
 });
+
+test("does not mistake text-fields component or property names for text treatment", () => {
+  const row: VariantRow = {
+    id: "text-field/m3/text-fields/input-text/color",
+    compose: { file: null, symbol: null },
+    spec: {
+      url: "https://m3.material.io/components/text-fields/specs",
+      section: "Tokens & specs · md.comp.text-fields.input-text.color",
+    },
+  };
+  expect(variantMismatches(row, "filled/coverage/rest")).toEqual([]);
+});

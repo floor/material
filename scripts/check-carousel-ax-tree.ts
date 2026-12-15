@@ -90,8 +90,12 @@ window.mount = ({ width, dir }) => {
 };
 window.read = () => {
   const scroller = window.__c.element.querySelector(".mtrl-carousel__scroller");
-  const rtl = getComputedStyle(scroller).direction === "rtl";
-  const box = scroller.getBoundingClientRect();
+  const scs = getComputedStyle(scroller);
+  const rtl = scs.direction === "rtl";
+  const padL = parseFloat(scs.paddingLeft) || 0;
+  const padR = parseFloat(scs.paddingRight) || 0;
+  const rawBox = scroller.getBoundingClientRect();
+  const box = { left: rawBox.left + padL, right: rawBox.right - padR, width: rawBox.width - padL - padR };
   return [...scroller.querySelectorAll(".mtrl-carousel__item")].map((el) => {
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -169,12 +173,18 @@ const check = async (engine: "chromium" | "webkit", width: number, reduced: bool
           if (!item.offscreen && inner === "-1") failures.push(`${label} ${phase}: item ${n} holds a control still at tabindex -1 while drawn`);
         }
         const clipped = item.clipPath.replace(/\s+/g, "").startsWith("inset(50%");
-        if (item.offscreen !== clipped) {
-          failures.push(`${label} ${phase}: item ${n} offscreen=${item.offscreen} but clip ${item.clipPath}`);
+        // Every slide outside the content box (pinned or not) is clipped to
+        // nothing (#1618), while every slide inside the content box stays
+        // unclipped. Unpinned off-screen slides carry data-offscreen and are
+        // always clipped.
+        if (item.offscreen && !clipped) {
+          failures.push(`${label} ${phase}: item ${n} offscreen=true but clip ${item.clipPath}`);
         }
-        // A partly visible item keeps its pixels on screen.
-        if (!item.offscreen && item.band > 0.5 && item.band < item.width - 1 && clipped) {
-          failures.push(`${label} ${phase}: item ${n} is drawn ${item.band}px of ${item.width}px but clipped to nothing`);
+        if (item.band <= 0.5 && !clipped) {
+          failures.push(`${label} ${phase}: item ${n} is outside the content box (band=${item.band}px) but clip ${item.clipPath}`);
+        }
+        if (item.band > 0.5 && clipped) {
+          failures.push(`${label} ${phase}: item ${n} is drawn ${item.band}px of ${item.width}px in the content box but clipped to nothing`);
         }
       }
       const peeked = items.some((i) => !i.offscreen && i.band > 0.5 && i.band < i.width - 1);

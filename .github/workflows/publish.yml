@@ -28,9 +28,15 @@ name: Release
 
 on:
   push:
-    branches: [next]
+    branches: [main, next]
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing published stable version earlier than current npm latest to roll back to (e.g. 3.18.2)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -45,11 +51,17 @@ jobs:
   # Everything that runs this repository's code, with no OIDC token around to
   # leak: the checks, the build, and the pack.
   verify:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       actions: read
+      pull-requests: read
+    outputs:
+      prior_latest: ${{ steps.stable-gate.outputs.prior_latest }}
+      tarball_name: ${{ steps.pack.outputs.name }}
+      tarball_version: ${{ steps.pack.outputs.version }}
+      tarball_sha512: ${{ steps.pack.outputs.sha512 }}
     steps:
       # The actions are pinned by commit; the version comment says which release it is.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,6 +119,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/main-ci-proof.ts publish
 
+      - name: Stable tag release gate
+        id: stable-gate
+        if: "!contains(github.ref_name, '-')"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEAM_LOGINS: "floor,drjonze"
+        run: bun scripts/release-on-merge.ts verify-tag
+
       - run: bun install --frozen-lockfile
 
       - run: bun run build
@@ -142,8 +162,19 @@ jobs:
       # Packed once, here, with the npm the Node 22 above ships; this exact file
       # is what publish uploads and npm gets.
       - name: Pack the tarball
+        id: pack
         working-directory: .package-stage
-        run: npm pack --pack-destination ..
+        run: |
+          npm pack --pack-destination ..
+          set -- ../material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+          name="$(node -p 'require("./package.json").name')"
+          version="$(node -p 'require("./package.json").version')"
+          printf 'name=%s\nversion=%s\nsha512=%s\n' "$name" "$version" "$sha512" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -153,9 +184,10 @@ jobs:
 
   # Only the token, a Node with the pinned npm, and the tarball verify built.
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     needs: verify
     runs-on: ubuntu-24.04
+    environment: npm-publish
     permissions:
       id-token: write
     steps:
@@ -172,17 +204,44 @@ jobs:
       - run: npm install -g npm@11.21.0
 
       - name: Publish the tarball
+        env:
+          EXPECTED_NAME: ${{ needs.verify.outputs.tarball_name }}
+          EXPECTED_VERSION: ${{ needs.verify.outputs.tarball_version }}
+          EXPECTED_SHA512: ${{ needs.verify.outputs.tarball_sha512 }}
+          PRIOR_LATEST: ${{ needs.verify.outputs.prior_latest }}
         run: |
-          tgz="$(ls material-*.tgz)"
+          set -- material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+          tgz="$1"
+          actual_sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$tgz")"
+          if [ "$actual_sha512" != "$EXPECTED_SHA512" ]; then
+            echo "tarball sha512 mismatch: expected $EXPECTED_SHA512, got $actual_sha512" >&2
+            exit 1
+          fi
           tag="${GITHUB_REF_NAME#v}"
+          name="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
           version="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
-          if [ "$tag" != "$version" ]; then
-            echo "the tarball holds $version, not v$tag" >&2
+          if [ "$name" != "$EXPECTED_NAME" ] || [ "$version" != "$EXPECTED_VERSION" ] || [ "$tag" != "$version" ]; then
+            echo "the tarball holds $name@$version, expected $EXPECTED_NAME@$EXPECTED_VERSION (v$tag)" >&2
             exit 1
           fi
           case "$version" in
             *-*) dist=next ;;
-            *) dist=latest ;;
+            *)
+              dist=latest
+              if [ -z "$PRIOR_LATEST" ]; then
+                echo "missing PRIOR_LATEST for stable publish" >&2
+                exit 1
+              fi
+              live_latest="$(curl -fsS --retry 3 "https://registry.npmjs.org/-/package/$name/dist-tags" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).latest || ""')"
+              if [ "$live_latest" != "$PRIOR_LATEST" ]; then
+                echo "npm latest drifted before publish: verified $PRIOR_LATEST, live is $live_latest" >&2
+                exit 1
+              fi
+              ;;
           esac
           npm publish "$tgz" --provenance --access public --tag "$dist"
 
@@ -297,7 +356,7 @@ jobs:
   # the registry can still answer with the previous tags right after a publish;
   # it never changes which tag was chosen.
   dist-tags:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     needs: publish
     runs-on: ubuntu-24.04
     steps:
@@ -315,7 +374,7 @@ jobs:
   # and never becomes Latest. Run again on the same tag, it finds the release and
   # stops. Only this job writes to the repository, with the workflow's own token.
   github-release:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     needs: publish
     runs-on: ubuntu-24.04
     permissions:
@@ -516,6 +575,7 @@ jobs:
     if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted && vars.NEXT_PRERELEASE_PUBLISH == '1' && needs.preview-verify.outputs.artifacts != ''
     needs: preview-verify
     runs-on: ubuntu-24.04
+    environment: npm-publish
     defaults:
       run:
         shell: bash
@@ -653,3 +713,458 @@ jobs:
           done
           echo "::error::Expected latest=$latest and next=$VERSION with matching integrity and provenance; saw ${tags:-no registry response}"
           exit 1
+
+  # Produces heap-budgets.json for the published -next.N preview and attaches it
+  # as a run artifact (never included in the npm package).
+  preview-heap:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted && vars.NEXT_PRERELEASE_PUBLISH == '1' && needs.preview-publish.outputs.version != ''
+    needs: preview-publish
+    runs-on: ubuntu-24.04
+    container:
+      # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.heap.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned Bun in the Playwright container
+        # Match the browser jobs: the image has npm but lacks unzip.
+        run: |
+          npm install --prefix "$RUNNER_TEMP/material-bun" --no-save --no-package-lock --no-audit --no-fund @oven/bun-linux-x64@1.4.5
+          install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build material
+        # The Playwright container's uid does not own the checked-out tree, so
+        # git rev-parse HEAD refuses it; name the commit directly instead.
+        env:
+          MTRL_CATALOGUE_COMMIT: ${{ github.sha }}
+        run: bun run build
+
+      - name: Measure heap budgets for preview
+        id: heap
+        env:
+          VERSION: ${{ needs.preview-publish.outputs.version }}
+        run: |
+          bun run heap-budgets:check -- --write --version="$VERSION" --output-dir="analysis/preview-heap"
+          test -s analysis/preview-heap/heap-budgets.json
+          echo "artifact=preview-heap-report" >> "$GITHUB_OUTPUT"
+
+      - name: Upload preview heap report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-heap-report
+          path: analysis/preview-heap/heap-budgets.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  # Automatic stable publish on merge into `main` when a PR labelled `release`
+  # merges (OD-20261213-04). Verifies tree-identical green full CI (on the
+  # release PR head or a merged fix PR head with the same tree), cross-lab sign
+  # by a hard-coded team login, +1 patch/+1 minor bump over npm latest (major
+  # and prerelease refused), and a CHANGELOG.md section, then builds and packs
+  # the tarball with no OIDC token around.
+  release-verify:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      checks: read
+    outputs:
+      release: ${{ steps.gate.outputs.release }}
+      version: ${{ steps.gate.outputs.version }}
+      name: ${{ steps.gate.outputs.name }}
+      prior_latest: ${{ steps.gate.outputs.prior_latest }}
+      tarball_sha512: ${{ steps.candidate.outputs.reused == 'true' && steps.candidate.outputs.sha512 || steps.pack.outputs.sha512 }}
+      tarball_integrity: ${{ steps.candidate.outputs.reused == 'true' && steps.candidate.outputs.integrity || steps.pack.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+
+      - name: Verify release-on-merge gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEAM_LOGINS: "floor,drjonze"
+        run: bun scripts/release-on-merge.ts verify
+
+      - name: Reuse release candidate tarball from verified CI
+        id: candidate
+        if: steps.gate.outputs.release == 'true' && steps.gate.outputs.ci_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN: ${{ steps.gate.outputs.ci_run }}
+          EXPECTED_NAME: ${{ steps.gate.outputs.name }}
+          EXPECTED_VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          if ! gh run download "$CI_RUN" -n release-candidate-package -D candidate-pkg 2>/dev/null; then
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set -- candidate-pkg/material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ] || [ ! -f candidate-pkg/release-tarball.json ]; then
+            echo "candidate artifact incomplete; falling back to local pack" >&2
+            echo "reused=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tgz="$1"
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const { execFileSync } = require("child_process");
+            const tgz = process.argv[1];
+            const meta = JSON.parse(fs.readFileSync("candidate-pkg/release-tarball.json", "utf8"));
+            const bytes = fs.readFileSync(tgz);
+            const sha512 = crypto.createHash("sha512").update(bytes).digest("hex");
+            const integrity = "sha512-" + crypto.createHash("sha512").update(bytes).digest("base64");
+            const pkg = JSON.parse(execFileSync("tar", ["-xzOf", tgz, "package/package.json"], { encoding: "utf8" }));
+            if (pkg.name !== process.env.EXPECTED_NAME || pkg.version !== process.env.EXPECTED_VERSION) {
+              throw new Error(`candidate tarball holds ${pkg.name}@${pkg.version}, expected ${process.env.EXPECTED_NAME}@${process.env.EXPECTED_VERSION}`);
+            }
+            if (meta.name !== pkg.name || meta.version !== pkg.version || meta.sha512 !== sha512 || meta.integrity !== integrity) {
+              throw new Error("candidate tarball metadata mismatch");
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `reused=true\nsha512=${sha512}\nintegrity=${integrity}\n`);
+          ' "$tgz"
+          cp "$tgz" .
+          echo "Reused release candidate tarball from CI run $CI_RUN" >> "$GITHUB_STEP_SUMMARY"
+
+      - if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun install --frozen-lockfile
+
+      - if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun run build
+
+      - name: Verify the combined stylesheet pins
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun run combined-stylesheet-pins:check
+
+      - name: Matrix provenance
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun run matrix:provenance
+
+      - name: Stage the published tree
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        run: bun scripts/stage-package.ts
+
+      - name: The published manifest and README
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        working-directory: .package-stage
+        run: |
+          npm pkg delete scripts eslintConfig typedocOptions
+
+      - name: Pack the tarball
+        id: pack
+        if: steps.gate.outputs.release == 'true' && steps.candidate.outputs.reused != 'true'
+        working-directory: .package-stage
+        run: |
+          npm pack --pack-destination ..
+          set -- ../material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+          sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$1")"
+          integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")"
+          printf 'sha512=%s\nintegrity=%s\n' "$sha512" "$integrity" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.gate.outputs.release == 'true'
+        with:
+          name: release-package
+          path: material-*.tgz
+          if-no-files-found: error
+
+  # Publishes the tarball built by release-verify with npm trusted publishing
+  # (OIDC bound to this publish.yml workflow file; no checkout, no secrets).
+  release-publish:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: release-verify
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    permissions:
+      id-token: write
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
+      integrity: ${{ steps.publish.outputs.integrity }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-package
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@11.21.0
+
+      - name: Publish the tarball
+        id: publish
+        env:
+          EXPECTED_NAME: ${{ needs.release-verify.outputs.name }}
+          EXPECTED_VERSION: ${{ needs.release-verify.outputs.version }}
+          EXPECTED_SHA512: ${{ needs.release-verify.outputs.tarball_sha512 }}
+          EXPECTED_INTEGRITY: ${{ needs.release-verify.outputs.tarball_integrity }}
+          PRIOR_LATEST: ${{ needs.release-verify.outputs.prior_latest }}
+        run: |
+          set -- material-*.tgz
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "expected exactly one tarball, found $#" >&2
+            exit 1
+          fi
+          tgz="$1"
+          actual_sha512="$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("hex"))' "$tgz")"
+          if [ "$actual_sha512" != "$EXPECTED_SHA512" ]; then
+            echo "tarball sha512 mismatch: expected $EXPECTED_SHA512, got $actual_sha512" >&2
+            exit 1
+          fi
+          actual_integrity="sha512-$(node -e 'const fs=require("fs"),crypto=require("crypto");process.stdout.write(crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$tgz")"
+          if [ "$actual_integrity" != "$EXPECTED_INTEGRITY" ]; then
+            echo "tarball integrity mismatch: expected $EXPECTED_INTEGRITY, got $actual_integrity" >&2
+            exit 1
+          fi
+          name="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+          version="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          if [ "$name" != "$EXPECTED_NAME" ] || [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "the tarball holds $name@$version, not $EXPECTED_NAME@$EXPECTED_VERSION" >&2
+            exit 1
+          fi
+          case "$version" in
+            *-*)
+              echo "release-publish refuses prerelease $version" >&2
+              exit 1
+              ;;
+          esac
+          live_latest="$(curl -fsS --retry 3 "https://registry.npmjs.org/-/package/$name/dist-tags" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).latest || ""')"
+          if [ "$live_latest" != "$PRIOR_LATEST" ]; then
+            echo "npm latest drifted before publish: verified $PRIOR_LATEST, live is $live_latest" >&2
+            exit 1
+          fi
+          npm publish "$tgz" --provenance --access public --tag latest
+          printf 'version=%s\nintegrity=%s\n' "$version" "$actual_integrity" >> "$GITHUB_OUTPUT"
+
+      - name: Move the next dist-tag after a stable publish
+        run: |
+          set +e
+          tgz="$(ls material-*.tgz)"
+          name="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+          version="$(tar -xzOf "$tgz" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          if ! tags="$(curl -fsS --retry 3 "https://registry.npmjs.org/-/package/$name/dist-tags")"; then
+            echo "::warning title=next dist-tag::Could not read dist-tags for $name after publishing $version."
+            exit 0
+          fi
+          next="$(printf '%s' "$tags" | node -e 'const tags = JSON.parse(require("fs").readFileSync(0, "utf8")); process.stdout.write(typeof tags.next === "string" ? tags.next : "")')"
+          if [ -z "$next" ]; then
+            exit 0
+          fi
+          status=0
+          NEXT="$next" VERSION="$version" node -e '
+            const parse = (text) => {
+              const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(text);
+              if (!match) return null;
+              return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(".") : [] };
+            };
+            const compare = (left, right) => {
+              for (let i = 0; i < 3; i += 1) {
+                if (left.core[i] !== right.core[i]) return left.core[i] < right.core[i] ? -1 : 1;
+              }
+              if (left.pre.length === 0) return right.pre.length === 0 ? 0 : 1;
+              if (right.pre.length === 0) return -1;
+              for (let i = 0; i < Math.min(left.pre.length, right.pre.length); i += 1) {
+                const a = left.pre[i], b = right.pre[i];
+                const numeric = /^\d+$/;
+                if (numeric.test(a) && numeric.test(b)) {
+                  if (Number(a) !== Number(b)) return Number(a) < Number(b) ? -1 : 1;
+                } else if (numeric.test(a)) return -1;
+                else if (numeric.test(b)) return 1;
+                else if (a !== b) return a < b ? -1 : 1;
+              }
+              return left.pre.length === right.pre.length ? 0 : (left.pre.length < right.pre.length ? -1 : 1);
+            };
+            const next = parse(process.env.NEXT);
+            const version = parse(process.env.VERSION);
+            if (!next || !version) process.exit(2);
+            process.exit(compare(next, version) < 0 ? 0 : 1);
+          ' || status=$?
+          if [ "$status" -eq 0 ]; then
+            if npm dist-tag add "$name@$version" next; then
+              echo "Moved next from $next to $version." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning title=next dist-tag::npm refused to move next from $next to $version."
+            fi
+          fi
+          exit 0
+
+  release-dist-tags:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: [release-verify, release-publish]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: The next dist-tag must not be behind the published version
+        run: bun run check:dist-tags "${{ needs.release-verify.outputs.version }}"
+
+  release-github:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: [release-verify, release-publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Tag and create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-verify.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git tag "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "The release $tag exists; nothing to do."
+            exit 0
+          fi
+          bun scripts/release-notes.ts "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
+
+  # Notifies floor/md3.io after a successful stable or preview npm publish.
+  # Never writes to npm (no OIDC token); skips cleanly with a notice when
+  # MD3IO_DISPATCH_TOKEN is absent so an unconfigured token never fails a release.
+  notify-md3io:
+    if: >-
+      always() && github.repository == 'floor/material' && !github.event.deleted && (
+        (needs.release-publish.result == 'success' && needs.release-dist-tags.result == 'success') ||
+        (needs.preview-publish.result == 'success' && needs.preview-dist-tags.result == 'success')
+      )
+    needs: [release-publish, release-dist-tags, preview-publish, preview-dist-tags, preview-heap]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Dispatch material-published to floor/md3.io
+        env:
+          MD3IO_DISPATCH_TOKEN: ${{ secrets.MD3IO_DISPATCH_TOKEN }}
+          MD3IO_REPOSITORY: floor/md3.io
+          DISPATCH_VERSION: ${{ needs.release-publish.result == 'success' && needs.release-publish.outputs.version || needs.preview-publish.outputs.version }}
+          DISPATCH_DIST_TAG: ${{ needs.release-publish.result == 'success' && 'latest' || 'next' }}
+          DISPATCH_INTEGRITY: ${{ needs.release-publish.result == 'success' && needs.release-publish.outputs.integrity || needs.preview-publish.outputs.integrity }}
+          DISPATCH_COMMIT: ${{ github.sha }}
+          DISPATCH_RUN_ID: ${{ github.run_id }}
+          DISPATCH_HEAP_REPORT: ${{ needs.preview-publish.result == 'success' && needs.preview-heap.result == 'success' && needs.preview-heap.outputs.artifact || '' }}
+        run: bun scripts/notify-md3io.ts
+
+  # Roll back npm `latest` via workflow_dispatch (OD-20261213-04).
+  # Verifies against the npm registry that `inputs.version` is an existing
+  # published stable version strictly earlier than current `latest`, then moves
+  # only the `latest` dist-tag via npm trusted publishing (OIDC).
+  rollback-verify:
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      name: ${{ steps.check.outputs.name }}
+      version: ${{ steps.check.outputs.version }}
+      from: ${{ steps.check.outputs.from }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify rollback target against npm registry
+        id: check
+        env:
+          TARGET_VERSION: ${{ inputs.version }}
+        run: bun scripts/release-on-merge.ts rollback "$TARGET_VERSION"
+
+  rollback-latest:
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: rollback-verify
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@11.21.0
+
+      - name: Roll back npm latest dist-tag
+        env:
+          PKG_NAME: ${{ needs.rollback-verify.outputs.name }}
+          TARGET_VERSION: ${{ needs.rollback-verify.outputs.version }}
+          FROM_VERSION: ${{ needs.rollback-verify.outputs.from }}
+        run: |
+          # Registry metadata can exceed the runner's per-variable size limit.
+          curl -o "$RUNNER_TEMP/meta.json" -fsS --retry 3 "https://registry.npmjs.org/$PKG_NAME"
+          node -e '
+            const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const live = data["dist-tags"]?.latest ?? "";
+            const target = process.env.TARGET_VERSION;
+            const from = process.env.FROM_VERSION;
+            const parse = (s) => {
+              const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(s);
+              return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+            };
+            const cmp = (a, b) => a[0] !== b[0] ? a[0] - b[0] : a[1] !== b[1] ? a[1] - b[1] : a[2] - b[2];
+            if (live !== from) {
+              console.error(`npm latest drifted before rollback: verified ${from}, live is ${live}`);
+              process.exit(1);
+            }
+            if (!Object.prototype.hasOwnProperty.call(data.versions || {}, target)) {
+              console.error(`rollback target ${target} not found in live npm versions`);
+              process.exit(1);
+            }
+            const pt = parse(target), pl = parse(live);
+            if (!pt || !pl || cmp(pt, pl) >= 0) {
+              console.error(`rollback target ${target} is not strictly earlier than live latest ${live}`);
+              process.exit(1);
+            }
+          ' < "$RUNNER_TEMP/meta.json"
+          npm dist-tag add "$PKG_NAME@$TARGET_VERSION" latest
+          echo "Rolled back $PKG_NAME latest: $FROM_VERSION -> $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"

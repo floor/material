@@ -142,7 +142,11 @@ Before work starts on a reported issue, a maintainer reproduces it on the curren
 
 Issues closed as **Not planned** or **Duplicate** carry the reason in the closing comment.
 
-To pick up work, choose a **Todo** issue (good first issues are **Todo** with the `good first issue` label) and comment to claim it; a maintainer moves it to **In progress** with your name. Please do not start an issue that is already **In progress** for someone else. Maintainers move issue statuses, so contributors do not need to update them. Because the default branch is `main`, merging a pull request into `next` does not auto-close its issue — a maintainer closes it once the change lands on `next`.
+To pick up work, choose a **Todo** issue and comment to claim it. Look for the `good first issue` label if this is your first contribution. Please leave issues already **In progress** to their current owner.
+
+A maintainer confirms the claim from a team account by starting the first line of an issue comment with `Claim` and naming the contributor. This moves the issue to **In progress** automatically.
+
+Link the issue in the pull request description with `Fixes #123`, `Closes #123` or `Resolves #123`. Draft pull requests keep the issue **In progress**. A pull request ready for review moves it to **In review**. Closing without merging returns it to **Todo** unless another open pull request links it. A merge marks it **Done**. GitHub handles closure on `main`. On other branches the workflow closes the issue and comments with the expected release.
 
 ## Development Guidelines
 
@@ -316,7 +320,7 @@ bun run test:coverage                      # with a coverage report
   - `ssr:check` for server rendering, in Chromium, Firefox and WebKit.
 
   Install Chromium once with `node node_modules/playwright/cli.js install chromium`.
-- A new check goes in one of those groups in `.github/workflows/ci.yml` and in the list in `test/build/ci-commands.test.ts`, which fails when CI stops running a command. A run takes as long as its slowest group, so give a long check a group of its own.
+- Register a new browser check in `package.json` and one group of `GROUPS` in `scripts/ci-checks.ts`, and list it in the manifest of each component it covers (`scripts/ci-checks/<component>.json`). The workload test discovers the command automatically. Update only the affected selector fixture in `test/fixtures/ci-select/` if its output changes. A run takes as long as its slowest group, so give a long check a group of its own.
 
 ## Documentation
 
@@ -360,10 +364,12 @@ before pushing: it writes the pins that moved and prints each one, so the change
 and its pins go up together and get green in one CI run. `bun run pins:check`
 prints them without writing. The package job stays the gate.
 
-The nightly main build and the tagged release verifier check the hashes for
+Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
-Use the values printed by the failing CI job when updating the combined pins.
-To run the same check locally, build first and run `bun run combined-stylesheet-pins:check`.
+After `bun run build`, `bun run release:prepare` refreshes these four pins in
+the release commit, including when `--skip-measure` reuses size and heap reports.
+To refresh just these pins, run `bun run pins:update --combined` after building.
+Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
 when GitHub Actions has no successful scheduled run on `main` in the previous
 36 hours or when its history is unavailable. The warning allows preparation to continue.
@@ -442,6 +448,23 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 Keep `next` as a merge-only branch to preserve its history. Preview pull requests
 target `next` and require green CI at the reviewed commit, review from another
 lab, and the size gate.
+
+For a forward-port, start on a branch from `origin/next` and use
+`git merge --no-ff --no-commit origin/main`. Resolve conflicts first. Even a
+clean merge can leave stale combined pins because the branches build different
+stylesheets. Regenerate the pins from the resolved tree before committing.
+
+```sh
+bun run build
+bun run pins:update
+bun run pins:update --combined
+bun run combined-stylesheet-pins:check
+git diff -- scripts/fixtures/sass-config-baseline.json
+git add scripts/fixtures/sass-config-baseline.json
+```
+
+Include the reviewed pin changes in the two-parent merge commit. The
+changelog check requires that merge to remain the pull request tip.
 
 Use `bun run release:prepare --version 3.17.0-next.0 --dry-run` to check the
 release plan after preparing the install sections and size measurements. Preview

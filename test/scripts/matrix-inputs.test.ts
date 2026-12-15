@@ -40,7 +40,6 @@ async function withComponentInputs(run: (fixture: {
       write("src/components/badge/badge.ts", "export const height = 24;"),
       ...["button", "card", "badge"].map(id => write(`scripts/conformance/${id}.ts`, "fixture")),
       write("conformance/reference.json", JSON.stringify(reference)),
-      write("conformance/overrides.json", "{}"),
       write("conformance/spec-values.json", '{"badge/height":{"value":"24dp"}}'),
       write("package.json", "{}"),
     ]);
@@ -73,6 +72,18 @@ test.each([
 
 test("editing one row reference only stales that row's component record", () => withComponentInputs(async ({ write, changed }) => {
   await write("conformance/spec-values.json", '{"badge/height":{"value":"25dp"}}');
+  expect(await changed()).toEqual(["badge"]);
+}));
+
+test("editing one component's drift confirmations only stales that component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/drift-confirmations/badge.json", JSON.stringify({
+    confirmed: [{ id: "badge/height", issue: "https://github.com/floor/material/issues/1" }],
+  }));
+  expect(await changed()).toEqual(["badge"]);
+}));
+
+test("editing one component's overrides only stales that component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/overrides/badge.json", JSON.stringify({ "badge/height": { reason: "fixture" } }));
   expect(await changed()).toEqual(["badge"]);
 }));
 
@@ -112,7 +123,7 @@ const fixtures: Record<string, string> = {
   "scripts/conformance/card.ts": "fixture",
   "scripts/conformance/fixture-cases.ts": "export const cases = ['compact'];",
   "conformance/reference.json": "{}",
-  "conformance/overrides.json": "{}",
+  "conformance/overrides/button.json": "{}",
   "conformance/spec-values.json": "{}",
   "package.json": "{}",
 };
@@ -176,6 +187,11 @@ test("a probe edit invalidates only its row", () => withCasePlan(async ({ reader
 
 test("an effective reference edit invalidates only its row", () => withCasePlan(async ({ edit, changed }) => {
   await edit("conformance/spec-values.json", '{"button/width":{"value":"48dp"}}');
+  expect(await changed()).toEqual(["button/width"]);
+}));
+
+test("an override edit invalidates only its row", () => withCasePlan(async ({ edit, changed }) => {
+  await edit("conformance/overrides/button.json", '{"button/width":{"reason":"fixture"}}');
   expect(await changed()).toEqual(["button/width"]);
 }));
 
@@ -294,6 +310,25 @@ test("a generator-wide edit rehashes every page", () => withLiveEdit(
   ),
   changed => {
     expect(changed).toEqual(bindings.map(binding => binding.id).sort());
+  },
+), 120_000);
+
+test("editing a component's resolver rules rehashes only that page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver/datepicker.ts",
+  text => text.replace("The library keeps 568dp", "The library keeps 568dp."),
+  changed => {
+    expect(changed).toEqual(["datepicker"]);
+  },
+), 120_000);
+
+test("editing the shared resolver core rehashes every page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver.ts",
+  text => text.replace(
+    "export function supersededBy(token: string): string | undefined {",
+    "export function supersededBy(token: string): string | undefined { /* core edit */",
+  ),
+  changed => {
+    expect(changed).toEqual(everyPage());
   },
 ), 120_000);
 

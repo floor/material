@@ -14,7 +14,7 @@
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 import type { StateProbe } from "./state-driver";
 
-const SIZES = ["default", "medium", "large"] as const;
+const SIZES = ["small", "default", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
 
 const parts = [
@@ -54,10 +54,6 @@ const cases: Case[] = [];
 for (const size of SIZES) {
   cases.push({ id: `size/${size}/rest`, mount, config: { size }, parts, properties });
 }
-
-// The M3 small FAB is the library's default size; the case names it "small"
-// so the probe reads the token's `s` size context.
-cases.push({ id: "size/small/rest", mount, config: { size: "small" }, parts, properties });
 
 // The six colour styles, light and dark.
 for (const variant of VARIANTS) {

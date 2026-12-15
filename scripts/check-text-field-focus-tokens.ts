@@ -1,0 +1,164 @@
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { webkit, type Browser, type BrowserContext } from "playwright";
+import * as sass from "sass";
+import type createTextField from "../src/components/text-field";
+import type createSelect from "../src/components/select";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
+import { baseStyles, componentStyles } from "./style-manifest";
+
+type FieldWindow = Window & {
+  core: {
+    createTextField: typeof createTextField;
+    createSelect: typeof createSelect;
+  };
+  field?: ReturnType<typeof createTextField>;
+  select?: ReturnType<typeof createSelect>;
+};
+
+const tfBuilt = await Bun.build({
+  entrypoints: [resolve("src/components/text-field/index.ts")],
+  target: "browser",
+});
+assert(tfBuilt.success, String(tfBuilt.logs));
+const tfDataUrl = `data:text/javascript;base64,${Buffer.from(await tfBuilt.outputs[0].text()).toString("base64")}`;
+
+const selBuilt = await Bun.build({
+  entrypoints: [resolve("src/components/select/index.ts")],
+  target: "browser",
+});
+assert(selBuilt.success, String(selBuilt.logs));
+const selDataUrl = `data:text/javascript;base64,${Buffer.from(await selBuilt.outputs[0].text()).toString("base64")}`;
+
+const css = sass.compileString(
+  [
+    ...baseStyles,
+    componentStyles["text-field"].source,
+    componentStyles.menu.source,
+    componentStyles.select.source,
+  ]
+    .map(s => `@use "${s}";`)
+    .join("\n"),
+  { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent },
+).css;
+
+async function run(browser: Browser | BrowserContext, engine: string) {
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 800, height: 600 });
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setContent(`<!doctype html><html data-theme="baseline" data-theme-mode="light"><body style="padding:32px"></body></html>`);
+    await page.addStyleTag({ content: css });
+    await page.evaluate(
+      async ({ tfUrl, selUrl }) => {
+        (window as unknown as FieldWindow).core = {
+          createTextField: (await import(tfUrl)).default,
+          createSelect: (await import(selUrl)).default,
+        };
+      },
+      { tfUrl: tfDataUrl, selUrl: selDataUrl },
+    );
+
+    const mountField = async (variant: "filled" | "outlined", error = false) => {
+      await page.evaluate(
+        ({ variant, error }) => {
+          const w = window as unknown as FieldWindow;
+          w.field?.destroy();
+          w.select?.destroy();
+          document.body.replaceChildren();
+          w.field = w.core.createTextField({
+            variant,
+            label: "Email",
+            supportingText: "Helper",
+            error,
+          });
+          document.body.append(w.field.element);
+        },
+        { variant, error },
+      );
+    };
+
+    // Outlined text field: rest 1px, focused (pointer click & programmatic focus) 3px
+    for (const error of [false, true]) {
+      await mountField("outlined", error);
+      await settle(page, { target: ".mtrl-text-field" });
+      const restWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-leading")!).borderTopWidth);
+      assert.equal(restWidth, "1px", `${engine} outlined ${error ? "error " : ""}rest outline width=${restWidth}, expected 1px`);
+
+      // Pointer focus (click) must activate the 3px focused outline
+      await page.locator(".mtrl-text-field__input").click();
+      await settle(page, { target: ".mtrl-text-field" });
+      const focusWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-leading")!).borderTopWidth);
+      assert.equal(
+        focusWidth,
+        "3px",
+        `${engine} outlined ${error ? "error " : ""}focused outline width=${focusWidth}, expected 3px`,
+      );
+    }
+
+    // Filled text field: focused active indicator thickness 3px on pointer click
+    for (const error of [false, true]) {
+      await mountField("filled", error);
+      await page.locator(".mtrl-text-field__input").click();
+      await settle(page, { target: ".mtrl-text-field" });
+      const indicator = await page.evaluate(() => {
+        const s = getComputedStyle(document.querySelector(".mtrl-text-field__field")!, "::before");
+        return { height: s.height, opacity: s.opacity };
+      });
+      assert.equal(
+        indicator.height,
+        "3px",
+        `${engine} filled ${error ? "error " : ""}focused active indicator height=${indicator.height}, expected 3px`,
+      );
+      assert.equal(indicator.opacity, "1", `${engine} filled focused active indicator opacity=${indicator.opacity}, expected 1`);
+    }
+
+    // Filled select keeps 2px focused active indicator (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp)
+    await page.evaluate(() => {
+      const w = window as unknown as FieldWindow;
+      w.field?.destroy();
+      w.select?.destroy();
+      document.body.replaceChildren();
+      w.select = w.core.createSelect({
+        variant: "filled",
+        label: "Country",
+        options: [{ id: "a", text: "Alpha" }],
+      });
+      document.body.append(w.select.element);
+    });
+    await page.locator(".mtrl-select .mtrl-text-field__input").focus();
+    await settle(page, { target: ".mtrl-select" });
+    const selectIndicator = await page.evaluate(() =>
+      getComputedStyle(document.querySelector(".mtrl-select .mtrl-text-field__field")!, "::before").height,
+    );
+    assert.equal(selectIndicator, "2px", `${engine} filled select focused active indicator height=${selectIndicator}, expected 2px`);
+  } finally {
+    await page.close();
+  }
+}
+
+const chromium = await launchChromium();
+try {
+  await run(chromium, "chromium");
+} finally {
+  await chromium.close();
+}
+
+const skipMissingWebkit = process.argv.includes("--skip-missing-webkit");
+let wk: Browser | null = null;
+try {
+  wk = await webkit.launch({ headless: true });
+} catch (error) {
+  if (!skipMissingWebkit) throw error;
+  console.log("text-field-focus-tokens: WebKit not installed here, skipped by --skip-missing-webkit");
+}
+if (wk) {
+  try {
+    await run(wk, "webkit");
+  } finally {
+    await wk.close();
+  }
+}
+
+console.log("Text field focus tokens check passed.");

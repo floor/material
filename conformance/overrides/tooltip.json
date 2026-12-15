@@ -1,0 +1,205 @@
+{
+ "tooltip/actions/rich/rest": {
+  "reason": "The website rich tooltip anatomy includes an action slot.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/tooltips/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "Tooltip.kt",
+   "symbol": "RichTooltip",
+   "line": 426,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
+  }
+ },
+ "tooltip/caret-shape/rich/custom": {
+  "reason": "Compose permits a caller-supplied Shape and the fixture requests an alternate shape; the site draws no caret.",
+  "compose": {
+   "value": "Present",
+   "file": "Tooltip.kt",
+   "symbol": "caretShape",
+   "line": 430,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
+  },
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/components/tooltips/specs",
+   "section": "Rich tooltip",
+   "read": "2026-11-26"
+  }
+ },
+ "tooltip/caret/plain/rest": {
+  "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
+  "spec": {
+   "value": "Absent",
+   "url": "https://m3.material.io/components/tooltips/guidelines",
+   "section": "Anatomy · Plain tooltip",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "Absent",
+   "file": "Tooltip.kt",
+   "symbol": "caretShape",
+   "line": 345,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L345"
+  }
+ },
+ "tooltip/caret/rich/rest": {
+  "reason": "The website anatomy shows no caret. Compose defaults caretShape to null.",
+  "spec": {
+   "value": "Absent",
+   "url": "https://m3.material.io/components/tooltips/guidelines",
+   "section": "Anatomy · Rich tooltip",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "Absent",
+   "file": "Tooltip.kt",
+   "symbol": "caretShape",
+   "line": 430,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L430"
+  }
+ },
+ "tooltip/container-height/plain": {
+  "reason": "The page gives the height of a plain tooltip. Compose sets a 24 dp minimum, and the fixture measures the rendered single-line container.",
+  "compose": {
+   "value": "24dp",
+   "file": "Tooltip.kt",
+   "symbol": "TooltipMinHeight",
+   "line": 1450,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1450-L1451"
+  }
+ },
+ "tooltip/gap-trigger/plain/above": {
+  "reason": "The measured gap is from the caret-free surface to a button with a visible boundary.",
+  "spec": {
+   "value": "4dp",
+   "url": "https://m3.material.io/components/tooltips/guidelines",
+   "section": "Placement · Plain tooltips · Visual boundary",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "4dp",
+   "file": "Tooltip.kt",
+   "symbol": "SpacingBetweenTooltipAndAnchor",
+   "line": 1448,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1448"
+  }
+ },
+ "tooltip/hide-delay/plain/after-pointer-exit": {
+  "reason": "This measures the hide timer the tooltip schedules on pointer exit, confirmed by the visible class leaving in its callback, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+  "spec": {
+   "value": "1500ms",
+   "url": "https://m3.material.io/components/tooltips/guidelines",
+   "section": "Transient tooltips",
+   "read": "2026-11-27"
+  },
+  "compose": {
+   "value": "0ms",
+   "file": "BasicTooltip.kt",
+   "symbol": "PointerEventType.Exit",
+   "line": 274,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L274"
+  }
+ },
+ "tooltip/max-width/plain": {
+  "reason": "Compose uses the 200 dp default. The newer maximum width token is unused.",
+  "compose": {
+   "value": "200dp",
+   "file": "Tooltip.kt",
+   "symbol": "plainTooltipMaxWidth",
+   "line": 535,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L535"
+  }
+ },
+ "tooltip/padding-horizontal/plain": {
+  "reason": "The plain tooltip measurements give 8 dp padding. Compose applies 8 dp to both horizontal edges.",
+  "compose": {
+   "value": "8dp",
+   "file": "Tooltip.kt",
+   "symbol": "PlainTooltipHorizontalPadding",
+   "line": 1456,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1456-L1457"
+  }
+ },
+ "tooltip/padding-horizontal/rich": {
+  "reason": "The rich tooltip measurements give 16 dp left and right padding. Compose applies this padding to the content column.",
+  "compose": {
+   "value": "16dp",
+   "file": "Tooltip.kt",
+   "symbol": "RichTooltipHorizontalPadding",
+   "line": 1460,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1460-L1461"
+  }
+ },
+ "tooltip/padding-vertical/plain": {
+  "reason": "The Mobile and Desktop measurement tables give 4 dp top and bottom; the earlier read took a horizontal 8 dp prose cell. Compose paints 4 dp, so the row is a match.",
+  "compose": {
+   "value": "4dp",
+   "file": "Tooltip.kt",
+   "symbol": "PlainTooltipVerticalPadding",
+   "line": 1454,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L1454-L1455"
+  }
+ },
+ "tooltip/persistent/rich/click-triggered": {
+  "reason": "Compose supports a tooltip state that persists until dismissal.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/tooltips/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "Tooltip.kt",
+   "symbol": "rememberTooltipState",
+   "line": 861,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L861"
+  }
+ },
+ "tooltip/simultaneous-visible/plain/focus-and-hover": {
+  "reason": "The fixture focuses a plain tooltip and hovers a second trigger.",
+  "spec": {
+   "value": "1",
+   "url": "https://m3.material.io/components/tooltips/guidelines",
+   "section": "Behavior · Only display one tooltip at a time",
+   "read": "2026-11-28"
+  },
+  "compose": {
+   "value": "1",
+   "file": "internal/BasicTooltip.kt",
+   "symbol": "BasicTooltipStateImpl",
+   "line": 369,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/internal/BasicTooltip.kt#L369"
+  }
+ },
+ "tooltip/subhead/rich/rest": {
+  "reason": "The website rich tooltip anatomy includes a subhead slot.",
+  "spec": {
+   "value": "Present",
+   "url": "https://m3.material.io/components/tooltips/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "compose": {
+   "value": "Present",
+   "file": "Tooltip.kt",
+   "symbol": "RichTooltip",
+   "line": 426,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
+  }
+ },
+ "tooltip/transition-duration/plain": {
+  "reason": "The references give no CSS transition duration for a plain tooltip; the measured 150 ms is the library's own.",
+  "spec": {
+   "value": null,
+   "url": "https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration",
+   "section": "Suggested easing and duration pairs",
+   "read": "2026-11-30"
+  }
+ }
+}
