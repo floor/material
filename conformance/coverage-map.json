@@ -32,9 +32,7 @@
     }
   },
   "bottom-app-bar": {
-    "BottomAppBarTokens.kt": {
-      "unmeasured": []
-    }
+    "BottomAppBarTokens.kt": {}
   },
   "bottom-sheet": {
     "DragHandleTokens.kt": {

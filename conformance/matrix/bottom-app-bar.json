@@ -198,11 +198,14 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "Level2",
+          "file": "BottomAppBarTokens.kt",
+          "symbol": "ContainerElevation",
+          "line": 27,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BottomAppBarTokens.kt#L27",
+          "resolved": {
+            "elevation": "3.0dp"
+          }
         },
         "material": {
           "value": "Level2",
@@ -214,7 +217,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -261,7 +264,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8ce162acd6091c15d9a773c82e2117d70fef727e27eb713d0d64bc94526e6d99",
-    "measurementHash": "4307e842e984b1f86cc90c9c6da25e62752be0aaacd166b24c1c6d046eb4a157"
+    "inputHash": "c479032533a3b96fa87eee5431e29a61fd0817af8e08c09b5740669fff3597f7",
+    "measurementHash": "e1e8fa662910a71e2d065a2958bfc42e2bd447b882f376013c420b1fcb1b6043"
   }
 }
