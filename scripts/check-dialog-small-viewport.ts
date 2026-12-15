@@ -124,6 +124,7 @@ const checkDialogIcon = async (browser: Browser, engine: string) => {
       const el = root.querySelector(".mtrl-dialog") as HTMLElement | null;
       const iconEl = el?.querySelector<HTMLElement>(".mtrl-dialog__icon") ?? null;
       const svg = iconEl?.querySelector("svg") ?? host?.querySelector('svg[slot="icon"]') ?? null;
+      const circle = svg?.querySelector("circle") ?? null;
       const title = el?.querySelector<HTMLElement>(".mtrl-dialog__header-title") ?? null;
       const content = el?.querySelector<HTMLElement>(".mtrl-dialog__content") ?? null;
       const probe = document.createElement("span");
@@ -142,6 +143,7 @@ const checkDialogIcon = async (browser: Browser, engine: string) => {
         svg: svgRect ? [Math.round(svgRect.width), Math.round(svgRect.height)] : null,
         iconDisplay: iconEl ? getComputedStyle(iconEl).display : null,
         color: iconEl ? getComputedStyle(iconEl).color : null,
+        circleFill: circle ? getComputedStyle(circle).fill : null,
         secondary,
         titleAlign: title ? getComputedStyle(title).textAlign : null,
         contentAlign: content ? getComputedStyle(content).textAlign : null,
@@ -164,6 +166,7 @@ const checkDialogIcon = async (browser: Browser, engine: string) => {
       if (row.icon?.[0] !== 24 || row.icon?.[1] !== 24) failures.push(`${label}: icon box ${row.icon?.join("x") ?? "missing"}, expected 24x24`);
       if (row.svg?.[0] !== 24 || row.svg?.[1] !== 24) failures.push(`${label}: assigned SVG ${row.svg?.join("x") ?? "missing"}, expected 24x24`);
       if (row.color !== row.secondary) failures.push(`${label}: icon colour ${row.color}, expected secondary ${row.secondary}`);
+      if (row.circleFill !== row.secondary) failures.push(`${label}: painted circle fill ${row.circleFill}, expected secondary ${row.secondary}`);
       if (row.titleAlign !== "center" || row.contentAlign !== "center") failures.push(`${label}: alignment title=${row.titleAlign} content=${row.contentAlign}, expected center`);
       if (row.gap !== 16) failures.push(`${label}: icon to title gap ${row.gap}, expected 16`);
       if (row.centerDelta === null || row.centerDelta > 0.5) failures.push(`${label}: icon centre off by ${row.centerDelta}px`);
@@ -175,6 +178,58 @@ const checkDialogIcon = async (browser: Browser, engine: string) => {
       if (plain.titleAlign !== "start" || plain.contentAlign !== "start") failures.push(`${plainLabel}: alignment title=${plain.titleAlign} content=${plain.contentAlign}, expected start`);
       rows.push(`${plainLabel}: class ${plain.withIconClass} icon ${plain.iconDisplay} align ${plain.titleAlign}/${plain.contentAlign}`);
     }
+    const sync = await page.evaluate(async (icon) => {
+      const fixture = window as unknown as DialogFixture;
+      document.body.replaceChildren();
+      const read = (dialog: DialogComponent) => {
+        const iconEl = dialog.element.querySelector<HTMLElement>(".mtrl-dialog__icon");
+        const title = dialog.element.querySelector<HTMLElement>(".mtrl-dialog__header-title");
+        return {
+          withIcon: dialog.element.classList.contains("mtrl-dialog--with-icon"),
+          iconPresent: !!iconEl,
+          titleAlign: title ? getComputedStyle(title).textAlign : null,
+        };
+      };
+      const first = fixture.createDialog({ title: "Delete file?", content: "Body", icon, animationDuration: 0 });
+      first.open();
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const createdBasic = read(first);
+      first.setSize("fullscreen");
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const toFullscreen = read(first);
+      first.setSize("medium");
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const backToMedium = read(first);
+      first.destroy();
+      document.body.replaceChildren();
+      const second = fixture.createDialog({ size: "fullscreen", title: "Delete file?", content: "Body", icon, animationDuration: 0 });
+      second.open();
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const createdFullscreen = read(second);
+      second.setSize("medium");
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const toMedium = read(second);
+      second.destroy();
+      document.body.replaceChildren();
+      return { createdBasic, toFullscreen, backToMedium, createdFullscreen, toMedium };
+    }, ICON_SVG);
+    const syncLabel = `${engine} factory dialog setSize icon sync`;
+    if (!sync.createdBasic.withIcon || !sync.createdBasic.iconPresent || sync.createdBasic.titleAlign !== "center") {
+      failures.push(`${syncLabel}: basic creation ${JSON.stringify(sync.createdBasic)}`);
+    }
+    if (sync.toFullscreen.withIcon || sync.toFullscreen.iconPresent || sync.toFullscreen.titleAlign !== "start") {
+      failures.push(`${syncLabel}: medium to fullscreen ${JSON.stringify(sync.toFullscreen)}`);
+    }
+    if (!sync.backToMedium.withIcon || !sync.backToMedium.iconPresent || sync.backToMedium.titleAlign !== "center") {
+      failures.push(`${syncLabel}: fullscreen back to medium ${JSON.stringify(sync.backToMedium)}`);
+    }
+    if (sync.createdFullscreen.withIcon || sync.createdFullscreen.iconPresent || sync.createdFullscreen.titleAlign !== "start") {
+      failures.push(`${syncLabel}: fullscreen creation ${JSON.stringify(sync.createdFullscreen)}`);
+    }
+    if (!sync.toMedium.withIcon || !sync.toMedium.iconPresent || sync.toMedium.titleAlign !== "center") {
+      failures.push(`${syncLabel}: fullscreen to medium ${JSON.stringify(sync.toMedium)}`);
+    }
+    rows.push(`${syncLabel}: ${JSON.stringify(sync)}`);
   } finally {
     await page.close();
   }
