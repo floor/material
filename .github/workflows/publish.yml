@@ -741,7 +741,12 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - run: bun run build
+      - name: Build material
+        # The Playwright container's uid does not own the checked-out tree, so
+        # git rev-parse HEAD refuses it; name the commit directly instead.
+        env:
+          MTRL_CATALOGUE_COMMIT: ${{ github.sha }}
+        run: bun run build
 
       - name: Measure heap budgets for preview
         id: heap
