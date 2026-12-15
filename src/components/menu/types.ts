@@ -170,12 +170,36 @@ export type MenuSelectedIndicator = "none" | "check";
  */
 export type MenuDensity = 0 | -1 | -2 | -3;
 
+/**
+ * Descriptor for a menu-owned icon-button opener.
+ *
+ * The caller supplies the mount beside the menu so the button remains present
+ * while the surface is closed; the menu owns its creation, wiring, and cleanup.
+ *
+ * @category Components
+ */
+export interface MenuIconButtonOpener {
+  /** Discriminator for the owned icon-button opener descriptor. */
+  kind: "icon-button";
+  /** Mount element where the owned button is appended. */
+  mount: HTMLElement;
+  /** Trusted SVG/icon markup rendered inside the button. */
+  icon: string;
+  /** Accessible name applied to the owned button. */
+  label: string;
+  /** Selected visual state driving the M3 selected colour tokens. */
+  selected?: boolean;
+  /** Disables the owned button so user input cannot open the menu. */
+  disabled?: boolean;
+}
+
 export interface MenuConfig {
   /**
    * Element to which the menu will be openered
-   * Can be an HTML element, a CSS selector string, or a component with an element property
+   * Can be an HTML element, a CSS selector string, a component with an element property,
+   * or an owned icon-button descriptor
    */
-  opener: HTMLElement | string | { element: HTMLElement };
+  opener: HTMLElement | string | { element: HTMLElement } | MenuIconButtonOpener;
 
   /**
    * The element the menu is placed against, when it is not the opener's: a
@@ -510,7 +534,7 @@ export interface MenuComponent {
    * @param opener - New opener element or selector
    * @returns The menu component for chaining
    */
-  setOpener: (opener: HTMLElement | string) => MenuComponent;
+  setOpener: (opener: HTMLElement | string | MenuIconButtonOpener) => MenuComponent;
 
   /**
    * Gets the current opener element
@@ -690,7 +714,7 @@ export interface OpenerComponent {
  * @category Components
  * @internal
  */
-export type OpenerTarget = string | HTMLElement | OpenerComponent;
+export type OpenerTarget = string | HTMLElement | OpenerComponent | MenuIconButtonOpener;
 
 /**
  * What withOpener installs at `component.opener`.
