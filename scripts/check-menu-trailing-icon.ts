@@ -32,6 +32,8 @@ const factoryPage = (dir: "ltr" | "rtl", config: string) => `<!doctype html>
         { id: "locked", text: "Locked", trailingIcon: tag, disabled: true },
         { id: "more", text: "More", trailingIcon: tag, hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] },
         { id: "plain", text: "Plain", icon: tag, shortcut: "⌘P" },
+        { id: "tinted", text: "Tinted", trailingIcon: '<svg viewBox="0 0 24 24"><path fill="#123456" d="M4 4h16v16H4z"/></svg>' },
+        { id: "solo", text: "", trailingIcon: tag },
       ];
       const menu = createMenu({ opener: document.getElementById("opener"), items, ...(${config}) });
       menu.setSelected("chosen");
@@ -120,7 +122,10 @@ const near = (value: number | null, expected: number, tolerance = 0.6): boolean 
 async function verifyFactory(page: Page, engine: string, path: string, expect: {
   glyph: number;
   dir: "ltr" | "rtl";
-  selectedCheck: "18px" | "none";
+  /** The selected item's own trailing mark: the baseline check, or none in the vertical menu. */
+  selectedMark: { content: string; width: string } | null;
+  /** The shortcut's own start margin with no trailing icon beside it. */
+  plainShortcutMargin: string;
 }): Promise<void> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -163,8 +168,15 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   assert.equal(locked.trailingColour, locked.labelColour, `${engine}: the disabled trailing icon dims with the label`);
 
   // The marks the item already carries stay: the selection check and the
-  // submenu arrow keep their reserved band at the inline end, after the icon
-  assert.equal(chosen.afterWidth, expect.selectedCheck, `${engine}: the selected item keeps its own mark (${expect.selectedCheck})`);
+  // submenu arrow keep their reserved band at the inline end, after the icon.
+  // The vertical menu suppresses its trailing check by content, while the
+  // shared width declaration still computes, so the content is what differs.
+  if (expect.selectedMark) {
+    assert.equal(chosen.afterContent, expect.selectedMark.content, `${engine}: the selected item keeps its own trailing mark`);
+    assert.equal(chosen.afterWidth, expect.selectedMark.width, `${engine}: the selected trailing mark keeps its size`);
+  } else {
+    assert.equal(chosen.afterContent, "none", `${engine}: the vertical selected item paints no trailing check`);
+  }
   const more = await readItem(page, "more");
   assert.equal(more.afterWidth, "24px", `${engine}: the submenu arrow keeps its 24px mark`);
   assert.ok(
@@ -176,7 +188,29 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   // unconditional margin moved onto the shortcut
   const plain = await readItem(page, "plain");
   assert.equal(plain.slotCount, 0, `${engine}: an item with no trailing icon renders no slot`);
-  assert.equal(plain.shortcutMarginInlineStart, "0px", `${engine}: the shortcut keeps its own margin without a trailing icon`);
+  assert.equal(plain.shortcutMarginInlineStart, expect.plainShortcutMargin, `${engine}: the shortcut keeps its own margin without a trailing icon`);
+
+  // The glyph paints with the slot's colour through currentColor, and a glyph
+  // that carries its own fill keeps it
+  const fills = await page.evaluate(`(() => {
+    const current = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-trailing-icon path');
+    const tinted = document.querySelector('.mtrl-menu__item[data-id="tinted"] .mtrl-menu__item-trailing-icon path');
+    const slot = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-trailing-icon');
+    return {
+      currentFill: current ? getComputedStyle(current).fill : null,
+      tintedFill: tinted ? getComputedStyle(tinted).fill : null,
+      slotColour: slot ? getComputedStyle(slot).color : null,
+    };
+  })()`);
+  assert.equal(fills.currentFill, fills.slotColour, `${engine}: the plain glyph paints with the slot's colour`);
+  assert.equal(fills.tintedFill, "rgb(18, 52, 86)", `${engine}: a glyph's explicit fill is preserved`);
+
+  // An item with no text keeps the icon exposed, so the svg can still name it
+  const solo = await page.evaluate(`(() => {
+    const span = document.querySelector('.mtrl-menu__item[data-id="solo"] .mtrl-menu__item-trailing-icon');
+    return span ? span.getAttribute("aria-hidden") : "missing";
+  })()`);
+  assert.equal(solo, null, `${engine}: an icon-only item keeps its trailing icon exposed to the name`);
 
   assert.deepEqual(errors, [], `${engine}: no page errors`);
 }
@@ -236,9 +270,9 @@ async function verifyElement(page: Page, engine: string): Promise<void> {
 async function verifyPage(page: Page, engine: string): Promise<void> {
   // The vertical menu keeps its own selected marks (no trailing check), the
   // baseline one the 18dp check in the end padding
-  await verifyFactory(page, engine, "/standard", { glyph: 20, dir: "ltr", selectedCheck: "none" });
-  await verifyFactory(page, engine, "/baseline", { glyph: 24, dir: "ltr", selectedCheck: "18px" });
-  await verifyFactory(page, engine, "/rtl", { glyph: 20, dir: "rtl", selectedCheck: "none" });
+  await verifyFactory(page, engine, "/standard", { glyph: 20, dir: "ltr", selectedMark: null, plainShortcutMargin: "0px" });
+  await verifyFactory(page, engine, "/baseline", { glyph: 24, dir: "ltr", selectedMark: { content: '""', width: "18px" }, plainShortcutMargin: "12px" });
+  await verifyFactory(page, engine, "/rtl", { glyph: 20, dir: "rtl", selectedMark: null, plainShortcutMargin: "0px" });
   await verifyVibrantHover(page, engine);
   await verifyElement(page, engine);
   console.log(`${engine}: menu trailing icon slot passed`);
