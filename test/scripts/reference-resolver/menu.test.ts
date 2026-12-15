@@ -8,8 +8,9 @@ describe("reference-resolver: menu", () => {
       state: "not-implemented", inDenominator: true, issue: 1134,
     });
     expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1135,
+      state: "not-yet-measured", inDenominator: true,
     });
+    expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color").issue).toBeUndefined();
     expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1136,
     });
@@ -27,7 +28,6 @@ describe("reference-resolver: menu", () => {
     });
     for (const [token, issue] of [
       ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
-      ["md.comp.menus.standard.icon-button.container.color", 1135],
       ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
     ] as const) {
       expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
