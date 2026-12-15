@@ -1,0 +1,43 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--mtrl-sys-color-surface); color: var(--mtrl-sys-color-on-surface); font-family: system-ui, sans-serif; line-height: 1.5; }
+a { color: inherit; text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid var(--mtrl-sys-color-primary); outline-offset: 5px; border-radius: 4px; }
+.skip { position: absolute; top: -100px; left: 16px; padding: 12px; z-index: 3; background: var(--mtrl-sys-color-surface); }
+.skip:focus { top: 16px; }
+.wrap { max-width: 1200px; margin: auto; padding: 0 32px; }
+.masthead { display: flex; justify-content: space-between; align-items: center; padding-top: 32px; gap: 20px; }
+.brand { display: inline-flex; gap: 12px; align-items: center; font-size: 24px; font-weight: 650; letter-spacing: -.8px; text-decoration: none; }
+.brand img { width: 40px; height: 40px; }
+.version { color: var(--mtrl-sys-color-on-surface-variant); font-size: 14px; }
+.hero { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 48px; padding-block: 80px 88px; }
+.eyebrow { font-size: 12px; letter-spacing: .14em; font-weight: 650; color: var(--mtrl-sys-color-primary); }
+h1 { font-size: clamp(48px, 6vw, 80px); line-height: 1.04; letter-spacing: -.055em; font-weight: 550; margin: 20px 0 24px; }
+h1 span { color: var(--mtrl-sys-color-primary); }
+.tagline { font-size: 19px; line-height: 1.6; max-width: 540px; color: var(--mtrl-sys-color-on-surface-variant); }
+.install { border-radius: 32px; padding: 40px 32px; background: var(--mtrl-sys-color-secondary-container); color: var(--mtrl-sys-color-on-secondary-container); }
+.install .gem { width: 80px; height: 80px; margin-bottom: 32px; }
+.install p { margin: 0 0 12px; font-size: 14px; }
+.install pre { margin: 0; font-size: clamp(21px, 2.5vw, 28px); letter-spacing: -.04em; white-space: pre-wrap; }
+.install code { font-family: ui-monospace, monospace; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.section-head { display: flex; align-items: end; gap: 40px; margin: 0 0 28px; }
+h2 { max-width: 650px; font-size: clamp(32px, 4vw, 48px); line-height: 1.12; font-weight: 550; letter-spacing: -.035em; margin: 14px 0 0; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+m-card { display: block; min-width: 0; --mtrl-sys-shape-corner-medium: 24px; }
+.demo { height: 248px; display: flex; justify-content: center; align-items: center; gap: 16px; padding: 24px; background: var(--mtrl-sys-color-surface-container-high); overflow: clip; }
+.demo-stack { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; width: 100%; }
+.demo m-progress:not([variant=circular]) { width: 100%; }
+.demo m-carousel { width: 100%; height: 174px; }
+.demo m-fab-menu { position: relative; }
+.demo m-datepicker { max-width: 100%; }
+.card-link { display: block; margin: -16px; padding: 22px 24px 24px; text-decoration: none; min-height: 136px; }
+.card-link:hover h3 { text-decoration: underline; text-underline-offset: .2em; }
+h3 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; font-weight: 550; letter-spacing: -.025em; }
+.card-link p { font-size: 15px; line-height: 1.5; margin: 0; color: var(--mtrl-sys-color-on-surface-variant); }
+footer { display: flex; gap: 24px; justify-content: space-between; flex-wrap: wrap; padding-block: 48px 32px; margin-top: 48px; border-top: 1px solid var(--mtrl-sys-color-outline-variant); font-size: 14px; color: var(--mtrl-sys-color-on-surface-variant); }
+footer p { margin: 0; }
+@media (max-width: 950px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero { gap: 28px; } .install { padding: 32px 24px; } }
+@media (max-width: 600px) { .wrap { padding-inline: 20px; } .masthead { padding-top: 24px; } .hero { grid-template-columns: 1fr; padding-block: 48px 60px; gap: 28px; } h1 { margin-top: 16px; } .tagline { font-size: 18px; } .install { padding: 24px; border-radius: 24px; } .install .gem { width: 48px; height: 48px; margin-bottom: 20px; } .grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .section-head { margin-bottom: 24px; } .demo { height: 232px; } footer { margin-top: 36px; padding-block: 32px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+/* The two native hero links use material's documented CSS-only button classes. */
