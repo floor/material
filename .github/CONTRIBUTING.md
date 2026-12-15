@@ -2,6 +2,8 @@
 
 Outside issues and pull requests receive an [automated acknowledgement](workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
 
+For a good first issue, focus on the source change and a test. The maintainers regenerate generated files for you. See [outside contributions](../docs/guides/outside-contributions.md) for review and merge times.
+
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
 This guide is for outside contributors and their coding agents. Whether you are bringing an agent to fix a gap, sending a pull request by hand, or reporting what broke in your app, this document explains how to participate.
