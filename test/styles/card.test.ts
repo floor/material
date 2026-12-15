@@ -111,6 +111,14 @@ describe('card stylesheet', () => {
     expect(value('.mtrl-card__header-icon svg', 'height')).toBe('100%');
   });
 
+  test('the slotted header icon SVG fills the shadow box', () => {
+    // The element slots a light-DOM SVG; only ::slotted reaches the assigned
+    // node from the shadow stylesheet (WebKit collapses a viewBox-only SVG to 0x0).
+    const selector = '.mtrl-card__header-icon > slot[name=header-icon]::slotted(svg)';
+    expect(value(selector, 'width')).toBe('100%');
+    expect(value(selector, 'height')).toBe('100%');
+  });
+
   test('dragged elevation differs by variant', () => {
     // DraggedContainerElevation: 4 for elevated, 3 for the other two
     expect(value('.mtrl-card--elevated.mtrl-card--dragging', 'box-shadow')).toBeDefined();

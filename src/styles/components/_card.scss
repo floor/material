@@ -241,6 +241,14 @@ $component: '#{base.$prefix}-card';
         width: 100%;
         height: 100%;
       }
+
+      // The element's slotted icon is light DOM: only ::slotted reaches the
+      // assigned SVG from the shadow stylesheet (WebKit collapses a viewBox-only
+      // SVG to 0x0 otherwise).
+      > slot[name="header-icon"]::slotted(svg) {
+        width: 100%;
+        height: 100%;
+      }
     }
     
     &-text {

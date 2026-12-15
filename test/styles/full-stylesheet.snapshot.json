@@ -330,6 +330,7 @@
     ".mtrl-card__header-avatar img",
     ".mtrl-card__header-icon",
     ".mtrl-card__header-icon svg",
+    ".mtrl-card__header-icon>slot[name=header-icon]::slotted(svg)",
     ".mtrl-card__header-subtitle",
     ".mtrl-card__header-text",
     ".mtrl-card__header-title",
