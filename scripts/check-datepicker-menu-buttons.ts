@@ -534,6 +534,26 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         )!;
         const dMonthLabelYearList = Math.round(textStartDist(dMonthBtnInYearList.firstChild!));
         const dYearLabelYearList = Math.round(textStartDist(dYearBtnInYearList.firstChild!));
+        // The disabled month menu button keeps its 18px dropdown icon painted
+        // on-surface at opacity 0.38 (md.comp.date-picker.docked.menu-button.disabled.icon.{color,opacity}).
+        const dMonthDisabledInYearList = dMonthBtnInYearList.disabled;
+        const dMonthDisabledSvg = dMonthBtnInYearList.querySelector("svg");
+        const dMonthDisabledIconWidth = dMonthDisabledSvg
+          ? Math.round(dMonthDisabledSvg.getBoundingClientRect().width) : 0;
+        const dMonthDisabledIconHeight = dMonthDisabledSvg
+          ? Math.round(dMonthDisabledSvg.getBoundingClientRect().height) : 0;
+        let dMonthDisabledIconColor = "";
+        let dMonthDisabledIconColorMatches = false;
+        if (dMonthDisabledSvg) {
+          const probe = document.createElement("span");
+          probe.style.color =
+            "color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)";
+          document.body.append(probe);
+          dMonthDisabledIconColor = getComputedStyle(dMonthDisabledSvg).color;
+          dMonthDisabledIconColorMatches =
+            dMonthDisabledIconColor === getComputedStyle(probe).color;
+          probe.remove();
+        }
 
         dockedPicker.destroy();
         document.documentElement.dir = "ltr";
@@ -597,6 +617,11 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           dYearAfterPrev,
           dPeerDisabled,
           dPeerHasSvg,
+          dMonthDisabledInYearList,
+          dMonthDisabledIconWidth,
+          dMonthDisabledIconHeight,
+          dMonthDisabledIconColor,
+          dMonthDisabledIconColorMatches,
           dMonthsDivider,
           dSelectedHasCheck,
           dUnselectedHasCheck,
@@ -670,6 +695,10 @@ for (const [engineName, launcher] of Object.entries(engines)) {
         geo.dYearAfterPrev !== "2025" ||
         !geo.dPeerDisabled ||
         geo.dPeerHasSvg ||
+        !geo.dMonthDisabledInYearList ||
+        geo.dMonthDisabledIconWidth !== 18 ||
+        geo.dMonthDisabledIconHeight !== 18 ||
+        !geo.dMonthDisabledIconColorMatches ||
         geo.dMonthsDivider !== "1px" ||
         !geo.dSelectedHasCheck ||
         geo.dUnselectedHasCheck ||
