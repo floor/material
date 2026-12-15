@@ -54,6 +54,7 @@ describe("public configure-once Sass", () => {
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
   // The time picker period alignment in components/_timepicker.scss moves main.
+  // The menu item trailing icon slot in components/_menu.scss moves main.
   // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   // The disabled List action state layer in components/_list.scss moves main.
   // The baseline slider styles in components/_slider.scss move main.
