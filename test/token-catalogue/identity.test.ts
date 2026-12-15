@@ -33,11 +33,15 @@ const pack = (root: string, name: string, files: Record<string, string | Buffer>
 };
 
 /** The gate's verdict on one tarball pair: exit code and combined output. */
-const runGate = (branch: string, base: string, scope?: { cwd: string; revision: string; graph?: string; baseGraph?: string }): { code: number; out: string } => {
-  const args = scope ? ["--base-revision", scope.revision] : [];
+const runGate = (branch: string, base: string, scope?: { cwd?: string; revision?: string; graph?: string; baseGraph?: string; release?: boolean }): { code: number; out: string } => {
+  const args: string[] = [];
+  if (scope?.revision) args.push("--base-revision", scope.revision);
   if (scope?.graph) args.push("--input-graph", scope.graph);
   if (scope?.baseGraph) args.push("--base-input-graph", scope.baseGraph);
-  const proc = Bun.spawnSync(["bun", "run", script, branch, base, ...args], { cwd: scope?.cwd });
+  const proc = Bun.spawnSync(["bun", "run", script, branch, base, ...args], {
+    cwd: scope?.cwd,
+    env: scope?.release ? { ...process.env, MTRL_CATALOGUE_RELEASE_PR: "1" } : process.env,
+  });
   const text = (bytes: Uint8Array | undefined): string => (bytes ?? new Uint8Array()).toString();
   return { code: proc.exitCode, out: text(proc.stdout) + text(proc.stderr) };
 };
@@ -481,6 +485,32 @@ describe("catalogue identity gate", () => {
       const gate = runGate(edited, base);
       expect(gate.code).toBe(1);
       expect(gate.out).toContain("README.md beyond whole-line additions");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a release pull request may rewrite its marked README size table and nothing else", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const withSizes = (size: string, row = "createButton", prose = "Docs.") => [
+        "# Fixture", "", prose, "",
+        "<!-- sizes -->", "| Import | gzip |", "|--------|-----:|", `| \`${row}\` | ${size} kB |`, "<!-- /sizes -->", "",
+      ].join("\n");
+      const base = pack(root, "base", { ...defaults, "README.md": withSizes("8.7") });
+      const released = pack(root, "released", { ...defaults, "README.md": withSizes("8.8") });
+      const proseEdited = pack(root, "prose", { ...defaults, "README.md": withSizes("8.8", "createButton", "Documentation.") });
+      const rowEdited = pack(root, "row", { ...defaults, "README.md": withSizes("8.8", "createIconButton") });
+      const tableRemoved = pack(root, "table-removed", { ...defaults, "README.md": readMe });
+      const defaultChanged = pack(root, "default-changed", { ...defaults, "README.md": withSizes("8.8"), "dist/module.js": "export const changed = true;\n" });
+      expect(runGate(released, base, { release: true }).code).toBe(0);
+      expect(runGate(released, base).code).toBe(1);
+      expect(runGate(proseEdited, base, { release: true }).code).toBe(1);
+      expect(runGate(rowEdited, base, { release: true }).code).toBe(1);
+      expect(runGate(tableRemoved, base, { release: true }).code).toBe(1);
+      const changed = runGate(defaultChanged, base, { release: true });
+      expect(changed.code).toBe(1);
+      expect(changed.out).toContain("changed member dist/module.js");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

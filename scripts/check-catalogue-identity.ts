@@ -25,6 +25,11 @@
  * else fails with the member named. A data-only change has an empty source
  * scope, so its existing default bytes are all checked.
  *
+ * A direct release pull request into main is compared against next, the base
+ * it was cut from (MTRL_CATALOGUE_RELEASE_PR=1). Its release:prepare commit
+ * may rewrite the numbers in README.md's marked size table; every other
+ * member, and the rest of README.md, keeps the same rules.
+ *
  *   bun run catalogue:identity:check [branch.tgz] [base.tgz]
  *     [--base-revision <sha>] [--input-graph <json>] [--base-input-graph <json>]
  *
@@ -60,6 +65,7 @@ const { positionals: [branchTgz = sole("."), mainTgz = sole("../material-base")]
 const baseRevision = values["base-revision"] ?? process.env.MTRL_CATALOGUE_BASE_REVISION;
 const graphPath = values["input-graph"] ?? process.env.MTRL_CATALOGUE_INPUT_GRAPH;
 const baseGraphPath = values["base-input-graph"] ?? process.env.MTRL_CATALOGUE_BASE_INPUT_GRAPH;
+const releasePr = process.env.MTRL_CATALOGUE_RELEASE_PR === "1";
 
 const readInputs = (path: string): CatalogueInputReceipt =>
   JSON.parse(readFileSync(path, "utf8")) as CatalogueInputReceipt;
@@ -167,14 +173,29 @@ const allowed = (member: string): boolean =>
 
 /** README.md may change only by whole-line additions: every line of the base
  * document appears in the branch document, in order. */
-const additionsOnly = (before: Buffer, after: Buffer): boolean => {
-  const remaining = after.toString().split("\n");
-  for (const line of before.toString().split("\n")) {
+const additionsOnly = (before: string, after: string): boolean => {
+  const remaining = after.split("\n");
+  for (const line of before.split("\n")) {
     const at = remaining.indexOf(line);
     if (at === -1) return false;
     remaining.splice(0, at + 1);
   }
   return true;
+};
+
+const README_SIZES = /<!-- sizes -->[\s\S]*?<!-- \/sizes -->/;
+/** The release size table with its measured numbers neutralised: release:prepare
+ * rewrites only the kB values inside the marked table. */
+const withoutReadmeSizeValues = (text: string): string =>
+  text.replace(README_SIZES, block => block.replace(/\| [\d.]+ kB \|/g, "| 0.0 kB |"));
+/** README.md on a release pull request may also change the numbers in its
+ * marked size table; the normal whole-line addition rule still governs the
+ * rest of the document, and a missing table is not an allowance. */
+const readmeAllowed = (before: Buffer, after: Buffer): boolean => {
+  const left = before.toString();
+  const right = after.toString();
+  if (!releasePr || !README_SIZES.test(left) || !README_SIZES.test(right)) return additionsOnly(left, right);
+  return additionsOnly(withoutReadmeSizeValues(left), withoutReadmeSizeValues(right));
 };
 
 const problems: string[] = [];
@@ -295,8 +316,10 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
     } else {
       problems.push(`changed member ${member} (${size}): no recorded input with changed compiler output`);
     }
-  } else if (member === "README.md" && !additionsOnly(inMain, inBranch)) {
-    problems.push("changed member README.md beyond whole-line additions: the new data may be documented, existing documentation may not be rewritten");
+  } else if (member === "README.md" && !readmeAllowed(inMain, inBranch)) {
+    problems.push(releasePr
+      ? "changed member README.md beyond the release size table and whole-line additions: existing documentation may not be rewritten"
+      : "changed member README.md beyond whole-line additions: the new data may be documented, existing documentation may not be rewritten");
   }
 }
 
