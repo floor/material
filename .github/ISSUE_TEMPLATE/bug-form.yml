@@ -37,9 +37,9 @@ body:
     id: gates
     attributes:
       label: Gates
-      description: "One of: none | cross-lab review | release | the owner's go"
+      description: "One of: No additional gates | cross-lab review | release | the owner's go"
       options:
-        - none
+        - No additional gates
         - cross-lab review
         - release
         - the owner's go
