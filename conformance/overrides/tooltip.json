@@ -90,7 +90,7 @@
   }
  },
  "tooltip/hide-delay/plain/after-pointer-exit": {
-  "reason": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+  "reason": "This measures the hide timer the tooltip schedules on pointer exit, confirmed by the visible class leaving in its callback, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
   "spec": {
    "value": "1500ms",
    "url": "https://m3.material.io/components/tooltips/guidelines",
