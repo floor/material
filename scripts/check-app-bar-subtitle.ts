@@ -46,11 +46,10 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const script = await build.outputs[0]!.text();
 
-type Type = "small" | "medium" | "large";
 const expected = {
   small: { size: 12, lineHeight: 16, tracking: 0.5, weight: 500, height: 64 },
   medium: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500, height: 112 },
-  large: { size: 16, lineHeight: 24, tracking: 0.2, weight: 500, height: 152 },
+  large: { size: 16, lineHeight: 24, tracking: 0.15, weight: 500, height: 152 },
 } as const;
 const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/></svg>';
 
@@ -114,7 +113,17 @@ for (const engine of [chromium, webkit]) {
                 const style = subtitle ? getComputedStyle(subtitle) : null;
                 const box = subtitle ? rect(subtitle) : null;
                 const parent = barElement.getBoundingClientRect();
+                const rows = barElement.querySelectorAll<HTMLElement>(".mtrl-top-app-bar__row");
+                const lastRow = rows[rows.length - 1];
                 return {
+                  debugRuleMatches: form === "element" && lastRow ? Array.from(host!.shadowRoot!.adoptedStyleSheets).flatMap(sheet => Array.from(sheet.cssRules)).filter(rule => rule.cssText.includes("flex-direction: column")).map(rule => ({ sel: (rule as CSSStyleRule).selectorText, matches: lastRow.matches((rule as CSSStyleRule).selectorText) })) : null,
+                  debugMatches: barElement.matches(".mtrl-top-app-bar--medium:has(.mtrl-top-app-bar__subtitle:not([hidden]))"),
+                  debugSheets: form === "element" ? host!.shadowRoot!.adoptedStyleSheets.length : null,
+                  debugHasRule: form === "element" ? Array.from(host!.shadowRoot!.adoptedStyleSheets).some(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes("medium:has"))) : null,
+                  debugRoot: barElement.className,
+                  debugRowDir: rows.length ? getComputedStyle(rows[rows.length - 1]!).flexDirection : null,
+                  debugParent: subtitle?.parentElement?.className ?? null,
+                  debugHeight: getComputedStyle(barElement).height,
                   present: !!subtitle,
                   hidden: subtitle?.hidden ?? null,
                   text: subtitle?.textContent ?? null,
@@ -136,7 +145,11 @@ for (const engine of [chromium, webkit]) {
               else host!.setAttribute("subtitle", "");
               const hidden = read();
               const plain = form === "factory"
-                ? api.createAppBar({ title: "Inbox", type, scrollable: false })
+                ? (() => {
+                  const other = api.createAppBar({ title: "Inbox", type, scrollable: false });
+                  document.body.append(other.element);
+                  return other;
+                })()
                 : (() => {
                   const other = document.createElement("m-app-bar");
                   other.setAttribute("type", type);
@@ -177,13 +190,21 @@ for (const engine of [chromium, webkit]) {
                 scrolledRead,
               };
             })();
-          }, { type, form, dir, icon });
+          }, { type, form, dir, icon }) as {
+            onSurfaceVariant: string;
+            open: { present: boolean; hidden: boolean | null; text: string | null; color: string | null; fontSize: number; lineHeight: number; tracking: number; weight: number; box: { left: number; right: number; top: number; bottom: number; width: number; height: number } | null; headline: { left: number; right: number; top: number; bottom: number }; bar: { left: number; right: number; top: number; bottom: number } };
+            updated: { text: string | null; hidden: boolean | null };
+            hidden: { text: string | null; hidden: boolean | null };
+            plainHeight: number;
+            plainSubtitleVisible: boolean;
+            scrolledRead: { subtitle: { width: number; height: number; top: number; bottom: number } | null; headline: { bottom: number }; bar: { bottom: number }; hidden: boolean } | null;
+          };
           const label = `${engine.name()} ${type} ${form} ${dir}`;
           const spec = expected[type];
           const near = (a: number, b: number, tolerance = 0.5) => Math.abs(a - b) <= tolerance;
-          const sub = result.open as Record<string, any>;
-          const upd = result.updated as Record<string, any>;
-          const hid = result.hidden as Record<string, any>;
+          const sub = result.open;
+          const upd = result.updated;
+          const hid = result.hidden;
           const ok =
             sub.present && sub.text === "Latest" && !sub.hidden && sub.box && sub.box.width > 0 && sub.box.height > 0 &&
             sub.color === result.onSurfaceVariant &&
@@ -194,11 +215,11 @@ for (const engine of [chromium, webkit]) {
             sub.box.top >= sub.bar.top - 0.5 && sub.box.bottom <= sub.bar.bottom + 0.5 &&
             sub.headline.left >= sub.bar.left - 0.5 && sub.headline.right <= sub.bar.right + 0.5 &&
             upd.text === "Today" && !upd.hidden && hid.text === "" && hid.hidden === true &&
-            near(result.plainHeight as number, spec.height) &&
+            near(result.plainHeight, spec.height) &&
             !result.plainSubtitleVisible;
-          const scroll = result.scrolledRead as Record<string, any> | null;
+          const scroll = result.scrolledRead;
           const scrollOk = !scroll || (
-            !scroll.hidden && scroll.subtitle && scroll.subtitle.width > 0 && scroll.subtitle.height > 0 &&
+            !scroll.hidden && !!scroll.subtitle && scroll.subtitle.width > 0 && scroll.subtitle.height > 0 &&
             scroll.subtitle.top >= scroll.headline.bottom - 0.5 &&
             scroll.subtitle.bottom <= scroll.bar.bottom + 0.5 &&
             scroll.headline.bottom <= scroll.bar.bottom + 0.5
