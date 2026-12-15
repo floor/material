@@ -655,6 +655,123 @@
         "issue": null
       },
       {
+        "id": "app-bar/m3/app-bar/large/subtitle/font",
+        "property": "Subtitle font",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.large.subtitle.font",
+        "case": "probe/large/native-subtitle",
+        "element": "subtitle",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.large.subtitle.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/m3/app-bar/medium/subtitle/font",
+        "property": "Subtitle font",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.medium.subtitle.font",
+        "case": "probe/medium/native-subtitle",
+        "element": "subtitle",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.medium.subtitle.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "app-bar/m3/app-bar/small/subtitle/font",
+        "property": "Subtitle font",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.small.subtitle.font",
+        "case": "probe/small/native-subtitle",
+        "element": "subtitle",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.small.subtitle.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "app-bar/scroll-colour/small",
         "property": "Scrolled container tone",
         "aspect": "colour",
@@ -1825,7 +1942,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4d637af3964a8b7c4254c11af2c8f8449c45d75a84ce8c1002993d4ce1ab0c8a",
-    "measurementHash": "89623c367bdc76b92d30f7be39e7027f85aac92c5d1e1bb75da02963c0b42294"
+    "inputHash": "99025f8137028a1a83c0ec62d34732059ef65f0ef74da6b9421aecf9d5bb8699",
+    "measurementHash": "70aa67e273bae9c96a7fa2282ca2ed81e5874a7dcf0242439feacdee06d50c65"
   }
 }
