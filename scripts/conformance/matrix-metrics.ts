@@ -163,7 +163,7 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
       signature.every(value => value === shapeOverrides[`--mtrl-sys-shape-corner-${step}`]),
     ) : undefined;
     let role = token ? `Corner${pascal(token)}` : variants.every(part => isFull(part, probe.corners ?? corners)) ? "CornerFull" : null;
-    if (!probe.corners && (role === "CornerExtraSmall" || role === "CornerExtraLarge") &&
+    if (!probe.corners && (role === "CornerExtraSmall" || role === "CornerLarge" || role === "CornerExtraLarge") &&
         probe.style === "borderTopLeftRadius" && variants.every(part =>
       part.style.borderTopRightRadius === part.style.borderTopLeftRadius &&
       part.style.borderBottomLeftRadius === "0px" && part.style.borderBottomRightRadius === "0px",

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { renderElement } from '../dist/ssr/index.js';
+import { webkit, type Page } from 'playwright';
 import type { DrawerComponent, DrawerConfig } from '../src/components/drawer/types';
 
 declare global {
@@ -40,6 +41,18 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(request) {
   if (path === '/menu-bundle.js') return new Response(menuJs, { headers: { 'Content-Type': 'text/javascript' } });
   if (path === '/styles.css') return new Response(Bun.file('dist/styles.css'));
   if (path.startsWith("/dist/")) return new Response(Bun.file(path.slice(1)), { headers: { "Content-Type": "text/javascript" } });
+  if (path === "/bottom-element") {
+    return new Response(`<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"><style>body{margin:0;height:100vh}</style></head>
+      <body><m-drawer modal position="bottom" open value="inbox">
+        <m-drawer-item value="inbox" label="Inbox"></m-drawer-item>
+        <m-drawer-item value="sent" label="Sent"></m-drawer-item>
+      </m-drawer>
+      <script type="module">
+        import "/dist/elements/css/drawer.js";
+        import { defineDrawer } from "/dist/elements/index.js";
+        defineDrawer();
+      </script></body></html>`, { headers: { "Content-Type": "text/html" } });
+  }
   if (path === "/sections") {
     const variant = new URL(request.url).searchParams.get("variant");
     const markup = variant === "server" ? shadowDrawer :
@@ -57,6 +70,119 @@ const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch(request) {
   window.mountDrawer = config => { window.drawer?.destroy(); window.drawer=createDrawer({headline:'Mail',items:[{id:'inbox',label:'Inbox',badge:'24',active:true},{id:'sent',label:'Sent'},{type:'divider'},{type:'section',label:'Labels'},{id:'family',label:'Family'}],...config});document.body.append(window.drawer.element); };
   document.querySelector('#opener').onclick=()=>window.drawer.open();</script></body></html>`, { headers: { 'Content-Type': 'text/html' } });
 } });
+type SheetBox = { x: number; y: number; w: number; h: number; bottom: number };
+type SheetRest = SheetBox & { vw: number; vh: number; corners: string[] };
+
+async function checkDrawerBottom(page: Page, engine: string, baseUrl: string): Promise<string[]> {
+  const failures: string[] = [];
+  const fail = (message: string) => failures.push(`${engine} bottom: ${message}`);
+  const near = (value: number, expected: number, message: string) => {
+    if (!(Math.abs(value - expected) <= 0.51)) fail(`${message}: expected ${expected}, measured ${value.toFixed(2)}`);
+  };
+  const checkCorners = (corners: string[], label: string) => {
+    const expected = ['16px', '16px', '0px', '0px'];
+    if (JSON.stringify(corners) !== JSON.stringify(expected))
+      fail(`${label} corners: expected ${expected.join('/')}, measured ${corners.join('/')}`);
+  };
+  const sheetBox = (selector: string) => page.evaluate((selector) => {
+    const target = selector
+      ? document.querySelector('m-drawer')!.shadowRoot!.querySelector('.mtrl-drawer__sheet')
+      : document.querySelector('.mtrl-drawer__sheet');
+    const rect = target!.getBoundingClientRect();
+    const style = getComputedStyle(target!);
+    return {
+      x: rect.x, y: rect.y, w: rect.width, h: rect.height, bottom: rect.bottom,
+      vw: innerWidth, vh: innerHeight,
+      corners: [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius],
+    } as SheetRest;
+  }, selector);
+
+  // Factory, modal bottom drawer with the normal slide spring.
+  await page.goto(baseUrl);
+  await page.waitForFunction(() => !!window.mountDrawer);
+  await page.setViewportSize({ width: 900, height: 720 });
+  await page.evaluate(() => {
+    document.documentElement.dir = 'ltr';
+    document.documentElement.dataset.theme = 'baseline';
+    window.mountDrawer({ variant: 'modal', position: 'bottom' });
+  });
+  const motion = await page.evaluate(async () => {
+    const sheet = document.querySelector('.mtrl-drawer__sheet')!;
+    const read = () => {
+      const rect = sheet.getBoundingClientRect();
+      return { time: performance.now(), x: rect.x, y: rect.y, w: rect.width, h: rect.height, bottom: rect.bottom };
+    };
+    const run = async (action: () => void) => {
+      action();
+      const frames = [read()];
+      const start = performance.now();
+      await new Promise<void>(resolve => {
+        const tick = () => {
+          frames.push(read());
+          if (performance.now() - start > 800) resolve();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      return frames;
+    };
+    const open = await run(() => document.querySelector<HTMLButtonElement>('#opener')!.click());
+    const openRest = read();
+    const close = await run(() => window.drawer.close());
+    return { open, openRest, close };
+  });
+  await page.click('#opener');
+  await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 900)));
+  const rest = await sheetBox('');
+  checkCorners(rest.corners, 'factory modal bottom');
+  near(rest.x, 0, 'factory modal bottom left');
+  near(rest.w, rest.vw, 'factory modal bottom width');
+  near(rest.bottom, rest.vh, 'factory modal bottom edge');
+  near(rest.vh, rest.y + rest.h, 'factory modal bottom rests on the viewport bottom');
+  if (!(rest.h > 0 && rest.h < rest.vh)) fail(`factory modal bottom height should fit content: measured ${rest.h.toFixed(1)}`);
+  for (const frame of motion.open) {
+    near(frame.x, 0, 'bottom open frame left');
+    near(frame.w, rest.vw, 'bottom open frame width');
+    // The spatial spring overshoots a few pixels past the docked edge.
+    if (frame.y < rest.y - 16) fail(`bottom open frame rose above rest top: ${frame.y.toFixed(1)} < ${rest.y.toFixed(1)}`);
+    if (frame.y > rest.vh + 1) fail(`bottom open frame went below the viewport: ${frame.y.toFixed(1)}`);
+  }
+  if (!(motion.open[0]!.y >= rest.vh - 1)) fail(`bottom drawer should start below the viewport, measured top ${motion.open[0]!.y.toFixed(1)}`);
+  if (!(Math.abs(motion.open.at(-1)!.y - rest.y) <= 1)) fail(`bottom drawer open did not settle at its rest top: ${motion.open.at(-1)!.y.toFixed(1)} vs ${rest.y.toFixed(1)}`);
+  near(motion.openRest.y, rest.y, 'factory open rest top');
+  for (const frame of motion.close) {
+    near(frame.x, 0, 'bottom close frame left');
+    near(frame.w, rest.vw, 'bottom close frame width');
+    if (frame.y < rest.y - 1) fail(`bottom close frame rose above its rest top: ${frame.y.toFixed(1)}`);
+    if (frame.y > rest.vh + 1) fail(`bottom close frame went below the viewport: ${frame.y.toFixed(1)}`);
+  }
+  if (!(motion.close.at(-1)!.y >= rest.vh - 1)) fail(`bottom drawer should close below the viewport, measured top ${motion.close.at(-1)!.y.toFixed(1)}`);
+
+  // RTL keeps the same bottom surface.
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+    window.mountDrawer({ variant: 'modal', position: 'bottom' });
+  });
+  await page.click('#opener');
+  await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 900)));
+  const rtl = await sheetBox('');
+  checkCorners(rtl.corners, 'RTL modal bottom');
+  near(rtl.x, 0, 'RTL modal bottom left');
+  near(rtl.w, rtl.vw, 'RTL modal bottom width');
+  near(rtl.bottom, rtl.vh, 'RTL modal bottom edge');
+
+  // The element path, in the shadow root.
+  await page.goto(`${baseUrl}/bottom-element`);
+  await page.waitForFunction(() => !!document.querySelector('m-drawer')?.shadowRoot?.querySelector('dialog')?.open);
+  await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 900)));
+  const element = await sheetBox('element');
+  checkCorners(element.corners, 'element modal bottom');
+  near(element.x, 0, 'element modal bottom left');
+  near(element.w, element.vw, 'element modal bottom width');
+  near(element.bottom, element.vh, 'element modal bottom edge');
+  return failures;
+}
+
 const browser = await launchChromium({ headless: true });
 try {
   const page = await browser.browser()!.newPage({ viewport: { width: 1040, height: 720 }, reducedMotion: 'reduce' });
@@ -925,6 +1051,19 @@ try {
     assert.equal(await containment.evaluate(node => getComputedStyle(node.closest('.mtrl-drawer__item--header')!.querySelector('.mtrl-drawer__active-indicator')!).outlineStyle), "solid");
     await page.emulateMedia({ forcedColors: "none" });
   }
+  const bottomFailures: string[] = [];
+  const webkitBrowser = await webkit.launch({ headless: true });
+  const bottomChromium = await browser.browser()!.newPage({ viewport: { width: 900, height: 720 } });
+  const bottomWebkit = await webkitBrowser.newPage({ viewport: { width: 900, height: 720 } });
+  try {
+    bottomFailures.push(...await checkDrawerBottom(bottomChromium, 'chromium', `http://127.0.0.1:${server.port}`));
+    bottomFailures.push(...await checkDrawerBottom(bottomWebkit, 'webkit', `http://127.0.0.1:${server.port}`));
+  } finally {
+    await bottomChromium.close();
+    await bottomWebkit.close();
+    await webkitBrowser.close();
+  }
+  assert.deepEqual(bottomFailures, []);
   assert.deepEqual(errors, []);
   console.log("Passed drawer links, no-JS navigation, initial section state, AX visibility, native focus, LTR/RTL disclosure keys, forced colors and reduced motion.");
   console.log(`Passed ${scenes} drawer scenes, modal keyboard/scrim interaction, standard layout, reduced motion, and 40 teardown cycles.`);

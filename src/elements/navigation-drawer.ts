@@ -20,7 +20,8 @@
  * backdrop close it, and `open` then reflects its state;
  * `no-close-on-scrim-click` and `no-close-on-escape` keep it open instead. `open` and `close`
  * are dispatched as it opens and closes (not when the attribute is what
- * changed).
+ * changed). `position="bottom"` opens the drawer from the bottom edge as a
+ * full-width surface with 16dp top corners and square bottom corners.
  *
  * Parts: `drawer`, `sheet`, `items`, `item`, `active-indicator`, `item-icon`, `item-label`,
  * `ripple`, `group`, `group-items`, `item-chevron`, `item-badge`.

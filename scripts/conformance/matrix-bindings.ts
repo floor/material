@@ -756,6 +756,8 @@ export const bindings: FixtureBinding[] = [
     ["indicator-width/standard/selected", "Standard selected pill width", "size", "standard/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
     ["label-weight/standard/selected", "Selected label weight", "typography", "standard/light/ltr/selected/rest/0", css("label", "fontWeight"), "NavigationDrawerTokens.LabelTextFont"],
     ["container-width/modal", "Container width", "size", "modal/light/ltr/selected/rest/0", width("container"), "NavigationDrawerTokens.ContainerWidth", "modal"],
+    ["bottom-container-shape", "Bottom drawer corner radius", "shape", "modal-bottom/light/ltr/selected/rest/0", corner("container"), "NavigationDrawerTokens.BottomContainerShape", "bottom", "md.comp.navigation-drawer.bottom.container.shape",
+      generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.bottom.container.shape")],
     ["indicator-height", "Indicator height", "size", "modal/light/ltr/selected/rest/0", height("indicator"), "NavigationDrawerTokens.ActiveIndicatorHeight"],
     ["indicator-width", "Indicator width", "size", "modal/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
     ["indicator-colour", "Indicator tone", "colour", "modal/light/ltr/selected/rest/0", colour("indicatorFill"), "NavigationDrawerTokens.ActiveIndicatorColor"],
