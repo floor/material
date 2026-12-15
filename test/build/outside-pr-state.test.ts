@@ -56,6 +56,23 @@ describe("outside PR decisions at the current head", () => {
     expect(outsideState(pr, [], [], [], [], opened + 4 * hour + 1)?.overdue).toBe(true);
   });
 
+  test("the last non-empty signature counts with blank lines and API line endings", () => {
+    // Preserve the review shapes of comments 7742369959, 7741763871 and
+    // 7742384839, with the head and the review prose replaced for this fixture.
+    const pair = [sign("Claude"), sign("DeepSeek")];
+    const state = (body: string) => outsideState(pr, [], [...pair, comment(body)], [run], [commit], now)?.state;
+    for (const tail of [
+      "\n\n**Agent:** GPT Astra 6.3 · high · architect\n",
+      "\n \n**Agent:** GPT Astra 6.3 · high · architect\n\n",
+      "\n\n**Agent:** Gemini Neon 4 · medium · reviewer",
+    ]) {
+      const body = "Approve at " + sha + "\n\nChecked the change." + tail;
+      expect(state(body)).toBe(ready);
+      expect(state(body.replaceAll("\n", "\r\n") + " \r\n")).toBe(ready);
+      expect(state(body + "\nAdditional text\n")).not.toBe(ready);
+    }
+  });
+
   test("three independent floor comments, current CI and complete author evidence are all required", () => {
     const first = approvals.slice(0, 2);
     const state = (notes = approvals, builds = [run], commits = [commit]) =>
