@@ -43,7 +43,7 @@ afterEach(() => {
 describe('side sheet docked divider', () => {
   test('a standard sheet mounts an aria-hidden divider inside its container', () => {
     const sheet = make({ variant: 'standard', position: 'end', title: 'Filters' });
-    const container = sheet.element.querySelector('.mtrl-side-sheet__container')!;
+    const container = sheet.element.querySelector<HTMLElement>('.mtrl-side-sheet__container')!;
     const divider = sheet.element.querySelector('.mtrl-side-sheet__divider');
     expect(divider).not.toBeNull();
     expect(divider?.getAttribute('aria-hidden')).toBe('true');

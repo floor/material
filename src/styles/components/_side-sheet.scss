@@ -175,21 +175,43 @@ $component: "#{base.$prefix}-side-sheet";
         .#{$component}__container {
             background-color: t.color("surface");
             pointer-events: auto;
+            // The divider element paints the inner edge; clipping keeps it
+            // inside the rounded corners of a detached sheet.
+            overflow: hidden;
+        }
+
+        // The inner edge is a 1px divider in md.sys.color.outline
+        // (md.comp.sheet.side.docked.divider.color = md.sys.color.outline;
+        // https://m3.material.io/components/side-sheets/specs, read
+        // 2026-12-15; values from the pinned catalogue, read 2026-12-06).
+        // The one-pixel inner padding preserves the content inset the old
+        // border took. The modal sheet keeps its rounded inner edge and no
+        // border.
+        .#{$component}__divider {
+            position: absolute;
+            inset-block: 0;
+            width: 1px;
+            background-color: t.color("outline");
+            pointer-events: none;
         }
 
         // Cover the gap the spring's overshoot opens at the docked edge.
-        // The inner edge is a 1px outline-variant line (side sheet specs,
-        // https://m3.material.io/components/side-sheets/specs, color role
-        // Outline; the same role this library's divider uses). The modal
-        // sheet keeps its rounded inner edge and no border.
         &.#{$component}--end .#{$component}__container {
             box-shadow: calc(m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface");
-            border-inline-start: 1px solid t.color("outline-variant");
+            padding-inline-start: 1px;
+        }
+
+        &.#{$component}--end .#{$component}__divider {
+            inset-inline-start: 0;
         }
 
         &.#{$component}--start .#{$component}__container {
             box-shadow: calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface");
-            border-inline-end: 1px solid t.color("outline-variant");
+            padding-inline-end: 1px;
+        }
+
+        &.#{$component}--start .#{$component}__divider {
+            inset-inline-end: 0;
         }
     }
 
