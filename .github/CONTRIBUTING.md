@@ -430,11 +430,12 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    git push origin vx.y.z
    ```
 
-   Tag stable releases on `main`. A `v*` tag ruleset for owner-created tags is
-   recommended.
+   Tag stable releases on `main`. Preview tags may point to a commit on
+   `main` or `next`. A `v*` tag ruleset for owner-created tags is recommended.
 
 3. The workflow checks that the tag matches the version, builds, and
-   publishes a release under `latest`. `npm view material dist-tags` confirms.
+   publishes: a pre-release under the `next` dist-tag, a release under
+   `latest`. `npm view material dist-tags` confirms.
    What it publishes is the root manifest without its repository-only fields,
    and the repository's `README.md`. `scripts/package-fixture.ts` runs that
    same workflow step on a copy of the tree for every packed check, and
@@ -447,11 +448,14 @@ Keep `next` as a merge-only branch to preserve its history. Preview pull request
 target `next` and require green CI at the reviewed commit, review from another
 lab, and the size gate.
 
-Pushes to `next` do not publish to npm: no new `x.y.z-next.N` versions are
-published, and the existing `next` dist-tag stays where it is until a stable
+Automatic preview publishes on pushes to `next` are off: a next push does
+not publish a new `x.y.z-next.N` version to npm, and existing `next.N`
+versions and the existing `next` dist-tag stay where they are until a stable
 release moves it. Next previews are built from the `next` branch at
 [next.md3.io](https://next.md3.io); each next push dispatches its commit to
-md3.io. Stable releases still publish under `latest`.
+md3.io. An explicitly pushed pre-release tag still publishes under the `next`
+dist-tag through the tag workflow, and stable releases still publish under
+`latest`.
 
 For a forward-port, start on a branch from `origin/next` and use
 `git merge --no-ff --no-commit origin/main`. Resolve conflicts first. Even a
@@ -470,5 +474,6 @@ git add scripts/fixtures/sass-config-baseline.json
 Include the reviewed pin changes in the two-parent merge commit. The
 changelog check requires that merge to remain the pull request tip.
 
-Use `bun run release:prepare --dry-run` to check a stable release plan after
-preparing the size measurements. Stable releases control `latest`.
+Use `bun run release:prepare --version x.y.z --dry-run` to check a stable
+release plan after preparing the size measurements. Stable releases control
+`latest`.
