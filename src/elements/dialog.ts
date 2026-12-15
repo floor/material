@@ -6,6 +6,9 @@
  * clipping ancestor, the page outside is inert, and the scrim is its
  * `::backdrop`. Its regions are slots:
  *
+ * - `icon`: a basic dialog's hero icon, centered above the headline (24dp,
+ *   secondary); an empty slot paints no icon and keeps the header
+ *   start-aligned;
  * - `headline`: the headline, which names the dialog (the `headline`
  *   attribute is its fallback text); without one, `aria-label` names it;
  * - the default slot: the supporting content, which describes it;
@@ -98,6 +101,15 @@ const create = (config: DialogElementConfig): DialogElementComponent => {
     open: false,
     layer: "top",
   });
+  if (!fullscreen && rest.size !== "fullscreen") {
+    const header = dialog.element.querySelector<HTMLElement>(`.${PREFIX}-dialog__header`);
+    if (header) {
+      const icon = document.createElement("div");
+      icon.className = `${PREFIX}-dialog__icon`;
+      icon.append(slot("icon"));
+      header.prepend(icon);
+    }
+  }
   dialog.element.querySelector(`.${PREFIX}-dialog__header-title`)?.replaceChildren(slot("headline", headline));
   dialog.getContentElement()?.replaceChildren(slot());
   const footer = document.createElement("div");
@@ -130,6 +142,11 @@ const syncRegions = (host: HTMLElement, component: DialogElementComponent): void
   const actions = footer?.querySelector<HTMLSlotElement>("slot");
   const declared = (name: string): boolean =>
     !host.isConnected && Array.from(host.children).some(child => child.getAttribute("slot") === name);
+  const icon = element.querySelector<HTMLElement>(`.${PREFIX}-dialog__icon`);
+  const iconSlot = icon?.querySelector<HTMLSlotElement>("slot");
+  const hasIcon = !!icon && !!iconSlot && (iconSlot.assignedNodes().some(hasContent) || declared("icon"));
+  if (icon) icon.style.display = hasIcon ? "" : "none";
+  element.classList.toggle(`${PREFIX}-dialog--with-icon`, hasIcon);
   const named = !!headline && (headline.assignedNodes().some(hasContent) || !!headline.textContent || declared("headline"));
   if (title) title.style.display = named ? "" : "none";
   const shown = actions && (actions.assignedElements().length || declared("actions")) ? "" : "none";
@@ -157,7 +174,7 @@ const openServerDialogs = new WeakSet<Element>();
 
 const dialogSpec = {
   name: "dialog",
-  slots: ["headline", "actions"] as const,
+  slots: ["icon", "headline", "actions"] as const,
   keep: {
     capture(root) {
       // The declarative root is cleared before the new component is built.

@@ -21,6 +21,7 @@ const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) a
 };
 const step = workflow.jobs.static.steps.find(candidate => candidate.run?.includes("for script in"));
 const promotion = workflow.jobs.changes.steps.find(candidate => candidate.id === "promotion")!;
+const release = workflow.jobs.changes.steps.find(candidate => candidate.id === "release")!;
 const identity = workflow.jobs.identity.steps.find(candidate => candidate.run?.includes("bun run catalogue:identity:check"))!;
 
 const runPromotion = async (mergeTree: string, headTree: string, ancestry: "0" | "1") => {
@@ -51,6 +52,38 @@ ${promotion.run}
         MERGE_TREE: mergeTree,
         HEAD_TREE: headTree,
         ANCESTRY: ancestry,
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return await Bun.file(output).text();
+  } finally {
+    await rm(output, { force: true });
+    await rmdir(directory);
+  }
+};
+
+const runRelease = async (ancestry: "0" | "1", baseRef = "main", headRef = "release/demo") => {
+  const directory = await mkdtemp(join(tmpdir(), "ci-release-"));
+  const output = join(directory, "github-output");
+  try {
+    await Bun.write(output, "");
+    const result = Bun.spawnSync({
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
+git() {
+  case "$*" in
+    'fetch --quiet --depth=1 origin refs/heads/next'|'fetch --quiet --unshallow origin head') ;;
+    'rev-parse FETCH_HEAD') echo next ;;
+    'merge-base --is-ancestor next head') return "$ANCESTRY" ;;
+    *) echo "unexpected git command: $*" >&2; exit 99 ;;
+  esac
+}
+${release.run}
+`],
+      env: {
+        ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: "head", ANCESTRY: ancestry,
+        BASE_REF: baseRef, HEAD_REF: headRef,
       },
       stdout: "pipe",
       stderr: "pipe",
@@ -113,6 +146,33 @@ describe("CI's static step", () => {
     expect(await runPromotion("staged-tree", "staged-tree", "0")).toBe("sha=next\n");
   });
 
+  test("only considers same-repository release pull requests into main, based on next", () => {
+    expect(release.if?.trim()).toBe(
+      "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository",
+    );
+    expect(release.env?.BASE_REF).toBe("${{ github.base_ref }}");
+    expect(release.env?.HEAD_REF).toBe("${{ github.head_ref }}");
+    expect(release.env?.PR_HEAD_SHA).toBe("${{ github.event.pull_request.head.sha }}");
+    expect(workflow.jobs.changes.outputs?.release_base).toBe("${{ steps.release.outputs.sha }}");
+  });
+
+  test("selects next as the release base when next is an ancestor of the release head", async () => {
+    expect(await runRelease("0")).toBe("sha=next\n");
+  });
+
+  test("uses the usual base when the release head does not carry next", async () => {
+    expect(await runRelease("1")).toBe("");
+  });
+
+  test.each([
+    ["Release/demo", "main"],
+    ["RELEASE/demo", "main"],
+    ["other/demo", "main"],
+    ["release/demo", "Main"],
+  ] as const)("does not select next for %s on base %s", async (headRef, baseRef) => {
+    expect(await runRelease("0", baseRef, headRef)).toBe("");
+  });
+
   test.each([
     ["ordinary merge", "different-tree", "different-tree", "0"],
     ["different PR head tree", "staged-tree", "different-tree", "0"],
@@ -143,7 +203,7 @@ npm() { :; }
 bun() { echo "bun $*"; }
 ${identity.run}
 `],
-      env: { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_WORKSPACE: ".", PROMOTION_BASE: promotionBase },
+      env: { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_WORKSPACE: ".", PROMOTION_BASE: promotionBase, RELEASE_BASE: "" },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -152,6 +212,33 @@ ${identity.run}
     const output = result.stdout.toString();
     expect(output.includes(`worktree-base=${base}`)).toBe(checksPackage);
     expect(output.includes("bun run catalogue:identity:check")).toBe(checksPackage);
+  });
+
+  test("compares a release pull request against next with release metadata accounted for", () => {
+    const result = Bun.spawnSync({
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
+git() {
+  case "$1 $2" in
+    'rev-parse HEAD') echo merge ;;
+    'diff --name-only') echo "diff-base=$3" >&2 ;;
+    'worktree add') echo "worktree-base=$4" ;;
+    *) exit 99 ;;
+  esac
+}
+cd() { :; }
+npm() { :; }
+bun() { echo "bun $* release=$MTRL_CATALOGUE_RELEASE_PR"; }
+${identity.run}
+`],
+      env: { ...process.env, GITHUB_EVENT_NAME: "pull_request", GITHUB_WORKSPACE: ".", PROMOTION_BASE: "", RELEASE_BASE: "next" },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr.toString()).toBe("diff-base=next\n");
+    const output = result.stdout.toString();
+    expect(output).toContain("worktree-base=next");
+    expect(output).toContain("bun run catalogue:identity:check release=1");
   });
 
   test("runs every static check in the inventory", () => {

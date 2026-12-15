@@ -22,6 +22,7 @@ interface WorkflowStep {
 interface WorkflowJob {
   if?: string;
   needs?: string | string[];
+  env?: Record<string, string>;
   environment?: string | { name?: string };
   permissions?: Record<string, string>;
   outputs?: Record<string, string>;
@@ -38,7 +39,7 @@ const SAMPLE_BYTES = new TextEncoder().encode("synthetic-tarball-payload");
 const SAMPLE_INTEGRITY = computeTarballIntegrity(SAMPLE_BYTES);
 
 describe("notify-md3io dispatch payload and secret handling", () => {
-  test("builds the exact material-published dispatch payload for stable and preview publishes", () => {
+  test("builds the exact material-published dispatch payload for stable publishes", () => {
     const stable = buildDispatchPayload({
       version: "3.18.5",
       distTag: "latest",
@@ -56,27 +57,6 @@ describe("notify-md3io dispatch payload and secret handling", () => {
         runId: "123456789",
       },
     });
-    expect("heapReport" in stable.client_payload).toBe(false);
-
-    const preview = buildDispatchPayload({
-      version: "3.19.0-next.0",
-      distTag: "next",
-      integrity: SAMPLE_INTEGRITY.integrity,
-      commit: COMMIT,
-      runId: 987654321,
-      heapReport: "preview-heap-report",
-    });
-    expect(preview).toEqual({
-      event_type: "material-published",
-      client_payload: {
-        version: "3.19.0-next.0",
-        distTag: "next",
-        integrity: SAMPLE_INTEGRITY.integrity,
-        commit: COMMIT,
-        runId: "987654321",
-        heapReport: "preview-heap-report",
-      },
-    });
   });
 
   test("rejects malformed payload fields before any network call", () => {
@@ -88,7 +68,7 @@ describe("notify-md3io dispatch payload and secret handling", () => {
       runId: "100",
     };
     expect(() => buildDispatchPayload({ ...valid, version: "not-a-version" })).toThrow("invalid version");
-    expect(() => buildDispatchPayload({ ...valid, distTag: "beta" as "latest" })).toThrow("invalid distTag");
+    expect(() => buildDispatchPayload({ ...valid, distTag: "next" as unknown as "latest" })).toThrow("invalid distTag");
     expect(() => buildDispatchPayload({ ...valid, integrity: "md5-abc" })).toThrow("invalid SRI sha512 integrity");
     expect(() => buildDispatchPayload({ ...valid, commit: "abc123" })).toThrow("invalid 40-hex commit");
     expect(() => buildDispatchPayload({ ...valid, runId: "0" })).toThrow("invalid runId");
@@ -128,12 +108,11 @@ describe("notify-md3io dispatch payload and secret handling", () => {
     let seenInit: RequestInit | undefined;
     const result = await dispatchToMd3io(
       {
-        version: "3.19.0-next.2",
-        distTag: "next",
+        version: "3.18.5",
+        distTag: "latest",
         integrity: SAMPLE_INTEGRITY.integrity,
         commit: COMMIT,
         runId: "777",
-        heapReport: "preview-heap-report",
       },
       {
         token: secret,
@@ -154,6 +133,7 @@ describe("notify-md3io dispatch payload and secret handling", () => {
       expect(line).not.toContain(secret);
     }
   });
+
 });
 
 describe("workflow wiring: pack once, tarball integrity, preview heap, and notify-md3io", () => {
@@ -184,24 +164,43 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     expect(pubStep?.env?.EXPECTED_INTEGRITY).toBe("${{ needs.release-verify.outputs.tarball_integrity }}");
     expect(pubStep?.run).toContain("tarball integrity mismatch");
     expect(releasePublish.outputs?.integrity).toBe("${{ steps.publish.outputs.integrity }}");
-
-    // Preview publish also verifies the downloaded artifact's integrity before npm publish.
-    const previewPublish = publish.jobs["preview-publish"]!;
-    const previewStep = previewPublish.steps.find((s) => s.name === "Publish only a verified next preview");
-    expect(previewStep?.run).toContain("Artifact integrity mismatch");
-    expect(previewPublish.outputs?.integrity).toBe("${{ steps.publish.outputs.integrity }}");
   });
 
-  test("preview-heap produces heap-budgets.json after preview-publish without entering the package or writing to npm", async () => {
+  test("publish.yml has no preview publish jobs and no next push publishes or dispatches to md3.io", async () => {
+    const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
+    for (const name of ["preview-verify", "preview-publish", "preview-dist-tags"]) {
+      expect(publish.jobs[name], name).toBeUndefined();
+    }
+    expect(publish.jobs["preview-heap"]).toBeDefined();
+    expect(publish.jobs["notify-md3io-next"]).toBeUndefined();
+    for (const [name, job] of Object.entries(publish.jobs)) {
+      if (!(job.if ?? "").includes("refs/heads/next")) continue;
+      expect(job.permissions?.["id-token"], `${name} must not hold an OIDC token`).toBeUndefined();
+      for (const step of job.steps) {
+        expect(step.run ?? "", `${name}: ${step.name}`).not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
+        expect(step.run ?? "", `${name}: ${step.name}`).not.toContain("notify-md3io");
+        expect(step.env?.MD3IO_DISPATCH_TOKEN, `${name} must not dispatch to md3.io on a next push`).toBeUndefined();
+      }
+    }
+  });
+
+  test("preview-heap runs on next pushes without a published preview version and uploads its report", async () => {
     const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
     const heapJob = publish.jobs["preview-heap"]!;
     expect(heapJob).toBeDefined();
-    expect(heapJob.needs).toBe("preview-publish");
+    expect(heapJob.if).toBe("github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted");
+    expect(heapJob.needs).toBeUndefined();
     expect(heapJob.permissions).toEqual({ contents: "read" });
     expect(heapJob.environment).toBeUndefined();
+    // The job runs in the Playwright container, where the checked-out tree is
+    // owned by another uid: the build must not call git rev-parse HEAD.
+    const buildStep = heapJob.steps.find((s) => s.run === "bun run build");
+    expect(buildStep?.env?.MTRL_CATALOGUE_COMMIT).toBe("${{ github.sha }}");
     const heapStep = heapJob.steps.find((s) => s.name === "Measure heap budgets for preview");
     expect(heapStep?.run).toContain("heap-budgets:check -- --write");
-    expect(heapStep?.run).toContain("--version=\"$VERSION\"");
+    expect(heapStep?.run).toContain("--output-dir=\"analysis/preview-heap\"");
+    expect(heapStep?.run).not.toContain("--version=");
+    expect(heapStep?.env?.VERSION).toBeUndefined();
     const uploadStep = heapJob.steps.find((s) => s.name === "Upload preview heap report");
     expect(uploadStep?.with?.name).toBe("preview-heap-report");
     expect(uploadStep?.with?.path).toBe("analysis/preview-heap/heap-budgets.json");
@@ -210,22 +209,31 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     }
   });
 
-  test("notify-md3io has minimal permissions, performs no npm write, and never prints secrets", async () => {
+  test("notify-md3io dispatches only stable releases after release-publish and release-dist-tags", async () => {
     const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
     const notify = publish.jobs["notify-md3io"]!;
     expect(notify).toBeDefined();
+    expect(notify.needs).toEqual(["release-publish", "release-dist-tags"]);
     expect(notify.permissions).toEqual({ contents: "read" });
     expect(notify.permissions?.["id-token"]).toBeUndefined();
     expect(notify.environment).toBeUndefined();
     expect(notify.if).toContain("needs.release-publish.result == 'success' && needs.release-dist-tags.result == 'success'");
-    expect(notify.if).toContain("needs.preview-publish.result == 'success' && needs.preview-dist-tags.result == 'success'");
+    expect(notify.if).not.toContain("preview");
 
     const dispatchStep = notify.steps.find((s) => s.name === "Dispatch material-published to floor/md3.io");
     expect(dispatchStep?.run).toBe("bun scripts/notify-md3io.ts");
-    expect(dispatchStep?.env?.MD3IO_DISPATCH_TOKEN).toBe("${{ secrets.MD3IO_DISPATCH_TOKEN }}");
-    expect(dispatchStep?.env?.MD3IO_REPOSITORY).toBe("floor/md3.io");
+    expect(dispatchStep?.env).toEqual({
+      MD3IO_DISPATCH_TOKEN: "${{ secrets.MD3IO_DISPATCH_TOKEN }}",
+      MD3IO_REPOSITORY: "floor/md3.io",
+      DISPATCH_VERSION: "${{ needs.release-publish.outputs.version }}",
+      DISPATCH_DIST_TAG: "latest",
+      DISPATCH_INTEGRITY: "${{ needs.release-publish.outputs.integrity }}",
+      DISPATCH_COMMIT: "${{ github.sha }}",
+      DISPATCH_RUN_ID: "${{ github.run_id }}",
+    });
     for (const step of notify.steps) {
       expect(step.run ?? "").not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
     }
   });
+
 });

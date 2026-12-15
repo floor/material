@@ -1617,6 +1617,84 @@
         "issue": null
       },
       {
+        "id": "dialog/m3/dialog/with-icon/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.dialog.with-icon.icon.color",
+        "case": "900/medium/light/icon",
+        "element": "icon",
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Secondary",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.with-icon.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Secondary",
+          "engines": null,
+          "resolved": {
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "dialog/m3/dialog/with-icon/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.dialog.with-icon.icon.size",
+        "case": "900/medium/light/icon",
+        "element": "icon",
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.with-icon.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/m3/full-screen-dialog/action-bar/container/color",
         "property": "Action bar container color",
         "aspect": "colour",
@@ -3199,7 +3277,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "59a695b9eb7e84741b55dddbf4d0d2de11f4518d721d1530613f9a587a620a8d",
-    "measurementHash": "206457e70888d595fc5f7bf68bcdbfd9347f46b6e98db8746077da70a76df1b7"
+    "inputHash": "f451d4dcbf97cce76bb5d50618571725999a1dc5cee87f4f1cde40d595b2b21e",
+    "measurementHash": "34c0c72c29a51dee6187df70b5ea3dcc5d8ccf24f4d3af4feb31ea4dec8b8eed"
   }
 }

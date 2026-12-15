@@ -2,13 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { resolveToken } from "../../../scripts/conformance/reference-resolver";
 
 describe("reference-resolver: card", () => {
-  test("the Card icon sizes stay in the denominator as API gaps", () => {
+  test("the Card icon colour and size tokens are measured, not API gaps", () => {
     for (const variant of ["filled", "outlined", "elevated"]) {
-      expect(resolveToken(`md.comp.${variant}-card.icon.size`)).toMatchObject({
-        state: "not-implemented", inDenominator: true,
-        issue: 1378, issueKey: "card/owned-icon", reasonCode: "unimplemented-variant",
-      });
-      expect(resolveToken(`md.comp.${variant}-card.container.shadow-color`).issue).not.toBe(1378);
+      for (const property of ["color", "size"]) {
+        const token = `md.comp.${variant}-card.icon.${property}`;
+        expect(resolveToken(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+        expect(resolveToken(token).issue).toBeUndefined();
+        expect(resolveToken(token, { measured: new Set([token]) })).toMatchObject({ state: "measured", inDenominator: true });
+      }
+      expect(resolveToken(`md.comp.${variant}-card.container.shadow-color`).issue).toBeUndefined();
     }
   });
 });

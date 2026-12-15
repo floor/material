@@ -155,7 +155,9 @@ export function resolveDefaultValue(values: readonly DsdbValue[]): string | null
     return chosen.colorAndOpacity.baseTokenName;
   }
   if (chosen.length && typeof chosen.length.value === "number") {
-    return chosen.length.unit === "DIPS" ? `${chosen.length.value}dp` : String(chosen.length.value);
+    if (chosen.length.unit === "DIPS") return `${chosen.length.value}dp`;
+    if (chosen.length.unit === "PERCENT") return `${chosen.length.value}%`;
+    return String(chosen.length.value);
   }
   if (typeof chosen.opacity === "number") return String(chosen.opacity);
   return null;
@@ -235,7 +237,13 @@ export function diffAgainstPinned(
         removed.push({ token, value: pinnedValue });
         continue;
       }
-      if (pinnedValue !== null && live.value !== null && pinnedValue !== live.value) {
+      // A unit-only DSDB length has no numeric magnitude: the old export wrote
+      // a Python-repr placeholder for it and the extractor resolves it as null.
+      // Both mean unresolved; every other null-to-value or value-to-null change
+      // is a real diff the detector must report.
+      const comparableValue = (value: string | null): string | null =>
+        value === null || /^\{'unit': 'DIPS'\}$/.test(value) ? null : value;
+      if (comparableValue(pinnedValue) !== comparableValue(live.value)) {
         changed.push({ token, before: pinnedValue, after: live.value });
       }
     }

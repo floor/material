@@ -15,8 +15,10 @@
  *    snapshot, so after each set the step waits one frame and reads
  *    `getAnimations()` once, for the target subtree, its open shadow roots,
  *    and the document when there is no target, until none are running. An
- *    empty first read is confirmed on the next frame. The whole step shares
- *    one cap of 2 s;
+ *    empty first read is confirmed on the next frame. A frame that arrives
+ *    after the 2 s cap is still awaited and rescanned, because a late frame
+ *    is what advances a late animation; a bounded grace timer cancels that
+ *    frame wait when no frame ever arrives. The whole step shares one cap of 2 s;
  * 2. every scroller has stopped — a `scrollTo({behavior: "smooth"})` or a fling
  *    is no Web Animations animation, so the document's scroller and every
  *    scroll container in the target's subtree, open shadow roots included, are
@@ -51,6 +53,9 @@ import type { Page } from "playwright";
 
 const ANIMATION_CAP_MS = 2_000;
 const READ_CAP_MS = 1_000;
+// A late frame may still arrive after the animation deadline; this bounds how
+// long the helper waits for it before settling on the deadline rescan.
+const FRAME_GRACE_MS = 500;
 
 export interface SettleOptions<T> {
   /** A selector to settle; the whole document when omitted. */
@@ -139,11 +144,30 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       const started = performance.now();
       const left = (): number => cap - (performance.now() - started);
       const nextFrame = (remaining: number): Promise<"done" | "timeout"> => new Promise((resolve) => {
-        const timer = setTimeout(() => resolve("timeout"), remaining);
-        requestAnimationFrame(() => {
+        // The deadline must not cancel the frame wait: WebKit advances its
+        // animation timeline on a frame, so a late frame is what ends a late
+        // animation. Report the expired deadline after that frame, and let
+        // the fresh scan judge the state it produced. A bounded grace timer
+        // cancels the frame and resolves the timeout if no frame ever arrives,
+        // so a hidden tab or a stalled page cannot hang the check.
+        let settled = false;
+        let expired = false;
+        let grace: ReturnType<typeof setTimeout> | undefined;
+        const finish = (outcome: "done" | "timeout"): void => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
-          resolve("done");
-        });
+          if (grace !== undefined) clearTimeout(grace);
+          resolve(outcome);
+        };
+        const timer = setTimeout(() => {
+          expired = true;
+          grace = setTimeout(() => {
+            cancelAnimationFrame(frame);
+            finish("timeout");
+          }, FRAME_GRACE_MS);
+        }, remaining);
+        const frame = requestAnimationFrame(() => finish(expired ? "timeout" : "done"));
       });
       let pending = running();
       // The timer can win after the last animation ended but before its frame

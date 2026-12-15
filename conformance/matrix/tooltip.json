@@ -450,7 +450,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+        "note": "This measures the hide timer the tooltip schedules on pointer exit, confirmed by the visible class leaving in its callback, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
         "issue": null
       },
       {
@@ -740,10 +740,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "TitleMedium",
+          "value": "BodySmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.type",
-          "read": "2026-12-06"
+          "read": "2026-12-15"
         },
         "compose": {
           "value": null,
@@ -763,12 +763,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/weight",
@@ -1481,7 +1480,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9264da1b5a86c9c3dc4d239e5f87eb23b36817a473681b9efeefe2f19bee65fa",
-    "measurementHash": "75ff58e6f1ae445e2116b39637d0e98c68140bb2e99ce70e0b640ed5dc622e76"
+    "inputHash": "30df439b300f1b05f38eb0beab0524435be7a17aac6c7e6c4aeb0992a10e4015",
+    "measurementHash": "dc7d7124962aa386fdc9a4eda37a57cc3da74eb1286f17ca1c6ec42912708803"
   }
 }

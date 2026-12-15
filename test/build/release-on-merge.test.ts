@@ -62,6 +62,8 @@ function makeFixture(overrides?: {
   fixMergedPr?: boolean;
   fixBaseRef?: string;
   fixTestedTree?: string;
+  patchPullCommits?: Array<{ sha: string; message: string }>;
+  patchPullReportedCommits?: number;
   prRunsByHead?: Record<string, Array<{
     id: number;
     conclusion: string;
@@ -155,6 +157,11 @@ function makeFixture(overrides?: {
     user: { login: "floor" },
     body: `Approve at ${PR_HEAD_SHA}\n\nReviewed release diff.\n\n**Agent:** Claude Opus 5.5 · orchestrator`,
   }];
+  const patchPullCommits = overrides?.patchPullCommits ?? [{
+    sha: FIX_HEAD_SHA,
+    message: commits[FIX_HEAD_SHA]!.message,
+  }];
+  const patchPullReportedCommits = overrides?.patchPullReportedCommits ?? patchPullCommits.length;
 
   const evidence: ReleaseMergeEvidence = {
     async api<T>(path: string): Promise<T> {
@@ -187,6 +194,15 @@ function makeFixture(overrides?: {
           head: { ref: "fix/1629", sha: FIX_HEAD_SHA, repo: { id: REPO_ID } },
         }] as T;
       }
+      if (route === `repos/${REPO}/pulls/1629`) {
+        return { number: 1629, commits: patchPullReportedCommits } as T;
+      }
+      if (route === `repos/${REPO}/pulls/1629/commits`) {
+        const page = Number(params.get("page") ?? "1");
+        const perPage = Number(params.get("per_page") ?? "30");
+        return patchPullCommits.slice((page - 1) * perPage, page * perPage)
+          .map((c) => ({ sha: c.sha, commit: { message: c.message } })) as T;
+      }
       if (route === `repos/${REPO}/actions/workflows/ci.yml/runs`) {
         const headSha = params.get("head_sha") ?? "";
         return { workflow_runs: prRunsByHead[headSha] ?? [] } as T;
@@ -206,6 +222,186 @@ function makeFixture(overrides?: {
     },
     async npmLatest(): Promise<string> {
       return overrides?.npmLatest ?? "3.18.3";
+    },
+  };
+
+  return { input, evidence };
+}
+
+// Real data for PR #1733 (the 3.19.0 promotion, merged into main as 81d113e8d).
+// Its head cf0391b4c is the Gemini merge commit of PR #1731 into next; the
+// released code commit a7338686d is DeepSeek's. The Gemini approval at
+// cf0391b4c (comment 7717819505) was refused as same-lab before this data was
+// read from the merged PR's own commits.
+const R1733 = {
+  releaseMerge: "81d113e8d03522b8d5450deb2b4858e430fec1ae",
+  mainBase: "940d32949a754a6b518865682776260a911263e2",
+  releaseHead: "cf0391b4c92d032a34847827444bfdec29aa2fde",
+  nextBase: "bcaac7ad013bba53c3c052eb2d7ff8d720aba572",
+  releaseCommit: "a7338686da7d01f6693a8b9f52178cf7444c3f6c",
+  tree: "b2d3781e95e676b3cfa44dc7400431aed9f8165c",
+  testedMerge: sha("5"),
+  run: 49418925330,
+} as const;
+
+const R1733_HEAD_MESSAGE = [
+  "Merge PR #1731: release: material 3.19.0",
+  "",
+  "Gated head: a7338686da7d01f6693a8b9f52178cf7444c3f6c",
+  "Full CI: https://github.com/floor/material/actions/runs/49414321278",
+  "Gate log: https://github.com/floor/material/pull/1731#issuecomment-7716974455",
+  "Approval: https://github.com/floor/material/pull/1731#issuecomment-7717038422",
+  "",
+  "Reviewed-at: a7338686d",
+  "Reviewed-by: Gemini · reviewer",
+  "Gate-log: GitHub full CI run 49414321278",
+  "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>",
+  "Agent: Gemini Neon 4 · medium · reviewer",
+].join("\n");
+
+const R1733_RELEASE_COMMIT_MESSAGE = "release: bump material to 3.19.0\n\nAgent: DeepSeek V4.1 Flash · implementer";
+
+const GEMINI_APPROVE_1733: IssueComment = {
+  id: 7717819505,
+  user: { login: "floor" },
+  body: [
+    `Approve at ${R1733.releaseHead}.`,
+    "",
+    "Verified:",
+    "- Head `cf0391b4c92d032a34847827444bfdec29aa2fde` equals `origin/next` exactly (the `#1731` release merge).",
+    "- `origin/main` (`940d32949`) is an ancestor of head (`0` main-only commits lost); diff vs `origin/main` is cleanly `3.18.7 -> 3.19.0` (`package.json`, `CHANGELOG.md` adds `## [3.19.0] - 2026-12-14`).",
+    "- Full CI `49418925330` (attempt 2) green (50/50 jobs); gate log `#issuecomment-7717788824` present.",
+    "",
+    "**Agent:** Gemini Neon 4 · medium · reviewer",
+  ].join("\n"),
+};
+
+function makePromotion1733Fixture(overrides?: {
+  mergedPullCommits?: Array<{ sha: string; message: string }>;
+  mergedPullReportedCommits?: number;
+  mergedPullsForHead?: "pr1731" | "none";
+  comments?: IssueComment[];
+}) {
+  const input: ReleaseMergeInput = {
+    repository: REPO,
+    sha: R1733.releaseMerge,
+    packageName: "material",
+    packageVersion: "3.19.0",
+    changelog: "# Changelog\n\n## [3.19.0] - 2026-12-14\n\n### Added\n- Release.\n",
+    teamLogins: ["floor", "drjonze"],
+  };
+
+  const commits: Record<string, { sha: string; message: string; tree: { sha: string }; parents: { sha: string }[] }> = {
+    [R1733.releaseMerge]: {
+      sha: R1733.releaseMerge,
+      message: `Merge PR #1733: release: material 3.19.0\n\nGated head: ${R1733.releaseHead}\nFull CI: https://github.com/floor/material/actions/runs/49418925330\nGate log: https://github.com/floor/material/pull/1733#issuecomment-7717788824\nApproval: https://github.com/floor/material/pull/1733#issuecomment-7717819505\n\nReviewed-at: cf0391b4c\nReviewed-by: Gemini · reviewer\nGate-log: GitHub full CI run 49418925330\nCo-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>\nAgent: Gemini Neon 4 · medium · reviewer`,
+      tree: { sha: R1733.tree },
+      parents: [{ sha: R1733.mainBase }, { sha: R1733.releaseHead }],
+    },
+    [R1733.releaseHead]: {
+      sha: R1733.releaseHead,
+      message: R1733_HEAD_MESSAGE,
+      tree: { sha: R1733.tree },
+      parents: [{ sha: R1733.nextBase }, { sha: R1733.releaseCommit }],
+    },
+    [R1733.releaseCommit]: {
+      sha: R1733.releaseCommit,
+      message: R1733_RELEASE_COMMIT_MESSAGE,
+      tree: { sha: R1733.tree },
+      parents: [{ sha: R1733.nextBase }],
+    },
+    [R1733.testedMerge]: {
+      sha: R1733.testedMerge,
+      message: "Merge PR #1733 into main",
+      tree: { sha: R1733.tree },
+      parents: [{ sha: R1733.mainBase }, { sha: R1733.releaseHead }],
+    },
+  };
+
+  const pr1733 = {
+    number: 1733,
+    merged_at: "2026-12-14T23:54:06Z",
+    merge_commit_sha: R1733.releaseMerge,
+    labels: [{ name: "full-ci" }, { name: "release" }],
+    base: { ref: "main", repo: { id: REPO_ID } },
+    head: { ref: "release/3.19.0", sha: R1733.releaseHead, repo: { id: REPO_ID } },
+  };
+  const pr1731 = {
+    number: 1731,
+    merged_at: "2026-12-14T23:22:51Z",
+    merge_commit_sha: R1733.releaseHead,
+    labels: [{ name: "full-ci" }, { name: "release" }],
+    base: { ref: "next", repo: { id: REPO_ID } },
+    head: { ref: "release/3.19.0", sha: R1733.releaseCommit, repo: { id: REPO_ID } },
+  };
+  const mergedPullCommits = overrides?.mergedPullCommits ?? [{
+    sha: R1733.releaseCommit,
+    message: R1733_RELEASE_COMMIT_MESSAGE,
+  }];
+  const mergedPullReportedCommits = overrides?.mergedPullReportedCommits ?? mergedPullCommits.length;
+  const comments = overrides?.comments ?? [GEMINI_APPROVE_1733];
+
+  const evidence: ReleaseMergeEvidence = {
+    async api<T>(path: string): Promise<T> {
+      const [route, query = ""] = path.split("?");
+      const params = new URLSearchParams(query);
+      const commitMatch = route!.match(/^repos\/floor\/material\/git\/commits\/([0-9a-f]{40})$/);
+      if (commitMatch) {
+        const c = commits[commitMatch[1]!];
+        if (!c) throw new Error(`missing commit ${commitMatch[1]}`);
+        return c as T;
+      }
+      if (route === `repos/${REPO}/commits/${R1733.releaseMerge}/pulls`) return [pr1733] as T;
+      if (route === `repos/${REPO}/commits/${R1733.releaseHead}/pulls`) {
+        return (overrides?.mergedPullsForHead === "none" ? [] : [pr1731]) as T;
+      }
+      if (route === `repos/${REPO}/pulls/1731`) {
+        return { number: 1731, commits: mergedPullReportedCommits } as T;
+      }
+      if (route === `repos/${REPO}/pulls/1731/commits`) {
+        const page = Number(params.get("page") ?? "1");
+        const perPage = Number(params.get("per_page") ?? "30");
+        return mergedPullCommits.slice((page - 1) * perPage, page * perPage)
+          .map((c) => ({ sha: c.sha, commit: { message: c.message } })) as T;
+      }
+      if (route === `repos/${REPO}/actions/workflows/ci.yml/runs`) {
+        return {
+          workflow_runs: [{
+            id: R1733.run,
+            conclusion: "success",
+            event: "pull_request",
+            path: ".github/workflows/ci.yml",
+            status: "completed",
+            head_sha: R1733.releaseHead,
+            head_branch: "release/3.19.0",
+            repository: { id: REPO_ID },
+            head_repository: { id: REPO_ID },
+            updated_at: "2026-12-14T23:50:00Z",
+          }],
+        } as T;
+      }
+      throw new Error(`unexpected api route ${path}`);
+    },
+    async jobs(run: number): Promise<JobSummary[]> {
+      return run === R1733.run ? FULL_JOBS : [];
+    },
+    async receipt(run: number): Promise<MergeProof> {
+      if (run !== R1733.run) throw new Error(`missing receipt for run ${run}`);
+      return {
+        run: R1733.run,
+        pull: 1733,
+        head: R1733.releaseHead,
+        merge: R1733.testedMerge,
+        body: sha("7"),
+        sizeTag: "v3.18.7",
+        sizeBase: R1733.mainBase,
+      };
+    },
+    async comments(): Promise<IssueComment[]> {
+      return comments;
+    },
+    async npmLatest(): Promise<string> {
+      return "3.18.7";
     },
   };
 
@@ -323,7 +519,7 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
       )
       .map(([name]) => name)
       .sort();
-    expect(npmWriters).toEqual(["preview-publish", "publish", "release-publish", "rollback-latest"]);
+    expect(npmWriters).toEqual(["publish", "release-publish", "rollback-latest"]);
     for (const name of npmWriters) {
       expect(workflow.jobs[name]!.environment).toBe("npm-publish");
     }
@@ -348,7 +544,7 @@ describe("verifyReleaseOnMerge", () => {
   });
 
   test("supports one-CI-per-patch only when backed by a merged fix PR into X.Y.x with valid tested merge tree", async () => {
-    const validFix = makeFixture({
+    const fixRun: NonNullable<Parameters<typeof makeFixture>[0]> = {
       headParents: [{ sha: FIX_BASE_SHA }, { sha: FIX_HEAD_SHA }],
       prRunsByHead: {
         [PR_HEAD_SHA]: [],
@@ -377,8 +573,23 @@ describe("verifyReleaseOnMerge", () => {
           sizeBase: FIX_BASE_SHA,
         },
       },
-    });
+    };
+    const validFix = makeFixture(fixRun);
     expect(await verifyReleaseOnMerge(validFix.input, validFix.evidence)).toMatchObject({ release: true, ok: true, run: 902, ciHead: FIX_HEAD_SHA, ciPull: 1629 });
+
+    // Reusing the patch CI never replaces missing, incomplete or ambiguous
+    // author evidence from the merged fix PR's own commits.
+    const badAuthorCases: Array<NonNullable<Parameters<typeof makeFixture>[0]>> = [
+      { patchPullCommits: [] },
+      { patchPullCommits: [], patchPullReportedCommits: 1 },
+      { patchPullCommits: [{ sha: FIX_HEAD_SHA, message: "fix: example\n\ntrailing prose" }] },
+      { patchPullCommits: [{ sha: FIX_HEAD_SHA, message: "fix: example\n\nAgent: Claude Gemini Hybrid · reviewer" }] },
+      { patchPullReportedCommits: 2 },
+    ];
+    for (const badAuthors of badAuthorCases) {
+      const bad = makeFixture({ ...fixRun, ...badAuthors });
+      expect(await verifyReleaseOnMerge(bad.input, bad.evidence)).toMatchObject({ release: true, ok: false });
+    }
 
     // Without a merged fix PR into X.Y.x, refuse.
     const noFixPr = makeFixture({
@@ -494,6 +705,79 @@ describe("verifyReleaseOnMerge", () => {
     const { input, evidence } = makeFixture({ changelog: "# Changelog\n\n## [3.18.3] - 2026-12-13\n" });
     expect(await verifyReleaseOnMerge(input, evidence)).toMatchObject({ release: true, ok: false });
   });
+
+  test("reads the author labs of a merge head from the merged PR's own commits (#1733 real data)", async () => {
+    // Head cf0391b4c is the Gemini merge of PR #1731; the released commit
+    // a7338686d is DeepSeek's, so the Gemini approval is cross-lab.
+    const { input, evidence } = makePromotion1733Fixture();
+    const res = await verifyReleaseOnMerge(input, evidence);
+    expect(res).toMatchObject({ release: true, ok: true, version: "3.19.0", pull: 1733, run: 49418925330, head: R1733.releaseHead });
+    if (res.release && res.ok) expect(res.message).toContain("google != deepseek");
+  });
+
+  test("refuses a same-lab approve on a merge head and refuses when merged commits name no lab", async () => {
+    const deepSeekApprove = makePromotion1733Fixture({
+      comments: [{ id: 7717819506, user: { login: "floor" }, body: `Approve at ${R1733.releaseHead}\n\n**Agent:** DeepSeek V4.1 Flash · implementer` }],
+    });
+    expect(await verifyReleaseOnMerge(deepSeekApprove.input, deepSeekApprove.evidence)).toMatchObject({ release: true, ok: false });
+
+    const geminiCommit = makePromotion1733Fixture({
+      mergedPullCommits: [{
+        sha: R1733.releaseCommit,
+        message: "release: bump material to 3.19.0\n\nAgent: Gemini Neon 4 · medium · reviewer",
+      }],
+    });
+    expect(await verifyReleaseOnMerge(geminiCommit.input, geminiCommit.evidence)).toMatchObject({ release: true, ok: false });
+
+    const mixedCommits = makePromotion1733Fixture({
+      mergedPullCommits: [
+        { sha: R1733.releaseCommit, message: R1733_RELEASE_COMMIT_MESSAGE },
+        { sha: sha("4"), message: "fix: example\n\nAgent: Gemini Neon 4 · reviewer" },
+      ],
+    });
+    expect(await verifyReleaseOnMerge(mixedCommits.input, mixedCommits.evidence)).toMatchObject({ release: true, ok: false });
+    const claudeApprove = makePromotion1733Fixture({
+      mergedPullCommits: [
+        { sha: R1733.releaseCommit, message: R1733_RELEASE_COMMIT_MESSAGE },
+        { sha: sha("4"), message: "fix: example\n\nAgent: Gemini Neon 4 · reviewer" },
+      ],
+      comments: [{ id: 7717819507, user: { login: "floor" }, body: `Approve at ${R1733.releaseHead}\n\n**Agent:** Claude Opus 5.5 · orchestrator` }],
+    });
+    expect(await verifyReleaseOnMerge(claudeApprove.input, claudeApprove.evidence)).toMatchObject({ release: true, ok: true });
+
+    const untrailered = makePromotion1733Fixture({
+      mergedPullCommits: [{ sha: R1733.releaseCommit, message: "release: bump material to 3.19.0\n\ntrailing prose" }],
+    });
+    expect(await verifyReleaseOnMerge(untrailered.input, untrailered.evidence)).toMatchObject({ release: true, ok: false });
+
+    // A merge head that merged no PR is not attributed to the merger's own trailer.
+    const noMergedPr = makePromotion1733Fixture({ mergedPullsForHead: "none" });
+    expect(await verifyReleaseOnMerge(noMergedPr.input, noMergedPr.evidence)).toMatchObject({ release: true, ok: false });
+
+    // A second lab on a later page is read and refuses that lab's approval.
+    const secondLabOnLaterPage = Array.from({ length: 100 }, (_, i) => ({
+      sha: (i + 1).toString(16).padStart(40, "0"),
+      message: "release: part\n\nAgent: DeepSeek V4.1 Flash · implementer",
+    }));
+    secondLabOnLaterPage.push({ sha: sha("f"), message: "release: fix\n\nAgent: Gemini Neon 4 · reviewer" });
+    const laterLabRefused = makePromotion1733Fixture({ mergedPullCommits: secondLabOnLaterPage });
+    expect(await verifyReleaseOnMerge(laterLabRefused.input, laterLabRefused.evidence)).toMatchObject({ release: true, ok: false });
+    const laterLabClaude = makePromotion1733Fixture({
+      mergedPullCommits: secondLabOnLaterPage,
+      comments: [{ id: 7717819508, user: { login: "floor" }, body: `Approve at ${R1733.releaseHead}\n\n**Agent:** Claude Opus 5.5 · orchestrator` }],
+    });
+    expect(await verifyReleaseOnMerge(laterLabClaude.input, laterLabClaude.evidence)).toMatchObject({ release: true, ok: true });
+
+    // GitHub caps the PR commits endpoint at 250; truncated evidence is refused.
+    const capped = Array.from({ length: 250 }, (_, i) => ({
+      sha: (i + 1).toString(16).padStart(40, "0"),
+      message: "release: part\n\nAgent: DeepSeek V4.1 Flash · implementer",
+    }));
+    const truncated = makePromotion1733Fixture({ mergedPullCommits: capped, mergedPullReportedCommits: 300 });
+    expect(await verifyReleaseOnMerge(truncated.input, truncated.evidence)).toMatchObject({ release: true, ok: false });
+    const oneReportedTwo = makePromotion1733Fixture({ mergedPullReportedCommits: 2 });
+    expect(await verifyReleaseOnMerge(oneReportedTwo.input, oneReportedTwo.evidence)).toMatchObject({ release: true, ok: false });
+  });
 });
 
 describe("pure helpers and rollback validation", () => {
@@ -515,6 +799,14 @@ describe("pure helpers and rollback validation", () => {
       [{ id: 1, user: { login: "drjonze" }, body: `Approve at ${PR_HEAD_SHA}\n**Agent:** Claude Opus 5.5 · orchestrator` }],
       PR_HEAD_SHA, "google", ["floor", "drjonze"],
     )).toMatchObject({ ok: true, login: "drjonze", reviewerLab: "anthropic" });
+    expect(verifyCrossLabSign(
+      [{ id: 2, user: { login: "floor" }, body: `Approve at ${PR_HEAD_SHA}\n**Agent:** Gemini Neon 4 · reviewer` }],
+      PR_HEAD_SHA, ["deepseek"], ["floor", "drjonze"],
+    )).toMatchObject({ ok: true, login: "floor", reviewerLab: "google" });
+    expect(verifyCrossLabSign(
+      [{ id: 3, user: { login: "floor" }, body: `Approve at ${PR_HEAD_SHA}\n**Agent:** Gemini Neon 4 · reviewer` }],
+      PR_HEAD_SHA, ["deepseek", "google"], ["floor", "drjonze"],
+    )).toMatchObject({ ok: false });
     expect(verifyVersionBump("3.18.4", "3.18.3")).toEqual({ ok: true, kind: "patch" });
     expect(verifyVersionBump("3.19.0", "3.18.3")).toEqual({ ok: true, kind: "minor" });
     expect(verifyChangelogSection(VALID_CHANGELOG, "3.18.4")).toBe(true);

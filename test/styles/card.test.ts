@@ -99,6 +99,26 @@ describe('card stylesheet', () => {
     expect(value('.mtrl-card--outlined:focus-visible, .mtrl-card--outlined.mtrl-card--focused', 'border-color')).toBe('var(--mtrl-sys-color-on-surface)');
   });
 
+  test('the card header icon takes the icon colour and size tokens', () => {
+    // md.comp.{elevated,filled,outlined}-card.icon.color = md.sys.color.primary
+    // and icon.size = 24dp (ElevatedCardTokens.kt:37,57; FilledCardTokens.kt:38,58;
+    // OutlinedCardTokens.kt:46,72 at pin 08ec699d).
+    expect(value('.mtrl-card__header-icon', 'color')).toBe('var(--mtrl-sys-color-primary)');
+    expect(value('.mtrl-card__header-icon', 'width')).toBe('24px');
+    expect(value('.mtrl-card__header-icon', 'height')).toBe('24px');
+    // The icon glyph fills the 24dp box.
+    expect(value('.mtrl-card__header-icon svg', 'width')).toBe('100%');
+    expect(value('.mtrl-card__header-icon svg', 'height')).toBe('100%');
+  });
+
+  test('the slotted header icon SVG fills the shadow box', () => {
+    // The element slots a light-DOM SVG; only ::slotted reaches the assigned
+    // node from the shadow stylesheet (WebKit collapses a viewBox-only SVG to 0x0).
+    const selector = '.mtrl-card__header-icon > slot[name=header-icon]::slotted(svg)';
+    expect(value(selector, 'width')).toBe('100%');
+    expect(value(selector, 'height')).toBe('100%');
+  });
+
   test('dragged elevation differs by variant', () => {
     // DraggedContainerElevation: 4 for elevated, 3 for the other two
     expect(value('.mtrl-card--elevated.mtrl-card--dragging', 'box-shadow')).toBeDefined();
