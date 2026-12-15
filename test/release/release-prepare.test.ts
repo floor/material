@@ -97,7 +97,7 @@ const fixture = async (withStyles = false): Promise<string> => {
   return root;
 };
 
-const previewInstall = "<!-- install -->\n\n```sh\nnpm install material@next\n```\n\n<!-- /install -->";
+const stableInstall = "<!-- install -->\n\n```sh\nnpm install material\n```\n\n<!-- /install -->";
 
 describe("release:prepare preview dry run", () => {
   for (const [current, version] of [
@@ -107,7 +107,7 @@ describe("release:prepare preview dry run", () => {
     test(`plans ${version} from ${current} without writing the tree`, async () => {
       const root = await fixture();
       try {
-        const contents = `${readme}\n${previewInstall}\n`;
+        const contents = `${readme}\n${stableInstall}\n`;
         await writeFile(join(root, "package.json"), JSON.stringify({ name: "fixture", version: current }));
         await writeFile(join(root, "README.md"), contents);
 
@@ -144,10 +144,10 @@ describe("release:prepare preview dry run", () => {
     }
   });
 
-  test("requires the preview install command in the README", async () => {
+  test("refuses npm install material@next in the README, even for a preview version", async () => {
     const root = await fixture();
     try {
-      await writeFile(join(root, "README.md"), `${readme}\n${previewInstall.replace("material@next", "material")}\n`);
+      await writeFile(join(root, "README.md"), `${readme}\n${stableInstall.replace("npm install material", "npm install material@next")}\n`);
       const child = spawnPrepare(root, ["--version", "3.17.0-next.0", "--dry-run"]);
       const [stderr, code] = await Promise.all([new Response(child.stderr).text(), child.exited]);
       expect(code).toBe(1);
