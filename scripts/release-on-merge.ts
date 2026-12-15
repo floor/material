@@ -277,16 +277,23 @@ async function resolveAuthorLabs(
     }
     const labs = new Set<string>();
     for (const mergedPull of merged) {
-      const commits: PullRequestCommit[] = [];
-      for (let page = 1; page <= 20; page++) {
+      const detail = await evidence.api<{ commits?: number | null }>(`${root}/pulls/${mergedPull.number}`);
+      const reported = typeof detail.commits === "number" && Number.isSafeInteger(detail.commits) && detail.commits > 0
+        ? detail.commits
+        : null;
+      if (reported === null) {
+        return { ok: false, reason: `merged PR #${mergedPull.number} reports no commit total` };
+      }
+      const bySha = new Map<string, PullRequestCommit>();
+      for (let page = 1; page <= 10; page++) {
         const batch = await evidence.api<PullRequestCommit[]>(`${root}/pulls/${mergedPull.number}/commits?per_page=100&page=${page}`);
-        commits.push(...batch);
+        for (const prCommit of batch) bySha.set(prCommit.sha, prCommit);
         if (batch.length < 100) break;
       }
-      if (commits.length === 0) {
-        return { ok: false, reason: `merged PR #${mergedPull.number} has no commits to read the author lab from` };
+      if (bySha.size !== reported) {
+        return { ok: false, reason: `merged PR #${mergedPull.number} commit evidence is incomplete (${bySha.size} distinct of ${reported} reported)` };
       }
-      for (const prCommit of commits) {
+      for (const prCommit of bySha.values()) {
         const author = parseCommitAuthorLab(prCommit.commit?.message ?? "");
         if (!author) {
           return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
@@ -413,16 +420,10 @@ export async function verifyReleaseOnMerge(
   }
 
   // 2. Cross-lab sign from a hard-coded team login at exact release PR head SHA,
-  //    not superseded by a later team `Changes requested at <sha>`.
-  let authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence);
-  if (authorLabs.ok === false && ciHead !== pull!.head.sha) {
-    try {
-      const ciHeadCommit = await evidence.api<GitCommit>(`${root}/git/commits/${ciHead}`);
-      authorLabs = await resolveAuthorLabs(ciHead, ciHeadCommit, root, evidence);
-    } catch {
-      // Handled below.
-    }
-  }
+  //    not superseded by a later team `Changes requested at <sha>`. Author
+  //    evidence that is missing, incomplete or ambiguous is refused; reusing a
+  //    patch CI never replaces it with the CI head's own trailer.
+  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence);
   if (authorLabs.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${authorLabs.reason}` };
   }

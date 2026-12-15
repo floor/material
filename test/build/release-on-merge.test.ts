@@ -62,6 +62,8 @@ function makeFixture(overrides?: {
   fixMergedPr?: boolean;
   fixBaseRef?: string;
   fixTestedTree?: string;
+  patchPullCommits?: Array<{ sha: string; message: string }>;
+  patchPullReportedCommits?: number;
   prRunsByHead?: Record<string, Array<{
     id: number;
     conclusion: string;
@@ -155,6 +157,11 @@ function makeFixture(overrides?: {
     user: { login: "floor" },
     body: `Approve at ${PR_HEAD_SHA}\n\nReviewed release diff.\n\n**Agent:** Claude Opus 5.5 · orchestrator`,
   }];
+  const patchPullCommits = overrides?.patchPullCommits ?? [{
+    sha: FIX_HEAD_SHA,
+    message: commits[FIX_HEAD_SHA]!.message,
+  }];
+  const patchPullReportedCommits = overrides?.patchPullReportedCommits ?? patchPullCommits.length;
 
   const evidence: ReleaseMergeEvidence = {
     async api<T>(path: string): Promise<T> {
@@ -187,8 +194,14 @@ function makeFixture(overrides?: {
           head: { ref: "fix/1629", sha: FIX_HEAD_SHA, repo: { id: REPO_ID } },
         }] as T;
       }
+      if (route === `repos/${REPO}/pulls/1629`) {
+        return { number: 1629, commits: patchPullReportedCommits } as T;
+      }
       if (route === `repos/${REPO}/pulls/1629/commits`) {
-        return [{ sha: FIX_HEAD_SHA, commit: { message: commits[FIX_HEAD_SHA]!.message } }] as T;
+        const page = Number(params.get("page") ?? "1");
+        const perPage = Number(params.get("per_page") ?? "30");
+        return patchPullCommits.slice((page - 1) * perPage, page * perPage)
+          .map((c) => ({ sha: c.sha, commit: { message: c.message } })) as T;
       }
       if (route === `repos/${REPO}/actions/workflows/ci.yml/runs`) {
         const headSha = params.get("head_sha") ?? "";
@@ -217,7 +230,7 @@ function makeFixture(overrides?: {
 
 // Real data for PR #1733 (the 3.19.0 promotion, merged into main as 81d113e8d).
 // Its head cf0391b4c is the Gemini merge commit of PR #1731 into next; the
-// released code commit a7338686d is DeepSeek's. Antenor's Gemini approval at
+// released code commit a7338686d is DeepSeek's. The Gemini approval at
 // cf0391b4c (comment 7717819505) was refused as same-lab before this data was
 // read from the merged PR's own commits.
 const R1733 = {
@@ -248,7 +261,7 @@ const R1733_HEAD_MESSAGE = [
 
 const R1733_RELEASE_COMMIT_MESSAGE = "release: bump material to 3.19.0\n\nAgent: DeepSeek V4.1 Flash · implementer";
 
-const ANTENOR_APPROVE_1733: IssueComment = {
+const GEMINI_APPROVE_1733: IssueComment = {
   id: 7717819505,
   user: { login: "floor" },
   body: [
@@ -265,6 +278,7 @@ const ANTENOR_APPROVE_1733: IssueComment = {
 
 function makePromotion1733Fixture(overrides?: {
   mergedPullCommits?: Array<{ sha: string; message: string }>;
+  mergedPullReportedCommits?: number;
   mergedPullsForHead?: "pr1731" | "none";
   comments?: IssueComment[];
 }) {
@@ -324,11 +338,13 @@ function makePromotion1733Fixture(overrides?: {
     sha: R1733.releaseCommit,
     message: R1733_RELEASE_COMMIT_MESSAGE,
   }];
-  const comments = overrides?.comments ?? [ANTENOR_APPROVE_1733];
+  const mergedPullReportedCommits = overrides?.mergedPullReportedCommits ?? mergedPullCommits.length;
+  const comments = overrides?.comments ?? [GEMINI_APPROVE_1733];
 
   const evidence: ReleaseMergeEvidence = {
     async api<T>(path: string): Promise<T> {
-      const [route] = path.split("?");
+      const [route, query = ""] = path.split("?");
+      const params = new URLSearchParams(query);
       const commitMatch = route!.match(/^repos\/floor\/material\/git\/commits\/([0-9a-f]{40})$/);
       if (commitMatch) {
         const c = commits[commitMatch[1]!];
@@ -339,8 +355,14 @@ function makePromotion1733Fixture(overrides?: {
       if (route === `repos/${REPO}/commits/${R1733.releaseHead}/pulls`) {
         return (overrides?.mergedPullsForHead === "none" ? [] : [pr1731]) as T;
       }
+      if (route === `repos/${REPO}/pulls/1731`) {
+        return { number: 1731, commits: mergedPullReportedCommits } as T;
+      }
       if (route === `repos/${REPO}/pulls/1731/commits`) {
-        return mergedPullCommits.map((c) => ({ sha: c.sha, commit: { message: c.message } })) as T;
+        const page = Number(params.get("page") ?? "1");
+        const perPage = Number(params.get("per_page") ?? "30");
+        return mergedPullCommits.slice((page - 1) * perPage, page * perPage)
+          .map((c) => ({ sha: c.sha, commit: { message: c.message } })) as T;
       }
       if (route === `repos/${REPO}/actions/workflows/ci.yml/runs`) {
         return {
@@ -522,7 +544,7 @@ describe("verifyReleaseOnMerge", () => {
   });
 
   test("supports one-CI-per-patch only when backed by a merged fix PR into X.Y.x with valid tested merge tree", async () => {
-    const validFix = makeFixture({
+    const fixRun: NonNullable<Parameters<typeof makeFixture>[0]> = {
       headParents: [{ sha: FIX_BASE_SHA }, { sha: FIX_HEAD_SHA }],
       prRunsByHead: {
         [PR_HEAD_SHA]: [],
@@ -551,8 +573,23 @@ describe("verifyReleaseOnMerge", () => {
           sizeBase: FIX_BASE_SHA,
         },
       },
-    });
+    };
+    const validFix = makeFixture(fixRun);
     expect(await verifyReleaseOnMerge(validFix.input, validFix.evidence)).toMatchObject({ release: true, ok: true, run: 902, ciHead: FIX_HEAD_SHA, ciPull: 1629 });
+
+    // Reusing the patch CI never replaces missing, incomplete or ambiguous
+    // author evidence from the merged fix PR's own commits.
+    const badAuthorCases: Array<NonNullable<Parameters<typeof makeFixture>[0]>> = [
+      { patchPullCommits: [] },
+      { patchPullCommits: [], patchPullReportedCommits: 1 },
+      { patchPullCommits: [{ sha: FIX_HEAD_SHA, message: "fix: example\n\ntrailing prose" }] },
+      { patchPullCommits: [{ sha: FIX_HEAD_SHA, message: "fix: example\n\nAgent: Claude Gemini Hybrid · reviewer" }] },
+      { patchPullReportedCommits: 2 },
+    ];
+    for (const badAuthors of badAuthorCases) {
+      const bad = makeFixture({ ...fixRun, ...badAuthors });
+      expect(await verifyReleaseOnMerge(bad.input, bad.evidence)).toMatchObject({ release: true, ok: false });
+    }
 
     // Without a merged fix PR into X.Y.x, refuse.
     const noFixPr = makeFixture({
@@ -671,7 +708,7 @@ describe("verifyReleaseOnMerge", () => {
 
   test("reads the author labs of a merge head from the merged PR's own commits (#1733 real data)", async () => {
     // Head cf0391b4c is the Gemini merge of PR #1731; the released commit
-    // a7338686d is DeepSeek's, so Antenor's Gemini approval is cross-lab.
+    // a7338686d is DeepSeek's, so the Gemini approval is cross-lab.
     const { input, evidence } = makePromotion1733Fixture();
     const res = await verifyReleaseOnMerge(input, evidence);
     expect(res).toMatchObject({ release: true, ok: true, version: "3.19.0", pull: 1733, run: 49418925330, head: R1733.releaseHead });
@@ -716,6 +753,30 @@ describe("verifyReleaseOnMerge", () => {
     // A merge head that merged no PR is not attributed to the merger's own trailer.
     const noMergedPr = makePromotion1733Fixture({ mergedPullsForHead: "none" });
     expect(await verifyReleaseOnMerge(noMergedPr.input, noMergedPr.evidence)).toMatchObject({ release: true, ok: false });
+
+    // A second lab on a later page is read and refuses that lab's approval.
+    const secondLabOnLaterPage = Array.from({ length: 100 }, (_, i) => ({
+      sha: (i + 1).toString(16).padStart(40, "0"),
+      message: "release: part\n\nAgent: DeepSeek V4.1 Flash · implementer",
+    }));
+    secondLabOnLaterPage.push({ sha: sha("f"), message: "release: fix\n\nAgent: Gemini Neon 4 · reviewer" });
+    const laterLabRefused = makePromotion1733Fixture({ mergedPullCommits: secondLabOnLaterPage });
+    expect(await verifyReleaseOnMerge(laterLabRefused.input, laterLabRefused.evidence)).toMatchObject({ release: true, ok: false });
+    const laterLabClaude = makePromotion1733Fixture({
+      mergedPullCommits: secondLabOnLaterPage,
+      comments: [{ id: 7717819508, user: { login: "floor" }, body: `Approve at ${R1733.releaseHead}\n\n**Agent:** Claude Opus 5.5 · orchestrator` }],
+    });
+    expect(await verifyReleaseOnMerge(laterLabClaude.input, laterLabClaude.evidence)).toMatchObject({ release: true, ok: true });
+
+    // GitHub caps the PR commits endpoint at 250; truncated evidence is refused.
+    const capped = Array.from({ length: 250 }, (_, i) => ({
+      sha: (i + 1).toString(16).padStart(40, "0"),
+      message: "release: part\n\nAgent: DeepSeek V4.1 Flash · implementer",
+    }));
+    const truncated = makePromotion1733Fixture({ mergedPullCommits: capped, mergedPullReportedCommits: 300 });
+    expect(await verifyReleaseOnMerge(truncated.input, truncated.evidence)).toMatchObject({ release: true, ok: false });
+    const oneReportedTwo = makePromotion1733Fixture({ mergedPullReportedCommits: 2 });
+    expect(await verifyReleaseOnMerge(oneReportedTwo.input, oneReportedTwo.evidence)).toMatchObject({ release: true, ok: false });
   });
 });
 
