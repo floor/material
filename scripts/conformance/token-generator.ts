@@ -196,6 +196,8 @@ function tokenSpec(token: SpineToken): SpecReference {
       && token.token === "md.comp.sheet.side.docked.modal.container.shape" ? "CornerLarge"
     : token.value === "md.sys.shape.corner.large.end"
       && token.token === "md.comp.navigation-drawer.container.shape" ? "CornerLarge"
+    : token.value === "md.sys.shape.corner.large.top"
+      && token.token === "md.comp.navigation-drawer.bottom.container.shape" ? "CornerLargeTop"
     : undefined;
   const resolved = edgeShape ?? specValue(token.value);
   const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];

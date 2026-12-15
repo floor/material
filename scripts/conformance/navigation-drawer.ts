@@ -122,5 +122,6 @@ await measureNavigation({
     modal: { config: { variant: "modal" }, parts },
     dense: { config: { variant: "standard", dense: true }, parts, geometryOnly: true },
     "modal-end": { config: { variant: "modal", position: "end" }, parts, geometryOnly: true },
+    "modal-bottom": { config: { variant: "modal", position: "bottom" }, parts, geometryOnly: true },
   },
 });
