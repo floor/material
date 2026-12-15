@@ -86,7 +86,8 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
       card.element.style.cssText = "width:344px;margin-bottom:24px";
       card.addMedia(createCardMedia({ src: 'https://mtrl.test/card.svg', aspectRatio: "16:9", contain: true }));
       card.setHeader(createCardHeader({ title: "Old" }));
-      card.setHeader(createCardHeader({ title: "Trip", subtitle: "Paris", avatar: "<img alt='' src='https://mtrl.test/card.svg'>", action: "<button>More</button>" }));
+      const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>';
+      card.setHeader(createCardHeader({ title: "Trip", subtitle: "Paris", icon, avatar: "<img alt='' src='https://mtrl.test/card.svg'>", action: "<button>More</button>" }));
       card.addContent(createCardContent({ text: "A weekend away" }));
       card.setActions(createCardActions());
       const action = document.createElement("button"); action.textContent = "Share";
@@ -113,6 +114,33 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
     };
   });
   assert.deepEqual(styles, { header: "flex", title: "22px", subtitle: "14px", avatar: "40px", padding: "16px", actions: "flex", alignment: "flex-end", image: "contain" });
+  // The card-owned header icon: primary at 24dp in all three variants, after
+  // the avatar and before the text.
+  const icon = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--mtrl-sys-color-primary)";
+    document.body.append(probe);
+    const primary = getComputedStyle(probe).color;
+    probe.remove();
+    const header = document.querySelector("#card-elevated .mtrl-card__header")!;
+    return {
+      primary,
+      children: [...header.children].map(child => child.classList[0]),
+      variants: ["elevated", "filled", "outlined"].map(variant => {
+        const part = document.querySelector(`#card-${variant} .mtrl-card__header-icon`) as HTMLElement | null;
+        if (!part) return `${variant}: missing`;
+        const style = getComputedStyle(part);
+        return `${variant}: ${style.color} ${style.width} ${style.height}`;
+      }),
+    };
+  });
+  assert.equal(icon.primary, "rgb(103, 80, 164)");
+  assert.deepEqual(icon.children, ["mtrl-card__header-avatar", "mtrl-card__header-icon", "mtrl-card__header-text", "mtrl-card__header-action"]);
+  assert.deepEqual(icon.variants, [
+    "elevated: rgb(103, 80, 164) 24px 24px",
+    "filled: rgb(103, 80, 164) 24px 24px",
+    "outlined: rgb(103, 80, 164) 24px 24px",
+  ]);
   const media = await root.locator(".mtrl-card__media").boundingBox();
   assert(media && Math.abs(media.width / media.height - 16 / 9) < 0.01);
   // A header with content and actions after it keeps the interior bottom pad.
@@ -131,6 +159,7 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
     document.body.append(card.element);
   });
   const only = page.locator("#card-header-only .mtrl-card__header");
+  assert.equal(await only.locator(".mtrl-card__header-icon").count(), 0);
   assert.equal(await only.evaluate(element => getComputedStyle(element).paddingTop), "16px");
   const headerOnly = await only.evaluate(element => {
     const card = element.parentElement!;
