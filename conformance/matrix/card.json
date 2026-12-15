@@ -1193,6 +1193,84 @@
         "issue": null
       },
       {
+        "id": "card/m3/elevated-card/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.elevated-card.icon.color",
+        "case": "elevated/light/icon",
+        "element": "icon",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.elevated-card.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/elevated-card/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.elevated-card.icon.size",
+        "case": "elevated/light/icon",
+        "element": "icon",
+        "variant": "elevated",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.elevated-card.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/m3/elevated-card/pressed/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -2042,6 +2120,84 @@
         },
         "material": {
           "value": "0.08",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/filled-card/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.filled-card.icon.color",
+        "case": "filled/light/icon",
+        "element": "icon",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/filled-card/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.filled-card.icon.size",
+        "case": "filled/light/icon",
+        "element": "icon",
+        "variant": "filled",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.filled-card.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
           "engines": null
         },
         "status": {
@@ -3044,6 +3200,84 @@
         "issue": null
       },
       {
+        "id": "card/m3/outlined-card/icon/color",
+        "property": "Icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-card.icon.color",
+        "case": "outlined/light/icon",
+        "element": "icon",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "card/m3/outlined-card/icon/size",
+        "property": "Icon size",
+        "aspect": "size",
+        "m3Token": "md.comp.outlined-card.icon.size",
+        "case": "outlined/light/icon",
+        "element": "icon",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/cards/specs",
+          "section": "Tokens & specs · md.comp.outlined-card.icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "card/m3/outlined-card/outline/color",
         "property": "Outline color",
         "aspect": "colour",
@@ -3486,7 +3720,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34139896b0b20bd3ca31ad497eacc06442a20e4d3e7d093ed7614c0c0d411e36",
-    "measurementHash": "33fe72bd958c5707bfe20a746093aa8cebc3074ac9a61f2e0fac58a83110c12a"
+    "inputHash": "a2d3fb56506a19b0df7f5cda7a252af2bb15f2a821744bcbc5e60915fa99b506",
+    "measurementHash": "387f33dfeae42a72046cd37eb8453911549889a28ef9335a0e94044a5a56b60e"
   }
 }

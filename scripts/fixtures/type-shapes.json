@@ -342,6 +342,13 @@
       "string"
     ]
   },
+  "CardHeaderConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "CardHeadingLevel": {
     "kind": "union",
     "members": [

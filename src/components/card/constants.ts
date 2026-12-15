@@ -80,6 +80,7 @@ export const CARD_CLASSES = {
   TITLE: 'card__header-title',
   SUBTITLE: 'card__header-subtitle',
   AVATAR: 'card__header-avatar',
+  HEADER_ICON: 'card__header-icon',
   HEADER_ACTION: 'card__header-action',
   CONTENT: 'card__content',
   MEDIA: 'card__media',
