@@ -15,8 +15,9 @@
  *    snapshot, so after each set the step waits one frame and reads
  *    `getAnimations()` once, for the target subtree, its open shadow roots,
  *    and the document when there is no target, until none are running. An
- *    empty first read is confirmed on the next frame. The whole step shares
- *    one cap of 2 s;
+ *    empty first read is confirmed on the next frame. A frame that arrives
+ *    after the 2 s cap is still awaited and rescanned, because a late frame
+ *    is what advances a late animation; the whole step shares one cap of 2 s;
  * 2. every scroller has stopped — a `scrollTo({behavior: "smooth"})` or a fling
  *    is no Web Animations animation, so the document's scroller and every
  *    scroll container in the target's subtree, open shadow roots included, are
@@ -139,10 +140,15 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       const started = performance.now();
       const left = (): number => cap - (performance.now() - started);
       const nextFrame = (remaining: number): Promise<"done" | "timeout"> => new Promise((resolve) => {
-        const timer = setTimeout(() => resolve("timeout"), remaining);
+        // The deadline must not cancel the frame wait: WebKit advances its
+        // animation timeline on a frame, so a late frame is what ends a late
+        // animation. Report the expired deadline after that frame, and let
+        // the fresh scan judge the state it produced.
+        let expired = false;
+        const timer = setTimeout(() => { expired = true; }, remaining);
         requestAnimationFrame(() => {
           clearTimeout(timer);
-          resolve("done");
+          resolve(expired ? "timeout" : "done");
         });
       });
       let pending = running();

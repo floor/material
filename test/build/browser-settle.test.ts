@@ -5,9 +5,11 @@ import { settle } from "../../scripts/browser-settle";
 
 // Run the actual page callback against a clock that fires the deadline before
 // the next frame. The scroll and paint steps after it are already settled.
-function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation") {
+function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late") {
   let now = 0;
   let step = 0;
+  let frameRan = false;
+  const queueFrame = (callback: () => void) => setTimeout(callback, 0);
   const captured = { id: "ripple", playState: "running" };
   const page = {
     async evaluate(callback: Function, args: unknown) {
@@ -26,14 +28,26 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
             if (atDeadline === "infinite") return [{
               id: "spinner", playState: "running", effect: { getComputedTiming: () => ({ iterations: Infinity }) },
             }];
+            if (atDeadline === "late" && !frameRan) return [captured];
             return [];
           },
         },
         performance: { now: () => now },
-        requestAnimationFrame: () => 1,
+        clearTimeout() {},
+        requestAnimationFrame(callback: () => void) {
+          queueFrame(() => {
+            frameRan = true;
+            if (atDeadline === "late") {
+              captured.playState = "finished";
+              now += 16;
+            }
+            callback();
+          });
+          return 1;
+        },
         setTimeout(fire: () => void, delay: number) {
           now += delay;
-          if (atDeadline !== "captured") captured.playState = "finished";
+          if (atDeadline !== "captured" && atDeadline !== "late") captured.playState = "finished";
           fire();
           return 1;
         },
@@ -48,6 +62,10 @@ describe("animation deadline before the next frame", () => {
     await lateFrame("finished");
     await lateFrame("confirmation");
     await lateFrame("infinite");
+  });
+
+  test("accepts animations that finish on the late frame after the deadline", async () => {
+    await lateFrame("late");
   });
 
   test("rejects a still-running captured animation missing from the fresh scan", async () => {
