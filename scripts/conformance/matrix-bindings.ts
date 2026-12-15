@@ -395,6 +395,7 @@ export const bindings: FixtureBinding[] = [
     ["end-padding/no-fab/rest", "End padding without FAB", "spacing", "plain/base/light", css("root", "paddingRight")],
     ["container-height/no-fab/rest", "Bottom app bar height without FAB", "size", "plain/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
     ["container-colour/no-fab/rest", "Bottom app bar tone without FAB", "colour", "plain/base/light", colour("root"), "BottomAppBarTokens.ContainerColor"],
+    ["container-elevation/no-fab/rest", "Container elevation", "elevation", "plain/base/light", elevation("root"), "BottomAppBarTokens.ContainerElevation"],
     ["m3/bottom-app-bar/container/shape", "Container shape", "shape", "plain/base/light", corner("root"),
       "BottomAppBarTokens.ContainerShape", undefined, "md.comp.bottom-app-bar.container.shape",
       generatedTokenSpec("bottom-app-bar", "md.comp.bottom-app-bar.container.shape")],
