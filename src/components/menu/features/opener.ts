@@ -4,11 +4,13 @@ import { createMenuTasks } from "./tasks";
 import {
   MenuConfig,
   MenuFeatureHost,
+  MenuIconButtonOpener,
   MenuOpenerApi,
   OpenerComponent,
   OpenerTarget,
 } from "../types";
 import { focusWithin } from "./layer";
+import { setHTML } from "../../../core/dom/html";
 
 /**
  * A component used as the menu opener. It is resolved by its element,
@@ -44,57 +46,100 @@ const withOpener =
   const state = {
     openerElement: null as HTMLElement | null,
     openerComponent: null as OpenerComponent | null,
+    ownedOpener: null as HTMLButtonElement | null,
     activeClass: "", // Store the appropriate active class based on element type
   };
 
+  const isIconButtonOpener = (opener: OpenerTarget): opener is MenuIconButtonOpener =>
+    typeof opener === "object" && opener !== null && "kind" in opener && opener.kind === "icon-button";
+
+  const createOwnedIconButton = (descriptor: MenuIconButtonOpener): HTMLButtonElement => {
+    if (!(descriptor.mount instanceof HTMLElement)) {
+      throw new Error("Menu icon-button opener requires a mount HTMLElement");
+    }
+    const label = typeof descriptor.label === "string" ? descriptor.label.trim() : "";
+    if (!label) {
+      throw new Error("Menu icon-button opener requires a non-empty accessible label");
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = [
+      component.getClass("menu__opener"),
+      component.getClass("menu__opener--icon-button"),
+      component.getClass(
+        config.variant !== "baseline" && config.color === "vibrant"
+          ? "menu__opener--vibrant"
+          : "menu__opener--standard",
+      ),
+      descriptor.selected ? component.getClass("menu__opener--selected") : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    button.setAttribute("aria-label", label);
+    button.disabled = Boolean(descriptor.disabled);
+    if (descriptor.icon) {
+      const iconSpan = document.createElement("span");
+      iconSpan.className = component.getClass("menu__opener-icon");
+      iconSpan.setAttribute("aria-hidden", "true");
+      setHTML(iconSpan, descriptor.icon);
+      button.append(iconSpan);
+    }
+    descriptor.mount.append(button);
+    return button;
+  };
+
   /**
-   * Resolves the opener element from string, direct reference, or component
+   * Resolves the opener element from string, direct reference, component, or owned descriptor
    * Handles components with element property, components with getElement() method,
    * or DOM elements directly
    */
   const resolveOpener = (
     opener: OpenerTarget,
-  ): { element: HTMLElement | null; component: OpenerComponent | null } => {
-    if (!opener) return { element: null, component: null };
+  ): { element: HTMLElement | null; component: OpenerComponent | null; owned: boolean } => {
+    if (!opener) return { element: null, component: null, owned: false };
+
+    if (isIconButtonOpener(opener)) {
+      return { element: createOwnedIconButton(opener), component: null, owned: true };
+    }
 
     // Handle string selector
     if (typeof opener === "string") {
       const element = document.querySelector(opener);
       if (!element) {
         console.warn(`Menu opener not found: ${opener}`);
-        return { element: null, component: null };
+        return { element: null, component: null, owned: false };
       }
-      return { element: element as HTMLElement, component: null };
+      return { element: element as HTMLElement, component: null, owned: false };
     }
 
     // Handle component with element property (most common case)
     if (typeof opener === "object" && opener !== null) {
       // Case 1: Component with element property
       if ("element" in opener && opener.element instanceof HTMLElement) {
-        return { element: opener.element, component: opener };
+        return { element: opener.element, component: opener, owned: false };
       }
 
       // Case 2: Component with getElement method
       if ("getElement" in opener && typeof opener.getElement === "function") {
         const element = opener.getElement();
         if (element instanceof HTMLElement) {
-          return { element, component: opener };
+          return { element, component: opener, owned: false };
         }
       }
 
       // Case 3: Component with input property (like text field)
       if ("input" in opener && opener.input instanceof HTMLElement) {
-        return { element: opener.input, component: opener };
+        return { element: opener.input, component: opener, owned: false };
       }
 
       // Case 4: Direct HTML element
       if (opener instanceof HTMLElement) {
-        return { element: opener, component: null };
+        return { element: opener, component: null, owned: false };
       }
     }
 
     console.warn("Invalid opener type:", opener);
-    return { element: null, component: null };
+    return { element: null, component: null, owned: false };
   };
 
   /**
@@ -130,8 +175,9 @@ const withOpener =
   const setupOpenerEvents = (openerData: {
     element: HTMLElement;
     component: OpenerComponent | null;
+    owned?: boolean;
   }): void => {
-    const { element: openerElement, component: openerComponent } = openerData;
+    const { element: openerElement, component: openerComponent, owned = false } = openerData;
 
     if (tasks.destroyed || !openerElement) return;
 
@@ -143,6 +189,7 @@ const withOpener =
     // Store references
     state.openerElement = openerElement;
     state.openerComponent = openerComponent;
+    state.ownedOpener = owned ? (openerElement as HTMLButtonElement) : null;
 
     // Determine the appropriate active class for this opener
     state.activeClass = determineActiveClass(openerElement);
@@ -267,10 +314,15 @@ const withOpener =
     });
   };
 
+  const isOpenerDisabled = (): boolean =>
+    Boolean((state.openerElement as HTMLButtonElement | null)?.disabled) ||
+    state.openerElement?.getAttribute("aria-disabled") === "true";
+
   /**
    * Handles opener element click
    */
   const handleOpenerClick = (e: MouseEvent): void => {
+    if (isOpenerDisabled()) return;
     e.preventDefault();
     e.stopPropagation();
 
@@ -291,7 +343,7 @@ const withOpener =
    */
   const handleOpenerKeydown = (e: KeyboardEvent): void => {
     // Only handle events if we have a menu controller
-    if (!component.menu) return;
+    if (!component.menu || isOpenerDisabled()) return;
 
     // Determine if menu is currently open
     const isOpen = component.menu.isOpen();
@@ -395,6 +447,11 @@ const withOpener =
       setOpenerActive(false);
     }
 
+    if (state.ownedOpener) {
+      state.ownedOpener.remove();
+      state.ownedOpener = null;
+    }
+
     // Reset state
     state.openerComponent = null;
     state.openerElement = null;
@@ -423,8 +480,8 @@ const withOpener =
   };
 
   // Initialize with provided opener
-  const { element, component: openerComponent } = resolveOpener(config.opener);
-  if (element) setupOpenerEvents({ element, component: openerComponent });
+  const { element, component: openerComponent, owned } = resolveOpener(config.opener);
+  if (element) setupOpenerEvents({ element, component: openerComponent, owned });
   else if (!config.listbox) syncMenuName(null);
 
   // Register with lifecycle if available
@@ -472,7 +529,7 @@ const withOpener =
       setOpener(opener: OpenerTarget) {
         const resolved = resolveOpener(opener);
         if (resolved.element) {
-          setupOpenerEvents({ element: resolved.element, component: resolved.component });
+          setupOpenerEvents({ element: resolved.element, component: resolved.component, owned: resolved.owned });
         }
         return component;
       },
