@@ -56,6 +56,11 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       padding 0.3s ease-in-out;
   }
   
+  // Supporting text below the title in the native sizes and flexible layouts.
+  &__subtitle {
+    color: t.color('on-surface-variant');
+  }
+
   // Leading section (usually navigation icon). Compose's LeadingIconColor is
   // OnSurface, not the standard icon button's OnSurfaceVariant
   // (tokens/AppBarTokens.kt:31), and a slotted bare button takes the same
@@ -93,6 +98,30 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
     button { color: inherit; }
   }
   
+  // Native small app bar with a subtitle: the title and subtitle stack in the
+  // headline column, the subtitle as label-medium (md.comp.app-bar.small.subtitle.font).
+  &:not(.#{$component}--center, .#{$component}--medium, .#{$component}--large, .#{$component}--medium-flexible, .#{$component}--large-flexible) {
+    .#{$component}__subtitle {
+      @include m.typography('label-medium');
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:has(> .#{$component}__subtitle:not([hidden])) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: auto auto;
+      align-content: center;
+      align-items: center;
+
+      .#{$component}__leading { grid-column: 1; grid-row: 1 / 3; }
+      .#{$component}__headline { grid-column: 2; grid-row: 1; flex: none; min-inline-size: 0; }
+      .#{$component}__subtitle { grid-column: 2; grid-row: 2; min-inline-size: 0; }
+      .#{$component}__trailing { grid-column: 3; grid-row: 1 / 3; }
+    }
+  }
+
   // Center-aligned top app bar
   &--center {
     .#{$component}__headline {
@@ -132,6 +161,35 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       margin-inline-start: 16px;
       @include m.typography('headline-small');
     }
+
+    // Medium subtitle: label-large below the headline (md.comp.app-bar.medium.subtitle.font);
+    // the bar grows from its 112dp minimum to fit the two lines.
+    .#{$component}__subtitle {
+      @include m.typography('label-large');
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-inline-start: 16px;
+      margin-block-end: 16px;
+    }
+
+    &:has(.#{$component}__subtitle:not([hidden])) {
+      height: auto;
+      min-height: 112px;
+
+      .#{$component}__row:has(> .#{$component}__subtitle:not([hidden])) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .#{$component}__headline,
+      .#{$component}__subtitle {
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      .#{$component}__headline { margin-bottom: 0; }
+    }
   }
   
   // Large top app bar - 152dp height
@@ -159,6 +217,35 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       margin-bottom: 28px;
       margin-inline-start: 16px;
       @include m.typography('headline-medium');
+    }
+
+    // Large subtitle: title-medium below the headline (md.comp.app-bar.large.subtitle.font);
+    // the bar grows from its 152dp minimum to fit the two lines.
+    .#{$component}__subtitle {
+      @include m.typography('title-medium');
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-inline-start: 16px;
+      margin-block-end: 20px;
+    }
+
+    &:has(.#{$component}__subtitle:not([hidden])) {
+      height: auto;
+      min-height: 152px;
+
+      .#{$component}__row:has(> .#{$component}__subtitle:not([hidden])) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .#{$component}__headline,
+      .#{$component}__subtitle {
+        max-inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      .#{$component}__headline { margin-bottom: 0; }
     }
   }
   
@@ -196,6 +283,39 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       }
 
       .#{$component}__trailing { order: 2; }
+
+      &:has(.#{$component}__subtitle:not([hidden])) {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-rows: auto auto;
+        align-content: center;
+        align-items: center;
+        height: auto;
+        min-height: 64px;
+
+        .#{$component}__leading { order: 0; grid-column: 1; grid-row: 1 / 3; }
+        .#{$component}__headline {
+          order: 0;
+          grid-column: 2;
+          grid-row: 1;
+          flex: none;
+          min-inline-size: 0;
+          margin: 0;
+          @include m.typography('title-large');
+        }
+        .#{$component}__subtitle {
+          order: 0;
+          grid-column: 2;
+          grid-row: 2;
+          min-inline-size: 0;
+          margin: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          @include m.typography('label-medium');
+        }
+        .#{$component}__trailing { order: 0; grid-column: 3; grid-row: 1 / 3; }
+      }
     }
   }
   
@@ -239,6 +359,7 @@ $bare-button: 'button:not([class*="#{base.$prefix}-"])';
       .#{$component}__row:first-child { padding-inline: 4px; }
       .#{$component}__row:last-child { padding-inline: 16px; }
       .#{$component}__headline { margin-inline: 0; }
+      .#{$component}__subtitle { margin-inline: 0; }
     }
 
     :is(.#{$component}__leading, .#{$component}__trailing) > #{$small-icon},

@@ -1,6 +1,6 @@
 import type { ComponentTables } from "../token-tables";
 
-const colours = ["primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container"] as const;
+const colours = ["primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container", "surface"] as const;
 
 const states = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
 
@@ -20,7 +20,7 @@ const tables: ComponentTables = {
       match: { variant, state },
       fixtureCase: `${variant}/default/${fixtureState}`,
     }))),
-    ...(["primary", "secondary", "tertiary"] as const).flatMap(variant => [
+    ...(["primary", "secondary", "tertiary", "surface"] as const).flatMap(variant => [
       { match: { variant, emphasis: "lowered" as const }, fixtureCase: `${variant}/lowered/rest` },
       ...states.map(([state, fixtureState]) => ({
         match: { variant, state, emphasis: "lowered" as const },
@@ -40,7 +40,12 @@ const tables: ComponentTables = {
     "md.comp.fab.large.container.width": "fab/container-width/large",
     "md.comp.fab.large.icon.size": "fab/icon-size/large",
   },
-  manual: [],
+  manual: [
+    {
+      suffix: "container.surface-tint-layer.color",
+      reason: "The shared accepted-deviation rule covers the surface tint (#1239): the library paints no separate tint layer, using the surface-container roles directly.",
+    },
+  ],
 };
 
 export default tables;

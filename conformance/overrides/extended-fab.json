@@ -69,6 +69,9 @@
  "extended-fab/m3/extended-fab/secondary/label-text/font": {
   "reason": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text."
  },
+ "extended-fab/m3/extended-fab/surface/label-text/font": {
+  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+ },
  "extended-fab/m3/extended-fab/tertiary/label-text/font": {
   "reason": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text."
  }

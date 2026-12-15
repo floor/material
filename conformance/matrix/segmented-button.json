@@ -2070,11 +2070,16 @@
           }
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L73",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
         },
         "material": {
           "value": "OnSecondaryContainer",
@@ -2087,7 +2092,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2197,7 +2202,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "dc1213324734318a9eff4e1f7225b5d3bd94d8f4ab7a0a6161d2819f271c1032",
-    "measurementHash": "587c35b654af1835a810e9b6f4859f5a5d03fd088ca1b2c7f567bfb31d5030c1"
+    "inputHash": "a52f931c67cf5671794eca1b8bdd1437ea2d9b104ef07fa9a1f6f30f941e2a6c",
+    "measurementHash": "6cafc84df1ea568a2f16b38c598184949dd76f4ae2a2f54f9c9f5d2333207fec"
   }
 }

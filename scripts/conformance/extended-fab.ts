@@ -200,8 +200,8 @@ for (const size of ["medium", "large"] as const) {
   cases.push({ id: `primary-container/${size}/hover`, state: "hover", mount, config: { variant: "primary-container", size }, parts, properties });
 }
 
-// The public string option still accepts "surface". Measure the rendered
-// fallback without introducing a surface colour or changing the product.
+// Surface color style with the expressive small size: size and variant stay
+// independently configurable (#1154).
 const surfaceParts = [...parts, { name: "label-text", selector: ".mtrl-extended-fab__text" }];
 const surface = { variant: "surface", size: "small" };
 for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
@@ -215,6 +215,27 @@ for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
   cases.push({
     id: `surface/small/lowered/${state}`, mount, config: { ...surface, emphasis: "lowered" }, state,
     parts: state === "pressed" ? [...surfaceParts, rippleWave] : surfaceParts, properties,
+    stateProbe: {
+      ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+      marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+    },
+  });
+}
+
+// Baseline Surface color style (#1154): the surface tokens name the baseline
+// extended FAB geometry and LabelLarge typography, witnessed at size: "baseline".
+const surfaceBaseline = { variant: "surface", size: "baseline" };
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `surface/baseline/${state}`, mount, config: surfaceBaseline, state,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
+    stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
+  });
+}
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `surface/baseline/lowered/${state}`, mount, config: { ...surfaceBaseline, emphasis: "lowered" }, state,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
     stateProbe: {
       ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
       marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },

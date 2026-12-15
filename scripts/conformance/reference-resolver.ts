@@ -100,7 +100,7 @@ export type NoValueRule = { pattern: RegExp; reason: string; whenNull?: boolean 
 
 /** Rules owned by one component: `scripts/conformance/reference-resolver/<component>.ts`.
  * A component file holds only rules that match tokens of that one component; rules that span
- * components (surface tint, the shared FAB surface), or name a component with no matrix page
+ * components (the surface-tint deviation), or name a component with no matrix page
  * (scroll-field), stay in `sharedResolverRules` so every page hashes them. */
 export type ComponentRules = {
   deprecatedTokens?: readonly DeprecatedTokenRule[];
@@ -125,7 +125,6 @@ export const sharedResolverRules: ComponentRules = {
     },
   ],
   missingVariants: [
-    { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
     {
       pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
       key: "scroll-field/multi-digit-widths",
