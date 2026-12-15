@@ -5,6 +5,12 @@ import { callbacksFixture } from "../components/callbacks.fixture";
 
 const mount = callbacksFixture();
 
+test("the position attribute maps the bottom placement into the factory config", () => {
+  expect(drawerElement.spec.attributes?.position).toMatchObject({ type: "string", config: "position" });
+  const drawer = mount(createDrawer({ position: "bottom" }));
+  expect(drawer.element.classList.contains("mtrl-drawer--bottom")).toBe(true);
+});
+
 test("drawer declarations read nested links, initial state and only the parent label", () => {
   const host = document.createElement("m-drawer");
   host.setAttribute("value", "child");

@@ -263,7 +263,7 @@ test("an open dialog keeps its settled surface and slots in the declarative shad
   const footer = dialog.querySelector('[part="footer"]')!;
   expect(footer).not.toBeNull();
   expect(footer.getAttribute("style") ?? "").not.toMatch(/display:\s*none/);
-  expect([...dialog.querySelectorAll("slot")].map(slot => slot.getAttribute("name"))).toEqual(["headline", null, "actions"]);
+  expect([...dialog.querySelectorAll("slot")].map(slot => slot.getAttribute("name"))).toEqual(["icon", "headline", null, "actions"]);
 });
 
 test("a toolbar renders its shadow root and writes no roving tabindex", () => {

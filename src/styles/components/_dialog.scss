@@ -330,6 +330,65 @@ dialog.#{$component} {
     }
 }
 
+// Basic dialog hero icon. md.comp.dialog.with-icon.icon.color = Secondary and
+// icon.size = 24dp (DialogTokens.kt:52,65 at 08ec699d).
+.#{$component}__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    color: t.color("secondary");
+    // The icon wrapper paints the glyph in the secondary role; an explicit
+    // fill on the SVG or its shapes still wins over the inherited fill.
+    fill: currentColor;
+
+    svg {
+        width: 100%;
+        height: 100%;
+    }
+
+    // The element's slotted icon is light DOM: only ::slotted reaches the
+    // assigned SVG from the shadow stylesheet.
+    > slot[name="icon"]::slotted(svg) {
+        width: 100%;
+        height: 100%;
+    }
+}
+
+// With an icon the basic dialog is center-aligned, 16dp between icon and
+// title (m3.material.io/components/dialogs/specs, read 2026-12-15).
+.#{$component}--with-icon {
+    .#{$component}__header {
+        position: relative;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        text-align: center;
+    }
+
+    .#{$component}__header-content {
+        flex: none;
+        width: 100%;
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .#{$component}__content {
+        text-align: center;
+    }
+
+    .#{$component}__header-close {
+        position: absolute;
+        top: 16px;
+        inset-inline-end: 16px;
+        margin: 0;
+    }
+}
+
 // Dialog content
 // MD3: Body medium typography, on-surface-variant for supporting text
 .#{$component}__header:empty {
