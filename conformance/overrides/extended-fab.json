@@ -63,16 +63,13 @@
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabSmallTokens.kt#L33"
   }
  },
- "extended-fab/m3/extended-fab/label-text": {
-  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match."
- },
  "extended-fab/m3/extended-fab/primary/label-text/font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text."
  },
  "extended-fab/m3/extended-fab/secondary/label-text/font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text."
  },
  "extended-fab/m3/extended-fab/tertiary/label-text/font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text."
  }
 }

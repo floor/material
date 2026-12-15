@@ -521,10 +521,9 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -532,10 +531,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -3012,8 +3011,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
-        "issue": null
+        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "extended-fab/m3/extended-fab/primary/label-text/line-height",
@@ -3052,7 +3051,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3092,7 +3091,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3132,7 +3131,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5655,8 +5654,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
-        "issue": null
+        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "extended-fab/m3/extended-fab/secondary/label-text/line-height",
@@ -5695,7 +5694,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5735,7 +5734,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5775,7 +5774,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8429,8 +8428,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
-        "issue": null
+        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "extended-fab/m3/extended-fab/tertiary/label-text/line-height",
@@ -8469,7 +8468,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8509,7 +8508,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8549,7 +8548,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -9028,7 +9027,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fb635d376c0177413983c08d4c514038cc1dab626120d68c5c5a035be92b34b5",
-    "measurementHash": "5675bb4d945b63f59e3af2549edc71479be061965db7211bc74aafa0c0856d62"
+    "inputHash": "c33340fb17be82c4a7733d7d728b83a2da81c59896c101e17113ab54594a160d",
+    "measurementHash": "3c4000edbae02cca76c97e7cb36d2405e9bd39a4f37821d3a498dd3ab5f667af"
   }
 }
