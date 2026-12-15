@@ -79,13 +79,13 @@ for (const engine of [chromium, webkit]) {
               const r = el.getBoundingClientRect();
               return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
             };
-            let bar: ReturnType<typeof api.createAppBar>;
-            let host: HTMLElement | undefined;
+            let factoryBar: ReturnType<typeof api.createAppBar> | null = null;
+            let host: HTMLElement | null = null;
             if (form === "factory") {
-              bar = api.createAppBar({ title: "Inbox", type, subtitle: "Latest", scrollable: false });
-              bar.addLeadingElement(api.createIconButton({ ariaLabel: "Back", icon }).element);
-              bar.addTrailingElement(api.createIconButton({ ariaLabel: "More", icon }).element);
-              document.body.append(bar.element);
+              factoryBar = api.createAppBar({ title: "Inbox", type, subtitle: "Latest", scrollable: false });
+              factoryBar.addLeadingElement(api.createIconButton({ ariaLabel: "Back", icon }).element);
+              factoryBar.addTrailingElement(api.createIconButton({ ariaLabel: "More", icon }).element);
+              document.body.append(factoryBar.element);
             } else {
               host = document.createElement("m-app-bar");
               host.setAttribute("type", type);
@@ -106,24 +106,15 @@ for (const engine of [chromium, webkit]) {
             const frames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
             return (async () => {
               await frames();
-              const barElement = form === "factory" ? bar.element : host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
-              const headline = (form === "factory" ? bar.getHeadlineElement() : host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar__headline"))!;
+              const barElement = factoryBar ? factoryBar.element : host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
+              const headline = factoryBar ? factoryBar.getHeadlineElement()! : host!.shadowRoot!.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
               const read = () => {
-                const subtitle = (form === "factory" ? bar.element : host!.shadowRoot!).querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle");
+                const scope: ParentNode = factoryBar ? factoryBar.element : host!.shadowRoot!;
+                const subtitle = scope.querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle");
                 const style = subtitle ? getComputedStyle(subtitle) : null;
                 const box = subtitle ? rect(subtitle) : null;
                 const parent = barElement.getBoundingClientRect();
-                const rows = barElement.querySelectorAll<HTMLElement>(".mtrl-top-app-bar__row");
-                const lastRow = rows[rows.length - 1];
                 return {
-                  debugRuleMatches: form === "element" && lastRow ? Array.from(host!.shadowRoot!.adoptedStyleSheets).flatMap(sheet => Array.from(sheet.cssRules)).filter(rule => rule.cssText.includes("flex-direction: column")).map(rule => ({ sel: (rule as CSSStyleRule).selectorText, matches: lastRow.matches((rule as CSSStyleRule).selectorText) })) : null,
-                  debugMatches: barElement.matches(".mtrl-top-app-bar--medium:has(.mtrl-top-app-bar__subtitle:not([hidden]))"),
-                  debugSheets: form === "element" ? host!.shadowRoot!.adoptedStyleSheets.length : null,
-                  debugHasRule: form === "element" ? Array.from(host!.shadowRoot!.adoptedStyleSheets).some(sheet => Array.from(sheet.cssRules).some(rule => rule.cssText.includes("medium:has"))) : null,
-                  debugRoot: barElement.className,
-                  debugRowDir: rows.length ? getComputedStyle(rows[rows.length - 1]!).flexDirection : null,
-                  debugParent: subtitle?.parentElement?.className ?? null,
-                  debugHeight: getComputedStyle(barElement).height,
                   present: !!subtitle,
                   hidden: subtitle?.hidden ?? null,
                   text: subtitle?.textContent ?? null,
@@ -138,57 +129,51 @@ for (const engine of [chromium, webkit]) {
                 };
               };
               const open = read();
-              if (form === "factory") bar.setSubtitle("Today");
+              if (factoryBar) factoryBar.setSubtitle("Today");
               else host!.setAttribute("subtitle", "Today");
               const updated = read();
-              if (form === "factory") bar.setSubtitle("");
+              if (factoryBar) factoryBar.setSubtitle("");
               else host!.setAttribute("subtitle", "");
               const hidden = read();
-              const plain = form === "factory"
-                ? (() => {
-                  const other = api.createAppBar({ title: "Inbox", type, scrollable: false });
-                  document.body.append(other.element);
-                  return other;
-                })()
-                : (() => {
-                  const other = document.createElement("m-app-bar");
-                  other.setAttribute("type", type);
-                  other.setAttribute("headline", "Inbox");
-                  other.setAttribute("no-scroll", "");
-                  document.body.append(other);
-                  return other;
-                })();
-              await frames();
-              const plainRoot = form === "factory" ? plain.element : (plain as HTMLElement).shadowRoot!;
-              const plainHeight = (form === "factory" ? plain.element : plainRoot.querySelector<HTMLElement>(".mtrl-top-app-bar")!).getBoundingClientRect().height;
+              let plainRoot: ParentNode;
+              let plainHeight: number;
+              let plainDestroy: () => void;
+              if (factoryBar) {
+                const other = api.createAppBar({ title: "Inbox", type, scrollable: false });
+                document.body.append(other.element);
+                await frames();
+                plainRoot = other.element;
+                plainHeight = other.element.getBoundingClientRect().height;
+                plainDestroy = () => other.destroy();
+              } else {
+                const other = document.createElement("m-app-bar");
+                other.setAttribute("type", type);
+                other.setAttribute("headline", "Inbox");
+                other.setAttribute("no-scroll", "");
+                document.body.append(other);
+                await frames();
+                plainRoot = other.shadowRoot!;
+                plainHeight = plainRoot.querySelector<HTMLElement>(".mtrl-top-app-bar")!.getBoundingClientRect().height;
+                plainDestroy = () => other.remove();
+              }
               const plainSubtitle = plainRoot.querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle");
-              if (form === "factory") plain.destroy();
-              else plain.remove();
-              const scrolled = form === "factory"
-                ? (() => {
-                  const other = api.createAppBar({ title: "Inbox", type, subtitle: "Latest", scrollable: false });
-                  document.body.append(other.element);
-                  other.setScrollState(true);
-                  return other;
-                })()
-                : null;
-              const scrolledRead = scrolled
-                ? (() => {
-                  const el = scrolled.element;
-                  const sub = el.querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle");
-                  const head = el.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
-                  return { subtitle: sub ? rect(sub) : null, headline: rect(head), bar: rect(el), hidden: sub ? sub.hidden : true };
-                })()
-                : null;
-              if (scrolled) scrolled.destroy();
-              if (form === "factory") bar.destroy();
+              const plainSubtitleVisible = !!plainSubtitle && !plainSubtitle.hidden && plainSubtitle.getClientRects().length > 0;
+              plainDestroy();
+              let scrolledRead: { subtitle: ReturnType<typeof rect> | null; headline: ReturnType<typeof rect>; bar: ReturnType<typeof rect>; hidden: boolean } | null = null;
+              if (factoryBar) {
+                const other = api.createAppBar({ title: "Inbox", type, subtitle: "Latest", scrollable: false });
+                document.body.append(other.element);
+                other.setScrollState(true);
+                const el = other.element;
+                const sub = el.querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle");
+                const head = el.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
+                scrolledRead = { subtitle: sub ? rect(sub) : null, headline: rect(head), bar: rect(el), hidden: sub ? sub.hidden : true };
+                other.destroy();
+              }
+              if (factoryBar) factoryBar.destroy();
               else host!.remove();
               document.documentElement.dir = "ltr";
-              return {
-                onSurfaceVariant, open, updated, hidden,
-                plainHeight, plainSubtitleVisible: !!plainSubtitle && !plainSubtitle.hidden && plainSubtitle.getClientRects().length > 0,
-                scrolledRead,
-              };
+              return { onSurfaceVariant, open, updated, hidden, plainHeight, plainSubtitleVisible, scrolledRead };
             })();
           }, { type, form, dir, icon }) as {
             onSurfaceVariant: string;
