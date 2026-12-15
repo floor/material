@@ -4,6 +4,7 @@ import { SideSheetConfig } from "../types";
 import { SIDE_SHEET_CLASSES, SIDE_SHEET_VARIANTS } from "../constants";
 
 import { setHTML } from "../../../core/dom/html";
+import { PREFIX } from "../../../core/config";
 import { getIcon } from "../../../core/icons/registry";
 /** The close affordance: an icon button that needs a name, not just a glyph */
 const CLOSE_ICON = `<svg viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/></svg>`;
@@ -26,6 +27,7 @@ export const withStructure =
     element.classList.add(root);
     element.classList.add(`${root}--${config.variant}`);
     element.classList.add(`${root}--${config.position}`);
+    if (config.detached) element.classList.add(`${root}--detached`);
 
     // In the top layer the root's ::backdrop is the scrim
     let scrim: HTMLElement | null = null;
@@ -44,7 +46,11 @@ export const withStructure =
     }
     const surface = isTopDialog ? element : container;
     container.tabIndex = -1;
-    if (config.width) container.style.width = `${config.width}px`;
+    if (config.width) {
+      container.style.width = `${config.width}px`;
+      const prefix = config.prefix ?? PREFIX;
+      container.style.setProperty(`--${prefix}-side-sheet-width`, `${config.width}px`);
+    }
     if (config.maxWidth) container.style.maxWidth = `${config.maxWidth}px`;
 
     let title: HTMLElement | null = null;

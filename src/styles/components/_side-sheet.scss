@@ -240,7 +240,6 @@ $component: "#{base.$prefix}-side-sheet";
         }
     }
 
-    // ---------------------------------------------------------------------
     // Which edge it docks to, and which corners round
     // ---------------------------------------------------------------------
     &--end {
@@ -274,11 +273,52 @@ $component: "#{base.$prefix}-side-sheet";
         }
     }
 
+    // Detached: 16dp from every screen edge and all four corners at CornerLarge
+    // (m3.material.io side-sheet specs, Margins (when detached) 16dp;
+    // md.comp.sheet.side.detached.container.shape = md.sys.shape.corner.large).
+    // The slide uses logical insets rather than a physical translate, so an
+    // inherited CSS direction works as dir="rtl" does.
+    &--detached {
+        .#{$component}__container {
+            position: absolute;
+            inset-block: 16px;
+            height: auto;
+            border-radius: v.shape("large");
+            transform: none;
+            transition: m.spring(inset-inline-start, fast-effects), m.spring(inset-inline-end, fast-effects);
+        }
+
+        &.#{$component}--end .#{$component}__container {
+            inset-inline-end: calc(-1 * (var(--#{$component}-width, 256px) + 16px));
+        }
+
+        &.#{$component}--start .#{$component}__container {
+            inset-inline-start: calc(-1 * (var(--#{$component}-width, 256px) + 16px));
+        }
+
+        &.#{$component}--open {
+            .#{$component}__container { transition: m.spring(inset-inline-start, default-spatial), m.spring(inset-inline-end, default-spatial); }
+            &.#{$component}--end .#{$component}__container { inset-inline-end: 16px; }
+            &.#{$component}--start .#{$component}__container { inset-inline-start: 16px; }
+        }
+
+        // Modal corners round on the two inner corners only; detached rounds all four
+        // in both writing directions, outranking the modal's directional arms.
+        &:is(.#{$component}--standard, .#{$component}--modal) {
+            &.#{$component}--start .#{$component}__container,
+            &.#{$component}--end .#{$component}__container {
+                border-radius: v.shape("large");
+            }
+        }
+    }
+
     @include m.reduced-motion {
         .#{$component}__container,
         .#{$component}__scrim,
         &--open .#{$component}__container,
-        &--open .#{$component}__scrim {
+        &--open .#{$component}__scrim,
+        &--detached .#{$component}__container,
+        &--detached.#{$component}--open .#{$component}__container {
             transition: none;
         }
     }

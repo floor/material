@@ -721,6 +721,7 @@
     "bottom-sheet-focus:check": "bun run scripts/check-bottom-sheet-focus.ts",
     "sheet-closed-focus:check": "bun run scripts/check-sheet-closed-focus.ts",
     "side-sheet-pressed-state:check": "bun run scripts/check-side-sheet-pressed-state.ts",
+    "side-sheet-detached:check": "bun run scripts/check-side-sheet-detached.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
