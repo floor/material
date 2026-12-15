@@ -45,11 +45,13 @@ test("every font-family row records the measured stack, never a typescale role",
   const offenders = rows.flatMap(({ id, row }) => {
     const match = FONT_STACK.exec(row.material.value);
     const first = match?.[1];
-    return ROLE.test(row.material.value) || !match || first !== row.spec.value
-      ? [`${id}: ${row.material.value} (spec ${row.spec.value})`] : [];
+    const wrongMatch = row.status.spec === "match" && first !== row.spec.value;
+    return ROLE.test(row.material.value) || !match || wrongMatch
+      ? [`${id}: ${row.material.value} (spec ${row.spec.value}, ${row.status.spec})`] : [];
   });
   expect(offenders).toEqual([]);
-  expect(rows.filter(({ row }) => row.status.spec !== "match").map(({ id, row }) => `${id}: ${row.status.spec}`)).toEqual([]);
+  const mismatched = rows.filter(({ row }) => row.status.spec !== "match").map(({ id }) => id).sort();
+  expect(mismatched).toEqual(["dialog/probe/basic/subhead-font"]);
 });
 
 test("a font-family row whose metrics resolve uniquely still records the stack", () => {

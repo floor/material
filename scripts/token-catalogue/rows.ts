@@ -28,9 +28,8 @@ export const UNCONSUMED_STEPS = new Set(["extra-large-increased", "extra-extra-l
 export const rowInputs: RowInput[] = [
   // The two reference typefaces. The default stacks decided 2026-12-15 put
   // Google Sans (brand) and Google Sans Text (plain) first with Roboto as
-  // fallback; the page names the face split by example, the library's
-  // assignment of title styles to the brand face extends it, and each
-  // verified row's statement says so.
+  // fallback; the system tokens put display, headline and title-large on the
+  // brand face and title-medium, title-small, body and label on the plain one.
   {
     match: "--mtrl-ref-typeface-brand",
     family: "reference", group: "typeface",
