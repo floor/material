@@ -172,6 +172,10 @@ $calendar-width: 360px;
   }
   &__month-selector, &__year-selector { padding-inline: 8px 0; margin-inline-end: auto; }
   &--docked &__month-selector:only-child, &--docked &__year-selector:only-child { margin: 0 48px; }
+  // Keep the disabled month selector's 18px icon and 4px gap inside the phone-width
+  // header: a 26px logical end margin (48 minus icon and gap) restores the base
+  // label width and start alignment while its start margin stays 48px.
+  &--docked &__month-selector:disabled:only-child { margin-inline-end: 26px; }
   &__year-menu {
     margin: 0 6px; padding: 0 6px;
     &[aria-expanded='true'] svg { transform: rotate(180deg); }
