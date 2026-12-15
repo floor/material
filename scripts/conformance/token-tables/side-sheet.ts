@@ -3,6 +3,7 @@ import type { ComponentTables } from "../token-tables";
 const tables: ComponentTables = {
   parts: {
     container: "surface",
+    divider: "divider",
     "label-text": "title", headline: "title",
     icon: "icon",
     "state-layer": "layer",
