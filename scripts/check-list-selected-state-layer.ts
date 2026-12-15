@@ -167,7 +167,9 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
     const actionSelector = `${selectedRow} > .mtrl-list__action`;
     let actionFocused = false;
     for (let tab = 0; tab < 8 && !actionFocused; tab++) {
-      await page.keyboard.press("Tab");
+      // WebKit on macOS skips buttons on a plain Tab, so later attempts take
+      // the Alt+Tab fallback (scripts/check-list-drifts.ts does the same).
+      await page.keyboard.press(engine === "webkit" && tab >= 4 ? "Alt+Tab" : "Tab");
       actionFocused = await page.evaluate((a: string) =>
         document.activeElement === document.querySelector(a) && document.activeElement!.matches(":focus-visible"), actionSelector);
     }
@@ -205,7 +207,8 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
     await settle();
     let optionFocused = false;
     for (let tab = 0; tab < 8 && !optionFocused; tab++) {
-      await page.keyboard.press("Tab");
+      // The same WebKit Alt+Tab fallback as the action loop above.
+      await page.keyboard.press(engine === "webkit" && tab >= 4 ? "Alt+Tab" : "Tab");
       optionFocused = await page.evaluate((r: string) =>
         document.activeElement === document.querySelector(r) && document.activeElement!.matches(":focus-visible"), optionRow);
     }
