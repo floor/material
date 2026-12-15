@@ -20,7 +20,7 @@ const cards = [
  ['toolbar','Toolbars','Docked or floating actions, standard or vibrant.',m('toolbar',{variant:'floating',color:'vibrant','aria-label':'Document tools'},m('icon-button',{icon:edit,'aria-label':'Edit'})+m('icon-button',{icon:star,'aria-label':'Favorite',toggle:true})+m('icon-button',{icon:add,'aria-label':'Add'}))],
  ['progress','Progress','Linear and circular progress, flat or wavy.',`<div class="demo-stack">${m('progress',{shape:'wavy',value:60,'aria-label':'Upload progress'})}${m('progress',{variant:'circular',shape:'wavy',indeterminate:true,'aria-label':'Loading files'})}</div>`],
  ['carousel','Carousel','Five ways to browse a visual collection.',m('carousel',{variant:'multi-browse','item-width':160,gap:8,'aria-label':'Color studies'},['dawn','garden','night'].map(v=>m('carousel-item',{src:`assets/${v}.svg`,alt:`${v[0].toUpperCase()+v.slice(1)} — an abstract landscape`,width:320,height:240,value:v})).join(''))],
- ['datepicker','Date pickers','Calendar and keyboard entry for dates and ranges.',m('datepicker',{label:'Choose a date',value:'2026-12-15','date-format':'MM/DD/YYYY'})],
+ ['datepicker','Date pickers','Calendar and keyboard entry for dates and ranges.',m('datepicker',{label:'Choose a date','date-format':'MM/DD/YYYY'})],
  ['timepicker','Time pickers','Time entry on scroll fields, a dial or the keyboard.',m('button',{'data-open-time':true,variant:'tonal',size:'l'},'Choose time')+m('timepicker',{value:'09:30',title:'Select time','aria-label':'Select time'})],
 ];
 const opts={styles:'link',cssBase:'./assets/material/'};
