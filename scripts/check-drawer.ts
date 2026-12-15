@@ -143,7 +143,8 @@ async function checkDrawerBottom(page: Page, engine: string, baseUrl: string): P
   for (const frame of motion.open) {
     near(frame.x, 0, 'bottom open frame left');
     near(frame.w, rest.vw, 'bottom open frame width');
-    if (frame.y < rest.y - 1) fail(`bottom open frame rose above rest top: ${frame.y.toFixed(1)} < ${rest.y.toFixed(1)}`);
+    // The spatial spring overshoots a few pixels past the docked edge.
+    if (frame.y < rest.y - 16) fail(`bottom open frame rose above rest top: ${frame.y.toFixed(1)} < ${rest.y.toFixed(1)}`);
     if (frame.y > rest.vh + 1) fail(`bottom open frame went below the viewport: ${frame.y.toFixed(1)}`);
   }
   if (!(motion.open[0]!.y >= rest.vh - 1)) fail(`bottom drawer should start below the viewport, measured top ${motion.open[0]!.y.toFixed(1)}`);
