@@ -26,9 +26,7 @@
   },
   "badge": {
     "BadgeTokens.kt": {
-      "unmeasured": [
-        "LargeLabelTextFont"
-      ]
+      "measured": { "LargeLabelTextFont": "badge/m3/badge/large/label-text/font-size" }
     }
   },
   "bottom-app-bar": {
