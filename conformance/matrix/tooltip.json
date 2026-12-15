@@ -450,7 +450,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+        "note": "This measures the hide timer the tooltip schedules on pointer exit, confirmed by the visible class leaving in its callback, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
         "issue": null
       },
       {
@@ -1481,7 +1481,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3da8aa9aff00dc8162a8333c24c9e76e010317c465d8143f8652c8ce0d000e5c",
-    "measurementHash": "7993057f1395d5b50c91d0fad3328029f01628c3a6e5ccef4eb854770b1284f9"
+    "inputHash": "872616899364d2d814dc81491325152b3606589920648214241bd650363acd9b",
+    "measurementHash": "530cefcd6487a75e5a26eb15702ad63b2c6b0efb7363fc5185129ef4fb6f9ec5"
   }
 }
