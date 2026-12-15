@@ -281,11 +281,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "This probe checks the detached layout. The Material sheet supports standard and modal docking.",
@@ -402,6 +402,42 @@
           "compose": "no-value"
         },
         "note": "The website color diagram assigns OnSurfaceVariant to the headline. Compose 1.5.0 has no standalone side sheet.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/detached/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.side.detached.container.shape",
+        "case": "modal/detached",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.detached.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -1391,7 +1427,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "034310b2bd85e4b914ad6600b56c655a860104e1d397d305a134f39558b20570",
-    "measurementHash": "e83ab401cb7b96b91b4f7cf828182411d10d0d1f6c944ad8b73b8e39b4c7f139"
+    "inputHash": "ce7c064ed4b111e04ea369453af834934347fa3e87498dc097093b0986ced461",
+    "measurementHash": "2fd9269b029fe150a20cf5fb311851cbe8c281d8a731ce22d00c9bb23a699458"
   }
 }
