@@ -3655,6 +3655,84 @@
         "issue": null
       },
       {
+        "id": "datepicker/m3/date-picker/docked/menu-button/disabled/icon/color",
+        "property": "Menu button icon color",
+        "aspect": "colour",
+        "m3Token": "md.comp.date-picker.docked.menu-button.disabled.icon.color",
+        "case": "docked/single/year/light",
+        "element": "monthSelectorIcon",
+        "variant": "docked",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu-button.disabled.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "datepicker/m3/date-picker/docked/menu-button/disabled/icon/opacity",
+        "property": "Menu button icon opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.date-picker.docked.menu-button.disabled.icon.opacity",
+        "case": "docked/single/year/light",
+        "element": "monthSelectorIcon",
+        "variant": "docked",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/date-pickers/specs",
+          "section": "Tokens & specs · md.comp.date-picker.docked.menu-button.disabled.icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "datepicker/m3/date-picker/docked/menu-button/disabled/label-text/color",
         "property": "Menu button label text color",
         "aspect": "colour",
@@ -8649,7 +8727,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "44ee2de2f078954a963e1e6c1d33996dc569da39c2e775f760cee90efe7f0c6a",
-    "measurementHash": "1f144c8132774cbae50d1d6bf367d125d985338f21d54c693a82204dad991458"
+    "inputHash": "304b4a2548e125c32d37d2bb392005c15a35fd2d73ec6e5612569183fc825a83",
+    "measurementHash": "80fe96e48703712186ef0cd5915880a879ba542485384b389f5ed56922037acf"
   }
 }
