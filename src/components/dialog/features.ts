@@ -46,6 +46,10 @@ export const withStructure =
   const uid = `${component.getClass("dialog")}-${++dialogCount}`;
   const titleId = `${uid}-title`;
   const contentId = `${uid}-content`;
+  const size = config.size || "medium";
+  // The hero icon belongs to the basic dialog; a full-screen dialog leads
+  // with its close affordance instead.
+  const showIcon = Boolean(config.icon) && size !== "fullscreen";
 
   // Create the overlay element, the scrim behind the surface
   const overlay = document.createElement("div");
@@ -64,6 +68,17 @@ export const withStructure =
   const createHeader = () => {
     const header = document.createElement("div");
     header.classList.add(component.getClass("dialog__header"));
+
+    if (showIcon) {
+      const icon = document.createElement("div");
+      icon.classList.add(component.getClass("dialog__icon"));
+      if (typeof config.icon === "string") {
+        setHTML(icon, config.icon);
+      } else if (config.icon) {
+        icon.appendChild(config.icon);
+      }
+      header.appendChild(icon);
+    }
 
     const headerContent = document.createElement("div");
     headerContent.classList.add(component.getClass("dialog__header-content"));
@@ -182,9 +197,11 @@ export const withStructure =
   }
 
   // Apply size class
-  const size = config.size || "medium";
   if (size !== "medium") {
     addClass(component.element, `${component.getClass("dialog")}--${size}`);
+  }
+  if (showIcon) {
+    addClass(component.element, `${component.getClass("dialog")}--with-icon`);
   }
 
   // Apply explicit animation class; fullscreen dialogs keep their own bottom slide-up motion.

@@ -53,6 +53,25 @@ describe('dialog stylesheet', () => {
     expect(value('.mtrl-dialog__content', 'color')).toBe('var(--mtrl-sys-color-on-surface-variant)');
   });
 
+  test('the hero icon takes the with-icon tokens and centers the basic dialog', () => {
+    // md.comp.dialog.with-icon.icon.color = Secondary and icon.size = 24dp
+    // (DialogTokens.kt:52,65 at pin 08ec699d); measurements: padding between
+    // icon and title 16dp, alignment with icon Center-aligned (m3 dialogs specs).
+    expect(value('.mtrl-dialog__icon', 'color')).toBe('var(--mtrl-sys-color-secondary)');
+    expect(value('.mtrl-dialog__icon', 'width')).toBe('24px');
+    expect(value('.mtrl-dialog__icon', 'height')).toBe('24px');
+    expect(value('.mtrl-dialog__icon svg', 'width')).toBe('100%');
+    expect(value('.mtrl-dialog__icon svg', 'height')).toBe('100%');
+    const slotted = '.mtrl-dialog__icon > slot[name=icon]::slotted(svg)';
+    expect(value(slotted, 'width')).toBe('100%');
+    expect(value(slotted, 'height')).toBe('100%');
+    expect(value('.mtrl-dialog--with-icon .mtrl-dialog__header', 'flex-direction')).toBe('column');
+    expect(value('.mtrl-dialog--with-icon .mtrl-dialog__header', 'align-items')).toBe('center');
+    expect(value('.mtrl-dialog--with-icon .mtrl-dialog__header', 'gap')).toBe('16px');
+    expect(value('.mtrl-dialog--with-icon .mtrl-dialog__header', 'text-align')).toBe('center');
+    expect(value('.mtrl-dialog--with-icon .mtrl-dialog__content', 'text-align')).toBe('center');
+  });
+
   test('a full-screen dialog has a 56dp header and action bar and no corner', () => {
     expect(value('.mtrl-dialog--fullscreen', 'border-radius')).toBe('0');
     expect(value('.mtrl-dialog--fullscreen .mtrl-dialog__header', 'min-height')).toBe('56px');

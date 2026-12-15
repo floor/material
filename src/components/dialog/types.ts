@@ -92,7 +92,18 @@ export interface DialogConfig {
    */
   subtitle?: string;
   
-  /** 
+  /**
+   * Basic dialog hero icon: an element or HTML string placed above the
+   * headline. Painted in the dialog's secondary icon colour at 24dp with 16dp
+   * between icon and headline (md.comp.dialog.with-icon.icon.color and
+   * .icon.size, DialogTokens.kt:52,65 at pin 08ec699d). With an icon the header
+   * and supporting text are center-aligned; without one they stay
+   * start-aligned. Absent by default. Full-screen dialogs keep their close
+   * affordance and ignore it.
+   */
+  icon?: HTMLElement | string;
+
+  /**
    * Dialog content (text or HTML)
    * Can include rich content like forms, images, etc.
    * @example "This action cannot be undone."
