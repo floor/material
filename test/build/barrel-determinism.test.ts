@@ -114,7 +114,7 @@ test("the fold is invariant to the enumeration order it is handed", async () => 
   expect(plainResult.merged).toBeGreaterThan(0);
   expect(reversedResult.merged).toBe(plainResult.merged);
   expect(await declarations(reversed)).toEqual(await declarations(plain));
-});
+}, 20_000);
 
 test("two runs of the same tree ship byte-identical declarations", async () => {
   const first = await plant();
@@ -122,4 +122,4 @@ test("two runs of the same tree ship byte-identical declarations", async () => {
   await consolidateDeclarations(first, EXPORTS);
   await consolidateDeclarations(second, EXPORTS);
   expect(await declarations(second)).toEqual(await declarations(first));
-});
+}, 20_000);

@@ -148,7 +148,7 @@ def resolver_classes():
 NOT_IMPLEMENTED = resolver_classes()
 
 ls_proc = subprocess.run(
-    ["git", "-C", REPO, "ls-tree", "--name-only", REF, "conformance/matrix/"],
+    ["git", "-C", REPO, "ls-tree", "--name-only", REF_SHA, "conformance/matrix/"],
     capture_output=True, text=True,
 )
 if ls_proc.returncode != 0:
@@ -160,7 +160,7 @@ if not mat_files:
 MAT = {}
 for f in mat_files:
     show = subprocess.run(
-        ["git", "-C", REPO, "show", f"{REF}:conformance/matrix/{f}"],
+        ["git", "-C", REPO, "show", f"{REF_SHA}:conformance/matrix/{f}"],
         capture_output=True, text=True,
     )
     if show.returncode != 0:
@@ -795,4 +795,28 @@ try:
     verify_export_agreement(OUT)
 except ValueError as e:
     fail(f"totals/family agreement check failed: {e}", code=4)
+# The live site requires a branch. A historical SHA without one is still
+# valid for a totals-only comparison, but cannot identify a live export.
+if REF_BRANCH:
+    counts = dict(totals)
+    counts["notApplicable"] = counts.pop("excludedNotApplicable")
+    counts["noValue"] = counts.pop("excludedNoValue")
+    counts["total"] = counts["denominator"] + counts["notApplicable"] + counts["noValue"]
+    names = [f"{slug}-family.json" for slug in per_family] + ["totals.json"]
+    files = []
+    for name in sorted(names):
+        with open(os.path.join(OUT, name), "rb") as payload:
+            files.append({"name": name, "sha256": hashlib.sha256(payload.read()).hexdigest()})
+    head = {
+        "schema": 2,
+        "material": material_stamp,
+        "generatedAt": generated_at,
+        "m3Snapshot": M3_PIN["file"],
+        "counts": counts,
+        "files": files,
+    }
+    # Publish the manifest last, after verifying the files it names.
+    with open(os.path.join(OUT, "head.json"), "w", encoding="utf-8") as manifest:
+        json.dump(head, manifest, indent=2)
+        manifest.write("\n")
 print(gate_line(totals))
