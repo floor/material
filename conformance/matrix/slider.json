@@ -4844,6 +4844,82 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/with-overlap/handle/outline/color",
+        "property": "Overlap outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-overlap.handle.outline.color",
+        "case": "xs/range-overlap/light",
+        "element": "handleInk",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-overlap.handle.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-overlap/handle/outline/width",
+        "property": "Overlap outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.with-overlap.handle.outline.width",
+        "case": "xs/range-overlap/light",
+        "element": "handleInk",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-overlap.handle.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/with-tick-marks/active/container/color",
         "property": "active tick colour",
         "aspect": "colour",
@@ -6099,7 +6175,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "706b95b5e726de889e38adf6cebb6a0bc74066873c020e64324f71737a3ec99f",
-    "measurementHash": "10a7acc0633e552a7d8ffc3de062d25fbb112ee99024a40af89cb8ad10113f64"
+    "inputHash": "83e2d44dd6995c27cdefb9315b3605446dc63857f97662b1e223a76aa6609888",
+    "measurementHash": "ece9b37c1f063a8d0e135d4772ea731478b0ddfdf66b73a26b167c4972941860"
   }
 }

@@ -1990,6 +1990,7 @@
     ".mtrl-slider--icon-end",
     ".mtrl-slider--icon-end.mtrl-slider--label-end",
     ".mtrl-slider--icon.mtrl-slider--label-end",
+    ".mtrl-slider--overlap .mtrl-slider__handle:not(:focus-visible)::before",
     ".mtrl-slider--range .mtrl-slider__dot",
     ".mtrl-slider--range .mtrl-slider__handle:nth-of-type(1)",
     ".mtrl-slider--secondary",
