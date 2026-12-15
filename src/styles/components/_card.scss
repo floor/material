@@ -211,12 +211,35 @@ $component: '#{base.$prefix}-card';
       display: flex;
       align-items: center;
       justify-content: center;
-      
+
       img {
         width: 40px;
         height: 40px;
         border-radius: 50%;
         object-fit: cover;
+      }
+    }
+
+    // Card-owned icon. icon.color = md.sys.color.primary and icon.size = 24dp
+    // in all three card token sets (ElevatedCardTokens.kt:37,57;
+    // FilledCardTokens.kt:38,58; OutlinedCardTokens.kt:46,72 at 08ec699d).
+    &-icon {
+      margin-right: v.card('padding');
+      @include m.rtl {
+        margin-right: 0;
+        margin-left: v.card('padding');
+      }
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      color: t.color('primary');
+
+      svg {
+        width: 100%;
+        height: 100%;
       }
     }
     

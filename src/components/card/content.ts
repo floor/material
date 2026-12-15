@@ -184,6 +184,24 @@ export const createCardHeader = (config: CardHeaderConfig = {}): HTMLElement => 
       header.element.insertBefore(avatarElement, header.element.firstChild);
     }
 
+    // Add card-owned leading icon before the text, after any avatar
+    if (config.icon) {
+      const iconElement = typeof config.icon === 'string'
+        ? createElement({
+          tag: 'div',
+          className: `${PREFIX}-card__header-icon`,
+          html: config.icon
+        })
+        : createElement({
+          tag: 'div',
+          className: `${PREFIX}-card__header-icon`
+        });
+      if (typeof config.icon !== 'string') {
+        iconElement.appendChild(config.icon);
+      }
+      header.element.insertBefore(iconElement, textContainer);
+    }
+
     // Add action if provided
     if (config.action) {
       const actionElement = typeof config.action === 'string'
