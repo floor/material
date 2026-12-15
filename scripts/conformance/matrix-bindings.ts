@@ -937,7 +937,7 @@ export const bindings: FixtureBinding[] = [
     ["checkmark-size", "Checkmark size", "size", "single/rest", width("checkmark"), "OutlinedSegmentedButtonTokens.IconSize"],
     ["icon-size", "Icon size", "size", "single/icons", width("icon"), "OutlinedSegmentedButtonTokens.IconSize", undefined,
       "md.comp.outlined-segmented-button.with-icon.icon.size", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.with-icon.icon.size")],
-    ["selected-icon-colour", "Selected icon tone", "colour", "single/rest", css("checkmark", "color"), undefined, undefined,
+    ["selected-icon-colour", "Selected icon tone", "colour", "single/rest", css("checkmark", "color"), "OutlinedSegmentedButtonTokens.SelectedIconColor", undefined,
       "md.comp.outlined-segmented-button.selected.with-icon.icon.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.selected.with-icon.icon.color")],
     ["selected-container-colour/single", "Selected container tone", "colour", "single/rest", colour("first paint"),
       "OutlinedSegmentedButtonTokens.SelectedContainerColor", "single-select",
