@@ -29,6 +29,7 @@ import { bindSuggestions } from "../components/text-field/features/suggestions";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
+import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
@@ -106,7 +107,7 @@ const submitOnEnter = (form: HTMLFormElement): void => {
 
 // Suggestions are configuration, so reset and reconnection must retain them.
 const choices = new WeakMap<Element, TextFieldConfig["suggestions"]>();
-const owner = (c: TextFieldComponent) => (c.input.getRootNode() as ShadowRoot).host;
+const owner = (c: TextFieldComponent) => shadowHost(c.input.getRootNode())!;
 
 const textFieldSpec = {
   name: "text-field",

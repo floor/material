@@ -5959,6 +5959,11 @@
       "status": "public"
     },
     {
+      "name": "TextFieldSuggestion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TextFieldTrailingPayload",
       "kind": "type",
       "status": "public"
