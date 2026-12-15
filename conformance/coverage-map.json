@@ -25,11 +25,7 @@
     }
   },
   "badge": {
-    "BadgeTokens.kt": {
-      "unmeasured": [
-        "LargeLabelTextFont"
-      ]
-    }
+    "BadgeTokens.kt": {}
   },
   "bottom-app-bar": {
     "BottomAppBarTokens.kt": {}

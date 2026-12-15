@@ -452,11 +452,17 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "LabelSmall",
+          "file": "BadgeTokens.kt",
+          "symbol": "LargeLabelTextFont",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L33",
+          "resolved": {
+            "size": "11sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
         },
         "material": {
           "value": "11px",
@@ -470,7 +476,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -556,7 +562,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "02a71e3e22e099ea96230fa8f3e799c457c067af16c87de3e45f6e03c316b8f9",
-    "measurementHash": "d6a708dd374d7b6191f978d0f87dd5f7362fd13b3d88680b49a511976300d4a8"
+    "inputHash": "6f83e754f67dfa42b7a25acb8f99f7837d5cb443284cda36459a6da32b965588",
+    "measurementHash": "64149e0970b690203b2868cd1019fae00f2fb778e0690d1b98e6f95f987f7f7a"
   }
 }
