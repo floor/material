@@ -750,7 +750,6 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "SelectedIconColor",
         "LabelTextFont"
       ],
       "unmeasuredNotes": {
