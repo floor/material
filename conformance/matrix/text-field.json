@@ -377,14 +377,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L130"
         },
         "material": {
-          "value": "3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The filled text field follows the 3dp focus-indicator thickness token.",
+        "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The default underline follows the 2dp height token and Compose. The 3.16 compatibility stylesheet retains the previous 3px underline (#1791).",
         "issue": null
       },
       {
@@ -714,7 +714,7 @@
         "id": "text-field/container-colour/filled/rest",
         "property": "Container colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -760,7 +760,7 @@
         "id": "text-field/container-opacity/filled/disabled",
         "property": "Container opacity",
         "aspect": "other",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -794,7 +794,7 @@
         "m3Tokens": [
           "md.comp.filled-autocomplete.text-field.container.shape"
         ],
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -834,7 +834,7 @@
         "id": "text-field/corner/outlined",
         "property": "Container corner radius",
         "aspect": "shape",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3497,9 +3497,9 @@
         "property": "Container color",
         "aspect": "colour",
         "m3Token": "md.comp.filled-autocomplete.text-field.container.color",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "input",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -3731,9 +3731,9 @@
         "property": "Container opacity",
         "aspect": "colour",
         "m3Token": "md.comp.filled-autocomplete.text-field.disabled.container.opacity",
-        "case": "filled/coverage/disabled",
+        "case": "filled/coverage/disabled/baseline-3.16",
         "element": "input",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "disabled",
         "density": 0,
         "spec": {
@@ -4683,12 +4683,12 @@
         "property": "Hover state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.filled-autocomplete.text-field.error.hover.state-layer.color",
-        "case": "filled/coverage/error-hover",
+        "case": "filled/coverage/error-hover/baseline-3.16",
         "element": "input",
         "m3Tokens": [
           "md.comp.filled-autocomplete.text-field.error.hover.state-layer.color"
         ],
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -5791,7 +5791,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -6030,7 +6030,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -6101,17 +6101,17 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.375px"
+            "tracking": "0.5px"
           }
         },
         "status": {
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -6119,9 +6119,9 @@
         "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.label-text.populated.size",
-        "case": "filled/coverage/populated-label",
+        "case": "filled/coverage/populated-label/baseline-3.16",
         "element": "paintedLabel",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6393,7 +6393,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -6424,10 +6424,10 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.4px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -6442,9 +6442,9 @@
         "property": "Supporting text size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.supporting-text.size",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6482,9 +6482,9 @@
         "property": "Supporting text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.supporting-text.tracking",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6522,9 +6522,9 @@
         "property": "Supporting text weight",
         "aspect": "typography",
         "m3Token": "md.comp.filled-autocomplete.text-field.supporting-text.weight",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -6674,12 +6674,12 @@
         "property": "Hover state layer colour",
         "aspect": "colour",
         "m3Token": "md.comp.filled-text-field.error.hover.state-layer.color",
-        "case": "filled/coverage/error-hover",
+        "case": "filled/coverage/error-hover/baseline-3.16",
         "element": "input",
         "m3Tokens": [
           "md.comp.filled-text-field.error.hover.state-layer.color"
         ],
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -6758,9 +6758,9 @@
         "property": "Active indicator thickness",
         "aspect": "size",
         "m3Token": "md.comp.filled-text-field.focus.active-indicator.thickness",
-        "case": "filled/coverage/focus",
+        "case": "filled/coverage/focus/baseline-3.16",
         "element": "indicator",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -6784,7 +6784,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The 3dp thickness token and 2dp height token refer to the same filled underline. This row measures the 3.16 Baseline opt-in. The default underline follows the 2dp height token (#1791).",
         "issue": null
       },
       {
@@ -6902,7 +6902,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -7097,7 +7097,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -7168,17 +7168,17 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.375px"
+            "tracking": "0.5px"
           }
         },
         "status": {
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7186,9 +7186,9 @@
         "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.label-text.populated.size",
-        "case": "filled/coverage/populated-label",
+        "case": "filled/coverage/populated-label/baseline-3.16",
         "element": "paintedLabel",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -7372,7 +7372,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -7403,10 +7403,10 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.4px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -7421,9 +7421,9 @@
         "property": "Supporting text size",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.supporting-text.size",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -7461,9 +7461,9 @@
         "property": "Supporting text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.supporting-text.tracking",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -7501,9 +7501,9 @@
         "property": "Supporting text weight",
         "aspect": "typography",
         "m3Token": "md.comp.filled-text-field.supporting-text.weight",
-        "case": "filled/coverage/rest",
+        "case": "filled/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -9582,7 +9582,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -9821,7 +9821,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -9892,17 +9892,17 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.375px"
+            "tracking": "0.5px"
           }
         },
         "status": {
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px. Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px.",
         "issue": null
       },
       {
@@ -9910,9 +9910,9 @@
         "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.label-text.populated.size",
-        "case": "outlined/coverage/populated-label",
+        "case": "outlined/coverage/populated-label/baseline-3.16",
         "element": "paintedLabel",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -10148,9 +10148,9 @@
         "property": "Outline color",
         "aspect": "colour",
         "m3Token": "md.comp.outlined-autocomplete.text-field.outline.color",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "outline",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -10296,7 +10296,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -10327,10 +10327,10 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.4px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -10345,9 +10345,9 @@
         "property": "Supporting text size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.supporting-text.size",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -10385,9 +10385,9 @@
         "property": "Supporting text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.supporting-text.tracking",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -10425,9 +10425,9 @@
         "property": "Supporting text weight",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-autocomplete.text-field.supporting-text.weight",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -10692,7 +10692,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -10887,7 +10887,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -10958,17 +10958,17 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.375px"
+            "tracking": "0.5px"
           }
         },
         "status": {
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px. Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px.",
         "issue": null
       },
       {
@@ -10976,9 +10976,9 @@
         "property": "Populated label size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.label-text.populated.size",
-        "case": "outlined/coverage/populated-label",
+        "case": "outlined/coverage/populated-label/baseline-3.16",
         "element": "paintedLabel",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -11162,7 +11162,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
+        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
         "issue": null,
         "candidate": true
       },
@@ -11193,10 +11193,10 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.4px"
+            "tracking": "0.5px"
           }
         },
         "status": {
@@ -11211,9 +11211,9 @@
         "property": "Supporting text size",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.supporting-text.size",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -11251,9 +11251,9 @@
         "property": "Supporting text tracking",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.supporting-text.tracking",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -11291,9 +11291,9 @@
         "property": "Supporting text weight",
         "aspect": "typography",
         "m3Token": "md.comp.outlined-text-field.supporting-text.weight",
-        "case": "outlined/coverage/rest",
+        "case": "outlined/coverage/rest/baseline-3.16",
         "element": "helper",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -11425,18 +11425,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "CornerMedium",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "12px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/disabled/active-indicator/opacity",
@@ -11494,15 +11494,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.04",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/disabled/input-text/opacity",
@@ -11740,20 +11740,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "ErrorContainer",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#F9DEDC",
+            "dark": "#8C1D18",
+            "seed": "#FFDAD6"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/error/container/outline",
@@ -11998,20 +11998,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnError",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#FFFFFF",
+            "dark": "#601410",
+            "seed": "#FFFFFF"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/error/supporting-text/color",
@@ -12128,20 +12128,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceContainerHighest",
+          "value": "SurfaceContainer",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/focused/indicator/color",
@@ -12275,15 +12275,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/gap/container-supporting-text",
@@ -12308,15 +12308,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/gap/horizontal",
@@ -12498,20 +12498,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/input-text/suffix/color",
@@ -12541,20 +12541,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/input-text/type",
@@ -12667,21 +12667,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "12px",
+          "value": "LabelSmall",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.375px"
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "note": "",
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/label-text/without-placeholder/type",
@@ -12826,20 +12826,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Outline",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/outline/width",
@@ -13115,21 +13115,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
+          "value": "LabelSmall",
           "engines": null,
           "resolved": {
-            "size": "12px",
-            "weight": "400",
+            "size": "11px",
+            "weight": "500",
             "lineHeight": "16px",
-            "tracking": "0.4px"
+            "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/trailing-icon/color",
@@ -13520,7 +13520,7 @@
         "id": "text-field/outline-colour/outlined/rest",
         "property": "Outline colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -14185,7 +14185,7 @@
         "id": "text-field/prefix-colour/filled/rest",
         "property": "Prefix colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -14231,7 +14231,7 @@
         "id": "text-field/prefix-colour/outlined/rest",
         "property": "Prefix colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -14277,7 +14277,7 @@
         "id": "text-field/suffix-colour/filled/rest",
         "property": "Suffix colour",
         "aspect": "colour",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -14323,7 +14323,7 @@
         "id": "text-field/suffix-colour/outlined/rest",
         "property": "Suffix colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -15137,7 +15137,7 @@
         "id": "text-field/supporting-top-padding/filled/rest",
         "property": "Supporting text and character counter top padding",
         "aspect": "spacing",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -15168,7 +15168,7 @@
         "id": "text-field/supporting-top-padding/outlined/rest",
         "property": "Supporting text and character counter top padding",
         "aspect": "spacing",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -15199,7 +15199,7 @@
         "id": "text-field/supporting-typography/filled/rest",
         "property": "Supporting typography",
         "aspect": "typography",
-        "variant": "filled",
+        "variant": "filled · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -15248,7 +15248,7 @@
         "id": "text-field/supporting-typography/outlined/rest",
         "property": "Supporting typography",
         "aspect": "typography",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -16229,7 +16229,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6cc01f48b4fc2a13822986b9be9f3c8d744cca09e3c6bec864a6a9de23240cd2",
-    "measurementHash": "2620c54af11027b6976cf0a9a3f69bd6358be690d0b084d293c9d77a4d84aab6"
+    "inputHash": "44d7aa577c06aa0c4ce2d8be8f0997b08da41f71f22dd260cb65270d796c55bc",
+    "measurementHash": "c35e8bc4aa35bc63f88dc802b3ed59c13e4b31580afa8f288b37d20bbbeb7859"
   }
 }
