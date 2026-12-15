@@ -2,15 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { resolveToken } from "../../../scripts/conformance/reference-resolver";
 
 describe("reference-resolver: date-picker", () => {
-  test("the docked disabled menu-button icon rows share their issue", () => {
+  test("the docked disabled menu-button icon tokens are measured, not API gaps", () => {
     for (const token of [
       "md.comp.date-picker.docked.menu-button.disabled.icon.color",
       "md.comp.date-picker.docked.menu-button.disabled.icon.opacity",
     ] as const) {
-      expect(resolveToken(token)).toMatchObject({
-        state: "not-implemented", inDenominator: true,
-        issue: 1312, issueKey: "date-picker/disabled-menu-button-icon", reasonCode: "unimplemented-variant",
-      });
+      expect(resolveToken(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+      expect(resolveToken(token).issue).toBeUndefined();
+      expect(resolveToken(token, { measured: new Set([token]) })).toMatchObject({ state: "measured", inDenominator: true });
     }
   });
 
