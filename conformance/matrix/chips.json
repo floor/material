@@ -7286,7 +7286,7 @@
           "value": "Level1",
           "url": "https://m3.material.io/components/chips/specs",
           "section": "Tokens & specs · md.comp.chips.hovered.container.elevation",
-          "read": "2026-12-15"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -21393,7 +21393,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "adf7d549bc2a98d215e871dc5b421f8febe0c7e6e67abfd7a9863b4236d3343a",
-    "measurementHash": "3f9790ff4691364490e7225b6bd2e66c40463165b432535e3b5be5ff1d194e46"
+    "inputHash": "430f8c82df3f404e344b799e5df0cfec05e947fac5e3285aa2331eab4551001f",
+    "measurementHash": "c5b631445220faf3e3a8a4d249719917846a49c058bdb7f344e077bf6d5a95b3"
   }
 }

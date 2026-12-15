@@ -600,7 +600,7 @@ bindProbeContext("m3/chips/gap/horizontal", "Gap horizontal", "spacing", "filter
   { part: "leading icon", relativeTo: "label", gap: "right" }, "md.comp.chips.gap.horizontal", "flat");
 bindProbeContext("m3/chips/hovered/container/elevation", "Hovered container elevation", "elevation", "filter/hover",
   elevation("chip"), "md.comp.chips.hovered.container.elevation", "flat", {
-    value: "Level1", url, section: "Tokens & specs · md.comp.chips.hovered.container.elevation", read: "2026-12-15",
+    value: "Level1", url, section: "Tokens & specs · md.comp.chips.hovered.container.elevation", read,
   });
 bindProbeContext("m3/chips/padding/vertical", "Padding vertical", "spacing", "assist/rest",
   { part: "label", inset: "top", relativeTo: "chip" }, "md.comp.chips.padding.vertical", "flat");
