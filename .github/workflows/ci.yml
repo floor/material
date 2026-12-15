@@ -258,14 +258,24 @@ jobs:
       - name: Identify a release pull request based on next
         id: release
         if: >-
-          github.event_name == 'pull_request' && github.base_ref == 'main' &&
-          startsWith(github.head_ref, 'release/') &&
+          github.event_name == 'pull_request' &&
           github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # GitHub expressions compare strings case-insensitively; the branch
+          # names are exact, so check them here.
+          if [ "$BASE_REF" != "main" ]; then
+            exit 0
+          fi
+          case "$HEAD_REF" in
+            release/*) ;;
+            *) exit 0 ;;
+          esac
           # next may be removed after a promotion. Other branches use their usual base.
           if ! git fetch --quiet --depth=1 origin refs/heads/next; then
             exit 0

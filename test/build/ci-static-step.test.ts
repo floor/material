@@ -64,7 +64,7 @@ ${promotion.run}
   }
 };
 
-const runRelease = async (ancestry: "0" | "1") => {
+const runRelease = async (ancestry: "0" | "1", baseRef = "main", headRef = "release/demo") => {
   const directory = await mkdtemp(join(tmpdir(), "ci-release-"));
   const output = join(directory, "github-output");
   try {
@@ -81,7 +81,10 @@ git() {
 }
 ${release.run}
 `],
-      env: { ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: "head", ANCESTRY: ancestry },
+      env: {
+        ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: "head", ANCESTRY: ancestry,
+        BASE_REF: baseRef, HEAD_REF: headRef,
+      },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -145,9 +148,11 @@ describe("CI's static step", () => {
 
   test("only considers same-repository release pull requests into main, based on next", () => {
     expect(release.if?.trim()).toBe(
-      "github.event_name == 'pull_request' && github.base_ref == 'main' && " +
-      "startsWith(github.head_ref, 'release/') && github.event.pull_request.head.repo.full_name == github.repository",
+      "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository",
     );
+    expect(release.env?.BASE_REF).toBe("${{ github.base_ref }}");
+    expect(release.env?.HEAD_REF).toBe("${{ github.head_ref }}");
+    expect(release.env?.PR_HEAD_SHA).toBe("${{ github.event.pull_request.head.sha }}");
     expect(workflow.jobs.changes.outputs?.release_base).toBe("${{ steps.release.outputs.sha }}");
   });
 
@@ -157,6 +162,15 @@ describe("CI's static step", () => {
 
   test("uses the usual base when the release head does not carry next", async () => {
     expect(await runRelease("1")).toBe("");
+  });
+
+  test.each([
+    ["Release/demo", "main"],
+    ["RELEASE/demo", "main"],
+    ["other/demo", "main"],
+    ["release/demo", "Main"],
+  ] as const)("does not select next for %s on base %s", async (headRef, baseRef) => {
+    expect(await runRelease("0", baseRef, headRef)).toBe("");
   });
 
   test.each([

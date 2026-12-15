@@ -183,19 +183,36 @@ const additionsOnly = (before: string, after: string): boolean => {
   return true;
 };
 
-const README_SIZES = /<!-- sizes -->[\s\S]*?<!-- \/sizes -->/;
-/** The release size table with its measured numbers neutralised: release:prepare
- * rewrites only the kB values inside the marked table. */
-const withoutReadmeSizeValues = (text: string): string =>
-  text.replace(README_SIZES, block => block.replace(/\| [\d.]+ kB \|/g, "| 0.0 kB |"));
-/** README.md on a release pull request may also change the numbers in its
- * marked size table; the normal whole-line addition rule still governs the
- * rest of the document, and a missing table is not an allowance. */
+const README_SIZES_OPEN = "<!-- sizes -->";
+const README_SIZES_CLOSE = "<!-- /sizes -->";
+/** The one marked release size table, split into the text before it, the
+ * block itself and the text after it; duplicate or missing markers give none. */
+const splitReadmeSizes = (text: string): { before: string; block: string; after: string } | null => {
+  const open = text.indexOf(README_SIZES_OPEN);
+  const close = text.indexOf(README_SIZES_CLOSE);
+  if (open === -1 || close === -1 || close < open ||
+      text.indexOf(README_SIZES_OPEN, open + README_SIZES_OPEN.length) !== -1 ||
+      text.indexOf(README_SIZES_CLOSE, close + README_SIZES_CLOSE.length) !== -1) return null;
+  const start = open + README_SIZES_OPEN.length;
+  return { before: text.slice(0, start), block: text.slice(start, close), after: text.slice(close) };
+};
+/** The size table with only its generated terminal one-decimal kB cells
+ * neutralised: release:prepare rewrites those values and nothing else. */
+const normalizeReadmeSizeCells = (block: string): string =>
+  block.replace(/\| [0-9]+\.[0-9] kB \|$/gm, "| 0.0 kB |");
+/** README.md on a release pull request may also change the terminal kB values
+ * of its one marked size table; the block itself must otherwise match exactly,
+ * and the normal whole-line addition rule governs the text outside it. */
 const readmeAllowed = (before: Buffer, after: Buffer): boolean => {
   const left = before.toString();
   const right = after.toString();
-  if (!releasePr || !README_SIZES.test(left) || !README_SIZES.test(right)) return additionsOnly(left, right);
-  return additionsOnly(withoutReadmeSizeValues(left), withoutReadmeSizeValues(right));
+  if (!releasePr) return additionsOnly(left, right);
+  const first = splitReadmeSizes(left);
+  const second = splitReadmeSizes(right);
+  if (!first || !second) return false;
+  return additionsOnly(first.before, second.before) &&
+    normalizeReadmeSizeCells(first.block) === normalizeReadmeSizeCells(second.block) &&
+    additionsOnly(first.after, second.after);
 };
 
 const problems: string[] = [];

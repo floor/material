@@ -493,21 +493,27 @@ describe("catalogue identity gate", () => {
   test("a release pull request may rewrite its marked README size table and nothing else", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
-      const withSizes = (size: string, row = "createButton", prose = "Docs.") => [
+      const withSizes = (size: string, row = "createButton", prose = "Docs.", extra = "") => [
         "# Fixture", "", prose, "",
-        "<!-- sizes -->", "| Import | gzip |", "|--------|-----:|", `| \`${row}\` | ${size} kB |`, "<!-- /sizes -->", "",
+        "<!-- sizes -->", "| Import | gzip |", "|--------|-----:|", `| \`${row}\` | ${size} kB |`, extra, "<!-- /sizes -->", "",
       ].join("\n");
       const base = pack(root, "base", { ...defaults, "README.md": withSizes("8.7") });
       const released = pack(root, "released", { ...defaults, "README.md": withSizes("8.8") });
+      const addedOutside = pack(root, "added-outside", { ...defaults, "README.md": withSizes("8.8") + "A new line outside the table.\n" });
+      const nonNumber = pack(root, "non-number", { ...defaults, "README.md": withSizes("...") });
+      const malformed = pack(root, "malformed", { ...defaults, "README.md": withSizes("8.9.9") });
+      const extraRow = pack(root, "extra-row", { ...defaults, "README.md": withSizes("8.8", "createButton", "Docs.", "| `extra` | 1.0 kB |") });
+      const secondBlock = pack(root, "second-block", { ...defaults, "README.md": withSizes("8.8") + "\n<!-- sizes -->\n<!-- /sizes -->\n" });
       const proseEdited = pack(root, "prose", { ...defaults, "README.md": withSizes("8.8", "createButton", "Documentation.") });
       const rowEdited = pack(root, "row", { ...defaults, "README.md": withSizes("8.8", "createIconButton") });
       const tableRemoved = pack(root, "table-removed", { ...defaults, "README.md": readMe });
       const defaultChanged = pack(root, "default-changed", { ...defaults, "README.md": withSizes("8.8"), "dist/module.js": "export const changed = true;\n" });
       expect(runGate(released, base, { release: true }).code).toBe(0);
+      expect(runGate(addedOutside, base, { release: true }).code).toBe(0);
       expect(runGate(released, base).code).toBe(1);
-      expect(runGate(proseEdited, base, { release: true }).code).toBe(1);
-      expect(runGate(rowEdited, base, { release: true }).code).toBe(1);
-      expect(runGate(tableRemoved, base, { release: true }).code).toBe(1);
+      for (const bad of [nonNumber, malformed, extraRow, secondBlock, proseEdited, rowEdited, tableRemoved]) {
+        expect(runGate(bad, base, { release: true }).code).toBe(1);
+      }
       const changed = runGate(defaultChanged, base, { release: true });
       expect(changed.code).toBe(1);
       expect(changed.out).toContain("changed member dist/module.js");
