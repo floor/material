@@ -214,7 +214,7 @@ for (const engine of [chromium, webkit]) {
       }
     }
     await page.setViewportSize({ width: 320, height: 700 });
-    const phoneFailures = await page.evaluate(async ({ icon }) => {
+    const phoneFailures = await page.evaluate(async () => {
       type Sheet = ReturnType<typeof api.createAppBar>;
       const api = (window as unknown as {
         appBarSubtitle: Pick<typeof Material, "createAppBar" | "createIconButton">;
@@ -281,7 +281,7 @@ for (const engine of [chromium, webkit]) {
       document.documentElement.dir = "ltr";
       document.body.replaceChildren();
       return out;
-    }, { icon });
+    });
     for (const failure of phoneFailures) failures.push(`${engine.name()} ${failure}`);
   } finally {
     await browser.close();
