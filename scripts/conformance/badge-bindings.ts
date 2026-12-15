@@ -15,6 +15,6 @@ export const badgeBindings: RowSpec[] = [
     css("badge", "fontFamily"),
     undefined,
     "large",
-    "md.comp.badge.large.label-text.font",
+    "md.comp.badge.large.label-text.font", ], ["m3/badge/large/label-text/font-size", "Large badge label text font size", "typography", "large/base/light", css("badge", "fontSize"), "BadgeTokens.LargeLabelTextFont", "large"],
   ],
 ];
