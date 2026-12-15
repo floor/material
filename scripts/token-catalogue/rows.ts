@@ -26,10 +26,10 @@ export const UNCONSUMED_STEPS = new Set(["extra-large-increased", "extra-extra-l
 
 /** The row inputs, by exact cssName where the name is knowable, else pattern. */
 export const rowInputs: RowInput[] = [
-  // The two reference typefaces. The page states Roboto as the default for
-  // both faces and names the split by example; the library's assignment of
-  // title styles to the brand face extends the page's example, and each
-  // verified row's statement says so.
+  // The two reference typefaces. The default stack decided 2026-12-15 starts
+  // with Google Sans Text and keeps Roboto as fallback; the page names the
+  // face split by example, the library's assignment of title styles to the
+  // brand face extends it, and each verified row's statement says so.
   {
     match: "--mtrl-ref-typeface-brand",
     family: "reference", group: "typeface",

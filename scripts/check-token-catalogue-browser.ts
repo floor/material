@@ -250,7 +250,7 @@ try {
       return [style.getPropertyValue("--mtrl-ref-typeface-brand"), style.getPropertyValue("--mtrl-ref-typeface-plain")];
     });
     for (const [index, name] of ["brand", "plain"].entries()) {
-      assert(sameValue(values[index]!, typefaceDefault), `--mtrl-ref-typeface-${name}: computed ${JSON.stringify(values[index]!)}, expected ${JSON.stringify(typefaceDefault)}, the page's stated default for both faces`);
+      assert(sameValue(values[index]!, typefaceDefault), `--mtrl-ref-typeface-${name}: computed ${JSON.stringify(values[index]!)}, expected ${JSON.stringify(typefaceDefault)}, the default stack`);
     }
     pass("typeface.ref.defaults", 2);
   }
@@ -282,7 +282,7 @@ try {
         assert(family.startsWith("ProbeBrand"), `.mtrl-${role}: with the brand face probed the family is ${JSON.stringify(family)} — a brand role must follow it`);
         assert(token.trim() === "ProbeBrand, serif", `--mtrl-sys-typescale-${role}-font substituted ${JSON.stringify(token)} under the brand probe`);
       } else {
-        assert(family.startsWith("Roboto"), `.mtrl-${role}: with the brand face probed the plain family is ${JSON.stringify(family)} — a plain role must not follow it`);
+        assert(family.replace(/^["']/, "").startsWith("Google Sans Text"), `.mtrl-${role}: with the brand face probed the plain family is ${JSON.stringify(family)} — a plain role must not follow it`);
         assert(sameValue(token, typefaceDefault), `--mtrl-sys-typescale-${role}-font substituted ${JSON.stringify(token)}; the plain face stays ${typefaceDefault}`);
       }
       cases++;
