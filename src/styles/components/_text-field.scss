@@ -169,7 +169,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
         transform: translateY(-50%);
-        color: t.color("on-surface-variant");
+        color: var(--#{$component}-affix-color, #{t.color("on-surface")});
         pointer-events: none;
         z-index: 2; // Increased to ensure it stays above input
         white-space: nowrap; // Prevent text wrapping
@@ -190,7 +190,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         inset-inline-end: var(--#{$component}-end, 16px);
         top: 50%;
         transform: translateY(-50%);
-        color: t.color("on-surface-variant");
+        color: var(--#{$component}-affix-color, #{t.color("on-surface")});
         pointer-events: none;
         z-index: 2; // Increased to ensure it stays above input
         white-space: nowrap; // Prevent text wrapping
@@ -371,10 +371,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // each side (TextFieldDefaults.supportingTextPadding). It was absolute,
     // 18px under the field, so it overlapped what followed and never wrapped
     &__supporting {
-        @include m.typography("body-small");
+        @include m.typography("label-small");
+        font-size: var(--#{$component}-support-size, #{m.typography-value("label-small", "font-size", 11px)});
+        line-height: var(--#{$component}-support-line-height, #{m.typography-value("label-small", "line-height", 16px)});
+        font-weight: var(--#{$component}-support-weight, #{m.typography-value("label-small", "font-weight", 500)});
+        letter-spacing: var(--#{$component}-support-tracking, #{m.typography-value("label-small", "letter-spacing", 0.5px)});
         display: flex;
         gap: 16px;
-        padding: 4px 16px 0;
+        padding: var(--#{$component}-support-gap, 2px) 16px 0;
         color: t.color("on-surface-variant");
     }
 
@@ -431,7 +435,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             opacity: 1;
         }
         .#{$component}__input {
-            background-color: t.color("surface-container-highest");
+            background-color: var(--#{$component}-filled-color, #{t.color("surface-container")});
             // Under the label: 8dp, its 16dp line, the 24dp text, then 8dp with
             // the 1dp indicator (m3.material.io: "Top/bottom padding 8dp").
             // Density splits the 4dp a step 3:1, the larger share coming off
@@ -439,26 +443,25 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // 4dp and the text stays clear of the floated label.
             padding: f.density(24px, 12px, 3px) 16px f.density(7px, 3px, 1px);
             border-bottom: 1px solid t.color("on-surface-variant");
-            border-radius: f.get-shape("extra-small") f.get-shape("extra-small")
+            border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")}) var(--#{$component}-container-corner, #{f.get-shape("medium")})
                 0 0;
             @include m.motion-transition(background-color, border-color);
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-radius: f.get-shape("extra-small")
-                    f.get-shape("extra-small") 0 0;
+                border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")})
+                    var(--#{$component}-container-corner, #{f.get-shape("medium")}) 0 0;
             }
         }
 
-        // The 3dp focus active indicator, at the container's bottom edge
-        // (md.comp.filled-text-field.focus.active-indicator.thickness = 3dp).
+        // Focused underline at the container edge (M3 active-indicator height).
         .#{$component}__field::before {
             content: "";
             position: absolute;
             opacity: 0;
             bottom: 0;
             width: 100%;
-            height: 3px;
+            height: var(--#{$component}-focus-underline-height, 2px);
             background-color: t.color("primary");
             border-radius: 0;
             pointer-events: none;
@@ -506,6 +509,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 color: t.color("primary");
             }
 
+            .#{$component}__input:not(:disabled) {
+                background-image: var(--#{$component}-focus-layer,
+                    linear-gradient(#{t.alpha("on-surface", 0.1)}, #{t.alpha("on-surface", 0.1)}));
+            }
+
             .#{$component}__field::before {
                 opacity: 1;
             }
@@ -522,9 +530,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border-bottom-color: t.color("on-surface");
         }
 
-        // Error: 1dp at rest, the 2dp bar only when focused
+        // Error keeps the 1dp rest underline and the focused indicator.
         &.#{$component}--error {
             .#{$component}__input {
+                background-color: var(--#{$component}-error-fill, #{t.color("error-container")});
                 border-bottom-color: t.color("error");
             }
 
@@ -536,8 +545,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 color: t.color("error");
             }
 
-            &:hover:not(.#{$component}--focused) {
-                .#{$component}__input {
+            &:hover:not(.#{$component}--focused):not(.#{$component}--disabled) {
+                .#{$component}__input:not(:disabled) {
+                    background-image: var(--#{$component}-error-hover-layer,
+                        linear-gradient(#{t.alpha("on-error", 0.08)}, #{t.alpha("on-error", 0.08)}));
                     border-bottom-color: t.color("on-error-container");
                 }
 
@@ -551,7 +562,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // Disabled: the 4% container and the indicator at 38%
         &.#{$component}--disabled .#{$component}__input,
         & .#{$component}__input:disabled {
-            background-color: t.alpha("on-surface", 0.04);
+            background-color: var(--#{$component}-disabled-fill, #{t.alpha("on-surface", 0.1)});
             border-bottom-color: t.alpha("on-surface", 0.38);
         }
 
@@ -601,8 +612,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-leading {
             flex: 0 0 12px;
             border-inline-end: 0;
-            border-start-start-radius: f.get-shape("extra-small");
-            border-end-start-radius: f.get-shape("extra-small");
+            border-start-start-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+            border-end-start-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
         }
 
         &-notch {
@@ -635,8 +646,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-trailing {
             flex: 1 1 auto;
             border-inline-start: 0;
-            border-start-end-radius: f.get-shape("extra-small");
-            border-end-end-radius: f.get-shape("extra-small");
+            border-start-end-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+            border-end-end-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
         }
 
         &--notched .#{$component}__outline-notch {
@@ -664,9 +675,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 
     &--outlined {
-        --#{$component}-outline-color: #{t.color("outline")};
+        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
         --#{$component}-outline-width: 1px;
-        border-radius: f.get-shape("extra-small");
+        border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
 
         .#{$component}__outline {
             display: flex;
@@ -699,7 +710,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-radius: f.get-shape("extra-small");
+                border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
             }
         }
 
@@ -868,6 +879,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &[data-mtrl-dir="rtl"] .#{$component}__label,
     &.#{$component}--rtl .#{$component}__label {
         transform-origin: var(--#{$component}-label-origin-x, right) top;
+    }
+
+    // The label's positioning uses a 0.75 scale. Supply prescaled metrics
+    // so the populated label paints the Label Small role at its scored size.
+    &:not(.#{$component}--empty) .#{$component}__label {
+        font-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
+        font-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
+        letter-spacing: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
     }
 
     // Disabled is resolved before error. TextFieldDefaults

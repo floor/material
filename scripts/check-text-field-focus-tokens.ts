@@ -37,6 +37,7 @@ const css = sass.compileString(
     componentStyles["text-field"].source,
     componentStyles.menu.source,
     componentStyles.select.source,
+    "compat/3.16",
   ]
     .map(s => `@use "${s}";`)
     .join("\n"),
@@ -97,7 +98,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       );
     }
 
-    // Filled text field: focused active indicator thickness 3px on pointer click
+    // Filled text field: focused active indicator height 2px on pointer click
     for (const error of [false, true]) {
       await mountField("filled", error);
       await page.locator(".mtrl-text-field__input").click();
@@ -108,11 +109,20 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       });
       assert.equal(
         indicator.height,
-        "3px",
-        `${engine} filled ${error ? "error " : ""}focused active indicator height=${indicator.height}, expected 3px`,
+        "2px",
+        `${engine} filled ${error ? "error " : ""}focused active indicator height=${indicator.height}, expected 2px`,
       );
       assert.equal(indicator.opacity, "1", `${engine} filled focused active indicator opacity=${indicator.opacity}, expected 1`);
     }
+
+    await page.evaluate(() => document.body.setAttribute("data-material-compat", "3.16"));
+    await mountField("filled");
+    await page.locator(".mtrl-text-field__input").click();
+    await settle(page, { target: ".mtrl-text-field" });
+    const compatHeight = await page.locator(".mtrl-text-field__field")
+      .evaluate(field => getComputedStyle(field, "::before").height);
+    assert.equal(compatHeight, "3px", `${engine} 3.16 opt-in keeps the previous underline height`);
+    await page.evaluate(() => document.body.removeAttribute("data-material-compat"));
 
     // Filled select keeps 2px focused active indicator (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp)
     await page.evaluate(() => {

@@ -47,7 +47,8 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     probe.dataset.paintedLabel = "";
     probe.textContent = label.textContent;
     probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${size * scale}px;line-height:${line * scale}px;letter-spacing:${tracking * scale}px`;
+    const painted = (value: number) => Math.round(value * scale * 100) / 100;
+    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${painted(size)}px;line-height:${painted(line)}px;letter-spacing:${painted(tracking)}px`;
     host.append(probe);
   }
   if (focusOffset) {

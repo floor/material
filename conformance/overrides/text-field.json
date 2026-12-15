@@ -1,6 +1,9 @@
 {
  "text-field/active-indicator-height/filled/focus": {
-  "reason": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The filled text field follows the 3dp focus-indicator thickness token."
+  "reason": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The default underline follows the 2dp height token and Compose. The 3.16 compatibility stylesheet retains the previous 3px underline (#1791)."
+ },
+ "text-field/m3/filled-text-field/focus/active-indicator/thickness": {
+  "reason": "The M3 thickness token resolves to 3dp but applies to the same filled underline as the 2dp height token. Filled text field anatomy identifies one focused active indicator. The default underline follows its 2dp height token (#1791)."
  },
  "text-field/height/filled": {
   "reason": "The released field sets a 56dp minimum height.",
