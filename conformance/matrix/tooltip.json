@@ -740,10 +740,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "TitleMedium",
+          "value": "BodySmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.type",
-          "read": "2026-12-06"
+          "read": "2026-12-15"
         },
         "compose": {
           "value": null,
@@ -763,12 +763,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/weight",
@@ -1481,7 +1480,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ee22526f4ac202f366a8614e99466a40f455f44bd80f9ac04c8f867c3972c77e",
-    "measurementHash": "db2243fc34b8fe6f1dd8fceabcd1ea8e8c94ef4655cae095bf2463e88b5cb34b"
+    "inputHash": "c6d83b9be0086143f42815b4d51e42a40baca55aca9ea24c618a2fa79674910a",
+    "measurementHash": "f7466a4bf4b9e9fc8afe25f7fd202ee825a16dbc3a3f477cae37e28d3828b97d"
   }
 }
