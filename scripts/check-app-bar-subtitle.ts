@@ -213,6 +213,76 @@ for (const engine of [chromium, webkit]) {
         }
       }
     }
+    await page.setViewportSize({ width: 320, height: 700 });
+    const phoneFailures = await page.evaluate(async ({ icon }) => {
+      type Sheet = ReturnType<typeof api.createAppBar>;
+      const api = (window as unknown as {
+        appBarSubtitle: Pick<typeof Material, "createAppBar" | "createIconButton">;
+      }).appBarSubtitle;
+      const frames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, width: r.width };
+      };
+      const out: string[] = [];
+      const longSubtitle = "A long subtitle ".repeat(9);
+      const longTitle = "A very long headline ".repeat(9);
+      for (const dir of ["ltr", "rtl"] as const) {
+        document.documentElement.dir = dir;
+        for (const type of ["medium", "large"] as const) {
+          for (const form of ["factory", "element"] as const) {
+            for (const scenario of ["long-subtitle", "set-subtitle", "long-headline"] as const) {
+              document.body.replaceChildren();
+              const title = scenario === "long-headline" ? longTitle : "Home";
+              const initialSubtitle = scenario === "long-subtitle" ? longSubtitle : scenario === "set-subtitle" ? "Latest" : "Latest";
+              let factoryBar: Sheet | null = null;
+              let host: HTMLElement | null = null;
+              if (form === "factory") {
+                factoryBar = api.createAppBar({ title, type, subtitle: initialSubtitle, scrollable: false });
+                document.body.append(factoryBar.element);
+              } else {
+                host = document.createElement("m-app-bar");
+                host.setAttribute("type", type);
+                host.setAttribute("headline", title);
+                host.setAttribute("subtitle", initialSubtitle);
+                host.setAttribute("no-scroll", "");
+                document.body.append(host);
+              }
+              await frames();
+              if (scenario === "set-subtitle") {
+                if (factoryBar) factoryBar.setSubtitle(longSubtitle);
+                else host!.setAttribute("subtitle", longSubtitle);
+                await frames();
+              }
+              const scope: ParentNode = factoryBar ? factoryBar.element : host!.shadowRoot!;
+              const barElement = factoryBar ? factoryBar.element : scope.querySelector<HTMLElement>(".mtrl-top-app-bar")!;
+              const headline = scope.querySelector<HTMLElement>(".mtrl-top-app-bar__headline")!;
+              const subtitle = scope.querySelector<HTMLElement>(".mtrl-top-app-bar__subtitle")!;
+              const label = `${dir} ${type} ${form} ${scenario}`;
+              const pageWidth = document.documentElement.scrollWidth;
+              if (pageWidth > 320.5) out.push(`${label}: page scrollWidth ${pageWidth} > 320`);
+              const barBox = rect(barElement);
+              if (barBox.left < -0.5 || barBox.right > 320.5) out.push(`${label}: bar ${barBox.left}..${barBox.right}`);
+              for (const [name, el] of [["headline", headline], ["subtitle", subtitle]] as const) {
+                const box = rect(el);
+                if (box.width <= 0) out.push(`${label}: ${name} width ${box.width}`);
+                if (box.left < -0.5 || box.right > 320.5) out.push(`${label}: ${name} ${box.left}..${box.right} escapes 0..320`);
+                const style = getComputedStyle(el);
+                if (style.textOverflow !== "ellipsis" || style.whiteSpace !== "nowrap") out.push(`${label}: ${name} overflow style ${style.textOverflow}/${style.whiteSpace}`);
+              }
+              if (scenario !== "long-headline" && subtitle.scrollWidth <= subtitle.clientWidth) out.push(`${label}: long subtitle not truncated (${subtitle.scrollWidth} <= ${subtitle.clientWidth})`);
+              if (scenario === "long-headline" && headline.scrollWidth <= headline.clientWidth) out.push(`${label}: long headline not truncated (${headline.scrollWidth} <= ${headline.clientWidth})`);
+              if (factoryBar) factoryBar.destroy();
+              else host!.remove();
+            }
+          }
+        }
+      }
+      document.documentElement.dir = "ltr";
+      document.body.replaceChildren();
+      return out;
+    }, { icon });
+    for (const failure of phoneFailures) failures.push(`${engine.name()} ${failure}`);
   } finally {
     await browser.close();
   }
