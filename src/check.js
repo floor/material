@@ -23,6 +23,8 @@ try {
    // Every card contains an upgraded real component, not a painted replacement.
    assert(await demo.evaluate(el=>[...el.querySelectorAll('*')].some(x=>x.localName.startsWith('m-')&&x.shadowRoot)));
   }
+  const fabStage=await page.locator('.demo').filter({has:page.locator('m-fab-menu')}).boundingBox();
+  for(const name of ['Playlist','Collection']){const b=await page.locator('m-fab-menu').getByRole('button',{name,exact:true}).boundingBox();assert(b&&b.y>=fabStage.y&&b.y+b.height<=fabStage.y+fabStage.height,'FAB actions must fit in their demo');}
   await page.screenshot({path:`captures/home-${width}-${colorScheme}.png`,fullPage:true});
   const group=page.locator('m-button-group');await group.scrollIntoViewIfNeeded();
   await group.getByRole('button',{name:'12 oz'}).click();assert.equal(await group.evaluate(el=>el.value),'12');
