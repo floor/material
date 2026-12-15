@@ -75,7 +75,7 @@ async function buildPublicEntryBundle(): Promise<string> {
 }
 
 export async function checkCard(page: Page, artifacts: string): Promise<void> {
-  if (!(await page.evaluate(() => !!(window as unknown as CardWindow).cardParts))) {
+  if (!(await page.evaluate(() => !!(window as unknown as CardWindow).cardCompositions))) {
     await page.addScriptTag({ content: await buildPublicEntryBundle() });
   }
   await page.setViewportSize({ width: 800, height: 1400 });
