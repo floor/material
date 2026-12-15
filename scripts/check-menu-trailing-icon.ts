@@ -111,7 +111,7 @@ const readItem = (page: Page, id: string) => page.evaluate(`(() => {
     trailingColour: trailing ? getComputedStyle(trailing).color : null,
     labelColour: getComputedStyle(label).color,
     leadingColour: item.querySelector(".mtrl-menu__item-icon") ? getComputedStyle(item.querySelector(".mtrl-menu__item-icon")).color : null,
-    shortcutMarginInlineStart: shortcut ? getComputedStyle(shortcut).marginInlineStart : null,
+    shortcutMarginLeft: shortcut ? getComputedStyle(shortcut).marginLeft : null,
     slotCount: item.querySelectorAll(".mtrl-menu__item-trailing-icon").length,
   };
 })()`);
@@ -124,7 +124,7 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   dir: "ltr" | "rtl";
   /** The selected item's own trailing mark: the baseline check, or none in the vertical menu. */
   selectedMark: { content: string; width: string } | null;
-  /** The shortcut's own start margin with no trailing icon beside it. */
+  /** The shortcut's own left margin, shared by every variant and direction. */
   plainShortcutMargin: string;
 }): Promise<void> {
   const errors: string[] = [];
@@ -188,7 +188,7 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   // unconditional margin moved onto the shortcut
   const plain = await readItem(page, "plain");
   assert.equal(plain.slotCount, 0, `${engine}: an item with no trailing icon renders no slot`);
-  assert.equal(plain.shortcutMarginInlineStart, expect.plainShortcutMargin, `${engine}: the shortcut keeps its own margin without a trailing icon`);
+  assert.equal(plain.shortcutMarginLeft, expect.plainShortcutMargin, `${engine}: the shortcut keeps its own margin without a trailing icon`);
 
   // The glyph paints with the slot's colour through currentColor, and a glyph
   // that carries its own fill keeps it
@@ -270,9 +270,9 @@ async function verifyElement(page: Page, engine: string): Promise<void> {
 async function verifyPage(page: Page, engine: string): Promise<void> {
   // The vertical menu keeps its own selected marks (no trailing check), the
   // baseline one the 18dp check in the end padding
-  await verifyFactory(page, engine, "/standard", { glyph: 20, dir: "ltr", selectedMark: null, plainShortcutMargin: "0px" });
+  await verifyFactory(page, engine, "/standard", { glyph: 20, dir: "ltr", selectedMark: null, plainShortcutMargin: "12px" });
   await verifyFactory(page, engine, "/baseline", { glyph: 24, dir: "ltr", selectedMark: { content: '""', width: "18px" }, plainShortcutMargin: "12px" });
-  await verifyFactory(page, engine, "/rtl", { glyph: 20, dir: "rtl", selectedMark: null, plainShortcutMargin: "0px" });
+  await verifyFactory(page, engine, "/rtl", { glyph: 20, dir: "rtl", selectedMark: null, plainShortcutMargin: "12px" });
   await verifyVibrantHover(page, engine);
   await verifyElement(page, engine);
   console.log(`${engine}: menu trailing icon slot passed`);
