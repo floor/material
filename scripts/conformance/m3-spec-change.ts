@@ -155,7 +155,9 @@ export function resolveDefaultValue(values: readonly DsdbValue[]): string | null
     return chosen.colorAndOpacity.baseTokenName;
   }
   if (chosen.length && typeof chosen.length.value === "number") {
-    return chosen.length.unit === "DIPS" ? `${chosen.length.value}dp` : String(chosen.length.value);
+    if (chosen.length.unit === "DIPS") return `${chosen.length.value}dp`;
+    if (chosen.length.unit === "PERCENT") return `${chosen.length.value}%`;
+    return String(chosen.length.value);
   }
   if (typeof chosen.opacity === "number") return String(chosen.opacity);
   return null;

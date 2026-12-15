@@ -106,6 +106,22 @@ describe("m3-spec-change canonicalizer and differ", () => {
     ]);
   });
 
+  test("keeps the percent unit on percentage DSDB length values so 100% matches the matrix", () => {
+    expect(resolveDefaultValue(canonicalizeValues([{ length: { value: 100, unit: "PERCENT" } }]))).toBe("100%");
+    expect(resolveDefaultValue(canonicalizeValues([{ length: { value: 50, unit: "PERCENT" } }]))).toBe("50%");
+    expect(resolveDefaultValue(canonicalizeValues([{ length: { value: 15, unit: "PERCENT" } }]))).toBe("15%");
+    const live = extractLiveTokens({
+      tokens: [{ name: "s/tokens/1", tokenName: "md.comp.navigation-drawer.container.height", state: "ACTIVE" }],
+      values: [{ name: "s/tokens/1/values/1", length: { value: 100, unit: "PERCENT" } }],
+    });
+    const report = diffAgainstPinned(
+      "2026-12-08_15-50-10",
+      { "navigation-drawer": [{ token: "md.comp.navigation-drawer.container.height", value: "100%" }] },
+      { "navigation-drawer": live },
+    );
+    expect(report.components).toEqual([]);
+  });
+
   test("detects added, removed, and value-changed tokens per component with a deterministic digest", () => {
     const live = extractLiveTokens({
       tokens: [

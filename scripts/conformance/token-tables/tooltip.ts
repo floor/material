@@ -13,7 +13,7 @@ const tables: ComponentTables = {
   },
   approved: {
     // Default (non-XR) M3 web/mobile context rows (m3.material.io/components/tooltips/specs, read 2026-12-09);
-    // the DSDB plain-tooltip snapshot carries XR-scale values (48dp/CornerMedium/24dp/12dp/16dp/444dp/96dp).
+    // the DSDB plain-tooltip snapshot was refreshed to the same standard values (2026-12-15).
     "md.comp.plain-tooltip.container.color": "tooltip/colour/plain",
     "md.comp.plain-tooltip.container.shape": "tooltip/corner/plain",
     "md.comp.plain-tooltip.padding.horizontal": "tooltip/padding-horizontal/plain",
