@@ -398,7 +398,7 @@ test("the plain tooltip gap requires both a surface and a trigger", () => {
   const gap = "md.comp.plain-tooltip.gap.trigger-tooltip";
   expect(rows.find(row => row.m3Token === gap)).toMatchObject({
     case: "plain/short/light", probe: { part: "surface", gap: "vertical", relativeTo: "anchor" },
-    spec: { value: "16dp" },
+    spec: { value: "4dp", read: "2026-12-15" },
   });
   expect(rows.find(row => row.m3Token === "md.comp.plain-tooltip.padding.horizontal")?.probe).toEqual({
     part: "surface", styles: ["paddingLeft", "paddingRight"],
