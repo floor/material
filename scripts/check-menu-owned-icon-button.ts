@@ -179,7 +179,7 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
   // Replacing owned opener while open syncs aria-expanded, active class, and Escape focus return
   await btn.click();
   await page.waitForTimeout(100);
-  await page.evaluate(() => (window as Window & { __replaceOpener: () => void }).__replaceOpener());
+  await page.evaluate(() => (window as unknown as { __replaceOpener: () => void }).__replaceOpener());
   const replacedBtn = page.locator("#second-mount button");
   assert.equal(await btn.count(), 0, `${engine}: old owned button removed`);
   assert.equal(await replacedBtn.getAttribute("aria-expanded"), "true", `${engine}: replaced button inherits aria-expanded="true"`);
@@ -190,7 +190,7 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Replaced actions", `${engine}: Escape focuses replaced button`);
 
   // setOpener after destroy mounts no orphan button
-  await page.evaluate(() => (window as Window & { __destroyAndSetOpener: () => void }).__destroyAndSetOpener());
+  await page.evaluate(() => (window as unknown as { __destroyAndSetOpener: () => void }).__destroyAndSetOpener());
   assert.equal(await page.locator("#second-mount button").count(), 1, `${engine}: setOpener after destroy mounts no orphan`);
 
   // Custom element <m-menu>.openerIconButton
@@ -211,11 +211,11 @@ async function verifyPage(page: Page, engine: string): Promise<void> {
   assert.equal(elState.hasSvg, true, `${engine}: element button svg`);
 
   // Replace openerIconButton while open, then clear back to external anchor while open
-  await page.evaluate(() => {
+  await page.evaluate((icon) => {
     const el = document.getElementById("el-menu") as HTMLElement & { openerIconButton: unknown; show: () => void };
     el.show();
-    el.openerIconButton = { icon: ${JSON.stringify(MORE_ICON)}, label: "Replaced element actions" };
-  });
+    el.openerIconButton = { icon, label: "Replaced element actions" };
+  }, MORE_ICON);
   const replacedElState = await page.evaluate(() => {
     const el = document.getElementById("el-menu") as HTMLElement;
     const srBtn = el.shadowRoot?.querySelector("button");

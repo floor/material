@@ -227,6 +227,14 @@ const withOpener =
     // Connect menu and opener with ARIA
     openerElement.setAttribute("aria-controls", menuId);
     syncMenuName(openerElement);
+
+    // If the menu is already open while its opener is replaced, sync the live
+    // expanded state, active class, and surface position to the new opener.
+    if (component.menu?.isOpen()) {
+      openerElement.setAttribute("aria-expanded", "true");
+      setOpenerActive(true);
+      component.position?.positionMenu(openerElement);
+    }
   };
 
   /**
@@ -314,9 +322,7 @@ const withOpener =
     });
   };
 
-  const isOpenerDisabled = (): boolean =>
-    Boolean((state.openerElement as HTMLButtonElement | null)?.disabled) ||
-    state.openerElement?.getAttribute("aria-disabled") === "true";
+  const isOpenerDisabled = (): boolean => Boolean(state.ownedOpener?.disabled);
 
   /**
    * Handles opener element click
@@ -527,6 +533,7 @@ const withOpener =
        * @returns Component for chaining
        */
       setOpener(opener: OpenerTarget) {
+        if (tasks.destroyed) return component;
         const resolved = resolveOpener(opener);
         if (resolved.element) {
           setupOpenerEvents({ element: resolved.element, component: resolved.component, owned: resolved.owned });
