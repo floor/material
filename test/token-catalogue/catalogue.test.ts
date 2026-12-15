@@ -56,6 +56,13 @@ describe("the catalogue generator", () => {
     expect(first).toContain(`"sourceCommit": "${COMMIT}"`);
   });
 
+  test("the schema id is a pinned urn:uuid rather than a dead site URL", () => {
+    const schema = catalogueSchema();
+    expect(schema.$id).toBe("urn:uuid:8a5af527-6f8d-488e-8e01-6c84a8784d82");
+    expect(new URL(String(schema.$id)).protocol).toBe("urn:");
+    expect(JSON.stringify(schema)).not.toContain("floor.github.io");
+  });
+
   test("rejects an emitted name no classification covers", () => {
     // An uppercase segment escapes every committed pattern: nothing under the
     // prefix may be emitted unclassified, whatever it is called.
