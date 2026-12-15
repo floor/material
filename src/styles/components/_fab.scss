@@ -127,6 +127,17 @@ $component: '#{base.$prefix}-fab';
     }
   }
 
+  // Baseline Surface color style: surface-container-high fill and primary
+  // foreground; lowered uses surface-container-low (#1154).
+  &--surface {
+    background-color: t.color('surface-container-high');
+    color: t.color('primary');
+
+    &.#{$component}--lowered {
+      background-color: t.color('surface-container-low');
+    }
+  }
+
   &:hover {
     @include m.state-layer(currentColor, 'hover');
     @include m.elevation(4);

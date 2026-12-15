@@ -4,6 +4,7 @@
     { "id": "extended-fab/m3/extended-fab/label-text" },
     { "id": "extended-fab/m3/extended-fab/primary/label-text/font" },
     { "id": "extended-fab/m3/extended-fab/secondary/label-text/font" },
+    { "id": "extended-fab/m3/extended-fab/surface/label-text/font" },
     { "id": "extended-fab/m3/extended-fab/tertiary/label-text/font" }
   ]
 }
