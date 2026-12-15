@@ -966,4 +966,144 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
         }
     }
+
+    // Menu-owned icon-button opener (#1135).
+    &__opener--icon-button {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        appearance: none;
+        font: inherit;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+        }
+
+        &:focus-visible {
+            @include m.focus-ring($wrap: false);
+            z-index: 1;
+        }
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity v.motion("duration-short2") v.motion("easing-standard");
+        }
+
+        &:hover::before {
+            opacity: v.state("hover-state-layer-opacity");
+        }
+
+        &:focus-visible::before {
+            opacity: v.state("focus-state-layer-opacity");
+        }
+
+        &:active::before,
+        &.#{$component}__opener--active::before {
+            opacity: v.state("pressed-state-layer-opacity");
+        }
+
+        &:disabled {
+            pointer-events: none;
+            cursor: default;
+
+            &::before {
+                display: none;
+            }
+        }
+
+        &.#{$component}__opener--standard {
+            background-color: t.color("surface-container-low");
+
+            > .#{$component}__opener-icon {
+                color: t.color("on-surface-variant");
+            }
+
+            &::before {
+                background-color: t.color("on-surface");
+            }
+
+            &.#{$component}__opener--selected {
+                background-color: t.color("tertiary-container");
+
+                > .#{$component}__opener-icon {
+                    color: t.color("on-tertiary-container");
+                }
+
+                &::before {
+                    background-color: t.color("on-tertiary-container");
+                }
+            }
+
+            &:disabled > .#{$component}__opener-icon {
+                color: t.color("on-surface");
+                opacity: 0.38;
+            }
+
+            &:disabled.#{$component}__opener--selected > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+            }
+        }
+
+        &.#{$component}__opener--vibrant {
+            background-color: t.color("tertiary-container");
+
+            > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+            }
+
+            &::before {
+                background-color: t.color("on-tertiary-container");
+            }
+
+            &.#{$component}__opener--selected {
+                background-color: t.color("tertiary");
+
+                > .#{$component}__opener-icon {
+                    color: t.color("on-tertiary");
+                }
+
+                &::before {
+                    background-color: t.color("on-tertiary");
+                }
+            }
+
+            &:disabled > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+                opacity: 0.38;
+            }
+
+            &:disabled.#{$component}__opener--selected > .#{$component}__opener-icon {
+                color: t.color("on-tertiary");
+            }
+        }
+    }
+
+    &__opener-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        pointer-events: none;
+        fill: currentColor;
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    }
 }

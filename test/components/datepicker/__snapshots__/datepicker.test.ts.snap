@@ -66,8 +66,8 @@ exports[`first-open parity with the eager date picker docked, prevYear 1`] = `
 exports[`first-open parity with the eager date picker docked, showYearView 1`] = `
 {
   "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="true" tabindex="0"></button>",
-  "htmlBytes": 31187,
-  "htmlSha256": "2d59d9afafe0d9cf3e96448f90646ee76688af0d01a2a95d11f5baeaafbd0c30",
+  "htmlBytes": 31405,
+  "htmlSha256": "70ea05ec69a9dbc30aa4f15a298cda3b2d34b14faa84c301a2e76c3a88413978",
   "name": "Select date",
 }
 `;
@@ -111,8 +111,8 @@ exports[`first-open parity with the eager date picker docked, set value, navigat
 exports[`first-open parity with the eager date picker docked, combined calls 1`] = `
 {
   "focus": "<button class="mtrl-datepicker__year" type="button" data-year="2026" aria-pressed="false" tabindex="0"></button>",
-  "htmlBytes": 1420,
-  "htmlSha256": "a155fd513d7a2b23bff7a0a329041d8551593470327c283504fe778dee674892",
+  "htmlBytes": 1638,
+  "htmlSha256": "e7636ac304564fdee3485dba0a0a5e31eb8a1689cb9b203016c13e48e56192b9",
   "name": "Select date",
 }
 `;

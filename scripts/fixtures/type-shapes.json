@@ -1481,6 +1481,7 @@
     "kind": "union",
     "members": [
       "HTMLElement",
+      "MenuIconButtonOpener",
       "string",
       "{ element: HTMLElement }"
     ]

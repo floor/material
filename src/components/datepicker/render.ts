@@ -18,7 +18,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     stylePickerButton(element as HTMLButtonElement, state.prefix, icon ? { icon } : { text });
     return element;
   };
-  const menuButton = (name: string, text: string, action: "month" | "year", expanded: boolean, disabled = false) => {
+  const menuButton = (name: string, text: string, action: "month" | "year", expanded: boolean, disabled = false, keepDisabledIcon = false) => {
     const element = make("button", name, undefined, {
       type: "button",
       "data-action": action,
@@ -28,7 +28,10 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
     });
     stylePickerButton(element as HTMLButtonElement, state.prefix, {
       text,
-      icon: disabled ? undefined : DATEPICKER_ICONS.dropdown,
+      // The disabled month menu button keeps its 18px dropdown icon
+      // (md.comp.date-picker.docked.menu-button.disabled.icon.*); the disabled
+      // year selector drops its own icon and its pinned label width padding.
+      icon: disabled && !keepDisabledIcon ? undefined : DATEPICKER_ICONS.dropdown,
     });
     return element;
   };
@@ -138,7 +141,7 @@ export function renderCalendar(state: DatePickerState): HTMLElement {
       if (!openView) header.append(button("prev", "", "prev", "Previous month", outMonth(state.currentMonth - 1)), button("next", "", "next", "Next month", outMonth(state.currentMonth + 1)));
     } else {
       if (!openView) nav.append(button("prev", "", "prev", "Previous month", outMonth(state.currentMonth - 1)));
-      nav.append(menuButton("month-selector", monthsShort[state.currentMonth], "month", state.currentView === "month", state.currentView === "year"));
+      nav.append(menuButton("month-selector", monthsShort[state.currentMonth], "month", state.currentView === "month", state.currentView === "year", true));
       if (!openView) nav.append(button("next", "", "next", "Next month", outMonth(state.currentMonth + 1)));
       const yearNav = make("div", "navigation");
       if (!openView) yearNav.append(button("prev", "", "prev-year", "Previous year", outYear(state.currentYear - 1)));

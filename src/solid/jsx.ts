@@ -101,6 +101,7 @@ declare module "solid-js" {
       "values": Prop<"values">;
       "index": Prop<"index">;
       "anchor": Prop<"anchor">;
+      "openerIconButton": Prop<"openerIconButton">;
       "target": Prop<"target">;
       "open": Prop<"open">;
     }
