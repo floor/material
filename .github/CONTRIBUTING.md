@@ -452,8 +452,7 @@ Automatic preview publishes on pushes to `next` are off: a next push does
 not publish a new `x.y.z-next.N` version to npm, and existing `next.N`
 versions and the existing `next` dist-tag stay where they are until a stable
 release moves it. Next previews are built from the `next` branch at
-[next.md3.io](https://next.md3.io); each next push dispatches its commit to
-md3.io. An explicitly pushed pre-release tag still publishes under the `next`
+[next.md3.io](https://next.md3.io), which polls the next head. An explicitly pushed pre-release tag still publishes under the `next`
 dist-tag through the tag workflow, and stable releases still publish under
 `latest`.
 

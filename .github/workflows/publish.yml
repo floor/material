@@ -21,8 +21,8 @@
 # npm's trusted publisher cannot tell the two lines apart (it knows the
 # repository and this file's name, not the branch).
 # Pushes to next do not publish to npm: preview-heap checks the next tree and
-# notify-md3io-next dispatches the pushed commit to md3.io so next.md3.io
-# rebuilds from the branch. Only version tags publish (stable to latest).
+# next.md3.io builds from the branch by polling its head. Only version tags
+# publish (stable to latest).
 # Never push this repository's version tags to floor/material: a pushed v* tag
 # starts a publish there.
 name: Release
@@ -777,29 +777,6 @@ jobs:
           DISPATCH_COMMIT: ${{ github.sha }}
           DISPATCH_RUN_ID: ${{ github.run_id }}
         run: bun scripts/notify-md3io.ts
-
-  # On every push to next, dispatches the pushed commit to floor/md3.io so
-  # next.md3.io rebuilds from the branch. Next pushes do not publish to npm.
-  # Never writes to npm; skips cleanly when MD3IO_DISPATCH_TOKEN is absent.
-  notify-md3io-next:
-    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: "1.4.5"
-
-      - name: Dispatch material-next-pushed to floor/md3.io
-        env:
-          MD3IO_DISPATCH_TOKEN: ${{ secrets.MD3IO_DISPATCH_TOKEN }}
-          MD3IO_REPOSITORY: floor/md3.io
-          DISPATCH_COMMIT: ${{ github.sha }}
-          DISPATCH_RUN_ID: ${{ github.run_id }}
-        run: bun scripts/notify-md3io.ts next
 
   # Roll back npm `latest` via workflow_dispatch (OD-20261213-04).
   # Verifies against the npm registry that `inputs.version` is an existing

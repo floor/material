@@ -2,9 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   buildDispatchPayload,
-  buildNextDispatchPayload,
   computeTarballIntegrity,
-  dispatchNextToMd3io,
   dispatchToMd3io,
   type DispatchInput,
 } from "../../scripts/notify-md3io";
@@ -136,64 +134,6 @@ describe("notify-md3io dispatch payload and secret handling", () => {
     }
   });
 
-  test("builds the material-next-pushed payload with commit and runId only", () => {
-    expect(buildNextDispatchPayload({ commit: COMMIT, runId: 12345 })).toEqual({
-      event_type: "material-next-pushed",
-      client_payload: { commit: COMMIT, runId: "12345" },
-    });
-    expect(() => buildNextDispatchPayload({ commit: "abc123", runId: "1" })).toThrow("invalid 40-hex commit");
-    expect(() => buildNextDispatchPayload({ commit: COMMIT, runId: "0" })).toThrow("invalid runId");
-    expect(() => buildNextDispatchPayload({ commit: COMMIT, runId: "not-a-run" })).toThrow("invalid runId");
-  });
-
-  test("dispatchNextToMd3io skips cleanly without a token and sends the commit payload with one", async () => {
-    const logs: string[] = [];
-    let called = false;
-    const skipped = await dispatchNextToMd3io(
-      { commit: COMMIT, runId: "55" },
-      {
-        token: "",
-        fetchImpl: (async () => {
-          called = true;
-          return new Response(null, { status: 204 });
-        }) as unknown as typeof fetch,
-        log: (line) => logs.push(line),
-      },
-    );
-    expect(skipped.dispatched).toBe(false);
-    expect(skipped.skipped).toBe(true);
-    expect(called).toBe(false);
-    expect(logs).toHaveLength(1);
-    expect(logs[0]).toStartWith("::notice::");
-
-    const secret = "ghp_super_secret_token_never_logged";
-    const sentLogs: string[] = [];
-    let seenUrl = "";
-    let seenInit: RequestInit | undefined;
-    const sent = await dispatchNextToMd3io(
-      { commit: COMMIT, runId: "777" },
-      {
-        token: secret,
-        fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
-          seenUrl = String(url);
-          seenInit = init;
-          return new Response(null, { status: 204 });
-        }) as unknown as typeof fetch,
-        log: (line) => sentLogs.push(line),
-      },
-    );
-    expect(sent.dispatched).toBe(true);
-    expect(sent.status).toBe(204);
-    expect(seenUrl).toBe("https://api.github.com/repos/floor/md3.io/dispatches");
-    expect(seenInit?.method).toBe("POST");
-    expect(JSON.parse(String(seenInit?.body))).toEqual({
-      event_type: "material-next-pushed",
-      client_payload: { commit: COMMIT, runId: "777" },
-    });
-    for (const line of sentLogs) {
-      expect(line).not.toContain(secret);
-    }
-  });
 });
 
 describe("workflow wiring: pack once, tarball integrity, preview heap, and notify-md3io", () => {
@@ -226,18 +166,20 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     expect(releasePublish.outputs?.integrity).toBe("${{ steps.publish.outputs.integrity }}");
   });
 
-  test("publish.yml has no preview publish jobs and no job on a next push writes to npm", async () => {
+  test("publish.yml has no preview publish jobs and no next push publishes or dispatches to md3.io", async () => {
     const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
     for (const name of ["preview-verify", "preview-publish", "preview-dist-tags"]) {
       expect(publish.jobs[name], name).toBeUndefined();
     }
     expect(publish.jobs["preview-heap"]).toBeDefined();
-    expect(publish.jobs["notify-md3io-next"]).toBeDefined();
+    expect(publish.jobs["notify-md3io-next"]).toBeUndefined();
     for (const [name, job] of Object.entries(publish.jobs)) {
       if (!(job.if ?? "").includes("refs/heads/next")) continue;
       expect(job.permissions?.["id-token"], `${name} must not hold an OIDC token`).toBeUndefined();
       for (const step of job.steps) {
         expect(step.run ?? "", `${name}: ${step.name}`).not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
+        expect(step.run ?? "", `${name}: ${step.name}`).not.toContain("notify-md3io");
+        expect(step.env?.MD3IO_DISPATCH_TOKEN, `${name} must not dispatch to md3.io on a next push`).toBeUndefined();
       }
     }
   });
@@ -294,25 +236,4 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     }
   });
 
-  test("notify-md3io-next dispatches the next commit on every next push", async () => {
-    const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
-    const job = publish.jobs["notify-md3io-next"]!;
-    expect(job).toBeDefined();
-    expect(job.if).toBe("github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted");
-    expect(job.needs).toBeUndefined();
-    expect(job.permissions).toEqual({ contents: "read" });
-    expect(job.permissions?.["id-token"]).toBeUndefined();
-    expect(job.environment).toBeUndefined();
-    const dispatchStep = job.steps.find((s) => s.name === "Dispatch material-next-pushed to floor/md3.io");
-    expect(dispatchStep?.run).toBe("bun scripts/notify-md3io.ts next");
-    expect(dispatchStep?.env).toEqual({
-      MD3IO_DISPATCH_TOKEN: "${{ secrets.MD3IO_DISPATCH_TOKEN }}",
-      MD3IO_REPOSITORY: "floor/md3.io",
-      DISPATCH_COMMIT: "${{ github.sha }}",
-      DISPATCH_RUN_ID: "${{ github.run_id }}",
-    });
-    for (const step of job.steps) {
-      expect(step.run ?? "").not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
-    }
-  });
 });
