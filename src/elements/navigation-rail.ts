@@ -21,7 +21,10 @@
  * modal layout: the expanded rail is a native `<dialog>` in the element's
  * shadow root, shown with `showModal()` in the top layer, the page outside
  * inert and the scrim its `::backdrop`; collapsed, it is hidden. Escape and a
- * click on the backdrop collapse it.
+ * click on the backdrop collapse it. `collapsed-width` sets the collapsed
+ * width in CSS pixels, clamped to 80–96 (default 96; 80 is the narrow
+ * collapsed rail). `indicator-width="content-width"` makes the expanded active
+ * indicator hug its icon and label with the 16dp leading and trailing spaces.
  *
  * Parts: `navigation-rail`, `header`, `toggle`, `items`, `item`, `content`, `indicator`, `icon`,
  * `label`.
@@ -172,7 +175,9 @@ const navigationRailSpec = {
     expanded: { type: "boolean", config: "expanded", update: (c, v) => void (v ? c.expand() : c.collapse()) },
     "hide-when-collapsed": { type: "boolean", config: "hideWhenCollapsed" },
     layout: { type: "string", config: "layout" },
+    "collapsed-width": { type: "number", config: "collapsedWidth" },
     "expanded-width": { type: "number", config: "expandedWidth" },
+    "indicator-width": { type: "string", config: "indicatorWidth" },
     "no-toggle": { type: "boolean" },
     "no-ripple": { type: "boolean" },
     "expand-label": { type: "string", config: "expandLabel" },

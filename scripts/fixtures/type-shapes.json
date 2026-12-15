@@ -1563,6 +1563,13 @@
       "BaseComponentConfig"
     ]
   },
+  "NavigationRailConfig.indicatorWidth": {
+    "kind": "union",
+    "members": [
+      "'content-width'",
+      "'full-width'"
+    ]
+  },
   "NavigationRailConfig.layout": {
     "kind": "union",
     "members": [
