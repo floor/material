@@ -320,7 +320,7 @@ bun run test:coverage                      # with a coverage report
   - `ssr:check` for server rendering, in Chromium, Firefox and WebKit.
 
   Install Chromium once with `node node_modules/playwright/cli.js install chromium`.
-- A new check goes in one of those groups in `.github/workflows/ci.yml` and in the list in `test/build/ci-commands.test.ts`, which fails when CI stops running a command. A run takes as long as its slowest group, so give a long check a group of its own.
+- Register a new browser check in `package.json` and one group of `GROUPS` in `scripts/ci-checks.ts`, and list it in the manifest of each component it covers (`scripts/ci-checks/<component>.json`). The workload test discovers the command automatically. Update only the affected selector fixture in `test/fixtures/ci-select/` if its output changes. A run takes as long as its slowest group, so give a long check a group of its own.
 
 ## Documentation
 
@@ -364,10 +364,12 @@ before pushing: it writes the pins that moved and prints each one, so the change
 and its pins go up together and get green in one CI run. `bun run pins:check`
 prints them without writing. The package job stays the gate.
 
-The nightly main build and the tagged release verifier check the hashes for
+Release candidates, the nightly main build and the tagged release verifier check
 `styles.css`, `elements/styles.js`, expanded Sass main and compressed Sass main.
-Use the values printed by the failing CI job when updating the combined pins.
-To run the same check locally, build first and run `bun run combined-stylesheet-pins:check`.
+After `bun run build`, `bun run release:prepare` refreshes these four pins in
+the release commit, including when `--skip-measure` reuses size and heap reports.
+To refresh just these pins, run `bun run pins:update --combined` after building.
+Use `bun run combined-stylesheet-pins:check` to verify them without writing.
 The workflow also supports manual runs on `main`. Release preparation warns
 when GitHub Actions has no successful scheduled run on `main` in the previous
 36 hours or when its history is unavailable. The warning allows preparation to continue.
@@ -446,6 +448,23 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 Keep `next` as a merge-only branch to preserve its history. Preview pull requests
 target `next` and require green CI at the reviewed commit, review from another
 lab, and the size gate.
+
+For a forward-port, start on a branch from `origin/next` and use
+`git merge --no-ff --no-commit origin/main`. Resolve conflicts first. Even a
+clean merge can leave stale combined pins because the branches build different
+stylesheets. Regenerate the pins from the resolved tree before committing.
+
+```sh
+bun run build
+bun run pins:update
+bun run pins:update --combined
+bun run combined-stylesheet-pins:check
+git diff -- scripts/fixtures/sass-config-baseline.json
+git add scripts/fixtures/sass-config-baseline.json
+```
+
+Include the reviewed pin changes in the two-parent merge commit. The
+changelog check requires that merge to remain the pull request tip.
 
 Use `bun run release:prepare --version 3.17.0-next.0 --dry-run` to check the
 release plan after preparing the install sections and size measurements. Preview

@@ -246,6 +246,7 @@ export type {
 // Slider
 export type {
   SliderConfig,
+  SliderVariant,
   SliderComponent,
   SliderEvent,
 } from "./slider/types";

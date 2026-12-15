@@ -1,0 +1,6 @@
+{
+  "checks": [
+    "ssr-progress-first-frame:check",
+    "theme-documents:check"
+  ]
+}

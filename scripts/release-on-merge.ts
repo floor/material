@@ -8,8 +8,10 @@
 //          the release PR or on a merged fix PR into `X.Y.x` (one CI per patch).
 //       2. Unambiguous cross-lab `Approve at <head>` sign from a hard-coded
 //          team login (`floor`, `drjonze`), not superseded by a later team
-//          `Changes requested at <head>`, from a lab different from the head
-//          commit's terminal `Agent:` trailer.
+//          `Changes requested at <head>`, from a lab different from every
+//          author lab. A plain head commit names its author in its terminal
+//          `Agent:` trailer; a merge head is the merger's commit, so its labs
+//          come from the merged PRs' own commits instead.
 //       3. `+1 patch` or `+1 minor` version bump over npm `latest` (major,
 //          prerelease, equal, or lower refused).
 //       4. Matching `## [X.Y.Z]` section in `CHANGELOG.md`.
@@ -117,12 +119,15 @@ export interface IssueComment {
 export function verifyCrossLabSign(
   comments: readonly IssueComment[],
   exactHeadSha: string,
-  authorLab: string,
+  authorLab: string | readonly string[],
   teamLogins: readonly string[],
 ): { ok: true; commentId: number; login: string; reviewerLab: string; model: string } | { ok: false; reason: string } {
   if (!SHA_RE.test(exactHeadSha)) return { ok: false, reason: "invalid head SHA" };
   const allowed = new Set(teamLogins.map((l) => l.trim()).filter(Boolean));
   if (allowed.size === 0) return { ok: false, reason: "team login allowlist is empty" };
+  const authorLabs = new Set((typeof authorLab === "string" ? [authorLab] : authorLab).map((l) => l.trim()).filter(Boolean));
+  if (authorLabs.size === 0) return { ok: false, reason: "no author lab" };
+  const authorLabel = [...authorLabs].join(", ");
 
   const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
   const changesPrefix = new RegExp(`^Changes requested at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
@@ -160,8 +165,10 @@ export function verifyCrossLabSign(
       lastReject = `Approve comment ${comment.id} names unknown or ambiguous lab model "${model}"`;
       continue;
     }
-    if (reviewerLab === authorLab) {
-      lastReject = `Approve comment ${comment.id} is same-lab (${reviewerLab} === ${authorLab})`;
+    if (authorLabs.has(reviewerLab)) {
+      lastReject = authorLabs.size === 1
+        ? `Approve comment ${comment.id} is same-lab (${reviewerLab} === ${authorLabel})`
+        : `Approve comment ${comment.id} is same-lab (${reviewerLab} is one of the author labs: ${authorLabel})`;
       continue;
     }
     activeApproval = { commentId: comment.id, login, reviewerLab, model };
@@ -242,6 +249,63 @@ interface GitCommit {
 interface PullRequest extends PrTestedTreePull {
   merge_commit_sha: string;
   labels: { name: string }[];
+}
+
+interface PullRequestCommit {
+  sha: string;
+  commit?: { message?: string } | null;
+}
+
+/**
+ * Author labs of the code being released. A plain head commit names its author
+ * in its own terminal `Agent:` trailer. A merge head (a merged PR's merge
+ * commit, such as the merge of a PR into next later promoted to main) is the
+ * merger's commit, so its own trailer names the merger, not the author: take
+ * the labs from the merged PRs' own commits instead.
+ */
+async function resolveAuthorLabs(
+  sha: string,
+  commit: GitCommit,
+  root: string,
+  evidence: Pick<ReleaseMergeEvidence, "api">,
+): Promise<{ ok: true; labs: string[] } | { ok: false; reason: string }> {
+  if (commit.parents.length === 2) {
+    const pulls = await evidence.api<PullRequest[]>(`${root}/commits/${sha}/pulls?per_page=100`);
+    const merged = pulls.filter((p) => p.merge_commit_sha === sha && !!p.merged_at);
+    if (merged.length === 0) {
+      return { ok: false, reason: `merge head ${sha} merges no PR to read the author lab from` };
+    }
+    const labs = new Set<string>();
+    for (const mergedPull of merged) {
+      const detail = await evidence.api<{ commits?: number | null }>(`${root}/pulls/${mergedPull.number}`);
+      const reported = typeof detail.commits === "number" && Number.isSafeInteger(detail.commits) && detail.commits > 0
+        ? detail.commits
+        : null;
+      if (reported === null) {
+        return { ok: false, reason: `merged PR #${mergedPull.number} reports no commit total` };
+      }
+      const bySha = new Map<string, PullRequestCommit>();
+      for (let page = 1; page <= 10; page++) {
+        const batch = await evidence.api<PullRequestCommit[]>(`${root}/pulls/${mergedPull.number}/commits?per_page=100&page=${page}`);
+        for (const prCommit of batch) bySha.set(prCommit.sha, prCommit);
+        if (batch.length < 100) break;
+      }
+      if (bySha.size !== reported) {
+        return { ok: false, reason: `merged PR #${mergedPull.number} commit evidence is incomplete (${bySha.size} distinct of ${reported} reported)` };
+      }
+      for (const prCommit of bySha.values()) {
+        const author = parseCommitAuthorLab(prCommit.commit?.message ?? "");
+        if (!author) {
+          return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
+        }
+        labs.add(author.lab);
+      }
+    }
+    return { ok: true, labs: [...labs].sort() };
+  }
+  const author = parseCommitAuthorLab(commit.message);
+  if (!author) return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
+  return { ok: true, labs: [author.lab] };
 }
 
 export interface ReleaseMergeInput {
@@ -356,21 +420,15 @@ export async function verifyReleaseOnMerge(
   }
 
   // 2. Cross-lab sign from a hard-coded team login at exact release PR head SHA,
-  //    not superseded by a later team `Changes requested at <sha>`.
-  let author = parseCommitAuthorLab(headCommit.message);
-  if (!author && ciHead !== pull!.head.sha) {
-    try {
-      const ciHeadCommit = await evidence.api<GitCommit>(`${root}/git/commits/${ciHead}`);
-      author = parseCommitAuthorLab(ciHeadCommit.message);
-    } catch {
-      // Handled below.
-    }
-  }
-  if (!author) {
-    return { release: true, ok: false, message: `PR #${pull!.number}: head commit ${pull!.head.sha} lacks an unambiguous terminal Agent: trailer` };
+  //    not superseded by a later team `Changes requested at <sha>`. Author
+  //    evidence that is missing, incomplete or ambiguous is refused; reusing a
+  //    patch CI never replaces it with the CI head's own trailer.
+  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence);
+  if (authorLabs.ok === false) {
+    return { release: true, ok: false, message: `PR #${pull!.number}: ${authorLabs.reason}` };
   }
   const comments = await evidence.comments(pull!.number);
-  const sign = verifyCrossLabSign(comments, pull!.head.sha, author.lab, input.teamLogins);
+  const sign = verifyCrossLabSign(comments, pull!.head.sha, authorLabs.labs, input.teamLogins);
   if (sign.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: cross-lab sign failed (${sign.reason})` };
   }
@@ -399,7 +457,7 @@ export async function verifyReleaseOnMerge(
     run: ciResult.run,
     tree: mergeCommit.tree.sha,
     reviewer: `${sign.login} (${sign.model})`,
-    message: `Release PR #${pull!.number} matches the tested merge tree of PR #${ciPull} (head ${ciHead}, CI ${ciResult.run} green). Signed by ${sign.login} (${sign.reviewerLab} != ${author.lab}). ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
+    message: `Release PR #${pull!.number} matches the tested merge tree of PR #${ciPull} (head ${ciHead}, CI ${ciResult.run} green). Signed by ${sign.login} (${sign.reviewerLab} != ${authorLabs.labs.join(", ")}). ${bump.kind} ${currentLatest} -> ${input.packageVersion}`,
   };
 }
 

@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "list-conformance:check",
+    "list-drifts:check",
+    "list-row-targets:check",
+    "list-trailing-gap:check",
+    "listbox:check",
+    "material-compat:check",
+    "ripple-zoom:check",
+    "spring-tokens:check",
+    "upgrade-focus-rest:check"
+  ]
+}

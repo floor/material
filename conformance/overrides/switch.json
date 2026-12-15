@@ -1,0 +1,8 @@
+{
+ "switch/m3/switch/handle/height": {
+  "reason": "State-free legacy 20dp catalogue token conflicts with M3 Switch Measurements (https://m3.material.io/components/switch/specs, read 2026-12-13) and Compose SwitchTokens.kt: the handle is 16dp unselected, 24dp selected or with icon, and 28dp pressed (all matching their own state-specific rows); no 20dp handle state exists. Paired readings are unselected/rest / selected/rest."
+ },
+ "switch/m3/switch/handle/width": {
+  "reason": "State-free legacy 20dp catalogue token conflicts with M3 Switch Measurements (https://m3.material.io/components/switch/specs, read 2026-12-13) and Compose SwitchTokens.kt: the handle is 16dp unselected, 24dp selected or with icon, and 28dp pressed (all matching their own state-specific rows); no 20dp handle state exists. Paired readings are unselected/rest / selected/rest."
+ }
+}

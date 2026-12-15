@@ -146,7 +146,7 @@ async function generatorFixture() {
   const repo = resolve(import.meta.dir, "../..");
   // Use the real generator and a single probe that reads the built fixture module.
   // The fixture child and token loader keep this test independent of browsers and the network.
-  for (const name of ["matrix", "concurrency", "drift-confirmations", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "entries"]) {
+  for (const name of ["matrix", "concurrency", "drift-confirmations", "matrix-colours", "matrix-metrics", "matrix-hash", "matrix-store", "matrix-inputs", "overrides", "removed-rows", "resolver-rule-path", "entries"]) {
     const path = `scripts/conformance/${name}.ts`;
     write(root, path, await Bun.file(join(repo, path)).text());
   }
@@ -167,7 +167,7 @@ async function generatorFixture() {
     }));
   `);
   write(root, "conformance/reference.json", JSON.stringify(reference));
-  for (const name of ["overrides", "spec-values"]) write(root, `conformance/${name}.json`, "{}\n");
+  write(root, "conformance/spec-values.json", "{}\n");
   write(root, "package.json", '{ "version": "1.0.0" }\n');
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"), "dir");
   const { generateMatrix } = await import(join(root, "scripts/conformance/matrix.ts")) as typeof import("../../scripts/conformance/matrix");
@@ -326,17 +326,31 @@ test("an empty matrix is red", async () => {
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: false, reason: expect.stringContaining("has no measured rows") });
 });
 
-test("a row lost since the last release tag is red unless removed-rows.json names it", async () => {
+test("a row lost since the last release tag is red unless removed-rows names it", async () => {
   const root = taggedFixture(["row/a"]);
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: false, reason: expect.stringContaining("lost 1 row") });
-  write(root, "conformance/removed-rows.json", JSON.stringify(["row/b"]));
+  write(root, "conformance/removed-rows/row.json", JSON.stringify(["row/b"]));
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: recorded });
 });
 
 test("a named removal does not excuse a different lost row", async () => {
   const root = taggedFixture(["row/a"]);
-  write(root, "conformance/removed-rows.json", JSON.stringify(["row/c"]));
+  write(root, "conformance/removed-rows/row.json", JSON.stringify(["row/c"]));
   await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: false, reason: expect.stringContaining("row/b") });
+});
+
+test("an empty removed-rows directory is valid after a reset", async () => {
+  const root = taggedFixture(["row/a", "row/b"]);
+  mkdirSync(join(root, "conformance/removed-rows"), { recursive: true });
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({ ok: true, sourceHash: recorded });
+});
+
+test("a broken removed-rows layout is a provenance failure", async () => {
+  const root = taggedFixture(["row/a"]);
+  write(root, "conformance/removed-rows/other.json", JSON.stringify(["row/b"]));
+  await expect(checkMatrixProvenance(root)).resolves.toEqual({
+    ok: false, reason: expect.stringContaining("Removed row row/b in conformance/removed-rows/other.json must start with other/"),
+  });
 });
 
 test("without a release tag the row check is skipped", async () => {

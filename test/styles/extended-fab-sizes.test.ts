@@ -65,3 +65,17 @@ test('collapsed uses the corresponding FAB box with no residual spacing or icon 
   expect(value(`${root}__text`, 'max-width')).toBe('var(--mtrl-extended-fab-compact, 280px)');
   expect(value(`${root}__text`, 'opacity')).toBe('var(--mtrl-extended-fab-compact, 1)');
 });
+test('baseline: M3 baseline dimensions, asymmetric trailing padding, and LabelLarge type', () => {
+  const selector = `${root}--baseline`;
+  expect(value(selector, '--mtrl-extended-fab-height')).toBe('56px');
+  expect(value(selector, '--mtrl-extended-fab-icon-size')).toBe('24px');
+  expect(value(selector, '--mtrl-extended-fab-padding')).toBe('16px');
+  expect(value(selector, '--mtrl-extended-fab-gap')).toBe('12px');
+  expect(value(selector, '--mtrl-extended-fab-radius')).toBe(corner(16));
+  expect(value(selector, 'padding-inline-end')).toBe('var(--mtrl-extended-fab-compact, 20px)');
+  expect(value(`${selector} ${root}__text`, 'font-size')).toBe('14px');
+  expect(value(`${selector} ${root}__text`, 'line-height')).toBe('20px');
+  expect(value(`${selector} ${root}__text`, 'font-weight')).toBe('500');
+  expect(value(`${selector} ${root}__text`, 'letter-spacing')).toBe('0.1px');
+  expect(EXTENDED_FAB_SIZES.BASELINE).toBe('baseline');
+});

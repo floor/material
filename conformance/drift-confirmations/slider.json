@@ -1,0 +1,6 @@
+{
+  "note": "The baseline label follows current M3 InverseOnSurface. Historical Compose SliderTokens.kt at 6fc487858413b4052dee0092fd3b1907fd80401c line 47 uses OnPrimary. The pinned Compose 08ec699d SliderTokens.kt lines 97\u2013104 describe the Expressive value indicator, so this is a historical reference difference.",
+  "confirmed": [
+    "slider/m3/slider/label/label-text/font"
+  ]
+}

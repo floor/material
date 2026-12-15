@@ -611,19 +611,23 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     })]);
   }
   expect(sliderRow("md.comp.slider.handle.height")[0]?.probe).toEqual({ part: "handleInk", box: "height" });
-  for (const property of ["color", "size", "font-size", "line-height", "weight", "tracking"]) {
-    expect(sliderRow(`md.comp.slider.label.label-text.${property}`)).toEqual([expect.objectContaining({
+  for (const property of ["color", "size", "line-height", "weight", "tracking"]) {
+    expect(sliderRow(`md.comp.slider.value-indicator.label.label-text.${property}`)).toEqual([expect.objectContaining({
       case: "xs/focus/light",
       probe: expect.objectContaining({ part: "bubble" }),
     })]);
   }
-  for (const [token, part] of [
-    ["md.comp.slider.with-tick-marks.inactive.container.opacity", "ticks"],
-    ["md.comp.slider.with-tick-marks.active.container.opacity", "activeTicks"],
-    ["md.comp.slider.with-tick-marks.disabled.container.opacity", "ticks"],
+  const baseline = slider.filter(row => row.variant === "baseline");
+  expect(baseline).toHaveLength(20);
+  expect(new Set(baseline.map(row => row.m3Token)).size).toBe(20);
+  for (const [token, fixtureCase, part] of [
+    ["label.label-text.size", "baseline/focus/light", "bubble"],
+    ["with-tick-marks.inactive.container.opacity", "baseline/rest/light", "tickStroke"],
+    ["handle.elevation", "baseline/rest/light", "handleInk"],
   ] as const) {
-    expect(sliderRow(token)).toEqual([expect.objectContaining({
-      probe: { part, read: "opacity", paint: "color" },
+    expect(sliderRow(`md.comp.slider.${token}`)).toEqual([expect.objectContaining({
+      case: fixtureCase,
+      probe: expect.objectContaining({ part }),
     })]);
   }
   for (const token of [
@@ -700,15 +704,17 @@ test("Search binds the placeholder's line box and decomposes its painted state b
   }
 });
 
-test("state-free switch handle dimensions read both rest states", () => {
+test("state-free switch handle dimensions read both rest states and shadow-color reads thumb boxShadow", () => {
   const { manual, rows } = generateComponentRows("switch");
-  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
   for (const axis of ["width", "height"] as const) {
     expect(rows.find(row => row.m3Token === `md.comp.switch.handle.${axis}`)).toMatchObject({
       case: "unselected/rest", probe: { part: "thumb", [`${axis}Pair`]: "selected/rest" }, spec: { value: "20dp" },
     });
   }
-  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+  expect(rows.find(row => row.m3Token === "md.comp.switch.handle.shadow-color")).toMatchObject({
+    case: "unselected/rest", probe: { part: "thumb", style: "boxShadow", shadowColour: true }, spec: { value: "Shadow" },
+  });
+  expect(manual.some(row => row.token === "md.comp.switch.handle.shadow-color")).toBe(false);
   expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
   const bound = bindings.find(binding => binding.id === "switch")!.rows
     .find(row => row.m3Token === "md.comp.switch.handle.elevation");
@@ -731,10 +737,22 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
-  expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(manual.some(entry => entry.token === "md.comp.input-chip.outline.color")).toBe(false);
+  expect(rows.find(row => row.m3Token === "md.comp.chips.focused.indicator.offset")?.probe).toEqual({
+    part: "action", style: "outlineOffset",
+  });
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
+    case: "assist/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
+  });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
     part: "label", style: "fontSize", requireFont: "Google Sans Text",

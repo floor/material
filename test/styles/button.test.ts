@@ -205,8 +205,8 @@ describe('button stylesheet: states', () => {
     const block = rule('.mtrl-button:disabled');
     expect(declaration(block, 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');
     expect(declaration(block, 'background-color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 10%, transparent)');
-    expect(value('.mtrl-button--outlined:disabled', 'background-color')).toBe('transparent');
-    expect(value('.mtrl-button--text:disabled', 'background-color')).toBe('transparent');
+    expect(value('.mtrl-button--outlined:disabled', 'background-color')).toBeUndefined();
+    expect(value('.mtrl-button--text:disabled', 'background-color')).toBeUndefined();
     expect(css).not.toContain('on-surface-dim');
   });
 
@@ -270,7 +270,7 @@ describe('button stylesheet: toggle buttons (ToggleButtonDefaults)', () => {
   test('disabled toggle buttons keep the disabled roles', () => {
     const block = rule('.mtrl-button--toggle:disabled, .mtrl-button--toggle.mtrl-button--selected:disabled');
     expect(declaration(block, 'background-color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 10%, transparent)');
-    expect(value('.mtrl-button--toggle.mtrl-button--outlined:disabled', 'background-color')).toBe('transparent');
+    expect(value('.mtrl-button--toggle.mtrl-button--outlined:disabled', 'background-color')).toBeUndefined();
   });
 
   test('the shape morph rides the fast spatial spring and colours the effects spring', () => {

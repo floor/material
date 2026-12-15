@@ -9,6 +9,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { browserShards, checkExercises, checksOfScript, COVERS, elementIndex, FAST_TIER_VARIABLE, FULL_LABEL, GROUPS, NO_CHECK_OF_ITS_OWN, SMOKE, classify, componentFolders, componentImports, dependentsOf, hostGroups, select } from "../../scripts/ci-checks";
+import { manifestPlacementFailures, mergeCheckManifests, parseCheckManifest, readCheckManifests, unknownManifestChecks } from "../../scripts/ci-check-manifests";
 
 const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 
@@ -146,6 +147,29 @@ describe("what each check covers", () => {
     const withNew = new Set([...components, "brand-new"]);
     const covered = new Set(Object.values(COVERS).flat());
     expect([...withNew].filter((name) => !covered.has(name) && !NO_CHECK_OF_ITS_OWN.includes(name))).toEqual(["brand-new"]);
+  });
+
+  test("every folder of src/components has a manifest that places it", () => {
+    const root = resolve(import.meta.dir, "../..");
+    const manifests = readCheckManifests(root);
+    expect(manifestPlacementFailures(components, manifests)).toEqual([]);
+    expect([...manifests.keys()].sort()).toEqual([...components].sort());
+    // A folder in no manifest fails.
+    const withNew = new Set([...components, "brand-new"]);
+    expect(manifestPlacementFailures(withNew, manifests)).toEqual(["brand-new: no manifest scripts/ci-checks/brand-new.json"]);
+  });
+
+  test("COVERS and NO_CHECK_OF_ITS_OWN are exactly the manifests merged", () => {
+    const manifests = readCheckManifests(resolve(import.meta.dir, "../.."));
+    const merged = mergeCheckManifests(manifests);
+    expect(COVERS).toEqual(merged.covers);
+    expect(NO_CHECK_OF_ITS_OWN).toEqual(merged.noCheckOfItsOwn);
+  });
+
+  test("a check named in a manifest that is not a command in GROUPS is reported", () => {
+    const typo = parseCheckManifest("scripts/ci-checks/select.json", { checks: [...(COVERS["select:check"] ?? []).map(() => "select:check"), "select-typo:check"] });
+    expect(unknownManifestChecks(new Map([["select", typo]]), new Set(every))).toEqual(["select: select-typo:check"]);
+    expect(unknownManifestChecks(readCheckManifests(resolve(import.meta.dir, "../..")), new Set(every))).toEqual([]);
   });
 
   test("the smoke set is made of checks the matrix runs, none of them a component's", () => {
@@ -295,8 +319,9 @@ describe("the fast tier", () => {
     expect(GROUPS.find((group) => group.group === "conformance-matrix")!.args).toBeUndefined();
   });
 
-  test("documents and unit tests run no browser check", () => {
-    for (const files of [["docs/guide.md"], ["CONTRIBUTING.md", ".changes/note.md"], ["test/core/utils.test.ts"], ["scripts/fixtures/type-shapes.json"]]) {
+  test("documents, pin updates and unit tests run no browser check", () => {
+    for (const files of [["docs/guide.md"], ["CONTRIBUTING.md", ".changes/note.md"], ["test/core/utils.test.ts"],
+      ["scripts/fixtures/type-shapes.json"], ["scripts/pins-update.ts"]]) {
       const result = pick(files);
       expect(result.full).toBe(false);
       expect(result.matrix).toEqual([]);
@@ -367,7 +392,7 @@ describe("what runs the full matrix", () => {
 
 describe("the conformance data", () => {
   test("the conformance data and its modules run the scoped matrix check", () => {
-    const result = pick(["conformance/matrix/button.json", "conformance/overrides.json", "scripts/conformance/button.ts"]);
+    const result = pick(["conformance/matrix/button.json", "conformance/overrides/button.json", "scripts/conformance/button.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["matrix:check", "matrix:variants:check"]);
     expect(result.matrix).toEqual([{ group: "conformance-matrix", browsers: "chromium firefox webkit", checks: ["matrix:check", "matrix:variants:check"] }]);

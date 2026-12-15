@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "button-disabled-container:check",
+    "forced-colors-buttons:check",
+    "material-compat:check",
+    "menu-pending-keys:check",
+    "split-button:check",
+    "spring-tokens:check",
+    "toolbar-collapse-label:check"
+  ]
+}

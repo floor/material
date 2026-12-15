@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at 62a226f5 on 2026-12-13. Regenerate with
+Measured at bcaac7ad0 on 2026-12-14. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -23,7 +23,8 @@ Measured at 62a226f5 on 2026-12-13. Regenerate with
 | button | 23.4 KB | 8.5 KB | +4.8 KB | +8.0 KB |
 | button-group | 42.1 KB | 14.5 KB | +10.7 KB | +12.8 KB |
 | card | 23.5 KB | 8.3 KB | +4.5 KB | +11.0 KB |
-| carousel | 57.0 KB | 22.4 KB | +18.6 KB |  |
+| carousel | 63.4 KB | 24.9 KB | +21.2 KB |  |
+| scroll-field | 29.8 KB | 11.5 KB | +7.8 KB |  |
 | checkbox | 18.8 KB | 6.6 KB | +2.9 KB |  |
 | chips | 30.3 KB | 10.1 KB | +6.4 KB |  |
 | datepicker | 46.2 KB | 16.4 KB | +12.6 KB |  |
@@ -31,28 +32,28 @@ Measured at 62a226f5 on 2026-12-13. Regenerate with
 | divider | 11.5 KB | 4.5 KB | +0.7 KB |  |
 | drawer | 33.6 KB | 12.2 KB | +8.4 KB |  |
 | fab | 17.6 KB | 6.4 KB | +2.6 KB |  |
-| fab-menu | 32.0 KB | 11.7 KB | +8.0 KB | +12.6 KB |
+| fab-menu | 32.0 KB | 11.7 KB | +8.0 KB | +12.7 KB |
 | extended-fab | 20.3 KB | 7.2 KB | +3.4 KB |  |
 | icon-button | 22.8 KB | 8.2 KB | +4.5 KB | +3.7 KB |
 | list | 23.2 KB | 8.3 KB | +4.5 KB |  |
-| menu | 46.8 KB | 15.7 KB | +11.9 KB | +2.4 KB |
+| menu | 47.0 KB | 15.7 KB | +12.0 KB | +2.4 KB |
 | navigation-bar | 18.0 KB | 6.8 KB | +3.0 KB |  |
 | navigation-rail | 22.1 KB | 8.2 KB | +4.5 KB |  |
 | progress | 33.9 KB | 12.5 KB | +8.8 KB |  |
 | loading-indicator | 25.7 KB | 10.4 KB | +6.7 KB |  |
-| split-button | 30.0 KB | 11.0 KB | +7.2 KB | +20.3 KB |
+| split-button | 30.0 KB | 11.0 KB | +7.2 KB | +20.4 KB |
 | radios | 17.0 KB | 6.0 KB | +2.2 KB |  |
 | search | 36.6 KB | 12.5 KB | +8.8 KB |  |
 | segmented-button | 19.0 KB | 7.2 KB | +3.5 KB |  |
-| select | 46.4 KB | 15.2 KB | +11.4 KB | +13.4 KB |
-| slider | 38.4 KB | 13.6 KB | +9.8 KB |  |
-| snackbar | 39.8 KB | 14.1 KB | +10.3 KB | +11.1 KB |
-| switch | 21.5 KB | 7.3 KB | +3.5 KB |  |
+| select | 46.6 KB | 15.3 KB | +11.5 KB | +13.4 KB |
+| slider | 38.7 KB | 13.7 KB | +9.9 KB |  |
+| snackbar | 39.7 KB | 14.1 KB | +10.3 KB | +11.1 KB |
+| switch | 22.2 KB | 7.5 KB | +3.7 KB |  |
 | tabs | 43.3 KB | 14.6 KB | +10.8 KB | +8.0 KB |
 | text-field | 32.2 KB | 10.2 KB | +6.4 KB |  |
-| timepicker | 54.5 KB | 19.1 KB | +15.4 KB |  |
+| timepicker | 76.7 KB | 27.1 KB | +23.3 KB |  |
 | top-app-bar | 15.2 KB | 5.7 KB | +1.9 KB |  |
 | tooltip | 21.7 KB | 7.9 KB | +4.1 KB |  |
-| toolbar | 36.2 KB | 12.8 KB | +9.0 KB | +11.3 KB |
-| all | 504.9 KB | 162.7 KB | +158.9 KB | +4.2 KB |
+| toolbar | 36.4 KB | 12.9 KB | +9.2 KB | +11.3 KB |
+| all | 522.5 KB | 168.7 KB | +164.9 KB | +4.2 KB |
 <!-- /size-table -->

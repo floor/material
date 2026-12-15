@@ -3,9 +3,11 @@ import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
 import { readComponentDriftConfirmations } from "./drift-confirmations";
+import { readAllOverrides } from "./overrides";
 import { entries } from "./entries";
 import { canonicalJson, sha256, sourceFiles } from "./matrix-hash";
 import type { FixtureBinding } from "./matrix-types";
+import { resolverRulePath } from "./resolver-rule-path";
 
 const aliases: Record<string, string> = {
   "app-bar": "top-app-bar", "navigation-drawer": "drawer", radio: "radios",
@@ -18,7 +20,8 @@ const buildInputs = ["bun.lock", "tsconfig.json", "scripts/build.ts", "scripts/s
 const reportOnly = new Set([
   "check.ts", "coverage.ts", "determinism.ts", "firefox.ts", "rtl.ts", "rtl-bindings.ts",
   "matrix-store.ts", "matrix-hash.ts", "matrix-inputs.ts", "matrix-plants.ts",
-  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts",
+  "matrix-migrate.ts", "matrix-changes.ts", "run.ts", "reference-pin.ts", "m3-bindings.ts", "overrides.ts", "removed-rows.ts",
+  "resolver-rule-path.ts",
 ]);
 
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };
@@ -473,6 +476,20 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
   const pageModulesById = new Map(await Promise.all(reader.bindings.map(async binding =>
     [binding.id, await pageModules(root, binding, known, readSource)] as const,
   )));
+  // Each page hashes its own resolver rules file; the resolver core and the shared
+  // rules stay in the common hash. A page without its own file hashes the core only.
+  const resolverFiles = new Set<string>();
+  for (const binding of reader.bindings) {
+    const path = resolverRulePath(binding.id);
+    if (!existsSync(join(root, path))) continue;
+    const modules: [string, string][] = [
+      ...(pageModulesById.get(binding.id) ?? []),
+      [path, sha256(await readFile(join(root, path)))],
+    ];
+    modules.sort((left, right) => (left[0] < right[0] ? -1 : left[0] > right[0] ? 1 : 0));
+    pageModulesById.set(binding.id, modules);
+    resolverFiles.add(path);
+  }
   // probeSeeds does not prove every page that reads these modules: size rows
   // still reach measureMetric, and opacity or blendedOver rows still reach the
   // colour readers. An unproven module stays in the shared hash.
@@ -488,6 +505,7 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
       if (unprovenReaders.has(path)) continue;
       if (path === "scripts/conformance/token-generator.ts" && listedByEveryPage(path)) attributed.add(path);
       else if (/^scripts\/conformance\/token-tables\/[^/]+\.ts$/.test(path)) attributed.add(path);
+      else if (resolverFiles.has(path)) attributed.add(path);
     }
   }
   for (const path of await matrixFixtureInputs(root, reader)) {
@@ -497,7 +515,7 @@ export async function matrixInputs(root: string, reader: BindingReader): Promise
 
   const read = async (name: string) => Bun.file(join(root, "conformance", name)).json() as Promise<Record<string, unknown>>;
   const [{ materialCommit: _publication, measured: _date, ...reference }, overrides, specs] = await Promise.all([
-    read("reference.json"), read("overrides.json"), read("spec-values.json"),
+    read("reference.json"), readAllOverrides(root), read("spec-values.json"),
   ]);
   const manifest = await Bun.file(join(root, "package.json")).json() as Record<string, unknown>;
   const resolution = Object.fromEntries(["exports", "imports", "main", "module", "type", "sideEffects"].map(key => [key, manifest[key]]));

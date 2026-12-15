@@ -19,6 +19,7 @@ import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import { extendedFabFontBindings } from "./extended-fab-bindings";
 import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
+import { iconButtonBindings } from "./icon-button-bindings";
 import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
@@ -665,6 +666,7 @@ export const bindings: FixtureBinding[] = [
     ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
     ["focus-ring/filled/focus", "Focus indicator", "focus", "filled/m/focus", outline("root"), undefined, "filled"],
+    ...iconButtonBindings,
   ]),
   fixture("list", "List", [
     ...listCoverageSpecs,
@@ -1076,8 +1078,7 @@ export const bindings: FixtureBinding[] = [
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
-    // The thumb paints no shadow in any state. Rest is the default for this state-free token,
-    // and the reading is still Level0 against the Level1 spec.
+    // State-free handle elevation (Level1 at rest; disabled drops to Level0).
     ["m3/switch/handle/elevation", "Handle elevation", "elevation", "unselected/rest", elevation("thumb"),
       undefined, undefined, "md.comp.switch.handle.elevation",
       generatedTokenSpec("switch", "md.comp.switch.handle.elevation")],

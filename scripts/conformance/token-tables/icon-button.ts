@@ -108,6 +108,20 @@ const tables: ComponentTables = {
     "md.comp.icon-button.selected.container.shape.round": "icon-button/corner/selected-round-s",
     "md.comp.icon-button.selected.container.shape.square": "icon-button/corner/selected-square-s",
   },
+  // The 12 spring motion tokens specify symbolic fast-spatial physics parameters
+  // that CSS expresses as a pre-sampled linear() curve + 425ms duration rather
+  // than readable spring physics properties (ExpressiveMotionTokens: stiffness
+  // 800, damping 0.6 in src/styles/abstract/_variables.scss:9).
+  declared: [
+    {
+      suffix: "pressed.container.corner-size.motion.spring.stiffness",
+      reason: "CSS has no spring-physics stiffness property; border-radius transitions with the pre-sampled Expressive fast-spatial linear() curve and 425ms duration (ExpressiveMotionTokens stiffness 800, damping 0.6 in src/styles/abstract/_variables.scss:9, verified by scripts/check-icon-button-spring-motion.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.stiffness with no resolved numeric scalar (https://m3.material.io/components/icon-buttons/specs, read 2026-12-13).",
+    },
+    {
+      suffix: "pressed.container.corner-size.motion.spring.damping",
+      reason: "CSS has no spring-physics damping property; border-radius transitions with the pre-sampled Expressive fast-spatial linear() curve and 425ms duration (ExpressiveMotionTokens stiffness 800, damping 0.6 in src/styles/abstract/_variables.scss:9, verified by scripts/check-icon-button-spring-motion.ts), and the pinned M3 catalogue carries symbolic md.sys.motion.spring.fast.spatial.damping with no resolved numeric scalar (https://m3.material.io/components/icon-buttons/specs, read 2026-12-13).",
+    },
+  ],
 };
 
 export default tables;

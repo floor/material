@@ -116,6 +116,19 @@ describe('dialog', () => {
     expect(createDialog({ title: 'x', closeButton: true }).element.querySelector('.mtrl-dialog__header-close')).not.toBeNull();
   });
 
+  test('footerAlignment sets the footer modifier at creation and omits it by default', () => {
+    const centered = createDialog({ footerAlignment: 'center', buttons: [{ text: 'OK' }] });
+    const centeredFooter = centered.element.querySelector('.mtrl-dialog__footer')!;
+    expect(centeredFooter.classList.contains('mtrl-dialog__footer--center')).toBe(true);
+
+    const defaulted = createDialog({ buttons: [{ text: 'OK' }] });
+    const defaultFooter = defaulted.element.querySelector('.mtrl-dialog__footer')!;
+    const modifiers = Array.from(defaultFooter.classList).filter((c) =>
+      c.startsWith('mtrl-dialog__footer--')
+    );
+    expect(modifiers).toEqual([]);
+  });
+
   test('opening moves focus to the first action and closing gives it back', async () => {
     const dialog = createDialog({ title: 'Delete file?', buttons });
     expect(document.activeElement).toBe(trigger);

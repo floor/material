@@ -1,0 +1,11 @@
+[
+  "text-field/m3/filled-autocomplete/text-field/focus/active-indicator/height",
+  "text-field/m3/filled-autocomplete/text-field/leading-icon/size",
+  "text-field/m3/outlined-autocomplete/text-field/container/color",
+  "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/color",
+  "text-field/m3/outlined-autocomplete/text-field/error/hover/state-layer/opacity",
+  "text-field/m3/outlined-autocomplete/text-field/focus/outline/width",
+  "text-field/m3/outlined-autocomplete/text-field/hover/label-text/color",
+  "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/color",
+  "text-field/m3/outlined-autocomplete/text-field/hover/state-layer/opacity"
+]
