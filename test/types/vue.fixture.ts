@@ -40,5 +40,5 @@ export const tab: typeof MTab = null as unknown as import("vue").FunctionalCompo
 assert<Equals<TabAttributes["ariaLabel"], string | undefined>>();
 
 // Named slots: the default one and each slot the element declares.
-assert<Equals<VueSlots<DialogSpec>, SlotsType<{ default?: () => VNodeChild } & { headline?: () => VNodeChild; actions?: () => VNodeChild }>>>();
+assert<Equals<VueSlots<DialogSpec>, SlotsType<{ default?: () => VNodeChild } & { headline?: () => VNodeChild; actions?: () => VNodeChild; icon?: () => VNodeChild }>>>();
 assert<Equals<VueSlots<SwitchSpec>, SlotsType<{ default?: () => VNodeChild } & Record<never, never>>>>();

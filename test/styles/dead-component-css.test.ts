@@ -32,7 +32,7 @@ const compileElement = (name: string): string =>
  */
 const REMOVED_BY_COMPONENT: Record<string, string[]> = {
   dialog: [
-    ".mtrl-dialog__icon",
+    // .mtrl-dialog__icon is the live basic-dialog hero icon now.
     ".mtrl-dialog__icon-content",
     ".mtrl-dialog__icon+.mtrl-dialog__header",
     ".mtrl-dialog__content--scrollable",

@@ -157,9 +157,10 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(resolveToken("md.comp.extended-fab.surface.lowered.container.color")).toMatchObject({
       state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
     });
-    // One issue per gap; #1238 tracks two distinct dialog gaps, each with its own key.
+    // One issue per gap; #1238's dialog/with-icon gap is measured now, so its
+    // remaining full-screen-dialog/on-scroll rows share the one key.
     for (const [issue, tokens] of counts) {
-      expect(new Set(tokens.map(row => row.issueKey)).size).toBe(issue === 1238 ? 2 : 1);
+      expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
     }
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");

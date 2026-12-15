@@ -748,6 +748,13 @@
       "string"
     ]
   },
+  "DialogConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "DialogConfig.role": {
     "kind": "union",
     "members": [
