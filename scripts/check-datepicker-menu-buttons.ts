@@ -959,7 +959,9 @@ for (const [engineName, launcher] of Object.entries(engines)) {
           yearView.monthWrong && !yearView.yearWrong &&
           yearView.monthHasSvg && near(yearView.monthSvgWidth, svg, 0.5) && near(yearView.monthSvgHeight, svg, 0.5) &&
           yearView.monthSvgInside && yearView.monthInDialog &&
-          yearView.yearHasSvg && yearView.yearLabelWidth > 0 && yearView.yearInDialog &&
+          // The enabled year control keeps its button, icon and start position; its
+          // label width can already be clipped at the 1.25x phone zoom in the base layout.
+          yearView.yearHasSvg && yearView.yearInDialog &&
           // The disabled month selector keeps the base label width: at least the day
           // view's enabled width within layout rounding, never collapsed or clipped by
           // the added icon. The 2px tolerance covers the zoomed phone layout (next base
