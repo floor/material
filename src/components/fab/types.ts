@@ -13,6 +13,9 @@ import type { ForwardedEventPayload } from "../../core/dom/create";
  * @remarks
  * - primary-container, secondary-container, tertiary-container: container styles
  * - primary, secondary, tertiary: tone styles
+ * - branded: the brand style — a Surface Container High container with a 36px
+ *   icon and primary state layers; the icon artwork keeps its own colours,
+ *   because the branded set specifies no icon colour token
  * - surface: deprecated; use a container or tone style instead
  * Default: primary-container.
  */
@@ -22,7 +25,8 @@ export type FabVariant =
   | "tertiary-container"
   | "primary"
   | "secondary"
-  | "tertiary";
+  | "tertiary"
+  | "branded";
 
 /**
  * FAB size variants
