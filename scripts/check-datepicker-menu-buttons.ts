@@ -901,7 +901,7 @@ for (const [engineName, launcher] of Object.entries(engines)) {
               stage.replaceChildren();
               let picker: ReturnType<typeof w.mtrl.createDatePicker>;
               let dialog: Element;
-              let element: HTMLElement | undefined;
+              let element: (HTMLElement & { component: ReturnType<typeof w.mtrl.createDatePicker> }) | undefined;
               if (api === "factory") {
                 picker = w.mtrl.createDatePicker({ variant: "docked", locale, value: "2025-11-20", animate: false });
                 stage.append(picker.element);
