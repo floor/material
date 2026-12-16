@@ -277,9 +277,16 @@ for (const orientation of ["vertical", "horizontal"] as const) {
     parts,
   });
 }
+cases.push({
+  id: "expressive-dial/vertical-24h/light",
+  config: { type: "dial", format: "24h", orientation: "vertical", direction: "ltr", variant: "expressive", verifyRest: true },
+  mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
+  parts,
+});
 
 await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"]
   : id === "standalone/scroll-field/light" ? ["standaloneScroll"]
+  : id === "expressive-dial/vertical-24h/light" ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
   : id.startsWith("expressive-dial/") ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "period", "selectedPeriod", "restPeriod", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
   : id === "input/scroll" || id.startsWith("input/scroll-period-") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"]
   : id === "input/scroll-rtl" ? ["surface", "content", "actions", "actionButtons", "scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted", "separator", "period", "selectedPeriod", "restPeriod"]

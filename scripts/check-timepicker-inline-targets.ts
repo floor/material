@@ -156,8 +156,11 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
               return { name: option.textContent?.trim() || option.getAttribute("aria-label"), width, height, top, hitWidth, hitHeight };
             }));
             assert.equal(targets.length, 3);
+            // md.comp.time-pickers.inline.period-selector.width = 40dp: the
+            // period option is visually 40x40dp; its ::after box keeps the
+            // 48dp hit target, and the mode toggle stays 48x48dp.
             assert(targets.every(({ width, height, hitWidth, hitHeight }) =>
-              width >= 48 && height >= 48 && hitWidth === 48 && hitHeight === 48), JSON.stringify(targets));
+              width >= 40 && height >= 40 && hitWidth === 48 && hitHeight === 48), JSON.stringify(targets));
             for (let index = 1; index < targets.length; index++) {
               const above = targets[index - 1]!;
               assert(above.top + above.height <= targets[index]!.top, "targets must not overlap");

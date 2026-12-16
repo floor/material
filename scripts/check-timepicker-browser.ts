@@ -24,7 +24,9 @@ export async function checkTimePicker(page: Page, artifacts: string): Promise<vo
     document.documentElement.setAttribute("data-theme", "baseline");
     document.documentElement.setAttribute("data-theme-mode", "light");
     state.confirmedTime = undefined;
-    state.timePicker = state.createTimePicker({ title: "Appointment", value: "09:30", name: "appointment", type: "input" as never });
+    // The input/dial toggle path below checks the baseline boxes it toggles to;
+    // the expressive dial has its own measurements in checkTimePickerTokens.
+    state.timePicker = state.createTimePicker({ title: "Appointment", value: "09:30", name: "appointment", type: "input" as never, variant: "baseline" });
     const form = document.createElement("form");
     form.append(state.timePicker.element);
     document.body.append(form);
@@ -250,16 +252,19 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
     return result;
   }, { config, dir, focus });
 
-  // Expressive dial (the default): 132x120 vibrant fields on
+  // Expressive dial (the default): 100x120 vibrant fields on
   // surface-container-lowest, primary selected label; a 16dp colon; a 56x120
   // pill period selector 8dp after the fields; the 256dp dial on
-  // surface-container-lowest 12dp below the display.
+  // surface-container-lowest 12dp below the display. The 24-hour vertical dial
+  // widens its fields to 132dp with no period selector.
   const expressive = await measure({ type: "dial", format: "12h" });
-  assert.deepEqual([expressive.hours?.width, expressive.hours?.height, expressive.hours?.font, expressive.hours?.fill, expressive.hours?.label], [132, 120, "57px/64px", "surface-container-lowest", "primary"], "expressive dial: the selected hour field");
+  assert.deepEqual([expressive.hours?.width, expressive.hours?.height, expressive.hours?.font, expressive.hours?.fill, expressive.hours?.label], [100, 120, "57px/64px", "surface-container-lowest", "primary"], "expressive dial: the selected hour field");
   assert.deepEqual([expressive.minutes?.fill, expressive.minutes?.label], ["surface-container-lowest", "on-surface"], "expressive dial: the unselected minute field");
   assert.deepEqual([expressive.separator?.width, expressive.separator?.height, expressive.separator?.label], [16, 120, "on-surface"], "expressive dial: the 16dp colon");
   assert.deepEqual([expressive.period?.width, expressive.period?.height, expressive.period!.left - expressive.selectors!.right], [56, 120, 8], "expressive dial: AM/PM 56x120dp, 8dp after the time");
   assert.deepEqual([expressive.faceFill, expressive.contentGap], ["surface-container-lowest", "12px"], "expressive dial: the face colour and the 12dp display-to-dial gap");
+  const expressive24h = await measure({ type: "dial", format: "24h" });
+  assert.deepEqual([expressive24h.hours?.width, expressive24h.minutes?.width, expressive24h.period], [132, 132, null], "expressive 24h dial: 132dp fields, no AM/PM");
 
   // Expressive dial horizontal: 100x120 fields, the period selector below them
   // 16dp apart with 100x40 options 16dp apart; 52dp to the dial; 24dp padding.

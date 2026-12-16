@@ -51,6 +51,7 @@ The `createTimePicker` function accepts a configuration object with the followin
 |----------|------|---------|-------------|
 | `value` | `string` | Current time | Initial time value in 24-hour format (HH:MM or HH:MM:SS) |
 | `type` | `TIME_PICKER_TYPE` | `DIAL` | Type of time picker to display (DIAL, SCROLL or INPUT) |
+| `variant` | `'expressive' \| 'baseline'` | `'expressive'` | Visual style of the dial. `'expressive'` is the M3 Expressive dial; `'baseline'` is the labelled opt-in for the baseline clock dial |
 | `inline` | `boolean` | `false` | Shows the picker in the page, always open, without a dialog or actions. Each choice is committed. Material has no inline dial, so `DIAL` becomes `SCROLL` |
 | `format` | `TIME_FORMAT` | `AMPM` | Time format to use (AMPM for 12-hour or MILITARY for 24-hour) |
 | `orientation` | `TIME_PICKER_ORIENTATION` | `VERTICAL` | Layout orientation (VERTICAL or HORIZONTAL) |

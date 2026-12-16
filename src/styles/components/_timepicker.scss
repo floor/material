@@ -811,8 +811,11 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__dial-face--dragging .#{$component}__dial-handle::after { opacity: 0.10; }
 
   &:not(.#{$component}__dialog--horizontal) {
-    // md.comp.time-pickers.dial.vertical.scroll-field.container.width = 132dp.
-    :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 132px; }
+    // md.comp.time-pickers.dial.vertical.scroll-field.container.width = 132dp:
+    // the 24-hour vertical dial has no period selector, so its fields widen to
+    // 132dp (Compose VibrantTimeFieldWidthPortrait); the 12-hour 100dp fields
+    // with the 56dp period selector fill the same 280dp row.
+    &.#{$component}__dialog--24h :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 132px; }
     // md.comp.time-pickers.dial.gap.vertical = 12dp between display and dial.
     .#{$component}__content { row-gap: 12px; }
     .#{$component}__input-container { margin: 0; }
@@ -861,6 +864,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
       &.#{$component}__period--selected { border-radius: f.get-shape('medium'); }
     }
   }
+
+  // Three fields at a compact width give way, not the content box.
+  @media (max-width: 487.98px) {
+    &:has(.#{$component}__seconds) :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+      width: min(72px, calc((max(280px, 100vw - 48px) - 38px - #{$minimum-target}) / 3));
+    }
+  }
 }
 
 // Inline: no container, taller fields that share the width, and a separate
@@ -902,8 +912,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     margin-inline-start: 8px;
   }
 
+  // The 40dp visual buttons keep their 48dp slots: 4dp block padding, 8dp
+  // between them, 96dp in all, so the side column stays 152dp high.
   .#{$component}__period {
-    gap: 0;
+    box-sizing: border-box;
+    height: 96px;
+    padding-block: 4px;
+    gap: 8px;
     margin: 0 0 auto;
   }
 
