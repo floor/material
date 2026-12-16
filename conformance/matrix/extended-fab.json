@@ -1103,8 +1103,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
-        "issue": null
+        "note": "Font family: #1332. Chromium and WebKit resolve the Branded label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
+        "issue": "https://github.com/floor/material/issues/1332"
       },
       {
         "id": "extended-fab/m3/extended-fab/branded/label-text/line-height",
@@ -11732,7 +11732,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c06f618d5cc6ee283b24fa5399d9890fde17105f9ae8e0fac86a8ccf17c59396",
-    "measurementHash": "763312faf494ea6ec6a4469ea4c623e078a036e9ca5e62eec01e7d8b94939666"
+    "inputHash": "6662edbcac05d80ef74654727feea0ad2168f96575397772929c84eef3912e55",
+    "measurementHash": "22216117213a8721805c83f9f664010ef7c509febb36f4d805b5fbd497205853"
   }
 }
