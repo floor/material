@@ -864,14 +864,14 @@ jobs:
           npm dist-tag add "$PKG_NAME@$TARGET_VERSION" latest
           echo "Rolled back $PKG_NAME latest: $FROM_VERSION -> $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"
 
-  # Push CI on next runs only the host groups. The nightly CI workflow
-  # pins next separately from its own default-branch SHA, and writes a
-  # status on the exact revision it tested.
+  # A full push, nightly status, or full PR run on the same tested tree can
+  # qualify the pinned next revision.
   preview-verify:
     if: >-
-      github.repository == 'floor/material' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.preview && inputs.version == ''))
+      github.repository == 'floor/material' &&
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.preview && inputs.version == '' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -922,7 +922,7 @@ jobs:
           curl -fsS --compressed --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/preview-registry.json"
           bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"
 
-      - name: Verify the full nightly CI run on that exact source
+      - name: Verify full CI on that exact next source
         id: proof
         if: steps.plan.outputs.publish == 'true'
         env:
@@ -930,9 +930,32 @@ jobs:
           SOURCE_SHA: ${{ steps.head.outputs.sha }}
         run: |
           set -euo pipefail
-          gh api 'repos/floor/material/actions/workflows/ci.yml/runs?event=schedule&per_page=1' > "$RUNNER_TEMP/preview-runs.json"
-          gh api "repos/floor/material/commits/$SOURCE_SHA/status" > "$RUNNER_TEMP/preview-status.json"
-          bun scripts/next-preview.ts proof "$SOURCE_SHA" "$RUNNER_TEMP/preview-runs.json" "$RUNNER_TEMP/preview-status.json" >> "$GITHUB_OUTPUT"
+          runs="$RUNNER_TEMP/preview-runs.json"
+          jobs="$RUNNER_TEMP/preview-jobs.json"
+          gh api "repos/floor/material/actions/workflows/ci.yml/runs?branch=next&event=push&head_sha=$SOURCE_SHA&per_page=1" > "$runs"
+          printf '{"jobs":[]}\n' > "$jobs"
+          if jq -e '.workflow_runs[0] | .status == "completed" and .conclusion == "success"' "$runs" >/dev/null; then
+            run="$(jq -er '.workflow_runs[0].id | numbers' "$runs")"
+            attempt="$(jq -er '.workflow_runs[0].run_attempt | numbers' "$runs")"
+            gh api --paginate --slurp "repos/floor/material/actions/runs/$run/attempts/$attempt/jobs?per_page=100" |
+              jq '{jobs: (map(.jobs) | add // [])}' > "$jobs"
+          fi
+          push_proof="$(bun scripts/next-preview.ts proof "$SOURCE_SHA" "$runs" "$jobs")"
+          if [ "$push_proof" = green=true ]; then
+            echo "$push_proof" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          nightly_runs="$RUNNER_TEMP/preview-nightly-runs.json"
+          statuses="$RUNNER_TEMP/preview-statuses.json"
+          gh api 'repos/floor/material/actions/workflows/ci.yml/runs?branch=main&event=schedule&per_page=1' > "$nightly_runs"
+          gh api "repos/floor/material/commits/$SOURCE_SHA/status" > "$statuses"
+          nightly_proof="$(bun scripts/next-preview.ts nightly-proof "$SOURCE_SHA" "$nightly_runs" "$statuses")"
+          if [ "$nightly_proof" = green=true ]; then
+            echo "$nightly_proof" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cd preview-source
+          bun ../scripts/next-preview.ts pr-proof "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Explain a skipped preview
         if: steps.plan.outputs.publish == 'false' || steps.proof.outputs.green == 'false'
@@ -942,7 +965,7 @@ jobs:
           if [ "$PUBLISH" = false ]; then
             echo "npm next already contains this source revision."
           else
-            echo "The current next revision has no completed, successful full nightly CI run."
+            echo "The current next revision has no eligible full CI proof."
           fi
 
       - name: Build the preview
@@ -1003,9 +1026,10 @@ jobs:
 
   preview-publish:
     if: >-
-      github.repository == 'floor/material' && github.ref == 'refs/heads/main' &&
-      needs.preview-verify.outputs.ready == 'true' &&
-      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.preview && !inputs.dry_run))
+      github.repository == 'floor/material' && needs.preview-verify.outputs.ready == 'true' &&
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.preview && !inputs.dry_run &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     needs: preview-verify
     runs-on: ubuntu-24.04
     environment: npm-publish

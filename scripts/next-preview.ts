@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { browserShards, GROUPS } from "./ci-checks";
+import { checkPublishJobs, ghEvidence, verifyNextMergeCi, type MergeProof } from "./main-ci-proof";
 import { run } from "./package-fixture";
 
 const shaPattern = /^[0-9a-f]{40}$/;
@@ -21,6 +23,16 @@ interface WorkflowRun {
   id: number;
   event: string;
   path: string;
+  head_branch: string;
+  head_sha: string;
+  status: string;
+  conclusion: string | null;
+}
+
+interface WorkflowJob {
+  name: string;
+  run_id: number;
+  head_sha: string;
   status: string;
   conclusion: string | null;
 }
@@ -63,12 +75,67 @@ export function previewIsCurrent(sha: string, preview: { gitHead?: string } | un
   return preview.gitHead === sha;
 }
 
+export function fullNextPushGreen(sha: string, latest: WorkflowRun | undefined, jobs: WorkflowJob[]): boolean {
+  if (!shaPattern.test(sha) || latest?.event !== "push" || latest.path !== ".github/workflows/ci.yml" ||
+    latest.head_branch !== "next" || latest.head_sha !== sha || latest.status !== "completed" ||
+    latest.conclusion !== "success") return false;
+
+  return fullBrowserJobs(sha, latest.id, jobs);
+}
+
+function fullBrowserJobs(sha: string, runId: number, jobs: WorkflowJob[]): boolean {
+  const browserJobs = jobs.filter(job => job.name.startsWith("browser ("));
+  const expectedBrowsers = browserShards(GROUPS).map(({ group }) => `browser (${group})`);
+  if (browserJobs.length !== expectedBrowsers.length) return false;
+
+  return ["changes", "ci-ok", ...expectedBrowsers].every(name => {
+    const matches = jobs.filter(job => job.name === name);
+    const job = matches[0];
+    return matches.length === 1 && job?.run_id === runId && job.head_sha === sha &&
+      job.status === "completed" && job.conclusion === "success";
+  });
+}
+
 export function fullNightlyGreen(sha: string, latest: WorkflowRun | undefined, statuses: CommitStatus[]): boolean {
   if (!shaPattern.test(sha) || latest?.event !== "schedule" || latest.path !== ".github/workflows/ci.yml" ||
-    latest.status !== "completed" || latest.conclusion !== "success") return false;
+    latest.head_branch !== "main" || latest.status !== "completed" || latest.conclusion !== "success") return false;
   const status = statuses.find(item => item.context === "nightly");
   return status?.sha === sha && status.state === "success" && status.creator?.login === "github-actions[bot]" &&
     status.target_url === `https://github.com/floor/material/actions/runs/${latest.id}`;
+}
+
+interface PreviewPrEvidence {
+  api<T>(path: string): Promise<T>;
+  receipt(runId: number): Promise<MergeProof>;
+  sizeBase(before: string): Promise<{ tag: string; commit: string }>;
+  attemptJobs(runId: number, attempt: number): Promise<WorkflowJob[]>;
+}
+
+const repository = "floor/material";
+const root = `repos/${repository}`;
+
+export async function verifyNextPrCi(sha: string, evidence: PreviewPrEvidence): Promise<boolean> {
+  if (!shaPattern.test(sha)) return false;
+  const [repo, commit] = await Promise.all([
+    evidence.api<{ id: number; full_name: string }>(root),
+    evidence.api<{ sha: string; parents: { sha: string }[] }>(`${root}/git/commits/${sha}`),
+  ]);
+  if (repo.full_name !== repository || commit.sha !== sha || commit.parents.length !== 2) return false;
+  const proof = await verifyNextMergeCi({
+    ref: "refs/heads/next", before: commit.parents[0]!.sha, after: sha, created: false, deleted: false,
+    forced: false, repository: repo,
+  }, evidence);
+  if (!proof.covered || !("prHead" in proof) || !proof.prHead) return false;
+
+  const verified = await evidence.api<WorkflowRun & { run_attempt: number }>(`${root}/actions/runs/${proof.run}`);
+  if (verified.id !== proof.run || verified.event !== "pull_request" ||
+    verified.path !== ".github/workflows/ci.yml" || verified.head_sha !== proof.prHead ||
+    verified.status !== "completed" || verified.conclusion !== "success" ||
+    !Number.isSafeInteger(verified.run_attempt) || verified.run_attempt < 1 ||
+    !("prAttempt" in proof) || verified.run_attempt !== proof.prAttempt) return false;
+
+  const jobs = await evidence.attemptJobs(proof.run, verified.run_attempt);
+  return checkPublishJobs(jobs).length === 0 && fullBrowserJobs(proof.prHead, proof.run, jobs);
 }
 
 export async function stampPreviewManifest(directory: string, version: string, sha: string): Promise<void> {
@@ -92,11 +159,27 @@ export function verifyPreviewTags(tags: Tags, version: string, latest: string): 
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   if (command === "proof") {
+    const [sha, runsFile, jobsFile] = args as [string, string, string];
+    const { workflow_runs } = await Bun.file(runsFile).json() as { workflow_runs: WorkflowRun[] };
+    const { jobs } = await Bun.file(jobsFile).json() as { jobs: WorkflowJob[] };
+    console.log(`green=${fullNextPushGreen(sha, workflow_runs[0], jobs)}`);
+  } else if (command === "nightly-proof") {
     const [sha, runsFile, statusFile] = args as [string, string, string];
     const { workflow_runs } = await Bun.file(runsFile).json() as { workflow_runs: WorkflowRun[] };
     const receipt = await Bun.file(statusFile).json() as { sha: string; statuses: Omit<CommitStatus, "sha">[] };
     const statuses = receipt.statuses.map(status => ({ ...status, sha: receipt.sha }));
     console.log(`green=${fullNightlyGreen(sha, workflow_runs[0], statuses)}`);
+  } else if (command === "pr-proof") {
+    const [sha] = args as [string];
+    const green = await verifyNextPrCi(sha, {
+      ...ghEvidence(repository),
+      async attemptJobs(runId, attempt) {
+        const pages = JSON.parse(await run(["gh", "api", "--paginate", "--slurp",
+          `${root}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`])) as { jobs: WorkflowJob[] }[];
+        return pages.flatMap(page => page.jobs);
+      },
+    });
+    console.log(`green=${green}`);
   } else if (command === "plan") {
     const [sha, registryFile, manifestFile] = args as [string, string, string];
     const data = await Bun.file(registryFile).json() as Registry;
@@ -125,7 +208,7 @@ async function main(): Promise<void> {
     const [file, version, latest] = args as [string, string, string];
     verifyPreviewTags(await Bun.file(file).json(), version, latest);
   } else {
-    throw new Error("Usage: next-preview.ts <proof|plan|stamp|inspect|tags> ...");
+    throw new Error("Usage: next-preview.ts <proof|nightly-proof|pr-proof|plan|stamp|inspect|tags> ...");
   }
 }
 

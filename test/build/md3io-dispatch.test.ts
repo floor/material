@@ -184,7 +184,8 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     expect(publish.jobs["preview-heap"]).toBeDefined();
     expect(publish.jobs["notify-md3io-next"]).toBeUndefined();
     for (const [name, job] of Object.entries(publish.jobs)) {
-      if (!(job.if ?? "").includes("refs/heads/next")) continue;
+      const guard = job.if ?? "";
+      if (!guard.includes("refs/heads/next") || !guard.includes("github.event_name == 'push'")) continue;
       expect(job.permissions?.["id-token"], `${name} must not hold an OIDC token`).toBeUndefined();
       for (const step of job.steps) {
         expect(step.run ?? "", `${name}: ${step.name}`).not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
