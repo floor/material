@@ -79,21 +79,29 @@ try {
         createSideSheet: (c?: object) => { element: HTMLElement; open: () => void; destroy: () => void };
       };
     };
-    const px = (value: string): number => Number.parseFloat(value);
-    const borderOf = (position: "end" | "start", variant: "standard" | "modal") => {
+    // The inner-edge line is the divider surface on standard sheets; the
+    // container border is gone, so read the divider's edge and width.
+    const edgeOf = (position: "end" | "start", variant: "standard" | "modal") => {
       const sheet = w.mtrl.createSideSheet({ variant, position, title: "Filters" });
       sheet.open();
       const container = sheet.element.querySelector(".mtrl-side-sheet__container") as HTMLElement;
-      const style = getComputedStyle(container);
-      const border = { start: px(style.borderInlineStartWidth), end: px(style.borderInlineEndWidth) };
+      const divider = sheet.element.querySelector(".mtrl-side-sheet__divider") as HTMLElement | null;
+      const edge = { start: 0, end: 0 };
+      if (divider) {
+        const c = container.getBoundingClientRect();
+        const r = divider.getBoundingClientRect();
+        const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+        if (near(r.left, c.left)) edge.start = r.width;
+        else if (near(r.right, c.right)) edge.end = r.width;
+      }
       if (!(variant === "standard" && position === "end")) sheet.destroy();
-      return border;
+      return edge;
     };
 
     return {
-      standardEnd: borderOf("end", "standard"),
-      standardStart: borderOf("start", "standard"),
-      modalEnd: borderOf("end", "modal"),
+      standardEnd: edgeOf("end", "standard"),
+      standardStart: edgeOf("start", "standard"),
+      modalEnd: edgeOf("end", "modal"),
     };
   });
 
