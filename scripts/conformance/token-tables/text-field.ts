@@ -29,6 +29,15 @@ const tables: ComponentTables = {
       ),
     ),
   },
+  // The composite menu list-item .type values are null in the pinned M3
+  // catalogue and the Compose 1.5.0 pin declares no menu list-item label-text
+  // type token, so the reference side has no comparable value.
+  declared: [
+    ...variants.map(variant => ({
+      suffix: `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`,
+      reason: "The measured pair is 14px, weight 500, line-height 20px, tracking 0.1px (LabelLarge). The pinned M3 catalogue carries a null composite .type value and the Compose 1.5.0 pin declares no menu list-item label-text type token (MenuTokens.kt, FilledAutocompleteTokens.kt, OutlinedAutocompleteTokens.kt), so the reference side has no comparable value; the individual font, size, weight, line-height and tracking tokens are measured separately.",
+    })),
+  ],
   // Filled hover draws the state layer as a gradient on the input. The colour
   // reader scores a solid background, so those tokens stay hand-measured or
   // unbound. Outlined hover draws no layer; its rows are hand-measured.
