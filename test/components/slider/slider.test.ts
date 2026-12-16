@@ -569,14 +569,17 @@ describe('slider track geometry', () => {
     expect(end.style.insetInlineStart).toBe('calc(100% - 8px)');
   });
 
-  test('a standard slider: active from the start, 8px gaps, an end stop only', async () => {
+  test('a standard slider: active from the start, 8px gaps, a start active stop and an end inactive stop', async () => {
     const slider = await sized({ value: 50 });
     expect(segments(slider).slice(1)).toEqual([
       { left: '0px', width: 'calc(50% - 8px)', active: true },
       { left: 'calc(50% + 8px)', width: 'calc(50% - 8px)', active: false },
     ]);
-    // Its centre 6px from the end at every size: the 4px box starts 2px before.
-    expect(dots(slider)).toEqual([null, 'calc(100% - 8px)']);
+    // Each centre is 6px from a track end: the 4px box starts 2px before.
+    expect(dots(slider)).toEqual(['4px', 'calc(100% - 8px)']);
+    const [start, end] = Array.from(slider.element.querySelectorAll<HTMLElement>('.mtrl-slider__dot'));
+    expect(start!.classList.contains('mtrl-slider__dot--active')).toBe(true);
+    expect(end!.classList.contains('mtrl-slider__dot--active')).toBe(false);
     expect(handles(slider)[0]!.style.insetInlineStart).toBe('calc(50% + 0px)');
   });
 
@@ -604,7 +607,7 @@ describe('slider track geometry', () => {
     // value 96: the inactive track runs 290.48 to 300, out to the track's end and stop.
     const high = await sized({ value: 96 });
     expect(segments(high)[2]!.width).toBe('calc(4% - 2.48px)');
-    expect(dots(high)).toEqual([null, 'calc(100% - 8px)']);
+    expect(dots(high)).toEqual(['4px', 'calc(100% - 8px)']);
     // A range whose low handle sits inside its own gap still has no start piece:
     // it would only fill the end's inset, so the threshold drops it.
     const range = await sized({ range: true, value: 2, secondValue: 80 });
@@ -612,10 +615,10 @@ describe('slider track geometry', () => {
     expect(dots(range)).toEqual([null, 'calc(100% - 8px)']);
   });
 
-  test('at the maximum the inactive track and its stop are gone', async () => {
+  test('at the maximum the inactive track and its stop are gone while the active start stop stays', async () => {
     const slider = await sized({ value: 100 });
     expect(segments(slider)[2]!.width).toBe('0px');
-    expect(dots(slider)).toEqual([null, null]);
+    expect(dots(slider)).toEqual(['4px', null]);
   });
 
   test('a range slider: active between the handles, a stop at each end', async () => {

@@ -12560,8 +12560,8 @@ try {
       });
     const unset = await read();
     assert.deepEqual(unset, {
-      elementFont: "Roboto, sans-serif",
-      factoryFont: "Roboto, sans-serif",
+      elementFont: '"Google Sans Text", Roboto, sans-serif',
+      factoryFont: '"Google Sans Text", Roboto, sans-serif',
       elementSquare: "12px",
       factorySquare: "12px",
       card: "12px",
