@@ -11,7 +11,8 @@
  * output changed. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
  * data files, and whole-line additions to README.md — documentation of the new
- * data may be added, existing documentation may not be rewritten). A new
+ * data may be added, existing documentation may not be rewritten). A browser
+ * check may add its exact script when CI runs its tracked check file. A new
  * optional profile pair must exactly project its unchanged parent stylesheet
  * and import its declared dependencies; once on main its bytes are frozen too.
  * A declared opt-in entry (`material/components/listbox` with
@@ -37,10 +38,11 @@
  * and the base the one packed in ../material-base (the CI layout). If no Git
  * base revision is given, all existing component files are checked for identity.
  */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { GROUPS } from "./ci-checks";
 import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
@@ -413,8 +415,23 @@ for (const key of Object.keys(mainScripts)) {
     problems.push(`script ${key} changed: existing script entries are frozen by this change`);
   }
 }
+
+// A browser check can land alongside a catalogue change.
+// Hooks and checks coupled to optional exports keep their own rules below.
+const reservedChecks = new Set(["button-profile", "material-compat", "md2", ...optInEntries.map(([name]) => name)]);
+function addedBrowserCheck(key: string, command: unknown): boolean {
+  const name = /^([a-z0-9]+(?:-[a-z0-9]+)*):check$/.exec(key)?.[1];
+  if (!name || /^(pre|post)/.test(name) || /-(server|adapters)$/.test(name) || reservedChecks.has(name)) return false;
+  const path = `scripts/check-${name}.ts`;
+  if (command !== `bun run ${path}` || !GROUPS.some(group => group.checks.includes(key))) return false;
+  // A local file alone is insufficient. Require a regular file in the index.
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+  const entry = spawnSync("git", ["ls-files", "--stage", "--", path], { encoding: "utf8" });
+  return entry.status === 0 && /^100(?:644|755) [a-f0-9]+ 0\t/.test(entry.stdout);
+}
+
 for (const key of Object.keys(branchScripts)) {
-  if (Object.hasOwn(mainScripts, key)) continue;
+  if (Object.hasOwn(mainScripts, key) || addedBrowserCheck(key, branchScripts[key])) continue;
   const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === "bun run scripts/check-button-profile.ts";
   const checkKey = /^([\w-]+):check$/.exec(key);
   const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;

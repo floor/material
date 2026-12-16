@@ -4885,6 +4885,294 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/disabled/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.color",
+        "case": "trailing-icon/baseline/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/disabled/trailing-icon/opacity",
+        "property": "Trailing icon opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.opacity",
+        "case": "trailing-icon/baseline/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/focus/icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.focus.icon.color",
+        "case": "trailing-icon/baseline/unselected/focus",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.focus.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/hover/icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.hover.icon.color",
+        "case": "trailing-icon/baseline/unselected/hover",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.hover.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/pressed/icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.pressed.icon.color",
+        "case": "trailing-icon/baseline/unselected/pressed",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.pressed.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.trailing-icon.color",
+        "case": "trailing-icon/baseline/unselected/rest",
+        "element": "trailingIcon",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menu/list-item/with-trailing-icon/trailing-icon/size",
+        "property": "Trailing icon width",
+        "aspect": "size",
+        "m3Token": "md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
+        "case": "trailing-icon/baseline/unselected/rest",
+        "element": "trailingIconSvg",
+        "variant": "baseline",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menu.list-item.with-trailing-icon.trailing-icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/menu-item/focus/indicator/outline/offset",
         "property": "Indicator outline offset",
         "aspect": "focus",
@@ -5340,6 +5628,40 @@
             "lineHeight": "16px",
             "tracking": "0.4px"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/menu-item/trailing-icon/size",
+        "property": "Trailing icon width",
+        "aspect": "size",
+        "m3Token": "md.comp.menus.menu-item.trailing-icon.size",
+        "case": "trailing-icon/standard/unselected/rest",
+        "element": "trailingIconSvg",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.menu-item.trailing-icon.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -6198,6 +6520,84 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/menu-item/disabled/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.disabled.trailing-icon.color",
+        "case": "trailing-icon/standard/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/disabled/trailing-icon/opacity",
+        "property": "Trailing icon opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.menus.standard.menu-item.disabled.trailing-icon.opacity",
+        "case": "trailing-icon/standard/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.disabled.trailing-icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/standard/menu-item/focused/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -6267,6 +6667,50 @@
         "material": {
           "value": "0.1",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/focused/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.focused.trailing-icon.color",
+        "case": "trailing-icon/standard/unselected/focus",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.focused.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "status": {
           "spec": "match",
@@ -6354,6 +6798,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/menu-item/hovered/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.hovered.trailing-icon.color",
+        "case": "trailing-icon/standard/unselected/hover",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.hovered.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/standard/menu-item/pressed/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -6422,6 +6910,128 @@
         },
         "material": {
           "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/pressed/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.pressed.trailing-icon.color",
+        "case": "trailing-icon/standard/unselected/pressed",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.pressed.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/selected/disabled/trailing-icon/color",
+        "property": "Selected disabled trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color",
+        "case": "trailing-icon/standard/selected/disabled",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/selected/disabled/trailing-icon/opacity",
+        "property": "Selected disabled trailing icon opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.opacity",
+        "case": "trailing-icon/standard/selected/disabled",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
           "engines": null
         },
         "status": {
@@ -6510,6 +7120,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/menu-item/selected/focused/trailing-icon/color",
+        "property": "Selected trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.focused.trailing-icon.color",
+        "case": "trailing-icon/standard/selected/focus",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.focused.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/standard/menu-item/selected/hovered/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -6588,6 +7242,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/menu-item/selected/hovered/trailing-icon/color",
+        "property": "Selected trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.hovered.trailing-icon.color",
+        "case": "trailing-icon/standard/selected/hover",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.hovered.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/standard/menu-item/selected/pressed/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -6657,6 +7355,138 @@
         "material": {
           "value": "0.1",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/selected/pressed/trailing-icon/color",
+        "property": "Selected trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.pressed.trailing-icon.color",
+        "case": "trailing-icon/standard/selected/pressed",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.pressed.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/selected/trailing-icon/color",
+        "property": "Selected trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.selected.trailing-icon.color",
+        "case": "trailing-icon/standard/selected/rest",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.selected.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/standard/menu-item/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.menu-item.trailing-icon.color",
+        "case": "trailing-icon/standard/unselected/rest",
+        "element": "trailingIcon",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.menu-item.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
         },
         "status": {
           "spec": "match",
@@ -7140,6 +7970,84 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/vibrant/menu-item/disabled/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.disabled.trailing-icon.color",
+        "case": "trailing-icon/vibrant/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/disabled/trailing-icon/opacity",
+        "property": "Trailing icon opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.menus.vibrant.menu-item.disabled.trailing-icon.opacity",
+        "case": "trailing-icon/vibrant/unselected/disabled",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.disabled.trailing-icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/vibrant/menu-item/focused/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -7209,6 +8117,50 @@
         "material": {
           "value": "0.1",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/focused/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.focused.trailing-icon.color",
+        "case": "trailing-icon/vibrant/unselected/focus",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.focused.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Tertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
         },
         "status": {
           "spec": "match",
@@ -7296,6 +8248,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/vibrant/menu-item/hovered/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.hovered.trailing-icon.color",
+        "case": "trailing-icon/vibrant/unselected/hover",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.hovered.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Tertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/vibrant/menu-item/pressed/state-layer/color",
         "property": "State layer color",
         "aspect": "colour",
@@ -7364,6 +8360,84 @@
         },
         "material": {
           "value": "0.1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/pressed/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.pressed.trailing-icon.color",
+        "case": "trailing-icon/vibrant/unselected/pressed",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Tertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.pressed.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Tertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#7D5260",
+            "dark": "#EFB8C8",
+            "seed": "#3D6373"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/selected/disabled/trailing-icon/opacity",
+        "property": "Selected disabled trailing icon opacity",
+        "aspect": "other",
+        "m3Token": "md.comp.menus.vibrant.menu-item.selected.disabled.trailing-icon.opacity",
+        "case": "trailing-icon/vibrant/selected/disabled",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.disabled.trailing-icon.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
           "engines": null
         },
         "status": {
@@ -7599,6 +8673,94 @@
         "material": {
           "value": "0.1",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/selected/trailing-icon/color",
+        "property": "Selected trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.selected.trailing-icon.color",
+        "case": "trailing-icon/vibrant/selected/rest",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiary",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.selected.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#492532",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/menu-item/trailing-icon/color",
+        "property": "Trailing icon colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.menu-item.trailing-icon.color",
+        "case": "trailing-icon/vibrant/unselected/rest",
+        "element": "trailingIcon",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
         },
         "status": {
           "spec": "match",
@@ -9085,7 +10247,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f7f4e7f487e64a17727d98be2270e2a91c083d4545dbeb3350c837a758fa858c",
-    "measurementHash": "57ad32e89ca382e88c664b18f000ae028b1779e0933cd17cf71a0e5cf6c015bf"
+    "inputHash": "abfe15f796fe49dc3dbe4843fac5ce47ac25ae2a14afaff888666a5163363cc5",
+    "measurementHash": "47f3c60643b3c12ce46dea78ffdeecbc5be9ebc1f6850489fd5d85b695f0f1fc"
   }
 }
