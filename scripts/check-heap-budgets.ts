@@ -182,8 +182,12 @@ const BATCH_CODE_MAX_B = 32768;
 const BATCH_CODE_SATURATION_MAX_B = 1024;
 // Before the 1k baseline each page disposes this many hosts so V8 tier-up
 // and concurrent compilation land before the measured saturation checkpoints.
-const BATCH_PRECYCLE_COUNT = 20000;
-const BATCH_PRECYCLE_SETTLE_MS = 1000;
+// 70,000 mounts crosses the ~64 KiB/2^16 loop/bytecode tiering thresholds
+// while keeping the next 2^17 threshold beyond the 50,000 measured span; GC
+// runs every five pre-cycle batches to keep the extra work bounded.
+const BATCH_PRECYCLE_COUNT = 70000;
+const BATCH_PRECYCLE_GC_EVERY = 5;
+const BATCH_PRECYCLE_SETTLE_MS = 1500;
 
 interface EventBudget {
   readonly kind: "ripple-press" | "row-setText" | "row-replace";
@@ -819,15 +823,17 @@ try {
       );
       await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
 
-      for (let done = 0; done < (smoke ? 0 : BATCH_PRECYCLE_COUNT); ) {
-        const count = Math.min(batchSize, BATCH_PRECYCLE_COUNT - done);
-        await page.evaluate(
-          ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
-          ["button", count] as const,
-        );
-        await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), 0);
-        await gc(cdp);
-        done += count;
+      if (!smoke) {
+        for (let batch = 1; batch <= BATCH_PRECYCLE_COUNT / batchSize; batch++) {
+          await page.evaluate(
+            ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
+            ["button", batchSize] as const,
+          );
+          await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), 0);
+          if (batch % BATCH_PRECYCLE_GC_EVERY === 0 || batch === BATCH_PRECYCLE_COUNT / batchSize) {
+            await gc(cdp);
+          }
+        }
       }
       if (!smoke && BATCH_PRECYCLE_SETTLE_MS > 0) {
         await page.evaluate(
