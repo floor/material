@@ -88,7 +88,7 @@ describe('chip focus and motion', () => {
     expect(css).toMatch(/@starting-style\s*\{\s*\.mtrl-chip--motion \.mtrl-chip__leading-icon, \.mtrl-chip--motion \.mtrl-chip__checkmark\s*\{\s*width: 0;/);
   });
 
-  test('when a leading icon and checkmark swap, the 26px slot stays open and only opacity cross-fades', () => {
+  test('when a leading icon and checkmark swap, the icon slot stays open and only opacity cross-fades', () => {
     const swapTransition = value(`${root}--motion${root}--swap ${root}__leading-icon`, 'transition') ?? '';
     expect(swapTransition).toMatch(/^opacity 350ms linear\(/);
     expect(swapTransition).toContain('visibility 0s');
@@ -97,7 +97,7 @@ describe('chip focus and motion', () => {
     expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'display')).toBe('inline-flex');
     expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'visibility')).toBe('hidden');
     expect(value(`${root}--swap ${root}__leading-icon[hidden]`, 'margin-inline-end')).toBe('calc(-1 * 18px)');
-    expect(value(`${root}--swap ${root}__checkmark[hidden]`, 'margin-inline-start')).toBe('calc(-1 * (18px + 8px))');
+    expect(value(`${root}--swap ${root}__checkmark[hidden]`, 'margin-inline-start')).toBe('calc(-1 * (18px + var(--mtrl-chip-icon-gap, 8px)))');
   });
 
   test('nothing animates the first render: no transition or starting style outside --motion', () => {

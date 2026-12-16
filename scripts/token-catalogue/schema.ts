@@ -12,18 +12,26 @@
 import { REASONS } from "./types";
 
 const enumOf = (values: string[]) => ({ enum: values });
+const SCHEMA_VERSION = 2;
+// The identifier of catalogue schema version 2: a UUID URN (RFC 9562), fixed
+// once and not a network locator. JSON Schema Core 2020-12 section 8.2.1 says
+// $id is an identifier and the schema need not be downloadable from it. RFC 8141
+// needs a registered URN namespace, which `uuid` is and an unregistered
+// `material` is not; the schema ships in the package at
+// material/tokens/catalogue.schema.json.
+const SCHEMA_ID = "urn:uuid:8a5af527-6f8d-488e-8e01-6c84a8784d82";
 
 /** The schema of the packed catalogue document, emitted beside the data. */
 export function catalogueSchema(): Record<string, unknown> {
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
-    $id: "https://floor.github.io/material/token-catalogue.schema.json",
+    $id: SCHEMA_ID,
     title: "Material token catalogue",
     description: "The versioned inventory of the package's emitted design tokens: the mapping to Material's taxonomy and the verification state of every row, with its reason. Verification states are claims with evidence, never a certificate of conformance.",
     type: "object",
     required: ["schemaVersion", "catalogueRevision", "packageVersion", "sourceCommit", "inputsDigest", "emissionsDigest", "reasons", "sources", "tokens", "gaps"],
     properties: {
-      schemaVersion: { type: "integer", enum: [2] },
+      schemaVersion: { type: "integer", enum: [SCHEMA_VERSION] },
       catalogueRevision: { type: "integer", minimum: 1 },
       packageVersion: { type: "string", pattern: "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$" },
       sourceCommit: { type: "string", pattern: "^[0-9a-f]{40}$" },

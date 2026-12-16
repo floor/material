@@ -13,7 +13,7 @@
  * typefaces, each against the source ledger and the browser probe. Removing a
  * row from it, or marking it unverified, fails the checks.
  */
-import { shapeScale, typescale, typefaceDefault, TYPE_SCALE_SOURCE, SHAPE_SOURCE } from "./expected";
+import { shapeScale, typescale, typefaceDefaults, TYPE_SCALE_SOURCE, SHAPE_SOURCE } from "./expected";
 import type { RowInput, TokenGroup, TokenFamily } from "./types";
 
 const shapeSteps = Object.keys(shapeScale);
@@ -26,10 +26,10 @@ export const UNCONSUMED_STEPS = new Set(["extra-large-increased", "extra-extra-l
 
 /** The row inputs, by exact cssName where the name is knowable, else pattern. */
 export const rowInputs: RowInput[] = [
-  // The two reference typefaces. The page states Roboto as the default for
-  // both faces and names the split by example; the library's assignment of
-  // title styles to the brand face extends the page's example, and each
-  // verified row's statement says so.
+  // The two reference typefaces. The default stacks decided 2026-12-15 put
+  // Google Sans (brand) and Google Sans Text (plain) first with Roboto as
+  // fallback; the system tokens put display, headline and title-large on the
+  // brand face and title-medium, title-small, body and label on the plain one.
   {
     match: "--mtrl-ref-typeface-brand",
     family: "reference", group: "typeface",
@@ -37,7 +37,7 @@ export const rowInputs: RowInput[] = [
     verification: "verified",
     verificationReason: "value and role semantics read from the type-scale page",
     m3Id: null, source: TYPE_SCALE_SOURCE,
-    expected: typefaceDefault,
+    expected: typefaceDefaults.brand,
     assertions: ["typeface.ref.defaults", "typeface.ref.override-consumption", "typeface.mixins.fallback"],
     introduced: null,
   },
@@ -48,7 +48,7 @@ export const rowInputs: RowInput[] = [
     verification: "verified",
     verificationReason: "value and role semantics read from the type-scale page",
     m3Id: null, source: TYPE_SCALE_SOURCE,
-    expected: typefaceDefault,
+    expected: typefaceDefaults.plain,
     assertions: ["typeface.ref.defaults", "typeface.ref.override-consumption", "typeface.mixins.fallback"],
     introduced: null,
   },

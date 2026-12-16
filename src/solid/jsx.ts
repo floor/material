@@ -98,9 +98,11 @@ declare module "solid-js" {
       "indeterminate": Prop<"indeterminate">;
       "visible": Prop<"visible">;
       "secondValue": Prop<"secondValue">;
+      "suggestions": Prop<"suggestions">;
       "values": Prop<"values">;
       "index": Prop<"index">;
       "anchor": Prop<"anchor">;
+      "openerIconButton": Prop<"openerIconButton">;
       "target": Prop<"target">;
       "open": Prop<"open">;
     }

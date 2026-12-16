@@ -1,11 +1,20 @@
 import type { TextFieldComponent, TextFieldConfig } from "../../src/components/text-field/types";
 import type { Case } from "./measure";
+import { textFieldBaselineCases, textFieldBaselineSuffix } from "./text-field-baseline";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean; compatCss?:string; suggestions?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset} = data as Data;
+  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset,compatCss,suggestions} = data as Data;
+  host.removeAttribute("data-material-compat");
+  if (compatCss !== undefined) {
+    if (!compatCss) throw new Error("Build the 3.16 stylesheet before measuring Text Field Baseline");
+    host.setAttribute("data-material-compat", "3.16");
+    const sheet = document.createElement("style");
+    sheet.textContent = compatCss;
+    host.append(sheet);
+  }
   document.documentElement.dir = direction;
   host.style.width = "360px";
   host.style.display = "block";
@@ -18,8 +27,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     ...(!withoutIcons && { leadingIcon:icon, trailingIcon:icon, trailingIconLabel:decorative?undefined:"Clear" }),
     ...(!withoutAffixes && { prefixText:"+", suffixText:".com" }),
     maxLength:30, required:true,
+    suggestions: suggestions ? ["One", "Two"] : undefined,
   });
   host.append(field.element);
+  if (suggestions) field.input.focus();
   if (labelWidth) {
     const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
     if (!label) throw new Error("Missing label for notch measurement");
@@ -47,7 +58,8 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     probe.dataset.paintedLabel = "";
     probe.textContent = label.textContent;
     probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${size * scale}px;line-height:${line * scale}px;letter-spacing:${tracking * scale}px`;
+    const painted = (value: number) => Math.round(value * scale * 1000) / 1000;
+    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${painted(size)}px;line-height:${painted(line)}px;letter-spacing:${painted(tracking)}px`;
     host.append(probe);
   }
   if (focusOffset) {
@@ -102,6 +114,12 @@ for (const variant of ["filled","outlined"] as const) {
     focusTarget:config.state==="focus"?input:undefined,
     properties:[...fieldProperties,"webkitTextFillColor"],
     parts:[...parts,...interaction("verifiedState",input,config.state)],
+  });
+  cases.push({
+    id: `${variant}/suggestions`, mount, config: { ...base, suggestions: true },
+    keys: ["ArrowDown"], properties: fieldProperties,
+    parts: [...parts, part("suggestions", ".mtrl-text-field__suggestions"),
+      part("verifiedState", '.mtrl-text-field__suggestions [aria-selected="true"]')],
   });
   for (const scheme of ["light","dark"] as const) {
     for (const state of ["rest","hover","focus","disabled"] as const) {
@@ -199,10 +217,23 @@ for (const variant of ["filled", "outlined"] as const) {
   }
 }
 
-await runFieldFixture("text-field", cases, id => [
-  "root", "field", "input", "label", "helper",
-  ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
-  ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
-  ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
-  ...(id === "outlined/coverage/focus" ? ["focusOffset"] : []),
-], true);
+const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
+const compatCss = await compatFile.exists() ? await compatFile.text() : "";
+const defaultCases = new Map(cases.map(item => [item.id, item]));
+for (const id of textFieldBaselineCases) {
+  const original = defaultCases.get(id);
+  if (!original) throw new Error(`Missing Text Field Baseline source fixture: ${id}`);
+  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss } });
+}
+
+await runFieldFixture("text-field", cases, caseId => {
+  const id = caseId.endsWith(textFieldBaselineSuffix) ? caseId.slice(0, -textFieldBaselineSuffix.length) : caseId;
+  return [
+    "root", "field", "input", "label", "helper",
+    ...(id.endsWith("/suggestions") ? ["suggestions", "verifiedState"] : []),
+    ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
+    ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
+    ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
+    ...(id === "outlined/coverage/focus" ? ["focusOffset"] : []),
+  ];
+}, true);

@@ -292,7 +292,7 @@ if (import.meta.main) {
     if (id.includes("/year/")) return [...needed, "year", "selectedYear", "selectedYearInk", ...(id.startsWith("docked") ? ["yearLeadingIcon"] : [])];
     if (id.includes("/month/")) return [...needed, "selectedMonth", ...(id.startsWith("docked") ? ["monthItem"] : [])];
     if (id.startsWith("fullscreen")) return [...needed, "header", "close", "save", "list", "subhead"];
-    if (id.startsWith("docked")) return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next", "monthSelector"];
+    if (id.startsWith("docked")) return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next", "monthSelector", "monthSelectorIcon"];
     return [...needed, "weekday", "selected", "selectedInk", "day", "previous", "next"];
   });
 }

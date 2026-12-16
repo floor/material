@@ -95,6 +95,8 @@ export const sliderCoverageSpecs: RowSpec[] = [
   handleWidth("md.comp.slider.focus.handle.width", "xs/focus/light"),
   handleWidth("md.comp.slider.pressed.handle.width", "xs/pressed/light"),
   handleWidth("md.comp.slider.disabled.handle.width", "xs/disabled/light"),
+  cited("md.comp.slider.with-overlap.handle.outline.width", "Overlap outline width", "size", "xs/range-overlap/light", css("handleInk", "outlineWidth")),
+  cited("md.comp.slider.with-overlap.handle.outline.color", "Overlap outline colour", "colour", "xs/range-overlap/light", css("handleInk", "outlineColor")),
   ...sized.flatMap((size): RowSpec[] => [
     cornerRow(
       `md.comp.slider.${sizeWord[size]}.inactive.track.shape.trailing`,
@@ -152,6 +154,9 @@ const painted: ReadonlyArray<readonly [string, string, string]> = [
   ["stop-indicator.container.opacity", "container.opacity", "dot"],
   ["inactive.stop-indicator.container.color", "container.color", "dot"],
   ["inactive.stop-indicator.container.opacity", "container.opacity", "dot"],
+  ["active.stop-indicator.container.color", "container.color", "activeDot"],
+  ["active.stop-indicator.container.opacity", "container.opacity", "activeDot"],
+  ["stop-indicator.color-selected", "container.color", "activeDot"],
   ["stop.color", "icon.color", "ticks"],
   ["value-indicator.container.color", "container.color", "bubble"],
   ["value-indicator.label.label-text.color", "label-text.color", "bubble"],

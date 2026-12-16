@@ -38,8 +38,12 @@ export interface NavigationRailConfig extends BaseComponentConfig {
     layout?: 'standard' | 'modal';
     /** Hide the standard rail when collapsed. Modal rails always hide when collapsed. */
     hideWhenCollapsed?: boolean;
+    /** Collapsed width in CSS pixels, clamped to the Android token range 80–96. Default 96 (the narrow collapsed variant is 80). */
+    collapsedWidth?: number;
     /** Expanded width in CSS pixels, clamped to the Android token range 220–360. Default 280. */
     expandedWidth?: number;
+    /** Expanded active indicator sizing. `full-width` (default) spans the item with equal insets; `content-width` hugs the icon and label with the 16dp leading and trailing spaces. */
+    indicatorWidth?: 'full-width' | 'content-width';
     /** Show the accessible expand/collapse menu button. Default true. */
     showToggle?: boolean;
     expandLabel?: string;

@@ -3,16 +3,30 @@ import { runInNewContext } from "node:vm";
 import type { Page } from "playwright";
 import { settle } from "../../scripts/browser-settle";
 
-// Run the actual page callback against a clock that fires the deadline before
-// the next frame. The scroll and paint steps after it are already settled.
-function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation") {
+// Run the actual page callback against a virtual clock where the deadline
+// fires before the next frame. The scroll and paint steps after it are settled.
+function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late" | "no-frame" | "no-frame-confirmation") {
   let now = 0;
   let step = 0;
+  let frameRan = false;
+  let nextId = 1;
   const captured = { id: "ripple", playState: "running" };
+  const noFrame = atDeadline === "no-frame" || atDeadline === "no-frame-confirmation";
   const page = {
     async evaluate(callback: Function, args: unknown) {
       if (step++ > 0) return "settled";
-      return runInNewContext(`(${callback})(args)`, {
+      type Task = { at: number; id: number; cancelled: boolean; run: () => void };
+      const tasks: Task[] = [];
+      const schedule = (at: number, run: () => void): number => {
+        const id = nextId++;
+        tasks.push({ at, id, cancelled: false, run });
+        return id;
+      };
+      const cancel = (id: number): void => {
+        const task = tasks.find(item => item.id === id);
+        if (task) task.cancelled = true;
+      };
+      const context = {
         args,
         Element: class {},
         KeyframeEffect: class {},
@@ -21,23 +35,58 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
         document: {
           querySelectorAll: () => [],
           getAnimations() {
-            if (!now) return atDeadline === "confirmation" ? [] : [captured];
+            if (!now) return atDeadline === "confirmation" || atDeadline === "no-frame-confirmation" ? [] : [captured];
             if (atDeadline === "replacement") return [{ id: "child", playState: "running" }];
             if (atDeadline === "infinite") return [{
               id: "spinner", playState: "running", effect: { getComputedTiming: () => ({ iterations: Infinity }) },
             }];
+            if ((atDeadline === "late" || atDeadline === "no-frame") && !frameRan) return [captured];
             return [];
           },
         },
         performance: { now: () => now },
-        requestAnimationFrame: () => 1,
-        setTimeout(fire: () => void, delay: number) {
-          now += delay;
-          if (atDeadline !== "captured") captured.playState = "finished";
-          fire();
-          return 1;
+        setTimeout(run: () => void, delay: number) {
+          return schedule(now + Math.max(0, delay), run);
         },
-      });
+        clearTimeout(id: number) { cancel(id); },
+        cancelAnimationFrame(id: number) { cancel(id); },
+        requestAnimationFrame(run: () => void) {
+          if (noFrame) return nextId++;
+          return schedule(2016, () => {
+            frameRan = true;
+            now = 2016;
+            if (atDeadline === "late") captured.playState = "finished";
+            run();
+          });
+        },
+      };
+      let done = false;
+      let value: unknown;
+      let failure: unknown;
+      const result = runInNewContext(`(${callback})(args)`, context) as Promise<unknown>;
+      result.then(
+        (resolved) => { done = true; value = resolved; },
+        (error) => { done = true; failure = error; },
+      );
+      const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+      while (!done) {
+        const pending = tasks
+          .filter(item => !item.cancelled)
+          .sort((left, right) => left.at - right.at || left.id - right.id);
+        if (pending.length === 0) {
+          throw new Error("settle left its wait pending with no scheduled timer or frame");
+        }
+        const next = pending[0]!;
+        next.cancelled = true;
+        if (next.at > now) now = next.at;
+        if (next.at === 2000 && atDeadline !== "captured" && atDeadline !== "late" && atDeadline !== "no-frame") {
+          captured.playState = "finished";
+        }
+        next.run();
+        await flush();
+      }
+      if (failure !== undefined) throw failure;
+      return value;
     },
   } as unknown as Page;
   return settle(page);
@@ -50,12 +99,24 @@ describe("animation deadline before the next frame", () => {
     await lateFrame("infinite");
   });
 
+  test("accepts animations that finish on the late frame after the deadline", async () => {
+    await lateFrame("late");
+  });
+
   test("rejects a still-running captured animation missing from the fresh scan", async () => {
     await expect(lateFrame("captured")).rejects.toThrow(/2000 ms .*running animations: ripple/);
   });
 
   test("rejects a new animation that started after the captured one ended", async () => {
     await expect(lateFrame("replacement")).rejects.toThrow(/2000 ms .*running animations: child/);
+  });
+
+  test("rejects with the deadline error when no frame ever arrives", async () => {
+    await expect(lateFrame("no-frame")).rejects.toThrow(/2000 ms .*running animations: ripple/);
+  });
+
+  test("settles an empty document when the confirmation frame never arrives", async () => {
+    await lateFrame("no-frame-confirmation");
   });
 });
 

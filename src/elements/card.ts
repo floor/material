@@ -4,7 +4,7 @@
  * its regions are slots, placed by the factory's own builders:
  *
  * - `media`: at the top, clipped to the card's shape;
- * - `avatar`, `headline`, `subhead` and `header-action`: the header, whose
+ * - `avatar`, `header-icon`, `headline`, `subhead` and `header-action`: the header, whose
  *   headline names the card (`headline` and `subhead` attributes are the
  *   fallback text; `heading-level` picks `h1`–`h6`, defaulting to `3`, and
  *   exposes `headingLevel` in frameworks);
@@ -36,8 +36,8 @@ import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } f
 import { PREFIX } from "../core/config";
 import { defineElement, type Config, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 
-type Region = "media" | "avatar" | "headline" | "subhead" | "header-action" | "content" | "actions";
-const REGIONS: readonly Region[] = ["media", "avatar", "headline", "subhead", "header-action", "content", "actions"];
+type Region = "media" | "avatar" | "header-icon" | "headline" | "subhead" | "header-action" | "content" | "actions";
+const REGIONS: readonly Region[] = ["media", "avatar", "header-icon", "headline", "subhead", "header-action", "content", "actions"];
 
 interface CardElementConfig extends CardConfig {
   regions?: Region[];
@@ -92,6 +92,7 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
     headingLevel: config.headingLevel,
     subtitle: has("subhead") ? " " : undefined,
     avatar: has("avatar") ? avatar : undefined,
+    icon: has("header-icon") ? slot("header-icon") : undefined,
     action: has("header-action") ? action : undefined,
   });
   element.querySelector(`.${PREFIX}-card__header-title`)?.replaceChildren(slot("headline", config.headline));
@@ -104,7 +105,7 @@ const create = (config: CardElementConfig): CardComponent => {
   const card = createCard({ ...rest, aria: ariaLabel?.trim() ? { label: ariaLabel } : undefined });
   const has = (region: Region): boolean => regions.includes(region);
   if (has("media")) card.addMedia(createCardMedia({ element: slot("media") }));
-  if (has("avatar") || has("headline") || has("subhead") || has("header-action")) {
+  if (has("avatar") || has("header-icon") || has("headline") || has("subhead") || has("header-action")) {
     card.setHeader(header({ headline, subhead, headingLevel }, regions));
   }
   if (has("content")) card.addContent(createCardContent({ children: [slot()] }));
@@ -161,7 +162,7 @@ const setAriaLabel = (component: CardComponent, label: string | null): void => {
 const cardSpec = {
   name: "card",
   keep: keepingSingleControl(`.${PREFIX}-card[role="button"]`),
-  slots: ["avatar", "header-action", "headline", "subhead", "media", "actions"] as const,
+  slots: ["avatar", "header-action", "header-icon", "headline", "subhead", "media", "actions"] as const,
   create: (config) => create(config as CardElementConfig),
   styles: ["card"],
   hostStyles: ":host{display:block}:host([disabled]){pointer-events:none}",

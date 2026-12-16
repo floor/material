@@ -9,26 +9,29 @@ type Fixture = {
   closeButton?: boolean;
   divider?: boolean;
   subhead?: boolean;
+  icon?: boolean;
   blurOnRest?: boolean;
   // The catalogue axis. The component size stays `size`.
   variant?: "basic" | "fullscreen";
-  scope?: "with-subtitle";
+  scope?: "with-subtitle" | "with-icon";
   // One action keeps a single witness for each action part.
   singleAction?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { size, wrap, closeButton, divider = true, subhead, blurOnRest, singleAction } = data as Fixture;
+  const { size, wrap, closeButton, divider = true, subhead, icon, blurOnRest, singleAction } = data as Fixture;
   const win = window as Window & { conformanceDialog?: DialogComponent };
   win.conformanceDialog?.destroy();
   Object.assign(host.style, { display: "block", width: "100vw", height: "100vh" });
   document.body.style.padding = "0";
   const create = mtrl.createDialog as unknown as (config: DialogConfig) => DialogComponent;
+  const iconHtml = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>';
   const dialog = create({
     size, title: "Discard changes?",
     content: wrap ? "The changes on this page will be discarded. ".repeat(18) : "The changes on this page will be discarded.",
     divider,
     ...(subhead ? { subtitle: "This action cannot be undone" } : {}),
+    ...(icon ? { icon: iconHtml } : {}),
     ...(closeButton ? { closeButton: true } : {}),
     buttons: singleAction
       ? [{ text: "Discard", variant: "text" }]
@@ -109,6 +112,7 @@ const parts = [
   { name: "title", selector: ".mtrl-dialog__header-title" },
   { name: "headline", selector: ".mtrl-dialog__header-title" },
   { name: "header.headline", selector: ".mtrl-dialog__header-title" },
+  { name: "icon", selector: ".mtrl-dialog__icon" },
   { name: "subhead", selector: ".mtrl-dialog__header-subtitle" },
   { name: "body", selector: ".mtrl-dialog__content" },
   { name: "supporting-text", selector: ".mtrl-dialog__content" },
@@ -171,16 +175,23 @@ const closeFocus = {
     { name: "verifiedState", document: true, selector: ".mtrl-dialog__header button:focus-visible" },
   ],
 };
-// The M3 subhead and full-screen header cases: a subheaded basic dialog,
-// and a full-screen dialog whose close-led header and action footer carry
-// the full-screen set's header and action-bar tokens. The with-icon icon,
-// the on-scroll header colour, and both surface-tint layers have no element
-// to mount.
+// The M3 subhead, with-icon and full-screen header cases: a subheaded basic
+// dialog, a basic dialog with its hero icon, and a full-screen dialog whose
+// close-led header and action footer carry the full-screen set's header and
+// action-bar tokens. The on-scroll header colour and both surface-tint layers
+// have no element to mount.
 const subheadCase = {
   width: 900,
   id: "900/medium/light/subhead",
   mount, scheme: "light" as const, state: "rest" as const, before: 600,
   config: { size: "medium" as const, wrap: false, subhead: true, blurOnRest: true, variant: "basic", scope: "with-subtitle" },
+  properties, parts: [...parts, restSettledPart],
+};
+const iconCase = {
+  width: 900,
+  id: "900/medium/light/icon",
+  mount, scheme: "light" as const, state: "rest" as const, before: 600,
+  config: { size: "medium" as const, wrap: false, icon: true, blurOnRest: true, variant: "basic", scope: "with-icon" },
   properties, parts: [...parts, restSettledPart],
 };
 const fullscreenHeaderCase = {
@@ -240,7 +251,7 @@ const fullscreenActionCases = (["hover", "focus", "pressed"] as const).map(state
   stateProbe: actionStateProbe(state),
 }));
 
-const cases = selectFixtureCases([closeFocus, subheadCase, fullscreenHeaderCase, ...fullscreenActionCases, ...probeCases, ...basicGeometry, ...widths.flatMap(width => {
+const cases = selectFixtureCases([closeFocus, subheadCase, iconCase, fullscreenHeaderCase, ...fullscreenActionCases, ...probeCases, ...basicGeometry, ...widths.flatMap(width => {
   const sizes = width === 360
     ? (["small", "large", "fullscreen", "medium"] as const)
     : (["small", "medium", "large", "fullscreen"] as const);
@@ -292,6 +303,10 @@ try {
       const { subhead, title, body } = row.parts;
       assert.ok(subhead && subhead.rect.y > title.rect.y && subhead.rect.y < body.rect.y,
         `${row.id}: expected a separate header subtitle between the title and supporting text`);
+    }
+    if (row.id === iconCase.id) {
+      const { icon, title } = row.parts;
+      assert.ok(icon && icon.rect.y < title.rect.y, `${row.id}: expected the hero icon above the headline`);
     }
     if (row.state !== "rest") assert.ok(row.parts.verifiedAction || row.parts.verifiedClose, row.id);
     if ("action.state-layer" in row.parts) {

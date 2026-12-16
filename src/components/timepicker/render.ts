@@ -92,7 +92,7 @@ export const renderTimePicker = (
   // a time is the input mode's. They were number fields in both modes.
   const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
   const scrollMode = config.type === TIME_PICKER_TYPE.SCROLL;
-  const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL;
+  const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL || (dialMode && config.variant !== "baseline");
   const disabled = config.disabled === true;
   const scrolls: Partial<Record<DialSelector, ScrollFieldComponent>> = {};
   // The fields and their separators: a box of their own, kept left to right in
@@ -287,7 +287,7 @@ export const renderTimePicker = (
   const dialContainer = document.createElement("div");
   dialContainer.className = `${config.prefix}-time-picker__dial`;
   dialContainer.style.display = dialMode ? "block" : "none";
-  if (!expressive) content.appendChild(dialContainer);
+  if (!expressive || dialMode) content.appendChild(dialContainer);
 
   // The dial, in the DOM: a listbox of its numbers, operable by pointer and by
   // keyboard, with a hand that springs between values. It was a canvas hidden
@@ -315,13 +315,13 @@ export const renderTimePicker = (
     "aria-label",
     config.type !== TIME_PICKER_TYPE.INPUT
       ? "Toggle input picker"
-      : expressive ? "Toggle scroll picker" : "Toggle dial picker"
+      : config.alternate === TIME_PICKER_TYPE.SCROLL ? "Toggle scroll picker" : "Toggle dial picker"
   );
   toggleTypeButton.disabled = disabled;
   stylePickerButton(toggleTypeButton, config.prefix, {
     icon: config.type !== TIME_PICKER_TYPE.INPUT
       ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
-      : expressive
+      : config.alternate === TIME_PICKER_TYPE.SCROLL
         ? config.scrollIcon || TIMEPICKER_ICONS.SCROLL
         : config.clockIcon || TIMEPICKER_ICONS.CLOCK,
   });

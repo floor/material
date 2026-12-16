@@ -259,7 +259,7 @@ const citeTextField = (token: string): SpecReference => {
 const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: string, aspect: Aspect, fixture: string, probe: Probe, variant?: string]> = [
   ["caret.color", "Caret colour", "colour", "filled/coverage/focus", css("input", "caretColor")],
   ["container.min-height", "Container minimum height", "size", "filled/coverage/rest", { part: "field", box: "height" }],
-  ["container.shape", "Container shape", "shape", "outlined/coverage/rest", css("outline", "borderTopLeftRadius")],
+  ["container.shape", "Container shape", "shape", "filled/coverage/rest", css("input", "borderTopLeftRadius")],
   ["disabled.active-indicator.opacity", "Disabled active indicator opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "borderBottomColor" }],
   ["disabled.container.opacity", "Disabled container opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "backgroundColor" }],
   ["disabled.input-text.opacity", "Disabled input text opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "webkitTextFillColor" }],
@@ -322,6 +322,35 @@ const m3TextFieldsRows: RowSpec[] = m3TextFieldsSpecs.map(([suffix, property, as
   return [m3Key(token), property, aspect, fixture, probe, undefined, variant, token, reference];
 });
 
+// Inspect the open menu and its active descendant, in both field variants.
+const suggestionSpecs: [string, string, Aspect, Probe][] = [
+  ["container.color", "Menu surface", "colour", css("suggestions", "backgroundColor")],
+  ["container.elevation", "Menu elevation", "elevation", { part: "suggestions", read: "elevation" }],
+  ["container.shadow-color", "Menu shadow", "colour", { part: "suggestions", style: "boxShadow", shadowColour: true }],
+  ["container.shape", "Menu corners", "shape", css("suggestions", "borderTopLeftRadius")],
+  ["list-item.container.height", "Suggestion height", "size", { part: "verifiedState", box: "height" }],
+  ["list-item.label-text.color", "Suggestion colour", "colour", css("verifiedState", "color")],
+  ["list-item.label-text.font", "Suggestion font", "typography", css("verifiedState", "fontFamily")],
+  ["list-item.label-text.line-height", "Suggestion line height", "typography", css("verifiedState", "lineHeight")],
+  ["list-item.label-text.size", "Suggestion size", "typography", css("verifiedState", "fontSize")],
+  ["list-item.label-text.tracking", "Suggestion tracking", "typography", css("verifiedState", "letterSpacing")],
+  ["list-item.label-text.type", "Suggestion typography", "typography", css("verifiedState", "fontSize")],
+  ["list-item.label-text.weight", "Suggestion weight", "typography", css("verifiedState", "fontWeight")],
+  ["list-item.selected.container.color", "Highlighted suggestion", "colour", css("verifiedState", "backgroundColor")],
+];
+
+const suggestions = (["filled", "outlined"] as const).flatMap(variant =>
+  suggestionSpecs.map(([suffix, property, aspect, probe]): RowSpec => {
+    const token = `md.comp.${variant}-autocomplete.menu.${suffix}`;
+    // Keep the composite token's null value. Its five properties have separate probes.
+    const reference = suffix === "list-item.label-text.type"
+      ? generatedTokenSpec("text-field", token)
+      : citeTextField(token);
+    if (!reference) throw new Error(`Missing suggestion token ${token}`);
+    return [m3Key(token), property, aspect, `${variant}/suggestions`, probe, undefined, variant, token, reference];
+  }),
+);
+
 export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
@@ -329,4 +358,5 @@ export const textFieldCoverageSpecs: RowSpec[] = [
   ...populatedLabelRows,
   ...filledHoverStateLayerSpecs,
   ...m3TextFieldsRows,
+  ...suggestions,
 ];
