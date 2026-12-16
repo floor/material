@@ -59,6 +59,7 @@ describe("public configure-once Sass", () => {
   // The baseline slider styles in components/_slider.scss move main.
   // Baseline small FAB and baseline extended FAB pre-upgrade rules in
   // elements/_fab.scss and elements/_extended-fab.scss move elements.
+  // The branded FAB variant in components/_fab.scss (#1125) moves main.
   // The baseline Surface color style in components/_fab.scss and
   // components/_extended-fab.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {

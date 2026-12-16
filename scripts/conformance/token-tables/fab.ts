@@ -10,6 +10,9 @@ const tables: ComponentTables = {
     icon: "icon",
     "state-layer": "state layer",
     "pressed.state-layer": "ripple wave",
+    // The branded lowered container is its own part so the Surface Container
+    // Low colour reads the branded case, not the tone variants' ladder.
+    "branded.lowered.container": "root",
   },
   cases: [
     { match: { size: "s" }, fixtureCase: "size/small/rest" },
@@ -27,6 +30,18 @@ const tables: ComponentTables = {
         fixtureCase: `${variant}/lowered/${fixtureState}`,
       })),
     ]),
+    // The branded set (#1125): rest, the three interaction states, and the
+    // lowered brand style on the lowered ladder.
+    { match: { variant: "branded" }, fixtureCase: "branded/default/rest" },
+    ...states.map(([state, fixtureState]) => ({
+      match: { variant: "branded", state },
+      fixtureCase: `branded/default/${fixtureState}`,
+    })),
+    { match: { variant: "branded", emphasis: "lowered" }, fixtureCase: "branded/lowered/rest" },
+    ...states.map(([state, fixtureState]) => ({
+      match: { variant: "branded", state, emphasis: "lowered" },
+      fixtureCase: `branded/lowered/${fixtureState}`,
+    })),
   ],
   approved: {
     "md.comp.fab.container.height": "fab/container-height/default",

@@ -1192,6 +1192,7 @@
   "FabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",

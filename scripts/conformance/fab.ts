@@ -117,6 +117,35 @@ for (const variant of ["primary", "secondary", "tertiary", "surface"] as const) 
   }
 }
 
+// The branded set (#1125): Surface Container High at rest, Surface Container
+// Low lowered, primary state layers over the base elevation ladder. The set
+// specifies no icon colour token, so the icon artwork keeps its own paint.
+cases.push({ id: "branded/default/rest", mount, config: { variant: "branded" }, parts, properties });
+cases.push({ id: "branded/default/dark", scheme: "dark", mount, config: { variant: "branded" }, parts, properties });
+for (const state of ["hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/default/${state}`,
+    state,
+    mount,
+    config: { variant: "branded" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    properties,
+    stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+  });
+}
+cases.push({ id: "branded/lowered/rest", mount, config: { variant: "branded", emphasis: "lowered" }, parts, properties });
+for (const state of ["hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/lowered/${state}`,
+    state,
+    mount,
+    config: { variant: "branded", emphasis: "lowered" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    properties,
+    stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+  });
+}
+
 cases.push({
   id: "primary-container/default/pressed (ripple wave)",
   state: "pressed",
