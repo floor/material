@@ -97,12 +97,13 @@ describe('side sheet stylesheet', () => {
     expect(value('.mtrl-side-sheet__close:active::before', 'opacity')).toBe('0.1');
   });
 
-  test('a standard sheet draws a 1px outline-variant border on its inner edge', () => {
-    const line = '1px solid var(--mtrl-sys-color-outline-variant)';
-    expect(value('.mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__container', 'border-inline-start')).toBe(line);
-    expect(value('.mtrl-side-sheet--standard.mtrl-side-sheet--start .mtrl-side-sheet__container', 'border-inline-end')).toBe(line);
+  test('a standard sheet paints its inner-edge divider as a part in md.sys.color.outline', () => {
+    expect(value('.mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__container', 'border-inline-start')).toBeUndefined();
+    expect(value('.mtrl-side-sheet--standard.mtrl-side-sheet--start .mtrl-side-sheet__container', 'border-inline-end')).toBeUndefined();
     expect(value('.mtrl-side-sheet--modal.mtrl-side-sheet--end .mtrl-side-sheet__container', 'border-inline-start')).toBeUndefined();
     expect(value('.mtrl-side-sheet--modal.mtrl-side-sheet--start .mtrl-side-sheet__container', 'border-inline-end')).toBeUndefined();
+    expect(value('.mtrl-side-sheet--standard .mtrl-side-sheet__divider', 'width')).toBe('1px');
+    expect(value('.mtrl-side-sheet--standard .mtrl-side-sheet__divider', 'background-color')).toBe('var(--mtrl-sys-color-outline)');
   });
 
   test('no corner is written as an unanimatable pill', () => {
