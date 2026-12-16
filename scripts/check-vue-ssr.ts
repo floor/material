@@ -14,6 +14,7 @@ import { declarations, elements } from "../src/elements";
 import { cases } from "./fixtures/preupgrade-cases";
 import { pascal as componentName } from "./element-modules";
 import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ssr-global-host";
+import { assertScrollFieldShadow, SCROLL_FIELD_SSR_ATTRIBUTES } from "./fixtures/scroll-field-ssr";
 
 // CI runs this twice, on the installed Vue and on the peer floor: the log says which.
 const version = (await Bun.file("node_modules/vue/package.json").json() as { version: string }).version;
@@ -194,12 +195,14 @@ export const AsyncApp = defineComponent(() => {
 
 await Bun.write(join(dir, "AsyncApp.ts"), asyncApp);
 await Bun.write(join(dir, "server.ts"), `import "material/ssr/vue";
-import { createSSRApp } from "vue";
+import { createSSRApp, h } from "vue";
 import { pipeToNodeWritable, renderToString, renderToWebStream } from "@vue/server-renderer";
 import { PassThrough } from "node:stream";
 import { App } from "./App";
 import { AsyncApp } from "./AsyncApp";
+import { MScrollField } from "../../src/vue/scroll-field";
 export const renderBody = (): Promise<string> => renderToString(createSSRApp(App));
+export const renderScrollField = (): Promise<string> => renderToString(createSSRApp({ render: () => h(MScrollField, { values: [0, 1, 2], value: 1 }) }));
 export const renderAsync = (): Promise<string> => renderToString(createSSRApp(AsyncApp));
 export const renderAsyncNode = (): Promise<string> => new Promise((resolve, reject) => {
   const writable = new PassThrough();
@@ -295,21 +298,26 @@ for (const declaration of Object.values(declarations)) {
   assert(!source.includes("shadow("), `${declaration.name} is a declaration and must not emit a shadow template`);
 }
 
+const { renderElement } = await import("material/ssr");
+const scrollFieldReference = renderElement("m-scroll-field", SCROLL_FIELD_SSR_ATTRIBUTES, "");
 const serverBundle = await bundle(join(dir, "server.ts"), "bun");
 // A `.js` import beside `server.ts` resolves to the TypeScript source. The bundle needs its own name.
 const serverPath = join(process.cwd(), ".check-vue-ssr.js");
 await Bun.write(serverPath, serverBundle);
 let html: string;
+let scrollFieldHtml = "";
 let asyncHtml = "";
 let asyncStream = "";
 try {
   const loaded = await import(serverPath) as {
     renderBody: () => Promise<string>;
+    renderScrollField: () => Promise<string>;
     renderAsync: () => Promise<string>;
     renderAsyncStream: () => Promise<string>;
     renderAsyncNode: () => Promise<string>;
   };
   html = await loaded.renderBody();
+  scrollFieldHtml = await loaded.renderScrollField();
   asyncHtml = await loaded.renderAsync();
   asyncStream = await loaded.renderAsyncStream();
   assert.equal(await loaded.renderAsyncNode(), asyncHtml, "pipeToNodeWritable did not match renderToString");
@@ -317,6 +325,7 @@ try {
   await Bun.file(serverPath).delete();
 }
 assertGlobalHost(html);
+assertScrollFieldShadow(scrollFieldHtml, scrollFieldReference, "m-scroll-field", "Vue");
 assert.equal(asyncStream, asyncHtml, "renderToWebStream did not match renderToString");
 assert.match(asyncHtml, /<i id="async-setup">async-loaded<\/i>/);
 assert.match(asyncHtml, /<i id="outside">outside-loaded<\/i>/);
