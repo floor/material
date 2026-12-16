@@ -2724,7 +2724,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.line-height",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2764,7 +2764,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.size",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2804,7 +2804,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.tracking",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2844,7 +2844,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.weight",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -9256,7 +9256,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.font",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "field-font",
         "density": 0,
@@ -11688,7 +11688,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "59d6c9c85ff3812d92cd0cab787f6935b6644e34161379dfac0a353f10f39aa1",
-    "measurementHash": "3c79032607c77454ab83d6600c148526ae36432f3de4f3b7d60d693226759e04"
+    "inputHash": "7f5b1f805930d19ba7ca410e2a96f02cdaa2bb00b27b0ebe72b75783940cc118",
+    "measurementHash": "b9b4c0958c16d1c7322e849271ca344a954944fda7560d399e95a360b868e782"
   }
 }

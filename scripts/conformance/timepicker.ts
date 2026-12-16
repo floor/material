@@ -15,10 +15,11 @@ type Config = {
   verifyRest?: boolean;
   dialVariant?: "expressive" | "baseline";
   standalone?: boolean;
+  inputTypography?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone } = data as Config;
+  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone, inputTypography } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -41,6 +42,51 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   page.measuredTimepicker = picker;
   if (!disabled) picker.open();
   if (toggleToInput) picker.setType("input" as TimePickerType);
+  if (inputTypography) {
+    const field = picker.element.querySelector<HTMLInputElement>('.mtrl-time-picker__hours[type="text"]');
+    if (!field) throw new Error("Missing the native hour input for the typography reading");
+    const { width, height } = field.getBoundingClientRect();
+    if (!width || !height) throw new Error("The time input typography requires a painted control");
+    // HTML floors the native input's used line-height at normal. Mirror the
+    // authored declaration on the real field without that UA adjustment:
+    // copying onto the same rule preserves layers, conditions and priority.
+    const marker = "--mtrl-conformance-authored-line-height";
+    const mirrored: CSSStyleDeclaration[] = [];
+    const mirror = (style: CSSStyleDeclaration) => {
+      const value = style.getPropertyValue("line-height");
+      if (!value) return;
+      style.setProperty(marker, value, style.getPropertyPriority("line-height"));
+      mirrored.push(style);
+    };
+    const visit = (rules: CSSRuleList) => {
+      for (const rule of rules) {
+        if (rule instanceof CSSStyleRule) mirror(rule.style);
+        if ("cssRules" in rule) visit((rule as CSSGroupingRule).cssRules);
+      }
+    };
+
+    // Keep measuring the visible input for geometry and paint. This inert
+    // witness resolves the authored line-height with the real input's font.
+    const typography = document.createElement("span");
+    typography.setAttribute("aria-hidden", "true");
+    typography.dataset.inputTypography = "";
+    typography.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+    try {
+      for (const sheet of document.styleSheets) visit(sheet.cssRules);
+      mirror(field.style);
+      const measured = getComputedStyle(field);
+      const lineHeight = measured.getPropertyValue(marker).trim();
+      if (!lineHeight) throw new Error("Missing the time input's authored line-height");
+      typography.style.fontFamily = measured.fontFamily;
+      typography.style.fontSize = measured.fontSize;
+      typography.style.fontWeight = measured.fontWeight;
+      typography.style.letterSpacing = measured.letterSpacing;
+      typography.style.lineHeight = lineHeight;
+    } finally {
+      for (const style of mirrored) style.removeProperty(marker);
+    }
+    field.parentElement!.append(typography);
+  }
   if (experimental === "scroll" && !toggleToInput) {
     const unselected = picker.element.querySelector<HTMLElement>(".mtrl-scroll-field__item:not([data-selected]) > .mtrl-scroll-field__label");
     if (unselected) {
@@ -119,10 +165,11 @@ for (const type of ["dial", "input"] as const) {
     state: ReadState = "rest", target = piece("hours"),
   ) => {
     const check = interaction("verifiedState", target, state);
+    const typography = config.inputTypography ? [part("inputTypography", "[data-input-typography]")] : [];
     cases.push({
       id: `${type}/${id}`, config, mount, scheme, density, properties, state, before: 180,
       focusTarget: state === "focus" ? target : undefined,
-      parts: [part("stateTarget", target), ...parts, ...check],
+      parts: [part("stateTarget", target), ...parts, ...typography, ...check],
     });
   };
   if (type === "input") {
@@ -147,7 +194,7 @@ for (const type of ["dial", "input"] as const) {
   }
   add("hours-rest/light", { ...setup, verifyRest: true }, "light");
   for (const scheme of ["light", "dark"] as const) {
-    add(`base/${scheme}`, setup, scheme);
+    add(`base/${scheme}`, { ...setup, inputTypography: type === "input" && scheme === "light" }, scheme);
     add(`horizontal/${scheme}`, { ...setup, orientation: "horizontal" }, scheme);
     add(`24h/${scheme}`, { ...setup, format: "24h" }, scheme);
     for (const state of ["hover", "focus", "pressed"] as const) {
