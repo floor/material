@@ -592,8 +592,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "400",
@@ -602,12 +605,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/line-height",
@@ -1043,8 +1045,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "400",
@@ -1053,12 +1058,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/rich-tooltip/supporting-text/line-height",
@@ -1480,7 +1484,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "15e52401e572c4ef9ac282826e201d288239877847c3c8318af37fc702710708",
-    "measurementHash": "b427c49efca3826a2f50010a88f80d45965c85e9e2c5d9dde74b9c6db575065f"
+    "inputHash": "4305fdfaf3071bc3cd5a2d4a0da5f799ccefa87e3a3bb82e6bec709e24f475dc",
+    "measurementHash": "948eb7035855b19830b08c91f3e7f9655861b11be76711590e778f270d4c60f7"
   }
 }

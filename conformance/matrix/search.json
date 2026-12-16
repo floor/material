@@ -2070,8 +2070,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -2080,12 +2083,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "search/probe/bar/label-trailing-icon-space",
@@ -2335,8 +2337,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -2345,12 +2350,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "search/probe/bar/supporting-text-line-height",
@@ -2379,7 +2383,7 @@
           "value": "24px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
             "lineHeight": "24px",
@@ -2820,8 +2824,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -2830,12 +2837,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "search/probe/view/label-trailing-icon-space",
@@ -3007,8 +3013,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -3017,12 +3026,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "search/probe/view/supporting-text-line-height",
@@ -3051,7 +3059,7 @@
           "value": "24px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
             "lineHeight": "24px",
@@ -3318,7 +3326,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b7ca334088a0da573f45f59bbdb82ccd59c534716aaa29d6782c216f4b16d4a6",
-    "measurementHash": "837798dd5a14674d53f931d02ebb297a7ffef4b9ebcf0fcfeb8614cc3bd3f0b2"
+    "inputHash": "ee62884c38a6bee9c4405c1b84a34d6843afdb4a2b6be18abffc2fd01bccdf28",
+    "measurementHash": "98288bb58c2c8d9a061d82bc06e298c6443887cbd5cf7652f6e6723d427565f7"
   }
 }

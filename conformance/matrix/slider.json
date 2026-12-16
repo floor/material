@@ -1708,6 +1708,82 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/active/stop-indicator/container/color",
+        "property": "Active stop indicator container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.active.stop-indicator.container.color",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.active.stop-indicator.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/active/stop-indicator/container/opacity",
+        "property": "Active stop indicator container opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.active.stop-indicator.container.opacity",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.active.stop-indicator.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/active/track/color",
         "property": "Active track color",
         "aspect": "colour",
@@ -1846,6 +1922,49 @@
           "engines": null,
           "resolved": {
             "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/disabled/active/stop-indicator/container/color",
+        "property": "Active stop indicator container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.disabled.active.stop-indicator.container.color",
+        "case": "xs/disabled/light",
+        "element": "activeDot",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.disabled.active.stop-indicator.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
           }
         },
         "status": {
@@ -2230,6 +2349,49 @@
             "light": "#1D1B20",
             "dark": "#E6E0E9",
             "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/disabled/stop-indicator/color-selected",
+        "property": "Stop indicator color selected",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.disabled.stop-indicator.color-selected",
+        "case": "xs/disabled/light",
+        "element": "activeDot",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.disabled.stop-indicator.color-selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
           }
         },
         "status": {
@@ -4393,6 +4555,49 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/stop-indicator/color-selected",
+        "property": "Stop indicator color selected",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.stop-indicator.color-selected",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.stop-indicator.color-selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/stop-indicator/shape",
         "property": "Stop indicator shape",
         "aspect": "shape",
@@ -6180,7 +6385,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "314a47cddede76395260a3a032d799f343e376ad890f3a23885ce4a053d97de2",
-    "measurementHash": "0e49fcda8e21b89161643a64d413ab93e5691529d50d1846c9dc2e1b655231b5"
+    "inputHash": "be89cf287bb99f975113c517753ea2523f847a86f484e891f525e1328baaf0db",
+    "measurementHash": "9fbc3b7cc2b7d373c524f9bf714049948cff4752d90daf5a72f11c9f5f966209"
   }
 }
