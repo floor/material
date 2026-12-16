@@ -130,7 +130,9 @@ if (baseRevision && graph) {
         // A base receipt recorded before shared Sass inputs were fingerprinted
         // has no entry for this output; the changed tarball member is the proof.
         const member = `dist/${output}`;
-        return branch.has(member) && branch.get(member) !== main.get(member);
+        const after = branch.get(member);
+        const prior = main.get(member);
+        return after !== undefined && (prior === undefined || !after.equals(prior));
       };
       if (Object.entries(own).some(proof)) changedInputs.add(source);
     }

@@ -698,6 +698,42 @@ describe("catalogue identity gate", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  test("a legacy base receipt without the output entry proves a source only by a changed member", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      const source = "src/styles/abstract/_variables.scss";
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, { [source]: "$x: 1;" });
+      commit(cwd, { [source]: "// comment only\n$x: 1;" });
+      const baseGraph = receipt(root, "base-inputs", {});
+      const graph = receipt(root, "inputs", { [source]: ".field{width:10px}" }, {
+        "dist/output.css": [source],
+        "dist/unrelated.css": [source],
+      });
+      const before = { ...defaults, "dist/output.css": ".field{width:10px}", "dist/unrelated.css": "base" };
+      const base = pack(root, "base", before);
+
+      // The output the head receipt fingerprints is byte-identical in both
+      // tarballs, so it is no evidence that the changed source moved anything.
+      const identical = runGate(pack(root, "identical", { ...before, "dist/unrelated.css": "changed" }),
+        base, { cwd, revision, graph, baseGraph });
+      expect(identical.code).toBe(1);
+      expect(identical.out).toContain("changed member dist/unrelated.css");
+
+      // A genuinely changed output member is the compiler evidence for the
+      // source, and the members that load it follow.
+      const changed = runGate(pack(root, "changed", {
+        ...before,
+        "dist/output.css": ".field{width:11px}",
+        "dist/unrelated.css": "changed",
+      }), base, { cwd, revision, graph, baseGraph });
+      expect(changed.code).toBe(0);
+      expect(changed.out).toMatch(/changed dist\/unrelated\.css .* from src\/styles\/abstract\/_variables\.scss/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("equivalent compiler output from a touched source grants no scope", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
