@@ -4,6 +4,7 @@
 @use '../abstract/functions' as f;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
+@use '../abstract/text-field-baseline';
 @use '../abstract/variables' as v;
 
 $p: base.$prefix;
@@ -36,6 +37,9 @@ $mode: --#{$p}-compat-316;
   --#{$p}-compat-menu-dense-supporting-text-size: #{map.get(v.typography("body-medium"), "font-size")};
   --#{$p}-compat-menu-dense-supporting-text-line-height: #{map.get(v.typography("body-medium"), "line-height")};
   --#{$p}-compat-app-bar-trailing-gap: 8px;
+
+  @include text-field-baseline.appearance;
+  --#{$p}-text-field-focus-underline-height: 3px;
 
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$p}-compat-app-bar-trailing-gap: 4px;
