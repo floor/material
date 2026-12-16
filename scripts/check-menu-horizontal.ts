@@ -59,6 +59,7 @@ const submenuHtml = (dir: "ltr" | "rtl") => `<!doctype html><html dir="${dir}"><
     const menu = createMenu({
       opener: "#opener",
       variant: "horizontal",
+      color: "vibrant",
       items: [
         {
           id: "file",
@@ -219,6 +220,8 @@ async function verify(page: Page, engine: string): Promise<void> {
       const thirdItem = items[2] as HTMLElement | undefined;
       return {
         hasHorizontal: sub?.classList.contains("mtrl-menu--horizontal") ?? null,
+        hasVertical: sub?.classList.contains("mtrl-menu--vertical") ?? null,
+        hasVibrant: sub?.classList.contains("mtrl-menu--vibrant") ?? null,
         activeId: document.activeElement?.getAttribute("data-id") ?? null,
         r0: r0 ? { x: r0.x, y: r0.y } : null,
         r1: r1 ? { x: r1.x, y: r1.y } : null,
@@ -227,6 +230,8 @@ async function verify(page: Page, engine: string): Promise<void> {
       };
     });
     assert.equal(subLayout.hasHorizontal, false, `${engine} (${dir}): child submenu omits horizontal class`);
+    assert.equal(subLayout.hasVertical, true, `${engine} (${dir}): child submenu carries vertical class`);
+    assert.equal(subLayout.hasVibrant, true, `${engine} (${dir}): child submenu carries vibrant class`);
     assert.equal(subLayout.thirdIconOnly, false, `${engine} (${dir}): vertical child item is not marked icon-only`);
     assert.equal(subLayout.thirdSupporting, "Details", `${engine} (${dir}): vertical child preserves Details supporting text`);
     assert.equal(subLayout.activeId, "new", `${engine} (${dir}): ArrowDown opens submenu and focuses New`);

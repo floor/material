@@ -132,4 +132,32 @@ describe("menu horizontal variant", () => {
     expect(childItem?.querySelector(".mtrl-menu__item-supporting")?.textContent).toBe("Details");
     menu.destroy();
   });
+
+  test("opens a vertical vibrant child submenu under a horizontal vibrant root", async () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    const menu = createMenu({
+      opener,
+      variant: "horizontal",
+      color: "vibrant",
+      items: [
+        {
+          id: "file",
+          text: "File",
+          hasSubmenu: true,
+          submenu: [{ id: "save", text: "Save" }],
+        },
+      ],
+    });
+    menu.open();
+    await new Promise((r) => setTimeout(r, 20));
+    menu.element.querySelector<HTMLElement>("[data-id='file']")?.click();
+    await new Promise((r) => setTimeout(r, 400));
+
+    const submenu = document.body.querySelector<HTMLElement>(".mtrl-menu--submenu");
+    expect(submenu?.classList.contains("mtrl-menu--horizontal")).toBe(false);
+    expect(submenu?.classList.contains("mtrl-menu--vertical")).toBe(true);
+    expect(submenu?.classList.contains("mtrl-menu--vibrant")).toBe(true);
+    menu.destroy();
+  });
 });
