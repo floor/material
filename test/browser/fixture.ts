@@ -2,6 +2,11 @@
 import {
   createButton, createTextField, createSelect, createCheckbox,
   createButtonGroup, createSplitButton, createTabs, createCard, createDialog, createSnackbar,
+  createSlider, createSwitch, createTopAppBar, createFab, createFabMenu, createExtendedFab,
+  createCarousel, createChips, createDrawer, createBottomAppBar, createBottomSheet, createSideSheet,
+  createLoadingIndicator, createRadios, createDatePicker, createTimePicker, createSearch,
+  createNavigationBar, createNavigationRail, createList, createToolbar, createTooltip,
+  createDivider,
 } from "material";
 
 const root = document.querySelector("main")!;
@@ -69,6 +74,107 @@ const cases: Record<string, () => unknown> = {
   snackbar() {
     const snackbar = createSnackbar({ message: "Changes saved", action: "Undo", duration: 0 });
     snackbar.show();
+  },
+  slider() {
+    add(createSlider({ value: 40 }));
+    add(createSlider({ value: 30, secondValue: 70 }));
+    add(createSlider({ value: 60, disabled: true }));
+  },
+  switch() {
+    add(createSwitch({ label: "Unchecked" }));
+    add(createSwitch({ label: "Checked", checked: true }));
+    add(createSwitch({ label: "Disabled", disabled: true }));
+  },
+  "top-app-bar"() {
+    add(createTopAppBar({ title: "Settings" }));
+  },
+  fab() {
+    add(createFab({ icon, ariaLabel: "Add" }));
+  },
+  "fab-menu"() {
+    add(createFabMenu({ icon, ariaLabel: "Actions", items: [
+      { id: "share", text: "Share", icon }, { id: "link", text: "Copy link", icon },
+    ] }));
+  },
+  "extended-fab"() {
+    add(createExtendedFab({ text: "Compose", icon }));
+  },
+  carousel() {
+    const image = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="90"><rect width="160" height="90" fill="#7D5260"/></svg>');
+    add(createCarousel({ slides: [
+      { image, alt: "First" }, { image, alt: "Second" }, { image, alt: "Third" },
+    ] }));
+  },
+  chips() {
+    add(createChips({ chips: [
+      { label: "Assist" }, { label: "Filter", selected: true }, { label: "Disabled", disabled: true },
+    ] }));
+  },
+  drawer() {
+    add(createDrawer({ headline: "Mail" }));
+  },
+  "bottom-app-bar"() {
+    add(createBottomAppBar({}));
+    add(createBottomAppBar({ hasFab: true }));
+  },
+  "bottom-sheet"() {
+    const sheet = add(createBottomSheet({ title: "Delete forever?", content: "Your file will be gone." }));
+    sheet.open();
+  },
+  "side-sheet"() {
+    add(createSideSheet({ title: "Tags", content: "Pick the tags to keep.", open: true }));
+  },
+  "loading-indicator"() {
+    add(createLoadingIndicator({}));
+  },
+  radios() {
+    add(createRadios({ name: "radios", options: [
+      { value: "alpha", label: "Alpha" }, { value: "beta", label: "Beta" }, { value: "gamma", label: "Gamma", disabled: true },
+    ] }));
+  },
+  datepicker() {
+    add(createDatePicker({}));
+  },
+  timepicker() {
+    add(createTimePicker({}));
+  },
+  search() {
+    add(createSearch({}));
+  },
+  "navigation-bar"() {
+    add(createNavigationBar({ items: [
+      { id: "inbox", label: "Inbox", icon, active: true }, { id: "outbox", label: "Outbox", icon },
+      { id: "drafts", label: "Drafts", icon, badge: 3 }, { id: "spam", label: "Spam", icon, disabled: true },
+    ] }));
+  },
+  "navigation-rail"() {
+    add(createNavigationRail({ items: [
+      { id: "inbox", label: "Inbox", icon, active: true }, { id: "outbox", label: "Outbox", icon },
+      { id: "drafts", label: "Drafts", icon, badge: true },
+    ] }));
+  },
+  list() {
+    add(createList({ items: [
+      { text: "One", lines: 2, supportingText: "First row" }, { text: "Two" },
+      { kind: "divider" }, { text: "Three", disabled: true },
+    ] }));
+  },
+  toolbar() {
+    add(createToolbar({}));
+  },
+  divider() {
+    add(createDivider({}));
+    add(createDivider({ insetStart: 16 }));
+  },
+  tooltip() {
+    // A plain button, not an mtrl component: the selective page loads only the
+    // tooltip's own sheet, and a styled target would differ from the full page.
+    const target = document.createElement("button");
+    target.type = "button";
+    target.textContent = "Delete";
+    target.style.cssText = "margin:32px";
+    root.append(target);
+    add(createTooltip({ text: "Deletes the file", target, showDelay: 0, visible: true }));
   },
 };
 try {
