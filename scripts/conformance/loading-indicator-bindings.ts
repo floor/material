@@ -18,6 +18,21 @@ export const loadingIndicatorCoverageSpecs: RowSpec[] = [
     spec("md.comp.loading-indicator.contained.container.color"),
   ],
   [
+    "m3/loading-indicator/container/shape",
+    "Container shape",
+    "shape",
+    "default/indeterminate/light",
+    {
+      part: "root",
+      style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"],
+    },
+    "LoadingIndicatorTokens.ContainerShape",
+    "default",
+    "md.comp.loading-indicator.container.shape",
+    spec("md.comp.loading-indicator.container.shape"),
+  ],
+  [
     "m3/loading-indicator/active-indicator/color",
     "Active indicator colour",
     "colour",

@@ -496,11 +496,7 @@
     }
   },
   "loading-indicator": {
-    "LoadingIndicatorTokens.kt": {
-      "unmeasured": [
-        "ContainerShape"
-      ]
-    }
+    "LoadingIndicatorTokens.kt": {}
   },
   "menu": {
     "DividerTokens.kt": {
