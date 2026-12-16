@@ -855,6 +855,55 @@ describe("catalogue identity gate", () => {
     }
   });
 
+  test("a new browser check needs its exact command, a tracked file and CI registration", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const check = (name: string) => `bun run scripts/check-${name}.ts`;
+      const scripts = { "core:check": check("core") };
+      const base = pack(root, "base", defaults);
+      const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
+      commit(root, { "scripts/check-unregistered.ts": "" });
+      writeFileSync(join(root, "scripts/check-core.ts"), "");
+      expect(runGate(added, base, { cwd: root }).out).toContain("new script core:check");
+      commit(root, { "scripts/check-core.ts": "" });
+      const invalid = pack(root, "invalid", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": check("core") + " && echo extra",
+        "unregistered:check": check("unregistered"),
+      } }) });
+      const denied = runGate(invalid, base, { cwd: root });
+      expect(denied.out).toContain("new script core:check");
+      expect(denied.out).toContain("new script unregistered:check");
+      expect(runGate(added, base, { cwd: root }).code).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("browser check registration cannot bypass lifecycle, special entry or existing script rules", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const names = ["preupgrade", "postbuild", "button-profile", "material-compat", "listbox", "scaffold-server", "scaffold-adapters", "md2"];
+      commit(root, Object.fromEntries([...names, "core"].map(name => [`scripts/check-${name}.ts`, ""])));
+      const base = pack(root, "base", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": "bun run original.ts", "carousel:check": "bun run scripts/check-carousel.ts",
+      } }) });
+      const scripts = Object.fromEntries([...names, "core"].map(name => [`${name}:check`, `bun run scripts/check-${name}.ts`]));
+      for (const hook of ["prepare", "prepublishOnly", "postinstall"]) scripts[hook] = scripts["core:check"]!;
+      const branch = pack(root, "branch", { ...defaults, "package.json": manifest({ scripts }) });
+      const denied = runGate(branch, base, { cwd: root });
+      expect(denied.code).toBe(1);
+      expect(denied.out).toContain("script core:check changed");
+      expect(denied.out).toContain("script carousel:check was removed");
+      for (const key of Object.keys(scripts)) {
+        if (key !== "core:check") expect(denied.out).toContain(`new script ${key} outside the catalogue gate allowlist`);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("scripts: catalogue gates may be added, nothing else may move", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
