@@ -1083,6 +1083,11 @@
     "status": "public"
   },
   {
+    "name": "TimePickerVariant",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "ToolbarComponent",
     "kind": "type",
     "status": "public"

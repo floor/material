@@ -15,6 +15,7 @@ type MetricProbe = {
   /** A radius that fills the box is a pill, even when its pixels also name a smaller corner token. */
   pill?: true;
   requireFont?: string;
+  typographyRole?: string;
 };
 
 export const typographyRoles = [
@@ -24,6 +25,14 @@ export const typographyRoles = [
   "body-large", "body-medium", "body-small",
   "label-large", "label-medium", "label-small",
 ] as const;
+// The M3 Expressive emphasized type styles cited by component tokens, read
+// from the M3 type scale (m3.material.io/styles/typography/type-scale-tokens,
+// read 2026-12-16). The library emits the 15 baseline typescale tokens only,
+// so the nominal metrics are stated here for role identification.
+export const emphasizedTypography: Readonly<Record<string, TypographyDetails>> = {
+  EmphasizedDisplayLarge: { size: "57px", weight: "500", lineHeight: "64px", tracking: "-0.25px" },
+  EmphasizedTitleMedium: { size: "16px", weight: "600", lineHeight: "24px", tracking: "0.15px" },
+};
 export const shapeRoles = [
   "none", "extra-small", "small", "medium", "large", "large-increased",
   "extra-large", "extra-large-increased", "extra-extra-large", "full",
@@ -178,10 +187,17 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
     const nominal = rows[0].metrics!.typography;
     const roles: Record<string, TypographyDetails> = {
       ...nominal,
+      ...emphasizedTypography,
       LabelLargeProminent: { ...nominal.LabelLarge!, weight: "700" },
       LabelMediumProminent: { ...nominal.LabelMedium!, weight: "700" },
     };
-    const baseRole = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
+    // A caller can cite the authored role and check all four painted metrics
+    // even when a different role shares the same tuple.
+    const expectedRole = probe.typographyRole;
+    const candidates = expectedRole
+      ? Object.fromEntries(Object.entries(roles).filter(([role]) => role === expectedRole))
+      : roles;
+    const baseRole = identifyTypography(variants.map(part => typeMetrics(part.style)), candidates);
     const font = variants[0]!.style.fontFamily;
     const fontMatches = !probe.requireFont || variants.every(part =>
       (part.style.fontFamily ?? "").toLowerCase().includes(probe.requireFont!.toLowerCase()),

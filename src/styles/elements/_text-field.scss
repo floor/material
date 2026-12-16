@@ -2,11 +2,18 @@
 // just as the upgraded host does. The surrogate carries the field's own
 // typography, box and baseline; a tall inherited strut can enlarge the host.
 @use 'config' as c;
+@use '../abstract/base';
 @use 'field';
 @use '../abstract/functions' as f;
 @use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
 @use '../abstract/theme' as t;
+
+$field: "#{base.$prefix}-text-field";
+$supporting-row: calc(var(--#{$field}-support-line-height, 16px) + var(--#{$field}-support-gap, 2px));
+$filled-corner: var(--#{$field}-container-corner, #{f.get-shape('medium')});
+$outlined-corner: var(--#{$field}-container-corner, #{f.get-shape('extra-small')});
+$outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
 @include c.host('text-field') {
   display: inline-block;
@@ -25,9 +32,9 @@
     width: 100%;
     height: f.density(v.text-field('height'), 40px);
     padding: f.density(24.5px, 12.5px, 3px) v.text-field('padding-horizontal') 0;
-    border-radius: v.text-field('border-radius') v.text-field('border-radius') 0 0;
+    border-radius: $filled-corner $filled-corner 0 0;
     border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
-    background-color: t.color('surface-container-highest');
+    background-color: var(--#{$field}-filled-color, #{t.color('surface-container')});
     color: t.color('on-surface');
     white-space: pre;
     // Clip the value without replacing its baseline with the bottom edge
@@ -43,8 +50,8 @@
 
   &[variant='outlined']::before {
     padding-top: f.density(15.5px, 7.5px, 2px);
-    border: v.text-field('border-width') solid t.color('outline');
-    border-radius: v.text-field('border-radius');
+    border: v.text-field('border-width') solid $outline;
+    border-radius: $outlined-corner;
     background: none;
   }
 
@@ -57,8 +64,8 @@
   &[supporting-text]:not([supporting-text='']),
   &[maxlength] {
     &::before {
-      height: calc(#{f.density(v.text-field('height'), 40px)} + #{field.$supporting-row});
-      border-bottom: field.$supporting-row solid transparent;
+      height: calc(#{f.density(v.text-field('height'), 40px)} + #{$supporting-row});
+      border-bottom: $supporting-row solid transparent;
       background-clip: padding-box;
       background-image: linear-gradient(to top, #{t.color('on-surface-variant')} v.text-field('border-width'), transparent v.text-field('border-width'));
     }
@@ -66,10 +73,11 @@
     &[variant='outlined']::before {
       padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
       padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
-      border-width: 0 0 field.$supporting-row;
-      border-radius: v.text-field('border-radius') / v.text-field('border-radius') v.text-field('border-radius') calc(#{v.text-field('border-radius')} + #{field.$supporting-row}) calc(#{v.text-field('border-radius')} + #{field.$supporting-row});
+      border-width: 0 0 $supporting-row;
+      border-radius: $outlined-corner / $outlined-corner $outlined-corner
+        calc(#{$outlined-corner} + #{$supporting-row}) calc(#{$outlined-corner} + #{$supporting-row});
       background-image: none;
-      box-shadow: inset 0 0 0 v.text-field('border-width') t.color('outline');
+      box-shadow: inset 0 0 0 v.text-field('border-width') $outline;
     }
   }
 
@@ -86,7 +94,10 @@
 
   &[label][value]:not([value=''])::after {
     top: f.density(8px, 0px, 2px);
-    @include m.typography('body-small');
+    @include m.typography('label-small');
+    font-size: calc(var(--#{$field}-populated-label-size, calc(#{m.typography-value('label-small', 'font-size', 11px)} / 0.75)) * 0.75);
+    font-weight: var(--#{$field}-populated-label-weight, #{m.typography-value('label-small', 'font-weight', 500)});
+    letter-spacing: calc(var(--#{$field}-populated-label-tracking, calc(#{m.typography-value('label-small', 'letter-spacing', 0.5px)} / 0.75)) * 0.75);
   }
 
   // Centred on the field's top edge, which does not move: the field grows
@@ -122,7 +133,7 @@
     &[supporting-text]:not([supporting-text='']),
     &[maxlength] {
       &::before {
-        height: calc(#{f.density(v.text-field('height-multiline'), 84px)} + #{field.$supporting-row});
+        height: calc(#{f.density(v.text-field('height-multiline'), 84px)} + #{$supporting-row});
       }
 
       &[variant='outlined']::before {
@@ -174,7 +185,7 @@
     &[supporting-text]:not([supporting-text='']),
     &[maxlength] {
       &::before {
-        height: calc(40px + #{field.$supporting-row});
+        height: calc(40px + #{$supporting-row});
       }
 
       &[variant='outlined']::before {
@@ -212,7 +223,7 @@
       &[supporting-text]:not([supporting-text='']),
       &[maxlength] {
         &::before {
-          height: calc(84px + #{field.$supporting-row});
+          height: calc(84px + #{$supporting-row});
         }
 
         &[variant='outlined']::before {

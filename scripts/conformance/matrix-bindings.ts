@@ -2,7 +2,7 @@ import measuredProbeBindings from "../../conformance/probe-measurement-bindings.
 import { badgeBindings } from "./badge-bindings";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
-import { chipCoverageSpecs } from "./chips-coverage-bindings";
+import { chipBaselineCase, chipBaselineRows, chipCoverageSpecs } from "./chips-coverage-bindings";
 import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
@@ -15,6 +15,7 @@ import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
+import { withTextFieldBaseline } from "./text-field-baseline";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import { extendedFabFontBindings } from "./extended-fab-bindings";
@@ -79,9 +80,14 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
     const aliases = [...new Set(aliasTokens.get(row.key) ?? [])];
     return aliases.length ? { ...row, m3Tokens: aliases } : row;
   });
-  return { fixture: fixtureName, id, name, rows: [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens),
-    ...additional,
-  ] };
+  const rows = [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens), ...additional];
+  if (id === "chips") {
+    for (const row of rows) {
+      const baseline = chipBaselineRows[row.key];
+      if (baseline) row.case = chipBaselineCase(baseline);
+    }
+  }
+  return { fixture: fixtureName, id, name, rows };
 }
 
 const buttonSizes = [
@@ -1115,7 +1121,7 @@ export const bindings: FixtureBinding[] = [
       undefined, "secondary", "md.comp.secondary-navigation-tab.label-text.font",
       generatedTokenSpec("tabs", "md.comp.secondary-navigation-tab.label-text.font")],
   ]),
-  fixture("text-field", "Text field", [
+  withTextFieldBaseline(fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,
     ["trailing-action-focus-ring/filled/focus", "Trailing action focus ring", "focus", "filled/trailing-focus", outline("trailing")],
     ["trailing-action-focus-ring/outlined/focus", "Trailing action focus ring", "focus", "outlined/trailing-focus", outline("trailing")],
@@ -1125,7 +1131,7 @@ export const bindings: FixtureBinding[] = [
     ["corner/outlined", "Container corner radius", "shape", "outlined/light/rest", corner("outline"), "OutlinedTextFieldTokens.ContainerShape", "outlined"],
     ["outline-width/outlined-focus", "Focus outline width", "focus", "outlined/light/focus", css("outline", "borderTopWidth"), "OutlinedTextFieldTokens.FocusOutlineWidth", "outlined"],
     ["leading-icon/filled", "Leading icon size", "size", "filled/light/rest", width("leadingIcon"), "FilledTextFieldTokens.LeadingIconSize", "filled"],
-  ]),
+  ])),
   fixture("time-picker", "Time picker", [
     ["scroll-variant/scroll/rest", "Scroll variant", "other", "input/scroll", present("scroll")],
     ["inline-embedding/input/rest", "Inline input embedding", "other", "input/inline", present("inline")],

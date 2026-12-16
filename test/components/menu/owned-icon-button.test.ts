@@ -1,19 +1,24 @@
 import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import "../../setup";
+import { installGlobals } from "../../dom-globals";
 import createMenu from "../../../src/components/menu";
 
 const MORE_ICON = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
 
 describe("Menu owned icon-button opener (#1135)", () => {
   let mount: HTMLElement;
+  let restoreGlobals: () => void;
 
   beforeEach(() => {
     mount = document.createElement("div");
     document.body.append(mount);
+    const view = mount.ownerDocument.defaultView!;
+    restoreGlobals = installGlobals({ getComputedStyle: view.getComputedStyle.bind(view) });
   });
 
   afterEach(() => {
     mount.remove();
+    restoreGlobals();
   });
 
   test("mounts owned button into mount, wires ARIA, and cleans up on destroy", () => {
