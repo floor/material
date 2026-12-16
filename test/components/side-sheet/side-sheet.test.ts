@@ -83,6 +83,15 @@ describe('side sheet', () => {
     ).toBe('complementary');
   });
 
+  test('detached marks standard and modal sheets for the inset and corner tokens', () => {
+    for (const variant of ['standard', 'modal'] as const) {
+      const detached = make({ variant, detached: true });
+      expect(detached.element.classList.contains('mtrl-side-sheet--detached')).toBe(true);
+      const plain = make({ variant });
+      expect(plain.element.classList.contains('mtrl-side-sheet--detached')).toBe(false);
+    }
+  });
+
   test('it docks to the trailing edge by default, and can dock to the leading one', () => {
     expect(make().element.classList.contains('mtrl-side-sheet--end')).toBe(true);
     expect(make({ position: 'start' }).element.classList.contains('mtrl-side-sheet--start')).toBe(true);
