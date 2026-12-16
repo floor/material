@@ -774,7 +774,17 @@ $_standard-default-spatial: 325ms v.spring-linear((
     }
   }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
-  :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
+  // The 48dp action buttons keep the text button's round CornerFull shape
+  // (ButtonSmallTokens.ContainerShapeRound -> ShapeKeyTokens.CornerFull,
+  // ShapeTokens.CornerFull = CircleShape; androidx/androidx@919e948
+  // ButtonSmallTokens.kt:27-28, ShapeTokens.kt:46). The small button's 20px is
+  // half a 40px face, so at 48px the button shape takes the full token.
+  :is(.#{$component}__cancel, .#{$component}__confirm) {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 12px;
+    --#{base.$prefix}-button-shape: #{f.get-shape('full')};
+  }
 }
 
 // M3 Expressive dial (the default dial variant): md.comp.time-pickers.dial.*
