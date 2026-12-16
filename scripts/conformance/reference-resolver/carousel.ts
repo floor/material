@@ -1,18 +1,13 @@
 import type { ComponentRules } from "../reference-resolver";
 
 export const rules: ComponentRules = {
-  missingVariants: [
+  notMeasurable: [
     {
       pattern: /^md\.comp\.carousel-item\.container\.shadow-color$/,
-      key: "carousel/item-rest-shadow",
-      issue: 1380,
-      reason: "The carousel item at rest paints a surface fill with no elevation shadow (src/styles/components/_carousel.scss:60–71).",
+      reason: "The carousel item at rest paints a surface fill with Level0 and no elevation shadow paint (src/styles/components/_carousel.scss).",
     },
-    {
-      pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
-      key: "carousel/item-state-layer",
-      issue: 1146,
-    },
+  ],
+  missingVariants: [
     {
       pattern: /^md\.comp\.carousel-item\.(?:disabled\.container\.(?:color|elevation|opacity)|with-outline\.disabled\.outline\.(?:color|opacity))$/,
       key: "carousel/disabled-item",

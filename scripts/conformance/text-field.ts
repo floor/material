@@ -2,7 +2,7 @@ import type { TextFieldComponent, TextFieldConfig } from "../../src/components/t
 import type { Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean };
+type Data = { suggestions?: boolean; variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
   const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset} = data as Data;
@@ -18,8 +18,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     ...(!withoutIcons && { leadingIcon:icon, trailingIcon:icon, trailingIconLabel:decorative?undefined:"Clear" }),
     ...(!withoutAffixes && { prefixText:"+", suffixText:".com" }),
     maxLength:30, required:true,
+    suggestions: (data as Data).suggestions ? ["One", "Two"] : undefined,
   });
   host.append(field.element);
+  if ((data as Data).suggestions) field.input.focus();
   if (labelWidth) {
     const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
     if (!label) throw new Error("Missing label for notch measurement");
@@ -102,6 +104,12 @@ for (const variant of ["filled","outlined"] as const) {
     focusTarget:config.state==="focus"?input:undefined,
     properties:[...fieldProperties,"webkitTextFillColor"],
     parts:[...parts,...interaction("verifiedState",input,config.state)],
+  });
+  cases.push({
+    id: `${variant}/suggestions`, mount, config: { ...base, suggestions: true },
+    keys: ["ArrowDown"], properties: fieldProperties,
+    parts: [...parts, part("suggestions", ".mtrl-text-field__suggestions"),
+      part("verifiedState", '.mtrl-text-field__suggestions [aria-selected="true"]')],
   });
   for (const scheme of ["light","dark"] as const) {
     for (const state of ["rest","hover","focus","disabled"] as const) {
@@ -201,6 +209,7 @@ for (const variant of ["filled", "outlined"] as const) {
 
 await runFieldFixture("text-field", cases, id => [
   "root", "field", "input", "label", "helper",
+  ...(id.endsWith("/suggestions") ? ["suggestions", "verifiedState"] : []),
   ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
   ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
   ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),

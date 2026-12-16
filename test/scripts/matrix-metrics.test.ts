@@ -15,6 +15,31 @@ test("identical type profiles do not imply a unique role", () => {
   expect(identifyTypography([titleSmall], { TitleSmall: titleSmall, LabelLarge: titleSmall })).toBeNull();
 });
 
+test("a matching CSS role declaration resolves a tie between identical metrics", () => {
+  const part = {
+    style: { fontSize: "14px", fontWeight: "500", lineHeight: "20px", letterSpacing: "0.1px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const nominal = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
+  const row = (labelDeclarations?: string[]): CaseResult => {
+    const parts = { label: { ...part, ...(labelDeclarations ? { roleDeclarations: labelDeclarations } : {}) } };
+    return {
+      id: "label", state: "rest", density: 0, zoom: 1, parts,
+      themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+      metrics: { compact: parts, shapeProfile: parts, typography: { TitleSmall: nominal, LabelLarge: nominal } },
+    };
+  };
+  const probe = { part: "label", kind: "typography", style: "fontSize" } as const;
+  expect(measureMetric(probe, [row(["label-large"])], "14px", "label").role).toBe("LabelLarge");
+  expect(measureMetric({ ...probe, requireFont: "Google Sans Text" }, [row(["label-large"])], "14px", "label").role).toBeNull();
+  expect(measureMetric(probe, [row(["title-small"])], "14px", "label").role).toBe("TitleSmall");
+  expect(measureMetric(probe, [row(["label-large", "title-small"])], "14px", "label").role).toBeNull();
+  expect(measureMetric(probe, [row()], "14px", "label").role).toBeNull();
+  const drifted = row(["label-large"]);
+  const shifted = { ...drifted, themes: { ...drifted.themes!, dark: { label: { ...part, style: { ...part.style, fontSize: "15px" } } } } };
+  expect(measureMetric(probe, [drifted, shifted], "14px", "label").role).toBeNull();
+});
+
 test("shadow colour does not change the measured elevation level", () => {
   expect(elevationRole("rgb(0, 0, 0) 0px 1px 2px 0px, rgba(0, 0, 0, 0.2) 0px 1px 3px 1px")).toBe("Level1");
   expect(elevationRole("none")).toBe("Level0");

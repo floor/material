@@ -95,9 +95,11 @@ for (const state of ["rest", "hover", "focus", "pressed"] as const) {
 await runFieldFixture("carousel", cases, id => {
   const atEnd = id.endsWith("/end") || id.endsWith("/end-rtl");
   const atMiddle = id.endsWith("/middle");
+  const hasStateLayer = id.endsWith("/hover") || id.endsWith("/focus") || id.endsWith("/pressed");
   return [
     "root", "track", "scroller",
     ...(id.startsWith("uncontained/") ? [] : ["layer"]),
+    ...(hasStateLayer ? ["firstLayer"] : []),
     ...(atEnd ? ["last"]
       : atMiddle ? ["second", "third", "fourth"]
       : id.startsWith("multi-browse/") ? ["first", "second", "third", "fourth", "firstContent", "accessibleFirst"]

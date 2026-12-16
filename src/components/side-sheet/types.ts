@@ -36,6 +36,15 @@ export interface SideSheetConfig {
   position?: SideSheetPosition;
 
   /**
+   * Detach the sheet from every screen edge by 16dp and round all four corners
+   * at CornerLarge, for standard and modal sheets (m3.material.io side-sheet
+   * specs: Margins (when detached) 16dp;
+   * md.comp.sheet.side.detached.container.shape).
+   * @default false
+   */
+  detached?: boolean;
+
+  /**
    * Headline in the header. Also names the sheet for assistive technology,
    * through `aria-labelledby`.
    */

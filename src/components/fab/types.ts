@@ -15,6 +15,9 @@ import type { ForwardedEventPayload } from "../../core/dom/create";
  * - primary, secondary, tertiary: tone styles
  * - surface: baseline Surface color style — surface-container-high fill with
  *   primary foreground and state layers; lowered uses surface-container-low
+ * - branded: the brand style — a Surface Container High container with a 36px
+ *   icon and primary state layers; the icon artwork keeps its own colours,
+ *   because the branded set specifies no icon colour token
  * Default: primary-container.
  */
 export type FabVariant =
@@ -24,7 +27,8 @@ export type FabVariant =
   | "primary"
   | "secondary"
   | "tertiary"
-  | "surface";
+  | "surface"
+  | "branded";
 
 /**
  * FAB size variants
