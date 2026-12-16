@@ -154,6 +154,11 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     if (!element) return;
     element.dataset.index = String(index);
     element.setAttribute("aria-label", nameOf(record));
+    const disabled = Boolean(record.slide.disabled);
+    element.classList.toggle(`${host.getClass("carousel")}__item--disabled`, disabled);
+    if (disabled) element.setAttribute("aria-disabled", "true");
+    else element.removeAttribute("aria-disabled");
+    element.tabIndex = disabled ? -1 : 0;
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
   const seed: [Slot<SlideRecord>, HTMLElement][] = [];
@@ -162,9 +167,8 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const index = Number(element.dataset.index);
       const record = records[index];
       if (!record || record.element || String(index) !== element.dataset.index
-        || element.localName !== "div" || element.className !== `${prefix}__item`
-        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
-        || element.tabIndex !== 0) continue;
+        || element.localName !== "div" || !element.classList.contains(`${prefix}__item`)
+        || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide") continue;
       const expected = make(record);
       // The declarations may have changed since serialization. Keep the
       // wrapper when it still describes this slot and refresh stale content.

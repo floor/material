@@ -74,10 +74,11 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
  */
 export const createSlideElement = (prefix: string, slide: CarouselSlide, index: number): HTMLElement => {
   const el = document.createElement("div");
-  el.className = `${prefix}__item`;
+  el.className = slide.disabled ? `${prefix}__item ${prefix}__item--disabled` : `${prefix}__item`;
   el.setAttribute("role", "group");
   el.setAttribute("aria-roledescription", "slide");
-  el.tabIndex = 0;
+  if (slide.disabled) el.setAttribute("aria-disabled", "true");
+  el.tabIndex = slide.disabled ? -1 : 0;
   fill(el, slide, index, prefix);
   return el;
 };

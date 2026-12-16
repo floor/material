@@ -9,6 +9,7 @@ type Config = {
   middle?: boolean;
   square?: boolean;
   mixed?: boolean;
+  disabled?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -24,6 +25,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     return {
       content, title: `Slide ${i + 1}`,
       ...(config.mixed ? { width: 140 + 25 * i, height: 100 + 16 * i } : {}),
+      ...(config.disabled && i === 0 ? { disabled: true } : {}),
     };
   });
   const carousel = create({
@@ -69,6 +71,7 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant === "uncontained") add("mixed", { mixed: true });
   if (variant==="hero-center") add("middle",{middle:true});
   if (variant==="full-screen") add("square",{square:true});
+  if (variant==="multi-browse") add("disabled",{disabled:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
 await runFieldFixture("carousel", cases, id => {

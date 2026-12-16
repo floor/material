@@ -14,6 +14,7 @@ const tables: ComponentTables = {
     { match: { state: "hover" }, fixtureCase: "multi-browse/hover" },
     { match: { state: "focus-visible" }, fixtureCase: "multi-browse/focus" },
     { match: { state: "pressed" }, fixtureCase: "multi-browse/pressed" },
+    { match: { state: "disabled" }, fixtureCase: "multi-browse/disabled" },
     { match: { state: "rest" }, fixtureCase: "multi-browse/base/light" },
   ],
   manual: [

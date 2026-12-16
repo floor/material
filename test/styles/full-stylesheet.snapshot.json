@@ -362,6 +362,7 @@
     ".mtrl-carousel__focus-ring",
     ".mtrl-carousel__image",
     ".mtrl-carousel__item",
+    ".mtrl-carousel__item--disabled,.mtrl-carousel__item[aria-disabled=true]",
     ".mtrl-carousel__item:active",
     ".mtrl-carousel__item:active:not(:has(>.mtrl-ripple))::before",
     ".mtrl-carousel__item:focus",
