@@ -944,3 +944,49 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         cursor: default;
     }
 }
+
+// Both md.comp.{filled,outlined}-autocomplete.menu families share these values.
+.#{$component}__suggestions {
+    @include m.shape("extra-small");
+    @include m.elevation(2);
+    @include m.typography("label-large");
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 8px 0;
+    box-sizing: border-box;
+    background: t.color("surface-container");
+    color: t.color("on-surface");
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    [role="option"], [role="status"] {
+        display: flex;
+        align-items: center;
+        padding-inline: 16px;
+        min-height: 48px;
+        overflow-wrap: anywhere;
+    }
+
+    [role="option"] {
+        cursor: pointer;
+        &[aria-selected="true"], &:hover {
+            background: t.color("surface-container-highest");
+            @media (forced-colors: active) {
+                outline: 2px solid Highlight;
+                outline-offset: -2px;
+            }
+        }
+        &[aria-disabled="true"] {
+            cursor: default;
+            opacity: 0.38;
+        }
+    }
+
+    [role="status"][data-brief] {
+        @include m.visually-hidden;
+        min-height: 0;
+        padding: 0;
+    }
+}

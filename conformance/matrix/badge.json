@@ -380,8 +380,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "11px",
             "weight": "500",
@@ -390,12 +393,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "badge/m3/badge/large/label-text/line-height",
@@ -562,7 +564,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c8eabfe7b499f5361fe3838dad08b6613f5c333ba0f11c11fd01f2bf8c3eb93e",
-    "measurementHash": "d55c1f9826eca1fe3c9e7c2a5af12d9d3226d6fe6176156a3d1ef912c070e757"
+    "inputHash": "950ed9d27c2d6ee30900addd18b4a381ebac2a7797882426a6297cc6edd5870f",
+    "measurementHash": "6cd123b50d61a22ce4987a5a9aacb598119fa303be71f6b309962dfd0194ed06"
   }
 }

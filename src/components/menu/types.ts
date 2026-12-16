@@ -66,6 +66,17 @@ export interface MenuItem<TData = unknown> {
   icon?: string;
 
   /**
+   * Optional icon to display after the text, before the shortcut.
+   * The trailing slot the M3 menus anatomy places between the label and the
+   * trailing text; a selected item's check and a submenu's arrow keep their
+   * own place at the item's end. Decorative beside a text: it does not change
+   * the item's accessible name, click target or keyboard semantics.
+   * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
+   * Accepts an HTML string (typically SVG).
+   */
+  trailingIcon?: string;
+
+  /**
    * Optional keyboard shortcut hint to display
    * Shown at the end of the menu item
    */

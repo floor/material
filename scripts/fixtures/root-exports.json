@@ -1048,6 +1048,11 @@
     "status": "public"
   },
   {
+    "name": "TextFieldSuggestion",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "TextFieldVariant",
     "kind": "type",
     "status": "public"

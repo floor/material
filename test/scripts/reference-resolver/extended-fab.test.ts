@@ -62,4 +62,27 @@ describe("reference-resolver: fab and extended-fab baseline options", () => {
       expect(resolveToken(token, { measured: new Set([token]) }), token).toMatchObject({ state: "measured", inDenominator: true });
     }
   });
+
+  test("the 24 Branded FAB tokens (#1125) resolve as measurable, with the surface-tint deviation staying classified", () => {
+    const components = (catalogue as { components: Record<string, { tokens: { token: string; value: string | null }[] }> }).components;
+    const branded = components["floating-action-button"]!.tokens
+      .filter(entry => /^md\.comp\.fab\.branded\./.test(entry.token));
+    expect(branded).toHaveLength(25);
+    const measurable: string[] = [];
+    for (const entry of branded) {
+      const resolved = resolveToken(entry.token);
+      if (/\.surface-tint-layer\.color$/.test(entry.token)) {
+        expect(resolved, entry.token).toMatchObject({ state: "accepted-deviation", inDenominator: true, issue: 1239 });
+        continue;
+      }
+      expect(resolved, entry.token).toMatchObject({ state: "not-yet-measured", inDenominator: true });
+      expect(resolved.issue, entry.token).toBeUndefined();
+      expect(resolved.value, entry.token).not.toBeNull();
+      measurable.push(entry.token);
+    }
+    expect(measurable).toHaveLength(24);
+    for (const token of measurable) {
+      expect(resolveToken(token, { measured: new Set([token]) }), token).toMatchObject({ state: "measured", inDenominator: true });
+    }
+  });
 });

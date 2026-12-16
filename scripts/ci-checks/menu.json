@@ -12,6 +12,7 @@
     "menu-pending-keys:check",
     "menu-role-name:check",
     "menu-submenu-state:check",
+    "menu-trailing-icon:check",
     "menu-visible-startup:check",
     "spring-tokens:check",
     "tooltip-menu:check",

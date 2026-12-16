@@ -269,6 +269,7 @@ export type {
 // TextField
 export type {
   TextFieldConfig,
+  TextFieldSuggestion,
   TextFieldVariant,
   TextFieldComponent,
 } from "./text-field/types";

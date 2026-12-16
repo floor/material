@@ -287,10 +287,12 @@ try {
         }));
       });
       report.groups = groups;
-      for (const [index, [fontSize, spacing, weight]] of [["27px", "1px", "630"], ["31px", "2px", "650"], ["37px", "3px", "670"]].entries()) {
+      // title-medium wears the plain face (Google Sans Text); headline-small and
+      // headline-large wear the brand face (Google Sans).
+      for (const [index, [fontSize, spacing, weight, face]] of [["27px", "1px", "630", "serif"], ["31px", "2px", "650", "monospace"], ["37px", "3px", "670", "monospace"]].entries()) {
         const group = groups[index];
         assert.deepEqual(group.before, group.after, `button-group ${group.size} role typography must agree before and after upgrade`);
-        assert.deepEqual(group.after, { size: fontSize, spacing, weight, font: "monospace" });
+        assert.deepEqual(group.after, { size: fontSize, spacing, weight, font: face });
       }
       const custom = await page.evaluate(() => {
         const style = document.createElement("style"); style.textContent = (window as unknown as ProfileWindow).profile.preupgradeStyles("x"); document.head.append(style);

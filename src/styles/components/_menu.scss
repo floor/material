@@ -238,6 +238,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             // on-surface at 0.38 (md.comp.menu.list-item.*.disabled.*,
             // md.comp.menus.standard.menu-item.disabled.*)
             .#{$component}__item-icon,
+            .#{$component}__item-trailing-icon,
             .#{$component}__item-supporting,
             .#{$component}__item-shortcut {
                 color: inherit;
@@ -279,6 +280,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
 
             .#{$component}__item-icon,
+            .#{$component}__item-trailing-icon,
             .#{$component}__item-shortcut {
                 color: inherit;
             }
@@ -349,6 +351,28 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             justify-content: center;
             flex-shrink: 0;
             color: t.color("on-surface-variant");
+
+            svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        // The trailing slot the baseline anatomy places between the label and
+        // the trailing text (m3.material.io/components/menus/specs: the
+        // trailing icon precedes the trailing text). The 12dp between elements
+        // comes from its start margin; the shortcut keeps its own, so an item
+        // without a trailing icon keeps the pixels it had.
+        // md.comp.menu.list-item.with-trailing-icon.trailing-icon.color =
+        // OnSurfaceVariant, .size = 24dp.
+        &-trailing-icon {
+            margin-inline-start: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: t.color("on-surface-variant");
+            fill: currentColor;
 
             svg {
                 width: 24px;
@@ -472,15 +496,20 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             // container is the enabled selection's, at full opacity
             --#{$prefix}-menu-selected-disabled-container: var(--#{$prefix}-menu-selected-container);
 
-            // The vibrant leading icon is Tertiary as the item is hovered,
-            // focused or pressed (owner decision 2026-11-27; the vibrant
-            // mapping is tertiary-based, m3.material.io/components/menus/specs).
-            // A selected item keeps the selection's own colours.
+            // The vibrant leading and trailing icons are Tertiary as the item
+            // is hovered, focused or pressed (owner decision 2026-11-27; the
+            // vibrant mapping is tertiary-based,
+            // m3.material.io/components/menus/specs). A selected item keeps
+            // the selection's own colours.
             .#{$component}__item:not(.#{$component}__item--selected):not(.#{$component}__item--disabled) {
                 &:hover .#{$component}__item-icon,
                 &:focus-visible .#{$component}__item-icon,
                 &.#{$component}__item--active .#{$component}__item-icon,
-                &:active .#{$component}__item-icon {
+                &:active .#{$component}__item-icon,
+                &:hover .#{$component}__item-trailing-icon,
+                &:focus-visible .#{$component}__item-trailing-icon,
+                &.#{$component}__item--active .#{$component}__item-trailing-icon,
+                &:active .#{$component}__item-trailing-icon {
                     color: t.color("tertiary");
                 }
             }
@@ -581,6 +610,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 // md.comp.menus.vibrant.menu-item.disabled.*), which is the
                 // label's own colour in both mappings
                 .#{$component}__item-icon,
+                .#{$component}__item-trailing-icon,
                 .#{$component}__item-supporting,
                 .#{$component}__item-shortcut {
                     color: inherit;
@@ -595,6 +625,30 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     // ItemLeadingIconSize / ItemTrailingIconSize
                     width: 20px;
                     height: 20px;
+                }
+            }
+
+            // The trailing slot, between the label and the trailing text
+            // (md.comp.menus.menu-item.trailing-icon.size = 20dp; the colour
+            // follows the item's supporting mapping like the leading icon).
+            // The shortcut beside it gets its between-space only when the
+            // icon is there, so an item without one keeps the pixels it had.
+            &-trailing-icon {
+                color: var(--#{$prefix}-menu-supporting);
+                margin-inline-start: 12px; // ItemBetweenSpace
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+
+                svg {
+                    // ItemTrailingIconSize
+                    width: 20px;
+                    height: 20px;
+                }
+
+                + .#{$component}__item-shortcut {
+                    margin-inline-start: 12px; // ItemBetweenSpace
                 }
             }
 
@@ -620,6 +674,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
             &--selected {
                 .#{$component}__item-icon,
+                .#{$component}__item-trailing-icon,
                 .#{$component}__item-shortcut,
                 .#{$component}__item-supporting {
                     color: inherit;
@@ -993,7 +1048,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 @include supporting-text-size("body-small", $compat: true);
             }
 
-            &-icon svg {
+            &-icon svg,
+            &-trailing-icon svg {
                 width: 16px;
                 height: 16px;
             }

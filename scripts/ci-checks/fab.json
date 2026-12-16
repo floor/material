@@ -1,6 +1,7 @@
 {
   "checks": [
     "fab-baseline-options:check",
+    "fab-branded-variant:check",
     "fab-list-escape:check",
     "fab-menu-items:check",
     "fab-menu-position:check",
