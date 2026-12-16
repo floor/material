@@ -74,10 +74,12 @@ const changedInputs = new Set<string>();
 const graph = graphPath === undefined ? undefined : readInputs(graphPath);
 const baseGraph = baseRevision && graph && baseGraphPath ? readInputs(baseGraphPath) : undefined;
 
-function memberChanges(member: string, added = false): string[] {
+function memberChanges(member: string): string[] {
+  // Opt-in style modules (the shadow element module and styles/*.js pairs) record
+  // their inputs under addedMembers even when the member already exists in base.
   const inputs = new Set([
     ...graph?.members[member] ?? [],
-    ...(added ? graph?.addedMembers[member] ?? [] : []),
+    ...graph?.addedMembers[member] ?? [],
   ]);
   return [...inputs].filter(source => changedInputs.has(source)).sort();
 }
@@ -316,7 +318,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
     if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
       adapterAdditions.members.has(member) ||
       (addsCompat && compatMembers.has(member))) continue;
-    const inputs = memberChanges(member, true);
+    const inputs = memberChanges(member);
     if (inputs.length) {
       scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
     } else {
