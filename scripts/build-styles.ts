@@ -359,12 +359,25 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   }
   for (const [name, entry] of Object.entries(optionalStyleProfiles)) {
     const general = await readFile(`${outdir}/styles/${entry.parent}.css`, "utf8");
-    await writeFile(`${outdir}/styles/${name}.css`, filledSmallRoundCss(general));
+    const projected = filledSmallRoundCss(general);
+    await writeFile(`${outdir}/styles/${name}.css`, projected);
     await writeFile(`${outdir}/styles/${name}.js`, profileStyleModule(name, entry.dependencies));
+    if (graph) {
+      // A profile projects its parent sheet, so it carries every input and
+      // compiler fingerprint of that parent.
+      const inputs = graph.members.get(`dist/styles/${entry.parent}.css`) ?? [];
+      recordCatalogueInputs(graph.members, `dist/styles/${name}.css`, inputs);
+      recordCatalogueSourceOutputs(graph, `styles/${name}.css`, inputs, projected);
+    }
   }
   const compatibilityCss = bottomAppBarToolbarCss(await readFile(`${outdir}/styles/bottom-app-bar.css`, "utf8"));
   await writeFile(`${outdir}/styles/${bottomAppBarToolbarStyle}.css`, compatibilityCss);
   await writeFile(`${outdir}/styles/${bottomAppBarToolbarStyle}.js`, profileStyleModule(bottomAppBarToolbarStyle, bottomAppBarToolbarDependencies));
+  if (graph) {
+    const inputs = graph.members.get("dist/styles/bottom-app-bar.css") ?? [];
+    recordCatalogueInputs(graph.members, `dist/styles/${bottomAppBarToolbarStyle}.css`, inputs);
+    recordCatalogueSourceOutputs(graph, `styles/${bottomAppBarToolbarStyle}.css`, inputs, compatibilityCss);
+  }
   for (const name of [...themeStyles, ...standaloneThemes]) {
     await emit(`themes/${name}`, [`themes/${name}`], [], "preference");
     await emitExplicit(`themes/${name}-contrast`, name, false);
