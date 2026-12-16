@@ -12,7 +12,7 @@
  *   COMPOSE_TOKENS_DIR=<pin> bun run scripts/conformance/compose-tokens.ts --only=AssistChipTokens,FilterChipTokens,InputChipTokens,SuggestionChipTokens
  */
 import type createChipsFactory from "../../src/components/chips/chips";
-import { chipExtraCases } from "./chips-coverage-bindings";
+import { chipBaselineCase, chipBaselineRows, chipExtraCases } from "./chips-coverage-bindings";
 import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 
 // The chip element is first: the harness aims hover/press at parts[0].
@@ -125,6 +125,16 @@ cases.push({ id: "input/avatar/rest", mount, config: { kind: "input", avatar: tr
 cases.push({ id: "input/icon/rest", mount, config: { kind: "input", icon: true }, parts });
 cases.push({ id: "input/trailing/rest", mount, config: { kind: "input", trailing: true }, parts });
 cases.push({ id: "suggestion/icon/rest", mount, config: { kind: "suggestion", icon: true }, parts });
+
+// #1790 browser regression coverage for the opt-in baseline pixels.
+for (const state of ["rest", "hover", "disabled"] as const) {
+  const compatConfig = { kind: "filter", icon: true, compat: true, compatCss, disabled: state === "disabled" };
+  cases.push({ id: `filter/icon/${state}/compat-3.16`, state, mount, config: compatConfig, parts });
+}
+cases.push({
+  id: "filter/selected/disabled/compat-3.16", state: "disabled", mount,
+  config: { kind: "filter", selected: true, disabled: true, compat: true, compatCss }, parts,
+});
 
 // Probe-context cases for shared md.comp.chips.*, filter-chip with-icon disabled,
 // and input-chip dragged tokens (preserving every existing case's id and state).
@@ -249,6 +259,13 @@ for (const entry of cases) {
       disposition: "literal",
     }];
   }
+}
+
+for (const id of new Set(Object.values(chipBaselineRows))) {
+  const basis = cases.find(entry => entry.id === id);
+  if (!basis) throw new Error(`Missing Baseline chip case: ${id}`);
+  const config = basis.config as MountOptions | undefined;
+  cases.push({ ...basis, id: chipBaselineCase(id), config: { ...config, compat: true, compatCss } });
 }
 
 const chosen = selectFixtureCases(cases);
