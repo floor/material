@@ -1,8 +1,0 @@
-{
-  "note": "Chromium and WebKit reproduce the selected action state-layer colour differences in focus, hover and press.",
-  "confirmed": [
-    "list/m3/list/list-item/selected/focus/state-layer/color",
-    "list/m3/list/list-item/selected/hover/state-layer/color",
-    "list/m3/list/list-item/selected/pressed/state-layer/color"
-  ]
-}
