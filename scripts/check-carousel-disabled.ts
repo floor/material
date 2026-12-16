@@ -48,6 +48,7 @@ const navFactoryHtml = `<!doctype html><html><head>
     const params = new URLSearchParams(location.search);
     const loop = params.has("loop");
     const wide = params.has("wide");
+    const variable = params.has("variable");
     const content = document.createElement("div");
     for (const [id, tabIndex] of [["explicit-tab", 3], ["implicit-tab", null]]) {
       const button = document.createElement("button");
@@ -60,12 +61,14 @@ const navFactoryHtml = `<!doctype html><html><head>
       title,
       disabled: loop ? index % 2 === 0 : index === 1,
       ...(!loop && index === 1 ? { content } : {}),
+      ...(variable ? { itemWidth: [200, 220, 210, 230, 240][index] } : {}),
     }));
     const carousel = createCarousel({
       slides,
       loop,
-      initialSlide: loop ? 3 : wide ? 2 : 0,
+      initialSlide: variable ? 1 : loop ? 3 : wide ? 2 : 0,
       ...(wide ? { variant: "hero" } : {}),
+      ...(variable ? { variant: "uncontained", snap: true } : {}),
     });
     document.getElementById("mount").appendChild(carousel.element);
     window.carousel = carousel;
@@ -82,15 +85,22 @@ const navElementHtml = `<!doctype html><html><head>
     import "/dist/elements/css/carousel.js";
     import { defineCarousel } from "/dist/elements/index.js";
     const host = document.getElementById("el");
-    const loop = new URLSearchParams(location.search).has("loop");
+    const params = new URLSearchParams(location.search);
+    const loop = params.has("loop");
+    const variable = params.has("variable");
     if (loop) {
       host.setAttribute("loop", "");
-      host.setAttribute("index", "3");
+      host.setAttribute("index", variable ? "1" : "3");
+    }
+    if (variable) {
+      host.setAttribute("variant", "uncontained");
+      host.setAttribute("snap", "");
     }
     for (const [index, title] of (loop ? ["A", "B", "C", "D", "E"] : ["A", "B", "C"]).entries()) {
       const item = document.createElement("m-carousel-item");
       item.setAttribute("label", title);
       item.toggleAttribute("disabled", loop ? index % 2 === 0 : index === 1);
+      if (variable) item.setAttribute("item-width", [200, 220, 210, 230, 240][index]);
       if (!loop && index === 1) {
         item.setAttribute("button-text", "Action");
         item.setAttribute("button-url", "#action");
@@ -214,6 +224,43 @@ async function verify(page: Page, engine: string): Promise<void> {
         } catch (error) {
           failures.push((error as Error).message);
         }
+      }
+    }
+  }
+
+  for (const kind of ["factory", "element"] as const) {
+    await page.goto(`${base}/nav-${kind}?loop&variable`);
+    await page.waitForFunction(() => Boolean((window as unknown as FixtureWindow).carousel));
+    await page.locator('.mtrl-carousel__item[data-index="1"]').focus();
+    await page.evaluate(() => { (window as unknown as FixtureWindow).changes.length = 0; });
+
+    for (const [key, expected] of [["ArrowLeft", 3], ["ArrowRight", 1]] as const) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(700);
+      const state = await page.evaluate(({ isElement, expected }) => {
+        const { carousel, changes } = window as unknown as FixtureWindow;
+        const root = isElement ? document.getElementById("el")!.shadowRoot! : document;
+        const strip = root.querySelector(".mtrl-carousel")!.getBoundingClientRect();
+        const item = root.querySelector(`.mtrl-carousel__item[data-index="${expected}"]`)!.getBoundingClientRect();
+        return {
+          focus: Number((root.activeElement as HTMLElement | null)?.dataset.index),
+          index: carousel.getCurrentSlide(),
+          value: carousel.getValue(),
+          changes: changes.splice(0),
+          left: item.left - strip.left,
+          right: item.right - strip.left,
+          width: strip.width,
+        };
+      }, { isElement: kind === "element", expected });
+      const { left, right, width, ...selection } = state;
+      const context = `${engine} ${kind} variable-width loop ${key}`;
+      console.log(`${context}: ${JSON.stringify(state)}`);
+      try {
+        assert.deepEqual(selection, { focus: expected, index: expected, value: expected, changes: [expected] }, context);
+        assert.ok(left >= 0 && right <= width && Math.abs(left - 16) <= 1,
+          `${context}: selected slide must land at the 16px stop inside the strip (got ${left.toFixed(2)}–${right.toFixed(2)}px in ${width}px)`);
+      } catch (error) {
+        failures.push((error as Error).message);
       }
     }
   }
