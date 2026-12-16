@@ -49,17 +49,22 @@ type Fixture = {
   viewportHeight?: number;
   expectedHeight?: number;
   expectedFieldTop?: number;
+  variant?: "expressive" | "baseline";
 };
 const fixtures: Fixture[] = [
-  { type: "dial", orientation: "vertical", width: 900, expectedHeight: 482, expectedFieldTop: 0 },
+  // The baseline dial keeps its fixed heights on the labelled baseline variant.
+  { type: "dial", orientation: "vertical", width: 900, variant: "baseline", expectedHeight: 482, expectedFieldTop: 0 },
   { type: "input", orientation: "vertical", width: 900, expectedHeight: 202, expectedFieldTop: 0 },
-  { type: "dial", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 520, expectedFieldTop: 56 },
+  { type: "dial", orientation: "vertical", width: 900, variant: "baseline", title: "Select time", expectedHeight: 520, expectedFieldTop: 56 },
   { type: "input", orientation: "vertical", width: 900, title: "Select time", expectedHeight: 258, expectedFieldTop: 56 },
-  { type: "dial", orientation: "horizontal", width: 900 },
+  { type: "dial", orientation: "horizontal", width: 900, variant: "baseline" },
   { type: "input", orientation: "horizontal", width: 900 },
+  // The expressive dial (default), vertical and horizontal, and at compact widths with seconds.
+  { type: "dial", orientation: "vertical", width: 900 },
+  { type: "dial", orientation: "horizontal", width: 900 },
   { type: "dial", orientation: "vertical", width: 360, showSeconds: true },
-  { type: "input", orientation: "vertical", width: 360, showSeconds: true },
   { type: "dial", orientation: "vertical", width: 320, showSeconds: true },
+  { type: "input", orientation: "vertical", width: 360, showSeconds: true },
   { type: "input", orientation: "vertical", width: 320, showSeconds: true },
   { type: "scroll", orientation: "vertical", width: 360 },
 ];
@@ -70,10 +75,10 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
   await page.addStyleTag({ content: surface === "factory" ? base + Object.values(sheets).join("") : base });
   await page.addScriptTag({ content: code });
   await page.evaluate(({ surface, fixture }) => {
-    const { type, orientation, showSeconds, title } = fixture;
+    const { type, orientation, showSeconds, title, variant } = fixture;
     if (surface === "factory") {
       const create = (window as unknown as { createTimePicker: typeof createTimePicker }).createTimePicker;
-      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds, ...(title ? { title } : {}) });
+      const picker = create({ format: "12h", value: "07:00", type, orientation, showSeconds, ...(variant ? { variant } : {}), ...(title ? { title } : {}) });
       document.body.append(picker.element);
       picker.open();
     } else {
@@ -81,6 +86,7 @@ async function mount(page: Page, surface: Surface, fixture: Fixture, dir: "ltr" 
       for (const [key, value] of Object.entries({ format: "12h", value: "07:00", type, orientation })) {
         picker.setAttribute(key, value);
       }
+      if (variant) picker.setAttribute("variant", variant);
       if (showSeconds) picker.setAttribute("show-seconds", "");
       if (title) picker.setAttribute("label", title);
       document.body.append(picker);
@@ -108,6 +114,7 @@ async function checkDialogOverflow(page: Page, scenario: "compact landscape" | "
     width: scenario === "compact landscape" ? 360 : 900,
     viewportHeight: scenario === "short landscape" ? 440 : 800,
     title: scenario === "short landscape" ? "A long heading for this scheduling window. ".repeat(24) : "Select time",
+    variant: "baseline",
   }, "ltr");
   const dialog = group.locator("xpath=ancestor::dialog");
   if (scenario === "rounded corner") {
@@ -194,7 +201,12 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 : { width: bounds.width, height: bounds.height };
               const targets = [...element.querySelectorAll("[role=radio]")].map(option => {
                 const rect = option.getBoundingClientRect();
-                const area = getComputedStyle(option, "::before");
+                let area = getComputedStyle(option, "::before");
+                // The expressive dial's period options carry their hit extension on ::after.
+                if (area.content !== '""') {
+                  const after = getComputedStyle(option, "::after");
+                  if (after.content === '""') area = after;
+                }
                 let { width, height, left, right, top, bottom } = rect;
                 if (area.content === '""') {
                   // The extension is positioned against the radio's padding box.
@@ -246,9 +258,16 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 "AM and PM hit areas must stay separate");
             }
             if (fixture.type !== "scroll") {
-              const expectedHeight = fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38;
-              const expectedWidth = fixture.orientation === "horizontal" ? 216 : fixture.showSeconds ? 44 : 52;
-              assert.deepEqual(painted, { width: expectedWidth, height: expectedHeight }, "outlined period paint size");
+              const expressiveDial = fixture.type === "dial" && fixture.variant !== "baseline";
+              const expected = expressiveDial
+                ? fixture.orientation === "horizontal"
+                  ? { width: 216, height: 40 }
+                  : { width: fixture.showSeconds && fixture.width < 488 ? 44 : 56, height: 120 }
+                : {
+                    width: fixture.orientation === "horizontal" ? 216 : fixture.showSeconds ? 44 : 52,
+                    height: fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38,
+                  };
+              assert.deepEqual(painted, expected, "outlined period paint size");
             }
             assert.equal(targets.length, 2);
             assert(targets.every(({ width, height, hits }) => width >= 48 && height >= 48 && hits),
