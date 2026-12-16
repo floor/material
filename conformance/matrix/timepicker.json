@@ -6329,8 +6329,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -6339,12 +6342,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/headline-font",
@@ -6370,8 +6372,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "500",
@@ -6380,12 +6385,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-focus-opacity",
@@ -6446,8 +6450,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "500",
@@ -6456,12 +6463,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-hover-opacity",
@@ -6768,8 +6774,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -6778,12 +6787,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/selector-hover-opacity",
@@ -7141,8 +7149,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -7151,12 +7162,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/separator-line-height",
@@ -8060,7 +8070,7 @@
           "value": "16px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "700",
             "lineHeight": "24px",
@@ -8187,10 +8197,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "TitleMedium",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "500",
             "lineHeight": "24px",
@@ -8198,12 +8208,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/expressive/pressed-opacity",
@@ -8266,7 +8275,7 @@
           "value": "57px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
             "lineHeight": "64px",
@@ -8339,8 +8348,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayMedium",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "45px",
             "weight": "400",
@@ -8349,12 +8361,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/field-hover-color",
@@ -8460,8 +8471,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "500",
@@ -8470,12 +8484,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-focus-opacity",
@@ -8536,8 +8549,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "500",
@@ -8546,12 +8562,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-hover-opacity",
@@ -8824,8 +8839,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -8834,12 +8852,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/separator-line-height",
@@ -9025,8 +9042,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "400",
@@ -9035,12 +9055,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/active-caret-color",
@@ -9833,7 +9852,7 @@
           "value": "57px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
             "lineHeight": "64px",
@@ -9916,10 +9935,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "45px",
+          "value": "DisplayMedium",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "45px",
             "weight": "400",
             "lineHeight": "52px",
@@ -9927,12 +9946,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/items-gap",
@@ -10752,7 +10770,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "eba4363f2a30bc6c9ac0bfeccc3ca378d0dd379e5ce9f6df79e1a5a53c258844",
-    "measurementHash": "eb9024f31b0c1cd394135eba8fc1b24b93051c6e86abc42a0cad60355f5c67e6"
+    "inputHash": "48afd2bf4fa7bf0f864dd9d62dcded6f2b41f8e4a9abf175683011cd4a10bdcf",
+    "measurementHash": "95553f04285af9f2241745adcb054eee61c820b53b110bd95a41ee69d0bfbc20"
   }
 }

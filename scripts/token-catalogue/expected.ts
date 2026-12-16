@@ -51,8 +51,8 @@ export const typescale: Record<string, TypeRole> = {
   "headline-medium": { font: "Roboto", weight: 400, size: 28, tracking: 0, lineHeight: 36, face: "brand" },
   "headline-small": { font: "Roboto", weight: 400, size: 24, tracking: 0, lineHeight: 32, face: "brand" },
   "title-large": { font: "Roboto", weight: 400, size: 22, tracking: 0, lineHeight: 28, face: "brand" },
-  "title-medium": { font: "Roboto", weight: 500, size: 16, tracking: 0.15, lineHeight: 24, face: "brand" },
-  "title-small": { font: "Roboto", weight: 500, size: 14, tracking: 0.1, lineHeight: 20, face: "brand" },
+  "title-medium": { font: "Roboto", weight: 500, size: 16, tracking: 0.15, lineHeight: 24, face: "plain" },
+  "title-small": { font: "Roboto", weight: 500, size: 14, tracking: 0.1, lineHeight: 20, face: "plain" },
   "body-large": { font: "Roboto", weight: 400, size: 16, tracking: 0.5, lineHeight: 24, face: "plain" },
   "body-medium": { font: "Roboto", weight: 400, size: 14, tracking: 0.25, lineHeight: 20, face: "plain" },
   "body-small": { font: "Roboto", weight: 400, size: 12, tracking: 0.4, lineHeight: 16, face: "plain" },
@@ -62,14 +62,20 @@ export const typescale: Record<string, TypeRole> = {
 };
 
 /** The page names the split by example ("like Headline and Display"); the
- * library's title→brand assignment extends the example, and the row says so. */
+ * system tokens put display, headline and title-large on the brand face and
+ * title-medium, title-small, body and label on the plain face. */
 export const typefaceSplit = {
-  brand: { roles: ["display", "headline", "title"], pageWords: "larger type styles, like Headline and Display" },
-  plain: { roles: ["body", "label"], pageWords: "smaller type styles, like Body and Label" },
+  brand: { roles: ["display", "headline", "title-large"], pageWords: "larger type styles, like Headline and Display" },
+  plain: { roles: ["title-medium", "title-small", "body", "label"], pageWords: "smaller type styles, like Body and Label" },
 } as const;
 
-/** The default the page states for both faces. */
-export const typefaceDefault = "Roboto, sans-serif";
+/** The default stacks: each M3 face first with Roboto fallback (owner decision
+ * of 2026-12-15; no font is shipped). The type-scale page states Roboto as the
+ * default for both faces, which stays as the fallback. */
+export const typefaceDefaults = {
+  brand: "Google Sans, Roboto, sans-serif",
+  plain: "Google Sans Text, Roboto, sans-serif",
+} as const;
 
 export const MOTION_SOURCE = "m3-motion-tokens";
 
