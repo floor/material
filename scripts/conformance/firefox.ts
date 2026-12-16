@@ -2,6 +2,7 @@
 import { join, resolve } from "node:path";
 import { list } from "postcss";
 import { readMatrix } from "./matrix-store";
+import { FIXTURE_CONCURRENCY_ENV, resolveFixtureConcurrency } from "./concurrency";
 import { entries } from "./entries";
 import { comparable, generateMatrix } from "./matrix";
 import type { Status } from "./matrix-types";
@@ -149,7 +150,10 @@ export function compareRows(committed: readonly MatrixRow[], firefox: readonly M
 async function checkFirefox(): Promise<number> {
   const root = resolve(import.meta.dir, "../..");
   const out = "analysis/conformance-firefox.json";
-  await generateMatrix(entries, false, { engines: ["firefox"], out });
+  // Each Firefox fixture can open five independent theme contexts. Two
+  // concurrent fixtures avoid exhausting the runner when those contexts open.
+  const concurrency = process.env[FIXTURE_CONCURRENCY_ENV] === undefined ? 2 : resolveFixtureConcurrency();
+  await generateMatrix(entries, false, { engines: ["firefox"], out, concurrency });
   const committed = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
   const measured = await Bun.file(join(root, out)).json() as Matrix;
   const rows = committed.components.flatMap(component => component.properties);
