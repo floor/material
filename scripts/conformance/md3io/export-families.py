@@ -369,7 +369,6 @@ SEM = [
     (r"^chips/leading-padding-avatar/input$", ["md.comp.chips.input.with-avatar.padding.leading"], ()),
     (r"^chips/leading-padding-with-icon/(assist|filter|suggestion)$", ["md.comp.chips.with-leading-icon.padding.leading"], ()),
     (r"^chips/leading-padding/filter$", ["md.comp.chips.filter.padding.leading"], ()),
-    (r"^datepicker/container-height/docked-day/rest$", ["md.comp.date-picker.docked.date.container.height"], ()),
     (r"^dialog/divider-height/basic$", ["md.comp.dialog.with-divider.divider.height"], ()),
     (r"^extended-fab/icon-label-gap/(large|medium)$", ["md.comp.extended-fab.{k}.icon-label-space"], ("k",)),
     (r"^list/divider-bottom-space/standard/rest$", ["md.comp.list.divider.bottom-space"], ()),

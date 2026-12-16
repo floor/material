@@ -808,6 +808,49 @@
         "issue": null
       },
       {
+        "id": "side-sheet/m3/sheet/side/docked/divider/color",
+        "property": "Divider color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.divider.color",
+        "case": "standard/ltr/end/light",
+        "element": "divider",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.divider.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "side-sheet/m3/sheet/side/docked/focus/indicator/color",
         "property": "Indicator color",
         "aspect": "focus",
@@ -1391,7 +1434,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f70bbf74da1aa13327ad479737ba0f379bda44111c048ac516eff73c9ac9d907",
-    "measurementHash": "69b17690972a9ce2be9e77b1c305004ed9235dc543bead2d14a844122d6dbaed"
+    "inputHash": "8fe7c033f4d81910c3eb0bd75edb0438bd2ca19025ec57814bbfd50d638d1c1b",
+    "measurementHash": "b68e9ff4b425b9bc10058968cf8c899bcacb433274ba26fa5b0865881ff25331"
   }
 }
