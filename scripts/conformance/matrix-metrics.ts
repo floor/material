@@ -15,6 +15,7 @@ type MetricProbe = {
   /** A radius that fills the box is a pill, even when its pixels also name a smaller corner token. */
   pill?: true;
   requireFont?: string;
+  typographyRole?: string;
 };
 
 export const typographyRoles = [
@@ -190,7 +191,13 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
       LabelLargeProminent: { ...nominal.LabelLarge!, weight: "700" },
       LabelMediumProminent: { ...nominal.LabelMedium!, weight: "700" },
     };
-    const baseRole = identifyTypography(variants.map(part => typeMetrics(part.style)), roles);
+    // A caller can cite the authored role and check all four painted metrics
+    // even when a different role shares the same tuple.
+    const expectedRole = probe.typographyRole;
+    const candidates = expectedRole
+      ? Object.fromEntries(Object.entries(roles).filter(([role]) => role === expectedRole))
+      : roles;
+    const baseRole = identifyTypography(variants.map(part => typeMetrics(part.style)), candidates);
     const font = variants[0]!.style.fontFamily;
     const fontMatches = !probe.requireFont || variants.every(part =>
       (part.style.fontFamily ?? "").toLowerCase().includes(probe.requireFont!.toLowerCase()),

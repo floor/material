@@ -30,7 +30,7 @@ $container: "#{base.$prefix}-chips";
     border: 0;
     outline: 1px solid t.color("outline-variant");
     outline-offset: -1px;
-    border-radius: v.chip("border-radius");
+    border-radius: var(--#{base.$prefix}-chip-radius, #{v.chip("border-radius")});
     background: transparent;
     color: var(--#{base.$prefix}-chip-label-color);
     user-select: none;
@@ -42,6 +42,26 @@ $container: "#{base.$prefix}-chips";
     &--filter { @include filter.tokens; }
     &--input { @include input.tokens; }
     &--suggestion { @include suggestion.tokens; }
+
+    // Expressive filter and input chips use a smaller gap and softer disabled
+    // paint. The compatibility sheet supplies the previous values.
+    &:is(&--filter, &--input) {
+        --#{base.$prefix}-chip-icon-gap: var(--#{base.$prefix}-compat-chip-icon-gap, 4px);
+        --#{base.$prefix}-chip-disabled-outline: var(--#{base.$prefix}-compat-chip-disabled-outline, #{t.alpha("on-surface", 0.1)});
+        --#{base.$prefix}-chip-disabled-selected-fill: var(--#{base.$prefix}-compat-chip-disabled-selected-fill, #{t.alpha("on-surface", 0.1)});
+
+        &:not(.#{$component}--selected, .#{$component}--avatar) {
+            --#{base.$prefix}-chip-radius: var(--#{base.$prefix}-compat-chip-unselected-radius, #{v.shape("medium")});
+        }
+
+        &:hover:not(:active, .#{$component}--selected, .#{$component}--elevated, .#{$component}--disabled, .#{$component}--dragged) {
+            box-shadow: var(--#{base.$prefix}-compat-chip-flat-hover-shadow, #{f.get-elevation(1)});
+        }
+    }
+
+    &--filter:not(.#{$component}--selected, .#{$component}--disabled) {
+        --#{base.$prefix}-chip-leading-color: var(--#{base.$prefix}-compat-chip-unselected-icon, #{t.color("on-surface-variant")});
+    }
 
     &__action, &__remove, &__trailing-action {
         appearance: none;
@@ -64,7 +84,7 @@ $container: "#{base.$prefix}-chips";
         // md.comp.focus-ring: 3dp at a 2dp outward offset (it was 2px).
         &:focus-visible { outline: 3px solid t.color("secondary"); outline-offset: 2px; }
     }
-    // The 8dp between an icon and the label is the icon's margin, not the action's
+    // The space between an icon and the label is the icon's margin, not the action's
     // gap, so it can open and close with the icon.
     &__action {
         flex-shrink: 1;
@@ -125,8 +145,8 @@ $container: "#{base.$prefix}-chips";
         justify-content: center;
         &[hidden] { display: none; }
     }
-    &__leading-icon, &__checkmark { margin-inline-end: 8px; }
-    &__trailing-icon { margin-inline-start: 8px; }
+    &__leading-icon, &__checkmark { margin-inline-end: var(--#{base.$prefix}-chip-icon-gap, 8px); }
+    &__trailing-icon { margin-inline-start: var(--#{base.$prefix}-chip-icon-gap, 8px); }
     // A leading icon or checkmark that comes and goes with the selection expands and
     // fades in, and collapses and fades out (Compose AnimatingChipContent: the size on
     // the fast spatial spring, the fade in on slow effects, out on fast effects).
@@ -152,7 +172,7 @@ $container: "#{base.$prefix}-chips";
                 m.spring(opacity, fast-effects), display m.spring-duration(fast-spatial) allow-discrete;
         }
     }
-    // When a leading icon and a checkmark trade places, the 26px slot stays open
+    // When a leading icon and a checkmark trade places, the icon slot stays open
     // and both stay rendered, cross-fading on opacity and visibility without
     // width, margin or padding motion.
     &--swap {
@@ -168,15 +188,15 @@ $container: "#{base.$prefix}-chips";
             margin-inline-end: calc(-1 * #{v.chip("icon-size")});
         }
         .#{$component}__checkmark[hidden] {
-            margin-inline-start: calc(-1 * (#{v.chip("icon-size")} + 8px));
-            margin-inline-end: 8px;
+            margin-inline-start: calc(-1 * (#{v.chip("icon-size")} + var(--#{base.$prefix}-chip-icon-gap, 8px)));
+            margin-inline-end: var(--#{base.$prefix}-chip-icon-gap, 8px);
         }
     }
     &--motion.#{$component}--swap {
         .#{$component}__action { transition: none; }
         .#{$component}__leading-icon, .#{$component}__checkmark {
             transition: m.spring(opacity, slow-effects), visibility 0s;
-            @starting-style { width: v.chip("icon-size"); margin-inline-end: 8px; opacity: 1; }
+            @starting-style { width: v.chip("icon-size"); margin-inline-end: var(--#{base.$prefix}-chip-icon-gap, 8px); opacity: 1; }
             &[hidden] {
                 transition: m.spring(opacity, fast-effects), visibility 0s m.spring-duration(fast-effects);
             }
@@ -256,7 +276,7 @@ $container: "#{base.$prefix}-chips";
         position: absolute;
         inset: -5px;
         border: 3px solid t.color("secondary");
-        border-radius: calc(#{v.chip("border-radius")} + 5px);
+        border-radius: calc(var(--#{base.$prefix}-chip-radius, #{v.chip("border-radius")}) + 5px);
         pointer-events: none;
     }
     &::after {
@@ -289,12 +309,15 @@ $container: "#{base.$prefix}-chips";
     &--dragged { box-shadow: f.get-elevation(4); }
     &--dragged:not(.#{$component}--disabled)::after { opacity: v.state("dragged-state-layer-opacity"); }
     &--disabled {
-        outline-color: t.alpha("on-surface", 0.12);
+        outline-color: var(--#{base.$prefix}-chip-disabled-outline, #{t.alpha("on-surface", 0.12)});
         box-shadow: none;
         --#{base.$prefix}-chip-label-color: #{t.alpha("on-surface", 0.38)};
         --#{base.$prefix}-chip-leading-color: #{t.alpha("on-surface", 0.38)};
         --#{base.$prefix}-chip-trailing-color: #{t.alpha("on-surface", 0.38)};
         &.#{$component}--selected, &.#{$component}--elevated { background: t.alpha("on-surface", 0.12); outline-color: transparent; }
+        &.#{$component}--selected {
+            background: var(--#{base.$prefix}-chip-disabled-selected-fill, #{t.alpha("on-surface", 0.12)});
+        }
         .#{base.$prefix}-ripple { display: none; }
     }
     // Standalone chip actions (primary, remove, trailing) keep a 48px vertical

@@ -138,6 +138,24 @@ test("scalar comparison can read the identified typescale role and detect an unr
   expect(measureMetric(probe, [row, mismatched], "0.1px", row.id).roleTypography).toBeUndefined();
 });
 
+test("an authored role still checks its complete metric tuple when another role shares it", () => {
+  const part = {
+    style: { fontSize: "14px", fontWeight: "500", lineHeight: "20px", letterSpacing: "0.1px", fontFamily: "Roboto, sans-serif" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelLarge: titleSmall, TitleSmall: titleSmall } },
+  };
+  const probe = { part: "label", kind: "typography", style: "fontSize", typographyRole: "LabelLarge" } as const;
+  expect(measureMetric(probe, [row], "14px", row.id).role).toBe("LabelLarge");
+  const mismatched = { label: { ...part, style: { ...part.style, lineHeight: "19px" } } };
+  const darkDrift = { ...row, themes: { ...row.themes!, dark: mismatched } };
+  expect(measureMetric(probe, [darkDrift], "14px", row.id).role).toBeNull();
+});
+
 test("the prominent label-medium weight resolves without losing the underlying type dimensions", () => {
   const part = {
     style: { fontSize: "12px", fontWeight: "700", lineHeight: "16px", letterSpacing: "0.5px" },
