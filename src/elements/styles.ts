@@ -133,7 +133,9 @@ const sheetLists = new Map<string, CSSStyleSheet[]>();
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
   const known = styleNames(names).filter((name) => sources.has(name));
   if (canAdopt()) {
-    const key = known.join("\n");
+    // JSON, not a join: a name may itself contain the join character, and
+    // ["a\nb"] must never alias ["a", "b"].
+    const key = JSON.stringify(known);
     let list = sheetLists.get(key);
     if (!list) sheetLists.set(key, (list = known.map((name) => sheetFor(name, sources.get(name) as string))));
     root.adoptedStyleSheets = list;

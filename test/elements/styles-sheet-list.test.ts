@@ -60,4 +60,18 @@ describe("applyStyles sheet list memo", () => {
     apply(first, ["probe"]);
     expect((first.adoptedStyleSheets[0] as FakeSheet).text).toBe("a{color:blue}");
   });
+
+  test("a name containing a newline never aliases two names", () => {
+    registerStyles({ "a\nb": "x{color:red}", a: "x{color:blue}", b: "y{color:green}" });
+    const one = new FakeShadowRoot();
+    apply(one, ["a\nb"]);
+    expect(one.adoptedStyleSheets).toHaveLength(1);
+    expect((one.adoptedStyleSheets[0] as FakeSheet).text).toBe("x{color:red}");
+
+    const two = new FakeShadowRoot();
+    apply(two, ["a", "b"]);
+    expect(two.adoptedStyleSheets).toHaveLength(2);
+    expect((two.adoptedStyleSheets[0] as FakeSheet).text).toBe("x{color:blue}");
+    expect((two.adoptedStyleSheets[1] as FakeSheet).text).toBe("y{color:green}");
+  });
 });
