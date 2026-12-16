@@ -3,9 +3,9 @@
 How this repository is built, checked and shipped, written for coding agents and precise enough
 to follow without guessing. Every command below was run in this checkout with its output quoted.
 
-Follow the [contributor guide](.github/CONTRIBUTING.md) for the local checks and release workflow. Run `bun run ts:check`, `bun run lint` and the tests for the change before pushing a branch.
+Follow the [contributor guide](CONTRIBUTING.md) for the local checks and release workflow. Run `bun run ts:check`, `bun run lint` and the tests for the change before pushing a branch.
 
-The contributor guide is [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md): the setup, the
+The contributor guide is [`CONTRIBUTING.md`](CONTRIBUTING.md): the setup, the
 conventions, the review process and this file's short form.
 
 ## Layout
@@ -413,7 +413,7 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
 
-See [Issue status](.github/CONTRIBUTING.md#issue-status) for how contributors claim `Todo` issues and how pull requests update the board.
+See [Issue status](CONTRIBUTING.md#issue-status) for how contributors claim `Todo` issues and how pull requests update the board.
 
 ## Never
 
