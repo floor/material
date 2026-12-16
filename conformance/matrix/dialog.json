@@ -3166,6 +3166,47 @@
         "candidate": true
       },
       {
+        "id": "dialog/supporting-text-colour/basic",
+        "property": "Supporting text tone",
+        "aspect": "colour",
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": null,
+          "url": "https://m3.material.io",
+          "section": "",
+          "read": "2026-11-26"
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "DialogTokens.kt",
+          "symbol": "SupportingTextColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L54",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "no-value",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/title-body-spacing/basic",
         "property": "Title to body spacing",
         "aspect": "spacing",
@@ -3199,7 +3240,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "59a695b9eb7e84741b55dddbf4d0d2de11f4518d721d1530613f9a587a620a8d",
-    "measurementHash": "206457e70888d595fc5f7bf68bcdbfd9347f46b6e98db8746077da70a76df1b7"
+    "inputHash": "00b55929ff315a39c8b4db5a1adbaf2e877b679df17fc1eb3a864bb5c8541910",
+    "measurementHash": "11085013b64f587498d3f31009fe28830b2deb88cea2d8ffcc79e6e457ca635d"
   }
 }
