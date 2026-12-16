@@ -443,6 +443,7 @@ def build(slug, comp):
 
     mat = matrix_for(slug)
     row_by_symbol = {}
+    row_direct = {}
     sym_to_tokens = collections.defaultdict(set)
     for tok, syms in rev.items():
         for sy in syms:
@@ -465,6 +466,7 @@ def build(slug, comp):
             for alias in (p.get("m3Tokens") or []):
                 if alias in active_names:
                     toks.add(alias)
+            row_direct[id(p)] = set(toks)
             if sy and sy in sym_to_tokens:
                 toks |= sym_to_tokens[sy]
             row_tokens[id(p)] = toks
@@ -522,15 +524,19 @@ def build(slug, comp):
         syms = sorted(rev.get(n, []))
         row = None
         token_rows = []
+        direct_rows = []
         if mat:
             for rid, toks in row_tokens.items():
                 if n in toks:
                     pp = next((candidate for candidate in mat["component"]["properties"] if id(candidate) == rid), None)
                     if pp:
                         token_rows.append(pp)
+                        if n in row_direct.get(rid, set()):
+                            direct_rows.append(pp)
         for _extra in GLOBAL_ROWS.get(n, []):
             if _extra not in token_rows:
                 token_rows.append(_extra)
+                direct_rows.append(_extra)
         if token_rows:
             def verdict(candidate_row):
                 spec = (candidate_row.get("status") or {}).get("spec")
@@ -542,7 +548,10 @@ def build(slug, comp):
                     return 2
                 return 3
 
-            row = min(token_rows, key=verdict)
+            # A .font token prefers rows that cite it directly over rows mapped
+            # only through a Compose typography symbol.
+            candidates = direct_rows or token_rows if n.endswith(".font") else token_rows
+            row = min(candidates, key=verdict)
         if not row and n in TOKEN_CLASS:
             planned = TOKEN_CLASS[n]
             if planned.get("cid") and planned.get("key"):
