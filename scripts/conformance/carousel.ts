@@ -10,7 +10,6 @@ type Config = {
   square?: boolean;
   mixed?: boolean;
   outlined?: boolean;
-  disabled?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -35,14 +34,6 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     cornerRadius: config.square ? 0 : undefined,
   });
   host.append(carousel.element);
-  if (config.disabled) {
-    const mark = () => carousel.element.querySelector(".mtrl-carousel__item[data-index='0']")?.setAttribute("aria-disabled", "true");
-    mark();
-    const obs = new MutationObserver(() => {
-      if (mark() !== undefined) obs.disconnect();
-    });
-    obs.observe(carousel.element, { childList: true, subtree: true });
-  }
   page.measuredCarousel = carousel;
 };
 
@@ -82,22 +73,20 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant==="full-screen") add("square",{square:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
-for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
   cases.push({
     id: `outlined/${state}`,
-    config: { variant: "multi-browse", direction: "ltr", outlined: true, disabled: state === "disabled" } satisfies Config,
+    config: { variant: "multi-browse", direction: "ltr", outlined: true } satisfies Config,
     mount,
     parts: [
       part("stateTarget", slide(1)),
       ...parts,
-      ...(state === "disabled"
-        ? [part("verifiedState", `${slide(1)}[aria-disabled="true"]`)]
-        : interaction("verifiedState", slide(1), state)),
+      ...interaction("verifiedState", slide(1), state),
     ],
     properties,
     scheme: "light",
     density: 0,
-    state: state === "disabled" ? "rest" : state,
+    state,
     before: 200,
     focusTarget: state === "focus" ? slide(1) : undefined,
     declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],

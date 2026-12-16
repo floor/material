@@ -14,7 +14,7 @@ export const rules: ComponentRules = {
       issue: 1146,
     },
     {
-      pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
+      pattern: /^md\.comp\.carousel-item\.(?:disabled\.container\.(?:color|elevation|opacity)|with-outline\.disabled\.outline\.(?:color|opacity))$/,
       key: "carousel/disabled-item",
       issue: 1147,
     },

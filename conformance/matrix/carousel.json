@@ -812,84 +812,6 @@
         "issue": null
       },
       {
-        "id": "carousel/m3/carousel-item/with-outline/disabled/outline/color",
-        "property": "Outlined item disabled outline colour",
-        "aspect": "colour",
-        "m3Token": "md.comp.carousel-item.with-outline.disabled.outline.color",
-        "case": "outlined/disabled",
-        "element": "first",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "Outline",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.with-outline.disabled.outline.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "Outline",
-          "engines": null,
-          "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "carousel/m3/carousel-item/with-outline/disabled/outline/opacity",
-        "property": "Outlined item disabled outline opacity",
-        "aspect": "other",
-        "m3Token": "md.comp.carousel-item.with-outline.disabled.outline.opacity",
-        "case": "outlined/disabled",
-        "element": "first",
-        "variant": "outlined",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "0.12",
-          "url": "https://m3.material.io/components/carousel/specs",
-          "section": "Tokens & specs · md.comp.carousel-item.with-outline.disabled.outline.opacity",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0.12",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "carousel/m3/carousel-item/with-outline/focus/outline/color",
         "property": "Outlined item focus outline colour",
         "aspect": "colour",
@@ -1192,7 +1114,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6b228083780f93815ac26212d8279a9ffdda45977b64fae684d8f957fd22dd59",
-    "measurementHash": "3aace58e302af5f392f12d91a79e15faf5e16a107548f8c0e1d569f4333e7f25"
+    "inputHash": "758f433bd6372bed0d3036ae944ec6938750022258c3b6fba922e8c34e6c809d",
+    "measurementHash": "dafd4e361bf93dee24b89dfc95432c68daa3be6b53323f80b97121ad1b806d64"
   }
 }

@@ -21,6 +21,16 @@
       "issueKey": "carousel/disabled-item"
     },
     {
+      "token": "md.comp.carousel-item.with-outline.disabled.outline.color",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
+      "token": "md.comp.carousel-item.with-outline.disabled.outline.opacity",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
       "token": "md.comp.carousel-item.focus.state-layer.color",
       "issue": 1146,
       "issueKey": "carousel/item-state-layer"
