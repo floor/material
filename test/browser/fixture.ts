@@ -6,6 +6,7 @@ import {
   createCarousel, createChips, createDrawer, createBottomAppBar, createBottomSheet, createSideSheet,
   createLoadingIndicator, createRadios, createDatePicker, createTimePicker, createSearch,
   createNavigationBar, createNavigationRail, createList, createToolbar, createTooltip,
+  createDivider,
 } from "material";
 
 const root = document.querySelector("main")!;
@@ -160,6 +161,10 @@ const cases: Record<string, () => unknown> = {
   },
   toolbar() {
     add(createToolbar({}));
+  },
+  divider() {
+    add(createDivider({}));
+    add(createDivider({ insetStart: 16 }));
   },
   tooltip() {
     // A plain button, not an mtrl component: the selective page loads only the

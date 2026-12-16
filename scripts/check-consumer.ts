@@ -36,8 +36,9 @@ const scenarios = [
   // The remaining factory sheets, each in its rest state. The sheets a mounted
   // dependency already exercises are not repeated here: progress (the button
   // case shows its loading state), menu (select-open and split-button-open),
-  // icon-button (button-group, snackbar), badge (tabs, navigation-bar here)
-  // and divider (dialog).
+  // icon-button (button-group, snackbar) and badge (tabs, navigation-bar
+  // here). The divider needs its own scenario: the dialog paints no divider
+  // by default (and its own class when enabled), and the list's is its own.
   { name: "slider", component: "slider" },
   { name: "switch", component: "switch" },
   { name: "top-app-bar", component: "top-app-bar" },
@@ -60,6 +61,7 @@ const scenarios = [
   { name: "list", component: "list" },
   { name: "toolbar", component: "toolbar" },
   { name: "tooltip", component: "tooltip" },
+  { name: "divider", component: "divider" },
 ];
 try {
   // The types-only JSX entries resolve from the installed package, through its
