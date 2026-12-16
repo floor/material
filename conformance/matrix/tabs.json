@@ -380,8 +380,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -390,12 +393,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "tabs/label-font/secondary",
@@ -421,8 +423,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -431,12 +436,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "tabs/label-line-height/primary/rest",
@@ -3552,7 +3556,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0cdcce8984bf0ab90d297f9e0594fa521f3cd02fca08f545618bf7369035f964",
-    "measurementHash": "221c6d6f5e37af50da117a58f5b36212d4ff4889b8eabc72231a240cacf421bb"
+    "inputHash": "f36238f927a9dd2d3d3044e3dd9d2c1775f72587e245ac1e29ab6dd3f6d30475",
+    "measurementHash": "ed0a6cf126d83580239737a68922cefef53a53cdbcd0cad4b6e9e8304519a770"
   }
 }

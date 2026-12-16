@@ -249,6 +249,20 @@ const withController =
       contentContainer.appendChild(textElement);
     }
 
+    // Add trailing icon if provided. The M3 menus anatomy places it between
+    // the label and the trailing text, before any end mark
+    // (m3.material.io/components/menus/specs, anatomy: the trailing icon
+    // precedes the trailing text).
+    if (item.trailingIcon) {
+      const trailingElement = document.createElement("span");
+      trailingElement.className = `${component.getClass("menu__item-trailing-icon")}`;
+      // Decorative beside the item's text, like the leading icon. An item with
+      // no text keeps the icon, so the svg can still name it.
+      if (item.text.trim()) trailingElement.setAttribute("aria-hidden", "true");
+      setHTML(trailingElement, item.trailingIcon);
+      contentContainer.appendChild(trailingElement);
+    }
+
     // Add shortcut if provided
     if (item.shortcut) {
       const shortcutElement = document.createElement("span");

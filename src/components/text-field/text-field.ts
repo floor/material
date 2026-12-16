@@ -1,4 +1,5 @@
 // src/components/text-field/text-field.ts
+import { bindSuggestions } from "./features/suggestions";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -90,6 +91,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
     // listener the caller adds afterwards.
     if (baseConfig.onTrailingClick) textField.on("trailing", baseConfig.onTrailingClick);
 
+    if (baseConfig.suggestions) bindSuggestions(textField, baseConfig);
     return textField;
   } catch (error) {
     console.error(

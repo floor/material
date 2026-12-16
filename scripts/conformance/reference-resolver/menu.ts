@@ -7,10 +7,5 @@ export const rules: ComponentRules = {
       key: "menu/horizontal",
       issue: 1134,
     },
-    {
-      pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
-      key: "menu/trailing-icon-slot",
-      issue: 1136,
-    },
   ],
 };
