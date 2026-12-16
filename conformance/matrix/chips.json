@@ -5217,7 +5217,7 @@
           }
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5227,10 +5227,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual assist-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual assist-chip LabelLarge metric tokens match.",
         "issue": null
       },
       {
@@ -5269,7 +5269,7 @@
           }
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5279,10 +5279,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual filter-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual filter-chip LabelLarge metric tokens match.",
         "issue": null
       },
       {
@@ -5321,7 +5321,7 @@
           }
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5331,10 +5331,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual input-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual input-chip LabelLarge metric tokens match.",
         "issue": null
       },
       {
@@ -5373,7 +5373,7 @@
           }
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -5383,10 +5383,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual suggestion-chip LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual suggestion-chip LabelLarge metric tokens match.",
         "issue": null
       },
       {
@@ -7203,7 +7203,7 @@
         "property": "Gap horizontal · md.comp.chips.gap.horizontal",
         "aspect": "spacing",
         "m3Token": "md.comp.chips.gap.horizontal",
-        "case": "assist/icon/rest",
+        "case": "filter/icon/rest",
         "element": "leading icon",
         "m3Tokens": [
           "md.comp.chips.gap.horizontal"
@@ -7225,15 +7225,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "8px",
+          "value": "4px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (8px measured between the leading icon and label, matching Compose HorizontalSpacing).",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/height",
@@ -7271,11 +7271,14 @@
       },
       {
         "id": "chips/m3/chips/hovered/container/elevation",
-        "property": "Container elevation",
+        "property": "Hovered container elevation · md.comp.chips.hovered.container.elevation",
         "aspect": "elevation",
         "m3Token": "md.comp.chips.hovered.container.elevation",
-        "case": "assist/hover",
+        "case": "filter/hover",
         "element": "chip",
+        "m3Tokens": [
+          "md.comp.chips.hovered.container.elevation"
+        ],
         "variant": "flat",
         "state": "hover",
         "density": 0,
@@ -7293,19 +7296,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Level0",
+          "value": "Level1",
           "engines": null,
           "resolved": {
-            "elevation": "0dp",
-            "shadow": "none"
+            "elevation": "1dp",
+            "shadow": "rgba(0, 0, 0, 0.3) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px 1px 3px 1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive sets hovered chip container elevation to Level1; flat selected filter chips already paint Level1 on hover (chips/selected-hover-elevation/filter), while flat unselected chips stay Level0 per baseline FilterChipTokens.FlatUnselectedHoverContainerElevation.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/hovered/state-layer/opacity",
@@ -7774,15 +7777,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.12",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled selected container opacity; the library keeps baseline 0.12 matching FilterChipTokens.FlatDisabledSelectedContainerOpacity and ChipsTokens.SelectedDisabledContainerOpacity.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/selected/dragged/state-layer/opacity",
@@ -8181,18 +8184,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerSmall",
+          "value": "CornerMedium",
           "engines": null,
           "resolved": {
-            "radius": "8px"
+            "radius": "12px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected filter and input chips to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching FilterChipTokens.ContainerShape and InputChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/unselected/disabled/outline/color",
@@ -8262,15 +8265,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.12",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled outline opacity; the library keeps baseline 0.12 matching Assist/Filter/Input/SuggestionChipTokens disabled outline opacity.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/unselected/dragged/state-layer/opacity",
@@ -8447,20 +8450,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses OnSurfaceVariant for unselected leading icons; filter chips keep baseline Primary matching FilterChipTokens.UnselectedLeadingIconColor (input chips already paint OnSurfaceVariant at rest).",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/unselected/outline/color",
@@ -8598,18 +8601,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerSmall",
+          "value": "CornerMedium",
           "engines": null,
           "resolved": {
-            "radius": "8px"
+            "radius": "12px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected chip shape to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching baseline *ChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/chips/unselected/trailing-icon/color",
@@ -9980,20 +9983,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant when dragged; the library keeps baseline Primary matching FilterChipTokens.UnselectedDraggedLeadingIconColor.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/focus/icon/color",
@@ -10024,20 +10027,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on focus; the library keeps baseline Primary matching FilterChipTokens.UnselectedFocusLeadingIconColor.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/hover/icon/color",
@@ -10068,20 +10071,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on hover; the library keeps baseline Primary matching FilterChipTokens.UnselectedHoverLeadingIconColor.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/icon/color",
@@ -10112,20 +10115,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant; the library keeps baseline Primary matching md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color and FilterChipTokens.UnselectedLeadingIconColor.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/with-icon/unselected/pressed/icon/color",
@@ -10156,20 +10159,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on press; the library keeps baseline Primary matching FilterChipTokens.UnselectedPressedLeadingIconColor.",
-        "issue": "#1674"
+        "note": "",
+        "issue": null
       },
       {
         "id": "chips/m3/filter-chip/with-leading-icon/disabled/leading-icon/color",
@@ -10220,7 +10223,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.leading-icon.unselected.color",
-        "case": "filter/icon/rest",
+        "case": "filter/icon/rest/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "rest",
@@ -10484,7 +10487,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.unselected.dragged.leading-icon.color",
-        "case": "filter/icon/dragged",
+        "case": "filter/icon/dragged/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "rest",
@@ -10528,7 +10531,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.unselected.focus.leading-icon.color",
-        "case": "filter/icon/focus",
+        "case": "filter/icon/focus/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "focus",
@@ -10572,7 +10575,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.unselected.hover.leading-icon.color",
-        "case": "filter/icon/hover",
+        "case": "filter/icon/hover/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "hover",
@@ -10616,7 +10619,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color",
-        "case": "filter/icon/rest",
+        "case": "filter/icon/rest/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "rest",
@@ -10660,7 +10663,7 @@
         "property": "Leading icon color",
         "aspect": "colour",
         "m3Token": "md.comp.filter-chip.with-leading-icon.unselected.pressed.leading-icon.color",
-        "case": "filter/icon/pressed",
+        "case": "filter/icon/pressed/baseline-3.16-opt-in",
         "element": "leading icon",
         "variant": "flat",
         "state": "pressed",
@@ -11276,7 +11279,7 @@
         "property": "Outline opacity",
         "aspect": "colour",
         "m3Token": "md.comp.input-chip.disabled.outline.opacity",
-        "case": "input/disabled",
+        "case": "input/disabled/baseline-3.16-opt-in",
         "element": "chip",
         "variant": "flat",
         "state": "disabled",
@@ -15627,10 +15630,9 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
-            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -15638,10 +15640,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match.",
         "issue": null
       },
       {
@@ -18341,7 +18343,7 @@
           }
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
             "size": "14px",
@@ -18351,10 +18353,10 @@
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual LabelLarge metric tokens match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px), so the single-role resolver cannot name one role; all four individual LabelLarge metric tokens match.",
         "issue": null
       },
       {
@@ -21403,7 +21405,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "80dacfb341e0d0c06705f2b807ede4c85496003bfc59954d4728c35e145d1048",
-    "measurementHash": "632b3e539dd2490f33a9748cf2788766b32d8b4b3bdf4f2df86ca36366c49628"
+    "inputHash": "341ddd1502a96bba63bc6a4dba50c53cc7d66655178f36361c3fbd7c78059a26",
+    "measurementHash": "7df4ed34b6c8fbd8efc8dc97ab9957940a6d9772cf2eb272574ea2f6ebdd9063"
   }
 }
