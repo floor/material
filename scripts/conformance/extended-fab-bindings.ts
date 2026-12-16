@@ -18,7 +18,10 @@ const cited = (
 // The generator keeps the shared-font refusal. Each row binds the Material 3
 // baseline extended FAB (`size: "baseline"`, LabelLarge, not recommended in
 // Expressive) and records the computed family together with size, weight, line
-// height and tracking.
+// height and tracking. The composite role row is identified from the LabelLarge
+// declaration in the token profile; the family rows keep the Google Sans Text
+// contract and record the Roboto fallback as differs (primary/secondary/tertiary
+// linked to #1332; surface retained from the train).
 const labelFont = (variant: "primary" | "secondary" | "tertiary" | "surface"): RowSpec => cited(
   `md.comp.extended-fab.${variant}.label-text.font`,
   `${variant[0]!.toUpperCase()}${variant.slice(1)} label font`,
@@ -34,7 +37,7 @@ export const extendedFabFontBindings: RowSpec[] = [
     "Label text",
     "typography",
     "size/baseline/rest",
-    { part: "text", style: "fontSize", requireFont: "Google Sans Text" },
+    { part: "text", style: "fontSize" },
     "baseline",
   ),
   labelFont("primary"),
