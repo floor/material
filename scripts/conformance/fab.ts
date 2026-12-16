@@ -15,7 +15,7 @@ import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCa
 import type { StateProbe } from "./state-driver";
 
 const SIZES = ["small", "default", "medium", "large"] as const;
-const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
+const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary", "surface"] as const;
 
 const parts = [
   { name: "root", selector: ".mtrl-fab" },
@@ -80,7 +80,7 @@ const pressedProbe: StateProbe = {
   marker: { selector: ".mtrl-fab .mtrl-ripple-wave" },
   layer: { part: "ripple wave" },
 };
-for (const variant of ["primary", "secondary", "tertiary", "secondary-container", "tertiary-container"] as const) {
+for (const variant of ["primary", "secondary", "tertiary", "secondary-container", "tertiary-container", "surface"] as const) {
   for (const state of ["hover", "focus", "pressed"] as const) {
     cases.push({
       id: `${variant}/default/${state}`,
@@ -96,7 +96,7 @@ for (const variant of ["primary", "secondary", "tertiary", "secondary-container"
 
 // Lowered elevation is a method on the control, not a colour. The twelve
 // primary, secondary and tertiary lowered tokens read this ladder.
-for (const variant of ["primary", "secondary", "tertiary"] as const) {
+for (const variant of ["primary", "secondary", "tertiary", "surface"] as const) {
   cases.push({
     id: `${variant}/lowered/rest`,
     mount,
@@ -115,6 +115,35 @@ for (const variant of ["primary", "secondary", "tertiary"] as const) {
       stateProbe: state === "pressed" ? pressedProbe : stateProbe,
     });
   }
+}
+
+// The branded set (#1125): Surface Container High at rest, Surface Container
+// Low lowered, primary state layers over the base elevation ladder. The set
+// specifies no icon colour token, so the icon artwork keeps its own paint.
+cases.push({ id: "branded/default/rest", mount, config: { variant: "branded" }, parts, properties });
+cases.push({ id: "branded/default/dark", scheme: "dark", mount, config: { variant: "branded" }, parts, properties });
+for (const state of ["hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/default/${state}`,
+    state,
+    mount,
+    config: { variant: "branded" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    properties,
+    stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+  });
+}
+cases.push({ id: "branded/lowered/rest", mount, config: { variant: "branded", emphasis: "lowered" }, parts, properties });
+for (const state of ["hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/lowered/${state}`,
+    state,
+    mount,
+    config: { variant: "branded", emphasis: "lowered" },
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    properties,
+    stateProbe: state === "pressed" ? pressedProbe : stateProbe,
+  });
 }
 
 cases.push({

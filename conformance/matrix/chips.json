@@ -15538,8 +15538,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -15548,10 +15551,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -15627,7 +15630,7 @@
           "value": "14px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -15638,7 +15641,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -15668,8 +15671,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -15678,10 +15684,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -15711,8 +15717,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -15721,10 +15730,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -15754,8 +15763,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -15764,10 +15776,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -21391,7 +21403,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "34e83db317655bae0602ae8e94ddd55c9cbb12fd5f24c7714afb017ee0db09c6",
-    "measurementHash": "01a5287b3aa88d229a0125c3dd9231ed0df2a5be7a0770db764d428268523c24"
+    "inputHash": "80dacfb341e0d0c06705f2b807ede4c85496003bfc59954d4728c35e145d1048",
+    "measurementHash": "632b3e539dd2490f33a9748cf2788766b32d8b4b3bdf4f2df86ca36366c49628"
   }
 }

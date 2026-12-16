@@ -655,6 +655,84 @@
         "issue": null
       },
       {
+        "id": "app-bar/m3/app-bar/large/subtitle/font",
+        "property": "Subtitle font",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.large.subtitle.font",
+        "case": "probe/large/native-subtitle",
+        "element": "subtitle",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "TitleMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.large.subtitle.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "TitleMedium",
+          "engines": null,
+          "resolved": {
+            "size": "16px",
+            "weight": "500",
+            "lineHeight": "24px",
+            "tracking": "0.15px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/m3/app-bar/small/subtitle/font",
+        "property": "Subtitle font",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.small.subtitle.font",
+        "case": "probe/small/native-subtitle",
+        "element": "subtitle",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelMedium",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.small.subtitle.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "LabelMedium",
+          "engines": null,
+          "resolved": {
+            "size": "12px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "app-bar/scroll-colour/small",
         "property": "Scrolled container tone",
         "aspect": "colour",
@@ -950,6 +1028,56 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "app-bar/subtitle-type/medium",
+        "property": "Subtitle typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.app-bar.medium.subtitle.font",
+        "case": "probe/medium/native-subtitle",
+        "element": "subtitle",
+        "m3Tokens": [
+          "md.comp.app-bar.medium.subtitle.font"
+        ],
+        "variant": "medium",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "LabelLarge",
+          "url": "https://m3.material.io/components/app-bars/specs",
+          "section": "Tokens & specs · md.comp.app-bar.medium.subtitle.font",
+          "read": "2026-12-06",
+          "token": "md.comp.app-bar.medium.subtitle.font",
+          "resolved": {
+            "size": "14pt",
+            "weight": "500",
+            "lineHeight": "20pt",
+            "tracking": "0.1pt"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -1825,7 +1953,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "464ba604054ebcf805e8655bc0cf98762db0244685a4c3684000b6215593144d",
-    "measurementHash": "2763b3160bc5f879b3b345904f02131698790d05516e6914158d4816f6be84f5"
+    "inputHash": "10dbcdd9f97ef0ffd893eb65e83869d1b79e9619b0bb16827bfea43bc47fd95f",
+    "measurementHash": "a4baa36ae2619ca02f88611114d7525a017893f57cbc0d407918b627da35beff"
   }
 }

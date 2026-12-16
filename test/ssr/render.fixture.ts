@@ -13,6 +13,17 @@ const { renderElement } = await import("../../src/ssr");
 const containerSpec = cardElement.spec as ElementSpec<ElementComponent>;
 const optedOut = new Set<string>();
 const parsed = (html: string) => parseHTML(`<html><body>${html}</body></html>`).document.body.firstElementChild!;
+test("scroll-field SSR uses the CSS row pitch for every size", () => {
+  for (const size of ["auto", "small", "medium", "large"]) {
+    const html = renderElement("m-scroll-field", { size, values: "XS,S,M,L,XL,XXL", value: "L" });
+    const shadow = parsed(html).querySelector("template")!.content;
+    const offsets = Array.from(shadow.querySelectorAll(".mtrl-scroll-field__item"), row =>
+      Number(/translate3d\(0, (-?[\d.]+)px, 0\)/.exec(row.getAttribute("style") ?? "")?.[1]),
+    ).sort((a, b) => a - b);
+    expect(offsets, size).toEqual([-136, -68, 0, 68, 136]);
+  }
+});
+
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
   const onError = (error: unknown) => errors.push(error);

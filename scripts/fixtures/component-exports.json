@@ -1181,6 +1181,11 @@
       "status": "public"
     },
     {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "fillRoundedRect",
       "kind": "value",
       "status": "public"
@@ -2246,6 +2251,11 @@
     }
   ],
   "core/icons": [
+    {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
     {
       "name": "getIcon",
       "kind": "value",
@@ -3941,6 +3951,11 @@
     {
       "name": "LoadEvent",
       "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "renderListRow",
+      "kind": "value",
       "status": "public"
     },
     {
@@ -5955,6 +5970,11 @@
     },
     {
       "name": "TextFieldFocusPayload",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldSuggestion",
       "kind": "type",
       "status": "public"
     },

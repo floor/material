@@ -57,18 +57,20 @@ const KNOWN_LAB_MODELS: ReadonlyArray<readonly [string, RegExp]> = [
   ["anthropic", /^(claude|anthropic)\b/i],
   ["google", /^(gemini|google)\b/i],
   ["deepseek", /^deepseek\b/i],
+  ["zhipu", /^(glm|zhipu|zhipuai)\b/i],
   ["xai", /^(grok|xai)\b/i],
   ["mistral", /^mistral\b/i],
-  ["openai", /^(gpt|codex|openai|o[134])\b/i],
+  ["openai", /^(gpt|codex|openai|o[134]|sol|astra)\b/i],
 ];
 
 const LAB_MENTION_PATTERNS: ReadonlyArray<readonly [string, RegExp]> = [
   ["anthropic", /\b(claude|anthropic)\b/i],
   ["google", /\b(gemini|google)\b/i],
   ["deepseek", /\bdeepseek\b/i],
+  ["zhipu", /\b(glm|zhipu|zhipuai)\b/i],
   ["xai", /\b(grok|xai)\b/i],
   ["mistral", /\bmistral\b/i],
-  ["openai", /\b(gpt|codex|openai|o[134])\b/i],
+  ["openai", /\b(gpt|codex|openai|o[134]|sol|astra)\b/i],
 ];
 
 /**

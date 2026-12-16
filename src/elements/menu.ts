@@ -3,9 +3,10 @@
  * `<m-menu>` with `<m-menu-item>` children.
  *
  * Each `<m-menu-item>` declares one item: its text (or `label`), `value`,
- * `icon`, `shortcut`, `supporting-text` and `disabled`; `divider` makes it a
- * divider instead and `gap` a gap between groups (separate surfaces in the
- * vertical menu), and `<m-menu-item>` children inside it are its submenu.
+ * `icon`, `trailing-icon`, `shortcut`, `supporting-text` and `disabled`;
+ * `divider` makes it a divider instead and `gap` a gap between groups
+ * (separate surfaces in the vertical menu), and `<m-menu-item>` children
+ * inside it are its submenu.
  * The menu reads them into the factory's items and updates in place when they
  * change; the children stay where the framework put them.
  *
@@ -93,6 +94,7 @@ export const declaredMenuItems = (parent: Element, tag: string): MenuContent[] =
       id: child.getAttribute("value") ?? text,
       text,
       icon: child.getAttribute("icon") ?? undefined,
+      trailingIcon: child.getAttribute("trailing-icon") ?? undefined,
       shortcut: child.getAttribute("shortcut") ?? undefined,
       supportingText: child.getAttribute("supporting-text") ?? undefined,
       disabled: child.hasAttribute("disabled"),
@@ -369,6 +371,8 @@ export const menuItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
+    "trailing-icon": { type: "string" },
     shortcut: { type: "string" },
     "supporting-text": { type: "string" },
     disabled: { type: "boolean" },

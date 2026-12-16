@@ -324,8 +324,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -334,12 +337,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "segmented-button/m3/outlined-segmented-button/disabled/icon/color",
@@ -2070,11 +2072,16 @@
           }
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L73",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
         },
         "material": {
           "value": "OnSecondaryContainer",
@@ -2087,7 +2094,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -2197,7 +2204,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3129d126c76be12758f40a30d119fd74223d72ddccaaf469d829409a9d9795d9",
-    "measurementHash": "e97b4511ec1a1b5e7f79f78a831e6cc0c550e5cf7c1ac0c4a81abefbef51f3fb"
+    "inputHash": "8c0201eb903b94e74adc23a53c2fa14421a35fa4eb54222ecbd4bc5f8bda741a",
+    "measurementHash": "bc2756e7712373def2ab845a18fcc80f28920418fec8df690344b301d98ee34e"
   }
 }

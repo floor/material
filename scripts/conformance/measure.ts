@@ -96,6 +96,11 @@ export type Part = {
    * are multiplied by the resolved transform scale.
    */
   applyScaleTo?: string[];
+  /**
+   * Read the typescale role names referenced by matching typography
+   * declarations, to distinguish roles that share identical computed metrics.
+   */
+  roleDeclarations?: boolean;
 };
 
 export type Case = {
@@ -136,6 +141,8 @@ export type Case = {
   settleTransitions?: boolean;
   /** Properties to read in place of the default set. */
   properties?: readonly string[];
+  /** Extra CSS for this case, such as a token-profile sheet for role evidence. */
+  styles?: string;
 };
 
 type Paint = {
@@ -149,6 +156,8 @@ type Paint = {
 export type PartResult = {
   rect: { x: number; y: number; width: number; height: number };
   style: Record<string, string>;
+  /** Typescale roles named by matching typography declarations, when requested. */
+  roleDeclarations?: string[];
   bitmap?: { width: number; height: number; colours: Record<string, Paint> };
 };
 
@@ -382,9 +391,16 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
       // The mount is a function, so it crosses as source and is rebuilt
       // inside the page, where the module namespace lives.
       await page.evaluate(
-        async ({ mountSource, mountConfig, density, zoom, scheme, probeVariables }) => {
+        async ({ mountSource, mountConfig, density, zoom, scheme, probeVariables, caseStyles }) => {
           const host = document.querySelector<HTMLElement>("#mount")!;
           host.replaceChildren();
+          for (const style of document.querySelectorAll("style[data-case-styles]")) style.remove();
+          if (caseStyles) {
+            const style = document.createElement("style");
+            style.setAttribute("data-case-styles", "");
+            style.textContent = caseStyles;
+            document.head.append(style);
+          }
           document.documentElement.style.zoom = String(zoom);
           document.documentElement.setAttribute("data-theme-mode", scheme);
           if (density === null) document.documentElement.style.removeProperty("--mtrl-density");
@@ -408,6 +424,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
           zoom: testCase.zoom ?? 1,
           scheme: scheme ?? testCase.scheme ?? "light",
           probeVariables,
+          caseStyles: testCase.styles ?? null,
         },
       );
       if (testCase.before) await page.waitForTimeout(testCase.before);
@@ -438,6 +455,68 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
             return found as HTMLElement | null;
           };
           const result: Record<string, unknown> = {};
+          const declaredTypescaleRoles = (element: Element): string[] => {
+            const properties = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing"];
+            // A component can match a broad default type rule and a more
+            // specific role rule at once. Take the cascade winner for each
+            // property (important, specificity, then source order) so only
+            // declarations that shape the element's computed style count.
+            const winners = new Map<string, { role?: string; important: number; specificity: number; order: number }>();
+            const specificity = (selector: string): number => {
+              const s = selector.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, "");
+              const ids = (s.match(/#[\w-]+/g) ?? []).length;
+              const classes = (s.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+/g) ?? []).length;
+              const elements = (s.replace(/::?[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?|\[[^\]]*\]|[.#][\w-]+/g, " ")
+                .match(/\b[a-zA-Z][\w-]*\b/g) ?? []).length;
+              const pseudoElements = (s.match(/::[\w-]+|:(?:before|after|first-line|first-letter)\b/g) ?? []).length;
+              return ids * 10000 + classes * 100 + pseudoElements + elements;
+            };
+            let order = 0;
+            const visit = (rules: CSSRuleList | undefined): void => {
+              if (!rules) return;
+              for (const rule of Array.from(rules)) {
+                if (typeof CSSMediaRule !== "undefined" && rule instanceof CSSMediaRule) {
+                  if (window.matchMedia(rule.conditionText).matches) visit(rule.cssRules);
+                  continue;
+                }
+                if (typeof CSSSupportsRule !== "undefined" && rule instanceof CSSSupportsRule) {
+                  if (CSS.supports(rule.conditionText)) visit(rule.cssRules);
+                  continue;
+                }
+                if (rule instanceof CSSStyleRule) {
+                  order++;
+                  let spec = -1;
+                  for (const selector of rule.selectorText.split(",")) {
+                    try {
+                      if (element.matches(selector.trim())) spec = Math.max(spec, specificity(selector));
+                    } catch { /* an unsupported selector cannot choose the element */ }
+                  }
+                  if (spec >= 0) {
+                    for (const property of properties) {
+                      const value = rule.style.getPropertyValue(property);
+                      if (!value) continue;
+                      const match = /--mtrl-sys-typescale-([a-z0-9-]+)-(?:font-size|font-weight|line-height|letter-spacing|font)\b/.exec(value);
+                      const important = rule.style.getPropertyPriority(property) === "important" ? 1 : 0;
+                      const previous = winners.get(property);
+                      if (!previous || important > previous.important ||
+                          (important === previous.important && (spec > previous.specificity ||
+                            (spec === previous.specificity && order > previous.order)))) {
+                        winners.set(property, { role: match?.[1], important, specificity: spec, order });
+                      }
+                    }
+                  }
+                }
+                const nested = (rule as CSSGroupingRule).cssRules;
+                if (nested) visit(nested);
+              }
+            };
+            for (const sheet of Array.from(document.styleSheets)) {
+              let rules: CSSRuleList | undefined;
+              try { rules = sheet.cssRules; } catch { rules = undefined; }
+              visit(rules);
+            }
+            return [...new Set([...winners.values()].map(winner => winner.role).filter((role): role is string => Boolean(role)))].sort();
+          };
           function readBitmap(canvas: HTMLCanvasElement, box: DOMRect): PartResult["bitmap"] {
             const { width, height } = canvas;
             const ctx = canvas.getContext("2d");
@@ -572,7 +651,11 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
               box.width = width;
               box.height = height;
             }
-            result[part.name] = { rect: box, style, bitmap };
+            const roleDeclarations = part.roleDeclarations ? declaredTypescaleRoles(element) : undefined;
+            result[part.name] = {
+              rect: box, style, bitmap,
+              ...(roleDeclarations?.length ? { roleDeclarations } : {}),
+            };
           }
           return result;
         },

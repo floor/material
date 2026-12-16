@@ -186,7 +186,24 @@ export function measureMetric(probe: MetricProbe, rows: readonly [CaseResult, ..
     const fontMatches = !probe.requireFont || variants.every(part =>
       (part.style.fontFamily ?? "").toLowerCase().includes(probe.requireFont!.toLowerCase()),
     );
-    const role = fontMatches ? baseRole : null;
+    let role = fontMatches ? baseRole : null;
+    // Roles such as LabelLarge and TitleSmall share all four metrics. A
+    // matching CSS declaration naming one role resolves the tie only when
+    // the required font matches and every selected variant still matches the
+    // declared role's metrics.
+    const declared = variants.map(part => (part.roleDeclarations ?? []).join(","));
+    if (fontMatches && role === null && declared[0] && declared.every(value => value === declared[0]) && !declared[0].includes(",")) {
+      const candidate = pascal(declared[0]);
+      if (Object.hasOwn(roles, candidate)) {
+        const props = ["size", "weight", "lineHeight", "tracking"] as const;
+        const matches = variants.every(part => {
+          const reading = typeMetrics(part.style);
+          return props.every(key => reading[key] !== "" && reading[key] !== undefined &&
+            Number.parseFloat(reading[key]!) === Number.parseFloat(roles[candidate]![key]!));
+        });
+        if (matches) role = candidate;
+      }
+    }
     const details = typeMetrics(variants[0]!.style);
     const resolved: TypographyDetails = probe.requireFont ? { font, ...details } : details;
     return { role, resolved, roleTypography: role === null ? undefined : roles[role] };

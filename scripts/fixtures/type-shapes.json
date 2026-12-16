@@ -1042,6 +1042,7 @@
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1191,10 +1192,12 @@
   "FabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -2515,6 +2518,13 @@
     "members": [
       "\"compact\"",
       "\"default\""
+    ]
+  },
+  "TextFieldSuggestion": {
+    "kind": "union",
+    "members": [
+      "string",
+      "{ text: string; value?: string | undefined; disabled?: boolean | undefined; }"
     ]
   },
   "TextFieldVariant": {

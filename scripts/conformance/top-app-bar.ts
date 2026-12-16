@@ -128,4 +128,5 @@ const restWitness = { target: { selector: root + "__headline" } };
 await runFieldFixture("top-app-bar", cases.map(entry => ({ ...entry, stateProbe: restWitness })), id => [
   "root", "title", "trailing", "trailingIcon", "lastTrailing",
   ...(id.includes("no-leading") ? [] : ["leading", "leadingIcon"]),
+  ...(id.endsWith("native-subtitle") ? ["subtitle"] : []),
 ], true);
