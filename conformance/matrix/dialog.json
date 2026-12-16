@@ -3021,8 +3021,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -3031,12 +3034,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "dialog/probe/basic/headline-font",
@@ -3062,8 +3064,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "HeadlineSmall",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "24px",
             "weight": "400",
@@ -3072,12 +3077,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/probe/basic/subhead-font",
@@ -3103,8 +3107,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "400",
@@ -3144,8 +3151,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "400",
@@ -3154,12 +3164,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/probe/fullscreen/action-label-font",
@@ -3185,8 +3194,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -3195,12 +3207,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "dialog/probe/fullscreen/header-headline-font",
@@ -3226,8 +3237,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "22px",
             "weight": "400",
@@ -3236,12 +3250,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "dialog/title-body-spacing/basic",
@@ -3277,7 +3290,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "f6a5a3e24390e30e962e6b8d83416f9d4ce9d6cabd0a8b6421f2faa9b593b359",
-    "measurementHash": "833758b93d1f981e7c29fea4dbdd3f3a66a5df6f8749a90ffd967ba57297b91d"
+    "inputHash": "a293374845387e27e23c767b7a3c3e1388e78c0ac63446ab3e412827ca8d3fa3",
+    "measurementHash": "71f9bbaa5b0ba2ed53b119ca9bfc421934a3e678a6e6f4c7c514aecaa87c404b"
   }
 }

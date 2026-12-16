@@ -324,8 +324,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -334,12 +337,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "segmented-button/m3/outlined-segmented-button/disabled/icon/color",
@@ -2202,7 +2204,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "089d1c08fd7cd274978603a8ed5e6651479207e5043fd85132d2e5178e6393c3",
-    "measurementHash": "d9511a74951453cc0879552c18c4691162efb87cacc6987dab11ebae83d547b1"
+    "inputHash": "9a999b44518e0601163660c5b9b3c69dd88d7c26d478ec62d32b9ca93ac7861a",
+    "measurementHash": "077d8eb4ac322077668f1ec2f509d0ff410304b1f716888976a5d68d89d6bc65"
   }
 }

@@ -11,11 +11,30 @@ import { join } from "node:path";
 import { getIcon, setIcons } from "../../src/core/icons";
 import { getIcon as getIconFromCore, setIcons as setIconsFromCore } from "../../src/core";
 
+import * as material from "../../src";
+import * as coreIcons from "../../src/core/icons";
+
 const CLEAR = { menu: null, "menu-open": null, close: null, "expand-more": null } as const;
 
 afterEach(() => setIcons(CLEAR));
 
 describe("the icon registry", () => {
+  test("exports the exact expand-more fallback from the root and icons entry", () => {
+    const expected = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
+    expect(Reflect.get(material, "EXPAND_MORE_ICON")).toBe(expected);
+    expect(Reflect.get(coreIcons, "EXPAND_MORE_ICON")).toBe(expected);
+  });
+
+  test("the exported expand-more fallback respects overrides and reset", () => {
+    const fallback = Reflect.get(coreIcons, "EXPAND_MORE_ICON");
+    expect(typeof fallback).toBe("string");
+    expect(getIcon("expand-more", fallback)).toBe(fallback);
+    setIcons({ "expand-more": "<app-chevron>" });
+    expect(getIcon("expand-more", fallback)).toBe("<app-chevron>");
+    setIcons({ "expand-more": null });
+    expect(getIcon("expand-more", fallback)).toBe(fallback);
+  });
+
   test("returns the component's own fallback while nothing is set", () => {
     expect(getIcon("menu", "<built-in>")).toBe("<built-in>");
     expect(getIcon("close", "<built-in-close>")).toBe("<built-in-close>");

@@ -8,11 +8,11 @@ import {
 
 import { setHTML } from "../../../core/dom/html";
 import { activeElementOf } from "../../../core/dom/focus";
+import { EXPAND_MORE_ICON } from "../../../core/icons/glyphs";
 import { getIcon } from "../../../core/icons/registry";
 import { safeUrl } from "../../../core/utils/url";
 
 let drawerCount = 0;
-const DEFAULT_CHEVRON = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>';
 const isDestination = (item: DrawerItemConfig) => item.type !== "divider" && item.type !== "section";
 const isSection = (item: DrawerItemConfig) => item.type !== "divider" && !!item.items?.length;
 /** A section that is also a destination: its header opens a page or runs an action. */
@@ -208,7 +208,7 @@ export const withItems =
     const sections = new Map<string, Section>();
 
     // Capture the registry value at creation, as with other drawer icons.
-    const chevronMarkup = getIcon("expand-more", DEFAULT_CHEVRON);
+    const chevronMarkup = getIcon("expand-more", EXPAND_MORE_ICON);
     const ripple = config.ripple !== false ? createRipple() : null;
     let rippled: HTMLElement[] = [];
     const unmountRipples = (): void => {
