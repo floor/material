@@ -8200,6 +8200,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/section-label-text/color",
+        "property": "Standard section-label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.section-label-text.color",
+        "case": "section-label/standard/rest",
+        "element": "sectionLabel",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.section-label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/vibrant/icon-button/container/color",
         "property": "Owned icon-button vibrant container colour",
         "aspect": "colour",
@@ -9443,6 +9487,50 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/menus/specs",
           "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/section-label-text/color",
+        "property": "Vibrant section-label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.section-label-text.color",
+        "case": "section-label/vibrant/rest",
+        "element": "sectionLabel",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.section-label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -10951,7 +11039,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "45fab87cec38eb669245d7588ff1a7e91b70863d602739cc6615feac1a6d9825",
-    "measurementHash": "1a048fe725afce2afedcc52c896359de92d4c779c645248cca334fd61ee33c75"
+    "inputHash": "db6510e54ef849cf4a2b5b1c5ffc0893cc9359ffe5728c68d03c3fbbf2639bc5",
+    "measurementHash": "d57ada1e0f9f591e382bca830c808922ae18c7bc3a6d6cbbc48e27a30c47e0d0"
   }
 }

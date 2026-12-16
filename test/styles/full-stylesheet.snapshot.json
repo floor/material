@@ -1533,6 +1533,7 @@
     ".mtrl-menu__opener--icon-button:hover::before",
     ".mtrl-menu__opener-icon",
     ".mtrl-menu__opener-icon svg",
+    ".mtrl-menu__section-label",
     ".mtrl-ml-0",
     ".mtrl-ml-1",
     ".mtrl-ml-10",
