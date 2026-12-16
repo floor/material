@@ -72,22 +72,7 @@ const readInputs = (path: string): CatalogueInputReceipt =>
 
 const changedInputs = new Set<string>();
 const graph = graphPath === undefined ? undefined : readInputs(graphPath);
-if (baseRevision && graph) {
-  const sources = changedSources(baseRevision);
-  // A data-only PR needs no graph for its base. A source change requires both
-  // receipts so a missing compiler fingerprint cannot widen its scope.
-  if (sources.size && baseGraphPath) {
-    const base = readInputs(baseGraphPath);
-    for (const [source, status] of sources) {
-      const own = graph.sourceOutputs[source];
-      const before = base.sourceOutputs[source];
-      if (own && (status === "A" || Object.entries(own).some(([output, hash]) =>
-        before?.[output] !== undefined && before[output] !== hash))) {
-        changedInputs.add(source);
-      }
-    }
-  }
-}
+const baseGraph = baseRevision && graph && baseGraphPath ? readInputs(baseGraphPath) : undefined;
 
 function memberChanges(member: string, added = false): string[] {
   const inputs = new Set([
@@ -127,6 +112,28 @@ const readTarball = (tgz: string): Map<string, Buffer> => {
 
 const branch = readTarball(branchTgz);
 const main = readTarball(mainTgz);
+
+if (baseRevision && graph) {
+  const sources = changedSources(baseRevision);
+  // A data-only PR needs no graph for its base. A source change requires both
+  // receipts so a missing compiler fingerprint cannot widen its scope.
+  if (sources.size && baseGraph) {
+    for (const [source, status] of sources) {
+      const own = graph.sourceOutputs[source];
+      const before = baseGraph.sourceOutputs[source];
+      if (!own) continue;
+      const proof = ([output, hash]: [string, string]): boolean => {
+        if (status === "A") return true;
+        if (before?.[output] !== undefined) return before[output] !== hash;
+        // A base receipt recorded before shared Sass inputs were fingerprinted
+        // has no entry for this output; the changed tarball member is the proof.
+        const member = `dist/${output}`;
+        return branch.has(member) && branch.get(member) !== main.get(member);
+      };
+      if (Object.entries(own).some(proof)) changedInputs.add(source);
+    }
+  }
+}
 
 // package.json is read here because the opt-in allowance below needs the export
 // keys it ships: an entry is new only when the branch adds its
