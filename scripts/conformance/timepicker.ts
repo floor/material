@@ -13,12 +13,12 @@ type Config = {
   toggleToInput?: boolean;
   focusUnselected?: "period" | "minutes";
   verifyRest?: boolean;
-  variant?: "expressive" | "baseline";
+  dialVariant?: "expressive" | "baseline";
   standalone?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, variant = "baseline", standalone } = data as Config;
+  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -30,7 +30,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   }
   const create = mtrl.createTimePicker as unknown as (settings: TimePickerConfig) => TimePickerComponent;
   const picker = create({
-    type, format, orientation, variant,
+    type, format, orientation, variant: dialVariant,
     ...(experimental === "scroll" ? { type: "scroll" as TimePickerConfig["type"] } : {}),
     ...(experimental === "inline" ? { inline: true } : {}),
     ...(experimental === "inline-scroll" ? { inline: true, type: "scroll" as TimePickerConfig["type"] } : {}),
@@ -275,14 +275,14 @@ cases.push({
 for (const orientation of ["vertical", "horizontal"] as const) {
   cases.push({
     id: `expressive-dial/${orientation}/light`,
-    config: { type: "dial", format: "12h", orientation, direction: "ltr", variant: "expressive", verifyRest: true },
+    config: { type: "dial", format: "12h", orientation, direction: "ltr", variant: "expressive", dialVariant: "expressive", verifyRest: true },
     mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
     parts,
   });
 }
 cases.push({
   id: "expressive-dial/vertical-24h/light",
-  config: { type: "dial", format: "24h", orientation: "vertical", direction: "ltr", variant: "expressive", verifyRest: true },
+  config: { type: "dial", format: "24h", orientation: "vertical", direction: "ltr", variant: "expressive", dialVariant: "expressive", verifyRest: true },
   mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
   parts,
 });
