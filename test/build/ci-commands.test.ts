@@ -207,7 +207,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs the drawer press frames in Chromium and WebKit", () => {
-    const group = GROUPS.find(group => group.checks.includes("drawer-press-flash:check"));
+    const group = GROUPS.find(group => group.checks.includes("drawer-pressed-layer:check"));
     expect(group?.browsers.split(" ")).toEqual(expect.arrayContaining(["chromium", "webkit"]));
   });
 
