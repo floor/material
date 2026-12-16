@@ -9,6 +9,7 @@ import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { getCleanup } from '../../core/compose/cleanup';
 import { compat } from '../../compat/hooks';
 import { PREFIX } from '../../core/config';
+import { createCardLink } from "./link";
 import { withAPI } from './api';
 import { NESTED_ACTION_SELECTOR } from './content';
 import { CardComponent, CardConfig } from './types';
@@ -163,7 +164,7 @@ const createCard = (config: CardConfig = {}): CardComponent => {
       // A clickable card is a button, and its press is the ripple, unless
       // `ripple: false` keeps the static pressed layer. withRipple mounts
       // nothing unless the config asks for it: clickable is the request.
-      baseConfig.clickable && baseConfig.ripple !== false
+      baseConfig.href === undefined && baseConfig.clickable && baseConfig.ripple !== false
         ? withOwnPress(baseConfig)
         : <C extends ElementComponent>(c: C): C => c,
       withLifecycle(),
@@ -171,6 +172,8 @@ const createCard = (config: CardConfig = {}): CardComponent => {
       comp => withAPI({ ...getApiConfig(comp), config: baseConfig })(comp)
     )(baseConfig);
     
+    createCardLink(card);
+
     // Apply any inline configuration
     applyInlineConfiguration(card, processedConfig);
     
