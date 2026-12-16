@@ -2382,7 +2382,7 @@
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive.mtrl-time-picker__dialog--dial:not(.mtrl-time-picker__dialog--horizontal) .mtrl-time-picker__content",
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive.mtrl-time-picker__dialog--dial:not(.mtrl-time-picker__dialog--horizontal) .mtrl-time-picker__dial",
     ".mtrl-time-picker__dialog.mtrl-time-picker--expressive.mtrl-time-picker__dialog--dial:not(.mtrl-time-picker__dialog--horizontal) .mtrl-time-picker__input-container",
-    ".mtrl-time-picker__dialog.mtrl-time-picker--expressive.mtrl-time-picker__dialog--dial:not(.mtrl-time-picker__dialog--horizontal) :is(.mtrl-time-picker__hours,.mtrl-time-picker__minutes,.mtrl-time-picker__seconds)",
+    ".mtrl-time-picker__dialog.mtrl-time-picker--expressive.mtrl-time-picker__dialog--dial:not(.mtrl-time-picker__dialog--horizontal).mtrl-time-picker__dialog--24h :is(.mtrl-time-picker__hours,.mtrl-time-picker__minutes,.mtrl-time-picker__seconds)",
     ".mtrl-time-picker__dialog::backdrop",
     ".mtrl-time-picker__dialog:has(.mtrl-time-picker__seconds)",
     ".mtrl-time-picker__dialog[data-default-dial-spring]",

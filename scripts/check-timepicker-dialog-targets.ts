@@ -201,7 +201,12 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 : { width: bounds.width, height: bounds.height };
               const targets = [...element.querySelectorAll("[role=radio]")].map(option => {
                 const rect = option.getBoundingClientRect();
-                const area = getComputedStyle(option, "::before");
+                let area = getComputedStyle(option, "::before");
+                // The expressive dial's period options carry their hit extension on ::after.
+                if (area.content !== '""') {
+                  const after = getComputedStyle(option, "::after");
+                  if (after.content === '""') area = after;
+                }
                 let { width, height, left, right, top, bottom } = rect;
                 if (area.content === '""') {
                   // The extension is positioned against the radio's padding box.
@@ -253,9 +258,16 @@ for (const [engine, browserType] of Object.entries({ chromium, firefox, webkit }
                 "AM and PM hit areas must stay separate");
             }
             if (fixture.type !== "scroll") {
-              const expectedHeight = fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38;
-              const expectedWidth = fixture.orientation === "horizontal" ? 216 : fixture.showSeconds ? 44 : 52;
-              assert.deepEqual(painted, { width: expectedWidth, height: expectedHeight }, "outlined period paint size");
+              const expressiveDial = fixture.type === "dial" && fixture.variant !== "baseline";
+              const expected = expressiveDial
+                ? fixture.orientation === "horizontal"
+                  ? { width: 216, height: 40 }
+                  : { width: fixture.showSeconds && fixture.width < 488 ? 44 : 56, height: 120 }
+                : {
+                    width: fixture.orientation === "horizontal" ? 216 : fixture.showSeconds ? 44 : 52,
+                    height: fixture.type === "input" ? 72 : fixture.orientation === "vertical" ? 80 : 38,
+                  };
+              assert.deepEqual(painted, expected, "outlined period paint size");
             }
             assert.equal(targets.length, 2);
             assert(targets.every(({ width, height, hits }) => width >= 48 && height >= 48 && hits),
