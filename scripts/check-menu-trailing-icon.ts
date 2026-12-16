@@ -37,6 +37,8 @@ const factoryPage = (dir: "ltr" | "rtl", config: string) => `<!doctype html>
         { id: "plain", text: "Plain", icon: tag, shortcut: "⌘P" },
         { id: "plain-svg", text: "Plain SVG", trailingIcon: plainSvg },
         { id: "locked-plain-svg", text: "Locked plain SVG", trailingIcon: plainSvg, disabled: true },
+        { id: "root-none", text: "Root none", trailingIcon: '<svg fill="none" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>' },
+        { id: "root-tinted", text: "Root tinted", trailingIcon: '<svg fill="#123456" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>' },
         { id: "tinted", text: "Tinted", trailingIcon: '<svg viewBox="0 0 24 24"><path fill="#123456" d="M4 4h16v16H4z"/></svg>' },
         { id: "solo", text: "", trailingIcon: tag },
       ];
@@ -231,6 +233,8 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
     const plainSlot = document.querySelector('.mtrl-menu__item[data-id="plain-svg"] .mtrl-menu__item-trailing-icon');
     const lockedPlainSvg = document.querySelector('.mtrl-menu__item[data-id="locked-plain-svg"] .mtrl-menu__item-trailing-icon path');
     const lockedPlainSlot = document.querySelector('.mtrl-menu__item[data-id="locked-plain-svg"] .mtrl-menu__item-trailing-icon');
+    const rootNone = document.querySelector('.mtrl-menu__item[data-id="root-none"] .mtrl-menu__item-trailing-icon path');
+    const rootTinted = document.querySelector('.mtrl-menu__item[data-id="root-tinted"] .mtrl-menu__item-trailing-icon path');
     const tinted = document.querySelector('.mtrl-menu__item[data-id="tinted"] .mtrl-menu__item-trailing-icon path');
     const slot = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-trailing-icon');
     return {
@@ -239,6 +243,8 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
       plainSlotColour: plainSlot ? getComputedStyle(plainSlot).color : null,
       lockedPlainSvgFill: lockedPlainSvg ? getComputedStyle(lockedPlainSvg).fill : null,
       lockedPlainSlotColour: lockedPlainSlot ? getComputedStyle(lockedPlainSlot).color : null,
+      rootNoneFill: rootNone ? getComputedStyle(rootNone).fill : null,
+      rootTintedFill: rootTinted ? getComputedStyle(rootTinted).fill : null,
       tintedFill: tinted ? getComputedStyle(tinted).fill : null,
       slotColour: slot ? getComputedStyle(slot).color : null,
     };
@@ -248,12 +254,16 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
     plainSlotColour: string | null;
     lockedPlainSvgFill: string | null;
     lockedPlainSlotColour: string | null;
+    rootNoneFill: string | null;
+    rootTintedFill: string | null;
     tintedFill: string | null;
     slotColour: string | null;
   };
   assert.equal(fills.currentFill, fills.slotColour, `${engine}: the currentColor glyph paints with the slot's colour`);
   assert.equal(fills.plainSvgFill, fills.plainSlotColour, `${engine}: an SVG without explicit fill paints with the slot's colour`);
   assert.equal(fills.lockedPlainSvgFill, fills.lockedPlainSlotColour, `${engine}: a disabled SVG without explicit fill dims with the slot's colour`);
+  assert.equal(fills.rootNoneFill, "none", `${engine}: root SVG fill='none' is preserved`);
+  assert.equal(fills.rootTintedFill, "rgb(18, 52, 86)", `${engine}: root SVG explicit fill is preserved`);
   assert.equal(fills.tintedFill, "rgb(18, 52, 86)", `${engine}: a glyph's explicit fill is preserved`);
 
   // An item with no text keeps the icon exposed, so the svg can still name it
