@@ -1040,6 +1040,182 @@
         "issue": null
       },
       {
+        "id": "carousel/m3/carousel-item/with-outline/focus/outline/color",
+        "property": "Outlined item focus outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.with-outline.focus.outline.color",
+        "case": "outlined/focus",
+        "element": "first",
+        "variant": "outlined",
+        "state": "focus",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.with-outline.focus.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/with-outline/hover/outline/color",
+        "property": "Outlined item hover outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.with-outline.hover.outline.color",
+        "case": "outlined/hover",
+        "element": "first",
+        "variant": "outlined",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.with-outline.hover.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/with-outline/outline/color",
+        "property": "Outlined item outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.with-outline.outline.color",
+        "case": "outlined/rest",
+        "element": "first",
+        "variant": "outlined",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.with-outline.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/with-outline/pressed/outline/color",
+        "property": "Outlined item pressed outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.with-outline.pressed.outline.color",
+        "case": "outlined/pressed",
+        "element": "first",
+        "variant": "outlined",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.with-outline.pressed.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "carousel/mixed-aspect-ratios/uncontained/rest",
         "property": "Mixed item aspect ratios",
         "aspect": "size",
@@ -1166,7 +1342,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5ed762aeb733144be7e716520118b7f19cb16b3c5ac98223ccf2161780f925f5",
-    "measurementHash": "0b5308712280d977c7e75fa77f4006490974e25173f7df0de84dc4411a4d5c31"
+    "inputHash": "4bf6cf21b7a2745df40c22ef45c5461346253c5d2ca831d1e18365bb34c87f22",
+    "measurementHash": "712e795129f3e2b8d2fd677baeb2e61ff0a172151a2c21f1d8353e2f2cdaccd7"
   }
 }

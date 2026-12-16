@@ -9,6 +9,7 @@ type Config = {
   middle?: boolean;
   square?: boolean;
   mixed?: boolean;
+  outlined?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -24,6 +25,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     return {
       content, title: `Slide ${i + 1}`,
       ...(config.mixed ? { width: 140 + 25 * i, height: 100 + 16 * i } : {}),
+      ...(config.outlined && i === 0 ? { outlined: true } : {}),
     };
   });
   const carousel = create({
@@ -70,6 +72,25 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant==="hero-center") add("middle",{middle:true});
   if (variant==="full-screen") add("square",{square:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
+}
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `outlined/${state}`,
+    config: { variant: "multi-browse", direction: "ltr", outlined: true } satisfies Config,
+    mount,
+    parts: [
+      part("stateTarget", slide(1)),
+      ...parts,
+      ...interaction("verifiedState", slide(1), state),
+    ],
+    properties,
+    scheme: "light",
+    density: 0,
+    state,
+    before: 200,
+    focusTarget: state === "focus" ? slide(1) : undefined,
+    declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],
+  });
 }
 await runFieldFixture("carousel", cases, id => {
   const atEnd = id.endsWith("/end") || id.endsWith("/end-rtl");

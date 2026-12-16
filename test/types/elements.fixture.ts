@@ -52,6 +52,7 @@ assert<Equals<CarouselItemAttributes, {
   buttonText?: string;
   buttonUrl?: string;
   itemWidth?: number;
+  outlined?: boolean;
 }>>();
 
 // Instances carry the forwarded methods and the component.

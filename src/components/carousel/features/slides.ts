@@ -74,7 +74,7 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
  */
 export const createSlideElement = (prefix: string, slide: CarouselSlide, index: number): HTMLElement => {
   const el = document.createElement("div");
-  el.className = `${prefix}__item`;
+  el.className = slide.outlined ? `${prefix}__item ${prefix}__item--outlined` : `${prefix}__item`;
   el.setAttribute("role", "group");
   el.setAttribute("aria-roledescription", "slide");
   el.tabIndex = 0;

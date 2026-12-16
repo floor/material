@@ -1,14 +1,29 @@
 {
   "rows": [
-    { "token": "md.comp.carousel-item.disabled.container.color", "issue": 1147, "issueKey": "carousel/disabled-item" },
-    { "token": "md.comp.carousel-item.disabled.container.elevation", "issue": 1147, "issueKey": "carousel/disabled-item" },
-    { "token": "md.comp.carousel-item.disabled.container.opacity", "issue": 1147, "issueKey": "carousel/disabled-item" },
-    { "token": "md.comp.carousel-item.with-outline.disabled.outline.color", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.disabled.outline.opacity", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.focus.outline.color", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.hover.outline.color", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.outline.color", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.outline.width", "issue": 1148, "issueKey": "carousel/outlined-item" },
-    { "token": "md.comp.carousel-item.with-outline.pressed.outline.color", "issue": 1148, "issueKey": "carousel/outlined-item" }
+    {
+      "token": "md.comp.carousel-item.disabled.container.color",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
+      "token": "md.comp.carousel-item.disabled.container.elevation",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
+      "token": "md.comp.carousel-item.disabled.container.opacity",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
+      "token": "md.comp.carousel-item.with-outline.disabled.outline.color",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    },
+    {
+      "token": "md.comp.carousel-item.with-outline.disabled.outline.opacity",
+      "issue": 1147,
+      "issueKey": "carousel/disabled-item"
+    }
   ]
 }

@@ -153,6 +153,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     const { element, index } = record;
     if (!element) return;
     element.dataset.index = String(index);
+    element.classList.toggle(`${prefix}__item--outlined`, !!record.slide.outlined);
     element.setAttribute("aria-label", nameOf(record));
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
@@ -162,7 +163,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const index = Number(element.dataset.index);
       const record = records[index];
       if (!record || record.element || String(index) !== element.dataset.index
-        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.localName !== "div" || !element.classList.contains(`${prefix}__item`)
         || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
         || element.tabIndex !== 0) continue;
       const expected = make(record);
