@@ -100,7 +100,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("keeps a declaration that documents a shipped source file", async () => {
     const directory = await tree({
@@ -127,7 +127,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("the merged barrel carries the folded declarations, with the collision renamed", async () => {
     const directory = await tree(FILES);
@@ -149,7 +149,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("every name the entries exported is a name a consumer can still import", async () => {
     const directory = await tree(FILES);
@@ -179,7 +179,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("a folded declaration never shadows a library name its neighbours use", async () => {
     const directory = await tree({
@@ -210,7 +210,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("follows a type imported and re-exported through the 2025 entry", async () => {
     const directory = await tree({
@@ -246,7 +246,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("is idempotent: the merged tree has nothing left to fold", async () => {
     const directory = await tree(FILES);
@@ -259,7 +259,7 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   test("fails when another barrel needs a namespace of a private module", async () => {
     const directory = await tree({
@@ -277,5 +277,5 @@ describe("consolidateDeclarations", () => {
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

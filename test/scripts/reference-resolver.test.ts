@@ -105,9 +105,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4933);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4618);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4617);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(242);
-    expect(rows.filter(row => row.state === "no-value")).toHaveLength(73);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(74);
     // An unbound token whose committed M3 value is null yields no-value (outside denominator);
     // once measured (bound), it stays measured in the denominator.
     expect(resolveToken("md.comp.dialog.headline.type")).toMatchObject({
@@ -158,11 +158,18 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       state: "not-yet-measured", inDenominator: true,
     });
     expect(resolveToken("md.comp.fab.small.container.height").issue).toBeUndefined();
+    expect(resolveToken("md.comp.fab.surface.container.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerHigh",
+    });
     expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerHigh",
     });
     expect(resolveToken("md.comp.extended-fab.surface.lowered.container.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1154, issueKey: "fab/surface", reasonCode: "unimplemented-variant",
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerLow",
+    });
+    // The null label-text.type value yields no-value, outside the denominator.
+    expect(resolveToken("md.comp.extended-fab.surface.label-text.type")).toMatchObject({
+      state: "no-value", inDenominator: false, reasonCode: "no-value",
     });
     // One issue per gap; #1238's dialog/with-icon gap is measured now, so its
     // remaining full-screen-dialog/on-scroll rows share the one key.
@@ -179,11 +186,11 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
     const deviations = rows.filter(row => row.state === "accepted-deviation");
     expect(tints).toHaveLength(31);
-    expect(deviations).toHaveLength(32);
+    expect(deviations).toHaveLength(34);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    // The 30 live surface-tint rows, the modal height (#1069) and the range band (#1074).
-    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band"]));
-    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074]));
+    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074) and the two state-free Switch handle rows (#1780).
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band", "switch/handle-size-legacy"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780]));
     const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
     expect(sample.reason).toContain("surface-container roles");
     expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({
@@ -195,7 +202,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4618);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4617);
   });
 
   test("motion tokens and unknown tokens stay outside the denominator", () => {

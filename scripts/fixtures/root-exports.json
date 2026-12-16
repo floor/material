@@ -543,6 +543,11 @@
     "where": "declaration"
   },
   {
+    "name": "EXPAND_MORE_ICON",
+    "kind": "value",
+    "status": "public"
+  },
+  {
     "name": "ExtendedFabComponent",
     "kind": "type",
     "status": "public"

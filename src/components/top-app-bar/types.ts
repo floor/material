@@ -36,7 +36,7 @@ export interface TopAppBarConfig {
    */
   title?: string;
 
-  /** Supporting text below the title in a flexible app bar. */
+  /** Supporting text below the title in the small, medium, large and flexible app bars. */
   subtitle?: string;
 
   /** Alignment of the title and subtitle in a flexible app bar. Defaults to start. */
