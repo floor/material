@@ -15,7 +15,7 @@
   carousel-uncontained-widths [chromium firefox webkit]: carousel-uncontained-widths:check
   carousel-loop-inset [chromium firefox webkit]: carousel-loop-inset:check
   carousel-size-stability [chromium webkit]: carousel-size-stability:check carousel-ssr-preview:check carousel-wheel-snap:check carousel-click-retarget:check
-  carousel-ax-tree [chromium webkit]: carousel-ax-tree:check carousel-offscreen-sliver:check carousel-clipped-corners:check carousel-fullscreen-focus-ring:check carousel-outlined:check
+  carousel-ax-tree [chromium webkit]: carousel-ax-tree:check carousel-offscreen-sliver:check carousel-clipped-corners:check carousel-fullscreen-focus-ring:check carousel-outlined:check carousel-disabled:check
   carousel-fluid [chromium]: carousel-fluid-sweep:check
   carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check
   carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check

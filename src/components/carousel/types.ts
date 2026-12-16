@@ -63,6 +63,8 @@ export interface CarouselSlide {
    * layouts keep the carousel's `itemWidth`. Omitted items use that width.
    */
   itemWidth?: number;
+  /** Disables the carousel item (`aria-disabled="true"`). */
+  disabled?: boolean;
   /** Optional persistent item outline (`with-outline`). */
   outlined?: boolean;
 }

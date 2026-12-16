@@ -462,7 +462,7 @@ export const bindings: FixtureBinding[] = [
   fixture("carousel", "Carousel", [
     ["mixed-item-widths/uncontained/rest", "Mixed item widths", "size", "uncontained/mixed", different("first", "second", "width")],
     ["mixed-aspect-ratios/uncontained/rest", "Mixed item aspect ratios", "size", "uncontained/mixed", different("first", "second", "aspectRatio")],
-    ["item-state/all/disabled", "Disabled item state", "other", "uncontained/base/light", present("disabled")],
+    ["item-state/all/disabled", "Disabled item state", "other", "multi-browse/disabled", present("disabled")],
     ["inline-padding/multi-browse/rest", "Inline start padding", "spacing", "multi-browse/base/light", inset("first", "root", "left")],
     ["item-gap/multi-browse/rest", "Inter-item gap", "spacing", "multi-browse/base/light", gap("first", "second", "right")],
     ["block-padding/uncontained/rest", "Block start padding", "spacing", "uncontained/base/light", inset("first", "root", "top")],
@@ -484,6 +484,9 @@ export const bindings: FixtureBinding[] = [
     ["m3/carousel-item/with-outline/hover/outline/color", "Outlined item hover outline colour", "colour", "outlined/hover", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.hover.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.hover.outline.color")],
     ["m3/carousel-item/with-outline/focus/outline/color", "Outlined item focus outline colour", "colour", "outlined/focus", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.focus.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.focus.outline.color")],
     ["m3/carousel-item/with-outline/pressed/outline/color", "Outlined item pressed outline colour", "colour", "outlined/pressed", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.pressed.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.pressed.outline.color")],
+    // Disabled outlined item (#1147).
+    ["m3/carousel-item/with-outline/disabled/outline/color", "Disabled outlined item outline colour", "colour", "outlined/disabled", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.color")],
+    ["m3/carousel-item/with-outline/disabled/outline/opacity", "Disabled outlined item outline opacity", "other", "outlined/disabled", { part: "first", read: "opacity", paint: "borderTopColor" }, undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.opacity", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.opacity")],
   ]),
   fixture("checkbox", "Checkbox", [
     ["box-height/default", "Box height", "size", "unselected/rest", height("icon"), "CheckboxTokens.ContainerSize"],

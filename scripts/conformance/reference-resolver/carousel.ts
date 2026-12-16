@@ -7,11 +7,4 @@ export const rules: ComponentRules = {
       reason: "The carousel item at rest paints a surface fill with Level0 and no elevation shadow paint (src/styles/components/_carousel.scss).",
     },
   ],
-  missingVariants: [
-    {
-      pattern: /^md\.comp\.carousel-item\.(?:disabled\.container\.(?:color|elevation|opacity)|with-outline\.disabled\.outline\.(?:color|opacity))$/,
-      key: "carousel/disabled-item",
-      issue: 1147,
-    },
-  ],
 };
