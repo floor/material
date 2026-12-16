@@ -279,8 +279,8 @@ const FIXTURES: Fixture[] = [
     html: `<span class="mtrl-chip mtrl-chip--input"><span class="mtrl-chip__action">Label</span>` +
       `<button class="mtrl-chip__remove">&times;</button></span>`,
     reads: [{ key: "remove", sel: ".mtrl-chip__remove", kind: "corners" }],
-    // The chip is corner-small (8px); the remove button zeroes its start side.
-    ltr: { remove: { tl: 0, tr: 8, br: 8, bl: 0 } },
+    // The input chip uses CornerMedium (12px). The remove button zeroes its start side.
+    ltr: { remove: { tl: 0, tr: 12, br: 12, bl: 0 } },
     mirrored: true,
   },
   {

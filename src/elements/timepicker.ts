@@ -231,6 +231,8 @@ const timepickerSpec = {
     "show-seconds": { type: "boolean", config: "showSeconds" },
     // In the page instead of a dialog. Read once as well.
     inline: { type: "boolean", config: "inline" },
+    // The dial's visual style: expressive by default, baseline as the labelled opt-in. Read once.
+    variant: { type: "string", config: "variant" },
     label: { type: "string", config: "title", update: (c, v) => void c.picker.setTitle(v === null ? "" : String(v)) },
     "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => void c.picker.setAriaLabel(v === null ? "" : String(v)) },
     required: {

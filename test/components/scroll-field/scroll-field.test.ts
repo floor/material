@@ -39,6 +39,42 @@ afterAll(() => {
 });
 
 describe("createScrollField", () => {
+  test("measures the mounted pitch on the first press before resize delivery", () => {
+    const sf = createScrollField({ values: [0, 1, 2], value: 1 });
+    const container = sf.element.querySelector(".mtrl-scroll-field__container")!;
+    const win = sf.element.ownerDocument.defaultView!;
+    const getComputedStyle = win.getComputedStyle;
+    const pitches: string[] = [];
+    win.getComputedStyle = (element, pseudo) => {
+      const style = getComputedStyle.call(win, element, pseudo);
+      if (element === sf.element) {
+        const getPropertyValue = style.getPropertyValue.bind(style);
+        style.getPropertyValue = (property) => {
+          const value = getPropertyValue(property);
+          if (property === "--mtrl-scroll-field-pitch") pitches.push(value);
+          return value;
+        };
+      }
+      return style;
+    };
+
+    try {
+      sf.element.style.setProperty("--mtrl-scroll-field-pitch", "60px");
+      document.body.append(sf.element);
+      const event = new MouseEvent("pointerdown", { bubbles: true, button: 0 });
+      Object.defineProperties(event, {
+        isPrimary: { value: true },
+        pointerId: { value: 1 },
+        pointerType: { value: "mouse" },
+      });
+      container.dispatchEvent(event);
+      expect(pitches).toContain("60px");
+    } finally {
+      win.getComputedStyle = getComputedStyle;
+      sf.destroy();
+    }
+  });
+
   test("a forced value replaces a pending keyboard step before text editing", () => {
     const sf = mount({
       values: Array.from({ length: 24 }, (_, i) => i),

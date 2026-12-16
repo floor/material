@@ -144,7 +144,7 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
 type Probe = { element: HTMLElement; input: HTMLInputElement; setError: (e: boolean) => unknown; destroy: () => void };
 
 /**
- * The text field's colours and states against the Compose tokens, rendered
+ * The text field's colours, corners and states against Material 3, rendered
  * from the packed CSS. Each expected colour is the theme role
  * resolved in the same page, so the check follows the theme, not a hex.
  */
@@ -198,11 +198,18 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
     outlinedLabel: [style("outlined", "label").opacity, style("outlined", "label").color === role("on-surface-variant")],
     errorLeading: style("error", ".mtrl-text-field__leading-icon").color === role("on-surface-variant"),
     errorTrailing: style("error", ".mtrl-text-field__trailing-icon").color === role("error"),
-    errorPrefix: style("error", ".mtrl-text-field__prefix").color === role("on-surface-variant"),
+    errorPrefix: style("error", ".mtrl-text-field__prefix").color === role("on-surface"),
     errorCaret: style("error", "input").caretColor === role("error"),
     errorIndicator: [style("error", "input").borderBottomColor === role("error"), getComputedStyle(q("error", ".mtrl-text-field__field"), "::before").opacity],
     icons: [style("error", ".mtrl-text-field__leading-icon").opacity, style("error", ".mtrl-text-field__leading-icon svg").width],
-    disabledFill: [style("disabled", "input").opacity, style("disabled", "input").backgroundColor === role("on-surface", 0.04), style("disabled", "input").borderBottomColor === role("on-surface", 0.38)],
+    filledCorners: style("filled", "input").borderRadius,
+    outlinedCorners: [
+      style("outlined", ".mtrl-text-field__outline-leading").borderTopLeftRadius,
+      style("outlined", ".mtrl-text-field__outline-trailing").borderTopRightRadius,
+      style("outlined", ".mtrl-text-field__outline-trailing").borderBottomRightRadius,
+      style("outlined", ".mtrl-text-field__outline-leading").borderBottomLeftRadius,
+    ],
+    disabledFill: [style("disabled", "input").opacity, style("disabled", "input").backgroundColor === role("on-surface", 0.1), style("disabled", "input").borderBottomColor === role("on-surface", 0.38)],
     disabledText: style("disabled", "input").color === role("on-surface", 0.38),
     disabledHelper: style("disabled", ".mtrl-text-field__supporting").opacity,
     outlinedDisabledFill: style("outlinedDisabled", "input").backgroundColor,
@@ -225,6 +232,8 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
     outlinedLabel: ["1", true],
     errorLeading: true, errorTrailing: true, errorPrefix: true, errorCaret: true, errorIndicator: [true, "0"],
     icons: ["1", "24px"],
+    filledCorners: "12px 12px 0px 0px",
+    outlinedCorners: ["4px", "4px", "4px", "4px"],
     disabledFill: ["1", true, true], disabledText: true, disabledHelper: "0.38",
     outlinedDisabledFill: "rgba(0, 0, 0, 0)",
     errorNoted: true,
@@ -252,7 +261,7 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 
   await page.evaluate(() => Object.values((window as unknown as { probes: Record<string, Probe> }).probes).forEach(field => field.destroy()));
-  console.log("Passed text field tokens: indicator, hover layer, caret, placeholder, outlined label, error roles, icons, disabled container and text.");
+  console.log("Passed text field tokens: indicator, hover layer, caret, placeholder, outlined label, error roles, icons, corners, disabled container and text.");
 }
 
 type AnatomyWindow = Window & {
@@ -264,12 +273,12 @@ type AnatomyWindow = Window & {
 
 /**
  * The field and its supporting text row: the field stays 56px and
- * lines up with a button; only the row adds height, 4dp plus its lines; a
- * long helper wraps and pushes what follows; a select's menu opens against
- * the field, not under its helper.
+ * lines up with a button. The helper adds a 2dp gap and its lines, or a 4dp
+ * gap with the 3.16 opt-in. A long helper wraps and pushes what follows.
+ * A select's menu opens against the field itself.
  */
-export async function checkTextFieldAnatomy(page: Page): Promise<void> {
-  const measured = await page.evaluate(async () => {
+export async function checkTextFieldAnatomy(page: Page, compatibilityCss: string): Promise<void> {
+  const measured = await page.evaluate(async (compatibilityCss) => {
     const w = window as unknown as AnatomyWindow;
     const stage = document.createElement("div");
     stage.style.cssText = "position:absolute;left:0;top:600px;width:600px";
@@ -306,29 +315,39 @@ export async function checkTextFieldAnatomy(page: Page): Promise<void> {
     select.open();
     await new Promise((resolve) => setTimeout(resolve, 400));
     const menu = document.querySelector(".mtrl-select__menu") as HTMLElement;
-    return {
+    const rowHeight = (el: HTMLElement) => box(el).height - box(field(el)).height;
+    const defaults = {
       plainHeight: box(plain.element).height,
       centred: Math.abs(centre(plain.element) - centre(button.element)) < 0.5,
       helpedField: box(field(helped.element)).height,
-      helpedRow: box(helped.element).height - box(field(helped.element)).height,
+      helpedRow: rowHeight(helped.element),
       counterAtEnd: Math.abs(box(helped.element.querySelector(".mtrl-text-field__counter")!).right - (box(helped.element).right - 16)) < 0.5,
-      wrappedRow: box(wrapped.element).height - 56,
+      wrappedRow: rowHeight(wrapped.element),
       afterBelow: box(after).top >= box(wrapped.element).bottom - 0.5,
       menuGap: box(menu).top - box(field(select.element)).bottom,
       menuBelowHelper: box(menu).top >= box(select.element).bottom - 0.5,
     };
-  });
+    const sheet = document.createElement("style");
+    sheet.textContent = compatibilityCss;
+    document.head.append(sheet);
+    stage.setAttribute("data-material-compat", "3.16");
+    const compatRows = [rowHeight(helped.element), rowHeight(wrapped.element)];
+    stage.removeAttribute("data-material-compat");
+    sheet.remove();
+    return { ...defaults, compatRows };
+  }, compatibilityCss);
   assert.equal(measured.plainHeight, 56, "a field without a helper is 56px");
   assert.equal(measured.centred, true, "it lines up with a button in a row");
   assert.equal(measured.helpedField, 56, "the helper row leaves the field at 56px");
-  assert.equal(measured.helpedRow, 20, "the row adds 4dp and its 16dp line");
+  assert.equal(measured.helpedRow, 18, "the row adds a 2dp gap and its 16dp line");
   assert.equal(measured.counterAtEnd, true, "the counter ends 16dp in from the field's end");
-  assert.equal(measured.wrappedRow, 36, "a helper that wraps adds its second line");
+  assert.equal(measured.wrappedRow, 34, "a helper that wraps adds its second line");
+  assert.deepEqual(measured.compatRows, [20, 36], "the 3.16 opt-in keeps the 4dp helper gap");
   assert.equal(measured.afterBelow, true, "what follows sits below the wrapped helper");
   assert.ok(Math.abs(measured.menuGap) < 1, `the select's menu opens against the field, gap ${measured.menuGap}px`);
   assert.equal(measured.menuBelowHelper, false, "the menu does not drop below the helper row");
   await page.evaluate(() => (window as unknown as AnatomyWindow).anatomy.forEach((part) => part.destroy()));
-  console.log("Passed text field anatomy: 56px field aligned with a button, the helper row adds only its lines and wraps, the counter at the end, the select's menu against the field.");
+  console.log("Passed text field anatomy: the 56px field aligns with a button, helpers wrap with a 2dp default or 4dp opt-in gap, and the select menu opens against the field.");
 }
 
 /**

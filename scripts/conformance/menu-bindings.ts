@@ -185,6 +185,27 @@ export const menuCoverageSpecs: RowSpec[] = [
   // Section label colours (#1383).
   cited("md.comp.menus.standard.section-label-text.color", "Standard section-label colour", "colour", "section-label/standard/rest", css("sectionLabel", "color"), "standard"),
   cited("md.comp.menus.vibrant.section-label-text.color", "Vibrant section-label colour", "colour", "section-label/vibrant/rest", css("sectionLabel", "color"), "vibrant"),
+  // Horizontal menu (#1134): 20 container, item, and icon-only tokens.
+  cited("md.comp.menus.horizontal.container.top-space", "Horizontal container top space", "spacing", "horizontal/unselected/rest", css("root", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.container.bottom-space", "Horizontal container bottom space", "spacing", "horizontal/unselected/rest", css("root", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.container.shape", "Horizontal container shape", "shape", "horizontal/unselected/rest", { part: "root", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.top-space", "Horizontal item top space", "spacing", "horizontal/unselected/rest", css("item", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.bottom-space", "Horizontal item bottom space", "spacing", "horizontal/unselected/rest", css("item", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.leading-space", "Horizontal item leading space", "spacing", "horizontal/unselected/rest", css("item", "paddingLeft"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.trailing-space", "Horizontal item trailing space", "spacing", "horizontal/unselected/rest", css("item", "paddingRight"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.between-space", "Horizontal item between space", "spacing", "horizontal/unselected/rest", css("icon", "marginInlineEnd"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.hovered.shape", "Horizontal item hover shape", "shape", "horizontal/unselected/hover", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.focused.shape", "Horizontal item focus shape", "shape", "horizontal/unselected/focus", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.pressed.shape", "Horizontal item pressed shape", "shape", "horizontal/unselected/pressed", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.hovered.shape", "Horizontal selected item hover shape", "shape", "horizontal/selected/hover", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.focused.shape", "Horizontal selected item focus shape", "shape", "horizontal/selected/focus", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.pressed.shape", "Horizontal selected item pressed shape", "shape", "horizontal/selected/pressed", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.gap", "Horizontal icon-only gap", "spacing", "horizontal-icon-only/unselected/rest", { part: "item", gap: "right", relativeTo: "second" }, "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.top-space", "Horizontal icon-only item top space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.bottom-space", "Horizontal icon-only item bottom space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.leading-space", "Horizontal icon-only item leading space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingLeft"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.trailing-space", "Horizontal icon-only item trailing space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingRight"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.selected.shape", "Horizontal icon-only selected item shape", "shape", "horizontal-icon-only/selected/rest", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
   // The dedicated trailing icon slot (#1136): 21 issue targets plus the
   // resolver's size and opacity keys. The unselected-disabled and
   // selected-disabled contexts read separate cases -- the pin gives the

@@ -420,7 +420,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     // label and any shortcut beside it stay clear, however many nested text
     // elements carry them. The vertical menu places its own marks and keeps
     // its own padding.
-    &:not(&--vertical) {
+    &:not(&--vertical):not(&--horizontal) {
         .#{$component}__item--selected:not(.#{$component}__item--submenu) .#{$component}__item-content {
             // The 18dp check and the 12dp between elements the baseline
             // measurements give ("Padding between elements within a list
@@ -699,6 +699,144 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     }
 
     // -------------------------------------------------------------------------
+    // The M3 expressive horizontal menu (#1134).
+    // Pill container (CornerFull, 8dp top/bottom padding) holding horizontal
+    // items (6dp/12dp padding, 12dp between icon and label, CornerMedium on
+    // hover/focus/press, CornerFull when selected) or icon-only items (4dp
+    // gap, 16dp padding, CornerFull when selected).
+    // -------------------------------------------------------------------------
+    &--horizontal {
+        --#{$prefix}-menu-container: #{t.color("surface-container-low")};
+        --#{$prefix}-menu-label: #{t.color("on-surface")};
+        --#{$prefix}-menu-supporting: #{t.color("on-surface-variant")};
+        --#{$prefix}-menu-selected-container: #{t.color("tertiary-container")};
+        --#{$prefix}-menu-selected-label: #{t.color("on-tertiary-container")};
+        --#{$prefix}-menu-selected-disabled-container: color-mix(
+            in srgb,
+            var(--#{$prefix}-menu-selected-container) 38%,
+            transparent
+        );
+
+        border-radius: v.shape("full");
+        background-color: var(--#{$prefix}-menu-container);
+        color: var(--#{$prefix}-menu-label);
+        padding: 8px;
+        max-width: none;
+
+        &.#{$component}--vibrant {
+            --#{$prefix}-menu-container: #{t.color("tertiary-container")};
+            --#{$prefix}-menu-label: #{t.color("on-tertiary-container")};
+            --#{$prefix}-menu-supporting: #{t.color("on-tertiary-container")};
+            --#{$prefix}-menu-selected-container: #{t.color("tertiary")};
+            --#{$prefix}-menu-selected-label: #{t.color("on-tertiary")};
+            --#{$prefix}-menu-selected-disabled-container: var(--#{$prefix}-menu-selected-container);
+        }
+
+        .#{$component}__list {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 2px;
+
+            &:has(> .#{$component}__item--icon-only) {
+                gap: 4px;
+            }
+        }
+
+        .#{$component}__item {
+            @include m.typography("label-large");
+            width: auto;
+            min-height: 0;
+            padding: 6px 12px;
+            color: var(--#{$prefix}-menu-label);
+            border-radius: v.shape("extra-small");
+            transition:
+                border-radius v.motion("spring-fast-spatial-duration")
+                    v.motion("spring-fast-spatial-easing"),
+                background-color v.motion("duration-short2")
+                    v.motion("easing-standard");
+
+            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+                border-radius: v.shape("medium");
+            }
+
+            &--selected {
+                background-color: var(--#{$prefix}-menu-selected-container);
+                color: var(--#{$prefix}-menu-selected-label);
+
+                &:is(:hover, :focus-visible, .#{$component}__item--active, :active) {
+                    border-radius: v.shape("full");
+                }
+
+                &:hover {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
+                }
+
+                &:focus-visible,
+                &.#{$component}__item--active {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
+                }
+
+                &:active {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
+                }
+
+                &:not(.#{$component}__item--submenu)::after {
+                    content: none;
+                }
+
+                .#{$component}__item-icon,
+                .#{$component}__item-shortcut {
+                    color: inherit;
+                }
+
+                &.#{$component}__item--disabled {
+                    background-color: var(--#{$prefix}-menu-selected-disabled-container);
+                    color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
+
+                    &:hover,
+                    &:active {
+                        &::before {
+                            opacity: 0;
+                        }
+                    }
+                }
+            }
+
+            &--icon-only {
+                padding: 16px;
+
+                .#{$component}__item-icon {
+                    margin-inline-end: 0;
+                }
+
+                &.#{$component}__item--selected {
+                    border-radius: v.shape("full");
+                }
+            }
+
+            &--disabled {
+                color: color-mix(in srgb, var(--#{$prefix}-menu-label) 38%, transparent);
+
+                .#{$component}__item-icon,
+                .#{$component}__item-shortcut {
+                    color: inherit;
+                }
+            }
+
+            &-icon {
+                color: var(--#{$prefix}-menu-supporting);
+                margin-inline-end: 12px;
+
+                svg {
+                    width: 20px;
+                    height: 20px;
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
     // The gap separator: the menu stops being one surface and each group
     // becomes its own, keeping the container's shape and elevation.
     //
@@ -805,7 +943,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // Each density step decreases the visible row by 4px. A denser
     // menu uses the painted row as the target.
-    &:not(&--vertical) {
+    &:not(&--vertical):not(&--horizontal) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
         &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
         &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
@@ -861,7 +999,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    &:not(&--vertical)#{&}--indicator-check {
+    &:not(&--vertical):not(&--horizontal)#{&}--indicator-check {
         .#{$component}__item--selected::after {
             content: none;
         }

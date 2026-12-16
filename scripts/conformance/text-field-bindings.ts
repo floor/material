@@ -259,7 +259,7 @@ const citeTextField = (token: string): SpecReference => {
 const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: string, aspect: Aspect, fixture: string, probe: Probe, variant?: string]> = [
   ["caret.color", "Caret colour", "colour", "filled/coverage/focus", css("input", "caretColor")],
   ["container.min-height", "Container minimum height", "size", "filled/coverage/rest", { part: "field", box: "height" }],
-  ["container.shape", "Container shape", "shape", "outlined/coverage/rest", css("outline", "borderTopLeftRadius")],
+  ["container.shape", "Container shape", "shape", "filled/coverage/rest", css("input", "borderTopLeftRadius")],
   ["disabled.active-indicator.opacity", "Disabled active indicator opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "borderBottomColor" }],
   ["disabled.container.opacity", "Disabled container opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "backgroundColor" }],
   ["disabled.input-text.opacity", "Disabled input text opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "webkitTextFillColor" }],
