@@ -5784,16 +5784,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/input-text/line-height",
@@ -6023,16 +6025,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/line-height",
@@ -6386,16 +6390,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/line-height",
@@ -6895,16 +6901,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/input-text/line-height",
@@ -7090,16 +7098,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/label-text/line-height",
@@ -7365,16 +7375,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/supporting-text/line-height",
@@ -9575,16 +9587,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/input-text/line-height",
@@ -9814,16 +9828,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/label-text/line-height",
@@ -10289,16 +10305,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/line-height",
@@ -10685,16 +10703,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/input-text/line-height",
@@ -10880,16 +10900,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/label-text/line-height",
@@ -11155,16 +11177,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement.",
-        "issue": null,
-        "candidate": true
+        "note": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement.",
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/supporting-text/line-height",
@@ -16229,7 +16253,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4bdace91835b2be3743e3905189e4f19de949db68949ec446a01dc1aa8458636",
-    "measurementHash": "0ccf8b75a44262d0c2f717c6d493e2e3fe600355e265bd7e2f982f63fd83f33f"
+    "inputHash": "4091c4ca6142113f56b9e06ebbd0038ef2785f5649a7e003db636b0f2793a520",
+    "measurementHash": "0cd51de4cffaed8adf5e3b60caacdbbfe0c5f806ebab3266c0ef11af5ee83875"
   }
 }

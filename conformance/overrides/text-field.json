@@ -42,49 +42,49 @@
   }
  },
  "text-field/m3/filled-autocomplete/text-field/input-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/filled-autocomplete/text-field/label-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/filled-autocomplete/text-field/supporting-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/filled-text-field/input-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/filled-text-field/label-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/filled-text-field/supporting-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-autocomplete/text-field/input-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-autocomplete/text-field/label-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-autocomplete/text-field/label-text/populated/line-height": {
   "reason": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px."
  },
  "text-field/m3/outlined-autocomplete/text-field/supporting-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-text-field/focus/indicator/outline/color": {
   "reason": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary."
  },
  "text-field/m3/outlined-text-field/input-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-text-field/label-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-text-field/label-text/populated/line-height": {
   "reason": "Painted line height includes the outlined label scale of 0.75. The resting computed line height stays 24px."
  },
  "text-field/m3/outlined-text-field/supporting-text/font": {
-  "reason": "Computed font-family. The library-wide font-family decision is tracked in #1332. Each typography metric retains its own measurement."
+  "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/outline-width/outlined-focus": {
   "reason": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
