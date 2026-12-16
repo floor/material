@@ -23,8 +23,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
   if (standalone) {
-    // The standalone scroll-field's default container height (200px) inside
-    // md.comp.scroll-field.*; the time picker's fields override it to 120px.
+    // The standalone scroll-field's default container height is the Specs
+    // 120dp minimum (120px), below the 200dp md.comp.scroll-field.container.height
+    // token; the time picker's fields use 120px too.
     host.innerHTML = '<div class="mtrl-scroll-field mtrl-scroll-field--small"><div class="mtrl-scroll-field__container"></div></div>';
     return;
   }
@@ -262,7 +263,7 @@ addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .m
   { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
 
 // The standalone scroll field, for md.comp.scroll-field.container.height
-// (200dp); the time picker's fields override the height to md.comp.time-pickers.scroll-field.container.height (120dp).
+// (the token is 200dp; the component uses the Specs 120dp minimum); the time picker's fields use md.comp.time-pickers.scroll-field.container.height (120dp).
 cases.push({
   id: "standalone/scroll-field/light",
   config: { type: "dial", format: "12h", orientation: "vertical", direction: "ltr", standalone: true },
