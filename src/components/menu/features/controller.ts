@@ -161,7 +161,12 @@ const withController =
   /**
    * Creates a DOM element for a menu item
    */
-  const createMenuItem = (item: MenuItem, index: number, role = itemRole()): HTMLElement => {
+  const createMenuItem = (
+    item: MenuItem,
+    index: number,
+    role = itemRole(),
+    isHorizontal = component.element.classList.contains(component.getClass("menu--horizontal")),
+  ): HTMLElement => {
     const itemElement = document.createElement("li");
 
     itemElement.className = itemClass;
@@ -217,7 +222,6 @@ const withController =
     }
 
     // Add icon if provided
-    const isHorizontal = component.element.classList.contains(component.getClass("menu--horizontal"));
     const hasText = Boolean(item.text.trim());
     if (item.icon) {
       const iconElement = document.createElement("span");
@@ -901,8 +905,13 @@ const withController =
         element = createDivider(item, index);
       } else {
         // A submenu's items are commands under the selection's own level: they
-        // stay menuitem and never carry its check.
-        element = createMenuItem(item as MenuItem, index, "menuitem");
+        // stay menuitem and never carry its check, and use their own menu's orientation.
+        element = createMenuItem(
+          item as MenuItem,
+          index,
+          "menuitem",
+          container.closest(`.${component.getClass("menu--horizontal")}`) !== null,
+        );
       }
       container.appendChild(element);
       if (onItemCreated) {

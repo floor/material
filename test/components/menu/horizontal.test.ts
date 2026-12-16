@@ -103,4 +103,33 @@ describe("menu horizontal variant", () => {
     expect(submenu?.getAttribute("aria-orientation")).toBeNull();
     menu.destroy();
   });
+
+  test("preserves supporting text on a vertical child item under a horizontal root", async () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    const menu = createMenu({
+      opener,
+      variant: "horizontal",
+      items: [
+        {
+          id: "file",
+          text: "File",
+          hasSubmenu: true,
+          submenu: [
+            { id: "s", text: "", icon: "<svg></svg>", supportingText: "Details" },
+          ],
+        },
+      ],
+    });
+    menu.open();
+    await new Promise((r) => setTimeout(r, 20));
+    menu.element.querySelector<HTMLElement>("[data-id='file']")?.click();
+    await new Promise((r) => setTimeout(r, 400));
+
+    const submenu = document.body.querySelector<HTMLElement>(".mtrl-menu--submenu");
+    const childItem = submenu?.querySelector<HTMLElement>("[data-id='s']");
+    expect(childItem?.classList.contains("mtrl-menu__item--icon-only")).toBe(false);
+    expect(childItem?.querySelector(".mtrl-menu__item-supporting")?.textContent).toBe("Details");
+    menu.destroy();
+  });
 });

@@ -67,6 +67,7 @@ const submenuHtml = (dir: "ltr" | "rtl") => `<!doctype html><html dir="${dir}"><
           submenu: [
             { id: "new", text: "New" },
             { id: "save", text: "Save" },
+            { id: "s", text: "", icon: ${JSON.stringify(ICON)}, supportingText: "Details" },
           ],
         },
         { id: "edit", text: "Edit" },
@@ -215,14 +216,19 @@ async function verify(page: Page, engine: string): Promise<void> {
       const items = sub ? [...sub.querySelectorAll(".mtrl-menu__item")] : [];
       const r0 = items[0]?.getBoundingClientRect();
       const r1 = items[1]?.getBoundingClientRect();
+      const thirdItem = items[2] as HTMLElement | undefined;
       return {
         hasHorizontal: sub?.classList.contains("mtrl-menu--horizontal") ?? null,
         activeId: document.activeElement?.getAttribute("data-id") ?? null,
         r0: r0 ? { x: r0.x, y: r0.y } : null,
         r1: r1 ? { x: r1.x, y: r1.y } : null,
+        thirdIconOnly: thirdItem?.classList.contains("mtrl-menu__item--icon-only") ?? null,
+        thirdSupporting: thirdItem?.querySelector(".mtrl-menu__item-supporting")?.textContent ?? null,
       };
     });
     assert.equal(subLayout.hasHorizontal, false, `${engine} (${dir}): child submenu omits horizontal class`);
+    assert.equal(subLayout.thirdIconOnly, false, `${engine} (${dir}): vertical child item is not marked icon-only`);
+    assert.equal(subLayout.thirdSupporting, "Details", `${engine} (${dir}): vertical child preserves Details supporting text`);
     assert.equal(subLayout.activeId, "new", `${engine} (${dir}): ArrowDown opens submenu and focuses New`);
     assert.ok(subLayout.r0 && subLayout.r1 && subLayout.r0.y < subLayout.r1.y && Math.abs(subLayout.r0.x - subLayout.r1.x) < 1,
       `${engine} (${dir}): child submenu stacks vertically (${JSON.stringify(subLayout)})`);
