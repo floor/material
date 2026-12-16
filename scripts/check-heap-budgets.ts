@@ -549,10 +549,12 @@ const withFreshPage = async <T>(
   mode: "factory" | "element",
   fn: (page: Page, cdp: CDPSession) => Promise<T>,
   checkShape = false,
+  extraArgs: readonly string[] = [],
 ): Promise<T> => {
+  const args = [...(checkShape ? ["--js-flags=--allow-natives-syntax"] : []), ...extraArgs];
   const context = await launchChromium({
     headless: true,
-    ...(checkShape ? { args: ["--js-flags=--allow-natives-syntax"] } : {}),
+    ...(args.length ? { args } : {}),
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
@@ -818,16 +820,16 @@ try {
   for (let trial = 1; trial <= trials; trial++) {
     await withFreshPage("element", async (page, cdp) => {
       await page.evaluate(
-        ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
-        ["button", smoke ? 10 : 200] as const,
+        ([id, cnt, retain]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false, retain),
+        ["button", smoke ? 10 : 200, false] as const,
       );
       await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
 
       if (!smoke) {
         for (let batch = 1; batch <= BATCH_PRECYCLE_COUNT / batchSize; batch++) {
           await page.evaluate(
-            ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
-            ["button", batchSize] as const,
+            ([id, cnt, retain]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false, retain),
+            ["button", batchSize, false] as const,
           );
           await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), 0);
           if (batch % BATCH_PRECYCLE_GC_EVERY === 0 || batch === BATCH_PRECYCLE_COUNT / batchSize) {
@@ -889,7 +891,11 @@ try {
 
       const surv = await countElements(cdp, "m-button");
       if (surv > maxBatchSurv) maxBatchSurv = surv;
-    });
+      // Concurrent recompilation lets optimizing code land in arbitrary late
+      // intervals depending on runner load; synchronous recompilation with
+      // the long pre-cycle makes V8's code steps deterministic so the
+      // second-lowest statistic reports baseline zero.
+    }, false, ["--js-flags=--no-concurrent-recompilation"]);
   }
 
   const medB10Data = median(batchB10Data);
