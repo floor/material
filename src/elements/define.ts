@@ -465,13 +465,26 @@ const isDeclarativeTemplate = (node: Node): boolean =>
   node.nodeType === 1 && (node as Element).localName === "template" && (node as Element).hasAttribute("shadowrootmode");
 
 const removeDeclarativeTemplates = (host: HTMLElement): void => {
-  for (const child of Array.from(host.children)) if (isDeclarativeTemplate(child)) child.remove();
+  // Walk the element siblings in place: the snapshot array was allocated on
+  // every connection, including hosts that only hold a text label.
+  for (let child = host.firstElementChild; child; ) {
+    const next = child.nextElementSibling;
+    if (isDeclarativeTemplate(child)) child.remove();
+    child = next;
+  }
 };
 
-const hasContent = (host: HTMLElement): boolean =>
-  Array.from(host.childNodes).some(
-    (node) => (node.nodeType === 1 && !isDeclarativeTemplate(node)) || (node.nodeType === 3 && (node.textContent ?? "").trim() !== "")
-  );
+const hasContent = (host: HTMLElement): boolean => {
+  // The same test without the childNodes snapshot array.
+  for (let node = host.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === 1) {
+      if (!isDeclarativeTemplate(node)) return true;
+    } else if (node.nodeType === 3 && (node.textContent ?? "").trim() !== "") {
+      return true;
+    }
+  }
+  return false;
+};
 
 /** The element class for a spec. Called on first use, never at import. */
 export const createElementClass = <C extends ElementComponent>(spec: ElementSpec<C>): CustomElementConstructor => {
@@ -704,7 +717,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
     #createSlot(fallback: string): HTMLSlotElement {
       const slot = document.createElement("slot");
-      slot.textContent = fallback;
+      if (fallback) slot.textContent = fallback;
       // The factory reads the icon before this slot is in the shadow root.
       // The host's light DOM is what the slot will show.
       bindSlotHost(slot, this);
@@ -860,20 +873,22 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     }
 
     #exposeParts(root: ShadowRoot): void {
-      // An indexed walk of the child lists: the wildcard selector and the
-      // array copies of it cost more than the walk on a shadow tree this
-      // shallow. `#namePart` writes attributes only, so the lists are stable.
+      // A depth-first walk over the element links themselves: reading
+      // `children` allocates a live collection per node, and `#namePart`
+      // writes attributes only, so the links stay valid.
       const nameAll = (node: Element): void => {
         this.#namePart(node);
-        const children = node.children;
-        for (let i = 0; i < children.length; i++) nameAll(children[i]);
+        for (let child = node.firstElementChild; child; child = child.nextElementSibling) nameAll(child);
       };
-      const children = root.children;
-      for (let i = 0; i < children.length; i++) nameAll(children[i]);
+      for (let child = root.firstElementChild; child; child = child.nextElementSibling) nameAll(child);
       if (staticServer && isServerMount(this)) return;
       this.#parts ??= new MutationObserver((records) => {
         for (const record of records) {
-          for (const node of Array.from(record.addedNodes)) if (node.nodeType === 1) nameAll(node as Element);
+          const added = record.addedNodes;
+          for (let i = 0; i < added.length; i++) {
+            const node = added[i];
+            if (node && node.nodeType === 1) nameAll(node as Element);
+          }
         }
       });
       this.#parts.observe(root, { childList: true, subtree: true });
