@@ -83,6 +83,8 @@ const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
   part("inlineSide", ".mtrl-time-picker__inline .mtrl-time-picker__side"),
+  part("inlinePeriod", ".mtrl-time-picker__inline .mtrl-time-picker__period"),
+  part("inlineSelectedPeriod", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']"),
   part("inlineScroll", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field .mtrl-scroll-field__container"),
   part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label"),
   part("inlineScrollSelectedItem", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected]"),
@@ -133,6 +135,7 @@ for (const type of ["dial", "input"] as const) {
     }
     add("scroll-period-unselected/hover", { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, "hover", restPeriod);
     add("inline", { ...setup, verifyRest: true, experimental: "inline" });
+    add("inline-scroll", { ...setup, verifyRest: true, experimental: "inline-scroll" });
     for (const scheme of ["light", "dark"] as const) {
       add(`scroll/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "rest", scrollTarget);
       add(`scroll-24h/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", format: "24h" }, scheme, 0, "rest", scrollTarget);
@@ -295,7 +298,8 @@ await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTa
   : id.startsWith("input/scroll-active/") ? ["hours"]
   : id.startsWith("input/scroll-disabled/") ? ["inlineScroll", "inlineScrollSelectedLabel"]
   : id.startsWith("input/scroll-active-disabled/") ? ["inline"]
-  : id === "input/inline" ? ["inline", "inlineSide"] : [
+  : id === "input/inline" ? ["inline", "inlineSide", "inlinePeriod", "inlineSelectedPeriod"]
+  : id === "input/inline-scroll" ? ["inlineScroll", "inlineScrollSelectedItem", "inlineScrollNextItem", "inlineScrollSelectedLabel"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),

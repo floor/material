@@ -160,7 +160,7 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   row("probe/expressive-dial/horizontal-period-shape", "Expressive dial horizontal selected period shape", "shape", "expressive-dial/horizontal/light", corner("selectedPeriod"), "expressive", "md.comp.time-pickers.dial.horizontal.period-selector.selected.shape"),
   row("probe/expressive-dial/horizontal-period-width", "Expressive dial horizontal period width", "size", "expressive-dial/horizontal/light", width("selectedPeriod"), "expressive", "md.comp.time-pickers.dial.horizontal.period-selector.width"),
   // Inline scroll-field and period-selector layout.
-  row("probe/inline/period-shape", "Inline selected period shape", "shape", "input/inline", corner("selectedPeriod"), "inline", "md.comp.time-pickers.inline.period-selector.selected.shape"),
-  row("probe/inline/period-width", "Inline period width", "size", "input/inline", width("selectedPeriod"), "inline", "md.comp.time-pickers.inline.period-selector.width"),
-  row("probe/inline/scroll-field-items-gap", "Inline scroll field items gap", "spacing", "input/inline", { part: "inlineScrollSelectedItem", gap: "vertical", relativeTo: "inlineScrollNextItem" }, "inline", "md.comp.time-pickers.inline.scroll-field.items.gap"),
+  row("probe/inline/period-shape", "Inline selected period shape", "shape", "input/inline", corner("inlineSelectedPeriod"), "inline", "md.comp.time-pickers.inline.period-selector.selected.shape"),
+  row("probe/inline/period-width", "Inline period width", "size", "input/inline", width("inlinePeriod"), "inline", "md.comp.time-pickers.inline.period-selector.width"),
+  row("probe/inline/scroll-field-items-gap", "Inline scroll field items gap", "spacing", "input/inline-scroll", { part: "inlineScrollSelectedItem", gap: "vertical", relativeTo: "inlineScrollNextItem" }, "inline", "md.comp.time-pickers.inline.scroll-field.items.gap"),
 ];
