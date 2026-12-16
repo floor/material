@@ -50,7 +50,12 @@ const server = Bun.serve({
 
 const base = `http://127.0.0.1:${server.port}`;
 
-const read = (page: Page) => page.evaluate(`(() => {
+type Geometry = {
+  paintedGap: number; groupPadding: number | null; itemHeight: number;
+  gapHitItem: string | null; targetHeight: number | null; rootRadius: string;
+};
+
+const read = (page: Page) => page.evaluate<Geometry>(`(() => {
   const menu = document.querySelector(".mtrl-menu");
   const items = [...menu.querySelectorAll(".mtrl-menu__item")];
   const rect = (el) => el.getBoundingClientRect();
@@ -103,6 +108,7 @@ async function verify(page: Page, engine: string): Promise<void> {
   // overlap by 2dp -- and the resolution is an owner decision (#1778).
   const geo = await read(page);
   console.log(`${engine}: painted gap ${geo.paintedGap}px, item ${geo.itemHeight}px, target ${geo.targetHeight}px, gap pointer -> ${geo.gapHitItem}`);
+  assert.ok(geo.groupPadding !== null, `${engine}: the group and its list exist`);
   assert.ok(Math.abs(geo.groupPadding - 2) < 0.6, `${engine}: the group padding is 2px at the list (got ${geo.groupPadding})`);
   assert.ok(Math.abs(geo.itemHeight - 44) < 0.6, `${engine}: the painted item stays 44px (got ${geo.itemHeight})`);
 
