@@ -782,6 +782,7 @@
     "input-chip-selection:check": "bun run scripts/check-input-chip-selection.ts",
     "chip-avatar-shape:check": "bun run scripts/check-chip-avatar-shape.ts",
     "chip-expressive:check": "bun run scripts/check-chip-expressive.ts",
+    "card-link:check": "bun run scripts/check-card-browser.ts --link-only",
     "card-names:check": "bun run scripts/check-card-names.ts",
     "card-actions-gap:check": "bun run scripts/check-elements.ts card-actions-gap && bun run scripts/check-elements.ts card-actions-gap --webkit",
     "card-vertical-actions:check": "bun run scripts/check-card-vertical-actions.ts",
