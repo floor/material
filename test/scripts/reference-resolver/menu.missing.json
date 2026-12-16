@@ -1,26 +1,14 @@
 {
   "rows": [
-    { "token": "md.comp.menus.horizontal.container.bottom-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.container.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.container.top-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.gap", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.menu-item.bottom-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.menu-item.leading-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.menu-item.selected.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.menu-item.top-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.icon-only.menu-item.trailing-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.between-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.bottom-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.focused.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.hovered.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.leading-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.pressed.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.selected.focused.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.selected.hovered.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.selected.pressed.shape", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.top-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.horizontal.menu-item.trailing-space", "issue": 1134, "issueKey": "menu/horizontal" },
-    { "token": "md.comp.menus.standard.section-label-text.color", "issue": 1383, "issueKey": "menu/section-label" },
-    { "token": "md.comp.menus.vibrant.section-label-text.color", "issue": 1383, "issueKey": "menu/section-label" }
+    {
+      "token": "md.comp.menus.standard.section-label-text.color",
+      "issue": 1383,
+      "issueKey": "menu/section-label"
+    },
+    {
+      "token": "md.comp.menus.vibrant.section-label-text.color",
+      "issue": 1383,
+      "issueKey": "menu/section-label"
+    }
   ]
 }

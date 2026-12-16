@@ -22,6 +22,7 @@ import {
 /** Every field ResolvedTimePickerConfig promises is present. */
 const PROMISED = [
   "type",
+  "variant",
   "format",
   "orientation",
   "showSeconds",

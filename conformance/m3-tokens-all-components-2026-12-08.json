@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "material md3.io exports derived from the M3 dsdb (token ids, values, pointers only)",
- "read": "2026-12-15",
+ "read": "2026-12-16",
  "components": {
   "app-bars": {
    "name": "app-bars",
@@ -7461,9 +7461,9 @@
      "stateGroup": "enabled",
      "toggle": "unselected",
      "kind": "colour",
-     "value": null,
+     "value": "md.sys.color.surface-container-low",
      "page": "https://m3.material.io/components/chips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-16"
     },
     {
      "token": "md.comp.chips.filter.elevated.unselected.outline.width",

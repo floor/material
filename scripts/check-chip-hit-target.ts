@@ -53,7 +53,7 @@ async function checkSelectedChipShape(page: Page, engine: string): Promise<void>
       await click();
       assert.equal(await isSelected(), false, label);
       const rest = await shape(chip);
-      if (rest.corners.some(radius => radius !== 8)) failures.push(`${label}: deselected corners ${rest.corners.join("/")}px, expected 8px`);
+      if (rest.corners.some(radius => radius !== 12)) failures.push(`${label}: deselected corners ${rest.corners.join("/")}px, expected 12px`);
       await click();
       assert.equal(await isSelected(), true, label);
       const reselected = await shape(chip);
