@@ -157,7 +157,7 @@ export const GROUPS: readonly Group[] = [
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-pressed-state:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
-  { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check"] },
+  { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
   { group: "search-input-focus", browsers: "chromium firefox webkit", checks: ["search-input-focus:check", "search-pressed-state:check"] },
   { group: "search-zoom", browsers: "chromium firefox webkit", checks: ["search-zoom:check"] },
