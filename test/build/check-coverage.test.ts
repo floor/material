@@ -74,6 +74,9 @@ function collectReachableScripts(seedCommands: Iterable<string>, extraSeedScript
 
   while (queue.length > 0) {
     const cur = queue.shift()!;
+    // The registry lists paths for other events as data. Importing GROUPS
+    // does not execute those files. Actual group commands seed the walk above.
+    if (cur === "scripts/ci-checks.ts") continue;
     const text = readFileSync(resolve(ROOT, cur), "utf8");
     for (const match of text.matchAll(/scripts\/[\w./-]+\.ts/g)) addFile(match[0]);
     for (const match of text.matchAll(/["'](\.\.?\/[\w./-]+)["']/g)) {
@@ -108,6 +111,13 @@ const workflowExtraScripts = [
 const nonBrowserCiScripts = collectReachableScripts(nonBrowserCiCommands, workflowExtraScripts);
 
 describe("check coverage", () => {
+  test("reading CI registrations leaves scheduled checks separate from direct invocations", () => {
+    const registry = "scripts/ci-checks.ts";
+    const scheduled = "scripts/check-dist-tags.ts";
+    expect(collectReachableScripts([], [registry]).has(scheduled)).toBe(false);
+    expect(collectReachableScripts([], [registry, scheduled]).has(scheduled)).toBe(true);
+  });
+
   test("every package.json *:check command is in a GROUP, a CI job, an alias, or RELEASE_ONLY/NIGHTLY_ONLY/DISPATCH_ONLY", () => {
     const missing: string[] = [];
     for (const cmd of Object.keys(scripts).filter(isCheckCommand).sort()) {
