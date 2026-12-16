@@ -227,7 +227,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       // stays on what is on screen, and come back when it is drawn again.
       // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
       element.toggleAttribute("data-offscreen", hidden === 1);
-      element.setAttribute("tabindex", hidden ? "-1" : "0");
+      element.setAttribute("tabindex", hidden || record.slide.disabled ? "-1" : "0");
       setInnerTabIndex(element, hidden === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
