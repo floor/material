@@ -514,6 +514,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     allowTouchWithoutButtons: true,
     enabled: () => !disabled && mode !== "input" && hasAllowedItem(),
     onPress: () => {
+      pitch();
       caughtOnPress = false;
     },
     onCatch: () => {
