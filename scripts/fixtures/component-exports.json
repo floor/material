@@ -6153,6 +6153,11 @@
       "status": "public"
     },
     {
+      "name": "TimePickerVariant",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TimeValue",
       "kind": "type",
       "status": "public"

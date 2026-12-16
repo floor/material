@@ -2687,6 +2687,13 @@
       "TIME_PICKER_TYPE.SCROLL"
     ]
   },
+  "TimePickerVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
+    ]
+  },
   "ToolbarArrangement": {
     "kind": "union",
     "members": [

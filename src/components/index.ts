@@ -274,7 +274,7 @@ export type {
 } from "./text-field/types";
 
 // Timepicker
-export type { TimePickerConfig, TimePickerComponent } from "./timepicker/types";
+export type { TimePickerConfig, TimePickerComponent, TimePickerVariant } from "./timepicker/types";
 
 // FAB menu
 export type { FabMenuConfig, FabMenuComponent, FabMenuEvents, FabMenuItem } from "./fab-menu/types";
