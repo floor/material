@@ -200,11 +200,11 @@ agent from another lab. The project owner settles disagreements.
   minor when the fix changes a component's look, with an option that keeps the old look.
 
 The commitments behind that are in [CHARTER.md](https://github.com/floor/material/blob/main/CHARTER.md). To contribute, see
-[CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md).
 
 ## Contributing
 
-Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md) covers the development setup,
+Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md) covers the development setup,
 conventions and the distribution checks.
 
 ### How to help
