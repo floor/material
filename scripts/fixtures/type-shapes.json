@@ -1524,6 +1524,7 @@
     "kind": "union",
     "members": [
       "\"baseline\"",
+      "\"horizontal\"",
       "\"vertical\""
     ]
   },
