@@ -92,6 +92,8 @@ bun run dev
 
 ### Which issue form
 
+For accessibility reports and the checks we run, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 Each issue uses one template in `.github/ISSUE_TEMPLATE/`, and blank issues are off:
 
 - **Bug report** (`bug.md`) — broken behaviour: a crash, wrong behaviour against the
