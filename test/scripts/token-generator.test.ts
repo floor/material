@@ -650,12 +650,15 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(sliderRow("md.comp.slider.xsmall.inactive.track.shape.trailing")[0]?.probe).not.toHaveProperty("pill");
   const carousel = generateComponentRows("carousel");
   for (const state of ["focus", "hover", "pressed"]) {
-    const shown = state === "focus" ? "focus-visible" : state;
     for (const property of ["color", "opacity"]) {
-      expect(carousel.manual.find(row => row.token === `md.comp.carousel-item.${state}.state-layer.${property}`)?.reason)
-        .toBe(`no fixture part for "state-layer" in ${JSON.stringify({ state: shown })}`);
+      expect(carousel.rows.find(row => row.m3Token === `md.comp.carousel-item.${state}.state-layer.${property}`)).toMatchObject({
+        case: `multi-browse/${state}`,
+        probe: { part: "firstLayer" },
+      });
     }
   }
+  expect(carousel.manual.find(row => row.token === "md.comp.carousel-item.container.surface-tint-layer.color")?.reason)
+    .toBe(`no fixture part for "surface-tint-layer" in ${JSON.stringify({ state: "rest" })}`);
   expect(generateComponentRows("tabs").notMeasurable.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
 

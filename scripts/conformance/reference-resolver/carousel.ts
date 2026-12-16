@@ -9,11 +9,6 @@ export const rules: ComponentRules = {
       reason: "The carousel item at rest paints a surface fill with no elevation shadow (src/styles/components/_carousel.scss:60–71).",
     },
     {
-      pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
-      key: "carousel/item-state-layer",
-      issue: 1146,
-    },
-    {
       pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
       key: "carousel/disabled-item",
       issue: 1147,
