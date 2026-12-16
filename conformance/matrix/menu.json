@@ -4882,6 +4882,710 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/horizontal/container/bottom-space",
+        "property": "Horizontal container bottom space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.container.bottom-space",
+        "case": "horizontal/unselected/rest",
+        "element": "root",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.container.bottom-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/container/shape",
+        "property": "Horizontal container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.container.shape",
+        "case": "horizontal/unselected/rest",
+        "element": "root",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/container/top-space",
+        "property": "Horizontal container top space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.container.top-space",
+        "case": "horizontal/unselected/rest",
+        "element": "root",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.container.top-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/gap",
+        "property": "Horizontal icon-only gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.icon-only.gap",
+        "case": "horizontal-icon-only/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "4dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "4px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/menu-item/bottom-space",
+        "property": "Horizontal icon-only item bottom space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.icon-only.menu-item.bottom-space",
+        "case": "horizontal-icon-only/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.menu-item.bottom-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/menu-item/leading-space",
+        "property": "Horizontal icon-only item leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.icon-only.menu-item.leading-space",
+        "case": "horizontal-icon-only/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.menu-item.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/menu-item/selected/shape",
+        "property": "Horizontal icon-only selected item shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
+        "case": "horizontal-icon-only/selected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.menu-item.selected.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/menu-item/top-space",
+        "property": "Horizontal icon-only item top space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.icon-only.menu-item.top-space",
+        "case": "horizontal-icon-only/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.menu-item.top-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/icon-only/menu-item/trailing-space",
+        "property": "Horizontal icon-only item trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.icon-only.menu-item.trailing-space",
+        "case": "horizontal-icon-only/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.icon-only.menu-item.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/between-space",
+        "property": "Horizontal item between space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.menu-item.between-space",
+        "case": "horizontal/unselected/rest",
+        "element": "icon",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.between-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/bottom-space",
+        "property": "Horizontal item bottom space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.menu-item.bottom-space",
+        "case": "horizontal/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.bottom-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/focused/shape",
+        "property": "Horizontal item focus shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.focused.shape",
+        "case": "horizontal/unselected/focus",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.focused.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/hovered/shape",
+        "property": "Horizontal item hover shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.hovered.shape",
+        "case": "horizontal/unselected/hover",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.hovered.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/leading-space",
+        "property": "Horizontal item leading space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.menu-item.leading-space",
+        "case": "horizontal/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.leading-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/pressed/shape",
+        "property": "Horizontal item pressed shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.pressed.shape",
+        "case": "horizontal/unselected/pressed",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.pressed.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/selected/focused/shape",
+        "property": "Horizontal selected item focus shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.selected.focused.shape",
+        "case": "horizontal/selected/focus",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.selected.focused.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/selected/hovered/shape",
+        "property": "Horizontal selected item hover shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.selected.hovered.shape",
+        "case": "horizontal/selected/hover",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "hover",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.selected.hovered.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/selected/pressed/shape",
+        "property": "Horizontal selected item pressed shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.menus.horizontal.menu-item.selected.pressed.shape",
+        "case": "horizontal/selected/pressed",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.selected.pressed.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/top-space",
+        "property": "Horizontal item top space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.menu-item.top-space",
+        "case": "horizontal/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "6dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.top-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "6px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/horizontal/menu-item/trailing-space",
+        "property": "Horizontal item trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.menus.horizontal.menu-item.trailing-space",
+        "case": "horizontal/unselected/rest",
+        "element": "item",
+        "variant": "horizontal",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.horizontal.menu-item.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/menu-item/focus/indicator/outline/offset",
         "property": "Indicator outline offset",
         "aspect": "focus",
@@ -9073,7 +9777,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "026f3ae470801c80db255b774049fb3222c3c892ed0787dfbb8ea682d18aa5ad",
-    "measurementHash": "4496d37a838636719d370f8bb13754eefd78e4058a3cdee22d68d582861eda5f"
+    "inputHash": "7624db36e261e55dd30ccf1d60cafd57687dadff56845da6dcd9848b3533bef1",
+    "measurementHash": "3ba7a95df268b7227cd82dd4052fc8703083bf5a19610dfe5ffedaf0569917d0"
   }
 }
