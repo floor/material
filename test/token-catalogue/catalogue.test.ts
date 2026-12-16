@@ -8,7 +8,7 @@
 // be produced, and each must fail generation instead.
 import { describe, expect, test } from "bun:test";
 import { buildInventory, type OutputFile } from "../../scripts/token-catalogue/inventory";
-import { shapeScale, typescale, typefaceDefault } from "../../scripts/token-catalogue/expected";
+import { shapeScale, typescale, typefaceDefaults } from "../../scripts/token-catalogue/expected";
 import { UNCONSUMED_STEPS } from "../../scripts/token-catalogue/rows";
 import { sources } from "../../scripts/token-catalogue/sources";
 import { catalogueSchema, validateAgainst, type Json } from "../../scripts/token-catalogue/schema";
@@ -22,8 +22,8 @@ const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const rootDeclarations = [
   ...Object.entries(shapeScale).map(([step, value]) =>
     `--mtrl-sys-shape-corner-${step}:${"fullyRounded" in value ? "9999px" : `${value.dp}px`}`),
-  `--mtrl-ref-typeface-brand:${typefaceDefault}`,
-  `--mtrl-ref-typeface-plain:${typefaceDefault}`,
+  `--mtrl-ref-typeface-brand:${typefaceDefaults.brand}`,
+  `--mtrl-ref-typeface-plain:${typefaceDefaults.plain}`,
   ...Object.entries(typescale).flatMap(([role, entry]) => [
     `--mtrl-sys-typescale-${role}-font:var(--mtrl-ref-typeface-${entry.face})`,
     `--mtrl-sys-typescale-${role}-font-size:${entry.size}px`,
@@ -78,7 +78,7 @@ describe("the catalogue generator", () => {
   });
 
   test("rejects a fixture missing the minimum verified set", () => {
-    const withoutTypefaces = `:root{${rootDeclarations.replace(`--mtrl-ref-typeface-brand:${typefaceDefault};--mtrl-ref-typeface-plain:${typefaceDefault}`, "")}}\n${consumerRules}`;
+    const withoutTypefaces = `:root{${rootDeclarations.replace(`--mtrl-ref-typeface-brand:${typefaceDefaults.brand};--mtrl-ref-typeface-plain:${typefaceDefaults.plain}`, "")}}\n${consumerRules}`;
     expect(() => catalogueOf(withoutTypefaces)).toThrow(/minimum verified set is not met.*--mtrl-ref-typeface-brand/);
   });
 
