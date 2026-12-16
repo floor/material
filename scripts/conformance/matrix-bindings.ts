@@ -615,6 +615,7 @@ export const bindings: FixtureBinding[] = [
     ["corner/basic", "Container corner radius", "shape", "900/medium/light/rest", corner("dialog"), "DialogTokens.ContainerShape", "basic"],
     ["colour/basic", "Container tone", "colour", "900/medium/light/rest", colour("dialog"), "DialogTokens.ContainerColor", "basic"],
     ["headline-colour/basic", "Headline tone", "colour", "900/medium/light/rest", css("title", "color"), "DialogTokens.HeadlineColor", "basic"],
+    ["supporting-text-colour/basic", "Supporting text tone", "colour", "900/medium/light/rest", css("body", "color"), "DialogTokens.SupportingTextColor", "basic"],
     ["body-tracking/basic", "Body letter spacing", "typography", "900/medium/light/rest", css("body", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking", "basic"],
     ["close-focus/basic", "Close button focus indicator", "focus", "900/medium/light/close-focus", outline("close"), undefined, "basic"],
     ["min-width/basic", "Container width at 320px", "size", "320/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
