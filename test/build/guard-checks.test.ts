@@ -6,7 +6,8 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
@@ -57,6 +58,7 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
     ]);
     expect(selected[0]!.reasons[0]).toContain("first");
@@ -135,6 +137,54 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("matrix:provenance")).toBe(true);
     expect(selected.has("scaffold-server:check")).toBe(false);
   });
+
+  test("CLI pins the changelog gate for source and docs diffs with ref and SHA bases", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=fixture");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      writeFileSync(join(repo, "README.md"), "# Fixture\n");
+      git("add", "README.md");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Docs");
+      const docs = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/main", docs);
+      mkdirSync(join(repo, "src"));
+      writeFileSync(join(repo, "src", "source.ts"), "export const fixture = true;\n");
+      git("add", "src/source.ts");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Source");
+      const source = git("rev-parse", "HEAD");
+      for (const [args, pinnedBase, branch, pinnedHead] of [
+        [["origin/next", docs], base, "next", docs],
+        [[`${base}..${docs}`], base, "next", docs],
+        [["origin/main", source], docs, "main", source],
+        [[docs, source], docs, "main", source],
+        [[`origin/main...${base}`], base, "main", base],
+        [[source, source], source, "", source],
+      ] as const) {
+        const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], {
+          env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        const changelog = child.stdout.toString().split("\n").filter(line => line.includes("changelog:check"));
+        expect(changelog).toEqual([
+          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check  # always`,
+        ]);
+      }
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
 
   test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
     const hasCommit = (rev: string) =>
@@ -220,7 +270,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(8);
+    expect(selected.length).toBe(9);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -286,7 +336,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(8);
+    expect(selected.length).toBe(9);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -433,6 +483,7 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
       "heap-budgets:check",
     ]);
@@ -448,6 +499,7 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
     ]);
     expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
