@@ -1614,7 +1614,7 @@
   ],
   [
    "input.mtrl-text-field__input",
-   "4px 4px 0px 0px",
+   "12px 12px 0px 0px",
    "Roboto, sans-serif",
    true,
    true
