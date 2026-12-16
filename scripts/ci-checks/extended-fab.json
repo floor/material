@@ -1,5 +1,6 @@
 {
   "checks": [
+    "extended-fab-branded-variant:check",
     "fab-baseline-options:check",
     "fab-surface:check",
     "forced-colors-buttons:check"

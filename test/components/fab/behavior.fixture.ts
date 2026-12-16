@@ -79,6 +79,19 @@ for (const component of ['fab', 'extended-fab'] as const) {
       expect(b.element.classList.contains(`${root}--${variant}`)).toBe(true);
     });
   }
+  if (component === 'extended-fab') {
+    // The branded style is the extended FAB's (#1126) and rides the default
+    // size and lowered ladder classes.
+    test('extended-fab: branded class keeps the default size and lowered ladder classes', () => {
+      const b = make({ variant: 'branded' });
+      expect(b.element.classList.contains('mtrl-extended-fab--branded')).toBe(true);
+      expect(b.element.classList.contains('mtrl-extended-fab--small')).toBe(true);
+      expect(b.element.classList.contains('mtrl-extended-fab--primary-container')).toBe(false);
+      b.lower();
+      expect(b.element.classList.contains('mtrl-extended-fab--lowered')).toBe(true);
+      expect(b.element.classList.contains('mtrl-extended-fab--branded')).toBe(true);
+    });
+  }
   for (const size of component === 'fab' ? ['default', 'medium', 'large'] : ['small', 'medium', 'large']) {
     test(`${component}: ${size} size class`, () => {
       const b = make({ size });

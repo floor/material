@@ -1,6 +1,7 @@
 {
   "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here; a listed entry's issue is carried on the row.",
   "confirmed": [
+    { "id": "extended-fab/m3/extended-fab/branded/label-text/font" },
     { "id": "extended-fab/m3/extended-fab/label-text" },
     { "id": "extended-fab/m3/extended-fab/primary/label-text/font" },
     { "id": "extended-fab/m3/extended-fab/secondary/label-text/font" },

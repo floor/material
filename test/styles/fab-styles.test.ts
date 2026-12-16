@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { compileString } from 'sass';
+import { corner } from '../utils/corner';
 import { createBaseConfig as fabConfig } from '../../src/components/fab/config';
 import { createBaseConfig as extendedConfig } from '../../src/components/extended-fab/config';
 import { FAB_VARIANTS } from '../../src/components/fab/constants';
@@ -35,11 +36,36 @@ for (const component of ['fab', 'extended-fab']) {
       const config = component === 'fab' ? fabConfig : extendedConfig;
       const constants = component === 'fab' ? FAB_VARIANTS : EXTENDED_FAB_VARIANTS;
       expect(config({ ariaLabel: 'Compose' }).variant).toBe('primary-container');
-      expect(Object.values(constants) as string[]).toEqual(variants);
+      // The branded style is the extended FAB's (#1126).
+      const expected = component === 'extended-fab' ? [...variants, 'branded'] : variants;
+      expect(Object.values(constants) as string[]).toEqual(expected);
       expect(value(root, 'background-color')).toBe(colour('primary-container'));
       expect(value(root, 'color')).toBe(colour('on-primary-container'));
       expect(value(root, 'box-shadow')).toBe(value('.elevation-3', 'box-shadow'));
     });
+    if (component === 'extended-fab') {
+      test('branded palette: Surface Container High, on-surface label, primary states, 36px icon and LabelLarge', () => {
+        // md.comp.extended-fab.branded.* (read 2026-12-06): Surface Container
+        // High rest, Surface Container Low lowered, on-surface label at rest
+        // and primary on interaction; 56px box, 36px icon, CornerLarge,
+        // primary state layers and the base elevation ladder. The set has no
+        // icon colour token, so the artwork keeps its own paint.
+        expect(value(`${root}--branded`, 'background-color')).toBe(colour('surface-container-high'));
+        expect(value(`${root}--branded`, 'color')).toBe(colour('on-surface'));
+        expect(value(`${root}--branded${root}--lowered`, 'background-color')).toBe(colour('surface-container-low'));
+        expect(value(`${root}--branded`, '--mtrl-extended-fab-height')).toBe('56px');
+        expect(value(`${root}--branded`, '--mtrl-extended-fab-icon-size')).toBe('36px');
+        expect(value(`${root}--branded`, '--mtrl-extended-fab-radius')).toBe(corner(16));
+        for (const state of [':hover', ':focus-visible', ':active']) {
+          expect(value(`${root}--branded${state}`, 'color')).toBe(colour('primary'));
+        }
+        const text = `${root}--branded ${root}__text`;
+        expect(value(text, 'font-size')).toBe('14px');
+        expect(value(text, 'line-height')).toBe('20px');
+        expect(value(text, 'font-weight')).toBe('500');
+        expect(value(text, 'letter-spacing')).toBe('0.1px');
+      });
+    }
     for (const variant of expressive) {
       test(`${variant} palette`, () => {
         expect(value(`${root}--${variant}`, 'background-color')).toBe(colour(variant));
