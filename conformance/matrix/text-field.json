@@ -5784,16 +5784,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/input-text/line-height",
@@ -6023,16 +6025,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/label-text/line-height",
@@ -6386,16 +6390,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/line-height",
@@ -6895,16 +6901,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/input-text/line-height",
@@ -7090,16 +7098,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/label-text/line-height",
@@ -7365,16 +7375,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/filled-text-field/supporting-text/line-height",
@@ -9575,16 +9587,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/input-text/line-height",
@@ -9814,16 +9828,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/label-text/line-height",
@@ -10289,16 +10305,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/line-height",
@@ -10685,16 +10703,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/input-text/line-height",
@@ -10880,16 +10900,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/label-text/line-height",
@@ -11155,16 +11177,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "Computed font-family. Size, weight, line-height, and tracking already match the existing Body Large or Body Small typography row. The font token matches only when the family matches too.",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/supporting-text/line-height",
@@ -16229,7 +16253,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "e350d4142af89c581b3a7c0b91193872785db63985582af8af87f39c1def180a",
-    "measurementHash": "f721f0dc219a647350805e3c309f09c252da81321650db5d9659fe0b66779a73"
+    "inputHash": "f51663815e03393cbfaedad6c4e13238c68a313b05e9a2191056d961ce6ae7b2",
+    "measurementHash": "54083a75f5474ebcc7d2e58bd924b42f8fde5bfd7f2b92f211c5d4d438f9aa33"
   }
 }

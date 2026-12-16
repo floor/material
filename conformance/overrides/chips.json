@@ -307,17 +307,8 @@
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
   }
  },
- "chips/probe/assist/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack. #1332 tracks aligning the font family with Google Sans Text across the library."
- },
- "chips/probe/filter/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack. #1332 tracks aligning the font family with Google Sans Text across the library."
- },
- "chips/probe/input/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack. #1332 tracks aligning the font family with Google Sans Text across the library."
- },
- "chips/probe/suggestion/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack. #1332 tracks aligning the font family with Google Sans Text across the library."
+ "chips/probe/chips/label-type": {
+  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match."
  },
  "chips/selected-corner/filter-compat-3-16/selected": {
   "reason": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",
