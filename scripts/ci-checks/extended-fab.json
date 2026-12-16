@@ -1,6 +1,8 @@
 {
   "checks": [
+    "extended-fab-baseline-typography:check",
     "fab-baseline-options:check",
+    "fab-surface:check",
     "forced-colors-buttons:check"
   ]
 }

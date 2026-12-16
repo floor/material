@@ -1,7 +1,7 @@
 import { installGlobals } from "../../dom-globals";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
-import createList, { withSingleSelectListbox } from "../../../src/components/list";
+import createList, { renderListRow, withSingleSelectListbox } from "../../../src/components/list";
 import createSwitch from "../../../src/components/switch";
 import type { ListComponent, ListConfig, ListItem } from "../../../src/components/list/types";
 
@@ -604,5 +604,71 @@ describe("a segmented list's row tone", () => {
   test("an unknown tone is the default", () => {
     const list = mount([{ headline: "One" }], { variant: "segmented", tone: "warm" as unknown as "surface" });
     expect(list.element.classList.contains("mtrl-list--tone-surface-container")).toBe(false);
+  });
+});
+
+describe("renderListRow", () => {
+  test("uses the same direct children and slot classes as a static List", () => {
+    const item: ListItem = {
+      overline: "Today", headline: "<b>Notes</b>", supportingText: "Shared",
+      leading: { type: "icon", content: icon }, trailing: { type: "text", content: "12" },
+    };
+    const expected = row(mount([item], { trackSelection: false }));
+    const actual = renderListRow(item);
+    // Each render allocates fresh label IDs.
+    const anatomy = (host: HTMLElement) => host.innerHTML.replace(/mtrl-list-\d+-/g, "mtrl-list-");
+    expect(anatomy(actual)).toBe(anatomy(expected));
+    expect(actual.className).toBe(expected.className);
+    expect(actual.dataset.lines).toBe("3");
+    expect(actual.querySelector("b")).toBeNull();
+    expect(actual.querySelector(".mtrl-list__headline")!.id).not.toBe(expected.querySelector(".mtrl-list__headline")!.id);
+    expect(actual.querySelector("button")).toBeNull();
+  });
+
+  test("reuses the host without taking over layout, selection semantics or the row ID", () => {
+    const host = document.createElement("div");
+    host.setAttribute("role", "option");
+    host.setAttribute("aria-selected", "true");
+    host.dataset.id = "host-key";
+    host.id = "option-5";
+    host.className = "pooled";
+    host.style.transform = "translateY(88px)";
+    expect(renderListRow({ id: 1, text: "Old", disabled: true, selected: true, lines: 2 }, host)).toBe(host);
+    expect(host.classList.contains("mtrl-list__item--selected")).toBe(true);
+    expect(host.classList.contains("mtrl-list__item--disabled")).toBe(true);
+    expect(host.getAttribute("aria-disabled")).toBe("true");
+    renderListRow({ id: 2, text: "New" }, host);
+    expect(host.textContent).toBe("New");
+    expect(host.dataset.lines).toBe("1");
+    expect(host.className).toBe("pooled mtrl-list__item--one-line mtrl-list__item");
+    expect(host.hasAttribute("aria-disabled")).toBe(false);
+    expect(host.getAttribute("role")).toBe("option");
+    expect(host.getAttribute("aria-selected")).toBe("true");
+    expect(host.id).toBe("option-5");
+    expect(host.dataset.id).toBe("host-key");
+    expect(host.style.transform).toBe("translateY(88px)");
+  });
+
+  test("replaces structural rows and reconnects a reused control to its new text", () => {
+    const host = document.implementation.createHTMLDocument().createElement("div");
+    const control = host.ownerDocument.createElement("input");
+    control.type = "checkbox";
+    const trailing: ListItem["trailing"] = { type: "control", content: control };
+    renderListRow({ headline: "First", supportingText: "Note", trailing }, host);
+    const first = control.getAttribute("aria-labelledby");
+    expect(control.getAttribute("aria-describedby")).toBe(host.querySelector(".mtrl-list__supporting")!.id);
+    renderListRow({ kind: "divider", inset: true }, host);
+    expect(host.className).toBe("mtrl-list__divider mtrl-list__divider--inset");
+    expect(host.hasAttribute("data-lines")).toBe(false);
+    expect(host.childNodes.length).toBe(0);
+    renderListRow({ kind: "subheader", text: "Group" }, host);
+    expect(host.className).toBe("mtrl-list__subheader");
+    expect(host.textContent).toBe("Group");
+    renderListRow({ headline: "Second", trailing }, host);
+    expect(host.classList.contains("mtrl-list__subheader")).toBe(false);
+    expect(host.querySelector("[data-list-control] > input")).toBe(control);
+    expect(control.getAttribute("aria-labelledby")).not.toBe(first);
+    expect(control.getAttribute("aria-labelledby")).toBe(host.querySelector(".mtrl-list__headline")!.id);
+    expect(control.hasAttribute("aria-describedby")).toBe(false);
   });
 });

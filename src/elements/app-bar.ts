@@ -6,7 +6,8 @@
  * Children are the headline, and `headline` its text when there are none;
  * `slot="leading"` takes the navigation icon button and `slot="trailing"` the
  * action icon buttons. `type` is `small`, `center`, `medium` or `large`, as
- * the factory names them. Flexible bars also accept `subtitle`, `headline-align`
+ * the factory names them. Small, medium, large and flexible bars accept
+ * `subtitle` below the headline; flexible bars also accept `headline-align`
  * and a noninteractive image in `slot="image"`.
  * Use `inset-layout="wide"` for wider edge and title insets.
  *

@@ -62,6 +62,9 @@ export const TEXT_FIELD_TYPES = {
   MULTILINE: "multiline",
 } as const;
 
+/** Suggestions are plain text. A distinct value is written when the row is chosen. */
+export type TextFieldSuggestion = string | { text: string; value?: string; disabled?: boolean };
+
 /**
  * Configuration interface for the TextField component
  */
@@ -119,7 +122,13 @@ export interface TextFieldConfig {
   /** Input pattern for validation */
   pattern?: string;
 
-  /** Autocomplete attribute */
+  /** Local suggestions for single-line text. An omitted list leaves the native input alone. */
+  suggestions?: readonly TextFieldSuggestion[];
+
+  /** Replace the default case-insensitive substring match. */
+  filter?: (row: TextFieldSuggestion, query: string) => boolean;
+
+  /** Native HTML autocomplete attribute, independent of suggestions. */
   autocomplete?: string;
 
   /**

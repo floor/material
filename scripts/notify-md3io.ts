@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Dispatches a `material-published` repository_dispatch event to `floor/md3.io`
- * after a verified stable or preview npm publish.
+ * after a verified stable npm publish. Pushes to next send nothing: next.md3.io
+ * polls the next head itself.
  *
  * When `MD3IO_DISPATCH_TOKEN` is absent, logs one notice and exits 0 so an
  * unconfigured token never fails a release. Never prints or probes secrets.
@@ -9,7 +10,7 @@
 import { createHash } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 
-export type DistTag = "latest" | "next";
+export type DistTag = "latest";
 
 export interface DispatchInput {
   version: string;
@@ -17,7 +18,6 @@ export interface DispatchInput {
   integrity: string;
   commit: string;
   runId: string | number;
-  heapReport?: string;
 }
 
 export interface DispatchClientPayload {
@@ -26,7 +26,6 @@ export interface DispatchClientPayload {
   integrity: string;
   commit: string;
   runId: string;
-  heapReport?: string;
 }
 
 export interface DispatchPayload {
@@ -64,13 +63,12 @@ export function buildDispatchPayload(input: DispatchInput): DispatchPayload {
   const integrity = input.integrity.trim();
   const commit = input.commit.trim();
   const runId = String(input.runId).trim();
-  const heapReport = input.heapReport?.trim() || undefined;
 
   if (!SEMVER.test(version)) {
     throw new Error(`invalid version "${version}"`);
   }
-  if (input.distTag !== "latest" && input.distTag !== "next") {
-    throw new Error(`invalid distTag "${String(input.distTag)}" (expected "latest" or "next")`);
+  if (input.distTag !== "latest") {
+    throw new Error(`invalid distTag "${String(input.distTag)}" (expected "latest")`);
   }
   if (!SRI_SHA512.test(integrity)) {
     throw new Error(`invalid SRI sha512 integrity "${integrity}"`);
@@ -88,7 +86,6 @@ export function buildDispatchPayload(input: DispatchInput): DispatchPayload {
     integrity,
     commit,
     runId,
-    ...(heapReport ? { heapReport } : {}),
   };
   return {
     event_type: "material-published",
@@ -139,7 +136,6 @@ if (import.meta.main) {
     DISPATCH_INTEGRITY = "",
     DISPATCH_COMMIT = "",
     DISPATCH_RUN_ID = "",
-    DISPATCH_HEAP_REPORT = "",
     MD3IO_DISPATCH_TOKEN = "",
     MD3IO_REPOSITORY = "floor/md3.io",
     GITHUB_STEP_SUMMARY,
@@ -153,7 +149,6 @@ if (import.meta.main) {
         integrity: DISPATCH_INTEGRITY,
         commit: DISPATCH_COMMIT,
         runId: DISPATCH_RUN_ID,
-        heapReport: DISPATCH_HEAP_REPORT || undefined,
       },
       {
         token: MD3IO_DISPATCH_TOKEN,

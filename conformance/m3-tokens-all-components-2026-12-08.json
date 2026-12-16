@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "material md3.io exports derived from the M3 dsdb (token ids, values, pointers only)",
- "read": "2026-12-13",
+ "read": "2026-12-16",
  "components": {
   "app-bars": {
    "name": "app-bars",
@@ -7461,9 +7461,9 @@
      "stateGroup": "enabled",
      "toggle": "unselected",
      "kind": "colour",
-     "value": null,
+     "value": "md.sys.color.surface-container-low",
      "page": "https://m3.material.io/components/chips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-16"
     },
     {
      "token": "md.comp.chips.filter.elevated.unselected.outline.width",
@@ -38039,9 +38039,9 @@
      "stateGroup": "enabled",
      "toggle": "selected",
      "kind": "colour",
-     "value": "md.ref.palette.primary60",
+     "value": "md.sys.color.primary",
      "page": "https://m3.material.io/components/switch/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.switch.state-layer.shape",
@@ -49059,9 +49059,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "shape",
-     "value": "md.sys.shape.corner.medium",
+     "value": "md.sys.shape.corner.extra-small",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.gap.trigger-tooltip",
@@ -49069,9 +49069,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "md.sys.measurement.space200",
+     "value": "md.sys.measurement.space50",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.max-height",
@@ -49079,9 +49079,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "96dp",
+     "value": "56dp",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.max-width",
@@ -49089,9 +49089,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "444dp",
+     "value": "320dp",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.min-height",
@@ -49099,9 +49099,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "48dp",
+     "value": "24dp",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.min-width",
@@ -49109,9 +49109,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "48dp",
+     "value": "40dp",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.padding.horizontal",
@@ -49119,9 +49119,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "md.sys.measurement.space300",
+     "value": "md.sys.measurement.space100",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.padding.vertical",
@@ -49129,9 +49129,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "dimension",
-     "value": "md.sys.measurement.space150",
+     "value": "md.sys.measurement.space50",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.supporting-text.color",
@@ -49189,9 +49189,9 @@
      "stateGroup": "enabled",
      "toggle": "none",
      "kind": "typography",
-     "value": "md.sys.typescale.title-medium",
+     "value": "md.sys.typescale.body-small",
      "page": "https://m3.material.io/components/tooltips/specs",
-     "read": "2026-12-06"
+     "read": "2026-12-15"
     },
     {
      "token": "md.comp.plain-tooltip.supporting-text.weight",

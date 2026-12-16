@@ -12,7 +12,9 @@
  * (`layer: "top"`): a native `<dialog>` in the element's shadow root, shown
  * with `showModal()`, above every z-index, the page outside inert, the scrim
  * its `::backdrop`; Escape and a click on the backdrop close it, unless
- * `no-close-on-scrim-click` or `no-close-on-escape` says otherwise.
+ * `no-close-on-scrim-click` or `no-close-on-escape` says otherwise. `detached`
+ * insets the sheet 16dp from every screen edge and rounds all four corners at
+ * CornerLarge for either variant.
  *
  * `open` shows it and reflects its state, as on `<dialog open>`. `show()` and
  * `close()` are its methods, and `open` and `close` are dispatched as it
@@ -87,6 +89,7 @@ const sideSheetSpec = {
       },
     },
     position: { type: "string", config: "position" },
+    detached: { type: "boolean", config: "detached" },
     width: { type: "number", config: "width" },
     "no-close-button": { type: "boolean", config: "noCloseButton" },
     "no-close-on-scrim-click": { type: "boolean", config: "noCloseOnScrimClick" },

@@ -29,11 +29,4 @@ export const rules: ComponentRules = {
       reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
     },
   ],
-  missingVariants: [
-    {
-      pattern: /^md\.comp\.date-picker\.docked\.menu-button\.disabled\.icon\.(?:color|opacity)$/,
-      key: "date-picker/disabled-menu-button-icon",
-      issue: 1312,
-    },
-  ],
 };

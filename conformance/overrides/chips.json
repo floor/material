@@ -307,56 +307,8 @@
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2915"
   }
  },
- "chips/m3/chips/gap/horizontal": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses 4dp (space50) inner horizontal spacing between chip elements while the library keeps baseline 8dp spacing (8px measured between the leading icon and label, matching Compose HorizontalSpacing)."
- },
- "chips/m3/chips/hovered/container/elevation": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive sets hovered chip container elevation to Level1; flat selected filter chips already paint Level1 on hover (chips/selected-hover-elevation/filter), while flat unselected chips stay Level0 per baseline FilterChipTokens.FlatUnselectedHoverContainerElevation."
- },
- "chips/m3/chips/selected/disabled/container/opacity": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled selected container opacity; the library keeps baseline 0.12 matching FilterChipTokens.FlatDisabledSelectedContainerOpacity and ChipsTokens.SelectedDisabledContainerOpacity."
- },
- "chips/m3/chips/unselected/container/shape": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected filter and input chips to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching FilterChipTokens.ContainerShape and InputChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved."
- },
- "chips/m3/chips/unselected/disabled/outline/opacity": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive specifies 0.1 disabled outline opacity; the library keeps baseline 0.12 matching Assist/Filter/Input/SuggestionChipTokens disabled outline opacity."
- },
- "chips/m3/chips/unselected/leading-icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive uses OnSurfaceVariant for unselected leading icons; filter chips keep baseline Primary matching FilterChipTokens.UnselectedLeadingIconColor (input chips already paint OnSurfaceVariant at rest)."
- },
- "chips/m3/chips/unselected/shape": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive updates unselected chip shape to CornerMedium (12dp); the library keeps baseline CornerSmall (8dp) matching baseline *ChipTokens.ContainerShape until an Expressive visual migration with compat gating is approved."
- },
- "chips/m3/filter-chip/with-icon/unselected/dragged/icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant when dragged; the library keeps baseline Primary matching FilterChipTokens.UnselectedDraggedLeadingIconColor."
- },
- "chips/m3/filter-chip/with-icon/unselected/focus/icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on focus; the library keeps baseline Primary matching FilterChipTokens.UnselectedFocusLeadingIconColor."
- },
- "chips/m3/filter-chip/with-icon/unselected/hover/icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on hover; the library keeps baseline Primary matching FilterChipTokens.UnselectedHoverLeadingIconColor."
- },
- "chips/m3/filter-chip/with-icon/unselected/icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant; the library keeps baseline Primary matching md.comp.filter-chip.with-leading-icon.unselected.leading-icon.color and FilterChipTokens.UnselectedLeadingIconColor."
- },
- "chips/m3/filter-chip/with-icon/unselected/pressed/icon/color": {
-  "reason": "Confirmed M3 Expressive unselected-chip gap tracked in #1674 (https://m3.material.io/components/chips/specs, read 2026-12-13): M3 Expressive filter-chip.with-icon specifies OnSurfaceVariant on press; the library keeps baseline Primary matching FilterChipTokens.UnselectedPressedLeadingIconColor."
- },
- "chips/probe/assist/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
- },
  "chips/probe/chips/label-type": {
-  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match."
- },
- "chips/probe/filter/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
- },
- "chips/probe/input/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
- },
- "chips/probe/suggestion/label-font": {
-  "reason": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match."
+  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match."
  },
  "chips/selected-corner/filter-compat-3-16/selected": {
   "reason": "The selected corner radius is not stated by part in text. The reading uses the published 3.16 compatibility sheet.",

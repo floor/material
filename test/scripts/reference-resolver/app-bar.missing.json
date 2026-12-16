@@ -1,7 +1,0 @@
-{
-  "rows": [
-    { "token": "md.comp.app-bar.large.subtitle.font", "issue": 1236, "issueKey": "app-bar/subtitle" },
-    { "token": "md.comp.app-bar.medium.subtitle.font", "issue": 1236, "issueKey": "app-bar/subtitle" },
-    { "token": "md.comp.app-bar.small.subtitle.font", "issue": 1236, "issueKey": "app-bar/subtitle" }
-  ]
-}

@@ -180,6 +180,13 @@ export interface CardHeaderConfig {
   subtitle?: string;
   /** Avatar element or HTML string */
   avatar?: HTMLElement | string;
+  /**
+   * Card-owned leading icon element or HTML string, placed before the title.
+   * Painted in the card's primary icon colour at 24dp
+   * (md.comp.{elevated,filled,outlined}-card.icon.color and .icon.size).
+   * Absent by default.
+   */
+  icon?: HTMLElement | string;
   /** Action element or HTML string */
   action?: HTMLElement | string;
   /** Additional CSS class(es) */

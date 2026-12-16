@@ -1771,6 +1771,73 @@
         "issue": null
       },
       {
+        "id": "navigation-rail/m3/nav-rail/collapsed/narrow/container/width",
+        "property": "Container width",
+        "aspect": "size",
+        "m3Token": "md.comp.nav-rail.collapsed.narrow.container.width",
+        "case": "narrow/light/ltr/selected/rest/0",
+        "element": "container",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "80dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · md.comp.nav-rail.collapsed.narrow.container.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "80px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/m3/nav-rail/item/active-indicator/trailing-space",
+        "property": "Active indicator trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.nav-rail.item.active-indicator.trailing-space",
+        "case": "content-width/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · md.comp.nav-rail.item.active-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-rail/side-padding/modal-expanded/rest",
         "property": "Modal rail item side padding",
         "aspect": "spacing",
@@ -2637,7 +2704,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3a3d5e11f2b9624f8c93c84de1e2d4a38e9733e5ed382e063a02a20e1a488c59",
-    "measurementHash": "6b3444956233a69b4cece77c2ad68cea27f648b80f63d9ec47171367e6a0c010"
+    "inputHash": "43b04f23ee7c7f2c5c7d9841db54064480b8fac7c0d2153882586627f992ae03",
+    "measurementHash": "f835400dff831c1a137bc9eb377726a66739ad9f593490abdb7ecf441fb94717"
   }
 }

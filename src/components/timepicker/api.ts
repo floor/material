@@ -80,9 +80,13 @@ export const createTimePickerAPI = (
   const render = () => {
     stopFields(false);
     clearActionRipples?.();
-    // The scroll picker and the input it toggles to are M3 Expressive; the
-    // dial and its input keep the baseline look.
-    dialogElement.classList.toggle(expressive, config.alternate === TIME_PICKER_TYPE.SCROLL);
+    // The scroll picker and the input it toggles to are M3 Expressive; so is
+    // the dial unless the baseline variant is asked for.
+    const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
+    dialogElement.classList.toggle(
+      expressive,
+      config.alternate === TIME_PICKER_TYPE.SCROLL || (dialMode && config.variant !== "baseline")
+    );
     const rendered = renderTimePicker(dialogElement, timeValue, config, notifyInput, inline ? commit : undefined);
     stopFields = rendered.stop;
     clearActionRipples = rendered.dispose;

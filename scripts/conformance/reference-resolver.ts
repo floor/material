@@ -95,12 +95,13 @@ export type SpecTypoRule = { pattern: RegExp; replacementFor: (token: string) =>
  * directly, so no separate tint layer is painted. */
 export type AcceptedDeviationRule = { pattern: RegExp; key: string; issue?: number; reason: string };
 export type MissingVariantRule = { pattern: RegExp; key: string; issue: number; reason?: string };
+export type NotMeasurableRule = { pattern: RegExp; reason: string; reasonCode?: NotMeasurableReason };
 /** Catalogue entries whose composite typography value does not resolve when the pinned value is null. */
 export type NoValueRule = { pattern: RegExp; reason: string; whenNull?: boolean };
 
 /** Rules owned by one component: `scripts/conformance/reference-resolver/<component>.ts`.
  * A component file holds only rules that match tokens of that one component; rules that span
- * components (surface tint, the shared FAB surface), or name a component with no matrix page
+ * components (the surface-tint deviation), or name a component with no matrix page
  * (scroll-field), stay in `sharedResolverRules` so every page hashes them. */
 export type ComponentRules = {
   deprecatedTokens?: readonly DeprecatedTokenRule[];
@@ -109,6 +110,7 @@ export type ComponentRules = {
   specSpellingTypos?: readonly SpecTypoRule[];
   acceptedDeviations?: readonly AcceptedDeviationRule[];
   missingVariants?: readonly MissingVariantRule[];
+  notMeasurable?: readonly NotMeasurableRule[];
   noValue?: readonly NoValueRule[];
 };
 
@@ -125,7 +127,6 @@ export const sharedResolverRules: ComponentRules = {
     },
   ],
   missingVariants: [
-    { pattern: /^md\.comp\.(?:extended-)?fab\.surface\./, key: "fab/surface", issue: 1154 },
     {
       pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
       key: "scroll-field/multi-digit-widths",
@@ -183,9 +184,10 @@ const mergedRules = {
   specSpellingTypos: allRules.flatMap(rules => rules.specSpellingTypos ?? []),
   acceptedDeviations: allRules.flatMap(rules => rules.acceptedDeviations ?? []),
   missingVariants: allRules.flatMap(rules => rules.missingVariants ?? []),
+  notMeasurable: allRules.flatMap(rules => rules.notMeasurable ?? []),
   noValue: allRules.flatMap(rules => rules.noValue ?? []),
 };
-const { superseded, notApplicableByPage, specSpellingTypos, acceptedDeviations, missingVariants, noValue } = mergedRules;
+const { superseded, notApplicableByPage, specSpellingTypos, acceptedDeviations, missingVariants, notMeasurable, noValue } = mergedRules;
 
 type Pin = { file: string; sha256: string; read: string; carbon?: string };
 type TokenEntry = {
@@ -394,6 +396,14 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
     ...(variant.issue !== undefined && { issue: variant.issue }),
     issueKey: variant.key,
   };
+  const declaredNotMeasurable = notMeasurable.find(rule => rule.pattern.test(token));
+  if (declaredNotMeasurable) {
+    return {
+      ...base, state: "not-measurable",
+      reasonCode: declaredNotMeasurable.reasonCode ?? "behaviour",
+      reason: declaredNotMeasurable.reason,
+    };
+  }
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
   if (measured) return { ...base, state: "measured" };

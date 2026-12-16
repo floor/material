@@ -17,13 +17,13 @@ afterEach(() => rm(directory, { recursive: true, force: true }));
 const reset = () => artifactTransportError(Object.assign(new Error("socket hang up"), { code: "ECONNRESET" }));
 const capture = () => screenshotError(new Error("page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot\nCall log:"));
 
-async function attempt(failures: unknown[]) {
+async function attempt(failures: unknown[], waits: number[] = []) {
   const calls: number[] = [];
   const result = await withRunnerRetry(budget, async number => {
     calls.push(number);
     if (number <= failures.length) throw failures[number - 1];
     return "ok";
-  }).catch(error => error);
+  }, async ms => { waits.push(ms); }).catch(error => error);
   return { calls, result };
 }
 
@@ -65,6 +65,30 @@ test("other API errors, corrupt archives and screenshot failures never qualify",
 test("the artifact and screenshot share one budget", async () => {
   expect((await attempt([reset()])).calls).toEqual([1, 2]);
   expect((await attempt([capture()])).calls).toEqual([1]);
+});
+
+test("retries a transient artifact HTTP 5xx once after a backoff", async () => {
+  const waits: number[] = [];
+  const transient = artifactTransportError(new Error("Artifact request failed: HTTP 503"));
+  expect(transient).toBeInstanceOf(RetryableRunnerError);
+  expect(await attempt([transient], waits)).toEqual({ calls: [1, 2], result: "ok" });
+  expect(waits).toEqual([1000]);
+});
+
+test("raises a second artifact HTTP 5xx and never retries an HTTP 4xx", async () => {
+  const waits: number[] = [];
+  const first = artifactTransportError(new Error("Artifact request failed: HTTP 503"));
+  const second = artifactTransportError(new Error("Artifact request failed: HTTP 502"));
+  expect(await attempt([first, second], waits)).toEqual({ calls: [1, 2], result: second });
+  expect(waits).toEqual([1000]);
+  for (const status of [400, 401, 403, 404, 429]) {
+    await rm(budget, { force: true });
+    const error = artifactTransportError(new Error(`Artifact request failed: HTTP ${status}`));
+    expect(error).not.toBeInstanceOf(RetryableRunnerError);
+    const statusWaits: number[] = [];
+    expect(await attempt([error], statusWaits)).toEqual({ calls: [1], result: error });
+    expect(statusWaits).toEqual([]);
+  }
 });
 
 const require = createRequire(import.meta.url);
