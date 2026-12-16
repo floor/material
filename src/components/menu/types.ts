@@ -156,7 +156,7 @@ export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuG
  * @category Components
  */
 /** Menu variants */
-export type MenuVariant = "baseline" | "vertical";
+export type MenuVariant = "baseline" | "vertical" | "horizontal";
 
 /** Colour mappings for the vertical menu */
 export type MenuColor = "standard" | "vibrant";
@@ -214,17 +214,18 @@ export interface MenuConfig {
   items: MenuContent[];
 
   /**
-   * Menu variant. `'vertical'` is the M3 expressive menu: a rounded
+   * Menu variant. `'vertical'` is the M3 expressive vertical menu: a rounded
    * container holding items that sit apart and change shape as they are
-   * hovered, focused, pressed or selected. `'baseline'` restores the
-   * squared 4dp container and 48dp items.
+   * hovered, focused, pressed or selected. `'horizontal'` arranges items in a
+   * pill-shaped row. `'baseline'` restores the squared 4dp container and
+   * 48dp items.
    * @default 'vertical'
    */
   variant?: MenuVariant;
 
   /**
-   * Colour mapping for the vertical variant. `'vibrant'` is tertiary-based
-   * and more prominent, so it should be used sparingly.
+   * Colour mapping for the expressive (`'vertical'` / `'horizontal'`) variants.
+   * `'vibrant'` is tertiary-based and more prominent, so it should be used sparingly.
    */
   color?: MenuColor;
 

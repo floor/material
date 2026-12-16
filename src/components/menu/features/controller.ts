@@ -217,36 +217,40 @@ const withController =
     }
 
     // Add icon if provided
+    const hasText = Boolean(item.text.trim());
     if (item.icon) {
       const iconElement = document.createElement("span");
       iconElement.className = `${component.getClass("menu__item-icon")}`;
       // The item's name is its text. The icon is decorative beside that text.
       // An item with no text keeps the icon, so the svg can still name it.
-      if (item.text.trim()) iconElement.setAttribute("aria-hidden", "true");
+      if (hasText) iconElement.setAttribute("aria-hidden", "true");
       setHTML(iconElement, item.icon);
       contentContainer.appendChild(iconElement);
+      if (!hasText) itemElement.classList.add(`${itemClass}--icon-only`);
     }
 
-    // Add text
-    const textElement = document.createElement("span");
-    textElement.className = `${component.getClass("menu__item-text")}`;
-    textElement.textContent = item.text;
+    // Add text (icon-only items omit the empty text node so padding stays symmetric)
+    if (hasText || !item.icon) {
+      const textElement = document.createElement("span");
+      textElement.className = `${component.getClass("menu__item-text")}`;
+      textElement.textContent = item.text;
 
-    if (item.supportingText) {
-      // A label and a line under it: the two stack, so they go in their own
-      // box rather than beside the icon and the trailing text
-      const labelElement = document.createElement("span");
-      labelElement.className = `${component.getClass("menu__item-label")}`;
-      const supportingElement = document.createElement("span");
-      supportingElement.className = `${component.getClass(
-        "menu__item-supporting",
-      )}`;
-      supportingElement.textContent = item.supportingText;
-      labelElement.appendChild(textElement);
-      labelElement.appendChild(supportingElement);
-      contentContainer.appendChild(labelElement);
-    } else {
-      contentContainer.appendChild(textElement);
+      if (item.supportingText) {
+        // A label and a line under it: the two stack, so they go in their own
+        // box rather than beside the icon and the trailing text
+        const labelElement = document.createElement("span");
+        labelElement.className = `${component.getClass("menu__item-label")}`;
+        const supportingElement = document.createElement("span");
+        supportingElement.className = `${component.getClass(
+          "menu__item-supporting",
+        )}`;
+        supportingElement.textContent = item.supportingText;
+        labelElement.appendChild(textElement);
+        labelElement.appendChild(supportingElement);
+        contentContainer.appendChild(labelElement);
+      } else {
+        contentContainer.appendChild(textElement);
+      }
     }
 
     // Add shortcut if provided

@@ -106,8 +106,12 @@ export const getElementConfig = (config: MenuConfig) => {
       config.visible ? MENU_CLASSES.VISIBLE : null,
       config.dense ? `${config.prefix}-menu--dense` : null,
       config.selectedIndicator === "check" ? `${config.prefix}-menu--indicator-check` : null,
-      // The expressive vertical menu (default unless variant is "baseline"), and its colour mapping
-      config.variant !== "baseline" ? `${config.prefix}-menu--vertical` : null,
+      // The expressive menu (vertical by default, or horizontal) and its colour mapping
+      config.variant === "horizontal"
+        ? `${config.prefix}-menu--horizontal`
+        : config.variant !== "baseline"
+          ? `${config.prefix}-menu--vertical`
+          : null,
       config.variant !== "baseline" && config.color === "vibrant"
         ? `${config.prefix}-menu--vibrant`
         : null,
