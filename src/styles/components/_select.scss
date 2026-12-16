@@ -5,11 +5,16 @@
 @use "../../styles/abstract/mixins" as m;
 @use "../../styles/abstract/theme" as t;
 
+@use "../abstract/text-field-baseline";
+
 $component: "#{base.$prefix}-select";
 $field: "#{base.$prefix}-text-field";
 $menu: "#{base.$prefix}-menu";
 
 .#{$component} {
+    // Select has its own baseline text-field token set.
+    @include text-field-baseline.appearance;
+
     // Base styles - building on text field base. No width of its own: unsized,
     // a select is the text field's 280px, as <m-select> is; it took 100% of
     // its container, which the text field never did.

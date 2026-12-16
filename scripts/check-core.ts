@@ -129,7 +129,7 @@ try {
   await checkComposeIconLabel(page);
   await checkTextField(page);
   await checkTextFieldTokens(page);
-  await checkTextFieldAnatomy(page);
+  await checkTextFieldAnatomy(page, await readFile(join(fixture.installed, "dist/compat/3.16.css"), "utf8"));
   await checkTextFieldPlaceholder(page);
   await checkTextFieldA11y(page);
   await checkTextFieldLatePlacement(page);
