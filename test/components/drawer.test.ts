@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import createDrawer, { createNavigationDrawer, type DrawerSectionEvent } from "../../src/components/drawer";
+import * as coreIcons from "../../src/core/icons";
 import { setIcons } from "../../src/core/icons";
 import { callbacksFixture } from "./callbacks.fixture";
 
@@ -131,7 +132,12 @@ test("drawer sections use the registered chevron and keep the default fallback",
     setIcons({ "expand-more": null });
   }
   const fallback = mount(createDrawer({ items }));
-  expect(fallback.element.querySelector('.mtrl-drawer__item-chevron svg[width="24"] path')).not.toBeNull();
+  const glyph = Reflect.get(coreIcons, "EXPAND_MORE_ICON");
+  expect(typeof glyph).toBe("string");
+  const expected = fallback.element.ownerDocument.createElement("span");
+  expected.innerHTML = glyph;
+  expect(fallback.element.querySelector(".mtrl-drawer__item-chevron svg")?.outerHTML)
+    .toBe(expected.firstElementChild?.outerHTML);
 });
 
 test("createNavigationDrawer and createDrawer build the same element", () => {

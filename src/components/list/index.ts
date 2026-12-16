@@ -4,6 +4,7 @@
 
 // Export main component factory
 export { default, default as createList } from "./list";
+export { renderListRow } from "./row";
 
 // Export the opt-in single-select listbox enhancer
 export { default as withSingleSelectListbox } from "./features/listbox";
