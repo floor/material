@@ -3,6 +3,7 @@
     "divider-sheet-conformance:check",
     "forced-colors-edges:check",
     "sheet-closed-focus:check",
+    "side-sheet-detached:check",
     "side-sheet-divider:check",
     "side-sheet-pressed-state:check",
     "spring-tokens:check"

@@ -21,6 +21,7 @@ const tables: ComponentTables = {
     { match: { variant: "modal", state: "hover" }, fixtureCase: "modal/hover/light" },
     { match: { variant: "modal", state: "pressed" }, fixtureCase: "modal/pressed/light" },
     { match: { variant: "modal", state: "rest" }, fixtureCase: "modal/ltr/end/light" },
+    { match: { scope: "detached" }, fixtureCase: "modal/detached" },
     { match: { variant: "standard", state: "rest" }, fixtureCase: "standard/ltr/end/light" },
     { match: { state: "rest" }, fixtureCase: "standard/ltr/end/light" },
     ...([
@@ -34,7 +35,6 @@ const tables: ComponentTables = {
     })),
   ],
   manual: [
-    { suffix: "detached.container.shape", reason: "The detached fixture does not mount a detached surface. Its painted geometry is still docked." },
     { suffix: "docked.headline.type", reason: "The composite type has no pinned comparison value. Its individual metrics are measurable." },
   ],
 };

@@ -529,7 +529,11 @@ test("rail spacing, switch paint, and sheet subjects retain their measurement co
   expect(row("side-sheet", "sheet.side.docked.headline.color")).toMatchObject({
     case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
   });
-  expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
+  expect(row("side-sheet", "sheet.side.detached.container.shape")).toMatchObject({
+    case: "modal/detached",
+    probe: { part: "surface", style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] },
+  });
 });
 
 test("font-family tokens stay manual while unresolved null typography placeholders emit noValue", () => {
