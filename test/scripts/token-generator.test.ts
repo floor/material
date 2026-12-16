@@ -753,7 +753,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
-    case: "assist/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
+    case: "filter/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
   });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
@@ -761,7 +761,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
-    part: "label", style: "fontSize", requireFont: "Google Sans Text",
+    part: "label", style: "fontSize", typographyRole: "LabelLarge",
   });
 });
 
