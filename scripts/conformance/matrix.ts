@@ -777,7 +777,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
             ? typographyScalar(metric.style, reference.value) : undefined;
         const scalarSpec = scalar(spec) !== undefined;
         const bareSpecRole = row.m3Token && metric.kind === "typography" && !spec.resolved &&
-          /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
+          /^(?:Emphasized)?(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
         const roleValue = typographyRoleValue(metric.style, result.roleTypography);
         const measuredScalar = typographyScalar(metric.style, roleValue ?? null);
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {

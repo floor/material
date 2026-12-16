@@ -229,7 +229,7 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
     (dialog.ownerDocument.activeElement as HTMLElement | null)?.blur();
     if (focus) dialog.querySelector<HTMLElement>(focus)!.focus();
     const pixel = (css: string) => { const probe = document.createElement("i"); probe.style.color = css; document.body.append(probe); const context = document.createElement("canvas").getContext("2d")!; context.fillStyle = getComputedStyle(probe).color; probe.remove(); context.fillRect(0, 0, 1, 1); return context.getImageData(0, 0, 1, 1).data.join(); };
-    const roles = ["primary-container", "on-primary-container", "surface-container-highest", "on-surface", "on-surface-variant", "tertiary-container", "on-tertiary-container", "outline", "primary", "secondary"];
+    const roles = ["primary-container", "on-primary-container", "surface-container-highest", "surface-container-lowest", "surface-container", "on-primary", "on-surface", "on-surface-variant", "tertiary-container", "on-tertiary-container", "outline", "primary", "secondary"];
     const role = (css: string) => { if (css === "rgba(0, 0, 0, 0)") return "transparent"; const value = pixel(css); return roles.find(name => pixel(`var(--mtrl-sys-color-${name})`) === value) ?? css; };
     const part = (name: string) => dialog.querySelector<HTMLElement>(`.mtrl-time-picker__${name}`);
     const box = (name: string) => { const element = part(name); if (!element) return null; const r = element.getBoundingClientRect(), c = getComputedStyle(element); return { left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width), height: Math.round(r.height), font: `${c.fontSize}/${c.lineHeight}`, fill: role(c.backgroundColor), label: role(c.color), outline: c.outlineStyle === "none" ? "none" : `${c.outlineWidth} ${role(c.outlineColor)}`, outlineOffset: c.outlineOffset, border: `${c.borderTopWidth} ${role(c.borderTopColor)}` }; };
@@ -239,16 +239,40 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
       periodOverflow: part("period") ? getComputedStyle(part("period")!).overflow : null,
       labels: [...dialog.querySelectorAll<HTMLLabelElement>(".mtrl-time-picker__input-label")].map(label => `${label.textContent} ${getComputedStyle(label).fontSize} ${role(getComputedStyle(label).color)} for=${label.htmlFor === label.parentElement?.querySelector("input")?.id}`),
       overlay: getComputedStyle(dialog, "::before").content,
+      faceFill: part("dial-face") ? role(getComputedStyle(part("dial-face")!).backgroundColor) : null,
+      contentGap: getComputedStyle(part("content")!).rowGap,
+      contentColumnGap: getComputedStyle(part("content")!).columnGap,
+      inputGap: getComputedStyle(part("input-container")!).rowGap,
+      dialogPadding: getComputedStyle(dialog).padding,
     };
     picker.destroy();
     document.documentElement.dir = "ltr";
     return result;
   }, { config, dir, focus });
 
-  // Dial, 12h, vertical: 96x80 Display Large boxes, the hour filled
-  // primary-container; a 24dp on-surface colon; AM/PM 52x80, 12dp after the time,
-  // a 1dp outline, the selected half tertiary-container, the other transparent.
-  const dial = await measure({ type: "dial", format: "12h" });
+  // Expressive dial (the default): 132x120 vibrant fields on
+  // surface-container-lowest, primary selected label; a 16dp colon; a 56x120
+  // pill period selector 8dp after the fields; the 256dp dial on
+  // surface-container-lowest 12dp below the display.
+  const expressive = await measure({ type: "dial", format: "12h" });
+  assert.deepEqual([expressive.hours?.width, expressive.hours?.height, expressive.hours?.font, expressive.hours?.fill, expressive.hours?.label], [132, 120, "57px/64px", "surface-container-lowest", "primary"], "expressive dial: the selected hour field");
+  assert.deepEqual([expressive.minutes?.fill, expressive.minutes?.label], ["surface-container-lowest", "on-surface"], "expressive dial: the unselected minute field");
+  assert.deepEqual([expressive.separator?.width, expressive.separator?.height, expressive.separator?.label], [16, 120, "on-surface"], "expressive dial: the 16dp colon");
+  assert.deepEqual([expressive.period?.width, expressive.period?.height, expressive.period!.left - expressive.selectors!.right], [56, 120, 8], "expressive dial: AM/PM 56x120dp, 8dp after the time");
+  assert.deepEqual([expressive.faceFill, expressive.contentGap], ["surface-container-lowest", "12px"], "expressive dial: the face colour and the 12dp display-to-dial gap");
+
+  // Expressive dial horizontal: 100x120 fields, the period selector below them
+  // 16dp apart with 100x40 options 16dp apart; 52dp to the dial; 24dp padding.
+  const expressiveHorizontal = await measure({ type: "dial", format: "12h", orientation: "horizontal" });
+  assert.deepEqual([expressiveHorizontal.hours?.width, expressiveHorizontal.hours?.height, expressiveHorizontal.period?.width, expressiveHorizontal.period?.height], [100, 120, 216, 40], "expressive horizontal dial: 100x120 fields and a 216x40 period selector");
+  assert.deepEqual([expressiveHorizontal.am?.width, expressiveHorizontal.am?.height, expressiveHorizontal.am?.fill, expressiveHorizontal.am?.label], [100, 40, "primary-container", "on-primary-container"], "expressive horizontal dial: a 100x40 selected period option");
+  assert.deepEqual([expressiveHorizontal.contentColumnGap, expressiveHorizontal.inputGap, expressiveHorizontal.dialogPadding], ["52px", "16px", "24px"], "expressive horizontal dial: 52dp display gap, 16dp period gap, 24dp padding");
+
+  // Baseline dial (variant: "baseline"): 96x80 Display Large boxes, the hour
+  // filled primary-container; a 24dp on-surface colon; AM/PM 52x80, 12dp after
+  // the time, a 1dp outline, the selected half tertiary-container, the other
+  // transparent.
+  const dial = await measure({ type: "dial", format: "12h", variant: "baseline" });
   assert.deepEqual([dial.hours?.width, dial.hours?.height, dial.hours?.font, dial.hours?.fill, dial.hours?.label], [96, 80, "57px/64px", "primary-container", "on-primary-container"], "dial: the selected hour box");
   assert.deepEqual([dial.minutes?.fill, dial.minutes?.label], ["surface-container-highest", "on-surface"], "dial: the unselected minute box");
   assert.deepEqual([dial.separator?.width, dial.separator?.label], [24, "on-surface"], "dial: the colon");
@@ -258,7 +282,7 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
   assert.equal(dial.overlay, "none", "no surface-tint overlay");
 
   // Dial, 24h, vertical: the boxes widen to 114dp.
-  const military = await measure({ type: "dial", format: "24h" });
+  const military = await measure({ type: "dial", format: "24h", variant: "baseline" });
   assert.deepEqual([military.hours?.width, military.minutes?.width, military.period], [114, 114, null], "24h dial: 114dp boxes, no AM/PM");
 
   // Input: 96x72 Display Medium fields, labelled Hour and Minute below in Body
@@ -270,18 +294,18 @@ async function checkTimePickerTokens(page: Page): Promise<void> {
   assert.deepEqual([input.period?.width, input.period?.height], [52, 72], "input: AM/PM 52x72dp");
 
   // Horizontal: AM/PM lies flat, 216x38dp.
-  const horizontal = await measure({ type: "dial", format: "12h", orientation: "horizontal" });
+  const horizontal = await measure({ type: "dial", format: "12h", orientation: "horizontal", variant: "baseline" });
   assert.deepEqual([horizontal.period?.width, horizontal.period?.height], [216, 38], "horizontal: AM/PM 216x38dp");
 
   await page.keyboard.press("Tab");
   const focusedAM = await measure({ type: "input", format: "12h" }, "ltr", ".mtrl-time-picker__period-am");
-  const focusedPM = await measure({ type: "dial", format: "12h", orientation: "horizontal" }, "rtl", ".mtrl-time-picker__period-pm");
+  const focusedPM = await measure({ type: "dial", format: "12h", orientation: "horizontal", variant: "baseline" }, "rtl", ".mtrl-time-picker__period-pm");
   assert.deepEqual([focusedAM.am?.outline, focusedAM.am?.outlineOffset, focusedAM.periodOverflow], ["3px secondary", "2px", "visible"], "input mode: the AM ring extends past the group");
   assert.deepEqual([focusedPM.pm?.outline, focusedPM.pm?.outlineOffset, focusedPM.periodOverflow], ["3px secondary", "2px", "visible"], "RTL horizontal dial: the PM ring extends past the group");
 
   // Right to left: the time still reads hours then minutes, left to right; AM/PM
   // moves to the other side, still 12dp away.
-  const rtl = await measure({ type: "dial", format: "12h" }, "rtl");
+  const rtl = await measure({ type: "dial", format: "12h", variant: "baseline" }, "rtl");
   assert.ok(rtl.hours!.left < rtl.minutes!.left, "rtl: hours before minutes, left to right");
   assert.equal(rtl.selectors!.left - rtl.period!.right, 12, "rtl: AM/PM on the left, 12dp from the time");
 }
