@@ -36,6 +36,41 @@ const elementHtml = `<!doctype html><html><head>
   </script>
 </body></html>`;
 
+const navFactoryHtml = `<!doctype html><html><head>
+  <link rel="stylesheet" href="/dist/styles.css">
+</head><body>
+  <div id="mount" style="width:600px;height:240px"></div>
+  <script type="module">
+    import { createCarousel } from "/dist/components/carousel/index.js";
+    const btn = document.createElement("button");
+    btn.id = "b-btn";
+    btn.textContent = "Action";
+    const carousel = createCarousel({
+      slides: [
+        { title: "A" },
+        { title: "B", disabled: true, content: btn },
+        { title: "C" },
+      ],
+    });
+    document.getElementById("mount").appendChild(carousel.element);
+  </script>
+</body></html>`;
+
+const navElementHtml = `<!doctype html><html><head>
+  <link rel="stylesheet" href="/dist/styles.css">
+</head><body>
+  <m-carousel id="el" style="width:600px;height:240px">
+    <m-carousel-item label="A"></m-carousel-item>
+    <m-carousel-item disabled label="B" button-text="Action" button-url="#action"></m-carousel-item>
+    <m-carousel-item label="C"></m-carousel-item>
+  </m-carousel>
+  <script type="module">
+    import "/dist/elements/css/carousel.js";
+    import { defineCarousel } from "/dist/elements/index.js";
+    defineCarousel();
+  </script>
+</body></html>`;
+
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
@@ -54,6 +89,8 @@ const server = Bun.serve({
     }
     if (url.pathname === "/factory") return new Response(factoryHtml, { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/element") return new Response(elementHtml, { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/nav-factory") return new Response(navFactoryHtml, { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/nav-element") return new Response(navElementHtml, { headers: { "Content-Type": "text/html" } });
     return new Response("Not found", { status: 404 });
   },
 });
@@ -101,6 +138,56 @@ async function verify(page: Page, engine: string): Promise<void> {
     assert.equal(state.pointerEvents, "none", `${engine} (${kind}): disabled pointer-events is none`);
     assert.equal(state.enabledAriaDisabled, false, `${engine} (${kind}): enabled slide is not disabled`);
     assert.equal(state.enabledOpacity, 1, `${engine} (${kind}): enabled slide opacity is 1`);
+  }
+
+  for (const kind of ["factory", "element"] as const) {
+    await page.goto(`${base}/nav-${kind}`, { waitUntil: "load" });
+    await page.waitForTimeout(150);
+
+    const bBtnTab = await page.evaluate((isEl) => {
+      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
+      const items = Array.from(root.querySelectorAll(".mtrl-carousel__item")) as HTMLElement[];
+      const btn = items[1].querySelector<HTMLElement>("button, a") ?? document.getElementById("b-btn");
+      items[0].focus();
+      return btn ? btn.tabIndex : null;
+    }, kind === "element");
+    assert.equal(bBtnTab, -1, `${engine} (nav-${kind}): disabled slide interactive descendant has tabIndex=-1`);
+
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(100);
+    const afterRight = await page.evaluate((isEl) => {
+      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
+      const active = root.activeElement as HTMLElement | null;
+      return active?.dataset.index ?? null;
+    }, kind === "element");
+    assert.equal(afterRight, "2", `${engine} (nav-${kind}): ArrowRight from A skips disabled B and lands on C`);
+
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(100);
+    const afterLeft = await page.evaluate((isEl) => {
+      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
+      const active = root.activeElement as HTMLElement | null;
+      return active?.dataset.index ?? null;
+    }, kind === "element");
+    assert.equal(afterLeft, "0", `${engine} (nav-${kind}): ArrowLeft from C skips disabled B and returns to A`);
+
+    await page.keyboard.press("End");
+    await page.waitForTimeout(100);
+    const afterEnd = await page.evaluate((isEl) => {
+      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
+      const active = root.activeElement as HTMLElement | null;
+      return active?.dataset.index ?? null;
+    }, kind === "element");
+    assert.equal(afterEnd, "2", `${engine} (nav-${kind}): End lands on enabled C`);
+
+    await page.keyboard.press("Home");
+    await page.waitForTimeout(100);
+    const afterHome = await page.evaluate((isEl) => {
+      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
+      const active = root.activeElement as HTMLElement | null;
+      return active?.dataset.index ?? null;
+    }, kind === "element");
+    assert.equal(afterHome, "0", `${engine} (nav-${kind}): Home lands on enabled A`);
   }
 
   console.log(`${engine}: carousel disabled passed`);

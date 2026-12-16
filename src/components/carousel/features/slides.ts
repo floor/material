@@ -67,6 +67,23 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
   }
 };
 
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+/** Moves focusable descendants of a slide out of (or back into) sequential tab order. */
+export const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (off) {
+      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
+      el.setAttribute("tabindex", "-1");
+    } else if (el.dataset.axTab !== undefined) {
+      const previous = el.dataset.axTab;
+      if (previous) el.setAttribute("tabindex", previous);
+      else el.removeAttribute("tabindex");
+      delete el.dataset.axTab;
+    }
+  }
+};
+
 /**
  * One slide element. The class, the role and the children come from the
  * slide. The engine writes the index, the accessible name and the image's
@@ -80,6 +97,7 @@ export const createSlideElement = (prefix: string, slide: CarouselSlide, index: 
   if (slide.disabled) el.setAttribute("aria-disabled", "true");
   el.tabIndex = slide.disabled ? -1 : 0;
   fill(el, slide, index, prefix);
+  if (slide.disabled) setInnerTabIndex(el, true);
   return el;
 };
 

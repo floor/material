@@ -1220,16 +1220,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.05",
+          "value": "0.12",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "carousel/m3/carousel-item/with-outline/focus/outline/color",
@@ -1534,7 +1533,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "49636430c68ced6047b622e6edb1629bfaf38dc49612de2b2b358f4d961d077e",
-    "measurementHash": "2b655f0084bbf0b47abb4411c80e91d2c0cc2a400a8ae257d133df22a594c610"
+    "inputHash": "0eb98eef2ef1d561d999e5f08a44dbecda8d30a0cba9efea24b5d3c5a85e468a",
+    "measurementHash": "1a85dca3a95e196f124560dd8d19de0f13ce5c05e332c179f18627b34a1ad67c"
   }
 }

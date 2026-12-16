@@ -367,6 +367,7 @@
     ".mtrl-carousel__item--outlined:focus-visible",
     ".mtrl-carousel__item--outlined:hover,.mtrl-carousel__item--outlined:active",
     ".mtrl-carousel__item--outlined[aria-disabled=true],.mtrl-carousel__item--outlined.mtrl-carousel__item--disabled",
+    ".mtrl-carousel__item--outlined[aria-disabled=true]>.mtrl-carousel__image,.mtrl-carousel__item--outlined[aria-disabled=true]>.mtrl-carousel__content,.mtrl-carousel__item--outlined.mtrl-carousel__item--disabled>.mtrl-carousel__image,.mtrl-carousel__item--outlined.mtrl-carousel__item--disabled>.mtrl-carousel__content",
     ".mtrl-carousel__item:active",
     ".mtrl-carousel__item:active:not(:has(>.mtrl-ripple))::before",
     ".mtrl-carousel__item:focus",

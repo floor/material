@@ -56,4 +56,44 @@ describe("carousel disabled item", () => {
     expect(items[1]?.classList.contains("mtrl-carousel__item--disabled")).toBe(false);
     carousel.destroy();
   });
+
+  test("skips disabled slides on ArrowRight/ArrowLeft and keeps disabled descendants out of tab order", () => {
+    const btn = document.createElement("button");
+    btn.textContent = "Action";
+    const carousel = createCarousel({
+      slides: [
+        { title: "A" },
+        { title: "B", disabled: true, content: btn },
+        { title: "C" },
+      ],
+    });
+    document.body.append(carousel.element);
+    const items = Array.from(carousel.element.querySelectorAll(".mtrl-carousel__item")) as HTMLElement[];
+    expect(btn.getAttribute("tabindex")).toBe("-1");
+    items[0]!.focus();
+    items[0]!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(document.activeElement).toBe(items[2]!);
+    items[2]!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(document.activeElement).toBe(items[0]!);
+    carousel.destroy();
+  });
+
+  test("skips disabled leading and trailing slides on Home and End", () => {
+    const carousel = createCarousel({
+      slides: [
+        { title: "D0", disabled: true },
+        { title: "A" },
+        { title: "B" },
+        { title: "D1", disabled: true },
+      ],
+    });
+    document.body.append(carousel.element);
+    const items = Array.from(carousel.element.querySelectorAll(".mtrl-carousel__item")) as HTMLElement[];
+    items[1]!.focus();
+    items[1]!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    expect(document.activeElement).toBe(items[2]!);
+    items[2]!.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+    expect(document.activeElement).toBe(items[1]!);
+    carousel.destroy();
+  });
 });

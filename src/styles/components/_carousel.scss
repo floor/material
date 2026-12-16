@@ -142,7 +142,14 @@ $component: '#{base.$prefix}-carousel';
 
       &[aria-disabled='true'],
       &.#{$component}__item--disabled {
+        opacity: 1;
+        background-color: t.alpha('surface', 0.38);
         border-color: t.alpha('outline', 0.12);
+
+        > .#{$component}__image,
+        > .#{$component}__content {
+          opacity: 0.38;
+        }
       }
     }
   }

@@ -4,7 +4,7 @@
  *
  * Each `<m-carousel-item>` declares one item (`src`, `alt`, `width`, `height`,
  * `loading`, `decoding`, `description`, `button-text`, `button-url`, `value`,
- * `item-width`, and its name). `label` names the item. `title` does when `label` is absent.
+ * `item-width`, `disabled`, `outlined`, and its name). `label` names the item. `title` does when `label` is absent.
  * Otherwise its text is the name. The carousel reads them into the factory's
  * config and updates in place when they change; the children stay where the
  * framework put them. `width` and `height` are the image's intrinsic pixels.
