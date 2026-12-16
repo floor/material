@@ -67,12 +67,21 @@ function normalizedOutput(member: string, text: string): string {
 }
 
 /** Record each source's own emitted bytes before shared output is assembled. */
+export function recordCatalogueSourceOutputs(
+  graph: CatalogueInputGraph, output: string, sources: Iterable<string>, text: string,
+): void {
+  const hash = createHash("sha256").update(normalizedOutput(output, text)).digest("hex");
+  for (const source of sources) {
+    const path = sourcePath(source);
+    if (!path.startsWith("src/")) continue;
+    const byOutput = graph.sourceOutputs.get(path) ?? new Map<string, string>();
+    byOutput.set(output, hash);
+    graph.sourceOutputs.set(path, byOutput);
+  }
+}
+
 export function recordCatalogueSourceOutput(graph: CatalogueInputGraph, output: string, source: string, text: string): void {
-  const path = sourcePath(source);
-  if (!path.startsWith("src/")) return;
-  const byOutput = graph.sourceOutputs.get(path) ?? new Map<string, string>();
-  byOutput.set(output, createHash("sha256").update(normalizedOutput(output, text)).digest("hex"));
-  graph.sourceOutputs.set(path, byOutput);
+  recordCatalogueSourceOutputs(graph, output, [source], text);
 }
 
 export function catalogueInputReceipt(graph: CatalogueInputGraph): CatalogueInputReceipt {

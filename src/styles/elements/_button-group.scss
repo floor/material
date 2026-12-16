@@ -139,7 +139,7 @@ $icon-first: ':has(> [icon]:empty:first-child)';
   align-items: center;
   flex: none;
   min-width: 58px;
-  font-family: var(--mtrl-ref-typeface-plain,Roboto,sans-serif);
+  font-family: var(--mtrl-ref-typeface-plain,Google Sans Text,Roboto,sans-serif);
   @include item('s');
 
   &[icon]:empty { min-width: 0; padding: 0; aspect-ratio: 1; }
