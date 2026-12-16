@@ -4,8 +4,8 @@
  * #1776: the baseline Extended FAB label typography.
  *
  * M3 baseline Extended FAB uses LabelLarge: 14px / 20px / 500 / 0.1px. The
- * shipped component sheet keeps the existing Roboto/plain family and its
- * literal LabelLarge metrics; the M3 Google Sans Text family is left to #1332.
+ * shipped component sheet keeps the plain family (Google Sans Text first after
+ * #1801, Roboto fallback) and its literal LabelLarge metrics.
  * LabelLarge and TitleSmall share all four metrics, so the role is identified
  * from the opt-in typescale-token profile declaration and the conformance
  * role resolver, not from the metrics alone.
@@ -71,7 +71,7 @@ const LABEL_LARGE = {
   fontWeight: "500",
   letterSpacing: "0.1px",
 } as const;
-const EXISTING_FAMILY = "Roboto";
+const EXISTING_FAMILY = "Google Sans Text";
 const VARIANTS = ["primary-container", "primary", "secondary", "tertiary"] as const;
 const pageHtml = `<!doctype html><html lang="en" data-theme="baseline" data-theme-mode="light"><head><meta charset="utf-8">
 <style>body{margin:0;padding:24px;display:flex;gap:24px;flex-wrap:wrap}</style></head><body></body></html>`;
@@ -273,7 +273,7 @@ const runEngine = async (target: Browser | BrowserContext, engine: string): Prom
       if (kind === "factory" && variant === "primary-container") {
         const declaration = reading.declaration;
         check((declaration["font-family"] ?? "").includes("--mtrl-ref-typeface-plain") && (declaration["font-family"] ?? "").includes("Roboto"),
-          `${at}: default CSS declaration keeps the existing plain/Roboto family (${declaration["font-family"]})`);
+          `${at}: default CSS declaration keeps the plain family token with Roboto fallback (${declaration["font-family"]})`);
         eq([declaration["font-size"], declaration["line-height"], declaration["letter-spacing"], declaration["font-weight"]],
           [LABEL_LARGE.fontSize, LABEL_LARGE.lineHeight, LABEL_LARGE.letterSpacing, LABEL_LARGE.fontWeight],
           `${at}: default CSS declaration literals match LabelLarge`);
