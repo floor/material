@@ -365,8 +365,6 @@ export const withTracks =
       activeStart = A0; activeEnd = first;
       parts = [[A0, A0, false], [A0, sub(first, firstGap), true], [add(first, firstGap), A1, false]];
     }
-    // A standard slider has no inactive piece at the start of the track.
-    const standard = !config.centered && !(config.range && state.secondValue !== null);
     // The pieces stop at the ends' inset. Compose's drawTrack keeps a corner
     // threshold for the ends (Slider.kt drawTrack): a piece that would only fill
     // the inset before the first tick or after the last one is dropped, so an end
@@ -426,9 +424,14 @@ export const withTracks =
           : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
-    // A stop indicator ends each inactive piece that is drawn. With ticks the ends are
-    // ticks already. Its start is the inset less its radius: 4dp in from the track's end.
-    dots[0].hidden = baseline || !!config.ticks || standard || cmp(parts[0][1], parts[0][0]) <= 0;
+    // A stop indicator ends each drawn track piece at the outer ends of the track:
+    // an active piece that reaches the start carries the active stop, and an
+    // inactive piece carries the inactive stop. With ticks the ends are ticks
+    // already. Its start is the inset less its radius: 4dp in from the track's end.
+    const activeStopAtStart = cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
+    const inactiveStopAtStart = cmp(parts[0][1], parts[0][0]) > 0;
+    dots[0].hidden = baseline || !!config.ticks || !(activeStopAtStart || inactiveStopAtStart);
+    dots[0].classList.toggle(component.getClass("slider__dot--active"), !baseline && !config.ticks && activeStopAtStart);
     dots[1].hidden = baseline || !!config.ticks || cmp(parts[2][1], parts[2][0]) <= 0;
     at(dots[0], alongCss(px(STOP_INDICATOR_INSET - STOP_INDICATOR_RADIUS)));
     at(dots[1], alongCss(ap(1, -(STOP_INDICATOR_INSET + STOP_INDICATOR_RADIUS))));
