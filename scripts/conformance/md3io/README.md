@@ -1,8 +1,18 @@
 # md3.io token exports
 
-`export-families.py` writes the md3.io family exports (`<family>-family.json`, schema 4) from the
-conformance matrix records, the token generator and the pinned M3 snapshots; run it as
-`M3_MATRIX_WORKTREE=<checkout> M3_EXPORT_OUT=<output dir> python3 -I scripts/conformance/md3io/export-families.py`.
+Run the same command as the conformance export workflow from a clean checkout of
+`next` with dependencies installed. Use a fresh directory for each export.
+
+```sh
+out=$(mktemp -d)
+M3_EXPORT_OUT="$out" M3_MATRIX_REF=HEAD M3_MATERIAL_BRANCH=next python3 -I scripts/conformance/md3io/export-families.py
+```
+
+The exporter writes the family files (schema 4) and `totals.json` (schema 1), verifies
+the counts, then writes `head.json` (schema 2). The manifest lists the SHA-256 digest of
+each payload and shares the commit, branch and UTC timestamp with the totals. A detached
+checkout needs an explicit branch for the manifest. Each push to `next` saves this directory
+as the `md3io-export` artifact for 30 days. The site builds from its own checkout.
 
 `combine-buttons-all.py` then builds `buttons-family-all.json` from the eight button-family files
 in the same output directory; run it the same way after the export.
@@ -43,8 +53,8 @@ For every bucket (`match`, `candidate`, `differs`, `notYetMeasured`, `notMeasura
 
 `totals.json` carries top-level `material` (`commit`, and `branch` when known from
 `M3_MATERIAL_BRANCH` or a named `M3_MATRIX_REF`; omitted on a detached `HEAD` or bare SHA),
-`generatedAt` (ISO-8601 UTC; set `M3_EXPORT_GENERATED_AT` in the publisher so `totals.json` and
-`head.json` share the same timestamp), `totals` (global material counts), `compose` (Compose
+`generatedAt` (ISO-8601 UTC, shared with `head.json` and overridable with
+`M3_EXPORT_GENERATED_AT`), `totals` (global material counts), `compose` (Compose
 Material 3 counts over the exact same `totals.denominator`, plus optional `version` and `date` from
 `conformance/reference.json`), and `families` (per-family `counts` map). An unbound token whose
 committed M3 catalogue value is `null` yields `no-value` (outside `denominator`); a bound token whose

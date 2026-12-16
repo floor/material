@@ -57,6 +57,16 @@ export const withStructure =
         : `${config.maxWidth}px`;
     }
 
+    // The docked (standard) sheet paints its inner-edge divider as a real
+    // surface so the token md.comp.sheet.side.docked.divider.color can be read
+    // from it. Modal sheets keep no docked divider.
+    if (!isModal) {
+      const divider = document.createElement("div");
+      divider.className = getClass(SIDE_SHEET_CLASSES.DIVIDER);
+      divider.setAttribute("aria-hidden", "true");
+      container.appendChild(divider);
+    }
+
     let title: HTMLElement | null = null;
     let closeButton: HTMLButtonElement | null = null;
 

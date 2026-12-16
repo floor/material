@@ -15,7 +15,9 @@ export const FAB_VARIANTS = {
   /** Secondary tone colour */
   SECONDARY: 'secondary',
   /** Tertiary tone colour */
-  TERTIARY: 'tertiary'
+  TERTIARY: 'tertiary',
+  /** Baseline Surface colour (surface-container-high fill, primary foreground) */
+  SURFACE: 'surface'
 } as const;
 
 /**

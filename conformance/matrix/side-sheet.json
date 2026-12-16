@@ -281,11 +281,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Present",
+          "value": "Absent",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "This probe checks the detached layout. The Material sheet supports standard and modal docking.",
@@ -402,42 +402,6 @@
           "compose": "no-value"
         },
         "note": "The website color diagram assigns OnSurfaceVariant to the headline. Compose 1.5.0 has no standalone side sheet.",
-        "issue": null
-      },
-      {
-        "id": "side-sheet/m3/sheet/side/detached/container/shape",
-        "property": "Container shape",
-        "aspect": "shape",
-        "m3Token": "md.comp.sheet.side.detached.container.shape",
-        "case": "modal/detached",
-        "element": "surface",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "CornerLarge",
-          "url": "https://m3.material.io/components/side-sheets/specs",
-          "section": "Tokens & specs · md.comp.sheet.side.detached.container.shape",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "CornerLarge",
-          "engines": null,
-          "resolved": {
-            "radius": "16px"
-          }
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
         "issue": null
       },
       {
@@ -835,6 +799,49 @@
         "material": {
           "value": "256px",
           "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/docked/divider/color",
+        "property": "Divider color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.divider.color",
+        "case": "standard/ltr/end/light",
+        "element": "divider",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.divider.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
         },
         "status": {
           "spec": "match",
@@ -1427,7 +1434,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "09c8e41fca2bd9c08d913430b03f9c7de37db69e1ec71a9da14601d219a15d85",
-    "measurementHash": "3c4c5e27c054a69ab51293397ec7f9e9c2d5edc2cb554bb59d6c6b09eeb05419"
+    "inputHash": "92d50ca7d64358dbd1619512d307d813ade6be98125085d7c0c232a392c6a540",
+    "measurementHash": "34f965029501dca77b3e75fdb53d2e169fd4cd1d12728f692f8655feff8a20fb"
   }
 }

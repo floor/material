@@ -3,6 +3,7 @@ import type { ComponentTables } from "../token-tables";
 const tables: ComponentTables = {
   parts: {
     container: "surface",
+    divider: "divider",
     "label-text": "title", headline: "title",
     icon: "icon",
     "state-layer": "layer",
@@ -35,7 +36,6 @@ const tables: ComponentTables = {
   ],
   manual: [
     { suffix: "docked.headline.type", reason: "The composite type has no pinned comparison value. Its individual metrics are measurable." },
-    { suffix: "docked.divider.color", reason: "The docked sheet does not paint a divider. The fixture declares that gap and has no binding row." },
   ],
 };
 
