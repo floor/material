@@ -528,6 +528,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__active-indicator::after {
                 opacity: v.state("hover-state-layer-opacity");
             }
+
+            // Keep the 8% coverage outside the expanding wave. Where the
+            // wave paints, source-over compositing raises it to 10%.
+            > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                $hover: v.state("hover-state-layer-opacity");
+                $pressed: v.state("pressed-state-layer-opacity");
+                opacity: calc(($pressed - $hover) / (1 - $hover));
+            }
         }
 
         &:focus-visible {
@@ -540,6 +548,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
             .#{$component}__active-indicator::after {
                 opacity: v.state("focus-state-layer-opacity");
+            }
+
+            &:hover > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                opacity: 0;
             }
         }
 
@@ -563,9 +575,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
         }
 
-        // Give the held ripple sole ownership of the pressed state layer as
-        // soon as the wave starts, so the hover layer does not paint beneath it.
-        &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
+        // Without hover, the wave paints the whole pressed state layer.
+        &:not(:hover):has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
             .#{$component}__active-indicator::after {
             opacity: 0;
             transition: none;
