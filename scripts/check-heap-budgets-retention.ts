@@ -14,11 +14,12 @@ const run = Bun.spawnSync(["bun", "run", "scripts/check-heap-budgets.ts", "--bat
 const output = `${run.stdout.toString()}\n${run.stderr.toString()}`;
 const batchLine = /^\[batch\][^\n]*/m.exec(output)?.[0];
 if (batchLine) console.log(batchLine);
-const saturation = /batch 50k-10k code saturation \d+ B > 1024 B/.test(output);
-if (run.exitCode !== 1 || !saturation) {
+const saturationLine = /batch 50k-10k code saturation \d+ B > 1024 B/.exec(output)?.[0];
+if (run.exitCode !== 1 || saturationLine === undefined) {
   console.error(output.slice(-4000));
   throw new Error(
     `Heap budget retention fixture did not fail with the code saturation message (exit ${run.exitCode})`,
   );
 }
+console.log(saturationLine);
 console.log("Heap budgets retention check passed: the retained-code fixture failed the saturation gate.");
