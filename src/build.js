@@ -25,11 +25,40 @@ const cards = [
 ];
 const opts={styles:'link',cssBase:'./assets/material/'};
 const cardHTML=cards.map(([slug,name,summary,demo])=>renderElement('m-card',{variant:'filled',class:'component-card'},`<div slot="media" class="demo">${demo}</div><a class="card-link" href="https://md3.io/components/${slug}/"><h3>${name}</h3><p>${summary}</p></a>`,opts)).join('\n');
-const description="Web components that follow Google's latest Material Design 3 guidelines, specs and accessibility.";
+const title = 'material — Material Design 3 Expressive for the web';
+const description = 'Small and fast web components that bring Material Design 3 Expressive to every stack. Explore the component library, live examples, and documentation.';
+const url = 'https://floor.github.io/material/';
+const image = 'https://md3.io/og-image.png';
+const imageAlt = 'material, the Material Design 3 component library for every framework.';
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'material',
+  description,
+  url,
+  codeRepository: 'https://github.com/floor/material',
+  license: 'MIT',
+  programmingLanguage: 'TypeScript',
+};
 const html=`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
-<title>material — Material Design, made for the web</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://md3.io/">
-<meta property="og:type" content="website"><meta property="og:title" content="material — Material Design, made for the web"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="https://md3.io/"><meta property="og:image" content="https://md3.io/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="material — Material Design, made for the web"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="https://md3.io/og-image.png">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(imageAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${image}">
+<meta name="twitter:image:alt" content="${esc(imageAlt)}">
+<script type="application/ld+json">${JSON.stringify(structuredData)}</script>
 <link rel="icon" href="assets/gem.svg" type="image/svg+xml"><link rel="stylesheet" href="assets/material/base-lite.css"><link rel="stylesheet" href="assets/material/button.css"><link rel="stylesheet" href="assets/site.css"><script type="module" src="assets/site.js"></script>
 </head><body><a class="skip" href="#expressive">Skip to components</a><div class="wrap">
 <header class="masthead"><a class="brand" href="https://md3.io/"><img src="assets/gem.svg" alt="" width="40" height="40">material</a><span class="version">3.19.0 · MIT licensed</span></header>
@@ -38,6 +67,12 @@ const html=`<!doctype html>
 <footer><p>material 3.19.0 · MIT licensed</p><p><a href="https://md3.io/">Documentation on md3.io</a> · <a href="https://github.com/floor/material">Source on GitHub</a></p></footer></div></body></html>`;
 await mkdir('assets/material',{recursive:true});
 await Bun.write('index.html',html);
+await Bun.write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${url}sitemap.xml\n`);
+await Bun.write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${url}</loc></url>
+</urlset>
+`);
 // Linked DSD styles are copied verbatim; nothing else from the package is vendored.
 const styles=new Set(['base-lite.css','button.css',...Array.from(html.matchAll(/href="\.\/assets\/material\/([^"?]+)"/g),m=>m[1])]);
 for(const style of styles){await mkdir(join('assets/material',style,'..'),{recursive:true});const source=style==='base-lite.css'||style==='button.css'?`node_modules/material/dist/styles/${style}`:`node_modules/material/dist/elements/css/${style}`;await copyFile(source,join('assets/material',style));}
