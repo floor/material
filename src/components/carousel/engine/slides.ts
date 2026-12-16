@@ -84,6 +84,11 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
+const setTabOrder = (element: HTMLElement, outOfTab: boolean): void => {
+  element.tabIndex = outOfTab ? -1 : 0;
+  setInnerTabIndex(element, outOfTab);
+};
+
 export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
@@ -217,8 +222,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     }
     if (told[7] !== outOfTab) {
       told[7] = outOfTab;
-      element.setAttribute("tabindex", outOfTab ? "-1" : "0");
-      setInnerTabIndex(element, outOfTab === 1);
+      setTabOrder(element, outOfTab === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge and told[1] its span, which the clip leaves in
@@ -334,8 +338,14 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const next = check(slide);
       const resized = next.itemWidth !== record.slide.itemWidth;
       record.slide = next;
-      record.element?.replaceChildren(...make(record).childNodes);
-      label(record);
+      const element = record.element;
+      if (element) {
+        element.replaceChildren(...make(record).childNodes);
+        label(record);
+        const outOfTab = Boolean(next.disabled) || element.hasAttribute("data-offscreen");
+        setTabOrder(element, outOfTab);
+        if (record.told) record.told[7] = Number(outOfTab);
+      }
       if (resized) onChange();
       return api;
     },

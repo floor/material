@@ -44,7 +44,6 @@ const item = root+"__item";
 // By place: a slide's name says the place and the total too ("Slide 1, 1 of 6").
 const slide = (i: number) => `${item}[data-index='${i - 1}']`;
 const parts = [
-  // No slide is disabled: the component has no such item. The probe records the marker as absent.
   part("disabled", `${slide(1)}[aria-disabled="true"]`),
   part("root", root), part("scroller", root+"__scroller"), part("layer", root+"__layer"), part("track", root+"__track"),
   part("first", slide(1)), part("second", slide(2)), part("third", slide(3)), part("fourth", slide(4)),

@@ -213,7 +213,6 @@
   }
  },
  "carousel/item-state/all/disabled": {
-  "reason": "Material has no disabled carousel item. The marker is absent, which drifts from the spec.",
   "spec": {
    "value": "Present",
    "url": "https://m3.material.io/components/carousel/specs",

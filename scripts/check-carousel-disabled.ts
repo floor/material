@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { chromium, webkit, type Page } from "playwright";
 import { resolve } from "node:path";
+import type { CarouselComponent } from "../src/components/carousel/types";
+
+type FixtureWindow = Window & { carousel: CarouselComponent; changes: number[] };
 
 const distDir = resolve(process.cwd(), "dist");
 const launchChromium = () => chromium.launch({ headless: true });
@@ -42,32 +45,62 @@ const navFactoryHtml = `<!doctype html><html><head>
   <div id="mount" style="width:600px;height:240px"></div>
   <script type="module">
     import { createCarousel } from "/dist/components/carousel/index.js";
-    const btn = document.createElement("button");
-    btn.id = "b-btn";
-    btn.textContent = "Action";
+    const params = new URLSearchParams(location.search);
+    const loop = params.has("loop");
+    const wide = params.has("wide");
+    const content = document.createElement("div");
+    for (const [id, tabIndex] of [["explicit-tab", 3], ["implicit-tab", null]]) {
+      const button = document.createElement("button");
+      button.id = id;
+      button.textContent = "Action";
+      if (tabIndex !== null) button.tabIndex = tabIndex;
+      content.append(button);
+    }
+    const slides = (loop ? ["A", "B", "C", "D", "E"] : wide ? ["A", "B", "C", "D"] : ["A", "B", "C"]).map((title, index) => ({
+      title,
+      disabled: loop ? index % 2 === 0 : index === 1,
+      ...(!loop && index === 1 ? { content } : {}),
+    }));
     const carousel = createCarousel({
-      slides: [
-        { title: "A" },
-        { title: "B", disabled: true, content: btn },
-        { title: "C" },
-      ],
+      slides,
+      loop,
+      initialSlide: loop ? 3 : wide ? 2 : 0,
+      ...(wide ? { variant: "hero" } : {}),
     });
     document.getElementById("mount").appendChild(carousel.element);
+    window.carousel = carousel;
+    window.changes = [];
+    carousel.on("change", ({ value }) => window.changes.push(value));
   </script>
 </body></html>`;
 
 const navElementHtml = `<!doctype html><html><head>
   <link rel="stylesheet" href="/dist/styles.css">
 </head><body>
-  <m-carousel id="el" style="width:600px;height:240px">
-    <m-carousel-item label="A"></m-carousel-item>
-    <m-carousel-item disabled label="B" button-text="Action" button-url="#action"></m-carousel-item>
-    <m-carousel-item label="C"></m-carousel-item>
-  </m-carousel>
+  <m-carousel id="el" style="width:600px;height:240px"></m-carousel>
   <script type="module">
     import "/dist/elements/css/carousel.js";
     import { defineCarousel } from "/dist/elements/index.js";
+    const host = document.getElementById("el");
+    const loop = new URLSearchParams(location.search).has("loop");
+    if (loop) {
+      host.setAttribute("loop", "");
+      host.setAttribute("index", "3");
+    }
+    for (const [index, title] of (loop ? ["A", "B", "C", "D", "E"] : ["A", "B", "C"]).entries()) {
+      const item = document.createElement("m-carousel-item");
+      item.setAttribute("label", title);
+      item.toggleAttribute("disabled", loop ? index % 2 === 0 : index === 1);
+      if (!loop && index === 1) {
+        item.setAttribute("button-text", "Action");
+        item.setAttribute("button-url", "#action");
+      }
+      host.append(item);
+    }
+    window.changes = [];
+    host.addEventListener("change", ({ detail }) => window.changes.push(detail.value));
     defineCarousel();
+    window.carousel = host.component;
   </script>
 </body></html>`;
 
@@ -140,56 +173,86 @@ async function verify(page: Page, engine: string): Promise<void> {
     assert.equal(state.enabledOpacity, 1, `${engine} (${kind}): enabled slide opacity is 1`);
   }
 
+  const failures: string[] = [];
   for (const kind of ["factory", "element"] as const) {
-    await page.goto(`${base}/nav-${kind}`, { waitUntil: "load" });
-    await page.waitForTimeout(150);
-
-    const bBtnTab = await page.evaluate((isEl) => {
-      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
-      const items = Array.from(root.querySelectorAll(".mtrl-carousel__item")) as HTMLElement[];
-      const btn = items[1].querySelector<HTMLElement>("button, a") ?? document.getElementById("b-btn");
-      items[0].focus();
-      return btn ? btn.tabIndex : null;
-    }, kind === "element");
-    assert.equal(bBtnTab, -1, `${engine} (nav-${kind}): disabled slide interactive descendant has tabIndex=-1`);
-
-    await page.keyboard.press("ArrowRight");
-    await page.waitForTimeout(100);
-    const afterRight = await page.evaluate((isEl) => {
-      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
-      const active = root.activeElement as HTMLElement | null;
-      return active?.dataset.index ?? null;
-    }, kind === "element");
-    assert.equal(afterRight, "2", `${engine} (nav-${kind}): ArrowRight from A skips disabled B and lands on C`);
-
-    await page.keyboard.press("ArrowLeft");
-    await page.waitForTimeout(100);
-    const afterLeft = await page.evaluate((isEl) => {
-      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
-      const active = root.activeElement as HTMLElement | null;
-      return active?.dataset.index ?? null;
-    }, kind === "element");
-    assert.equal(afterLeft, "0", `${engine} (nav-${kind}): ArrowLeft from C skips disabled B and returns to A`);
-
-    await page.keyboard.press("End");
-    await page.waitForTimeout(100);
-    const afterEnd = await page.evaluate((isEl) => {
-      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
-      const active = root.activeElement as HTMLElement | null;
-      return active?.dataset.index ?? null;
-    }, kind === "element");
-    assert.equal(afterEnd, "2", `${engine} (nav-${kind}): End lands on enabled C`);
-
-    await page.keyboard.press("Home");
-    await page.waitForTimeout(100);
-    const afterHome = await page.evaluate((isEl) => {
-      const root: Document | ShadowRoot = isEl ? document.getElementById("el")!.shadowRoot! : document;
-      const active = root.activeElement as HTMLElement | null;
-      return active?.dataset.index ?? null;
-    }, kind === "element");
-    assert.equal(afterHome, "0", `${engine} (nav-${kind}): Home lands on enabled A`);
+    for (const loop of [false, true]) {
+      await page.goto(`${base}/nav-${kind}${loop ? "?loop" : ""}`);
+      await page.waitForFunction(() => Boolean((window as unknown as FixtureWindow).carousel));
+      const start = loop ? 3 : 0;
+      const isElement = kind === "element";
+      await page.locator(`.mtrl-carousel__item[data-index="${start}"]`).waitFor({ state: "attached" });
+      await page.evaluate(({ isElement, start }) => {
+        const fixture = window as unknown as FixtureWindow;
+        const root = isElement ? document.getElementById("el")!.shadowRoot! : document;
+        root.querySelector<HTMLElement>(`.mtrl-carousel__item[data-index="${start}"]`)!.focus();
+        fixture.changes.length = 0;
+      }, { isElement, start });
+      if (!loop) {
+        const button = page.locator('.mtrl-carousel__item[data-index="1"]').locator("button, a").first();
+        assert.equal(await button.getAttribute("tabindex"), "-1", `${engine} nav-${kind}: disabled action leaves the tab order`);
+      }
+      const end = loop ? 1 : 2;
+      const keys: Array<[string, number]> = [["ArrowRight", end], ["ArrowLeft", start]];
+      if (!loop) keys.push(["End", end], ["Home", start]);
+      for (const [key, expected] of keys) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(700);
+        const state = await page.evaluate((isElement) => {
+          const { carousel, changes } = window as unknown as FixtureWindow;
+          const root = isElement ? document.getElementById("el")!.shadowRoot! : document;
+          return {
+            focus: Number((root.activeElement as HTMLElement | null)?.dataset.index),
+            index: carousel.getCurrentSlide(),
+            value: carousel.getValue(),
+            changes: changes.splice(0),
+          };
+        }, isElement);
+        const context = `${engine} ${kind} ${loop ? "loop" : "finite"} ${key}`;
+        console.log(`${context}: ${JSON.stringify(state)}`);
+        try {
+          assert.deepEqual(state, { focus: expected, index: expected, value: expected, changes: [expected] }, context);
+        } catch (error) {
+          failures.push((error as Error).message);
+        }
+      }
+    }
   }
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const wide of [false, true]) {
+    await page.goto(`${base}/nav-factory${wide ? "?wide" : ""}`);
+    await page.waitForFunction(() => Boolean((window as unknown as FixtureWindow).carousel));
+    await page.locator(`.mtrl-carousel__item[data-index="1"]${wide ? "[data-offscreen]" : ":not([data-offscreen])"}`).waitFor({ state: "attached" });
+    const readTabs = () => page.evaluate(() => {
+      const slide = document.querySelector<HTMLElement>('.mtrl-carousel__item[data-index="1"]')!;
+      return {
+        offscreen: slide.hasAttribute("data-offscreen"),
+        wrapper: slide.tabIndex,
+        explicit: slide.querySelector("#explicit-tab")!.getAttribute("tabindex"),
+        implicit: slide.querySelector("#implicit-tab")!.getAttribute("tabindex"),
+      };
+    });
+    const disabled = await readTabs();
+    assert.deepEqual(disabled, { offscreen: wide, wrapper: -1, explicit: "-1", implicit: "-1" });
+    await page.evaluate(() => {
+      const { slides } = (window as unknown as FixtureWindow).carousel;
+      slides.updateSlide(1, { ...slides.getSlide(1)!, disabled: false });
+    });
+    const enabled = await readTabs();
+    const context = `${engine} re-enable ${wide ? "offscreen" : "visible"}`;
+    console.log(`${context}: ${JSON.stringify(enabled)}`);
+    try {
+      assert.deepEqual(enabled, wide ? disabled : { offscreen: false, wrapper: 0, explicit: "3", implicit: null }, context);
+      if (wide) {
+        await page.evaluate(() => (window as unknown as FixtureWindow).carousel.goTo(1));
+        await page.waitForTimeout(700);
+        assert.deepEqual(await readTabs(), { offscreen: false, wrapper: 0, explicit: "3", implicit: null }, `${context} when visible`);
+      }
+    } catch (error) {
+      failures.push((error as Error).message);
+    }
+  }
+  assert.equal(failures.length, 0, failures.join("\n"));
   console.log(`${engine}: carousel disabled passed`);
 }
 

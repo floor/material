@@ -464,14 +464,14 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "Material has no disabled carousel item. The marker is absent, which drifts from the spec.",
+        "note": "",
         "issue": null
       },
       {
@@ -1533,7 +1533,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "0eb98eef2ef1d561d999e5f08a44dbecda8d30a0cba9efea24b5d3c5a85e468a",
-    "measurementHash": "1a85dca3a95e196f124560dd8d19de0f13ce5c05e332c179f18627b34a1ad67c"
+    "inputHash": "32ff3d3ed8badf478a6767c3e196804557225f8414cc1d1180252fe225e53d96",
+    "measurementHash": "a16e5d6b7c054a11f343118b0691bf2f392bb335393e3a7373e965e75473d6d6"
   }
 }

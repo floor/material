@@ -10,7 +10,8 @@
  * framework put them. `width` and `height` are the image's intrinsic pixels.
  * `item-width` is the item's layout width on an uncontained carousel.
  * `loading` and `decoding` are carried the same way; omitted, the factory
- * keeps its defaults.
+ * keeps its defaults. Arrow keys, Home, End, and Tab skip disabled items,
+ * and Enter cannot activate them.
  *
  * `variant` and the sizing attributes have no setter on the carousel:
  * changing one recreates it. `index` on `<m-carousel>` is the default current
