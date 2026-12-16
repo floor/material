@@ -148,7 +148,7 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   row("probe/expressive-dial/handle-size", "Expressive dial handle size", "size", "expressive-dial/vertical/light", width("handle"), "expressive", "md.comp.time-pickers.dial.selector.handle.container.size"),
   row("probe/expressive-dial/handle-layer-color", "Expressive dial selected state-layer colour", "colour", "expressive-dial/vertical/light", css("handleLayer", "backgroundColor"), "expressive", "md.comp.time-pickers.dial.selector.selected.state-layer.color"),
   row("probe/expressive-dial/track-color", "Expressive dial track colour", "colour", "expressive-dial/vertical/light", css("track", "backgroundColor"), "expressive", "md.comp.time-pickers.dial.selector.track.color"),
-  row("probe/expressive-dial/track-width", "Expressive dial track width", "size", "expressive-dial/vertical/light", width("track"), "expressive", "md.comp.time-pickers.dial.selector.track.width"),
+  row("probe/expressive-dial/track-width", "Expressive dial track width", "size", "expressive-dial/vertical/light", css("track", "width"), "expressive", "md.comp.time-pickers.dial.selector.track.width"),
   row("probe/expressive-dial/vertical-field-width", "Expressive dial vertical field width", "size", "expressive-dial/vertical-24h/light", width("hours"), "expressive", "md.comp.time-pickers.dial.vertical.scroll-field.container.width"),
   // M3 Expressive dial, horizontal layout.
   row("probe/expressive-dial/horizontal-fields-periods-gap", "Expressive dial horizontal fields-to-periods gap", "spacing", "expressive-dial/horizontal/light", css("inputContainer", "rowGap"), "expressive", "md.comp.time-pickers.dial.horizontal.gap.fields-periods"),
