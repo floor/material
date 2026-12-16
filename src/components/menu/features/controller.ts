@@ -316,6 +316,19 @@ const withController =
     return dividerElement;
   };
 
+  const createSectionLabel = (
+    item: { text: string; id?: string },
+    index: number,
+  ): HTMLElement => {
+    const labelEl = document.createElement("li");
+    labelEl.className = `${component.getClass("menu__section-label")}`;
+    labelEl.setAttribute("role", "presentation");
+    labelEl.setAttribute("data-index", index.toString());
+    if (item.id) labelEl.id = item.id;
+    labelEl.textContent = item.text;
+    return labelEl;
+  };
+
   /**
    * Renders the menu items
    */
@@ -352,19 +365,6 @@ const withController =
       (item) => "type" in item && item.type === "gap",
     );
     if (hasGaps) startGroup();
-
-    const createSectionLabel = (
-      item: { text: string; id?: string },
-      index: number,
-    ): HTMLElement => {
-      const labelEl = document.createElement("li");
-      labelEl.className = `${component.getClass("menu__section-label")}`;
-      labelEl.setAttribute("role", "presentation");
-      labelEl.setAttribute("data-index", index.toString());
-      if (item.id) labelEl.id = item.id;
-      labelEl.textContent = item.text;
-      return labelEl;
-    };
 
     state.items.forEach((item, index) => {
       if ("type" in item && item.type === "gap") {
@@ -909,6 +909,8 @@ const withController =
         element.setAttribute("role", "none");
       } else if ("type" in item && item.type === "divider") {
         element = createDivider(item, index);
+      } else if ("type" in item && item.type === "section-label") {
+        element = createSectionLabel(item, index);
       } else {
         // A submenu's items are commands under the selection's own level: they
         // stay menuitem and never carry its check.

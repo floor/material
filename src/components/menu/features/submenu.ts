@@ -347,6 +347,7 @@ const withSubmenu =
       level: currentLevel,
       onItemCreated: (itemElement: HTMLElement) => {
         if (
+          itemElement.classList.contains(`${component.getClass("menu__item")}`) &&
           !itemElement.classList.contains(
             `${component.getClass("menu__item--disabled")}`
           )

@@ -12,6 +12,7 @@ const globals = {
   Element: dom.window.Element,
   Node: dom.window.Node,
   Event: dom.window.Event,
+  KeyboardEvent: dom.window.KeyboardEvent,
   CustomEvent: dom.window.CustomEvent,
   MutationObserver: dom.window.MutationObserver,
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
@@ -56,4 +57,38 @@ test("m-menu-item[section-label] renders .mtrl-menu__section-label", async () =>
   const root = host.shadowRoot!;
   expect(root.querySelector(".mtrl-menu__section-label")?.textContent).toBe("Actions");
   expect(root.querySelectorAll(".mtrl-menu__item")).toHaveLength(1);
+});
+
+test("nested m-menu-item[section-label] in submenu renders as presentation", async () => {
+  const opener = document.createElement("button");
+  opener.id = "nested-opener";
+  document.body.append(opener);
+  const host = document.createElement("test-menu-section");
+  host.setAttribute("anchor", "nested-opener");
+  const file = document.createElement("test-menu-section-item");
+  file.setAttribute("label", "File");
+  file.setAttribute("value", "file");
+  const section = document.createElement("test-menu-section-item");
+  section.setAttribute("section-label", "");
+  section.textContent = "Actions";
+  const save = document.createElement("test-menu-section-item");
+  save.setAttribute("value", "save");
+  save.textContent = "Save";
+  file.append(section, save);
+  host.append(file);
+  document.body.append(host);
+  await Promise.resolve();
+
+  (host as unknown as { show: () => void }).show();
+  await new Promise((r) => setTimeout(r, 20));
+  const fileEl = host.shadowRoot?.querySelector<HTMLElement>("[data-id='file']");
+  fileEl?.click();
+  await new Promise((r) => setTimeout(r, 400));
+
+  const submenu = document.body.querySelector<HTMLElement>(".mtrl-menu--submenu");
+  expect(submenu).not.toBeNull();
+  const label = submenu?.querySelector<HTMLElement>(".mtrl-menu__section-label");
+  expect(label?.textContent).toBe("Actions");
+  expect(label?.getAttribute("role")).toBe("presentation");
+  expect(submenu?.querySelectorAll(".mtrl-menu__item")).toHaveLength(1);
 });

@@ -42,6 +42,54 @@ const elementHtml = `<!doctype html><html><head>
   </script>
 </body></html>`;
 
+const nestedFactoryHtml = `<!doctype html><html><head>
+  <link rel="stylesheet" href="/dist/styles.css">
+</head><body>
+  <button id="opener" type="button">Open</button>
+  <script type="module">
+    import { createMenu } from "/dist/components/menu/index.js";
+    window.__selected = [];
+    const menu = createMenu({
+      opener: "#opener",
+      items: [
+        {
+          id: "file",
+          text: "File",
+          hasSubmenu: true,
+          submenu: [
+            { type: "section-label", text: "Actions" },
+            { id: "save", text: "Save" },
+          ],
+        },
+      ],
+    });
+    menu.on("select", (e) => window.__selected.push(e.itemId));
+    menu.open();
+    window.__menu = menu;
+  </script>
+</body></html>`;
+
+const nestedElementHtml = `<!doctype html><html><head>
+  <link rel="stylesheet" href="/dist/styles.css">
+</head><body>
+  <button id="el-opener" type="button">Open</button>
+  <m-menu id="el-menu" anchor="el-opener">
+    <m-menu-item label="File" value="file">
+      <m-menu-item section-label>Actions</m-menu-item>
+      <m-menu-item value="save">Save</m-menu-item>
+    </m-menu-item>
+  </m-menu>
+  <script type="module">
+    import "/dist/elements/css/menu.js";
+    import { defineMenu } from "/dist/elements/index.js";
+    defineMenu();
+    window.__selected = [];
+    const el = document.getElementById("el-menu");
+    el.addEventListener("select", (e) => window.__selected.push(e.detail.id ?? e.detail.itemId ?? e.detail.value));
+    el.show();
+  </script>
+</body></html>`;
+
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
@@ -61,6 +109,8 @@ const server = Bun.serve({
     if (url.pathname === "/standard") return new Response(pageHtml("standard"), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/vibrant") return new Response(pageHtml("vibrant"), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/element") return new Response(elementHtml, { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/nested-factory") return new Response(nestedFactoryHtml, { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/nested-element") return new Response(nestedElementHtml, { headers: { "Content-Type": "text/html" } });
     return new Response("Not found", { status: 404 });
   },
 });
@@ -104,6 +154,50 @@ async function verify(page: Page, engine: string): Promise<void> {
     return root.querySelector(".mtrl-menu__section-label")?.textContent ?? null;
   });
   assert.equal(elPresent, "Actions", `${engine}: element section-label present`);
+
+  for (const kind of ["nested-factory", "nested-element"] as const) {
+    await page.goto(`${base}/${kind}`, { waitUntil: "load" });
+    await page.waitForTimeout(150);
+    await page.evaluate((isEl) => {
+      const file = isEl
+        ? document.getElementById("el-menu")!.shadowRoot!.querySelector("[data-id='file']")
+        : document.querySelector("[data-id='file']");
+      (file as HTMLElement).focus();
+    }, kind === "nested-element");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(450);
+
+    const isEl = kind === "nested-element";
+    const sub = await page.evaluate((inShadow) => {
+      const root: Document | ShadowRoot = inShadow ? document.getElementById("el-menu")!.shadowRoot! : document;
+      const submenu = (root.querySelector(".mtrl-menu--submenu") ?? document.querySelector(".mtrl-menu--submenu")) as HTMLElement | null;
+      const label = submenu?.querySelector(".mtrl-menu__section-label") as HTMLElement | null;
+      const active = (root.activeElement ?? document.activeElement) as HTMLElement | null;
+      return {
+        hasSubmenu: !!submenu,
+        labelText: label?.textContent ?? null,
+        labelRole: label?.getAttribute("role") ?? null,
+        commandCount: submenu?.querySelectorAll("[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio']").length ?? 0,
+        activeId: active?.getAttribute("data-id") ?? null,
+      };
+    }, isEl);
+    assert.equal(sub.hasSubmenu, true, `${engine} (${kind}): submenu opened`);
+    assert.equal(sub.labelText, "Actions", `${engine} (${kind}): Actions rendered as section-label`);
+    assert.equal(sub.labelRole, "presentation", `${engine} (${kind}): Actions has role=presentation`);
+    assert.equal(sub.commandCount, 1, `${engine} (${kind}): only Save has a command role`);
+    assert.equal(sub.activeId, "save", `${engine} (${kind}): ArrowRight focuses Save, skipping Actions`);
+
+    const subScope = isEl ? page.locator("#el-menu") : page.locator("body");
+    await subScope.locator(".mtrl-menu--submenu .mtrl-menu__section-label").click({ force: true });
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { __selected: string[] }).__selected), [],
+      `${engine} (${kind}): clicking Actions emits no selection`);
+
+    await subScope.locator(".mtrl-menu--submenu [data-id='save']").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(() => (window as unknown as { __selected: string[] }).__selected), ["save"],
+      `${engine} (${kind}): Enter selects Save`);
+  }
 
   console.log(`${engine}: menu section-label passed`);
 }
