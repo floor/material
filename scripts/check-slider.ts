@@ -200,9 +200,9 @@ try {
   const disabled = await paint({ value: 50, disabled: true, label: "Volume" });
   assert.deepEqual(disabled.dots.map(dot => Math.round(dot.x)), [6, 314], "disabled standard stops");
   assert.deepEqual(disabled.dots.map(dot => dot.active), [true, false], "disabled active stop");
-  assert.equal(disabled.dots[0]!.background, "rgb(244, 239, 244)", "disabled active stop inverse-on-surface");
+  assert.equal(disabled.dots[0]!.background, "rgb(245, 239, 247)", "disabled active stop inverse-on-surface");
   assert.equal(disabled.dots[0]!.opacity, "0.38", "disabled active stop opacity");
-  assert.equal(disabled.dots[1]!.background, "rgb(28, 27, 31)", "disabled inactive stop on-surface");
+  assert.equal(disabled.dots[1]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
   assert.equal(disabled.dots[1]!.opacity, "0.38", "disabled inactive stop opacity");
   // Range and centred sliders are inactive at both ends, so both carry an inactive stop.
   for (const config of [{ range: true, value: 20, secondValue: 80 }, { centered: true, min: -50, max: 50, value: 25 }]) {
