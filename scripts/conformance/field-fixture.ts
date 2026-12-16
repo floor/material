@@ -18,14 +18,14 @@ export function interaction(name: string, selector: string, state: ReadState): P
   return variants[state] ? [part(name,selector+variants[state])] : [];
 }
 
-export async function runFieldFixture(component: string, cases: Case[], required: (id: string) => string[], packageEntry = false) {
+export async function runFieldFixture(component: string, cases: Case[], required: (id: string) => string[], packageEntry = false, optInStyles?: readonly string[]) {
   const engine = fixtureEngine();
   const picked = selectFixtureCases(cases);
   const widthOption = process.argv.find(arg => arg.startsWith("--viewport-width="));
   const width = widthOption ? Number(widthOption.slice("--viewport-width=".length)) : undefined;
   assert.ok(width === undefined || (Number.isInteger(width) && width > 0), "Viewport width must be a positive integer");
   const viewport = width ? { width, height: 600 } : undefined;
-  const harness = await createConformanceHarness({component,engine,viewport,packageEntry});
+  const harness = await createConformanceHarness({component,engine,viewport,packageEntry,optInStyles: optInStyles ? [...optInStyles] : undefined});
   harness.page.setDefaultTimeout(6500);
   const errors: string[] = [];
   harness.page.on("pageerror",error=>errors.push(error.message));

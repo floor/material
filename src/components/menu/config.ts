@@ -89,6 +89,7 @@ export const getElementConfig = (config: MenuConfig) => {
   const attributes: Record<string, string> = {
     role: config.listbox ? "presentation" : "menu",
     ...(config.listbox ? {} : { tabindex: "-1" }),
+    ...(!config.listbox && config.variant === "horizontal" ? { "aria-orientation": "horizontal" } : {}),
     "aria-hidden": (!config.visible).toString(),
     // 0 is the published row, so it carries no attribute.
     ...(density === -1 || density === -2 || density === -3 ? { density: String(density) } : {}),
@@ -106,8 +107,12 @@ export const getElementConfig = (config: MenuConfig) => {
       config.visible ? MENU_CLASSES.VISIBLE : null,
       config.dense ? `${config.prefix}-menu--dense` : null,
       config.selectedIndicator === "check" ? `${config.prefix}-menu--indicator-check` : null,
-      // The expressive vertical menu (default unless variant is "baseline"), and its colour mapping
-      config.variant !== "baseline" ? `${config.prefix}-menu--vertical` : null,
+      // The expressive menu (vertical by default, or horizontal) and its colour mapping
+      config.variant === "horizontal"
+        ? `${config.prefix}-menu--horizontal`
+        : config.variant !== "baseline"
+          ? `${config.prefix}-menu--vertical`
+          : null,
       config.variant !== "baseline" && config.color === "vibrant"
         ? `${config.prefix}-menu--vibrant`
         : null,

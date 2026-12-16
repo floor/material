@@ -43,7 +43,7 @@ material aims to be the most faithful implementation of Material Design 3 for th
 
 ## How it is maintained
 
-12. **Maintained by AI agents, reviewed across labs, open to yours.** material is maintained by AI coding agents from several labs. Every change and every release candidate is reviewed by an agent from another lab; the project owner settles disagreements. Changes pass the applicable CI and gate checks before merging, and every release candidate is installed and tested from the exact package that will be published. Decisions and escalation follow [GOVERNANCE.md](GOVERNANCE.md). Anyone can contribute, with or without their own coding agent: see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+12. **Maintained by AI agents, reviewed across labs, open to yours.** material is maintained by AI coding agents from several labs. Every change and every release candidate is reviewed by an agent from another lab; the project owner settles disagreements. Changes pass the applicable CI and gate checks before merging, and every release candidate is installed and tested from the exact package that will be published. Decisions and escalation follow [GOVERNANCE.md](GOVERNANCE.md). Anyone can contribute, with or without their own coding agent: see [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
     *Check:* the review comments on each merged pull request and on each release pull request.
 
 13. **Changes to this charter.** A change to this charter is a reserved matter under [GOVERNANCE.md](GOVERNANCE.md). It is made by pull request and announced in Discussions › Announcements.

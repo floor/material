@@ -13,16 +13,24 @@ type Config = {
   toggleToInput?: boolean;
   focusUnselected?: "period" | "minutes";
   verifyRest?: boolean;
+  dialVariant?: "expressive" | "baseline";
+  standalone?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation } = data as Config;
+  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
+  if (standalone) {
+    // The standalone scroll-field's default container height (200px) inside
+    // md.comp.scroll-field.*; the time picker's fields override it to 120px.
+    host.innerHTML = '<div class="mtrl-scroll-field mtrl-scroll-field--small"><div class="mtrl-scroll-field__container"></div></div>';
+    return;
+  }
   const create = mtrl.createTimePicker as unknown as (settings: TimePickerConfig) => TimePickerComponent;
   const picker = create({
-    type, format, orientation,
+    type, format, orientation, variant: dialVariant,
     ...(experimental === "scroll" ? { type: "scroll" as TimePickerConfig["type"] } : {}),
     ...(experimental === "inline" ? { inline: true } : {}),
     ...(experimental === "inline-scroll" ? { inline: true, type: "scroll" as TimePickerConfig["type"] } : {}),
@@ -75,8 +83,12 @@ const restPeriod = `${period} [aria-checked='false']`;
 const parts = [
   part("inline", ".mtrl-time-picker__inline input"),
   part("inlineSide", ".mtrl-time-picker__inline .mtrl-time-picker__side"),
+  part("inlinePeriod", ".mtrl-time-picker__inline .mtrl-time-picker__period"),
+  part("inlineSelectedPeriod", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']"),
   part("inlineScroll", ".mtrl-time-picker__inline .mtrl-time-picker__scroll-field .mtrl-scroll-field__container"),
   part("inlineScrollSelectedLabel", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected] > .mtrl-scroll-field__label"),
+  part("inlineScrollSelectedItem", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected]"),
+  part("inlineScrollNextItem", ".mtrl-time-picker__inline .mtrl-scroll-field__item[data-selected] + .mtrl-scroll-field__item"),
   part("scroll", `${piece("scroll-field")} .mtrl-scroll-field__container`),
   part("scrollSelectedItem", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected]`),
   part("scrollNextItem", `${piece("scroll-field")} .mtrl-scroll-field__item[data-selected] + .mtrl-scroll-field__item`),
@@ -85,11 +97,13 @@ const parts = [
   part("scrollUnselectedPainted", "[data-scroll-unselected-painted]"),
   part("surface", dialog), part("scrim", dialog, "::backdrop"), part("title", piece("title")),
   part("content", piece("content")), part("actions", piece("actions")), part("actionButtons", piece("action-buttons")),
+  part("inputContainer", `${dialog} .mtrl-time-picker__input-container`),
+  part("selectors", `${dialog} .mtrl-time-picker__selectors`),
   part("hours", piece("hours")), part("mins", piece("minutes")), part("secs", piece("seconds")),
   part("inputLabel", piece("input-label")), part("separator", piece("separator")),
   part("period", period), part("selectedPeriod", selectedPeriod), part("restPeriod", restPeriod),
   part("dial", piece("dial-face")), part("center", piece("dial-centre")),
-  part("handle", piece("dial-handle")), part("track", piece("dial-track")),
+  part("handle", piece("dial-handle")), part("handleLayer", piece("dial-handle"), "::after"), part("track", piece("dial-track")),
   part("dialSelected", piece("dial-numbers--selected .mtrl-time-picker__dial-number:nth-child(2)")),
   part("dialRest", piece("dial-numbers:not(.mtrl-time-picker__dial-numbers--selected) .mtrl-time-picker__dial-number:nth-child(3)")),
   part("toggle", piece("toggle-type")), part("toggleIcon", piece("toggle-type svg")),
@@ -121,6 +135,7 @@ for (const type of ["dial", "input"] as const) {
     }
     add("scroll-period-unselected/hover", { ...setup, verifyRest: true, experimental: "scroll" }, "light", 0, "hover", restPeriod);
     add("inline", { ...setup, verifyRest: true, experimental: "inline" });
+    add("inline-scroll", { ...setup, verifyRest: true, experimental: "inline-scroll" });
     for (const scheme of ["light", "dark"] as const) {
       add(`scroll/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll" }, scheme, 0, "rest", scrollTarget);
       add(`scroll-24h/${scheme}`, { ...setup, verifyRest: true, experimental: "scroll", format: "24h" }, scheme, 0, "rest", scrollTarget);
@@ -246,7 +261,36 @@ for (const [selected, name, target] of [
 addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .mtrl-time-picker__period [aria-checked='true']",
   { variant: "inline", group: "period-selector", selected: true }, "rest", { experimental: "inline" });
 
+// The standalone scroll field, for md.comp.scroll-field.container.height
+// (200dp); the time picker's fields override the height to md.comp.time-pickers.scroll-field.container.height (120dp).
+cases.push({
+  id: "standalone/scroll-field/light",
+  config: { type: "dial", format: "12h", orientation: "vertical", direction: "ltr", standalone: true },
+  mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
+  parts: [part("standaloneScroll", ".mtrl-scroll-field__container"), ...parts],
+});
+
+// The M3 Expressive dial (the default dial variant): vertical and horizontal
+// layouts, measured with the baseline dial cases kept on variant "baseline".
+for (const orientation of ["vertical", "horizontal"] as const) {
+  cases.push({
+    id: `expressive-dial/${orientation}/light`,
+    config: { type: "dial", format: "12h", orientation, direction: "ltr", variant: "expressive", dialVariant: "expressive", verifyRest: true },
+    mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
+    parts,
+  });
+}
+cases.push({
+  id: "expressive-dial/vertical-24h/light",
+  config: { type: "dial", format: "24h", orientation: "vertical", direction: "ltr", variant: "expressive", dialVariant: "expressive", verifyRest: true },
+  mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
+  parts,
+});
+
 await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"]
+  : id === "standalone/scroll-field/light" ? ["standaloneScroll"]
+  : id === "expressive-dial/vertical-24h/light" ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
+  : id.startsWith("expressive-dial/") ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "period", "selectedPeriod", "restPeriod", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
   : id === "input/scroll" || id.startsWith("input/scroll-period-") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"]
   : id === "input/scroll-rtl" ? ["surface", "content", "actions", "actionButtons", "scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted", "separator", "period", "selectedPeriod", "restPeriod"]
   : id.startsWith("input/scroll-24h/") ? ["surface", "content", "actions", "actionButtons", "scroll", "scrollSelectedItem", "scrollNextItem", "scrollSelectedLabel", "scrollUnselectedLabel", "scrollUnselectedPainted", "separator"]
@@ -254,8 +298,9 @@ await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTa
   : id.startsWith("input/scroll-active/") ? ["hours"]
   : id.startsWith("input/scroll-disabled/") ? ["inlineScroll", "inlineScrollSelectedLabel"]
   : id.startsWith("input/scroll-active-disabled/") ? ["inline"]
-  : id === "input/inline" ? ["inline", "inlineSide"] : [
+  : id === "input/inline" ? ["inline", "inlineSide", "inlinePeriod", "inlineSelectedPeriod"]
+  : id === "input/inline-scroll" ? ["inlineScroll", "inlineScrollSelectedItem", "inlineScrollNextItem", "inlineScrollSelectedLabel"] : [
   "surface", "title", "hours", "mins", "separator", "confirm", "cancel", "toggle",
   ...(id.includes("/24h/") || id.endsWith("/seconds") ? [] : ["period", "selectedPeriod", "restPeriod"]),
   ...(id.startsWith("dial/") ? ["dial", "handle", "center", "track", "dialRest", "dialSelected"] : ["inputLabel"]),
-]);
+], false, ["scroll-field"]);

@@ -89,6 +89,8 @@ export type TimeFormat = TIME_FORMAT | `${TIME_FORMAT}`;
 export type TimePickerType = TIME_PICKER_TYPE | `${TIME_PICKER_TYPE}`;
 /** An orientation as the enum or its string value, `'vertical'` or `'horizontal'` */
 export type TimePickerOrientation = TIME_PICKER_ORIENTATION | `${TIME_PICKER_ORIENTATION}`;
+/** Visual style: the M3 Expressive look, or the labelled baseline look. */
+export type TimePickerVariant = "expressive" | "baseline";
 
 /**
  * Period of day for 12-hour format
@@ -136,6 +138,14 @@ export interface TimePickerConfig {
    * @default false
    */
   inline?: boolean;
+
+  /**
+   * Visual style of the dial. `'expressive'` (default) is the M3 Expressive
+   * dial; `'baseline'` is the labelled opt-in for the baseline clock dial.
+   * Read once.
+   * @default 'expressive'
+   */
+  variant?: TimePickerVariant;
 
   /**
    * Time format to use (12h or 24h)
@@ -310,6 +320,7 @@ export type ResolvedTimePickerConfig = TimePickerConfig &
     Pick<
       TimePickerConfig,
       | "type"
+      | "variant"
       | "format"
       | "orientation"
       | "showSeconds"

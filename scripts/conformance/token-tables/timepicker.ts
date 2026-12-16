@@ -49,7 +49,13 @@ const tables: ComponentTables = {
         })),
       ]),
     ]),
-    ...toggles.map(toggle => ({ match: { variant: "dial", group: "time-selector", toggle }, fixtureCase: "dial/base/light" })),
+    // Selected time-selector at rest uses the blurred case: dial/base/light
+    // keeps focus on the active hour, whose 10% focus layer tints the
+    // selected container (#1318 candidates).
+    ...toggles.map(toggle => ({
+      match: { variant: "dial", group: "time-selector", toggle },
+      fixtureCase: toggle === "selected" ? "dial/hours-rest/light" : "dial/base/light",
+    })),
     ...interactions.flatMap(([state, fixture]) => [
       { match: { variant: "dial", group: "time-selector", toggle: "selected" as const, state }, fixtureCase: `dial/hours/${fixture}/light` },
       { match: { variant: "dial", group: "time-selector", toggle: "unselected" as const, state }, fixtureCase: `dial/minutes/${fixture}/light` },

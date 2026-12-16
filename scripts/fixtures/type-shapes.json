@@ -1524,6 +1524,7 @@
     "kind": "union",
     "members": [
       "\"baseline\"",
+      "\"horizontal\"",
       "\"vertical\""
     ]
   },
@@ -2693,6 +2694,13 @@
       "TIME_PICKER_TYPE.DIAL",
       "TIME_PICKER_TYPE.INPUT",
       "TIME_PICKER_TYPE.SCROLL"
+    ]
+  },
+  "TimePickerVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "ToolbarArrangement": {
