@@ -20,6 +20,7 @@ import { TIMEPICKER_DEFAULTS, TIMEPICKER_ICONS } from "./constants";
  */
 export const defaultConfig: TimePickerConfig = {
   type: TIME_PICKER_TYPE.DIAL,
+  variant: "expressive",
   format: TIME_FORMAT.AMPM,
   orientation: TIME_PICKER_ORIENTATION.VERTICAL,
   showSeconds: TIMEPICKER_DEFAULTS.SHOW_SECONDS,

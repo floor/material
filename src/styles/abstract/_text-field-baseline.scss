@@ -1,0 +1,25 @@
+@use "base";
+@use "functions" as f;
+@use "mixins" as m;
+@use "theme" as t;
+
+$field: "#{base.$prefix}-text-field";
+
+@mixin appearance {
+  --#{$field}-container-corner: #{f.get-shape("extra-small")};
+  --#{$field}-affix-color: #{t.color("on-surface-variant")};
+  --#{$field}-support-size: #{m.typography-value("body-small", "font-size", 12px)};
+  --#{$field}-support-line-height: #{m.typography-value("body-small", "line-height", 16px)};
+  --#{$field}-support-weight: #{m.typography-value("body-small", "font-weight", 400)};
+  --#{$field}-support-tracking: #{m.typography-value("body-small", "letter-spacing", 0.4px)};
+  --#{$field}-support-gap: 4px;
+  --#{$field}-filled-color: #{t.color("surface-container-highest")};
+  --#{$field}-error-fill: #{t.color("surface-container-highest")};
+  --#{$field}-error-hover-layer: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
+  --#{$field}-disabled-fill: #{t.alpha("on-surface", 0.04)};
+  --#{$field}-rest-outline: #{t.color("outline")};
+  --#{$field}-focus-layer: none;
+  --#{$field}-populated-label-size: #{m.typography-value("body-large", "font-size", 16px)};
+  --#{$field}-populated-label-weight: #{m.typography-value("body-large", "font-weight", 400)};
+  --#{$field}-populated-label-tracking: #{m.typography-value("body-large", "letter-spacing", 0.5px)};
+}

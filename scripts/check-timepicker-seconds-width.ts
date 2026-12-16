@@ -59,13 +59,13 @@ type Measured = {
   box: { left: number; right: number };
 };
 
-const openPicker = (page: Page, config: { dir: "ltr" | "rtl"; format: "12h" | "24h"; type: "dial" | "input"; showSeconds: boolean }) =>
-  page.evaluate(async ({ dir, format, type, showSeconds }) => {
+const openPicker = (page: Page, config: { dir: "ltr" | "rtl"; format: "12h" | "24h"; type: "dial" | "input"; showSeconds: boolean; variant?: "expressive" | "baseline" }) =>
+  page.evaluate(async ({ dir, format, type, showSeconds, variant }) => {
     document.documentElement.dir = dir;
     const host = document.querySelector("#host")!;
     host.replaceChildren();
     const create = (window as unknown as { createTimePicker: (c: Record<string, unknown>) => { element: HTMLElement } }).createTimePicker;
-    const picker = create({ format, type, showSeconds, label: "Time" });
+    const picker = create({ format, type, showSeconds, label: "Time", ...(variant ? { variant } : {}) });
     host.append(picker.element);
     await new Promise((done) => requestAnimationFrame(done));
     picker.element.querySelector<HTMLElement>("button, [role='button'], input")?.click();
@@ -113,28 +113,34 @@ const run = async (browser: Browser, engine: string) => {
     for (const dir of ["ltr", "rtl"] as const) {
       for (const format of ["12h", "24h"] as const) {
         for (const type of ["dial", "input"] as const) {
-          const label = `${engine} ${width}px ${dir} ${format}/${type}`;
-          const withSeconds = await openPicker(page, { dir, format, type, showSeconds: true });
-          for (const field of withSeconds.fields) {
+          // The dial is expressive by default; its baseline variant keeps
+          // main's widths (MAIN_NO_SECONDS). The expressive dial's content row
+          // is 280dp plus 24dp padding in both formats (304px).
+          const variants = type === "dial" ? [undefined, "baseline"] as const : [undefined] as const;
+          for (const variant of variants) {
+            const label = `${engine} ${width}px ${dir} ${format}/${type}${variant ? `/${variant}` : ""}`;
+            const withSeconds = await openPicker(page, { dir, format, type, showSeconds: true, variant });
+            for (const field of withSeconds.fields) {
+              assert(
+                field.left >= withSeconds.box.left - 0.5 && field.right <= withSeconds.box.right + 0.5,
+                `${label}: with seconds every field is whole — ${field.name} spans ${field.left.toFixed(1)}..${field.right.toFixed(1)} outside the content's ${withSeconds.box.left.toFixed(1)}..${withSeconds.box.right.toFixed(1)}`,
+              );
+            }
+            // Three fields and the AM/PM column at 12h, one fewer period at 24h.
             assert(
-              field.left >= withSeconds.box.left - 0.5 && field.right <= withSeconds.box.right + 0.5,
-              `${label}: with seconds every field is whole — ${field.name} spans ${field.left.toFixed(1)}..${field.right.toFixed(1)} outside the content's ${withSeconds.box.left.toFixed(1)}..${withSeconds.box.right.toFixed(1)}`,
+              withSeconds.fields.length === (format === "12h" ? 4 : 3),
+              `${label}: every field is measured (${withSeconds.fields.map((field) => field.name).join(", ")})`,
             );
-          }
-          // Three fields and the AM/PM column at 12h, one fewer period at 24h.
-          assert(
-            withSeconds.fields.length === (format === "12h" ? 4 : 3),
-            `${label}: every field is measured (${withSeconds.fields.map((field) => field.name).join(", ")})`,
-          );
-          rows.push(`${label} +seconds ${withSeconds.dialogWidth.toFixed(0)} px`);
+            rows.push(`${label} +seconds ${withSeconds.dialogWidth.toFixed(0)} px`);
 
-          const withoutSeconds = await openPicker(page, { dir, format, type, showSeconds: false });
-          const expected = MAIN_NO_SECONDS(width, format, type);
-          assert(
-            Math.abs(withoutSeconds.dialogWidth - expected) <= 1,
-            `${label}: without seconds the dialog keeps main's width (${withoutSeconds.dialogWidth.toFixed(1)} px, expected ${expected})`,
-          );
-          rows.push(`${label} ${withoutSeconds.dialogWidth.toFixed(0)} px`);
+            const withoutSeconds = await openPicker(page, { dir, format, type, showSeconds: false, variant });
+            const expected = type === "input" || variant === "baseline" ? MAIN_NO_SECONDS(width, format, type) : 304;
+            assert(
+              Math.abs(withoutSeconds.dialogWidth - expected) <= 1,
+              `${label}: without seconds the dialog width is the expected one (${withoutSeconds.dialogWidth.toFixed(1)} px, expected ${expected})`,
+            );
+            rows.push(`${label} ${withoutSeconds.dialogWidth.toFixed(0)} px`);
+          }
         }
       }
     }

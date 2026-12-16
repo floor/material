@@ -3,7 +3,7 @@ import { fixtureEngine, type Case } from "./measure";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
 type Config = {
-  variant: "baseline" | "vertical";
+  variant: "baseline" | "vertical" | "horizontal";
   color: "standard" | "vibrant";
   direction: "ltr" | "rtl";
   state: ReadState;
@@ -18,24 +18,31 @@ type Config = {
   toggle?: true;
   focusIndicator?: true;
   ownedIconButton?: true;
+  iconOnly?: true;
   trailingIcon?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,trailingIcon} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,iconOnly,trailingIcon} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
   host.style.width = "400px";
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
-  const items:MenuContent[] = [
-    {id:"a",text:"First",icon,trailingIcon:trailingIcon?icon:undefined,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
-    {id:"b",text:"Second",icon,supportingText:"Extra context"},
-    {id:"c",text:"Third",icon},
-    grouped ? {type:"gap"} : {type:"divider"},
-    {id:"d",text:"Fourth",icon,hasSubmenu:true, submenu:[{id:"child",text:"Child"}]},
-    {id:"e",text:"Last",icon},
-  ];
+  const items:MenuContent[] = iconOnly
+    ? [
+        {id:"a",text:"",icon},
+        {id:"b",text:"",icon},
+        {id:"c",text:"",icon},
+      ]
+    : [
+        {id:"a",text:"First",icon,trailingIcon:trailingIcon?icon:undefined,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
+        {id:"b",text:"Second",icon,supportingText:"Extra context"},
+        {id:"c",text:"Third",icon},
+        grouped ? {type:"gap"} : {type:"divider"},
+        {id:"d",text:"Fourth",icon,hasSubmenu:true, submenu:[{id:"child",text:"Child"}]},
+        {id:"e",text:"Last",icon},
+      ];
   const create=mtrl.createMenu as unknown as (config:MenuConfig)=>MenuComponent;
   if (ownedIconButton) {
     const openerMount = document.createElement("div");
@@ -54,7 +61,7 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   // The focus driver Tabs into an already-open menu. Use its manual-open
   // mode so the opener's own blur dismissal does not close it during entry.
   const focusOptions = focusIndicator ? { manualOpen: true, closeOnEscape: false } : {};
-  const menu=create({opener,variant,color,items,width:"240px",offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
+  const menu=create({opener,variant,color,items,...(variant==="horizontal"?{}:{width:"240px"}),offset:8,dense:compact,openSubmenuOnHover:true,layer:top?"top":undefined,...focusOptions});
   page.conformanceMenu=menu;
   if (selected) menu.setSelected("a");
   if (focusIndicator) {
@@ -217,9 +224,42 @@ for (const color of ["standard", "vibrant"] as const) {
     }
   }
 }
+for (const selected of [false, true]) {
+  for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+    cases.push({
+      id: `horizontal/${selected ? "selected" : "unselected"}/${state}`,
+      mount,
+      config: { variant: "horizontal", color: "standard", direction: "ltr", state, selected },
+      scheme: "light",
+      density: 0,
+      before: 300,
+      state: state === "focus" ? "rest" : state,
+      keys: state === "focus" ? [tabKey, "ArrowDown"] : undefined,
+      properties: [...fieldProperties, "maxWidth"],
+      parts: [...parts, ...interaction("verifiedState", item, state)],
+    });
+  }
+}
+for (const selected of [false, true]) {
+  cases.push({
+    id: `horizontal-icon-only/${selected ? "selected" : "unselected"}/rest`,
+    mount,
+    config: { variant: "horizontal", color: "standard", direction: "ltr", state: "rest", selected, iconOnly: true },
+    scheme: "light",
+    density: 0,
+    before: 300,
+    state: "rest",
+    properties: [...fieldProperties, "maxWidth"],
+    parts,
+  });
+}
 await runFieldFixture("menu",cases,id=>id.startsWith("owned-icon-button/")
   ? ["openerButton", "openerIcon"]
-  : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+  : id.startsWith("horizontal-icon-only/")
+    ? ["root", "opener", "item", "second", "icon"]
+    : id.startsWith("horizontal/")
+      ? ["root", "opener", "item", "icon", "label"]
+      : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),

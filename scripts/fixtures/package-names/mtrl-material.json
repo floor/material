@@ -185,7 +185,7 @@
         { "text": "contributing to mtrl!" },
         { "text": "mtrl is ESM-only" },
         { "text": "clone it beside your mtrl checkout" },
-        { "file": ".github/CONTRIBUTING.md", "text": "mtrl aims to be a modern, flexible UI component library." }
+        { "file": "CONTRIBUTING.md", "text": "mtrl aims to be a modern, flexible UI component library." }
       ]
     },
     {

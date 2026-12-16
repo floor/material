@@ -1,0 +1,19 @@
+name: Outside PR signal
+run-name: Outside PR ${{ github.event.pull_request.number }}
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+# The run name carries just the number. No artifact or workspace crosses
+# the fork boundary. The receiver verifies the source and reads GitHub again.
+jobs:
+  signal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Reconcile this pull request on the default branch"
