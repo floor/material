@@ -77,6 +77,7 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
 for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+  const driverState: ReadState = state === "disabled" ? "rest" : state;
   cases.push({
     id: `outlined/${state}`,
     config: { variant: "multi-browse", direction: "ltr", outlined: true, ...(state === "disabled" ? { disabled: true } : {}) } satisfies Config,
@@ -84,12 +85,12 @@ for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) 
     parts: [
       part("stateTarget", slide(1)),
       ...parts,
-      ...interaction("verifiedState", slide(1), state),
+      ...interaction("verifiedState", slide(1), driverState),
     ],
     properties,
     scheme: "light",
     density: 0,
-    state,
+    state: driverState,
     before: 200,
     focusTarget: state === "focus" ? slide(1) : undefined,
     declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],
