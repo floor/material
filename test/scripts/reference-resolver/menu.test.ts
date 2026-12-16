@@ -19,9 +19,9 @@ describe("reference-resolver: menu", () => {
       "md.comp.menus.vibrant.section-label-text.color",
     ]) {
       expect(menu(token)).toMatchObject({
-        state: "not-implemented", inDenominator: true, issue: 1383, issueKey: "menu/section-label",
-        reason: "The menu has no section-label element.",
+        state: "not-yet-measured", inDenominator: true,
       });
+      expect(menu(token).issue).toBeUndefined();
     }
     expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
       state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",

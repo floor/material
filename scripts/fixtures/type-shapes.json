@@ -1493,7 +1493,8 @@
     "members": [
       "MenuDivider",
       "MenuGap",
-      "MenuItem<TData>"
+      "MenuItem<TData>",
+      "MenuSectionLabel"
     ]
   },
   "MenuPosition": {

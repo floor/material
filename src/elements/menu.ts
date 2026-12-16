@@ -87,6 +87,10 @@ export const declaredMenuItems = (parent: Element, tag: string): MenuContent[] =
       items.push({ type: "gap" });
       continue;
     }
+    if (child.hasAttribute("section-label")) {
+      items.push({ type: "section-label", text: itemText(child, tag) });
+      continue;
+    }
     const text = itemText(child, tag);
     const submenu = declaredMenuItems(child, tag);
     items.push({
@@ -374,6 +378,7 @@ export const menuItemDeclaration = {
     disabled: { type: "boolean" },
     divider: { type: "boolean" },
     gap: { type: "boolean" },
+    "section-label": { type: "boolean" },
   },
 } as const;
 export type MenuItemAttributes = ElementAttributes<typeof menuItemDeclaration>;

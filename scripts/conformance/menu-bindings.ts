@@ -182,4 +182,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   cited("md.comp.menus.vibrant.icon-button.selected.container.color", "Owned icon-button vibrant selected container colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerButton", "backgroundColor"), "vibrant"),
   cited("md.comp.menus.vibrant.icon-button.selected.icon.color", "Owned icon-button vibrant selected icon colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerIcon", "color"), "vibrant"),
   cited("md.comp.menus.vibrant.icon-button.selected.disabled.icon.color", "Owned icon-button vibrant selected disabled icon colour", "colour", "owned-icon-button/vibrant/selected/disabled", css("openerIcon", "color"), "vibrant"),
+  // Section label colours (#1383).
+  cited("md.comp.menus.standard.section-label-text.color", "Standard section-label colour", "colour", "section-label/standard/rest", css("sectionLabel", "color"), "standard"),
+  cited("md.comp.menus.vibrant.section-label-text.color", "Vibrant section-label colour", "colour", "section-label/vibrant/rest", css("sectionLabel", "color"), "vibrant"),
 ];

@@ -10,6 +10,7 @@
     "menu-owned-icon-button:check",
     "menu-pending-keys:check",
     "menu-role-name:check",
+    "menu-section-label:check",
     "menu-submenu-state:check",
     "menu-visible-startup:check",
     "spring-tokens:check",

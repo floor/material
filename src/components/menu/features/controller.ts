@@ -353,6 +353,19 @@ const withController =
     );
     if (hasGaps) startGroup();
 
+    const createSectionLabel = (
+      item: { text: string; id?: string },
+      index: number,
+    ): HTMLElement => {
+      const labelEl = document.createElement("li");
+      labelEl.className = `${component.getClass("menu__section-label")}`;
+      labelEl.setAttribute("role", "presentation");
+      labelEl.setAttribute("data-index", index.toString());
+      if (item.id) labelEl.id = item.id;
+      labelEl.textContent = item.text;
+      return labelEl;
+    };
+
     state.items.forEach((item, index) => {
       if ("type" in item && item.type === "gap") {
         // The space between groups is the group's own margin, so the gap
@@ -360,6 +373,8 @@ const withController =
         startGroup();
       } else if ("type" in item && item.type === "divider") {
         target.appendChild(createDivider(item, index));
+      } else if ("type" in item && item.type === "section-label") {
+        target.appendChild(createSectionLabel(item, index));
       } else {
         target.appendChild(createMenuItem(item as MenuItem, index));
       }

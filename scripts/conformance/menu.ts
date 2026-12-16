@@ -18,16 +18,18 @@ type Config = {
   toggle?: true;
   focusIndicator?: true;
   ownedIconButton?: true;
+  sectionLabel?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,sectionLabel} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
   host.style.width = "400px";
   const icon='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
   const items:MenuContent[] = [
+    ...(sectionLabel ? [{type:"section-label" as const,text:"Actions"}] : []),
     {id:"a",text:"First",icon,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
     {id:"b",text:"Second",icon,supportingText:"Extra context"},
     {id:"c",text:"Third",icon},
@@ -78,6 +80,7 @@ const parts = [
   part("groupList",".mtrl-menu__group > ul"),
   part("submenuArrow",".mtrl-menu__item[data-id='d']","::after"),
   part("submenuLayer",".mtrl-menu__item[data-id='d']","::before"),
+  part("sectionLabel",".mtrl-menu__section-label"),
 ];
 
 const cases:Case[]=[];
@@ -186,9 +189,24 @@ for (const color of ["standard", "vibrant"] as const) {
     }
   }
 }
+for (const color of ["standard", "vibrant"] as const) {
+  cases.push({
+    id: `section-label/${color}/rest`,
+    mount,
+    config: { variant: "vertical", color, direction: "ltr", state: "rest", sectionLabel: true },
+    scheme: "light",
+    density: 0,
+    before: 300,
+    state: "rest",
+    properties: [...fieldProperties, "maxWidth"],
+    parts,
+  });
+}
 await runFieldFixture("menu",cases,id=>id.startsWith("owned-icon-button/")
   ? ["openerButton", "openerIcon"]
-  : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+  : id.startsWith("section-label/")
+    ? ["root", "opener", "item", "icon", "label", "divider", "sectionLabel"]
+    : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),
