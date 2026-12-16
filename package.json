@@ -663,6 +663,7 @@
     "pins:check": "bun run scripts/pins-update.ts --check",
     "combined-stylesheet-pins:check": "bun run scripts/check-combined-stylesheet-pins.ts",
     "heap-budgets:check": "bun run scripts/check-heap-budgets.ts",
+    "heap-budgets-retention:check": "bun run scripts/check-heap-budgets-retention.ts",
     "readme-browser:check": "bun run scripts/check-readme-browser.ts",
     "docs-imports:check": "bun run scripts/check-docs-imports.ts",
     "release:prepare": "bun run scripts/release-prepare.ts",

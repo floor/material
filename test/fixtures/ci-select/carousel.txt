@@ -1,7 +1,7 @@
   elements-a [chromium]: elements:check:a
   elements-b [chromium]: elements:check:b
   shadow-styles [chromium]: shadow-styles:check
-  heap-budgets [chromium]: heap-budgets:check
+  heap-budgets [chromium]: heap-budgets:check heap-budgets-retention:check
   adapters [chromium]: svelte-ssr:check vue-ssr:check solid-ssr:check
   components-a [chromium firefox webkit]: core:check carousel:check
   carousel-behaviour-a [chromium]: carousel-behaviour-a:check
