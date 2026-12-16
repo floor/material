@@ -2224,8 +2224,8 @@
           "engines": null,
           "resolved": {
             "light": "#D7D2DB",
-            "dark": "#3E3B42",
-            "seed": "#CFD6D0"
+            "dark": "#3E3B43",
+            "seed": "#D0D6D0"
           }
         },
         "status": {
@@ -2319,7 +2319,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.font",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-font",
         "density": 0,
@@ -2345,7 +2345,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2403,7 +2403,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.size",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-size",
         "density": 0,
@@ -2426,7 +2426,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2434,7 +2434,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2443,7 +2443,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.tracking",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-tracking",
         "density": 0,
@@ -2466,7 +2466,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2474,7 +2474,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2483,7 +2483,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.weight",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-weight",
         "density": 0,
@@ -2506,7 +2506,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2514,7 +2514,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2995,7 +2995,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.font",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-font",
         "density": 0,
@@ -3021,7 +3021,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3079,7 +3079,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.size",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-size",
         "density": 0,
@@ -3102,7 +3102,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3110,7 +3110,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3119,7 +3119,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.tracking",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-tracking",
         "density": 0,
@@ -3142,7 +3142,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3150,7 +3150,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3159,7 +3159,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.weight",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-weight",
         "density": 0,
@@ -3182,7 +3182,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3190,7 +3190,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3326,7 +3326,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "7a7dfa57b4362750c737ebcc737dbee25b0afd3d9c7974c9e4e0c27532e54c1f",
-    "measurementHash": "c3adcd9ff282492407593a5c124cf8966a4f32153064f7062df3d3d8f380e82f"
+    "inputHash": "5c609000c0f12d4b196b6672f8e27286ab7cae46832710bf3e5a9da0e1e005cf",
+    "measurementHash": "be274d863f529d3b89e25fe7207d3f9464bc6933daf291e4fe7b6cec1699a689"
   }
 }

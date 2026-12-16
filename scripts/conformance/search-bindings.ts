@@ -37,9 +37,10 @@ const barStateLayers = (["hover", "pressed"] as const).flatMap(state => {
   const token = `md.comp.search-bar.${state}.state-layer`;
   const fixture = `probe/bar/${state}`;
   const opacity = Number(cite(`${token}.opacity`).value);
+  const paint = state === "pressed" ? "paintedBackgroundColor" : "backgroundColor";
   return [
     cited(`probe/bar/${state}-layer-color`, `Bar ${state} blend layer color`, "colour", fixture,
-      { part: "container", style: "backgroundColor", blendedOver: { restCase: barRest, opacity } },
+      { part: "container", style: paint, blendedOver: { restCase: barRest, opacity } },
       "bar", `${token}.color`),
     cited(`probe/bar/${state}-layer-opacity`, `Bar ${state} blend layer opacity`, "colour", fixture,
       { part: "container", read: "opacity", paint: "backgroundColor", blendedOver: { restCase: barRest, layerRole: "OnSurface" } },
