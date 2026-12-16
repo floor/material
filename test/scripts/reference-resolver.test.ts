@@ -179,11 +179,11 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
     const deviations = rows.filter(row => row.state === "accepted-deviation");
     expect(tints).toHaveLength(31);
-    expect(deviations).toHaveLength(32);
+    expect(deviations).toHaveLength(34);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    // The 30 live surface-tint rows, the modal height (#1069) and the range band (#1074).
-    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band"]));
-    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074]));
+    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074) and the two state-free Switch handle rows (#1780).
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band", "switch/handle-size-legacy"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780]));
     const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
     expect(sample.reason).toContain("surface-container roles");
     expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({
