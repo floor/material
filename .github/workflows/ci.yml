@@ -1328,6 +1328,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           CI_RESULT: ${{ needs.ci-ok.result }}
           NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
