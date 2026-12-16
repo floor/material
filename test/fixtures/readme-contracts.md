@@ -109,6 +109,7 @@ On a declaration child:
 - `leading-avatar` on `<m-list-item>` — not a person's name or an image URL
 - `trailing-icon` on `<m-list-item>`
 - `icon` on `<m-menu-item>`
+- `trailing-icon` on `<m-menu-item>`
 - `icon` on `<m-navigation-bar-item>`
 - `selected-icon` on `<m-navigation-bar-item>` — while that destination is active
 - `icon` on `<m-navigation-rail-item>`
