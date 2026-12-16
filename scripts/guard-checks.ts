@@ -10,7 +10,7 @@
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   and `combined-stylesheet-pins:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
-//   `ids:check`, `public-names:check`, and `bun test test/build`;
+//   `ids:check`, `public-names:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
@@ -57,6 +57,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "tooling:check", reason: "always" },
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
+  { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
 ];
 
@@ -433,8 +434,39 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   return ordered;
 }
 
-export const formatGuardChecks = (checks: readonly GuardCheck[]): string =>
-  checks.map(({ check, reasons }) => `${check}  # ${reasons.join("; ")}`).join("\n");
+interface ChangelogComparison {
+  base: string;
+  branch: string;
+  head: string;
+}
+
+export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): string =>
+  checks.map(({ check, reasons }) => {
+    const command = check === "changelog:check" && changelog
+      ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
+      : check;
+    return `${command}  # ${reasons.join("; ")}`;
+  }).join("\n");
+
+function revParse(ref: string, ...options: string[]): string {
+  const child = Bun.spawnSync(["git", "rev-parse", ...options, "--verify", "--end-of-options", ref], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return child.exitCode === 0 ? child.stdout.toString().trim() : "";
+}
+
+function changelogBaseBranch(ref: string, commit: string): string {
+  const branchRefs = ["refs/heads/", "refs/remotes/origin/"];
+  const branches = ["main", "next"];
+  const symbolicRef = revParse(ref, "--symbolic-full-name");
+  const named = branches.find(branch => branchRefs.some(prefix => symbolicRef === prefix + branch));
+  if (named) return named;
+  // A commit alone carries no destination branch. Infer it only from a
+  // unique matching tip; ancestry cannot distinguish main from next.
+  const matching = branches.filter(branch => branchRefs.some(prefix => revParse(prefix + branch) === commit));
+  return matching.length === 1 ? matching[0]! : "";
+}
 
 function changedFilesFromGit(range: string): string[] {
   const child = Bun.spawnSync(["git", "diff", "--name-only", range], { stdout: "pipe", stderr: "pipe" });
@@ -474,22 +506,23 @@ function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | 
   }
 }
 
-function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: string; headRef: string } {
+function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: string; headRef: string; requestedBase: string } {
   if (args.length === 2) {
-    return { range: `${args[0]}..${args[1]}`, baseRef: args[0]!, headRef: args[1]! };
+    const [baseRef, headRef] = args as readonly [string, string];
+    return { range: `${baseRef}..${headRef}`, baseRef, headRef, requestedBase: baseRef };
   }
   const arg = args[0]!;
   if (arg.includes("...")) {
     const [left = "HEAD", right = "HEAD"] = arg.split("...");
     const mb = Bun.spawnSync(["git", "merge-base", left || "HEAD", right || "HEAD"], { stdout: "pipe", stderr: "pipe" });
     const baseRef = mb.exitCode === 0 ? mb.stdout.toString().trim() : (left || "HEAD");
-    return { range: arg, baseRef, headRef: right || "HEAD" };
+    return { range: arg, baseRef, headRef: right || "HEAD", requestedBase: left || "HEAD" };
   }
   if (arg.includes("..")) {
     const [left = "HEAD", right = "HEAD"] = arg.split("..");
-    return { range: arg, baseRef: left || "HEAD", headRef: right || "HEAD" };
+    return { range: arg, baseRef: left || "HEAD", headRef: right || "HEAD", requestedBase: left || "HEAD" };
   }
-  return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD" };
+  return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD", requestedBase: arg };
 }
 
 if (import.meta.main) {
@@ -498,8 +531,16 @@ if (import.meta.main) {
     console.error("Usage: bun scripts/guard-checks.ts <base> <head> | <base>..<head>");
     process.exit(1);
   }
-  const { range, baseRef, headRef } = resolveRangeRefs(args);
+  const { range, baseRef, headRef, requestedBase } = resolveRangeRefs(args);
   const files = changedFilesFromGit(range);
+  const baseCommit = revParse(`${baseRef}^{commit}`);
+  const headCommit = revParse(`${headRef}^{commit}`);
+  if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
+  const changelog = {
+    base: baseCommit,
+    branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
+    head: headCommit,
+  };
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
   if (files.includes("package.json")) {
@@ -534,5 +575,5 @@ if (import.meta.main) {
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff });
-  console.log(formatGuardChecks(checks));
+  console.log(formatGuardChecks(checks, changelog));
 }
