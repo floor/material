@@ -591,6 +591,119 @@
         "issue": null
       },
       {
+        "id": "carousel/m3/carousel-item/disabled/container/color",
+        "property": "Container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.disabled.container.color",
+        "case": "multi-browse/disabled",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Surface",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.disabled.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Surface",
+          "engines": null,
+          "resolved": {
+            "light": "#FEF7FF",
+            "dark": "#141218",
+            "seed": "#F5FBF5"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/disabled/container/elevation",
+        "property": "Container elevation",
+        "aspect": "elevation",
+        "m3Token": "md.comp.carousel-item.disabled.container.elevation",
+        "case": "multi-browse/disabled",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Level0",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.disabled.container.elevation",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Level0",
+          "engines": null,
+          "resolved": {
+            "elevation": "0dp",
+            "shadow": "none"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "carousel/m3/carousel-item/disabled/container/opacity",
+        "property": "Container opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.carousel-item.disabled.container.opacity",
+        "case": "multi-browse/disabled",
+        "element": "first",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.38",
+          "url": "https://m3.material.io/components/carousel/specs",
+          "section": "Tokens & specs · md.comp.carousel-item.disabled.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.38",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "carousel/m3/carousel-item/focus/container/elevation",
         "property": "Container elevation",
         "aspect": "elevation",
@@ -938,7 +1051,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "27abb9b9d13e701be4fac0f97f13a87326cd1a07abc8ac4ed17492ce73c50bfe",
-    "measurementHash": "94fbdbfaacc7628bb39d19c472f205dd30ca26010b0c3574718b0562eb5f4ab8"
+    "inputHash": "ef53bbb21e24ef43ebf861a4eaf75d7976927c949627e9691d24eeecf0b7e4ae",
+    "measurementHash": "0d78cb6c24e50e29dcd3ac31a8e0be7d0126a7df60c72c8dd0e15939ac1172d2"
   }
 }

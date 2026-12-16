@@ -156,9 +156,10 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     element.setAttribute("aria-label", nameOf(record));
     const disabled = Boolean(record.slide.disabled);
     element.classList.toggle(`${host.getClass("carousel")}__item--disabled`, disabled);
-    if (disabled) element.setAttribute("aria-disabled", "true");
-    else element.removeAttribute("aria-disabled");
-    element.tabIndex = disabled ? -1 : 0;
+    if (disabled) {
+      element.setAttribute("aria-disabled", "true");
+      element.tabIndex = -1;
+    } else element.removeAttribute("aria-disabled");
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
   const seed: [Slot<SlideRecord>, HTMLElement][] = [];
