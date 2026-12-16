@@ -70,9 +70,13 @@
 }
 
 /// The face a typescale role wears: the brand one for display, headline and
-/// title, the plain one for body and label.
+/// title-large, the plain one for title-medium, title-small, body and label,
+/// matching md.sys.typescale.<role>.font.
 @function typeface($role) {
-  @each $group in ('display-', 'headline-', 'title-') {
+  @if $role == 'title-large' {
+    @return 'brand';
+  }
+  @each $group in ('display-', 'headline-') {
     @if string.index($role, $group) == 1 {
       @return 'brand';
     }

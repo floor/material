@@ -281,11 +281,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "This probe checks the detached layout. The Material sheet supports standard and modal docking.",
@@ -402,6 +402,42 @@
           "compose": "no-value"
         },
         "note": "The website color diagram assigns OnSurfaceVariant to the headline. Compose 1.5.0 has no standalone side sheet.",
+        "issue": null
+      },
+      {
+        "id": "side-sheet/m3/sheet/side/detached/container/shape",
+        "property": "Container shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.sheet.side.detached.container.shape",
+        "case": "modal/detached",
+        "element": "surface",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLarge",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.detached.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerLarge",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -1026,8 +1062,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "22px",
             "weight": "400",
@@ -1036,12 +1075,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "side-sheet/m3/sheet/side/docked/headline/line-height",
@@ -1434,7 +1472,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "147f2a97340b03f222e90119ea82b9d3c95b5b3774c6252d272e55da10d4642d",
-    "measurementHash": "a4c0bae9be1352e58158914781ed62e52eabce466a6bf4bb0d6abb6310b7c823"
+    "inputHash": "f19fb727725d8d5f830b5190e6184c17d716eebfc56412f9e25d1182f3b2da66",
+    "measurementHash": "89ac69e0c854e3aced5a5292e734e626232027e251c8ee3e800de4e9911a9ddf"
   }
 }

@@ -166,22 +166,49 @@ try {
           };
         }),
         handles: [...document.querySelectorAll('[role="slider"]')].map(h => ({ ...centre(h), orientation: h.getAttribute("aria-orientation") })),
-        dots: [...document.querySelectorAll<HTMLElement>(".mtrl-slider__dot")].filter(dot => !dot.hidden).map(centre),
+        dots: [...document.querySelectorAll<HTMLElement>(".mtrl-slider__dot")].filter(dot => !dot.hidden).map(dot => {
+          const style = getComputedStyle(dot);
+          return {
+            ...centre(dot),
+            active: dot.classList.contains("mtrl-slider__dot--active"),
+            background: style.backgroundColor,
+            opacity: style.opacity,
+          };
+        }),
+        activeTrack: (() => {
+          const active = document.querySelector<HTMLElement>(".mtrl-slider__segment--active");
+          return active && active.getBoundingClientRect().width > 0 ? getComputedStyle(active).backgroundColor : null;
+        })(),
         icon: iconBox && { x: iconBox.x - track.x, y: iconBox.y - track.y, size: iconBox.width, inactive: icon!.classList.contains("mtrl-slider__inset-icon--inactive") },
       };
     });
   };
   const near = (actual: number, expected: number, what: string) =>
     assert(Math.abs(actual - expected) < 1, `${what}: ${actual} where M3 puts ${expected}`);
-  // A standard slider ends its inactive track with one stop, 6px from the end.
+  // A standard slider puts an active stop at the start of its active track and an
+  // inactive stop at the end of its inactive track, 6px from each track end.
   let shown = await paint({ value: 50, label: "Volume" });
   near(shown.handles[0]!.x, 160, "standard handle");
-  assert.equal(shown.dots.length, 1, "standard slider stops");
-  near(shown.dots[0]!.x, 314, "standard end stop");
-  // Range and centred sliders are inactive at both ends, so both carry a stop.
+  assert.deepEqual(shown.dots.map(dot => Math.round(dot.x)), [6, 314], "standard active and inactive stops");
+  assert.deepEqual(shown.dots.map(dot => dot.active), [true, false], "standard active then inactive stop");
+  assert.equal(shown.dots[0]!.background, "rgb(255, 255, 255)", "enabled active stop on-primary");
+  assert.equal(shown.dots[0]!.opacity, "1", "enabled active stop opacity");
+  assert.equal(shown.dots[1]!.background, "rgb(29, 25, 43)", "enabled inactive stop on-secondary-container");
+  assert.equal(shown.dots[1]!.opacity, "1", "enabled inactive stop opacity");
+  assert.notEqual(shown.dots[0]!.background, shown.activeTrack, "active stop paint is independent of the active track");
+  // Disabled: the active stop is inverse-on-surface at 0.38, the inactive stop on-surface at 0.38.
+  const disabled = await paint({ value: 50, disabled: true, label: "Volume" });
+  assert.deepEqual(disabled.dots.map(dot => Math.round(dot.x)), [6, 314], "disabled standard stops");
+  assert.deepEqual(disabled.dots.map(dot => dot.active), [true, false], "disabled active stop");
+  assert.equal(disabled.dots[0]!.background, "rgb(245, 239, 247)", "disabled active stop inverse-on-surface");
+  assert.equal(disabled.dots[0]!.opacity, "0.38", "disabled active stop opacity");
+  assert.equal(disabled.dots[1]!.background, "rgb(29, 27, 32)", "disabled inactive stop on-surface");
+  assert.equal(disabled.dots[1]!.opacity, "0.38", "disabled inactive stop opacity");
+  // Range and centred sliders are inactive at both ends, so both carry an inactive stop.
   for (const config of [{ range: true, value: 20, secondValue: 80 }, { centered: true, min: -50, max: 50, value: 25 }]) {
     shown = await paint({ ...config, label: "Volume" });
     assert.deepEqual(shown.dots.map(dot => Math.round(dot.x)), [6, 314], `stops of ${JSON.stringify(config)}`);
+    assert.deepEqual(shown.dots.map(dot => dot.active), [false, false], `inactive stops of ${JSON.stringify(config)}`);
   }
   // The ends of the track, at the values that used to lose them. Each piece owns
   // both of its ends: the outer corner of its size where it reaches an end of the
@@ -214,12 +241,16 @@ try {
         near(trailing!.x + trailing!.width, WIDTH, `${name}: trailing track end`);
         assert.deepEqual(trailing!.radius, ["2px", `${corner}px`, `${corner}px`, "2px"], `${name}: trailing track corners`);
       } else assert(value === 0 || value === 100, `${name}: the trailing track is missing`);
-      // The stop's centre is 6px from the end of the track at every size, and an end
-      // of track with no inactive piece has no stop.
-      if (value < 100) {
-        assert.equal(shown.dots.length, 1, `${name}: end stops`);
-        near(shown.dots[0]!.x, WIDTH - 6, `${name}: end stop`);
-      } else assert.equal(shown.dots.length, 0, `${name}: a stop past the end of the track`);
+      // The stop's centre is 6px from the end of the track at every size: the active
+      // stop at the start of the active track and the inactive stop at the end of
+      // the trailing piece. At 0 the active piece is empty; at 100 the trailing one is.
+      if (value === 0) {
+        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[WIDTH - 6, false]], `${name}: inactive end stop`);
+      } else if (value === 100) {
+        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true]], `${name}: active start stop`);
+      } else {
+        assert.deepEqual(shown.dots.map(dot => [Math.round(dot.x), dot.active]), [[6, true], [WIDTH - 6, false]], `${name}: active and inactive stops`);
+      }
     }
   }
   // Every value: both pieces sit inside the track, they stop one gap from the
@@ -258,7 +289,7 @@ try {
   assert.equal(shown.handles[0]!.orientation, "vertical");
   near(shown.track.height, 240, "vertical track length"); near(shown.track.width, 56, "vertical track thickness");
   near(shown.handles[0]!.y, 240 - (144 + END_INSET * (1 - 2 * 0.6)), "vertical handle"); near(shown.handles[0]!.x, 28, "vertical handle centring");
-  near(shown.dots[0]!.y, 6, "vertical end stop");
+  assert.deepEqual(shown.dots.map(dot => [Math.round(dot.y), dot.active]), [[234, true], [6, false]], "vertical active and inactive stops");
   // A vertical slider turns the corners with its axis: the outer end is the one the
   // axis starts from, which is the bottom unless topToBottom.
   assert.deepEqual(shown.segments[1]!.radius, ["2px", "2px", "16px", "16px"], "vertical track corners");

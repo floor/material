@@ -11,7 +11,8 @@
  * output changed. The explicit
  * allowlist (the version fields of package.json, the dist/tokens catalogue
  * data files, and whole-line additions to README.md — documentation of the new
- * data may be added, existing documentation may not be rewritten). A new
+ * data may be added, existing documentation may not be rewritten). A browser
+ * check may add its exact script when CI runs its tracked check file. A new
  * optional profile pair must exactly project its unchanged parent stylesheet
  * and import its declared dependencies; once on main its bytes are frozen too.
  * A declared opt-in entry (`material/components/listbox` with
@@ -37,10 +38,11 @@
  * and the base the one packed in ../material-base (the CI layout). If no Git
  * base revision is given, all existing component files are checked for identity.
  */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { GROUPS } from "./ci-checks";
 import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
 import { optionalStyleFiles, validateOptionalStyleProfiles } from "./optional-style-profiles";
@@ -72,27 +74,14 @@ const readInputs = (path: string): CatalogueInputReceipt =>
 
 const changedInputs = new Set<string>();
 const graph = graphPath === undefined ? undefined : readInputs(graphPath);
-if (baseRevision && graph) {
-  const sources = changedSources(baseRevision);
-  // A data-only PR needs no graph for its base. A source change requires both
-  // receipts so a missing compiler fingerprint cannot widen its scope.
-  if (sources.size && baseGraphPath) {
-    const base = readInputs(baseGraphPath);
-    for (const [source, status] of sources) {
-      const own = graph.sourceOutputs[source];
-      const before = base.sourceOutputs[source];
-      if (own && (status === "A" || Object.entries(own).some(([output, hash]) =>
-        before?.[output] !== undefined && before[output] !== hash))) {
-        changedInputs.add(source);
-      }
-    }
-  }
-}
+const baseGraph = baseRevision && graph && baseGraphPath ? readInputs(baseGraphPath) : undefined;
 
-function memberChanges(member: string, added = false): string[] {
+function memberChanges(member: string): string[] {
+  // Opt-in style modules (the shadow element module and styles/*.js pairs) record
+  // their inputs under addedMembers even when the member already exists in base.
   const inputs = new Set([
     ...graph?.members[member] ?? [],
-    ...(added ? graph?.addedMembers[member] ?? [] : []),
+    ...graph?.addedMembers[member] ?? [],
   ]);
   return [...inputs].filter(source => changedInputs.has(source)).sort();
 }
@@ -127,6 +116,30 @@ const readTarball = (tgz: string): Map<string, Buffer> => {
 
 const branch = readTarball(branchTgz);
 const main = readTarball(mainTgz);
+
+if (baseRevision && graph) {
+  const sources = changedSources(baseRevision);
+  // A data-only PR needs no graph for its base. A source change requires both
+  // receipts so a missing compiler fingerprint cannot widen its scope.
+  if (sources.size && baseGraph) {
+    for (const [source, status] of sources) {
+      const own = graph.sourceOutputs[source];
+      const before = baseGraph.sourceOutputs[source];
+      if (!own) continue;
+      const proof = ([output, hash]: [string, string]): boolean => {
+        if (status === "A") return true;
+        if (before?.[output] !== undefined) return before[output] !== hash;
+        // A base receipt recorded before shared Sass inputs were fingerprinted
+        // has no entry for this output; the changed tarball member is the proof.
+        const member = `dist/${output}`;
+        const after = branch.get(member);
+        const prior = main.get(member);
+        return after !== undefined && (prior === undefined || !after.equals(prior));
+      };
+      if (Object.entries(own).some(proof)) changedInputs.add(source);
+    }
+  }
+}
 
 // package.json is read here because the opt-in allowance below needs the export
 // keys it ships: an entry is new only when the branch adds its
@@ -309,7 +322,7 @@ for (const member of [...new Set([...main.keys(), ...branch.keys()])].sort()) {
     if (allowed(member) || optionalAdditions.has(member) || optInMember(member) || serverMemberOf(member) ||
       adapterAdditions.members.has(member) ||
       (addsCompat && compatMembers.has(member))) continue;
-    const inputs = memberChanges(member, true);
+    const inputs = memberChanges(member);
     if (inputs.length) {
       scopedChanges.push(`added ${member} from ${inputs.join(", ")}`);
     } else {
@@ -402,8 +415,23 @@ for (const key of Object.keys(mainScripts)) {
     problems.push(`script ${key} changed: existing script entries are frozen by this change`);
   }
 }
+
+// A browser check can land alongside a catalogue change.
+// Hooks and checks coupled to optional exports keep their own rules below.
+const reservedChecks = new Set(["button-profile", "material-compat", "md2", ...optInEntries.map(([name]) => name)]);
+function addedBrowserCheck(key: string, command: unknown): boolean {
+  const name = /^([a-z0-9]+(?:-[a-z0-9]+)*):check$/.exec(key)?.[1];
+  if (!name || /^(pre|post)/.test(name) || /-(server|adapters)$/.test(name) || reservedChecks.has(name)) return false;
+  const path = `scripts/check-${name}.ts`;
+  if (command !== `bun run ${path}` || !GROUPS.some(group => group.checks.includes(key))) return false;
+  // A local file alone is insufficient. Require a regular file in the index.
+  if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
+  const entry = spawnSync("git", ["ls-files", "--stage", "--", path], { encoding: "utf8" });
+  return entry.status === 0 && /^100(?:644|755) [a-f0-9]+ 0\t/.test(entry.stdout);
+}
+
 for (const key of Object.keys(branchScripts)) {
-  if (Object.hasOwn(mainScripts, key)) continue;
+  if (Object.hasOwn(mainScripts, key) || addedBrowserCheck(key, branchScripts[key])) continue;
   const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === "bun run scripts/check-button-profile.ts";
   const checkKey = /^([\w-]+):check$/.exec(key);
   const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
