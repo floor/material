@@ -82,8 +82,6 @@ const check = (cond: boolean, msg: string): void => {
 };
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-interface Box { left: number; right: number; top: number; bottom: number; width: number; height: number }
-
 const measureField = async (page: Page, id: string) =>
   page.evaluate((id) => {
     const root = document.getElementById(id)!;
