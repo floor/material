@@ -26,14 +26,24 @@ const hasName = (control: HTMLElement): boolean =>
   (control.textContent ?? "").trim() !== "";
 
 /** Standard Compose ListItem anatomy; all interactive slots stay outside the action. */
-export function renderAnatomy(item: ListItem, getClass: (name: string) => string): HTMLElement {
-  const row = document.createElement("div");
+export function renderAnatomy(item: ListItem, getClass: (name: string) => string, row: HTMLElement = document.createElement("div")): HTMLElement {
+  if (item.kind === "divider") {
+    row.classList.add(getClass("list__divider"));
+    if (item.inset) row.classList.add(getClass("list__divider--inset"));
+    return row;
+  }
+  if (item.kind === "subheader") {
+    row.classList.add(getClass("list__subheader"));
+    row.textContent = itemLabel(item);
+    return row;
+  }
+  const doc = row.ownerDocument;
   const lines = item.lines ?? (item.overline && item.supportingText ? 3 : item.overline || item.supportingText ? 2 : 1);
   row.dataset.lines = String(lines);
   row.classList.add(getClass(`list__item--${["one", "two", "three"][lines - 1]}-line`));
-  const text = document.createElement("div"); text.className = getClass("list__text");
+  const text = doc.createElement("div"); text.className = getClass("list__text");
   const appendText = (name: string, value: string) => {
-    const element = document.createElement("div"); element.className = getClass(`list__${name}`);
+    const element = doc.createElement("div"); element.className = getClass(`list__${name}`);
     element.textContent = value; text.append(element); return element;
   };
   const identifier = `${getClass("list")}-${++nextLabel}`;
@@ -42,7 +52,7 @@ export function renderAnatomy(item: ListItem, getClass: (name: string) => string
   const supporting = item.supportingText ? appendText("supporting", item.supportingText) : undefined;
   if (supporting) supporting.id = `${identifier}-supporting`;
   const slot = (position: "leading" | "trailing", value: ListSlot) => {
-    const el = document.createElement("div");
+    const el = doc.createElement("div");
     el.className = `${getClass(`list__${position}`)} ${getClass(`list__${position}--${value.type}`)}`;
     const content = slotContent(value);
     if (value.type === "text") el.textContent = typeof content === "string" ? content : content.textContent;
