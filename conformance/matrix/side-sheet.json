@@ -808,6 +808,49 @@
         "issue": null
       },
       {
+        "id": "side-sheet/m3/sheet/side/docked/divider/color",
+        "property": "Divider color",
+        "aspect": "colour",
+        "m3Token": "md.comp.sheet.side.docked.divider.color",
+        "case": "standard/ltr/end/light",
+        "element": "divider",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Outline",
+          "url": "https://m3.material.io/components/side-sheets/specs",
+          "section": "Tokens & specs · md.comp.sheet.side.docked.divider.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Outline",
+          "engines": null,
+          "resolved": {
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "side-sheet/m3/sheet/side/docked/focus/indicator/color",
         "property": "Indicator color",
         "aspect": "focus",
@@ -983,11 +1026,8 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "\"Google Sans\", Roboto, sans-serif",
-          "engines": {
-            "chromium": "\"Google Sans\", Roboto, sans-serif",
-            "webkit": "Google Sans, Roboto, sans-serif"
-          },
+          "value": "TitleLarge",
+          "engines": null,
           "resolved": {
             "size": "22px",
             "weight": "400",
@@ -996,11 +1036,12 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "side-sheet/m3/sheet/side/docked/headline/line-height",
@@ -1393,7 +1434,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "eba414c417943c5b25a836529224763bec4d98dc6bc80b4dd166864e7409f8fc",
-    "measurementHash": "32d163d2b248ec633ca1c2594e66562ca2243c47429832c8b1ba734fd0117a8f"
+    "inputHash": "92d50ca7d64358dbd1619512d307d813ade6be98125085d7c0c232a392c6a540",
+    "measurementHash": "34f965029501dca77b3e75fdb53d2e169fd4cd1d12728f692f8655feff8a20fb"
   }
 }
