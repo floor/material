@@ -416,6 +416,9 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
           el.setAttribute("loop", "");
           el.style.cssText = "scale:1.48571;transform-origin:top left";
         }
+        // This repeated-click motion case uses a fixed 85% point written
+        // against the former 200px default height.
+        el.style.setProperty("--mtrl-scroll-field-height", "200px");
         host.append(el);
       };
       field("Minute", Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")), "15");

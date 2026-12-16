@@ -35,14 +35,15 @@ const ssrMarkup = renderElement("m-scroll-field", {
 
 const pageHtml = (body: string, script = "") =>
   `<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8">` +
-  `<link rel="stylesheet" href="/dist/styles.css"><link rel="stylesheet" href="/dist/styles/scroll-field.css">` +
-  `<style>body{margin:24px;font-family:sans-serif}</style></head><body>${body}${script}</body></html>`;
+  `<link rel="stylesheet" href="/dist/styles/base.css"><link rel="stylesheet" href="/dist/styles/scroll-field.css">` +
+  `<style>body{margin:24px}</style></head><body>${body}${script}</body></html>`;
 
 const harness = pageHtml(
   `<div id="host"></div>`,
   `<script type="module">
     import { createScrollField } from "/dist/components/scroll-field/index.js";
     import { defineScrollField } from "/dist/components/scroll-field/element.js";
+    import "/dist/elements/css/scroll-field.js";
     window.__m = { createScrollField, defineScrollField };
   </script>`,
 );
@@ -60,6 +61,7 @@ const server = Bun.serve({
           `<div id="ssr-host">${ssrMarkup}</div>`,
           `<script type="module">
             import { defineScrollField } from "/dist/components/scroll-field/element.js";
+            import "/dist/elements/css/scroll-field.js";
             window.__defineScrollField = defineScrollField;
           </script>`,
         ),
