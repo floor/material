@@ -65,6 +65,8 @@ export interface CarouselSlide {
   itemWidth?: number;
   /** Disables the carousel item (`aria-disabled="true"`). */
   disabled?: boolean;
+  /** Optional persistent item outline (`with-outline`). */
+  outlined?: boolean;
 }
 
 /**

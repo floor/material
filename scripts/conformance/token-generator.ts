@@ -394,6 +394,11 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   }
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
+  // The fab branded set spells the indicator offset without the `focus.` prefix
+  // (md.comp.fab.branded.indicator.outline.offset), and an indicator only
+  // paints on the focused control, so the row reads the focus case — the same
+  // state: true the m3-bindings rule table gives this tail.
+  if (fab && match.state === "rest" && tail[0] === "indicator") match.state = "focus-visible";
   return { match, tail: tail.join(".") };
 }
 

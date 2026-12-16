@@ -10,6 +10,7 @@ type Config = {
   square?: boolean;
   mixed?: boolean;
   disabled?: boolean;
+  outlined?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -26,6 +27,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
       content, title: `Slide ${i + 1}`,
       ...(config.mixed ? { width: 140 + 25 * i, height: 100 + 16 * i } : {}),
       ...(config.disabled && i === 0 ? { disabled: true } : {}),
+      ...(config.outlined && i === 0 ? { outlined: true } : {}),
     };
   });
   const carousel = create({
@@ -74,12 +76,33 @@ for (const variant of ["multi-browse", "uncontained", "hero", "hero-center", "fu
   if (variant==="multi-browse") add("disabled",{disabled:true});
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
+for (const state of ["rest", "hover", "focus", "pressed", "disabled"] as const) {
+  cases.push({
+    id: `outlined/${state}`,
+    config: { variant: "multi-browse", direction: "ltr", outlined: true, ...(state === "disabled" ? { disabled: true } : {}) } satisfies Config,
+    mount,
+    parts: [
+      part("stateTarget", slide(1)),
+      ...parts,
+      ...interaction("verifiedState", slide(1), state),
+    ],
+    properties,
+    scheme: "light",
+    density: 0,
+    state,
+    before: 200,
+    focusTarget: state === "focus" ? slide(1) : undefined,
+    declaredGaps: [{ part: "surface-tint-layer", reason: "The carousel item paints its surface directly and has no separately painted tint layer.", disposition: "literal" }],
+  });
+}
 await runFieldFixture("carousel", cases, id => {
   const atEnd = id.endsWith("/end") || id.endsWith("/end-rtl");
   const atMiddle = id.endsWith("/middle");
+  const hasStateLayer = id.endsWith("/hover") || id.endsWith("/focus") || id.endsWith("/pressed");
   return [
     "root", "track", "scroller",
     ...(id.startsWith("uncontained/") ? [] : ["layer"]),
+    ...(hasStateLayer ? ["firstLayer"] : []),
     ...(atEnd ? ["last"]
       : atMiddle ? ["second", "third", "fourth"]
       : id.startsWith("multi-browse/") ? ["first", "second", "third", "fourth", "firstContent", "accessibleFirst"]

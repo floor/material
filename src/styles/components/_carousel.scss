@@ -126,6 +126,25 @@ $component: '#{base.$prefix}-carousel';
       opacity: 0.38;
       pointer-events: none;
     }
+
+    &--outlined {
+      box-sizing: border-box;
+      border: 1px solid t.color('outline');
+
+      &:hover,
+      &:active {
+        border-color: t.color('outline');
+      }
+
+      &:focus-visible {
+        border-color: t.color('on-surface');
+      }
+
+      &[aria-disabled='true'],
+      &.#{$component}__item--disabled {
+        border-color: t.alpha('outline', 0.12);
+      }
+    }
   }
 
   &--vertical &__item {

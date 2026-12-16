@@ -698,6 +698,42 @@ describe("catalogue identity gate", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  test("a legacy base receipt without the output entry proves a source only by a changed member", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      const source = "src/styles/abstract/_variables.scss";
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, { [source]: "$x: 1;" });
+      commit(cwd, { [source]: "// comment only\n$x: 1;" });
+      const baseGraph = receipt(root, "base-inputs", {});
+      const graph = receipt(root, "inputs", { [source]: ".field{width:10px}" }, {
+        "dist/output.css": [source],
+        "dist/unrelated.css": [source],
+      });
+      const before = { ...defaults, "dist/output.css": ".field{width:10px}", "dist/unrelated.css": "base" };
+      const base = pack(root, "base", before);
+
+      // The output the head receipt fingerprints is byte-identical in both
+      // tarballs, so it is no evidence that the changed source moved anything.
+      const identical = runGate(pack(root, "identical", { ...before, "dist/unrelated.css": "changed" }),
+        base, { cwd, revision, graph, baseGraph });
+      expect(identical.code).toBe(1);
+      expect(identical.out).toContain("changed member dist/unrelated.css");
+
+      // A genuinely changed output member is the compiler evidence for the
+      // source, and the members that load it follow.
+      const changed = runGate(pack(root, "changed", {
+        ...before,
+        "dist/output.css": ".field{width:11px}",
+        "dist/unrelated.css": "changed",
+      }), base, { cwd, revision, graph, baseGraph });
+      expect(changed.code).toBe(0);
+      expect(changed.out).toMatch(/changed dist\/unrelated\.css .* from src\/styles\/abstract\/_variables\.scss/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("equivalent compiler output from a touched source grants no scope", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -850,6 +886,55 @@ describe("catalogue identity gate", () => {
       expect(runGate(sideEffects, base).out).toContain("package.json field sideEffects changed");
       expect(runGate(added, base).out).toContain("package.json field browser was added");
       expect(runGate(type, base).code).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a new browser check needs its exact command, a tracked file and CI registration", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const check = (name: string) => `bun run scripts/check-${name}.ts`;
+      const scripts = { "core:check": check("core") };
+      const base = pack(root, "base", defaults);
+      const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
+      commit(root, { "scripts/check-unregistered.ts": "" });
+      writeFileSync(join(root, "scripts/check-core.ts"), "");
+      expect(runGate(added, base, { cwd: root }).out).toContain("new script core:check");
+      commit(root, { "scripts/check-core.ts": "" });
+      const invalid = pack(root, "invalid", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": check("core") + " && echo extra",
+        "unregistered:check": check("unregistered"),
+      } }) });
+      const denied = runGate(invalid, base, { cwd: root });
+      expect(denied.out).toContain("new script core:check");
+      expect(denied.out).toContain("new script unregistered:check");
+      expect(runGate(added, base, { cwd: root }).code).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("browser check registration cannot bypass lifecycle, special entry or existing script rules", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const names = ["preupgrade", "postbuild", "button-profile", "material-compat", "listbox", "scaffold-server", "scaffold-adapters", "md2"];
+      commit(root, Object.fromEntries([...names, "core"].map(name => [`scripts/check-${name}.ts`, ""])));
+      const base = pack(root, "base", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": "bun run original.ts", "carousel:check": "bun run scripts/check-carousel.ts",
+      } }) });
+      const scripts = Object.fromEntries([...names, "core"].map(name => [`${name}:check`, `bun run scripts/check-${name}.ts`]));
+      for (const hook of ["prepare", "prepublishOnly", "postinstall"]) scripts[hook] = scripts["core:check"]!;
+      const branch = pack(root, "branch", { ...defaults, "package.json": manifest({ scripts }) });
+      const denied = runGate(branch, base, { cwd: root });
+      expect(denied.code).toBe(1);
+      expect(denied.out).toContain("script core:check changed");
+      expect(denied.out).toContain("script carousel:check was removed");
+      for (const key of Object.keys(scripts)) {
+        if (key !== "core:check") expect(denied.out).toContain(`new script ${key} outside the catalogue gate allowlist`);
+      }
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

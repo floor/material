@@ -40,7 +40,7 @@ for (const [role, size, height, tracking, weight] of scale) {
       expect(value(':root', `--mtrl-sys-typescale-${role}-${property}`)).toBe(expected);
     }
     expect(value(`.mtrl-${role}`, 'font-family')).toBe(`var(--mtrl-sys-typescale-${role}-font)`);
-    const face = /^(display|headline|title)-/.test(role) ? 'brand' : 'plain';
+    const face = /^(display|headline)-/.test(role) || role === 'title-large' ? 'brand' : 'plain';
     expect(value(':root', `--mtrl-sys-typescale-${role}-font`)).toBe(`var(--mtrl-ref-typeface-${face})`);
   });
 }

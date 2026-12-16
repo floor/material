@@ -101,6 +101,7 @@ const declaredItems = (host: HTMLElement): DeclaredItem[] => {
       buttonUrl: child.getAttribute("button-url") ?? undefined,
       itemWidth: declaredNumber(child, "item-width"),
       disabled: child.hasAttribute("disabled"),
+      outlined: child.hasAttribute("outlined"),
     };
     items.push({ value: child.getAttribute("value") ?? (title || String(items.length)), slide });
   }
@@ -261,6 +262,7 @@ export const carouselItemDeclaration = {
     "button-url": { type: "string" },
     "item-width": { type: "number" },
     disabled: { type: "boolean" },
+    outlined: { type: "boolean" },
   },
 } as const;
 export type CarouselItemAttributes = ElementAttributes<typeof carouselItemDeclaration>;
