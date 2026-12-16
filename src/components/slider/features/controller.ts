@@ -290,6 +290,12 @@ export const withTracks =
   const render = (next?: VisualState) => {
     if (destroyed) return;
     if (next) state = { ...next };
+    // Coincident range handles carry the with-overlap outline
+    // (md.comp.slider.with-overlap.handle.outline.{width,color}).
+    component.element.classList.toggle(
+      component.getClass("slider--overlap"),
+      !!config.range && state.secondValue !== null && state.secondValue === state.value,
+    );
     axis = getAxis(config, isRtl(component.element));
     // Only the decisions that depend on the real length (an icon that fits) read
     // it. 0, on a server, keeps the calc: its sign is known without a width

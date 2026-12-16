@@ -15,7 +15,9 @@ export const EXTENDED_FAB_VARIANTS = {
   /** Secondary tone colour */
   SECONDARY: 'secondary',
   /** Tertiary tone colour */
-  TERTIARY: 'tertiary'
+  TERTIARY: 'tertiary',
+  /** Baseline Surface colour (surface-container-high fill, primary foreground) */
+  SURFACE: 'surface'
 } as const;
 
 /** Extended FAB sizes (`BASELINE` is baseline, not recommended in Expressive). */
