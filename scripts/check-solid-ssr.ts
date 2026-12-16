@@ -15,6 +15,7 @@ import type { BunPlugin } from "bun";
 import { declarations, elements } from "../src/elements";
 import { cases } from "./fixtures/preupgrade-cases";
 import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ssr-global-host";
+import { assertScrollFieldShadow, SCROLL_FIELD_SSR_ATTRIBUTES } from "./fixtures/scroll-field-ssr";
 import type { Shape } from "./fixtures/solid-ssr-async";
 import { pascal } from "./element-modules";
 
@@ -131,7 +132,9 @@ await Bun.write(join(dir, "server.tsx"), `import "material/ssr/solid";
 import { generateHydrationScript, renderToString, renderToStringAsync, renderToStream } from "solid-js/web";
 import { AsyncApp, counts, type Shape } from "../../scripts/fixtures/solid-ssr-async";
 import { App } from "./App";
+import { ScrollField } from "../../src/solid/scroll-field";
 export const renderBody = (): string => renderToString(() => <App />);
+export const renderScrollField = (): string => renderToString(() => <ScrollField values={[0, 1, 2]} value={1} />);
 export const hydrationScript = (): string => generateHydrationScript();
 export const renderScenario = async (shape: Shape, mode: "async" | "stream") => {
   counts.fetches = counts.children = 0;
@@ -248,22 +251,27 @@ const bundle = async (entry: string, target: "browser" | "bun"): Promise<string>
   return code;
 };
 
+const { renderElement } = await import("material/ssr");
+const scrollFieldReference = renderElement("m-scroll-field", SCROLL_FIELD_SSR_ATTRIBUTES, "");
 const serverBundle = await bundle(join(dir, "server.tsx"), "bun");
 // A `.js` import beside `server.tsx` resolves to the TypeScript source. The bundle needs its own name.
 const serverPath = join(process.cwd(), ".check-solid-ssr.js");
 await Bun.write(serverPath, serverBundle);
 let html: string;
+let scrollFieldHtml = "";
 let head: string;
 let renderScenario: (shape: Shape, mode: "async" | "stream") => Promise<{ html: string; fetches: number; children: number }>;
 try {
   const loaded = await import(serverPath);
   renderScenario = loaded.renderScenario;
   html = (loaded as { renderBody: () => string }).renderBody();
+  scrollFieldHtml = (loaded as { renderScrollField: () => string }).renderScrollField();
   head = (loaded as { hydrationScript: () => string }).hydrationScript();
   assertGlobalHost(html);
 } finally {
   await Bun.file(serverPath).delete();
 }
+assertScrollFieldShadow(scrollFieldHtml, scrollFieldReference, "m-scroll-field", "Solid");
 const client = await bundle(join(dir, "client.tsx"), "browser");
 const asyncClient = await bundle(join(dir, "async-client.tsx"), "browser");
 let scenarioHTML = "";
