@@ -1,0 +1,24 @@
+@container mtrl-preupgrade-scaffold (780px <= width < 840px) {
+  m-scaffold[layout="list-detail"][two-pane-min-width="780"][fixed-pane-width="340"]:not(:defined) > [slot="list"] {
+    display: block;
+    flex: 0 0 340px;
+    margin-inline: var(--mtrl-scaffold-margin-start) 24px;
+    grid-column: 2;
+    inline-size: 340px;
+  }
+
+  m-scaffold[layout="list-detail"][two-pane-min-width="780"][fixed-pane-width="340"]:not(:defined) > [slot="detail"] {
+    display: block;
+    flex: 1 1 0;
+    margin-inline: 0 var(--mtrl-scaffold-margin-end);
+    grid-column: 3;
+  }
+
+  m-scaffold[layout="list-detail"][two-pane-min-width="780"][fixed-pane-width="340"][navigation="auto"]:not(:defined) > [slot="leading"] {
+    display: none;
+  }
+
+  m-scaffold[layout="list-detail"][two-pane-min-width="780"][fixed-pane-width="340"][navigation="auto"]:not(:defined) > [slot="bottom"] {
+    display: block;
+  }
+}
