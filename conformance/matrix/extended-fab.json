@@ -521,9 +521,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelLarge",
+          "value": "14px",
           "engines": null,
           "resolved": {
+            "font": "Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -531,10 +532,10 @@
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
         "issue": null
       },
       {
@@ -3011,8 +3012,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
-        "issue": "https://github.com/floor/material/issues/1332"
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "extended-fab/m3/extended-fab/primary/label-text/line-height",
@@ -3051,7 +3052,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -3091,7 +3092,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -3131,7 +3132,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5654,8 +5655,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
-        "issue": "https://github.com/floor/material/issues/1332"
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "extended-fab/m3/extended-fab/secondary/label-text/line-height",
@@ -5694,7 +5695,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5734,7 +5735,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -5774,7 +5775,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7234,7 +7235,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7274,7 +7275,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7314,7 +7315,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -7354,7 +7355,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -9868,8 +9869,8 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Font family: #1332. Chromium and WebKit resolve the baseline label to the library's configurable plain family, Roboto, sans-serif by default. The M3 font-family token names Google Sans Text. The measured value could not be assigned a unique role.",
-        "issue": "https://github.com/floor/material/issues/1332"
+        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "issue": null
       },
       {
         "id": "extended-fab/m3/extended-fab/tertiary/label-text/line-height",
@@ -9908,7 +9909,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -9948,7 +9949,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -9988,7 +9989,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -10467,7 +10468,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "974d54ed6d471e1cfa52ebde3d31f28c4e3d851d93b3c0435f14bc07c4677b3f",
-    "measurementHash": "15400e6a354505a801adf840bbe09d47a81947135ac1a25a1bd9574f57048f34"
+    "inputHash": "a05fc1b14ea77febf27f30f87c1942a48dc6c02380729d6024bfff4765ee2433",
+    "measurementHash": "935dd24ce1ab8514f20f9c83719d419c412109c1513f4be74ded5eb19f35d7f6"
   }
 }

@@ -14,7 +14,7 @@
 export * from "./components";
 
 // The public root beyond the components
-export { setComponentDefaults, getComponentDefaults, setGlobalDefaults, clearGlobalDefaults, setIcons, getIcon, schemeToTokens, THEME_ROLES, configureHTML } from "./core";
+export { setComponentDefaults, getComponentDefaults, setGlobalDefaults, clearGlobalDefaults, setIcons, getIcon, EXPAND_MORE_ICON, schemeToTokens, THEME_ROLES, configureHTML } from "./core";
 export type { ThemeRole, SchemeRoles, SchemeToTokensOptions, ThemeTokens, ComponentConfigMap, HTMLPolicy, HTMLInput, TrustedHTMLLike, IconName, IconOverrides } from "./core";
 
 // NOTE: Constants are no longer exported from the main entry point

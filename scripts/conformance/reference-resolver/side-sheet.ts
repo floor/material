@@ -7,11 +7,5 @@ export const rules: ComponentRules = {
       key: "side-sheet/detached",
       issue: 1237,
     },
-    {
-      pattern: /^md\.comp\.sheet\.side\.docked\.divider\.color$/,
-      key: "side-sheet/docked-divider",
-      issue: 1379,
-      reason: "The docked side sheet does not paint a divider.",
-    },
   ],
 };
