@@ -702,11 +702,14 @@ test("Search binds the placeholder's line box and decomposes its painted state b
       probe: { part: "input", style: "lineHeight", requireFont: "Roboto" }, spec: { value: "24.0sp" },
     });
   }
-  for (const [state, opacity] of [["hover", 0.08], ["pressed", 0.1]] as const) {
+  for (const [state, opacity, style] of [
+    ["hover", 0.08, "backgroundColor"],
+    ["pressed", 0.1, "paintedBackgroundColor"],
+  ] as const) {
     const prefix = `md.comp.search-bar.${state}.state-layer.`;
     expect(rows.find(row => row.m3Token === prefix + "color")).toMatchObject({
       case: `probe/bar/${state}`,
-      probe: { part: "container", style: "backgroundColor", blendedOver: { restCase: "probe/bar/rest", opacity } },
+      probe: { part: "container", style, blendedOver: { restCase: "probe/bar/rest", opacity } },
       spec: { value: "OnSurface" },
     });
     expect(rows.find(row => row.m3Token === prefix + "opacity")).toMatchObject({
