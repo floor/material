@@ -38,6 +38,7 @@ export const registerStyles = (css: Record<string, string>): void => {
     sources.set(name, text);
     sheets.delete(name);
   }
+  sheetLists.clear();
 };
 
 /**
@@ -124,11 +125,18 @@ export const styleNames = (names: readonly string[]): readonly string[] =>
 /**
  * Applies the registered entries to a shadow root, in the given order.
  * Falls back to `<style>` elements where constructable stylesheets are missing.
+ * The sheet list is memoized per entry list: one element class maps its names
+ * to sheets once, and every instance assigns the same list — the setter copies
+ * it into the root's own frozen array.
  */
+const sheetLists = new Map<string, CSSStyleSheet[]>();
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
   const known = styleNames(names).filter((name) => sources.has(name));
   if (canAdopt()) {
-    root.adoptedStyleSheets = known.map((name) => sheetFor(name, sources.get(name) as string));
+    const key = known.join("\n");
+    let list = sheetLists.get(key);
+    if (!list) sheetLists.set(key, (list = known.map((name) => sheetFor(name, sources.get(name) as string))));
+    root.adoptedStyleSheets = list;
     return;
   }
   for (const name of known) {
