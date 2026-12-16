@@ -14,8 +14,8 @@
     "m3AllComponents": {
       "file": "conformance/m3-tokens-all-components-2026-12-08.json",
       "url": "https://m3.material.io design-system database (dsdb)",
-      "read": "2026-12-15",
-      "sha256": "d6f7f21bc5f0ce6edbf5737d7fc10a4781156a5f81cc785710bc4716ef3e834d",
+      "read": "2026-12-16",
+      "sha256": "710a2e2606a66cd35c5d742bd5bed0df612622dce7ab044f088f039977bd7f7c",
       "tokens": 4933,
       "licence": "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed.",
       "carbon": "2026-12-08_15-50-10"
