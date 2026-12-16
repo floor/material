@@ -205,6 +205,11 @@ print(json.dumps(global_totals(families)))`);
       }
       expect(noValueTokens.has("md.comp.outlined-segmented-button.label-text.type")).toBe(true);
       expect(noValueTokens.has("md.comp.navigation-drawer.scrim.color")).toBe(false);
+      const datePicker = JSON.parse(readFileSync(join(outDir, "date-pickers-family.json"), "utf8"));
+      const dockedDateCell = datePicker.tokens.find((t: { key: string }) =>
+        t.key === "md.comp.date-picker.docked.date.container.height");
+      expect(dockedDateCell.implementations.material).toMatchObject({ value: "48px", status: "match" });
+      expect(datePicker.counts.differs).toBe(0);
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );
