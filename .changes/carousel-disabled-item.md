@@ -1,1 +1,3 @@
-- Added `disabled?: boolean` to `CarouselSlide` and `<m-carousel-item disabled>` (`aria-disabled="true"` and `.mtrl-carousel__item--disabled` with `surface` fill, `Level0` elevation, and `0.38` opacity) (#1147).
+Section: Added
+
+**Carousel**: Add `disabled?: boolean` to `CarouselSlide` and `<m-carousel-item disabled>` (`aria-disabled="true"`, `.mtrl-carousel__item--disabled`, and disabled outline styling). (#1827)

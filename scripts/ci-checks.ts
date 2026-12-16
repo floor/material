@@ -126,7 +126,7 @@ export const GROUPS: readonly Group[] = [
   { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-loop-inset", browsers: "chromium firefox webkit", checks: ["carousel-loop-inset:check"] },
   { group: "carousel-size-stability", browsers: "chromium webkit", checks: ["carousel-size-stability:check", "carousel-ssr-preview:check", "carousel-wheel-snap:check", "carousel-click-retarget:check"] },
-  { group: "carousel-ax-tree", browsers: "chromium webkit", checks: ["carousel-ax-tree:check", "carousel-offscreen-sliver:check", "carousel-clipped-corners:check", "carousel-fullscreen-focus-ring:check", "carousel-outlined:check"] },
+  { group: "carousel-ax-tree", browsers: "chromium webkit", checks: ["carousel-ax-tree:check", "carousel-offscreen-sliver:check", "carousel-clipped-corners:check", "carousel-fullscreen-focus-ring:check", "carousel-outlined:check", "carousel-disabled:check"] },
   { group: "carousel-fluid", browsers: "chromium", checks: ["carousel-fluid-sweep:check"] },
   { group: "carousel-fluid-firefox", browsers: "firefox", checks: ["carousel-fluid-sweep-firefox:check"] },
   { group: "carousel-fluid-webkit", browsers: "webkit", checks: ["carousel-fluid-sweep-webkit:check"] },
