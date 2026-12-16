@@ -28,6 +28,9 @@ const tables: ComponentTables = {
     { match: { variant: "medium-flexible" }, fixtureCase: "small/medium-flexible" },
     { match: { variant: "large-flexible" }, fixtureCase: "small/large-flexible" },
     { match: { scope: "on-scroll" }, fixtureCase: "small/scrolled/light" },
+    { match: { size: "s", scope: "with-subtitle" }, fixtureCase: "probe/small/native-subtitle" },
+    { match: { size: "m", scope: "with-subtitle" }, fixtureCase: "probe/medium/native-subtitle" },
+    { match: { size: "l", scope: "with-subtitle" }, fixtureCase: "probe/large/native-subtitle" },
     { match: { scope: "with-subtitle" }, fixtureCase: "small/subtitle" },
     { match: { variant: "medium-flexible", scope: "with-subtitle" }, fixtureCase: "small/subtitle" },
     { match: { variant: "large-flexible", scope: "with-subtitle" }, fixtureCase: "large-flexible/subtitle" },
@@ -72,10 +75,6 @@ const tables: ComponentTables = {
     },
   ],
   manual: [
-    ...["small", "medium", "large"].map(size => ({
-      suffix: `${size}.subtitle.font`,
-      reason: "A native non-flexible app bar does not render a subtitle.",
-    })),
     { suffix: "icon-button-space", reason: "The catalogue's space0 alias is unresolved. Approved rows measure the action gap directly." },
     ...["md.comp.app-bar.leading-space", "md.comp.app-bar.trailing-space"].map(suffix => ({
       suffix,

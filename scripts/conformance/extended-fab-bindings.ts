@@ -19,7 +19,7 @@ const cited = (
 // baseline extended FAB (`size: "baseline"`, LabelLarge, not recommended in
 // Expressive) and records the computed family together with size, weight, line
 // height and tracking.
-const labelFont = (variant: "primary" | "secondary" | "tertiary"): RowSpec => cited(
+const labelFont = (variant: "primary" | "secondary" | "tertiary" | "surface"): RowSpec => cited(
   `md.comp.extended-fab.${variant}.label-text.font`,
   `${variant[0]!.toUpperCase()}${variant.slice(1)} label font`,
   "typography",
@@ -40,4 +40,5 @@ export const extendedFabFontBindings: RowSpec[] = [
   labelFont("primary"),
   labelFont("secondary"),
   labelFont("tertiary"),
+  labelFont("surface"),
 ];
