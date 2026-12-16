@@ -13,6 +13,7 @@ const globals = {
   Element: dom.window.Element,
   Node: dom.window.Node,
   Event: dom.window.Event,
+  KeyboardEvent: dom.window.KeyboardEvent,
   CustomEvent: dom.window.CustomEvent,
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
   requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0),
@@ -52,10 +53,54 @@ describe("menu horizontal variant", () => {
     });
     expect(menu.element.classList.contains("mtrl-menu--horizontal")).toBe(true);
     expect(menu.element.classList.contains("mtrl-menu--vertical")).toBe(false);
+    expect(menu.element.getAttribute("aria-orientation")).toBe("horizontal");
     const items = menu.element.querySelectorAll(".mtrl-menu__item");
     expect(items[0]?.classList.contains("mtrl-menu__item--icon-only")).toBe(false);
     expect(items[1]?.classList.contains("mtrl-menu__item--icon-only")).toBe(true);
     expect(items[1]?.querySelector(".mtrl-menu__item-text")).toBeNull();
+    menu.destroy();
+  });
+
+  test("preserves supporting text on vertical icon-with-supporting items", () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    const menu = createMenu({
+      opener,
+      items: [{ id: "s", text: "", icon: "<svg></svg>", supportingText: "Details" }],
+    });
+    const item = menu.element.querySelector(".mtrl-menu__item");
+    expect(item?.classList.contains("mtrl-menu__item--icon-only")).toBe(false);
+    expect(item?.querySelector(".mtrl-menu__item-supporting")?.textContent).toBe("Details");
+    menu.destroy();
+  });
+
+  test("keeps child submenus vertical without mtrl-menu--horizontal", async () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    const menu = createMenu({
+      opener,
+      variant: "horizontal",
+      items: [
+        {
+          id: "file",
+          text: "File",
+          hasSubmenu: true,
+          submenu: [
+            { id: "new", text: "New" },
+            { id: "save", text: "Save" },
+          ],
+        },
+      ],
+    });
+    menu.open();
+    await new Promise((r) => setTimeout(r, 20));
+    const fileItem = menu.element.querySelector<HTMLElement>("[data-id='file']");
+    fileItem?.click();
+    await new Promise((r) => setTimeout(r, 400));
+    const submenu = document.body.querySelector<HTMLElement>(".mtrl-menu--submenu");
+    expect(submenu).not.toBeNull();
+    expect(submenu?.classList.contains("mtrl-menu--horizontal")).toBe(false);
+    expect(submenu?.getAttribute("aria-orientation")).toBeNull();
     menu.destroy();
   });
 });

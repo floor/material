@@ -217,6 +217,7 @@ const withController =
     }
 
     // Add icon if provided
+    const isHorizontal = component.element.classList.contains(component.getClass("menu--horizontal"));
     const hasText = Boolean(item.text.trim());
     if (item.icon) {
       const iconElement = document.createElement("span");
@@ -226,11 +227,11 @@ const withController =
       if (hasText) iconElement.setAttribute("aria-hidden", "true");
       setHTML(iconElement, item.icon);
       contentContainer.appendChild(iconElement);
-      if (!hasText) itemElement.classList.add(`${itemClass}--icon-only`);
+      if (isHorizontal && !hasText) itemElement.classList.add(`${itemClass}--icon-only`);
     }
 
-    // Add text (icon-only items omit the empty text node so padding stays symmetric)
-    if (hasText || !item.icon) {
+    // Add text (horizontal icon-only items omit the empty text node so padding stays symmetric)
+    if (!isHorizontal || hasText || !item.icon) {
       const textElement = document.createElement("span");
       textElement.className = `${component.getClass("menu__item-text")}`;
       textElement.textContent = item.text;

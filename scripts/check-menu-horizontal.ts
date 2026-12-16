@@ -50,6 +50,33 @@ const elementHtml = `<!doctype html><html><head>
   </script>
 </body></html>`;
 
+const submenuHtml = (dir: "ltr" | "rtl") => `<!doctype html><html dir="${dir}"><head>
+  <link rel="stylesheet" href="/dist/styles.css">
+</head><body>
+  <button id="opener" type="button">Open</button>
+  <script type="module">
+    import { createMenu } from "/dist/components/menu/index.js";
+    const menu = createMenu({
+      opener: "#opener",
+      variant: "horizontal",
+      items: [
+        {
+          id: "file",
+          text: "File",
+          hasSubmenu: true,
+          submenu: [
+            { id: "new", text: "New" },
+            { id: "save", text: "Save" },
+          ],
+        },
+        { id: "edit", text: "Edit" },
+      ],
+    });
+    menu.open();
+    window.__menu = menu;
+  </script>
+</body></html>`;
+
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
@@ -68,6 +95,8 @@ const server = Bun.serve({
     }
     if (url.pathname === "/ltr") return new Response(factoryHtml("ltr"), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/rtl") return new Response(factoryHtml("rtl"), { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/submenu-ltr") return new Response(submenuHtml("ltr"), { headers: { "Content-Type": "text/html" } });
+    if (url.pathname === "/submenu-rtl") return new Response(submenuHtml("rtl"), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/icon-only") return new Response(factoryHtml("ltr", true), { headers: { "Content-Type": "text/html" } });
     if (url.pathname === "/element") return new Response(elementHtml, { headers: { "Content-Type": "text/html" } });
     return new Response("Not found", { status: 404 });
@@ -161,11 +190,54 @@ async function verify(page: Page, engine: string): Promise<void> {
     const list = root.querySelector(".mtrl-menu__list") as HTMLElement;
     return {
       hasHorizontalClass: surface.classList.contains("mtrl-menu--horizontal"),
+      ariaOrientation: surface.getAttribute("aria-orientation"),
       flexDirection: getComputedStyle(list).flexDirection,
     };
   });
   assert.equal(elState.hasHorizontalClass, true, `${engine}: element horizontal class present`);
+  assert.equal(elState.ariaOrientation, "horizontal", `${engine}: element aria-orientation is horizontal`);
   assert.equal(elState.flexDirection, "row", `${engine}: element list flex-direction is row`);
+
+  // 5. Child submenu stays vertical and returns focus to File in LTR & RTL
+  for (const dir of ["ltr", "rtl"] as const) {
+    await page.goto(`${base}/submenu-${dir}`, { waitUntil: "load" });
+    await page.waitForTimeout(200);
+    const rootOrientation = await page.evaluate(() =>
+      document.querySelector(".mtrl-menu")?.getAttribute("aria-orientation")
+    );
+    assert.equal(rootOrientation, "horizontal", `${engine} (${dir}): factory aria-orientation is horizontal`);
+
+    await page.locator("[data-id='file']").focus();
+    await page.keyboard.press("ArrowDown");
+    await page.waitForTimeout(450);
+    const subLayout = await page.evaluate(() => {
+      const sub = document.querySelector(".mtrl-menu--submenu") as HTMLElement | null;
+      const items = sub ? [...sub.querySelectorAll(".mtrl-menu__item")] : [];
+      const r0 = items[0]?.getBoundingClientRect();
+      const r1 = items[1]?.getBoundingClientRect();
+      return {
+        hasHorizontal: sub?.classList.contains("mtrl-menu--horizontal") ?? null,
+        activeId: document.activeElement?.getAttribute("data-id") ?? null,
+        r0: r0 ? { x: r0.x, y: r0.y } : null,
+        r1: r1 ? { x: r1.x, y: r1.y } : null,
+      };
+    });
+    assert.equal(subLayout.hasHorizontal, false, `${engine} (${dir}): child submenu omits horizontal class`);
+    assert.equal(subLayout.activeId, "new", `${engine} (${dir}): ArrowDown opens submenu and focuses New`);
+    assert.ok(subLayout.r0 && subLayout.r1 && subLayout.r0.y < subLayout.r1.y && Math.abs(subLayout.r0.x - subLayout.r1.x) < 1,
+      `${engine} (${dir}): child submenu stacks vertically (${JSON.stringify(subLayout)})`);
+
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-id")), "save",
+      `${engine} (${dir}): ArrowDown moves to Save`);
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-id")), "new",
+      `${engine} (${dir}): ArrowUp returns to New`);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-id")), "file",
+      `${engine} (${dir}): Escape closes submenu and returns focus to File`);
+  }
 
   console.log(`${engine}: horizontal menu passed`);
 }

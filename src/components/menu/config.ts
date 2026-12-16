@@ -89,6 +89,7 @@ export const getElementConfig = (config: MenuConfig) => {
   const attributes: Record<string, string> = {
     role: config.listbox ? "presentation" : "menu",
     ...(config.listbox ? {} : { tabindex: "-1" }),
+    ...(!config.listbox && config.variant === "horizontal" ? { "aria-orientation": "horizontal" } : {}),
     "aria-hidden": (!config.visible).toString(),
     // 0 is the published row, so it carries no attribute.
     ...(density === -1 || density === -2 || density === -3 ? { density: String(density) } : {}),

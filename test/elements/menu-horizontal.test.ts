@@ -54,4 +54,5 @@ test("m-menu variant=horizontal renders .mtrl-menu--horizontal", async () => {
   const surface = host.shadowRoot?.querySelector(".mtrl-menu");
   expect(surface?.classList.contains("mtrl-menu--horizontal")).toBe(true);
   expect(surface?.classList.contains("mtrl-menu--vertical")).toBe(false);
+  expect(surface?.getAttribute("aria-orientation")).toBe("horizontal");
 });

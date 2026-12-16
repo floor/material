@@ -302,8 +302,8 @@ const withSubmenu =
       "menu"
     )} ${component.getClass("menu--submenu")}`;
 
-    // A submenu carries its parent's variant and colour, so the two match
-    for (const variantClass of ["menu--vertical", "menu--horizontal", "menu--vibrant", "menu--dense"]) {
+    // A submenu stays vertical while inheriting its parent's colour and density
+    for (const variantClass of ["menu--vertical", "menu--vibrant", "menu--dense"]) {
       const name = component.getClass(variantClass);
       if (component.element.classList.contains(name)) {
         submenuElement.classList.add(name);
