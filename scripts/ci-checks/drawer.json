@@ -5,6 +5,7 @@
     "drawer-headline:check",
     "drawer-label-weight:check",
     "drawer:check",
+    "drawer-press-flash:check",
     "material-compat:check",
     "sheet-closed-focus:check",
     "spring-tokens:check"
