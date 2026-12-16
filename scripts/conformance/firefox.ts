@@ -50,8 +50,14 @@ const stable = (value: unknown, typography: boolean): string | null =>
 const rowFields = (row: MatrixRow) => {
   const typography = row.aspect === "typography";
   const fontToken = row.id.endsWith("/font");
+  const tracking = typography && /[/-]tracking$/.test(row.id);
+  let value = row.material.value;
+  if (typography || fontToken) value = fontFamily(value);
+  // CSSOM may resolve zero letter-spacing to normal. Keep every nonzero
+  // tracking reading strict and leave the raw Firefox receipt untouched.
+  if (tracking && (value === "normal" || value === "0")) value = "0px";
   return {
-    "material.value": typography || fontToken ? fontFamily(row.material.value) : row.material.value,
+    "material.value": value,
     "material.resolved": stable(row.material.resolved, typography),
     "material.resolvedEngines": stable(row.material.resolvedEngines, typography),
     "status.spec": row.status.spec,

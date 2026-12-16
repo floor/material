@@ -155,6 +155,16 @@ describe("conformance Firefox twin", () => {
     }
   });
 
+  test("equates normal and zero tracking on measured typography scalars", () => {
+    const tracking = (value: string) => ({
+      ...row(value), id: "timepicker/m3/time-input/time-input-field/label-text/tracking", aspect: "typography",
+    });
+    expect(compareRows([tracking("0")], [tracking("normal")])).toEqual([]);
+    expect(compareRows([tracking("0px")], [tracking("normal")])).toEqual([]);
+    expect(compareRows([tracking("0.1px")], [tracking("normal")])).toHaveLength(1);
+    expect(compareRows([row("0")], [row("normal")])).toHaveLength(1);
+  });
+
   test("rejects duplicate rows in either matrix", () => {
     expect(() => compareRows([row(), row("41px")], [row()])).toThrow("Duplicate row id button/height in committed matrix");
     expect(() => compareRows([row()], [row(), row("41px")])).toThrow("Duplicate row id button/height in Firefox matrix");
