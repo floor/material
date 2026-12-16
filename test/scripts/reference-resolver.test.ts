@@ -105,9 +105,9 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       counts.set(row.issue, group);
     }
     expect(rows).toHaveLength(4933);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4619);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4618);
     expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(242);
-    expect(rows.filter(row => row.state === "no-value")).toHaveLength(72);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(73);
     // An unbound token whose committed M3 value is null yields no-value (outside denominator);
     // once measured (bound), it stays measured in the denominator.
     expect(resolveToken("md.comp.dialog.headline.type")).toMatchObject({
@@ -123,6 +123,13 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     ]) {
       expect(resolveToken(token)).toMatchObject({
         state: "no-value", inDenominator: false, reasonCode: "no-value",
+      });
+    }
+    for (const variant of ["filled", "outlined"]) {
+      const token = `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`;
+      expect(resolveToken(token)).toMatchObject({ state: "no-value", inDenominator: false });
+      expect(resolveToken(token, { measured: new Set([token]) })).toMatchObject({
+        state: "measured", inDenominator: true,
       });
     }
     // Non-null palette references stay in the denominator, not no-value.
@@ -195,7 +202,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // The superseded baseline set leaves the denominator under its own rule.
     const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
     expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4619);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4618);
   });
 
   test("motion tokens and unknown tokens stay outside the denominator", () => {

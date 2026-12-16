@@ -167,6 +167,10 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 
 Current Chrome, Edge, Firefox and Safari. The JavaScript targets ES2022, parsed in CI with acorn 8: a parser that stops before ES2022 cannot load the package. The spring motion uses CSS `linear()` easing (Safari 17.2 or later); older browsers render every component but skip those transitions. The elements use form-associated custom elements and the top layer (`popover` and `<dialog>`), both available in every current browser.
 
+## Accessibility
+
+Our accessibility target, tested behaviour and reporting routes are in [ACCESSIBILITY.md](https://github.com/floor/material/blob/main/ACCESSIBILITY.md).
+
 ## Upgrading
 
 For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
@@ -203,11 +207,11 @@ agent from another lab. The project owner settles disagreements.
   minor when the fix changes a component's look, with an option that keeps the old look.
 
 The commitments behind that are in [CHARTER.md](https://github.com/floor/material/blob/main/CHARTER.md). To contribute, see
-[CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md).
 
 ## Contributing
 
-Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md) covers the development setup,
+Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md) covers the development setup,
 conventions and the distribution checks.
 
 ### How to help

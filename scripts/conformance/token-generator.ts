@@ -4,7 +4,7 @@ import { join } from "node:path";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import referencePins from "../../conformance/reference-pins.json";
 import { canonicalJson, sha256 } from "./matrix-hash";
-import { pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
+import { emphasizedTypography, pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
 import type { RowBinding, SpecReference } from "./matrix-types";
 import { CHIP_PROPERTY_TABLE, contextualPropertyFor, displayValue, PROPERTY_TABLE, propertyOf, RADIO_PROPERTY_TABLE, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
 
@@ -183,6 +183,11 @@ function specValue(value: string | null): string | null {
   if (shape && shapeRoles.some(role => role === shape)) return `Corner${pascal(shape)}`;
   const type = /^md\.sys\.typescale\.([a-z-]+)$/.exec(value)?.[1];
   if (type && typographyRoles.some(role => role === type)) return pascal(type);
+  const emphasized = /^md\.sys\.typescale\.emphasized\.([a-z-]+)$/.exec(value)?.[1];
+  if (emphasized) {
+    const role = `Emphasized${pascal(emphasized)}`;
+    if (Object.hasOwn(emphasizedTypography, role)) return role;
+  }
   const typescale = value.startsWith("md.sys.typescale.") ? composeTypescaleValue(value) : undefined;
   return typescale ?? (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
 }
@@ -394,6 +399,11 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   }
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
+  // The fab branded set spells the indicator offset without the `focus.` prefix
+  // (md.comp.fab.branded.indicator.outline.offset), and an indicator only
+  // paints on the focused control, so the row reads the focus case — the same
+  // state: true the m3-bindings rule table gives this tail.
+  if (fab && match.state === "rest" && tail[0] === "indicator") match.state = "focus-visible";
   return { match, tail: tail.join(".") };
 }
 

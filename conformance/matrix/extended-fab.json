@@ -521,10 +521,9 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -532,10 +531,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px) and the web theme uses Roboto, sans-serif rather than Google Sans Text; all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -2998,10 +2997,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -3009,10 +3011,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -3052,7 +3054,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3092,7 +3094,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3132,7 +3134,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5641,10 +5643,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -5652,10 +5657,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -5695,7 +5700,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5735,7 +5740,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -5775,7 +5780,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7181,10 +7186,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -7192,10 +7200,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -7235,7 +7243,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7275,7 +7283,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7315,7 +7323,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7355,7 +7363,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -9855,10 +9863,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -9866,10 +9877,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The web theme ships the Roboto, sans-serif font stack rather than Google Sans Text; all four LabelLarge metrics (14px / 500 / 20px / 0.1px) match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -9909,7 +9920,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -9949,7 +9960,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -9989,7 +10000,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -10468,7 +10479,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "762dd32dbcbac5f25763b7a3b05635790ea27af9054d74d64f4cb94c382ab628",
-    "measurementHash": "db486a1f2c2fc18da4dbc779c54b175d8120f93fea4ac59d1f15535751a72968"
+    "inputHash": "0a015b7fae048b1eb6f79965f14516ab8f522feac3c116598553090caf87a63e",
+    "measurementHash": "10361ce9db7b456eb173cabb6cbbd8d758bd38de9d09efb825cebb9919eba158"
   }
 }

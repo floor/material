@@ -529,7 +529,11 @@ test("rail spacing, switch paint, and sheet subjects retain their measurement co
   expect(row("side-sheet", "sheet.side.docked.headline.color")).toMatchObject({
     case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
   });
-  expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
+  expect(row("side-sheet", "sheet.side.detached.container.shape")).toMatchObject({
+    case: "modal/detached",
+    probe: { part: "surface", style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] },
+  });
 });
 
 test("font-family tokens stay manual while unresolved null typography placeholders emit noValue", () => {
@@ -646,12 +650,15 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(sliderRow("md.comp.slider.xsmall.inactive.track.shape.trailing")[0]?.probe).not.toHaveProperty("pill");
   const carousel = generateComponentRows("carousel");
   for (const state of ["focus", "hover", "pressed"]) {
-    const shown = state === "focus" ? "focus-visible" : state;
     for (const property of ["color", "opacity"]) {
-      expect(carousel.manual.find(row => row.token === `md.comp.carousel-item.${state}.state-layer.${property}`)?.reason)
-        .toBe(`no fixture part for "state-layer" in ${JSON.stringify({ state: shown })}`);
+      expect(carousel.rows.find(row => row.m3Token === `md.comp.carousel-item.${state}.state-layer.${property}`)).toMatchObject({
+        case: `multi-browse/${state}`,
+        probe: { part: "firstLayer" },
+      });
     }
   }
+  expect(carousel.manual.find(row => row.token === "md.comp.carousel-item.container.surface-tint-layer.color")?.reason)
+    .toBe(`no fixture part for "surface-tint-layer" in ${JSON.stringify({ state: "rest" })}`);
   expect(generateComponentRows("tabs").notMeasurable.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
 
@@ -753,7 +760,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
-    case: "assist/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
+    case: "filter/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
   });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
@@ -761,7 +768,7 @@ test("input chip default state-layer tokens use the equivalent unselected case",
   });
   expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
-    part: "label", style: "fontSize", requireFont: "Google Sans Text",
+    part: "label", style: "fontSize", typographyRole: "LabelLarge",
   });
 });
 

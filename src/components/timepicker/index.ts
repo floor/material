@@ -18,6 +18,7 @@ export {
 export type {
   TimePickerConfig,
   TimePickerComponent,
+  TimePickerVariant,
   TimeValue,
   TimePickerEvents,
   TimePickerValueEvent,

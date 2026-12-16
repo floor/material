@@ -77,8 +77,8 @@ describe("the component subpaths' exports", () => {
       if (!existsSync(file)) return [];
       return [...readFileSync(file, "utf8").matchAll(/^export type ([A-Z][A-Za-z]*Variant)\b/gm)].map((m) => [component, m[1]!] as const);
     }));
-    // 23 live variant types, plus the deprecated `DrawerVariant` alias.
-    expect(declared.length).toBe(24);
+    // 24 live variant types, plus the deprecated `DrawerVariant` alias.
+    expect(declared.length).toBe(25);
     expect(declared.filter(([component, name]) => !now[component]?.some((e) => e.name === name)).map(([c, n]) => `${c}:${n}`)).toEqual([]);
     expect(declared.filter(([, name]) => !root.has(name)).map(([, n]) => `root:${n}`)).toEqual([]);
   }, 60_000);

@@ -5974,6 +5974,11 @@
       "status": "public"
     },
     {
+      "name": "TextFieldSuggestion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TextFieldTrailingPayload",
       "kind": "type",
       "status": "public"
@@ -6149,6 +6154,11 @@
     },
     {
       "name": "TimePickerValueEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TimePickerVariant",
       "kind": "type",
       "status": "public"
     },

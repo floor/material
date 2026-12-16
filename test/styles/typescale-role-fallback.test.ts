@@ -97,7 +97,7 @@ describe("opt-in typography consumers", () => {
       expect(css).toContain("var(--mtrl-sys-typescale-label-small-line-height, 16px)");
       expect(css).toContain("var(--mtrl-sys-typescale-label-small-font-weight, 500)");
       expect(css).toContain("font-size:0");
-      expect(css).toContain("var(--mtrl-sys-typescale-label-small-font, var(--mtrl-ref-typeface-plain, Roboto, sans-serif))");
+      expect(css).toContain("var(--mtrl-sys-typescale-label-small-font, var(--mtrl-ref-typeface-plain, Google Sans Text, Roboto, sans-serif))");
       expect(css).toContain("var(--mtrl-sys-typescale-label-small-letter-spacing, 0.5px)");
     }
   });
@@ -108,7 +108,7 @@ describe("opt-in typography consumers", () => {
     for (const role of ["headline-small", "headline-large"]) {
       expect(css).toContain(`var(--mtrl-sys-typescale-${role}-letter-spacing, 0)`);
       expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font-weight, 400)`);
-      expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font, var(--mtrl-ref-typeface-brand, Roboto, sans-serif))`);
+      expect(css).toContain(`var(--mtrl-sys-typescale-${role}-font, var(--mtrl-ref-typeface-brand, Google Sans, Roboto, sans-serif))`);
     }
   });
 });

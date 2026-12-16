@@ -1048,6 +1048,11 @@
     "status": "public"
   },
   {
+    "name": "TextFieldSuggestion",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "TextFieldVariant",
     "kind": "type",
     "status": "public"
@@ -1074,6 +1079,11 @@
   },
   {
     "name": "TimePickerConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TimePickerVariant",
     "kind": "type",
     "status": "public"
   },

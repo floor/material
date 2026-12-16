@@ -35,11 +35,32 @@ for (const component of ['fab', 'extended-fab']) {
       const config = component === 'fab' ? fabConfig : extendedConfig;
       const constants = component === 'fab' ? FAB_VARIANTS : EXTENDED_FAB_VARIANTS;
       expect(config({ ariaLabel: 'Compose' }).variant).toBe('primary-container');
-      expect(Object.values(constants) as string[]).toEqual(variants);
+      // The branded style is the ordinary FAB's alone (#1125).
+      const expected = component === 'fab' ? [...variants, 'branded'] : variants;
+      expect(Object.values(constants) as string[]).toEqual(expected);
       expect(value(root, 'background-color')).toBe(colour('primary-container'));
       expect(value(root, 'color')).toBe(colour('on-primary-container'));
       expect(value(root, 'box-shadow')).toBe(value('.elevation-3', 'box-shadow'));
     });
+    if (component === 'fab') {
+      test('branded palette paints the container, never the icon colour', () => {
+        // md.comp.fab.branded.* (read 2026-12-06): Surface Container High, the
+        // 36px icon, primary state layers, Surface Container Low lowered, and
+        // no icon colour token — the artwork keeps its own paint.
+        expect(value(`${root}--branded`, 'background-color')).toBe(colour('surface-container-high'));
+        expect(value(`${root}--branded`, 'color')).toBeUndefined();
+        expect(value(`${root}--branded ${root}__icon`, 'width')).toBe('36px');
+        expect(value(`${root}--branded ${root}__icon svg`, 'width')).toBe('36px');
+        expect(value(`${root}--branded${root}--lowered`, 'background-color')).toBe(colour('surface-container-low'));
+        for (const [state, opacity] of [[':hover', '0.08'], [':focus-visible', '0.1'], [':active', '0.1']] as const) {
+          const layer = `${root}--branded${state}${state === ':active' ? ':not(:has(> .mtrl-ripple))' : ''}::before`;
+          expect(value(layer, 'background-color')).toBe(colour('primary'));
+          expect(value(layer, 'opacity')).toBe(opacity);
+        }
+        // The ripple is the pressed layer and paints primary, not currentColor.
+        expect(value(`${root}--branded .mtrl-ripple-wave`, 'background-color')).toBe(colour('primary'));
+      });
+    }
     for (const variant of expressive) {
       test(`${variant} palette`, () => {
         expect(value(`${root}--${variant}`, 'background-color')).toBe(colour(variant));
