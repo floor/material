@@ -16,7 +16,8 @@ const value = (selector: string, property: string) =>
     .map(([, , result]) => result.trim()).pop();
 const colour = (role: string) => `var(--mtrl-sys-color-${role})`;
 const alpha = (opacity: number) => `color-mix(in srgb, ${colour('on-surface')} ${opacity}%, transparent)`;
-const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'];
+const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary', 'surface'];
+const expressive = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'];
 
 beforeAll(() => {
   css = compileString(`
@@ -60,12 +61,18 @@ for (const component of ['fab', 'extended-fab']) {
         expect(value(`${root}--branded .mtrl-ripple-wave`, 'background-color')).toBe(colour('primary'));
       });
     }
-    for (const variant of variants) {
+    for (const variant of expressive) {
       test(`${variant} palette`, () => {
         expect(value(`${root}--${variant}`, 'background-color')).toBe(colour(variant));
         expect(value(`${root}--${variant}`, 'color')).toBe(colour(`on-${variant}`));
       });
     }
+    test('surface palette: surface-container-high fill, primary foreground, lowered surface-container-low', () => {
+      expect(value(`${root}--surface`, 'background-color')).toBe(colour('surface-container-high'));
+      expect(value(`${root}--surface`, 'color')).toBe(colour('primary'));
+      expect(value(`${root}--surface${root}--lowered`, 'background-color')).toBe(colour('surface-container-low'));
+      expect(value(`${root}:hover::before`, 'background-color')).toBe('currentColor');
+    });
     for (const [state, level, opacity] of [['hover', 4, '0.08'], ['focus-visible', 3, '0.1'], ['active', 3, '0.1']] as const) {
       test(`${state} elevation and currentColor layer`, () => {
         expect(value(`${root}:${state}`, 'box-shadow')).toBe(value(`.elevation-${level}`, 'box-shadow'));
@@ -103,7 +110,8 @@ test('no fabricated dark roles, duplicate disabled scheme, or important override
   expect(css).not.toContain('!important');
 });
 
-// 3.0.0 removed the surface style, deprecated since 0.8 (use a container or tone style)
-test("no FAB or extended FAB surface style is left in the stylesheet", () => {
-  expect(css).not.toMatch(/fab--surface/);
+// 3.20.0 restores the baseline Surface color style (#1154)
+test('the surface style is exposed on both controls', () => {
+  expect(css).toMatch(/\.mtrl-fab--surface\b/);
+  expect(css).toMatch(/\.mtrl-extended-fab--surface\b/);
 });

@@ -4,8 +4,6 @@
     { "token": "md.comp.slider.active.stop-indicator.container.opacity", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
     { "token": "md.comp.slider.disabled.active.stop-indicator.container.color", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
     { "token": "md.comp.slider.disabled.stop-indicator.color-selected", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
-    { "token": "md.comp.slider.stop-indicator.color-selected", "issue": 1166, "issueKey": "slider/active-stop-indicator" },
-    { "token": "md.comp.slider.with-overlap.handle.outline.color", "issue": 1167, "issueKey": "slider/overlap-handle-outline" },
-    { "token": "md.comp.slider.with-overlap.handle.outline.width", "issue": 1167, "issueKey": "slider/overlap-handle-outline" }
+    { "token": "md.comp.slider.stop-indicator.color-selected", "issue": 1166, "issueKey": "slider/active-stop-indicator" }
   ]
 }

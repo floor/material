@@ -95,6 +95,8 @@ export const sliderCoverageSpecs: RowSpec[] = [
   handleWidth("md.comp.slider.focus.handle.width", "xs/focus/light"),
   handleWidth("md.comp.slider.pressed.handle.width", "xs/pressed/light"),
   handleWidth("md.comp.slider.disabled.handle.width", "xs/disabled/light"),
+  cited("md.comp.slider.with-overlap.handle.outline.width", "Overlap outline width", "size", "xs/range-overlap/light", css("handleInk", "outlineWidth")),
+  cited("md.comp.slider.with-overlap.handle.outline.color", "Overlap outline colour", "colour", "xs/range-overlap/light", css("handleInk", "outlineColor")),
   ...sized.flatMap((size): RowSpec[] => [
     cornerRow(
       `md.comp.slider.${sizeWord[size]}.inactive.track.shape.trailing`,

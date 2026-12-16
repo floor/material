@@ -4179,6 +4179,11 @@
       "status": "public"
     },
     {
+      "name": "MenuIconButtonOpener",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "MenuItem",
       "kind": "type",
       "status": "public"

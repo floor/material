@@ -8,7 +8,7 @@ let dom: JSDOM;
 let buttons: Array<ReturnType<typeof createFab> | ReturnType<typeof createExtendedFab>>;
 const icon = '<svg data-icon="add" viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>';
 const nextIcon = '<svg data-icon="edit" viewBox="0 0 24 24"><path d="M4 4h16v16H4z"></path></svg>';
-const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'] as const;
+const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary', 'surface'] as const;
 let restoreDOM: (() => void) | undefined;
 beforeEach(() => {
   dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });

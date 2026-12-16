@@ -16,6 +16,8 @@ export const FAB_VARIANTS = {
   SECONDARY: 'secondary',
   /** Tertiary tone colour */
   TERTIARY: 'tertiary',
+  /** Baseline Surface colour (surface-container-high fill, primary foreground) */
+  SURFACE: 'surface',
   /** Brand style: Surface Container High container, 36px icon, primary state layers */
   BRANDED: 'branded'
 } as const;

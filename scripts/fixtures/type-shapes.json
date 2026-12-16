@@ -1042,6 +1042,7 @@
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1196,6 +1197,7 @@
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1482,6 +1484,7 @@
     "kind": "union",
     "members": [
       "HTMLElement",
+      "MenuIconButtonOpener",
       "string",
       "{ element: HTMLElement }"
     ]
