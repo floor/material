@@ -80,8 +80,31 @@ const server = Bun.serve({
 
 const base = `http://127.0.0.1:${server.port}`;
 
+type ItemMetrics = {
+  hasSlot: boolean;
+  ariaHidden: string | null;
+  hasSvg: boolean;
+  slotText: string | null;
+  labelThenTrailing: boolean;
+  trailingThenShortcut: boolean;
+  glyphWidth: number | null;
+  gapLabelToTrailing: number | null;
+  gapTrailingToShortcut: number | null;
+  trailingLeft: number | null;
+  trailingRight: number | null;
+  labelLeft: number;
+  itemRight: number;
+  afterContent: string;
+  afterWidth: string;
+  trailingColour: string | null;
+  labelColour: string;
+  leadingColour: string | null;
+  shortcutMarginLeft: string | null;
+  slotCount: number;
+};
+
 /** Everything the pages read off one item, in one evaluate. */
-const readItem = (page: Page, id: string) => page.evaluate(`(() => {
+const readItem = (page: Page, id: string): Promise<ItemMetrics | null> => page.evaluate(`(() => {
   const item = document.querySelector('.mtrl-menu__item[data-id="${id}"]');
   if (!item) return null;
   const label = item.querySelector(".mtrl-menu__item-text");
@@ -114,7 +137,7 @@ const readItem = (page: Page, id: string) => page.evaluate(`(() => {
     shortcutMarginLeft: shortcut ? getComputedStyle(shortcut).marginLeft : null,
     slotCount: item.querySelectorAll(".mtrl-menu__item-trailing-icon").length,
   };
-})()`);
+})()`) as Promise<ItemMetrics | null>;
 
 const near = (value: number | null, expected: number, tolerance = 0.6): boolean =>
   value !== null && Math.abs(value - expected) < tolerance;
@@ -155,7 +178,7 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
     const shortcut = await page.evaluate(`(() => {
       const shortcut = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-shortcut');
       return shortcut ? shortcut.getBoundingClientRect().right : null;
-    })()`);
+    })()`) as number | null;
     assert.ok(shortcut !== null && a.trailingLeft !== null && shortcut <= a.trailingLeft + 0.6, `${engine}: in RTL the shortcut sits before the trailing icon`);
   }
 
@@ -163,6 +186,8 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   // the selection's own on a selected item, dimmed with the disabled label
   const chosen = await readItem(page, "chosen");
   const locked = await readItem(page, "locked");
+  assert.ok(chosen, `${engine}: item chosen exists`);
+  assert.ok(locked, `${engine}: item locked exists`);
   assert.equal(a.trailingColour, a.leadingColour, `${engine}: the rest trailing icon matches the leading icon colour`);
   assert.equal(chosen.trailingColour, chosen.labelColour, `${engine}: the selected trailing icon matches the label colour`);
   assert.equal(locked.trailingColour, locked.labelColour, `${engine}: the disabled trailing icon dims with the label`);
@@ -178,15 +203,17 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
     assert.equal(chosen.afterContent, "none", `${engine}: the vertical selected item paints no trailing check`);
   }
   const more = await readItem(page, "more");
+  assert.ok(more, `${engine}: item more exists`);
   assert.equal(more.afterWidth, "24px", `${engine}: the submenu arrow keeps its 24px mark`);
   assert.ok(
-    more.itemRight - 36 >= more.trailingRight - 0.6,
+    more.trailingRight !== null && more.itemRight - 36 >= more.trailingRight - 0.6,
     `${engine}: the submenu arrow sits after the trailing icon`,
   );
 
   // An item with no trailing icon keeps the pixels it had: no slot, and no
   // unconditional margin moved onto the shortcut
   const plain = await readItem(page, "plain");
+  assert.ok(plain, `${engine}: item plain exists`);
   assert.equal(plain.slotCount, 0, `${engine}: an item with no trailing icon renders no slot`);
   assert.equal(plain.shortcutMarginLeft, expect.plainShortcutMargin, `${engine}: the shortcut keeps its own margin without a trailing icon`);
 
@@ -201,7 +228,7 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
       tintedFill: tinted ? getComputedStyle(tinted).fill : null,
       slotColour: slot ? getComputedStyle(slot).color : null,
     };
-  })()`);
+  })()`) as { currentFill: string | null; tintedFill: string | null; slotColour: string | null };
   assert.equal(fills.currentFill, fills.slotColour, `${engine}: the plain glyph paints with the slot's colour`);
   assert.equal(fills.tintedFill, "rgb(18, 52, 86)", `${engine}: a glyph's explicit fill is preserved`);
 
@@ -222,6 +249,8 @@ async function verifyVibrantHover(page: Page, engine: string): Promise<void> {
   await page.hover('.mtrl-menu__item[data-id="b"]');
   await page.waitForTimeout(120);
   const hovered = await readItem(page, "b");
+  assert.ok(rest, `${engine}: item b rest exists`);
+  assert.ok(hovered, `${engine}: item b hovered exists`);
   assert.equal(rest.trailingColour, rest.leadingColour, `${engine}: the vibrant rest trailing icon matches the leading icon`);
   assert.equal(hovered.trailingColour, hovered.leadingColour, `${engine}: the vibrant hovered trailing icon matches the leading icon`);
   assert.notEqual(hovered.trailingColour, rest.trailingColour, `${engine}: the vibrant hovered trailing icon changes colour`);
@@ -233,7 +262,13 @@ async function verifyElement(page: Page, engine: string): Promise<void> {
   await page.goto(`${base}/element`, { waitUntil: "load" });
   await page.waitForTimeout(200);
 
-  const readSlot = () => page.evaluate(`(() => {
+  const readSlot = (): Promise<{
+    exists: boolean;
+    ariaHidden: string | null;
+    path: string | null;
+    beforeShortcut: boolean;
+    plainSlots: number;
+  }> => page.evaluate(`(() => {
     const menu = document.getElementById("el-menu");
     const item = menu.shadowRoot.querySelector('.mtrl-menu__item[data-id="a"]');
     const trailing = item.querySelector(".mtrl-menu__item-trailing-icon");
@@ -246,7 +281,13 @@ async function verifyElement(page: Page, engine: string): Promise<void> {
       beforeShortcut: !!trailing && !!(trailing.compareDocumentPosition(shortcut) & Node.DOCUMENT_POSITION_FOLLOWING),
       plainSlots: plain.querySelectorAll(".mtrl-menu__item-trailing-icon").length,
     };
-  })()`);
+  })()`) as Promise<{
+    exists: boolean;
+    ariaHidden: string | null;
+    path: string | null;
+    beforeShortcut: boolean;
+    plainSlots: number;
+  }>;
   const slot = await readSlot();
   assert.equal(slot.exists, true, `${engine}: the element item renders the trailing icon`);
   assert.equal(slot.ariaHidden, "true", `${engine}: the element trailing icon is decorative`);
