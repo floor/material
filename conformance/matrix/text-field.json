@@ -12487,8 +12487,8 @@
         "property": "Container shape",
         "aspect": "shape",
         "m3Token": "md.comp.text-fields.container.shape",
-        "case": "outlined/coverage/rest",
-        "element": "outline",
+        "case": "filled/coverage/rest",
+        "element": "input",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -17309,7 +17309,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "ffb5f675124a29c60ca53bfa91aa9cde9cc7912825cd66c49851172dc0edcd54",
-    "measurementHash": "6cb9b7a18423d1741dadba17326385bb4b6be1c18c547308efb1d1320aab750f"
+    "inputHash": "5df2043885abbf4c055e2b27aaf0e6e3f7883240620e93a23c101849a28f66d6",
+    "measurementHash": "7ab4a30e6366e385a4e816f3f2bca1bd54d7fac3ac32ce17149939129febd2ef"
   }
 }

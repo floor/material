@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Text field**: Uses Material 3 Expressive colours, corners and text metrics, with a 2 px focused underline. The 3.16 stylesheet keeps the old style. (#1791)
+**Text field**: Uses Expressive styles with a 2 px focus underline. Outlined corners stay 4 px in M3 and MD2. The 3.16 opt-in keeps the earlier style. (#1791)

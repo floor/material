@@ -233,7 +233,7 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
     errorLeading: true, errorTrailing: true, errorPrefix: true, errorCaret: true, errorIndicator: [true, "0"],
     icons: ["1", "24px"],
     filledCorners: "12px 12px 0px 0px",
-    outlinedCorners: ["12px", "12px", "12px", "12px"],
+    outlinedCorners: ["4px", "4px", "4px", "4px"],
     disabledFill: ["1", true, true], disabledText: true, disabledHelper: "0.38",
     outlinedDisabledFill: "rgba(0, 0, 0, 0)",
     errorNoted: true,

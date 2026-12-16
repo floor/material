@@ -11,7 +11,8 @@
 
 $field: "#{base.$prefix}-text-field";
 $supporting-row: calc(var(--#{$field}-support-line-height, 16px) + var(--#{$field}-support-gap, 2px));
-$corner: var(--#{$field}-container-corner, #{f.get-shape('medium')});
+$filled-corner: var(--#{$field}-container-corner, #{f.get-shape('medium')});
+$outlined-corner: var(--#{$field}-container-corner, #{f.get-shape('extra-small')});
 $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
 @include c.host('text-field') {
@@ -31,7 +32,7 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     width: 100%;
     height: f.density(v.text-field('height'), 40px);
     padding: f.density(24.5px, 12.5px, 3px) v.text-field('padding-horizontal') 0;
-    border-radius: $corner $corner 0 0;
+    border-radius: $filled-corner $filled-corner 0 0;
     border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
     background-color: var(--#{$field}-filled-color, #{t.color('surface-container')});
     color: t.color('on-surface');
@@ -50,7 +51,7 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
   &[variant='outlined']::before {
     padding-top: f.density(15.5px, 7.5px, 2px);
     border: v.text-field('border-width') solid $outline;
-    border-radius: $corner;
+    border-radius: $outlined-corner;
     background: none;
   }
 
@@ -73,7 +74,8 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
       padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
       padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
       border-width: 0 0 $supporting-row;
-      border-radius: $corner / $corner $corner calc(#{$corner} + #{$supporting-row}) calc(#{$corner} + #{$supporting-row});
+      border-radius: $outlined-corner / $outlined-corner $outlined-corner
+        calc(#{$outlined-corner} + #{$supporting-row}) calc(#{$outlined-corner} + #{$supporting-row});
       background-image: none;
       box-shadow: inset 0 0 0 v.text-field('border-width') $outline;
     }

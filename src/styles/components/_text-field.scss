@@ -7,6 +7,8 @@
 
 // Define the component once
 $component: "#{base.$prefix}-text-field";
+// OutlinedTextFieldTokens.ContainerShape (Compose 08ec699d).
+$outlined-corner: var(--#{$component}-container-corner, #{f.get-shape("extra-small")});
 $populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
 $populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
 $populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
@@ -615,8 +617,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-leading {
             flex: 0 0 12px;
             border-inline-end: 0;
-            border-start-start-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
-            border-end-start-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+            border-start-start-radius: $outlined-corner;
+            border-end-start-radius: $outlined-corner;
         }
 
         &-notch {
@@ -649,8 +651,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-trailing {
             flex: 1 1 auto;
             border-inline-start: 0;
-            border-start-end-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
-            border-end-end-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+            border-start-end-radius: $outlined-corner;
+            border-end-end-radius: $outlined-corner;
         }
 
         &--notched .#{$component}__outline-notch {
@@ -680,7 +682,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &--outlined {
         --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
         --#{$component}-outline-width: 1px;
-        border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+        border-radius: $outlined-corner;
 
         .#{$component}__outline {
             display: flex;
@@ -713,7 +715,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")});
+                border-radius: $outlined-corner;
             }
         }
 
