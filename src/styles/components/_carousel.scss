@@ -116,6 +116,25 @@ $component: '#{base.$prefix}-carousel';
       @include m.elevation(0);
       @include m.state-layer(t.color('on-surface'), 'pressed');
     }
+
+    &--outlined {
+      box-sizing: border-box;
+      border: 1px solid t.color('outline');
+
+      &:hover,
+      &:active {
+        border-color: t.color('outline');
+      }
+
+      &:focus-visible {
+        border-color: t.color('on-surface');
+      }
+
+      &[aria-disabled='true'],
+      &.#{$component}__item--disabled {
+        border-color: t.alpha('outline', 0.12);
+      }
+    }
   }
 
   &--vertical &__item {
