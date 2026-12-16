@@ -17,11 +17,42 @@ export const secondLowestLateIncrement = (increments: readonly number[]): number
   return clampedLateIncrements(increments)[1]!;
 };
 
+const medianOf = (values: number[]): number => {
+  if (values.length === 0) throw new Error("At least one trial is required");
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+};
+
 /** Median of the trials' second-lowest clamped increments, scaled to the 40k span. */
 export const lateCodeSaturation = (trialIncrements: readonly (readonly number[])[]): number => {
   if (trialIncrements.length === 0) throw new Error("At least one trial is required");
-  const values = trialIncrements.map(secondLowestLateIncrement).sort((a, b) => a - b);
-  const mid = Math.floor(values.length / 2);
-  const median = values.length % 2 === 1 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2;
-  return 4 * median;
+  return 4 * medianOf(trialIncrements.map(secondLowestLateIncrement));
+};
+
+/** Median across trials of the total net late code growth (b50-b10). */
+export const lateCodeNet = (trialIncrements: readonly (readonly number[])[]): number => {
+  if (trialIncrements.length === 0) throw new Error("At least one trial is required");
+  return medianOf(trialIncrements.map((values) => values.reduce((sum, value) => sum + value, 0)));
+};
+
+export interface BatchCodeGateResult {
+  readonly saturation: number;
+  readonly net: number;
+  readonly pass: boolean;
+}
+
+/**
+ * Both bounds must pass: the second-lowest saturation statistic (tolerant of
+ * one flat interval and one tier-change spike) and the original median net
+ * bound (b50-b10 codeTotal), which catches a steady leak offset by V8 code
+ * losses inside individual intervals.
+ */
+export const batchCodeGate = (
+  trialIncrements: readonly (readonly number[])[],
+  maxBytes: number,
+): BatchCodeGateResult => {
+  const saturation = lateCodeSaturation(trialIncrements);
+  const net = lateCodeNet(trialIncrements);
+  return { saturation, net, pass: saturation <= maxBytes && net <= maxBytes };
 };
