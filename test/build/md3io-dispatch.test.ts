@@ -166,15 +166,26 @@ describe("workflow wiring: pack once, tarball integrity, preview heap, and notif
     expect(releasePublish.outputs?.integrity).toBe("${{ steps.publish.outputs.integrity }}");
   });
 
-  test("publish.yml has no preview publish jobs and no next push publishes or dispatches to md3.io", async () => {
+  test("next pushes cannot publish and preview jobs do not dispatch to md3.io", async () => {
     const publish = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as WorkflowDoc;
+    for (const name of ["preview-verify", "preview-publish"]) {
+      const job = publish.jobs[name]!;
+      expect(job.if, name).toContain("github.ref == 'refs/heads/main'");
+      expect(job.if, name).toContain("github.event_name == 'schedule'");
+      expect(job.if, name).toContain("github.event_name == 'workflow_dispatch'");
+      expect(job.if, name).not.toContain("github.event_name == 'push'");
+    }
     for (const name of ["preview-verify", "preview-publish", "preview-dist-tags"]) {
-      expect(publish.jobs[name], name).toBeUndefined();
+      for (const step of publish.jobs[name]!.steps) {
+        expect(step.run ?? "", name).not.toContain("notify-md3io");
+        expect(step.env?.MD3IO_DISPATCH_TOKEN, name).toBeUndefined();
+      }
     }
     expect(publish.jobs["preview-heap"]).toBeDefined();
     expect(publish.jobs["notify-md3io-next"]).toBeUndefined();
     for (const [name, job] of Object.entries(publish.jobs)) {
-      if (!(job.if ?? "").includes("refs/heads/next")) continue;
+      const guard = job.if ?? "";
+      if (!guard.includes("refs/heads/next") || !guard.includes("github.event_name == 'push'")) continue;
       expect(job.permissions?.["id-token"], `${name} must not hold an OIDC token`).toBeUndefined();
       for (const step of job.steps) {
         expect(step.run ?? "", `${name}: ${step.name}`).not.toMatch(/\bnpm\s+(publish|dist-tag)\b/);
