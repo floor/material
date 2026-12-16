@@ -122,7 +122,7 @@ async function verify(page: Page, engine: string): Promise<void> {
     await Promise.all(menus.flatMap(menu => menu.getAnimations({ subtree: true })).map(animation => animation.finished));
   });
   await page.waitForTimeout(100);
-  const corners = await page.evaluate(`(() => {
+  const corners = await page.evaluate<{ inactive: string; active: string | null }>(`(() => {
     const parent = document.querySelector(".mtrl-menu:not(.mtrl-menu--submenu)");
     const active = document.querySelector(".mtrl-menu--submenu");
     return {
