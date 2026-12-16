@@ -11,10 +11,11 @@
 //   r2 - r1 JS data <= 4,096 B.
 // - Code + metadata (V8 InstructionStream, BytecodeArray, FeedbackVector,
 //   TrustedByteArray, ScopeInfo, constant pool) is measured separately against
-//   its bounded, saturating allowance (16 KiB default over base at peaks and
-//   batches, saturating at 50,000 within 1 KiB of 10,000; single-page r2 - r1
-//   code tiering is bounded per component so CI runner tier-up timing does not
-//   mask or false-fail JS data leaks).
+//   its bounded allowance (16 KiB default over base at peaks and 1k -> 10k
+//   batches; the late 10k -> 50k gate tests sustained growth only through the
+//   second-lowest 10k increment against 1 KiB; single-page r2 - r1 code
+//   tiering is bounded per component so CI runner tier-up timing does not mask
+//   or false-fail JS data leaks).
 //
 // Hidden verification flag: `--batch-retention=code` makes the batch fixture
 // retain one unique compiled function per mounted <m-button> (never set by
@@ -22,6 +23,7 @@
 // the batch code saturation gate to fail.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { lateCodeSaturation, secondLowestLateIncrement } from "./heap-batch-statistic";
 import { mkdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
@@ -172,9 +174,10 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
 
 const FACTORY_SUB_DELTA_MAX_B = 160;
 const BATCH_DATA_MAX_B = 4096;
-// Single-page batch code+metadata bound (16 KiB single-revision tier-up
-// baseline + 16 KiB default allowance over base), saturating within 1 KiB
-// between 10,000 and 50,000 disposed hosts.
+// 1k -> 10k batch code+metadata allowance (16 KiB single-revision tier-up
+// baseline + 16 KiB default allowance over base). The late 10k -> 50k gate
+// does not promise a raw ceiling on total growth: it tests sustained growth
+// only, 4 * median_trials(second-lowest clamped 10k increment) <= 1024 B.
 const BATCH_CODE_MAX_B = 32768;
 const BATCH_CODE_SATURATION_MAX_B = 1024;
 // Before the 1k baseline each page disposes this many hosts so V8 tier-up
@@ -791,9 +794,10 @@ try {
   // growth by 10,000; saturating within 1 KiB between 10,000 and 50,000).
   // A pre-cycle disposes hosts before the 1k baseline so V8 tier-up and
   // concurrent compilation land before the measured checkpoints; the late
-  // saturation statistic takes each trial's smallest 10k code increment so a
-  // one-time tier-up step does not fail unchanged code while per-instance code
-  // retention, positive in every interval, still fails.
+  // saturation statistic takes each trial's second-lowest clamped 10k code
+  // increment so one flat interval and one tier-up spike do not fail unchanged
+  // code while per-instance code retention, positive in at least three late
+  // intervals, still fails.
   const batchSize = smoke ? 20 : 1000;
   const batchCheckpoints = smoke
     ? { b1: 1, b10: 3, b20: 4, b30: 5, b40: 6, b50: 7 }
@@ -805,7 +809,6 @@ try {
   const batchB50Cdp: number[] = [];
   const batchB50CodeTotal: number[] = [];
   const batchLateIncrements: number[][] = [];
-  const batchLateMin: number[] = [];
   let maxBatchSurv = 0;
 
   for (let trial = 1; trial <= trials; trial++) {
@@ -877,7 +880,6 @@ try {
       batchB50Cdp.push(b50.cdpBytes - b10.cdpBytes);
       batchB50CodeTotal.push(b50.split.codeBytes - b10.split.codeBytes);
       batchLateIncrements.push([d20, d30, d40, d50]);
-      batchLateMin.push(Math.max(0, Math.min(d20, d30, d40, d50)));
 
       const surv = await countElements(cdp, "m-button");
       if (surv > maxBatchSurv) maxBatchSurv = surv;
@@ -894,17 +896,25 @@ try {
   const medD30 = median(batchLateIncrements.map((values) => values[1]!));
   const medD40 = median(batchLateIncrements.map((values) => values[2]!));
   const medD50 = median(batchLateIncrements.map((values) => values[3]!));
-  const medB50Min = median(batchLateMin);
-  // Smallest late 10k code increment, clamped at zero and scaled to the 40k
-  // span, against the saturation allowance. A linear per-instance retention
-  // raises every increment; a one-time tier-up step only one of them.
-  const medB50Code = 4 * medB50Min;
+  const medB50Second = median(batchLateIncrements.map(secondLowestLateIncrement));
+  // Second-lowest clamped late 10k code increment per trial, median across
+  // trials and scaled to the 40k span. One flat interval and one tier-up spike
+  // are tolerated; sustained growth in three intervals (or a per-instance code
+  // retention raising every interval) fails.
+  const medB50Code = lateCodeSaturation(batchLateIncrements);
 
+  // Per-trial rows so the recorded evidence carries each trial's own four
+  // late increments and second-lowest value (the [batch] row reports medians).
+  batchLateIncrements.forEach((values, index) => {
+    console.log(
+      `[batch-trial] button trial=${index + 1} lateCode[d20=${values[0]} d30=${values[1]} d40=${values[2]} d50=${values[3]} second=${secondLowestLateIncrement(values)}]`,
+    );
+  });
   console.log(
     `[batch]    button     ${batchCheckpoints.b1 * batchSize}->${batchCheckpoints.b10 * batchSize}->${batchCheckpoints.b50 * batchSize} ` +
       `b10-b1[data=${medB10Data}/${BATCH_DATA_MAX_B} code=${medB10Code}/${BATCH_CODE_MAX_B} cdp=${medB10Cdp}] ` +
       `b50-b10[data=${medB50Data}/${BATCH_DATA_MAX_B} cdp=${medB50Cdp} codeTotal=${medB50CodeTotal}] ` +
-      `lateCode[d20=${medD20} d30=${medD30} d40=${medD40} d50=${medD50} min=${medB50Min} sat=${medB50Code}/${BATCH_CODE_SATURATION_MAX_B}] surv=${maxBatchSurv}`,
+      `lateCode[d20=${medD20} d30=${medD30} d40=${medD40} d50=${medD50} second=${medB50Second} sat=${medB50Code}/${BATCH_CODE_SATURATION_MAX_B}] surv=${maxBatchSurv}`,
   );
 
   if (!smoke && !reportOnly) {
