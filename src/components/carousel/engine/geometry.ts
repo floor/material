@@ -323,6 +323,8 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   };
   const maxOffset = maxScrollOffset(strategy, count);
   const fadeRange = strategy.maxItemSize - strategy.minItemSize;
+  const minSmall = Math.min(options.config.minSmallItemWidth ?? CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH, itemSize);
+  const isContained = variant !== CAROUSEL_VARIANTS.UNCONTAINED && variant !== CAROUSEL_VARIANTS.FULL_SCREEN;
   const scratch: KeylineList = [];
   const keylinesAt = (offset: number): KeylineList =>
     endless ? defaultKeylines : keylinesForScrollOffset(strategy, offset, maxOffset, false, scratch);
@@ -356,7 +358,9 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         // https://m3.material.io/components/carousel/specs
         placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
           ? trail < -itemSize || lead > size + itemSize
-          : trail <= 0.5 || lead >= size - 0.5;
+          : isContained
+            ? Math.min(visible, trail, size - lead) < minSmall
+            : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };
