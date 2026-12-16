@@ -1788,10 +1788,9 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "14px",
+          "value": "LabelLarge",
           "engines": null,
           "resolved": {
-            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "14px",
             "weight": "500",
             "lineHeight": "20px",
@@ -1799,10 +1798,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match. The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -4322,7 +4321,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -4362,7 +4361,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -4402,7 +4401,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -6968,7 +6967,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7008,7 +7007,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -7048,7 +7047,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8511,7 +8510,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8551,7 +8550,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8591,7 +8590,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -8631,7 +8630,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -11188,7 +11187,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -11228,7 +11227,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -11268,7 +11267,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -11747,7 +11746,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "3841f210c41afee159cffe8f2b549f9dc05a50e9ce8993d3c352941804980c1f",
-    "measurementHash": "2f01469556fac5612fa16944cff3a9d7e9a0f9d57f34ca0960a89d3afb20b2c0"
+    "inputHash": "cd30cba82a3b7f007979fd431789bae1771c32ba131a45259a8418eaf3d72d1d",
+    "measurementHash": "69d8f6183965dd272cb2359989425ff11593720fbf928145bd3c76e3cd9f27ed"
   }
 }

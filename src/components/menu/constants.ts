@@ -18,6 +18,8 @@ export const MENU_VARIANTS = {
   BASELINE: "baseline",
   /** The M3 expressive vertical menu (default) */
   VERTICAL: "vertical",
+  /** The M3 expressive horizontal menu */
+  HORIZONTAL: "horizontal",
 } as const;
 
 /**

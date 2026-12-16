@@ -8,8 +8,8 @@ export const SCROLL_FIELD_DEFAULTS = {
   MODE: "scroll" as const,
   /** Number of virtualised rows: centre + 2 rows on each side. */
   VISIBLE_ROWS: 5,
-  /** Fallback row pitch in px before first layout measurement. */
-  DEFAULT_PITCH: 52,
+  /** CSS default item height (52px) plus the item gap (16px), before layout can measure it. */
+  DEFAULT_PITCH: 68,
 } as const;
 
 export const SCROLL_FIELD_EVENTS = {

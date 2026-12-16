@@ -16,10 +16,12 @@ const cited = (
 ];
 
 // The generator keeps the shared-font refusal. Each row binds the variant's
-// LabelLarge metrics — the baseline extended FAB (`size: "baseline"`, not
-// recommended in Expressive) for the baseline variants and the branded style
-// for branded — and records the computed family together with size, weight,
-// line height and tracking.
+// LabelLarge metrics — the Material 3 baseline extended FAB (`size: "baseline"`,
+// not recommended in Expressive) for the baseline variants and the branded
+// style for branded — and records the computed family together with size,
+// weight, line height and tracking. The composite role row is identified from
+// the LabelLarge declaration in the token profile; the family rows keep the
+// Google Sans Text contract.
 const labelFont = (variant: "primary" | "secondary" | "tertiary" | "surface" | "branded"): RowSpec => cited(
   `md.comp.extended-fab.${variant}.label-text.font`,
   `${variant[0]!.toUpperCase()}${variant.slice(1)} label font`,
@@ -35,7 +37,7 @@ export const extendedFabFontBindings: RowSpec[] = [
     "Label text",
     "typography",
     "size/baseline/rest",
-    { part: "text", style: "fontSize", requireFont: "Google Sans Text" },
+    { part: "text", style: "fontSize" },
     "baseline",
   ),
   labelFont("primary"),

@@ -62,8 +62,5 @@
    "line": 33,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabSmallTokens.kt#L33"
   }
- },
- "extended-fab/m3/extended-fab/label-text": {
-  "reason": "LabelLarge and TitleSmall share identical CSS metrics (14px / 500 / 20px / 0.1px); all four individual LabelLarge metrics match."
  }
 }

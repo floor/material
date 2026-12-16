@@ -4,7 +4,7 @@ material ships a packed distribution: people import `material` and read the CSS 
 inside their own builds and pages. A change can pass every check and still leave a consumer with a
 broken page, so a review asks what a consumer will see, not only whether CI is green.
 
-[CONTRIBUTING](.github/CONTRIBUTING.md) covers what to run and how tests are organised. This page is
+[CONTRIBUTING](CONTRIBUTING.md) covers what to run and how tests are organised. This page is
 about the failures the checks cannot see, and how a review is run here.
 
 ## What failure looks like in material

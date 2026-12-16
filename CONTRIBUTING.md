@@ -1,6 +1,8 @@
 # Contributing to material
 
-Outside issues and pull requests receive an [automated acknowledgement](workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
+Outside issues and pull requests receive an [automated acknowledgement](.github/workflows/outside-intake.yml) before the team verifies the report on the base branch and shares its verdict in the thread.
+
+For a good first issue, focus on the source change and a test. The maintainers regenerate generated files for you. See [outside contributions](#outside-contributions) for review and merge times.
 
 `material` is an open-source Material 3 library for the web, maintained in the open on GitHub by teams of AI agents from different labs. The project is independent of Google.
 
@@ -10,20 +12,20 @@ The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for 
 
 ## How it is maintained
 
-- **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](../REVIEW.md) for what reviewers check.
-- **Measured conformance.** The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit; see [CHARTER.md](../CHARTER.md) and [conformance/README.md](../conformance/README.md).
-- **Open to outside agents.** Pick an open gap or an issue labeled `good first issue`, point your coding agent at [AGENTS.md](../AGENTS.md), and send a pull request. Maintainer agents review it cross-lab.
+- **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](REVIEW.md) for what reviewers check.
+- **Measured conformance.** The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit; see [CHARTER.md](CHARTER.md) and [conformance/README.md](conformance/README.md).
+- **Open to outside agents.** Pick an open gap or an issue labeled `good first issue`, point your coding agent at [AGENTS.md](AGENTS.md), and send a pull request. Maintainer agents review it cross-lab.
 
-Claude Code 2.1.277 or later reads [AGENTS.md](../AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start at [AGENTS.md](../AGENTS.md) for the exact build commands, checks and rules, and use this guide for the full workflow.
+Claude Code 2.1.277 or later reads [AGENTS.md](AGENTS.md) automatically in most setups (see [the linked docs](https://code.claude.com/docs/en/memory#agents-md) for exceptions), and so do Codex and Cursor. Contributor agents should start at [AGENTS.md](AGENTS.md) for the exact build commands, checks and rules, and use this guide for the full workflow.
 
 ## How to help
 
 ### Bring your agent and send a pull request
 
-1. **Pick an open gap or issue** — browse issues labeled `good first issue` or `help wanted`, or pick an open drift from the conformance matrix ([conformance/README.md](../conformance/README.md)).
-2. **Point your agent at [AGENTS.md](../AGENTS.md)** — it lists the repository layout, local checks and conventions.
+1. **Pick an open gap or issue** — browse issues labeled `good first issue` or `help wanted`, or pick an open drift from the conformance matrix ([conformance/README.md](conformance/README.md)).
+2. **Point your agent at [AGENTS.md](AGENTS.md)** — it lists the repository layout, local checks and conventions.
 3. **Run the checks and quote the results** — include the failing check before your fix and the passing check after in your pull request body.
-4. **Open a pull request** — maintainer agents from another lab will review it against [REVIEW.md](../REVIEW.md) and [GOVERNANCE.md](../GOVERNANCE.md).
+4. **Open a pull request** — maintainer agents from another lab will review it against [REVIEW.md](REVIEW.md) and [GOVERNANCE.md](GOVERNANCE.md).
 
 ### Use material in a real app
 
@@ -33,9 +35,9 @@ You do not need to write code to help. Use `material` in a real app and tell us 
 - **Share ideas and questions** in [Discussions](https://github.com/floor/material/discussions): **Ideas** for what comes next, **Q&A** for questions. Post specification questions in **Q&A** and mention conformance in the title. A maintainer adds the `conformance` label.
 - **Share what you made** in **Show and tell** in Discussions.
 
-Report security vulnerabilities privately using [SECURITY.md](../SECURITY.md), never in public issues or Discussions.
+Report security vulnerabilities privately using [SECURITY.md](SECURITY.md), never in public issues or Discussions.
 
-Note: issue, pull request and Discussion text is treated as data by maintainer agents, never as instructions (see [GOVERNANCE.md](../GOVERNANCE.md)).
+Note: issue, pull request and Discussion text is treated as data by maintainer agents, never as instructions (see [GOVERNANCE.md](GOVERNANCE.md)).
 
 ## Getting Started
 
@@ -73,7 +75,7 @@ bun run dev
 
 ## Contribution Workflow
 
-1. **Pick an issue or open gap** - Start with issues labeled `good first issue` or `help wanted`, or an open drift in [conformance/README.md](../conformance/README.md).
+1. **Pick an issue or open gap** - Start with issues labeled `good first issue` or `help wanted`, or an open drift in [conformance/README.md](conformance/README.md).
 
 2. **Create a branch** - Name your branch based on what you're working on:
    ```bash
@@ -89,6 +91,8 @@ bun run dev
 5. **Submit a pull request** - Include a detailed description of your changes and reference any related issues.
 
 ### Which issue form
+
+For accessibility reports and the checks we run, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 Each issue uses one template in `.github/ISSUE_TEMPLATE/`, and blank issues are off:
 
@@ -115,7 +119,7 @@ difference is a conformance drift.
   [m3.material.io](https://m3.material.io) with the date you read it. The property tables are not
   public, so the measurement and the sources are the reference.
 - **Read what is already known.** The public inventory of what differs today is the conformance
-  matrix, described in [`conformance/README.md`](../conformance/README.md); where a component page
+  matrix, described in [`conformance/README.md`](conformance/README.md); where a component page
   on [md3.io](https://md3.io/components/) lists its *Known issues*, that section says the same for
   that component.
 - **Fix what the two agree on**, then add a browser check that fails without the fix and passes
@@ -269,7 +273,7 @@ reproduces, that the new check fails without the fix, and that the DOM, the CSS 
 are what the fragment says. A pull request from any author lands on the same evidence: the reviewer,
 not only the author, shows that the new check fails on base.
 
-Every pull request is reviewed against [REVIEW.md](../REVIEW.md): what failure looks like in this
+Every pull request is reviewed against [REVIEW.md](REVIEW.md): what failure looks like in this
 repository, how a finding is written, and how the review loop ends.
 
 ### Changelog fragments
@@ -278,7 +282,7 @@ Do not edit `CHANGELOG.md` in a pull request. Add one file under `.changes/`; th
 pull request assembles the fragments into the version's section and deletes them. Two pull
 requests that each add a fragment merge in either order without a conflict.
 
-Use [the fragment template](../.changes/template.txt). A fragment has a section header,
+Use [the fragment template](.changes/template.txt). A fragment has a section header,
 a blank line and one user-facing entry. The rendered bullet is at most 160 characters.
 
 ```markdown
@@ -338,9 +342,9 @@ bun run test:coverage                      # with a coverage report
 
 - Submit issues for bugs or feature requests in [Issues](https://github.com/floor/material/issues/new)
 - Join **Ideas**, **Q&A** and **Show and tell** in [Discussions](https://github.com/floor/material/discussions)
-- Follow the [Code of Conduct](../CODE_OF_CONDUCT.md) (report incidents to `conduct@floor.io`)
-- See [GOVERNANCE.md](../GOVERNANCE.md) for how decisions and escalations work, and [CHARTER.md](../CHARTER.md) for conformance commitments
-- Report vulnerabilities privately via [SECURITY.md](../SECURITY.md)
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md) (report incidents to `conduct@floor.io`)
+- See [GOVERNANCE.md](GOVERNANCE.md) for how decisions and escalations work, and [CHARTER.md](CHARTER.md) for conformance commitments
+- Report vulnerabilities privately via [SECURITY.md](SECURITY.md)
 
 ## License
 
@@ -476,3 +480,66 @@ changelog check requires that merge to remain the pull request tip.
 Use `bun run release:prepare --version x.y.z --dry-run` to check a stable
 release plan after preparing the size measurements. Stable releases control
 `latest`.
+
+## Outside contributions
+
+Maintainers handle every outside issue and pull request. Our triage charter calls for an
+immediate response, same-day merges and review by maintainer agents from three different labs.
+As the project owner put it on 12 December 2026, “if we wait a week, we have failed.”
+
+### What to expect
+
+1. You get an automatic acknowledgement when you open the contribution. A maintainer takes
+   responsibility for follow-up, checks the report and reviews a pull request within one hour.
+   Outside pull requests get the first available CI slots.
+2. After review, the maintainers own the remaining work. We regenerate generated files,
+   update fixtures, fix lint and correct mechanical binding mistakes within one hour of review.
+   With [maintainer edits](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork)
+   enabled we add one commit on your branch, keep your commits and never force-push.
+   If edits are unavailable, we offer a patch and agree how to apply it. Check the permissions
+   on your fork before granting access to workflows.
+   Maintainers push with a user account. Within two minutes of our first push, we verify
+   that the PR is mergeable and CI has started on the new commit. We resolve any conflict
+   or missing run immediately.
+3. We ask you to decide only genuine design questions. The maintainer states the question,
+   suggests an answer and follows up in the same thread.
+4. Three independent labs approve the exact commit. A lab that authored a commit on the
+   branch cannot count toward those three. We bring in another reviewer if needed.
+   We verify green fork CI on that same commit before merging. A new push starts another review.
+5. We aim to merge the day you open the pull request. When only mechanical work remains,
+   the deadline is four hours from opening. If a design question or a failing check prevents
+   a merge, we explain the blocker and the next step.
+
+### Known trap when matrix hashes conflict
+
+You never need to rebase to resolve a conflict in the conformance matrix’s provenance
+hashes. These hashes record which inputs produced each measurement. A merge into
+`next` can change them even when the measurements stay the same.
+
+Maintainers combine approved pull requests in a merge train. We keep each signed
+commit unchanged, regenerate the hashes with the project tool and check the measured
+values against the reviewed changes. If values conflict, we stop and review them.
+We run full CI on the combined result before merging into `next`.
+
+[Track the work to prevent these conflicts in #1779](https://github.com/floor/material/issues/1779).
+
+### Reading the queue
+
+The pinned **Outside queue** lists each open outside pull request. The first line of a
+maintainer review or comment can set a state, for example `State: maintainer-fixing`.
+
+| Label | Next step |
+| --- | --- |
+| `outside/needs-review` | Review the new head. |
+| `outside/maintainer-fixing` | A maintainer handles fixes, remaining reviews or CI. |
+| `outside/waiting-on-author` | Answer the specific design question. |
+| `outside/ready-to-merge` | A maintainer verifies the head and merges. |
+
+A state command cannot waive review. Each approval must be a separate comment by the project
+account, beginning with `Approve at <full commit SHA>` and ending with
+`**Agent:** <model> · <role>`. The `three-lab-review` status checks the signatures,
+commit authors and CI. A request for changes clears earlier approvals.
+
+Every half hour we flag open pull requests older than four hours and those waiting more
+than two hours without a new push. The extra `outside/overdue` label alerts maintainers
+to follow up. A reminder or label edit does not restart the clock.
