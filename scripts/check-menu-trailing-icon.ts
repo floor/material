@@ -17,6 +17,8 @@ const menuJs = await bundle.outputs[0].text();
 const TAG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>';
 const OTHER_TAG = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l10 10-10 10L2 12z"/></svg>';
 
+const PLAIN_SVG = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+
 /** One factory page: the same items, one menu against its own opener. */
 const factoryPage = (dir: "ltr" | "rtl", config: string) => `<!doctype html>
 <html data-theme="baseline" dir="${dir}"><head><link rel="stylesheet" href="/styles.css"></head>
@@ -25,6 +27,7 @@ const factoryPage = (dir: "ltr" | "rtl", config: string) => `<!doctype html>
     <script type="module">
       import createMenu from "/menu.js";
       const tag = ${JSON.stringify(TAG)};
+      const plainSvg = ${JSON.stringify(PLAIN_SVG)};
       const items = [
         { id: "a", text: "First", icon: tag, trailingIcon: tag, shortcut: "⌘A" },
         { id: "b", text: "Second", icon: tag, trailingIcon: tag },
@@ -32,6 +35,8 @@ const factoryPage = (dir: "ltr" | "rtl", config: string) => `<!doctype html>
         { id: "locked", text: "Locked", trailingIcon: tag, disabled: true },
         { id: "more", text: "More", trailingIcon: tag, hasSubmenu: true, submenu: [{ id: "child", text: "Child" }] },
         { id: "plain", text: "Plain", icon: tag, shortcut: "⌘P" },
+        { id: "plain-svg", text: "Plain SVG", trailingIcon: plainSvg },
+        { id: "locked-plain-svg", text: "Locked plain SVG", trailingIcon: plainSvg, disabled: true },
         { id: "tinted", text: "Tinted", trailingIcon: '<svg viewBox="0 0 24 24"><path fill="#123456" d="M4 4h16v16H4z"/></svg>' },
         { id: "solo", text: "", trailingIcon: tag },
       ];
@@ -217,19 +222,38 @@ async function verifyFactory(page: Page, engine: string, path: string, expect: {
   assert.equal(plain.slotCount, 0, `${engine}: an item with no trailing icon renders no slot`);
   assert.equal(plain.shortcutMarginLeft, expect.plainShortcutMargin, `${engine}: the shortcut keeps its own margin without a trailing icon`);
 
-  // The glyph paints with the slot's colour through currentColor, and a glyph
+  // The glyph paints with the slot's colour through currentColor (even when the
+  // SVG omits an explicit fill attribute, enabled or disabled), and a glyph
   // that carries its own fill keeps it
   const fills = await page.evaluate(`(() => {
     const current = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-trailing-icon path');
+    const plainSvg = document.querySelector('.mtrl-menu__item[data-id="plain-svg"] .mtrl-menu__item-trailing-icon path');
+    const plainSlot = document.querySelector('.mtrl-menu__item[data-id="plain-svg"] .mtrl-menu__item-trailing-icon');
+    const lockedPlainSvg = document.querySelector('.mtrl-menu__item[data-id="locked-plain-svg"] .mtrl-menu__item-trailing-icon path');
+    const lockedPlainSlot = document.querySelector('.mtrl-menu__item[data-id="locked-plain-svg"] .mtrl-menu__item-trailing-icon');
     const tinted = document.querySelector('.mtrl-menu__item[data-id="tinted"] .mtrl-menu__item-trailing-icon path');
     const slot = document.querySelector('.mtrl-menu__item[data-id="a"] .mtrl-menu__item-trailing-icon');
     return {
       currentFill: current ? getComputedStyle(current).fill : null,
+      plainSvgFill: plainSvg ? getComputedStyle(plainSvg).fill : null,
+      plainSlotColour: plainSlot ? getComputedStyle(plainSlot).color : null,
+      lockedPlainSvgFill: lockedPlainSvg ? getComputedStyle(lockedPlainSvg).fill : null,
+      lockedPlainSlotColour: lockedPlainSlot ? getComputedStyle(lockedPlainSlot).color : null,
       tintedFill: tinted ? getComputedStyle(tinted).fill : null,
       slotColour: slot ? getComputedStyle(slot).color : null,
     };
-  })()`) as { currentFill: string | null; tintedFill: string | null; slotColour: string | null };
-  assert.equal(fills.currentFill, fills.slotColour, `${engine}: the plain glyph paints with the slot's colour`);
+  })()`) as {
+    currentFill: string | null;
+    plainSvgFill: string | null;
+    plainSlotColour: string | null;
+    lockedPlainSvgFill: string | null;
+    lockedPlainSlotColour: string | null;
+    tintedFill: string | null;
+    slotColour: string | null;
+  };
+  assert.equal(fills.currentFill, fills.slotColour, `${engine}: the currentColor glyph paints with the slot's colour`);
+  assert.equal(fills.plainSvgFill, fills.plainSlotColour, `${engine}: an SVG without explicit fill paints with the slot's colour`);
+  assert.equal(fills.lockedPlainSvgFill, fills.lockedPlainSlotColour, `${engine}: a disabled SVG without explicit fill dims with the slot's colour`);
   assert.equal(fills.tintedFill, "rgb(18, 52, 86)", `${engine}: a glyph's explicit fill is preserved`);
 
   // An item with no text keeps the icon exposed, so the svg can still name it
