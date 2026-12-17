@@ -419,6 +419,14 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
   });
   const preupgrade = await preupgradeStyles(Object.values(elements).map(element => element.spec.name), options, recordPreupgrade);
+  if (graph) {
+    // The shipped `material/src/styles/elements` entry (elements/_index.scss)
+    // gathers every pre-upgrade partial into the same rules as the combined
+    // sheet. Record its inputs and compiler output so a shared partial such as
+    // _index.scss is declared to the identity gate like every other output.
+    const index = sass.compileString('@use "elements";', options);
+    recordStyleInputs(graph, "elements/preupgrade.css", index);
+  }
   const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
     const compiled = sass.compileString(`@use "${source}";`, options);
