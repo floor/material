@@ -12,10 +12,10 @@ import { tmpdir } from "node:os";
 import { filledSmallRoundCss } from "../../scripts/button-style-profile";
 import { profileStyleModule } from "../../scripts/optional-style-profiles";
 import {
-  catalogueInputReceipt, createCatalogueGraph, recordCatalogueSourceOutput,
+  catalogueInputReceipt, createCatalogueGraph, recordCatalogueInputs, recordCatalogueSourceOutput,
   type CatalogueInputReceipt,
 } from "../../scripts/catalogue-input-graph";
-import { optInElementStyleModule } from "../../scripts/build-styles";
+import { optInElementStyleModule, recordPreupgradeIndexOutput } from "../../scripts/build-styles";
 
 const script = join(import.meta.dir, "..", "..", "scripts", "check-catalogue-identity.ts");
 
@@ -985,6 +985,60 @@ describe("catalogue identity gate", () => {
       expect(runGate(changed, base).out).toContain("script build changed");
       expect(runGate(removed, base).out).toContain("script build was removed");
       expect(runGate(foreign, base).out).toContain("new script lint outside the catalogue gate allowlist");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the pre-upgrade index output does not explain an unrelated partial's change", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, {
+        "src/styles/elements/_index.scss": "base index",
+        "src/styles/elements/_other.scss": "base other",
+      });
+      commit(cwd, {
+        "src/styles/elements/_index.scss": "new index",
+        "src/styles/elements/_other.scss": "base other // comment",
+      });
+      const before = {
+        ...defaults,
+        "src/styles/elements/_index.scss": "base index",
+        "src/styles/elements/_other.scss": "base other",
+        "dist/elements/preupgrade.css": "base combined",
+        "dist/elements/preupgrade/other.css": "other css",
+      };
+      const after = {
+        ...before,
+        "src/styles/elements/_index.scss": "new index",
+        "src/styles/elements/_other.scss": "base other // comment",
+        "dist/elements/preupgrade.css": "new combined",
+      };
+      const graphFor = (name: string, combined: string) => {
+        const graph = createCatalogueGraph();
+        recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", combined);
+        recordCatalogueSourceOutput(graph, "elements/preupgrade/other.css", "src/styles/elements/_other.scss", "other css");
+        recordCatalogueInputs(graph.members, "src/styles/elements/_other.scss", ["src/styles/elements/_other.scss"]);
+        recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css",
+          ["src/styles/elements/_index.scss", "src/styles/elements/_other.scss"]);
+        const receipt = catalogueInputReceipt(graph);
+        expect(Object.keys(receipt.sourceOutputs["src/styles/elements/_other.scss"] ?? {})).toEqual(["elements/preupgrade/other.css"]);
+        expect(Object.keys(receipt.sourceOutputs["src/styles/elements/_index.scss"] ?? {})).toEqual(["elements/preupgrade.css"]);
+        const path = join(root, `${name}.json`);
+        writeFileSync(path, JSON.stringify(receipt));
+        return path;
+      };
+      const baseGraph = graphFor("base-inputs", "base combined");
+      const graph = graphFor("inputs", "new combined");
+      const verdict = runGate(pack(root, "changed", after), pack(root, "base", before), { cwd, revision, graph, baseGraph });
+      expect(verdict.code).toBe(1);
+      expect(verdict.out).toContain("changed member src/styles/elements/_other.scss");
+      expect(verdict.out).toContain("no recorded input with changed compiler output");
+      expect(verdict.out).toContain("from src/styles/elements/_index.scss");
+      expect(verdict.out).not.toContain("changed member src/styles/elements/_index.scss");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
