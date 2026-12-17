@@ -34,9 +34,6 @@ on:
       - "v*"
   schedule:
     - cron: "17 18 * * *"
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -51,6 +48,10 @@ on:
         description: "For previews, verify without publishing"
         type: boolean
         default: true
+      nightly_run_id:
+        description: "Optional scheduled CI run ID to verify as the nightly proof"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -771,6 +772,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
+      actions: write
       contents: write
       pull-requests: write
       issues: write
@@ -905,8 +907,6 @@ jobs:
     if: >-
       github.repository == 'floor/material' &&
       ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'schedule' &&
-      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'workflow_dispatch' && inputs.preview && inputs.version == '' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     runs-on: ubuntu-24.04
@@ -955,16 +955,11 @@ jobs:
         id: plan
         env:
           SOURCE_SHA: ${{ steps.head.outputs.sha }}
-          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           curl -fsS --compressed --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/preview-registry.json"
-          if [ "$EVENT_NAME" = schedule ] || [ "$EVENT_NAME" = workflow_run ]; then
-            today="$(date -u +%Y-%m-%d)"
-            bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today" >> "$GITHUB_OUTPUT"
-          else
-            bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"
-          fi
+          today="$(date -u +%Y-%m-%d)"
+          bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today" >> "$GITHUB_OUTPUT"
 
       - name: Verify full CI on that exact next source
         id: proof
@@ -972,14 +967,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.head.outputs.sha }}
-          EVENT_NAME: ${{ github.event_name }}
-          TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+          NIGHTLY_RUN_ID: ${{ inputs.nightly_run_id }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = workflow_run ]; then
+          if [ -n "$NIGHTLY_RUN_ID" ]; then
+            [[ "$NIGHTLY_RUN_ID" =~ ^[0-9]+$ ]]
             nightly_runs="$RUNNER_TEMP/preview-nightly-runs.json"
             statuses="$RUNNER_TEMP/preview-statuses.json"
-            gh api "repos/floor/material/actions/runs/$TRIGGER_RUN_ID" | jq '{workflow_runs: [.]}' > "$nightly_runs"
+            gh api "repos/floor/material/actions/runs/$NIGHTLY_RUN_ID" | jq '{workflow_runs: [.]}' > "$nightly_runs"
             gh api "repos/floor/material/commits/$SOURCE_SHA/status" > "$statuses"
             bun scripts/next-preview.ts nightly-proof "$SOURCE_SHA" "$nightly_runs" "$statuses" >> "$GITHUB_OUTPUT"
             exit 0
@@ -1085,8 +1080,6 @@ jobs:
     if: >-
       github.repository == 'floor/material' && needs.preview-verify.outputs.ready == 'true' &&
       ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'schedule' &&
-      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'workflow_dispatch' && inputs.preview && !inputs.dry_run &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     needs: preview-verify

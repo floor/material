@@ -13,6 +13,7 @@ export interface ForwardMergeRepoOptions {
   readonly mainRef: string;
   readonly nextRef: string;
   readonly version: string;
+  readonly openForwardMergeBranches?: readonly string[];
   readonly push: boolean;
 }
 
@@ -68,15 +69,24 @@ async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
 }
 
 export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): Promise<ForwardMergeResult> {
-  const { cwd, remote, mainRef, nextRef, version, push } = options;
+  const { cwd, remote, mainRef, nextRef, version, openForwardMergeBranches = [], push } = options;
   assert(/^\d+\.\d+\.\d+$/.test(version), `Expected stable semver version, got ${version}`);
+
+  const branch = `forward-merge/v${version}`;
+  if (openForwardMergeBranches.includes(branch)) {
+    return {
+      status: "skipped",
+      ok: true,
+      skipped: true,
+      reason: `Forward-merge PR for ${branch} is already open; skipping without pushing.`,
+    };
+  }
 
   const ancestor = await execGit(cwd, ["merge-base", "--is-ancestor", mainRef, nextRef]);
   if (ancestor.code === 0) {
     return { status: "skipped", ok: true, skipped: true, reason: `${mainRef} is already an ancestor of ${nextRef}` };
   }
 
-  const branch = `forward-merge/v${version}`;
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
 
   const merge = await execGit(cwd, [
@@ -118,7 +128,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   assert.equal(parents.length, 2, "Forward-merge must produce a true two-parent merge commit");
 
   if (push) {
-    await mustGit(cwd, ["push", "--force-with-lease", remote, `HEAD:refs/heads/${branch}`]);
+    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
   }
 
   return {
@@ -149,12 +159,18 @@ async function execGh(args: readonly string[]): Promise<string> {
 async function main(): Promise<void> {
   const version = process.env.RELEASE_VERSION ?? "";
   assert(/^\d+\.\d+\.\d+$/.test(version), "RELEASE_VERSION must be X.Y.Z");
+  const openPrs = JSON.parse(
+    await execGh(["pr", "list", "--base", "next", "--state", "open", "--json", "number,headRefName"]),
+  ) as { number: number; headRefName: string }[];
+  const openForwardMergeBranches = openPrs.map((pr) => pr.headRefName);
+
   const result = await runForwardMergeInRepo({
     cwd: process.cwd(),
     remote: "origin",
     mainRef: "origin/main",
     nextRef: "origin/next",
     version,
+    openForwardMergeBranches,
     push: true,
   });
 
@@ -177,13 +193,6 @@ async function main(): Promise<void> {
     return;
   }
 
-  const existing = JSON.parse(
-    await execGh(["pr", "list", "--base", "next", "--head", result.branch, "--state", "open", "--json", "number"]),
-  ) as { number: number }[];
-  if (existing.length > 0) {
-    console.log(`Forward-merge PR #${existing[0]!.number} already open for ${result.branch} at ${result.headSha}`);
-    return;
-  }
   const url = await execGh([
     "pr",
     "create",
@@ -199,6 +208,8 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened forward-merge PR ${url} (${result.branch}) at ${result.headSha}`);
+  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 
 if (import.meta.main) await main();

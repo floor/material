@@ -52,10 +52,24 @@ export type WeeklyMinorResult =
       readonly prLabels: readonly ["release", "full-ci"];
     };
 
-export function deriveMinorVersion(nextPackageVersion: string): MinorTarget {
+const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+export function deriveMinorVersion(nextPackageVersion: string, existingTags: readonly string[] = []): MinorTarget {
   const match = VERSION_PATTERN.exec(nextPackageVersion.trim());
   assert(match, `Invalid package.json version on next: ${nextPackageVersion}`);
-  const version = `${match[1]}.${match[2]}.0`;
+  const major = Number(match[1]);
+  let minor = Number(match[2]);
+  const taggedMinors = new Set<number>();
+  for (const tag of existingTags) {
+    const t = STABLE_TAG_PATTERN.exec(tag.trim());
+    if (t && Number(t[1]) === major && Number(t[3]) === 0) {
+      taggedMinors.add(Number(t[2]));
+    }
+  }
+  while (taggedMinors.has(minor)) {
+    minor += 1;
+  }
+  const version = `${major}.${minor}.0`;
   return { version, branch: `release/${version}` };
 }
 
@@ -100,7 +114,9 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
 
   await mustGit(cwd, ["checkout", "--detach", nextRef]);
   const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version: string };
-  const target = deriveMinorVersion(pkg.version);
+  const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
+  const tags = tagOutput ? tagOutput.split("\n") : [];
+  const target = deriveMinorVersion(pkg.version, tags);
 
   if (openReleaseBranches.includes(target.branch)) {
     return {
@@ -208,6 +224,8 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened weekly minor release PR ${url} (${result.branch}) at ${result.headSha}`);
+  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 
 if (import.meta.main) await main();

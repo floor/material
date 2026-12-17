@@ -5,7 +5,7 @@
 name: Backport Label Gate
 
 on:
-  pull_request:
+  pull_request_target:
     branches: [next]
     types: [opened, edited, reopened, labeled, unlabeled, synchronize]
 

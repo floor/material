@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, rm, writeFile, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
   formatConflictComment,
@@ -43,7 +44,7 @@ async function createFixtureRepo() {
   await git(root, "clone", remote, work);
   await git(work, "checkout", "-b", "main");
   await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.20.0" }, null, 2) + "\n");
-  await writeFile(join(work, "CHANGELOG.md"), "# Changelog\n\n## [3.20.0] - 2026-12-18\n\n### Added\n- Initial 3.20.0\n");
+  await writeFile(join(work, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n## [3.20.0] - 2026-12-18\n\n### Added\n- **Button**: initial 3.20.0 (#1)\n");
   await writeFile(join(work, "app.ts"), "export const value = 1;\n");
   await git(work, "add", ".");
   await git(work, "commit", "-m", "chore(release): 3.20.0");
@@ -124,10 +125,11 @@ describe("backport and forward-merge on a fixture git repository", () => {
     try {
       const { work } = fixture;
 
-      // 1. Add a fix commit + fragment on next (as a merge commit, like a PR merge).
+      // 1. Add a fix commit + real .changes/ fragment on next (as a merge commit).
       await git(work, "checkout", "-b", "fix/first", "next");
       await writeFile(join(work, "app.ts"), "export const value = 2;\n");
-      await writeFile(join(work, "fragment-1.md"), "Section: Fixed\n\n**App**: fix value (#101)\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "fix-first.md"), "Section: Fixed\n\n**Button**: fix value (#101)\n");
       await git(work, "add", ".");
       await git(work, "commit", "-m", "fix(app): bump value to 2");
       await git(work, "checkout", "next");
@@ -135,13 +137,22 @@ describe("backport and forward-merge on a fixture git repository", () => {
       const merge1 = await git(work, "rev-parse", "HEAD");
       await git(work, "push", "origin", "next");
 
-      const stubPrepare = async (cwd: string, version: string) => {
+      // Uses real assemble() from changelog-fragments.ts (which throws if section
+      // `version` already exists in CHANGELOG.md), proving batch reuse works.
+      const realChangelogPrepare = async (cwd: string, version: string) => {
         const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-        const changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
-        await writeFile(join(cwd, "CHANGELOG.md"), `${changelog}\n- Prepared ${version} at ${Date.now()}\n`);
-        await git(cwd, "add", "package.json", "CHANGELOG.md");
+        const changeDir = join(cwd, ".changes");
+        const names = (await readdir(changeDir).catch(() => [] as string[])).filter((n) => n.endsWith(".md")).sort();
+        const fragments = await Promise.all(
+          names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(changeDir, n), "utf8"))),
+        );
+        const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+        const assembled = assemble(existing, fragments, version, "2026-12-18");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        for (const n of names) await rm(join(changeDir, n));
+        await git(cwd, "add", "-A");
         await git(cwd, "commit", "-m", `chore(release): ${version}`);
       };
 
@@ -154,7 +165,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prTitle: "fix(app): bump value to 2",
         openReleaseBranches: [],
         push: true,
-        prepare: stubPrepare,
+        prepare: realChangelogPrepare,
       });
       expect(res1.status).toBe("ok");
       if (res1.status !== "ok") throw new Error("expected ok");
@@ -167,10 +178,14 @@ describe("backport and forward-merge on a fixture git repository", () => {
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
 
-      // 2. Second fix on next batches into the existing open release/3.20.1 branch.
+      // 2. Second fix + fragment on next batches cleanly into the open release/3.20.1
+      //    branch (stripping prior chore(release): 3.20.1 so real assemble() succeeds
+      //    with both fragments in one ## [3.20.1] section).
       await git(work, "checkout", "next");
       await writeFile(join(work, "other.ts"), "export const other = true;\n");
-      await git(work, "add", "other.ts");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "fix-second.md"), "Section: Fixed\n\n**Menu**: add other (#102)\n");
+      await git(work, "add", "other.ts", ".changes/fix-second.md");
       await git(work, "commit", "-m", "fix(other): add other");
       const fix2 = await git(work, "rev-parse", "HEAD");
       await git(work, "push", "origin", "next");
@@ -184,7 +199,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prTitle: "fix(other): add other",
         openReleaseBranches: ["release/3.20.1"],
         push: true,
-        prepare: stubPrepare,
+        prepare: realChangelogPrepare,
       });
       expect(res2.status).toBe("ok");
       if (res2.status !== "ok") throw new Error("expected ok");
@@ -192,6 +207,10 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res2.branch).toBe("release/3.20.1");
       expect(res2.reused).toBe(true);
       expect(res2.pushed).toBe(true);
+      const changelogAfterBatch = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelogAfterBatch.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelogAfterBatch).toContain("fix value (#101)");
+      expect(changelogAfterBatch).toContain("add other (#102)");
 
       // 3. Conflicting fix on next: no push, conflict comment + issue payload.
       await git(work, "checkout", "next");
@@ -214,7 +233,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         prTitle: "fix(conflict): edit file absent on release",
         openReleaseBranches: ["release/3.20.1"],
         push: true,
-        prepare: stubPrepare,
+        prepare: realChangelogPrepare,
       });
       expect(resConflict.status).toBe("conflict");
       if (resConflict.status === "ok") throw new Error("expected conflict");
@@ -248,6 +267,20 @@ describe("backport and forward-merge on a fixture git repository", () => {
       const mainHead = await git(work, "rev-parse", "origin/main");
       const nextHead = await git(work, "rev-parse", "origin/next");
       expect(fm.parents).toEqual([nextHead, mainHead]);
+
+      // 5. Rerun when forward-merge/v3.20.1 PR is already open: skips without pushing or rewriting head.
+      const fmHeadBefore = await git(work, "rev-parse", "origin/forward-merge/v3.20.1");
+      const fmRerun = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.20.1",
+        openForwardMergeBranches: ["forward-merge/v3.20.1"],
+        push: true,
+      });
+      expect(fmRerun.status).toBe("skipped");
+      expect(await git(work, "rev-parse", "origin/forward-merge/v3.20.1")).toBe(fmHeadBefore);
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
@@ -255,19 +288,16 @@ describe("backport and forward-merge on a fixture git repository", () => {
 });
 
 describe("weekly minor release on a fixture git repository", () => {
-  test("derives X.Y.0, skips empty weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
-    expect(deriveMinorVersion("3.21.0-next.4")).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
-    expect(deriveMinorVersion("3.21.0")).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
+  test("derives next untagged X.Y.0, skips empty weeks, cuts release/X.Y.0 with checklist, and is idempotent on rerun", async () => {
+    expect(deriveMinorVersion("3.21.0-next.4", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
+    expect(deriveMinorVersion("3.20.0", ["v3.20.0"])).toEqual({ version: "3.21.0", branch: "release/3.21.0" });
+    expect(deriveMinorVersion("3.20.0", ["v3.20.0", "v3.21.0"])).toEqual({ version: "3.22.0", branch: "release/3.22.0" });
 
     const fixture = await createFixtureRepo();
     try {
       const { work } = fixture;
-      await git(work, "checkout", "next");
-      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0-next.0" }, null, 2) + "\n");
-      await git(work, "add", "package.json");
-      await git(work, "commit", "-m", "chore: start 3.21.0 cycle");
-      await git(work, "push", "origin", "next");
-
+      // Leave next's package.json at 3.20.0 even though v3.20.0 is already tagged:
+      // weekly minor must advance to 3.21.0 instead of retargeting 3.20.0.
       const stubPrepare = async (cwd: string, version: string) => {
         const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
         pkg.version = version;
@@ -336,11 +366,12 @@ describe("release automation workflow files", () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): Record<string, unknown> } };
   const pinnedSha = /@[0-9a-f]{40}$/;
 
-  test("backport-label.yml, backport.yml, weekly-minor.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, and least privilege", async () => {
+  test("backport-label.yml, backport.yml, weekly-minor.yml, preview-after-nightly.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
     for (const file of [
       ".github/workflows/backport-label.yml",
       ".github/workflows/backport.yml",
       ".github/workflows/weekly-minor.yml",
+      ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
     ]) {
       const wf = YAML.parse(await Bun.file(file).text()) as {
@@ -360,19 +391,20 @@ describe("release automation workflow files", () => {
         if (file !== ".github/workflows/publish.yml" || jobName === "release-forward-merge" || jobName === "preview-verify" || jobName === "preview-publish") {
           expect(typeof job["timeout-minutes"]).toBe("number");
         }
-        if (jobName === "backport-label" || jobName === "backport" || jobName === "weekly-minor" || jobName === "release-forward-merge") {
+        if (jobName === "backport-label" || jobName === "backport" || jobName === "weekly-minor" || jobName === "dispatch-preview" || jobName === "release-forward-merge") {
           expect(job.permissions?.["id-token"]).toBeUndefined();
         }
       }
     }
 
     const labelWf = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
-      on: { pull_request: { branches: string[]; types: string[] } };
-      jobs: { "backport-label": { permissions: Record<string, string> } };
+      on: { pull_request_target: { branches: string[]; types: string[] } };
+      jobs: { "backport-label": { permissions: Record<string, string>; steps: { with?: { ref?: string } }[] } };
     };
-    expect(labelWf.on.pull_request.branches).toEqual(["next"]);
-    expect(labelWf.on.pull_request.types).toEqual(expect.arrayContaining(["labeled", "unlabeled", "edited", "synchronize"]));
+    expect(labelWf.on.pull_request_target.branches).toEqual(["next"]);
+    expect(labelWf.on.pull_request_target.types).toEqual(expect.arrayContaining(["labeled", "unlabeled", "edited", "synchronize"]));
     expect(labelWf.jobs["backport-label"].permissions).toEqual({ contents: "read" });
+    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("main");
 
     const minorWf = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
       on: { schedule: { cron: string }[]; workflow_dispatch: unknown };
@@ -380,19 +412,40 @@ describe("release automation workflow files", () => {
     };
     expect(minorWf.on.schedule).toEqual([{ cron: "23 16 * * 4" }]);
     expect(minorWf.on.workflow_dispatch).toBeTruthy();
-    expect(minorWf.jobs["weekly-minor"].permissions).toEqual({ contents: "write", "pull-requests": "write" });
+    expect(minorWf.jobs["weekly-minor"].permissions).toEqual({ actions: "write", contents: "write", "pull-requests": "write" });
 
-    const publishWf = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
-      on: { schedule: { cron: string }[]; workflow_run: { workflows: string[]; types: string[] } };
+    const previewRelayWf = YAML.parse(await Bun.file(".github/workflows/preview-after-nightly.yml").text()) as {
+      on: { workflow_run: { workflows: string[]; types: string[] } };
+      concurrency: { group: string };
+      jobs: { "dispatch-preview": { permissions: Record<string, string> } };
+    };
+    expect(previewRelayWf.on.workflow_run).toEqual({ workflows: ["CI"], types: ["completed"] });
+    expect(previewRelayWf.concurrency.group).not.toBe("material-npm-publish");
+    expect(previewRelayWf.jobs["dispatch-preview"].permissions).toEqual({ actions: "write", contents: "read" });
+
+    const publishText = await Bun.file(".github/workflows/publish.yml").text();
+    const publishWf = YAML.parse(publishText) as {
+      on: { schedule: { cron: string }[]; workflow_run?: unknown };
       jobs: { "release-forward-merge": { needs: string[]; permissions: Record<string, string> } };
     };
     expect(publishWf.on.schedule).toEqual([{ cron: "17 18 * * *" }]);
-    expect(publishWf.on.workflow_run).toEqual({ workflows: ["CI"], types: ["completed"] });
+    expect(publishWf.on.workflow_run).toBeUndefined();
     expect(publishWf.jobs["release-forward-merge"].needs).toContain("release-github");
     expect(publishWf.jobs["release-forward-merge"].permissions).toEqual({
+      actions: "write",
       contents: "write",
       "pull-requests": "write",
       issues: "write",
     });
+    // One-a-day guard runs on both schedule and workflow_dispatch.
+    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today"');
+
+    // Forward-merge never force-pushes.
+    const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();
+    expect(fmSrc).not.toContain("--force");
+    for (const script of ["scripts/release/backport.ts", "scripts/release/forward-merge.ts", "scripts/release/weekly-minor.ts"]) {
+      const src = await Bun.file(script).text();
+      expect(src).toContain('"workflow", "run", "ci.yml"');
+    }
   });
 });

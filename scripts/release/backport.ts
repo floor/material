@@ -201,12 +201,18 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
   const tags = tagOutput ? tagOutput.split("\n") : [];
   const target = nextPatchVersion(tags, openReleaseBranches);
 
+  let strippedPriorPrepare = false;
   if (target.reused) {
     const remoteBranch = await execGit(cwd, ["rev-parse", "--verify", `${remote}/${target.branch}`]);
     if (remoteBranch.code === 0) {
       await mustGit(cwd, ["checkout", "-B", target.branch, `${remote}/${target.branch}`]);
     } else {
       await mustGit(cwd, ["checkout", target.branch]);
+    }
+    const headSubject = await mustGit(cwd, ["log", "-1", "--format=%s"]);
+    if (headSubject === `chore(release): ${target.version}`) {
+      await mustGit(cwd, ["reset", "--hard", "HEAD~1"]);
+      strippedPriorPrepare = true;
     }
   } else {
     await mustGit(cwd, ["checkout", "-B", target.branch, mainRef]);
@@ -254,7 +260,10 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
 
   const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   if (push) {
-    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${target.branch}`]);
+    const pushArgs = strippedPriorPrepare
+      ? ["push", "--force-with-lease", remote, `HEAD:refs/heads/${target.branch}`]
+      : ["push", remote, `HEAD:refs/heads/${target.branch}`];
+    await mustGit(cwd, pushArgs);
   }
   const prBody = formatReleasePrBody(
     target.version,
@@ -362,6 +371,8 @@ async function main(): Promise<void> {
     ]);
     console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
   }
+  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 
 if (import.meta.main) await main();
