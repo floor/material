@@ -798,6 +798,7 @@
     "menu-opening-focus:check": "bun run scripts/check-elements.ts menu-opening-focus && bun run scripts/check-elements.ts menu-opening-focus --webkit",
     "menu-horizontal:check": "bun run scripts/check-menu-horizontal.ts",
     "menu-owned-icon-button:check": "bun run scripts/check-menu-owned-icon-button.ts",
+    "menu-m3-geometry:check": "bun run scripts/check-menu-m3-geometry.ts",
     "menu-submenu-state:check": "bun run scripts/check-menu-submenu-state.ts && bun run scripts/check-menu-appearance.ts",
     "menu-dense-padding:check": "bun run scripts/check-elements.ts menu-dense-padding && bun run scripts/check-elements.ts menu-dense-padding --webkit",
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",

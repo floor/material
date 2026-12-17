@@ -121,10 +121,10 @@ async function checkGroups(parent: Locator) {
     return [css.borderTopLeftRadius, css.borderTopRightRadius,
       css.borderBottomRightRadius, css.borderBottomLeftRadius];
   }));
-  assert.deepEqual(await shape(parent), allCorners("16px"), "inactive parent corners");
+  assert.deepEqual(await shape(parent), allCorners("8px"), "inactive parent corners");
   assert.deepEqual(corners, [
-    ["16px", "16px", "8px", "8px"],
-    ["8px", "8px", "16px", "16px"],
+    ["8px", "8px", "8px", "8px"],
+    ["8px", "8px", "8px", "8px"],
   ], "group corners beside an open submenu");
   const motions = await parent.evaluate(menu => {
     return [menu, ...menu.querySelectorAll(".mtrl-menu__group")].map(element => {
