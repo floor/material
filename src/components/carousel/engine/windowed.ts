@@ -126,14 +126,18 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   const { element } = host;
   const prefix = host.getClass("carousel");
-  const slides = createSlides(host, { config, vertical, corner, onChange: () => rebuild() }, initial?.elements);
+  // Both sides of a contained strip. The layout then sees the content box.
+  const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  // Reduced-motion layouts keep their item boxes extending past the content
+  // edge, as the native reference and opening preview do.
+  const slides = createSlides(host, {
+    config, vertical, corner, clipContent: () => padsInline && !reduced(), onChange: () => rebuild(),
+  }, initial?.elements);
   const { scroller, layer } = slides;
   let previewStyle = initial?.style;
   if (previewStyle) element.append(previewStyle);
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
-  // Both sides of a contained strip. The layout then sees the content box.
-  const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
   if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
   // The scroller is the padded strip. 16dp sits on this element, on both sides.
   // Its clientWidth includes that padding, so the content box is clientWidth
