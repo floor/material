@@ -430,4 +430,29 @@ describe('carousel slide span', () => {
       expect(pLast.offscreen).toBe(false);
     }
   });
+
+  test('contained edge items keep the 40dp minimum box width while they slide past the content edge (#1871)', () => {
+    // https://m3.material.io/components/carousel/guidelines (read 2026-12-17):
+    // small items are at least 40dp wide; an edge item is clipped by the
+    // container's edge, never shrunk below the minimum while on screen.
+    for (const variant of ['multi-browse', 'hero', 'hero-center'] as const) {
+      const size = 668;
+      const count = 8;
+      const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size, count, reduced: false })!;
+      const end = layout.stops.bounds?.[1] ?? 0;
+      const out: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      for (let position = 0; position <= end; position += Math.max(1, end / 120)) {
+        const place = layout.place(position);
+        for (let index = 0; index < count; index++) {
+          place(index, out);
+          const width = layout.itemSize - 2 * out.inset;
+          const left = out.start + out.inset;
+          const right = left + width;
+          const visible = Math.min(right, size) - Math.max(left, 0);
+          if (visible > 0.05) expect(width).toBeGreaterThanOrEqual(39.99);
+          if (out.offscreen) expect(visible).toBeLessThanOrEqual(0.05);
+        }
+      }
+    }
+  });
 });

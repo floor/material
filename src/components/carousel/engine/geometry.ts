@@ -353,21 +353,36 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
       const keylines = keylinesAt(offset);
       return (occurrence, placement) => {
         placeItemInto(strategy, keylines, occurrence, offset, out);
-        const visible = Math.max(0, Math.min(itemSize, out.size));
-        placement.start = out.center - itemSize / 2;
+        const keyline = Math.max(0, Math.min(itemSize, out.size));
+        let visible = keyline;
+        let center = out.center;
+        if (isContained && visible < minSmall) {
+          // The anchor keyline narrows an edge item below the small-item
+          // minimum before it leaves the container. Keep the item at that
+          // minimum and move its box outward, away from the container's
+          // interior: the box slides past the clipped edge, so the part seen
+          // grows and shrinks continuously from zero (#1871).
+          // https://m3.material.io/components/carousel/guidelines
+          const grow = minSmall - visible;
+          center += center > size / 2 ? grow / 2 : -grow / 2;
+          visible = minSmall;
+        }
+        placement.start = center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        const lead = out.center - visible / 2;
-        const trail = out.center + visible / 2;
-        // A slide whose visible band misses the content box sits in the 16dp
-        // padding (which scroller clips only at its outer border box). Hide it
-        // via visibility:hidden (when not focus-pinned) so no 10px anchor
-        // sliver paints inside the padding, while keeping keyboard focus intact.
+        const lead = center - visible / 2;
+        const trail = center + visible / 2;
+        // An item outside the content box sits in the 16dp padding (which the
+        // scroller clips only at its outer border box). Hide it while it stays
+        // in the accessibility tree so nothing paints inside the padding. A
+        // contained edge item is hidden only once its box no longer touches
+        // the content box: it is clipped by the container's edge, never
+        // hidden and shown while a pixel of it remains (#1871).
         // https://m3.material.io/components/carousel/specs
         placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
           ? trail < -itemSize || lead > size + itemSize
           : isContained
-            ? Math.min(visible, trail, size - lead) < minSmall
+            ? trail <= 0 || lead >= size
             : trail <= 0.5 || lead >= size - 0.5;
       };
     },

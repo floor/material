@@ -44,6 +44,8 @@ export interface SlidesOptions {
   config: CarouselConfig;
   vertical: boolean;
   corner: string;
+  /** Contained horizontal layout: an item paints only inside the padded content box */
+  clipContent?: boolean;
   /** The collection has changed */
   onChange: () => void;
 }
@@ -89,7 +91,7 @@ const setTabOrder = (element: HTMLElement, outOfTab: boolean): void => {
   setInnerTabIndex(element, outOfTab);
 };
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+export const createSlides = (host: Host, { config, vertical, corner, clipContent, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -197,7 +199,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     },
   }, seed);
 
-  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number): void => {
+  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number, viewport: number): void => {
     const element = record.element!;
     let { told } = record;
     if (!told) {
@@ -263,14 +265,25 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     // while staying in the accessibility tree (#1587). Pinning keeps a slide
     // mounted and in the tab order (above), never painted off screen.
     // Otherwise full-screen's keyline clip or the leading band's clip stands.
-    // One source for the property, so hiding always wins.
+    // A contained horizontal item can keep the small-item minimum width while
+    // it slides past the container's edge; the content box clips whatever of
+    // its box lies past either edge (#1871). One source for the property, so
+    // hiding always wins.
+    let contentClip = "";
+    if (clipContent && !vertical && viewport > 0 && (visual < -0.001 || visual + span > viewport + 0.001)) {
+      const low = Math.max(0, -visual);
+      const high = Math.max(0, visual + span - viewport);
+      const left = sign < 0 ? high : low;
+      const right = sign < 0 ? low : high;
+      contentClip = `inset(0 ${right}px 0 ${left}px)`;
+    }
     const clip = offscreen
       ? "inset(50%)"
       : vertical
         ? (inset > 0 ? `inset(${inset}px 0px round ${corner})` : "")
-        : leadClip > 0
+        : contentClip || (leadClip > 0
           ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
-          : "";
+          : "");
     if (told[4] !== leadClip || told[6] !== clip) {
       told[4] = leadClip;
       told[6] = clip;
@@ -385,7 +398,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         // draw keeps the anchor: the cached style rewrites the transform and leaves
         // the old left in place, so clearing the anchor there would add the inset twice.
         if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
-        placeOne(record, layout, sign, pins.includes(record), leadingBand);
+        placeOne(record, layout, sign, pins.includes(record), leadingBand, extent);
       });
     },
     /** Preserves each adopted preview slide's inline-start layout anchor across upgrade. */
