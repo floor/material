@@ -80,8 +80,9 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       );
     };
 
-    // Outlined text field (Expressive): rest 1px, focused 2px
-    // (Compose OutlinedTextFieldTokens FocusOutlineWidth).
+    // Outlined text field (Expressive): rest 1px, focused 3px
+    // (Compose OutlinedTextFieldTokens FocusOutlineWidth = 3.0.dp in
+    // material3 1.6.0-alpha02, OutlinedTextFieldTokens.kt:188-189).
     for (const error of [false, true]) {
       await mountField("outlined", error);
       await settle(page, { target: ".mtrl-text-field" });
@@ -93,8 +94,8 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       const focusWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!).borderTopWidth);
       assert.equal(
         focusWidth,
-        "2px",
-        `${engine} outlined ${error ? "error " : ""}focused outline width=${focusWidth}, expected 2px`,
+        "3px",
+        `${engine} outlined ${error ? "error " : ""}focused outline width=${focusWidth}, expected 3px`,
       );
     }
 

@@ -61,6 +61,10 @@ type Reading = {
   labelOpacity: string;
   labelCentre: number;
   labelTop: number;
+  labelLeft: number;
+  inputPaddingLeft: string;
+  supportPaddingLeft: string;
+  supportLineHeight: string;
   notch: { radius: [string, string, string, string]; width: [string, string, string, string]; color: [string, string, string, string] } | null;
   leadingDisplay: string | null;
   trailingDisplay: string | null;
@@ -72,6 +76,7 @@ const read = async (page: import("playwright").Page): Promise<Reading> => page.e
   const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
   const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
   const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+  const supporting = root.querySelector<HTMLElement>(".mtrl-text-field__supporting")!;
   const notch = root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch");
   const leading = root.querySelector<HTMLElement>(".mtrl-text-field__outline-leading");
   const trailing = root.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
@@ -105,7 +110,9 @@ const read = async (page: import("playwright").Page): Promise<Reading> => page.e
   const before = getComputedStyle(field, "::before");
   const labelStyle = getComputedStyle(label);
   const fieldBox = field.getBoundingClientRect();
+  const rootBox = root.getBoundingClientRect();
   const labelBox = label.getBoundingClientRect();
+  const supportStyle = getComputedStyle(supporting);
   const notchStyle = notch ? getComputedStyle(notch) : null;
   const r = (value: number) => Math.round(value * 100) / 100;
   return {
@@ -130,6 +137,10 @@ const read = async (page: import("playwright").Page): Promise<Reading> => page.e
     labelOpacity: labelStyle.opacity,
     labelCentre: r(labelBox.top + labelBox.height / 2 - fieldBox.top),
     labelTop: r(labelBox.top - fieldBox.top),
+    labelLeft: r(labelBox.left - rootBox.left),
+    inputPaddingLeft: inputStyle.paddingLeft,
+    supportPaddingLeft: supportStyle.paddingLeft,
+    supportLineHeight: supportStyle.lineHeight,
     notch: notchStyle ? {
       radius: [
         notchStyle.borderTopLeftRadius,
@@ -185,6 +196,7 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
         const field = (window as unknown as FieldWindow).createTextField({
           variant,
           label: "Name",
+          supportingText: "Help",
           error: state === "error",
           disabled: state === "disabled",
         } as never);
@@ -232,6 +244,12 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
           check(r.backgroundImage.startsWith("linear-gradient"), `${id} state layer ${r.backgroundImage}`);
         }
       }
+      // M3 measurements table: expressive 16dp field padding and supporting
+      // inset, 12dp supporting text height.
+      check(r.inputPaddingLeft === "16px", `${id} field padding ${r.inputPaddingLeft} expected 16px`);
+      approx(r.labelLeft, 16, 0.75, `${id} label inset`);
+      check(r.supportPaddingLeft === "16px", `${id} supporting inset ${r.supportPaddingLeft} expected 16px`);
+      check(r.supportLineHeight === "12px", `${id} supporting height ${r.supportLineHeight} expected 12px`);
     }
 
     // ---- outlined (M3 Expressive) ----
@@ -245,7 +263,7 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
       check(r.notch !== null, `${id} outline notch missing`);
       if (!r.notch) continue;
       check(r.notch.radius.every(v => v === "16px"), `${id} outline radii ${r.notch.radius.join(" ")} expected 16px`);
-      const expectedWidth = state === "focus" ? "2px" : "1px";
+      const expectedWidth = state === "focus" ? "3px" : "1px";
       check(r.notch.width.every(v => v === expectedWidth), `${id} outline widths ${r.notch.width.join(" ")} expected ${expectedWidth}`);
       const expectedColor = state === "disabled" ? r.roles["on-surface@0.12"]
         : state === "focus" ? r.roles.primary
@@ -269,6 +287,10 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
           approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
         }
       }
+      check(r.inputPaddingLeft === "16px", `${id} field padding ${r.inputPaddingLeft} expected 16px`);
+      approx(r.labelLeft, 16, 0.75, `${id} label inset`);
+      check(r.supportPaddingLeft === "16px", `${id} supporting inset ${r.supportPaddingLeft} expected 16px`);
+      check(r.supportLineHeight === "12px", `${id} supporting height ${r.supportLineHeight} expected 12px`);
     }
 
     // ---- baseline (M3 baseline filled) ----
@@ -279,6 +301,12 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
         const id = `baseline ${state}`;
         check(r.radius[0] === "4px" && r.radius[1] === "4px" && r.radius[2] === "0px" && r.radius[3] === "0px",
           `${id} corners ${r.radius.join(" ")} expected 4px 4px 0px 0px`);
+        // M3 measurements table: baseline 12dp field padding and supporting
+        // inset, 16dp supporting height.
+        check(r.inputPaddingLeft === "12px", `${id} field padding ${r.inputPaddingLeft} expected 12px`);
+        approx(r.labelLeft, 12, 0.75, `${id} label inset`);
+        check(r.supportPaddingLeft === "12px", `${id} supporting inset ${r.supportPaddingLeft} expected 12px`);
+        check(r.supportLineHeight === "16px", `${id} supporting height ${r.supportLineHeight} expected 16px`);
         if (state === "disabled") {
           check(r.background === r.roles["on-surface@0.04"], `${id} container ${r.background} expected on-surface 0.04`);
           check(r.borderBottom[1] === r.roles["on-surface@0.38"], `${id} indicator ${r.borderBottom.join(" ")} expected on-surface 0.38`);

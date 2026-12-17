@@ -10,7 +10,7 @@
 @use '../abstract/theme' as t;
 
 $field: "#{base.$prefix}-text-field";
-$supporting-row: calc(var(--#{$field}-support-line-height, 16px) + var(--#{$field}-support-gap, 2px));
+$supporting-row: calc(var(--#{$field}-support-line-height, 12px) + var(--#{$field}-support-gap, 2px));
 // Expressive: 16dp on every corner (m3.material.io text fields: corner radius
 // 16dp). The baseline variant and the 3.16 opt-in set the 4dp top-only corner
 // through the token custom properties.
@@ -66,12 +66,18 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline')});
   }
 
   // Baseline filled: M3 baseline's 4dp top-only corner, surface-container-highest
-  // container and 1dp active indicator along the bottom edge. Written out: the
-  // pre-upgrade layer declares no custom property.
+  // container, 12dp horizontal padding, 16dp supporting text and 1dp active
+  // indicator along the bottom edge. Written out: the pre-upgrade layer
+  // declares no custom property.
   &[variant='baseline']::before {
+    padding-inline: 12px;
     border-radius: #{f.get-shape('extra-small')} #{f.get-shape('extra-small')} 0 0;
     border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
     background-color: t.color('surface-container-highest');
+  }
+
+  &[variant='baseline'][label]::after {
+    inset-inline-start: 12px;
   }
 
   // The option is the scale's fourth step. The pre-upgrade layer declares no

@@ -346,9 +346,11 @@ export async function checkTextFieldAnatomy(page: Page, compatibilityCss: string
   assert.equal(measured.plainHeight, 56, "a field without a helper is 56px");
   assert.equal(measured.centred, true, "it lines up with a button in a row");
   assert.equal(measured.helpedField, 56, "the helper row leaves the field at 56px");
-  assert.equal(measured.helpedRow, 18, "the row adds a 2dp gap and its 16dp line");
+  // M3 measurements table: expressive supporting text height 12dp with the
+  // 2dp top padding; baseline (3.16 opt-in here) 16dp with 4dp.
+  assert.equal(measured.helpedRow, 14, "the row adds a 2dp gap and its 12dp line");
   assert.equal(measured.counterAtEnd, true, "the counter ends 16dp in from the field's end");
-  assert.equal(measured.wrappedRow, 34, "a helper that wraps adds its second line");
+  assert.equal(measured.wrappedRow, 26, "a helper that wraps adds its second line");
   assert.deepEqual(measured.compatRows, [20, 36], "the 3.16 opt-in keeps the 4dp helper gap");
   assert.equal(measured.afterBelow, true, "what follows sits below the wrapped helper");
   assert.ok(Math.abs(measured.menuGap) < 1, `the select's menu opens against the field, gap ${measured.menuGap}px`);

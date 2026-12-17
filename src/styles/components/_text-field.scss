@@ -83,7 +83,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         @include m.typography("body-large");
         user-select: none;
         position: absolute;
-        inset-inline-start: var(--#{$component}-start, 16px);
+        inset-inline-start: var(--#{$component}-start, var(--#{$component}-padding-inline, 16px));
         top: 50%;
         transform: translate(var(--#{$component}-label-rest-x, 0px), -50%);
         transform-origin: left top;
@@ -108,7 +108,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // Input element
     &__input {
         @include m.typography("body-large");
-        padding: 13px 16px;
+        padding: 13px var(--#{$component}-padding-inline, 16px);
         width: 100%;
         // The field's one dimension the scale moves; 40px is its floor (the
         // compact option's height), reached at the fourth step.
@@ -172,7 +172,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &__prefix {
         @include m.typography("body-large");
         position: absolute;
-        inset-inline-start: var(--#{$component}-start, 16px);
+        inset-inline-start: var(--#{$component}-start, var(--#{$component}-padding-inline, 16px));
         top: 50%;
         transform: translateY(-50%);
         color: var(--#{$component}-affix-color, #{t.color("on-surface")});
@@ -193,7 +193,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &__suffix {
         @include m.typography("body-large");
         position: absolute;
-        inset-inline-end: var(--#{$component}-end, 16px);
+        inset-inline-end: var(--#{$component}-end, var(--#{$component}-padding-inline, 16px));
         top: 50%;
         transform: translateY(-50%);
         color: var(--#{$component}-affix-color, #{t.color("on-surface")});
@@ -388,12 +388,12 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     &__supporting {
         @include m.typography("label-small");
         font-size: var(--#{$component}-support-size, #{m.typography-value("label-small", "font-size", 11px)});
-        line-height: var(--#{$component}-support-line-height, #{m.typography-value("label-small", "line-height", 16px)});
+        line-height: var(--#{$component}-support-line-height, 12px);
         font-weight: var(--#{$component}-support-weight, #{m.typography-value("label-small", "font-weight", 500)});
         letter-spacing: var(--#{$component}-support-tracking, #{m.typography-value("label-small", "letter-spacing", 0.5px)});
         display: flex;
         gap: 16px;
-        padding: var(--#{$component}-support-gap, 2px) 16px 0;
+        padding: var(--#{$component}-support-gap, 2px) var(--#{$component}-support-inset, 16px) 0;
         color: t.color("on-surface-variant");
     }
 
@@ -443,6 +443,12 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
     &--baseline {
         @include text-field-baseline.appearance;
+        // M3 measurements table: baseline left/right padding and supporting
+        // text inset 12dp (expressive 16dp), supporting text height 16dp
+        // (expressive 12dp). The 3.16 opt-in and Select keep their own
+        // 16dp padding through their own sheets.
+        --#{$component}-padding-inline: 12px;
+        --#{$component}-support-inset: 12px;
     }
 
     // ===== FILLED AND BASELINE VARIANTS =====
@@ -464,7 +470,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // Under the label: 8dp, its 16dp line, the 24dp text, then the
             // bottom padding plus the indicator's border. Density splits the
             // 4dp a step 3:1, the larger share coming off the label's side.
-            padding: f.density(24px, 12px, 3px) 16px
+            padding: f.density(24px, 12px, 3px) var(--#{$component}-padding-inline, 16px)
                 calc(#{f.density(7px, 3px, 1px)} + 1px - var(--#{$component}-indicator-width, 0px));
             border-bottom: var(--#{$component}-indicator-width, 0px) solid
                 var(--#{$component}-indicator-rest, transparent);
@@ -746,7 +752,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // density taking 2dp a side.
             padding:
                 calc(23px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px))
-                16px
+                var(--#{$component}-padding-inline, 16px)
                 calc(7px + var(--#{base.$prefix}-density, 0) * 1px + var(--#{$component}-outlined-legacy, 0) * (8px + var(--#{base.$prefix}-density, 0) * 1px));
             // transparent: the outline draws the edge, this keeps the text
             // where the old input border put it. Top and bottom only: the
@@ -810,12 +816,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // Focus state: 2dp primary outline (Compose OutlinedTextFieldTokens
-        // FocusOutlineWidth); 3dp for the 3.16 opt-in and Select through
-        // --outline-focus-width / their own width.
+        // Focus state: 3dp primary outline (Compose OutlinedTextFieldTokens
+        // FocusOutlineWidth = 3.0.dp in material3 1.6.0-alpha02,
+        // OutlinedTextFieldTokens.kt:188-189); Select and the 3.16 opt-in
+        // keep 3px through --outline-focus-width.
         &.#{$component}--focused {
             --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: var(--#{$component}-outline-focus-width, 2px);
+            --#{$component}-outline-width: var(--#{$component}-outline-focus-width, 3px);
 
             .#{$component}__label {
                 color: var(--#{$component}-focus-label-color, #{t.color("on-surface-variant")});
