@@ -356,7 +356,9 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         const keyline = Math.max(0, Math.min(itemSize, out.size));
         let visible = keyline;
         let center = out.center;
-        if (isContained && visible < minSmall) {
+        const clippedByEdge = (center - keyline / 2 < 0 && center + keyline / 2 > 0)
+          || (center - keyline / 2 < size && center + keyline / 2 > size);
+        if (isContained && visible < minSmall && clippedByEdge) {
           // The anchor keyline narrows an edge item below the small-item
           // minimum before it leaves the container. Keep the item at that
           // minimum and move its box outward, away from the container's
