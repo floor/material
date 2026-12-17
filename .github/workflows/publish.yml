@@ -21,8 +21,8 @@
 # npm's trusted publisher cannot tell the two lines apart (it knows the
 # repository and this file's name, not the branch).
 # Pushes to next do not publish to npm: preview-heap checks the next tree and
-# next.md3.io builds from the branch by polling its head. Only version tags
-# publish (stable to latest).
+# next.md3.io builds from the branch by polling its head. Version tags
+# publish releases, and the daily preview publishes a full-CI-verified next SHA.
 # Never push this repository's version tags to floor/material: a pushed v* tag
 # starts a publish there.
 name: Release
@@ -32,12 +32,22 @@ on:
     branches: [main, next]
     tags:
       - "v*"
+  schedule:
+    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       version:
         description: "Existing published stable version earlier than current npm latest to roll back to (e.g. 3.18.2)"
-        required: true
+        required: false
         type: string
+      preview:
+        description: "Verify or publish the current next preview"
+        type: boolean
+        default: false
+      dry_run:
+        description: "For previews, verify without publishing"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -783,7 +793,7 @@ jobs:
   # published stable version strictly earlier than current `latest`, then moves
   # only the `latest` dist-tag via npm trusted publishing (OIDC).
   rollback-verify:
-    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.preview && inputs.version != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -805,7 +815,7 @@ jobs:
         run: bun scripts/release-on-merge.ts rollback "$TARGET_VERSION"
 
   rollback-latest:
-    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.repository == 'floor/material' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.preview && inputs.version != ''
     needs: rollback-verify
     runs-on: ubuntu-24.04
     environment: npm-publish
@@ -853,3 +863,245 @@ jobs:
           ' < "$RUNNER_TEMP/meta.json"
           npm dist-tag add "$PKG_NAME@$TARGET_VERSION" latest
           echo "Rolled back $PKG_NAME latest: $FROM_VERSION -> $TARGET_VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  # A full push, nightly status, or full PR run on the same tested tree can
+  # qualify the pinned next revision.
+  preview-verify:
+    if: >-
+      github.repository == 'floor/material' &&
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.preview && inputs.version == '' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      statuses: read
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
+      ready: ${{ steps.pack.outputs.ready }}
+      version: ${{ steps.plan.outputs.version }}
+      latest: ${{ steps.plan.outputs.latest }}
+      previous_next: ${{ steps.plan.outputs.previous_next }}
+      sha512: ${{ steps.pack.outputs.sha512 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+
+      - name: Pin the next source revision
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha="$(gh api repos/floor/material/git/ref/heads/next --jq .object.sha)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.head.outputs.sha }}
+          path: preview-source
+          persist-credentials: false
+
+      - name: Check published source and allocate a preview version
+        id: plan
+        env:
+          SOURCE_SHA: ${{ steps.head.outputs.sha }}
+        run: |
+          set -euo pipefail
+          curl -fsS --compressed --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/preview-registry.json"
+          bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"
+
+      - name: Verify full CI on that exact next source
+        id: proof
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ steps.head.outputs.sha }}
+        run: |
+          set -euo pipefail
+          runs="$RUNNER_TEMP/preview-runs.json"
+          jobs="$RUNNER_TEMP/preview-jobs.json"
+          gh api "repos/floor/material/actions/workflows/ci.yml/runs?branch=next&event=push&head_sha=$SOURCE_SHA&per_page=1" > "$runs"
+          printf '{"jobs":[]}\n' > "$jobs"
+          if jq -e '.workflow_runs[0] | .status == "completed" and .conclusion == "success"' "$runs" >/dev/null; then
+            run="$(jq -er '.workflow_runs[0].id | numbers' "$runs")"
+            attempt="$(jq -er '.workflow_runs[0].run_attempt | numbers' "$runs")"
+            gh api --paginate --slurp "repos/floor/material/actions/runs/$run/attempts/$attempt/jobs?per_page=100" |
+              jq '{jobs: (map(.jobs) | add // [])}' > "$jobs"
+          fi
+          push_proof="$(bun scripts/next-preview.ts proof "$SOURCE_SHA" "$runs" "$jobs")"
+          if [ "$push_proof" = green=true ]; then
+            echo "$push_proof" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          nightly_runs="$RUNNER_TEMP/preview-nightly-runs.json"
+          statuses="$RUNNER_TEMP/preview-statuses.json"
+          gh api 'repos/floor/material/actions/workflows/ci.yml/runs?branch=main&event=schedule&per_page=1' > "$nightly_runs"
+          gh api "repos/floor/material/commits/$SOURCE_SHA/status" > "$statuses"
+          nightly_proof="$(bun scripts/next-preview.ts nightly-proof "$SOURCE_SHA" "$nightly_runs" "$statuses")"
+          if [ "$nightly_proof" = green=true ]; then
+            echo "$nightly_proof" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cd preview-source
+          bun ../scripts/next-preview.ts pr-proof "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Explain a skipped preview
+        if: steps.plan.outputs.publish == 'false' || steps.proof.outputs.green == 'false'
+        env:
+          PUBLISH: ${{ steps.plan.outputs.publish }}
+        run: |
+          if [ "$PUBLISH" = false ]; then
+            echo "npm next already contains this source revision."
+          else
+            echo "The current next revision has no eligible full CI proof."
+          fi
+
+      - name: Build the preview
+        if: steps.proof.outputs.green == 'true'
+        working-directory: preview-source
+        env:
+          SOURCE_SHA: ${{ steps.head.outputs.sha }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          bun install --frozen-lockfile
+          bun run matrix:provenance
+          bun ../scripts/next-preview.ts stamp . "$VERSION" "$SOURCE_SHA"
+          bun run build
+          bun run combined-stylesheet-pins:check
+          bun scripts/stage-package.ts
+
+      - name: Pack and inspect the preview tarball
+        id: pack
+        if: steps.proof.outputs.green == 'true'
+        working-directory: preview-source/.package-stage
+        env:
+          SOURCE_SHA: ${{ steps.head.outputs.sha }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          npm pkg delete scripts eslintConfig typedocOptions
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          tarball="$RUNNER_TEMP/material-$VERSION.tgz"
+          bun ../../scripts/next-preview.ts inspect "$tarball" "$VERSION" "$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the packed preview as a consumer
+        if: steps.pack.outputs.ready == 'true'
+        working-directory: preview-source
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          export MTRL_PACKAGE_TARBALL="$RUNNER_TEMP/material-$VERSION.tgz"
+          bun run styles-package:check
+          bun run ssr-consumer:check
+          bunx playwright install --with-deps chromium
+          bun run consumer:check
+          smoke="$(mktemp -d "$RUNNER_TEMP/preview-smoke.XXXXXX")"
+          cd "$smoke"
+          printf '{"private":true,"type":"module"}\n' > package.json
+          npm install --ignore-scripts --offline --omit=peer --no-audit --no-fund "$MTRL_PACKAGE_TARBALL"
+          node --input-type=module -e 'import { renderElement } from "material/ssr"; if (!renderElement("m-button", {}, "Preview").includes("Preview")) process.exit(1)'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.pack.outputs.ready == 'true'
+        with:
+          name: next-preview-package
+          path: ${{ runner.temp }}/material-${{ steps.plan.outputs.version }}.tgz
+          if-no-files-found: error
+
+  preview-publish:
+    if: >-
+      github.repository == 'floor/material' && needs.preview-verify.outputs.ready == 'true' &&
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.preview && !inputs.dry_run &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
+    needs: preview-verify
+    runs-on: ubuntu-24.04
+    environment: npm-publish
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: next-preview-package
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+          registry-url: https://registry.npmjs.org
+
+      - run: npm install -g npm@11.21.0
+
+      - name: Publish the verified preview
+        env:
+          SHA: ${{ needs.preview-verify.outputs.sha }}
+          EXPECTED_SHA512: ${{ needs.preview-verify.outputs.sha512 }}
+          VERSION: ${{ needs.preview-verify.outputs.version }}
+          PRIOR_NEXT: ${{ needs.preview-verify.outputs.previous_next }}
+          PRIOR_LATEST: ${{ needs.preview-verify.outputs.latest }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.0-next\.(0|[1-9][0-9]*)$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA512" =~ ^[0-9a-f]{128}$ ]]
+          tgz="material-$VERSION.tgz"
+          printf '%s  %s\n' "$EXPECTED_SHA512" "$tgz" | sha512sum --check
+          tar -xzOf "$tgz" package/package.json | node -e '
+            const pkg = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (pkg.name !== "material" || pkg.version !== process.env.VERSION || pkg.gitHead !== process.env.SHA) {
+              throw new Error("Preview tarball metadata does not match the verified inputs");
+            }
+          '
+          live_sha="$(git ls-remote --exit-code https://github.com/floor/material.git refs/heads/next | cut -f1)"
+          test "$live_sha" = "$SHA" || { echo "next moved during verification"; exit 1; }
+          curl -fsS --retry 3 -H 'Cache-Control: no-cache' https://registry.npmjs.org/-/package/material/dist-tags | node -e '
+            const tags = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (!process.env.PRIOR_LATEST || tags.latest !== process.env.PRIOR_LATEST || (tags.next ?? "") !== process.env.PRIOR_NEXT) {
+              throw new Error("npm dist-tags moved during preview verification");
+            }
+          '
+          npm publish "$tgz" --provenance --access public --tag next --ignore-scripts
+
+  preview-dist-tags:
+    needs: [preview-verify, preview-publish]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Verify npm next and latest after publication
+        env:
+          VERSION: ${{ needs.preview-verify.outputs.version }}
+          PRIOR_LATEST: ${{ needs.preview-verify.outputs.latest }}
+        run: |
+          set -euo pipefail
+          for delay in 1 2 4 8 16; do
+            if curl -fsS -H 'Cache-Control: no-cache' https://registry.npmjs.org/-/package/material/dist-tags -o "$RUNNER_TEMP/preview-tags.json" &&
+              bun scripts/next-preview.ts tags "$RUNNER_TEMP/preview-tags.json" "$VERSION" "$PRIOR_LATEST"; then
+              echo "Verified npm next at $VERSION and latest at $PRIOR_LATEST."
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          exit 1

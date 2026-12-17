@@ -21,6 +21,7 @@ const tables: ComponentTables = {
     "time-selector.container": "hours", "time-selector.label-text": "hours",
     "unselected.time-selector.container": "mins", "unselected.time-selector.label-text": "mins",
     "time-input-field.container": "hours", "time-input-field.label-text": "hours", "time-input-field.supporting-text": "inputLabel",
+    ...Object.fromEntries(textMetrics("time-input-field.label-text").map(property => [property, "inputTypography"])),
     "time-selector.separator": "separator", "time-input-field.separator": "separator",
     "clock-dial": "dial", "clock-dial.label-text": "dialRest", "selected.clock-dial.label-text": "dialSelected",
     "clock-dial.selector.center": "center", "clock-dial.selector.handle": "handle", "clock-dial.selector.track": "track",

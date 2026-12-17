@@ -368,7 +368,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
 
   // ── Movement ────────────────────────────────────────────────
 
-  /** Goes to a slide, or the next one in a direction, round a strip without ends. */
+  /** Goes to a slide, or moves a signed number of stops from it. */
   const go = (to: number, way = 0, tap = false): void => {
     epoch++;
     core.endInput();
@@ -402,7 +402,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   let ignorePointerFocus = false;
 
   /** Focuses a slide, in the page or not, and returns whether it went there. */
-  const focusOn = (record: SlideRecord, way = 0, from = record.index): void => {
+  const focusOn = (record: SlideRecord, steps = 0, from = record.index): void => {
     const previousFocus = activeElement();
     const previousTarget = keyTarget;
     const before = epoch;
@@ -425,7 +425,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         (!slide || slide.contains(focused) || (!received && focused === previousFocus))) {
       // The focus tells of it.
       told = true;
-      if (way) go(from, way);
+      if (steps) go(from, steps);
       else go(record.index);
     }
     draw();
@@ -458,11 +458,33 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const { records } = slides;
     const count = records.length;
     const way = e.key === forward ? 1 : e.key === backward ? -1 : 0;
-    const at = way ? from.index + way : e.key === "Home" ? 0 : e.key === "End" ? count - 1 : -1;
-    const record = records[way && layout && !layout.stops.bounds ? (at + count) % count : at];
-    if (!record) return;
+    const wraps = Boolean(way && layout && !layout.stops.bounds);
+    let record: SlideRecord | undefined;
+    let steps = 0;
+    if (way) {
+      for (let step = 1; step <= count; step++) {
+        const raw = from.index + way * step;
+        if (!wraps && (raw < 0 || raw >= count)) break;
+        const candidate = records[wraps ? ((raw % count) + count) % count : raw];
+        if (candidate && !candidate.slide.disabled) {
+          record = candidate;
+          steps = way * step;
+          break;
+        }
+      }
+    } else if (e.key === "Home") {
+      record = records.find(r => !r.slide.disabled);
+    } else if (e.key === "End") {
+      for (let i = count - 1; i >= 0; i--) {
+        if (!records[i]!.slide.disabled) {
+          record = records[i];
+          break;
+        }
+      }
+    }
+    if (!record || record === from) return;
     e.preventDefault();
-    focusOn(record, way, from.index);
+    focusOn(record, steps, from.index);
   };
   const handleFocusIn = (e: FocusEvent): void => {
     const record = slides.recordOf(e.target);

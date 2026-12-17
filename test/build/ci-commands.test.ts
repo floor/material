@@ -342,7 +342,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect([job.needs].flat()).toEqual(["ci-ok", "changes"]);
     expect(job.permissions).toEqual({ actions: "read", issues: "write" });
     expect(job.steps.every(step => !step.uses)).toBe(true);
-    const script = job.steps[0]!.run!;
+    const step = job.steps[0]!;
+    expect(step.env?.GH_REPO).toBe("${{ github.repository }}");
+    const script = step.run!;
 
     const dir = await mkdtemp(join(tmpdir(), "nightly-issue-"));
     const logFile = join(dir, "gh.log");
@@ -364,12 +366,17 @@ if [ "$1" = api ]; then
   esac
   exit 0
 fi
-printf '%s\\n' "$*" >> "${logFile}"
+if [ -z "\${GH_REPO:-}" ]; then
+  echo "failed to run git: fatal: not a git repository (or any of the parent directories): .git" >&2
+  exit 1
+fi
+printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 `);
       await chmod(join(dir, "gh"), 0o755);
 
       const sha = "0123456789abcdef0123456789abcdef01234567";
       const runUrl = "https://github.com/floor/material/actions/runs/999";
+      const ghRepo = step.env?.GH_REPO?.replace("${{ github.repository }}", "floor/material") ?? "";
       const runStep = async (ciResult: string, issues: unknown[], jobs: unknown[]) => {
         await writeFile(logFile, "");
         const res = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", script], {
@@ -377,6 +384,7 @@ printf '%s\\n' "$*" >> "${logFile}"
           env: {
             ...process.env,
             PATH: `${dir}:${process.env.PATH}`,
+            GH_REPO: ghRepo,
             GITHUB_REPOSITORY: "floor/material",
             GITHUB_RUN_ID: "999",
             CI_RESULT: ciResult,
@@ -403,7 +411,7 @@ printf '%s\\n' "$*" >> "${logFile}"
         ],
       );
       expect(opened.res.exitCode).toBe(0);
-      expect(opened.log).toContain("issue create --title nightly red --body");
+      expect(opened.log).toContain("floor/material issue create --title nightly red --body");
       expect(opened.log).toContain(runUrl);
       expect(opened.log).toContain(sha);
       expect(opened.log).toContain("`package` (failure)");
@@ -417,7 +425,7 @@ printf '%s\\n' "$*" >> "${logFile}"
         [{ name: "tests", conclusion: "failure" }],
       );
       expect(updated.res.exitCode).toBe(0);
-      expect(updated.log).toContain("issue edit 42 --body");
+      expect(updated.log).toContain("floor/material issue edit 42 --body");
       expect(updated.log).not.toContain("issue create");
       expect(updated.log).toContain("`tests` (failure)");
 
@@ -428,10 +436,10 @@ printf '%s\\n' "$*" >> "${logFile}"
         [],
       );
       expect(closed.res.exitCode).toBe(0);
-      expect(closed.log).toContain("issue comment 42 --body");
+      expect(closed.log).toContain("floor/material issue comment 42 --body");
       expect(closed.log).toContain(runUrl);
       expect(closed.log).toContain(sha);
-      expect(closed.log).toContain("issue close 42");
+      expect(closed.log).toContain("floor/material issue close 42");
 
       // 4. Green run with no open issue -> no-op.
       const noop = await runStep("success", [], []);
