@@ -14,6 +14,8 @@
  *      and open an issue labelled `backport` + `bug`.
  */
 import assert from "node:assert/strict";
+import { releaseCommitSubject } from "../release-prepare";
+import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
@@ -210,7 +212,7 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       await mustGit(cwd, ["checkout", target.branch]);
     }
     const headSubject = await mustGit(cwd, ["log", "-1", "--format=%s"]);
-    if (headSubject === `chore(release): ${target.version}`) {
+    if (headSubject === releaseCommitSubject(target.version)) {
       await mustGit(cwd, ["reset", "--hard", "HEAD~1"]);
       strippedPriorPrepare = true;
     }
@@ -260,6 +262,10 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
 
   const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   if (push) {
+    // Reusing an open release branch strips the previous release:prepare commit
+    // (its subject comes from releaseCommitSubject in release-prepare.ts) and
+    // amends that commit; the lease-guarded force keeps a rewritten branch from
+    // overwriting unseen remote work.
     const pushArgs = strippedPriorPrepare
       ? ["push", "--force-with-lease", remote, `HEAD:refs/heads/${target.branch}`]
       : ["push", remote, `HEAD:refs/heads/${target.branch}`];
@@ -351,9 +357,11 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  let releasePrNumber: number | null;
   if (existingPr) {
     await execGh(["pr", "edit", String(existingPr.number), "--body", result.prBody]);
     console.log(`Updated release PR #${existingPr.number} (${result.branch}) at ${result.headSha}`);
+    releasePrNumber = existingPr.number;
   } else {
     const url = await execGh([
       "pr",
@@ -370,8 +378,9 @@ async function main(): Promise<void> {
       result.prLabels.join(","),
     ]);
     console.log(`Opened release PR ${url} (${result.branch}) at ${result.headSha}`);
+    releasePrNumber = prNumberFromUrl(url);
   }
-  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  await dispatchCiForReleaseBranch(result.branch, releasePrNumber);
   console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 

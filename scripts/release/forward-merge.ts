@@ -6,6 +6,7 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
+import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 
 export interface ForwardMergeRepoOptions {
   readonly cwd: string;
@@ -208,7 +209,7 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened forward-merge PR ${url} (${result.branch}) at ${result.headSha}`);
-  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  await dispatchCiForReleaseBranch(result.branch, prNumberFromUrl(url));
   console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 

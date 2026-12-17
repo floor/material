@@ -11,6 +11,7 @@
  *      with a release checklist in its body.
  */
 import assert from "node:assert/strict";
+import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -224,7 +225,7 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened weekly minor release PR ${url} (${result.branch}) at ${result.headSha}`);
-  await execGh(["workflow", "run", "ci.yml", "--ref", result.branch]);
+  await dispatchCiForReleaseBranch(result.branch, prNumberFromUrl(url));
   console.log(`Dispatched ci.yml on ${result.branch}`);
 }
 

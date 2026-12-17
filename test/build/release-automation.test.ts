@@ -13,6 +13,8 @@ import {
 } from "../../scripts/release/backport";
 import { runForwardMergeInRepo } from "../../scripts/release/forward-merge";
 import { deriveMinorVersion, runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
+import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
+import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
 
 const git = async (cwd: string, ...args: string[]): Promise<string> => {
   const proc = Bun.spawn(["git", ...args], {
@@ -47,7 +49,7 @@ async function createFixtureRepo() {
   await writeFile(join(work, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n## [3.20.0] - 2026-12-18\n\n### Added\n- **Button**: initial 3.20.0 (#1)\n");
   await writeFile(join(work, "app.ts"), "export const value = 1;\n");
   await git(work, "add", ".");
-  await git(work, "commit", "-m", "chore(release): 3.20.0");
+  await git(work, "commit", "-m", "release: bump material to 3.20.0");
   await git(work, "tag", "v3.20.0");
   await git(work, "push", "-u", "origin", "main", "--tags");
   await git(work, "checkout", "-b", "next");
@@ -152,8 +154,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         const assembled = assemble(existing, fragments, version, "2026-12-18");
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
-        await git(cwd, "add", "-A");
-        await git(cwd, "commit", "-m", `chore(release): ${version}`);
+        await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
       };
 
       const res1 = await runBackportInRepo({
@@ -177,6 +178,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
+      expect(await git(work, "log", "-n", "1", "--format=%s", "release/3.20.1")).toBe(releaseCommitSubject("3.20.1"));
 
       // 2. Second fix + fragment on next batches cleanly into the open release/3.20.1
       //    branch (stripping prior chore(release): 3.20.1 so real assemble() succeeds
@@ -211,6 +213,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(changelogAfterBatch.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
       expect(changelogAfterBatch).toContain("fix value (#101)");
       expect(changelogAfterBatch).toContain("add other (#102)");
+      expect(await git(work, "log", "-n", "1", "--format=%s", "release/3.20.1")).toBe(releaseCommitSubject("3.20.1"));
 
       // 3. Conflicting fix on next: no push, conflict comment + issue payload.
       await git(work, "checkout", "next");
@@ -302,8 +305,7 @@ describe("weekly minor release on a fixture git repository", () => {
         const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-        await git(cwd, "add", "package.json");
-        await git(cwd, "commit", "-m", `chore(release): ${version}`);
+        await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
       };
 
       // 1. Empty week (no .changes/*.md fragments): skipped, no branch pushed.
@@ -443,9 +445,69 @@ describe("release automation workflow files", () => {
     // Forward-merge never force-pushes.
     const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();
     expect(fmSrc).not.toContain("--force");
+    const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
+    expect(dispatchSrc).toContain('"workflow", "run", "ci.yml"');
+    expect(dispatchSrc).toContain("workflow_dispatch");
     for (const script of ["scripts/release/backport.ts", "scripts/release/forward-merge.ts", "scripts/release/weekly-minor.ts"]) {
       const src = await Bun.file(script).text();
-      expect(src).toContain('"workflow", "run", "ci.yml"');
+      expect(src).toContain("dispatchCiForReleaseBranch(");
     }
+  });
+});
+
+describe("release:prepare commit shape", () => {
+  test("the commit subject release:prepare writes is what backport reuse strips", () => {
+    expect(releaseCommitSubject("3.20.1")).toBe("release: bump material to 3.20.1");
+    expect(releaseCommitSubject("3.21.0")).toBe("release: bump material to 3.21.0");
+  });
+});
+
+describe("CI dispatch guard on release branches", () => {
+  const withTrigger = "name: CI\non:\n  push:\n    branches: [main]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n";
+  const withoutTrigger = "name: CI\non:\n  push:\n    branches: [main]\n  schedule:\n    - cron: \"17 3 * * *\"\n\npermissions:\n  contents: read\n";
+
+  test("reads only the on: block for workflow_dispatch", () => {
+    expect(hasWorkflowDispatchTrigger(withTrigger)).toBe(true);
+    expect(hasWorkflowDispatchTrigger(withoutTrigger)).toBe(false);
+    expect(hasWorkflowDispatchTrigger("name: CI\non: [push, workflow_dispatch]\n")).toBe(true);
+    expect(hasWorkflowDispatchTrigger("jobs:\n  workflow_dispatch:\n    runs-on: ubuntu-24.04\n")).toBe(false);
+  });
+
+  test("comments on the release PR and fails loudly when the ref's ci.yml lacks the trigger", async () => {
+    const comments: Array<{ pr: number; body: string }> = [];
+    const dispatches: string[] = [];
+    await expect(dispatchCiForReleaseBranch("release/3.21.0", 77, {
+      readWorkflow: async () => withoutTrigger,
+      dispatch: async (ref) => { dispatches.push(ref); },
+      comment: async (prNumber, body) => { comments.push({ pr: prNumber, body }); },
+    })).rejects.toThrow(/workflow_dispatch/);
+    expect(dispatches).toEqual([]);
+    expect(comments).toHaveLength(1);
+    expect(comments[0]!.pr).toBe(77);
+    expect(comments[0]!.body).toContain("release/3.21.0");
+    expect(comments[0]!.body).toContain("workflow_dispatch");
+  });
+
+  test("comments and fails when the ref's ci.yml cannot be read, and dispatches when the trigger is present", async () => {
+    const comments: number[] = [];
+    await expect(dispatchCiForReleaseBranch("release/3.20.1", 78, {
+      readWorkflow: async () => { throw new Error("gh api failed (404)"); },
+      dispatch: async () => { throw new Error("must not dispatch"); },
+      comment: async (prNumber) => { comments.push(prNumber); },
+    })).rejects.toThrow(/could not read/);
+    expect(comments).toEqual([78]);
+
+    const dispatches: string[] = [];
+    await dispatchCiForReleaseBranch("release/3.20.1", 78, {
+      readWorkflow: async () => withTrigger,
+      dispatch: async (ref) => { dispatches.push(ref); },
+      comment: async () => { throw new Error("must not comment"); },
+    });
+    expect(dispatches).toEqual(["release/3.20.1"]);
+  });
+
+  test("extracts the release PR number from gh pr create output", () => {
+    expect(prNumberFromUrl("https://github.com/floor/material/pull/1234\n")).toBe(1234);
+    expect(prNumberFromUrl("no url")).toBeNull();
   });
 });
