@@ -216,8 +216,8 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
   const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
     if (!name.startsWith(`${prefix}-`)) return undefined;
     const component = name.slice(prefix.length + 1);
-    // The general renderer supports the segmented button independently of
-    // the default client registry and the framework adapters.
+    // Segmented-button adapters use their own server entry, so the shadow-only
+    // path still refuses that tag until its entry answers.
     return !shadowOnly && component === segmentedButtonElement.spec.name
       ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
       : specs.get(component);

@@ -41,7 +41,12 @@ const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch(request) {
   const path = new URL(request.url).pathname;
   if (path === "/fixture.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
   if (path === "/styles.css") return new Response(Bun.file("dist/styles.css"));
-  return new Response('<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"></head><body><script type="module" src="/fixture.js"></script></body></html>', { headers: { "Content-Type": "text/html" } });
+  // The registry includes scroll-field, whose selective sheet is opt-in and so
+  // absent from styles.css: the light-DOM factory twin styles its input from
+  // the page, so the page loads a copy of the same unlayered sheet its shadow
+  // root adopts (dist/elements/css/scroll-field.css).
+  if (path === "/scroll-field.css") return new Response(Bun.file("dist/elements/css/scroll-field.css"));
+  return new Response('<!doctype html><html data-theme="baseline"><head><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/scroll-field.css"></head><body><script type="module" src="/fixture.js"></script></body></html>', { headers: { "Content-Type": "text/html" } });
 } });
 const browser = await launchChromium();
 const report = [];

@@ -110,14 +110,8 @@ const only = onlyArg ? new Set(onlyArg.slice("--only=".length).split(",").filter
 // CI appends each instance before the next is created. A fragment appended
 // after the loop hides a scroll read that happens at creation.
 const interleaved = true;
-// Toolbar exit and collapse still read scroll at creation (#997).
-// Progress and the carousel factory are in the budget.
-const EXCLUSIONS: readonly { id: string; path: "factory" | "element"; issue: "#997" }[] = [
-  { id: "toolbar-exit", path: "factory", issue: "#997" },
-  { id: "toolbar-collapse", path: "factory", issue: "#997" },
-  { id: "toolbar-exit", path: "element", issue: "#997" },
-  { id: "toolbar-collapse", path: "element", issue: "#997" },
-];
+// Temporary exclusions carry the issue tracking the layout regression.
+const EXCLUSIONS: readonly { id: string; path: "factory" | "element"; issue: `#${number}` }[] = [];
 const exclusionFor = (id: string, path: string) =>
   EXCLUSIONS.find((row) => row.id === id && row.path === path);
 if (only) {

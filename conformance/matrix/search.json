@@ -2070,8 +2070,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -2080,12 +2083,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "search/probe/bar/label-trailing-icon-space",
@@ -2222,8 +2224,8 @@
           "engines": null,
           "resolved": {
             "light": "#D7D2DB",
-            "dark": "#3E3B42",
-            "seed": "#CFD6D0"
+            "dark": "#3E3B43",
+            "seed": "#D0D6D0"
           }
         },
         "status": {
@@ -2317,7 +2319,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.font",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-font",
         "density": 0,
@@ -2335,22 +2337,24 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "search/probe/bar/supporting-text-line-height",
@@ -2379,7 +2383,7 @@
           "value": "24px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
             "lineHeight": "24px",
@@ -2399,7 +2403,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.size",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-size",
         "density": 0,
@@ -2422,7 +2426,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2430,7 +2434,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2439,7 +2443,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.tracking",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-tracking",
         "density": 0,
@@ -2462,7 +2466,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2470,7 +2474,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2479,7 +2483,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-bar.supporting-text.weight",
         "case": "probe/bar/rest",
-        "element": "label",
+        "element": "input",
         "variant": "bar",
         "state": "supporting-text-weight",
         "density": 0,
@@ -2502,7 +2506,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -2510,7 +2514,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -2820,8 +2824,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -2830,12 +2837,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "search/probe/view/label-trailing-icon-space",
@@ -2989,7 +2995,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.font",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-font",
         "density": 0,
@@ -3007,22 +3013,24 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "search/probe/view/supporting-text-line-height",
@@ -3051,7 +3059,7 @@
           "value": "24px",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "400",
             "lineHeight": "24px",
@@ -3071,7 +3079,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.size",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-size",
         "density": 0,
@@ -3094,7 +3102,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3102,7 +3110,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3111,7 +3119,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.tracking",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-tracking",
         "density": 0,
@@ -3134,7 +3142,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3142,7 +3150,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3151,7 +3159,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.search-view.header.supporting-text.weight",
         "case": "probe/view/empty",
-        "element": "label",
+        "element": "input",
         "variant": "view",
         "state": "supporting-text-weight",
         "density": 0,
@@ -3174,7 +3182,7 @@
           "resolved": {
             "size": "16px",
             "weight": "400",
-            "lineHeight": "normal",
+            "lineHeight": "24px",
             "tracking": "0.5px"
           }
         },
@@ -3182,7 +3190,7 @@
           "spec": "match",
           "compose": "no-value"
         },
-        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "note": "",
         "issue": null
       },
       {
@@ -3318,7 +3326,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "71ae3620ac0cd0bde6f66427e2a169937a38ec1dc2b1e7aa56c869022458f401",
-    "measurementHash": "1015ee63e2876854dddbb9235f0ef3059a8e18fc0da5b1e69e26a5c24fa8b5c4"
+    "inputHash": "c3cc6619ba184c0486403e41573c72a8221d40215bc8f43e84692d98fb722619",
+    "measurementHash": "109e0f5516ecb3a780003aef34abf6bf54dcb3ef1918aaf2a67f0aaac615df9a"
   }
 }

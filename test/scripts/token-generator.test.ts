@@ -121,8 +121,8 @@ test("the two pins retain all catalogue tokens without double-counting the curat
   const empty: ComponentTables = { parts: {}, cases: [] };
   const ids = pinnedComponentIds();
   expect(ids).toEqual([...matrixIndex.components, "scroll-field"].sort());
-  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4883);
-  expect(generateComponentRows("text-field", empty).counts.total).toBe(377);
+  expect(ids.reduce((total, id) => total + generateComponentRows(id, empty).counts.total, 0)).toBe(4933);
+  expect(generateComponentRows("text-field", empty).counts.total).toBe(427);
   expect(generateComponentRows("select", empty).counts.total).toBe(212);
   expect(generateComponentRows("split-button", empty).counts.total).toBe(263);
   expect(generatedTokenSpec("split-button", "md.comp.button.filled.pressed.state-layer.opacity")?.value).toBe("0.1");
@@ -398,7 +398,7 @@ test("the plain tooltip gap requires both a surface and a trigger", () => {
   const gap = "md.comp.plain-tooltip.gap.trigger-tooltip";
   expect(rows.find(row => row.m3Token === gap)).toMatchObject({
     case: "plain/short/light", probe: { part: "surface", gap: "vertical", relativeTo: "anchor" },
-    spec: { value: "16dp" },
+    spec: { value: "4dp", read: "2026-12-15" },
   });
   expect(rows.find(row => row.m3Token === "md.comp.plain-tooltip.padding.horizontal")?.probe).toEqual({
     part: "surface", styles: ["paddingLeft", "paddingRight"],
@@ -448,6 +448,20 @@ test("radio icon and steady layer use ring paint and layer geometry", () => {
   });
 });
 
+test("autocomplete label-text type tokens are declared not-measurable without a comparable reference", () => {
+  const { rows, noValue, notMeasurable } = generateComponentRows("text-field");
+  for (const variant of ["filled", "outlined"] as const) {
+    const token = `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`;
+    const entry = notMeasurable.find(row => row.token === token);
+    expect(entry).toMatchObject({ declared: true });
+    expect(entry?.reason).toContain("pinned M3 catalogue carries a null composite .type value");
+    expect(entry?.reason).toContain("Compose 1.5.0 pin declares no menu list-item label-text type token");
+    expect(entry?.reason).toContain("14px, weight 500, line-height 20px, tracking 0.1px");
+    expect(noValue.some(row => row.token === token)).toBe(false);
+    expect(rows.some(row => row.m3Token === token)).toBe(false);
+  }
+});
+
 test("select and autocomplete parse field paint separately from popup paint", () => {
   const select = generateComponentRows("select");
   const field = generateComponentRows("text-field");
@@ -480,6 +494,17 @@ test("nested picker and dialog tokens use the fixture for their actual family an
   expect(row("dialog", "full-screen-dialog.header.icon.size")).toMatchObject({
     case: "360/fullscreen/light/header", probe: { part: "closeIcon", box: "width" },
   });
+});
+
+test("baseline menu tokens use baseline cases and preserve explicit selections", () => {
+  const menu = generateComponentRows("menu").rows;
+  const row = (suffix: string) => menu.find(entry => entry.m3Token === `md.comp.menu.list-item.${suffix}`);
+  expect(row("container.height")?.case).toBe("baseline/light/unselected/rest");
+  expect(row("focus.label-text.color")?.case).toBe("baseline/light/unselected/focus");
+  expect(row("pressed.state-layer.color")?.case).toBe("baseline/light/unselected/pressed");
+  expect(row("with-leading-icon.hover.icon.color")?.case).toBe("baseline/light/unselected/hover");
+  expect(row("selected.label-text.color")?.case).toBe("baseline/light/selected/rest");
+  expect(row("selected.with-leading-icon.leading-icon.color")?.case).toBe("baseline/light/selected/rest");
 });
 
 test("menu colour sets and list content resolve to the matching fixture parts", () => {
@@ -518,7 +543,11 @@ test("rail spacing, switch paint, and sheet subjects retain their measurement co
   expect(row("side-sheet", "sheet.side.docked.headline.color")).toMatchObject({
     case: "standard/ltr/end/light", probe: { part: "title", style: "color" },
   });
-  expect(row("side-sheet", "sheet.side.detached.container.shape")).toBeUndefined();
+  expect(row("side-sheet", "sheet.side.detached.container.shape")).toMatchObject({
+    case: "modal/detached",
+    probe: { part: "surface", style: "borderTopLeftRadius",
+      corners: ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"] },
+  });
 });
 
 test("font-family tokens stay manual while unresolved null typography placeholders emit noValue", () => {
@@ -579,7 +608,13 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     case: "filled/light/focus", probe: { part: "card", style: "outlineColor" },
   });
   for (const variant of ["elevated", "filled", "outlined"]) {
-    expect(card.manual.find(row => row.token === `md.comp.${variant}-card.icon.size`)?.reason).toContain("no icon");
+    expect(card.manual.some(row => row.token.endsWith("-card.icon.size"))).toBe(false);
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.icon.color`)).toMatchObject({
+      case: `${variant}/light/icon`, probe: { part: "icon", style: "color" }, spec: { value: "Primary" },
+    });
+    expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.icon.size`)).toMatchObject({
+      case: `${variant}/light/icon`, probe: { part: "icon", box: "width" }, spec: { value: "24dp" },
+    });
     expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.color`)?.probe).toEqual({ part: "layer", style: "backgroundColor" });
     expect(card.rows.find(row => row.m3Token === `md.comp.${variant}-card.focus.state-layer.opacity`)?.probe).toEqual({ part: "layer", read: "opacity" });
   }
@@ -600,19 +635,23 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
     })]);
   }
   expect(sliderRow("md.comp.slider.handle.height")[0]?.probe).toEqual({ part: "handleInk", box: "height" });
-  for (const property of ["color", "size", "font-size", "line-height", "weight", "tracking"]) {
-    expect(sliderRow(`md.comp.slider.label.label-text.${property}`)).toEqual([expect.objectContaining({
+  for (const property of ["color", "size", "line-height", "weight", "tracking"]) {
+    expect(sliderRow(`md.comp.slider.value-indicator.label.label-text.${property}`)).toEqual([expect.objectContaining({
       case: "xs/focus/light",
       probe: expect.objectContaining({ part: "bubble" }),
     })]);
   }
-  for (const [token, part] of [
-    ["md.comp.slider.with-tick-marks.inactive.container.opacity", "ticks"],
-    ["md.comp.slider.with-tick-marks.active.container.opacity", "activeTicks"],
-    ["md.comp.slider.with-tick-marks.disabled.container.opacity", "ticks"],
+  const baseline = slider.filter(row => row.variant === "baseline");
+  expect(baseline).toHaveLength(20);
+  expect(new Set(baseline.map(row => row.m3Token)).size).toBe(20);
+  for (const [token, fixtureCase, part] of [
+    ["label.label-text.size", "baseline/focus/light", "bubble"],
+    ["with-tick-marks.inactive.container.opacity", "baseline/rest/light", "tickStroke"],
+    ["handle.elevation", "baseline/rest/light", "handleInk"],
   ] as const) {
-    expect(sliderRow(token)).toEqual([expect.objectContaining({
-      probe: { part, read: "opacity", paint: "color" },
+    expect(sliderRow(`md.comp.slider.${token}`)).toEqual([expect.objectContaining({
+      case: fixtureCase,
+      probe: expect.objectContaining({ part }),
     })]);
   }
   for (const token of [
@@ -625,12 +664,15 @@ test("qualified paint tokens stay manual where the fixture cannot sample a layer
   expect(sliderRow("md.comp.slider.xsmall.inactive.track.shape.trailing")[0]?.probe).not.toHaveProperty("pill");
   const carousel = generateComponentRows("carousel");
   for (const state of ["focus", "hover", "pressed"]) {
-    const shown = state === "focus" ? "focus-visible" : state;
     for (const property of ["color", "opacity"]) {
-      expect(carousel.manual.find(row => row.token === `md.comp.carousel-item.${state}.state-layer.${property}`)?.reason)
-        .toBe(`no fixture part for "state-layer" in ${JSON.stringify({ state: shown })}`);
+      expect(carousel.rows.find(row => row.m3Token === `md.comp.carousel-item.${state}.state-layer.${property}`)).toMatchObject({
+        case: `multi-browse/${state}`,
+        probe: { part: "firstLayer" },
+      });
     }
   }
+  expect(carousel.manual.find(row => row.token === "md.comp.carousel-item.container.surface-tint-layer.color")?.reason)
+    .toBe(`no fixture part for "surface-tint-layer" in ${JSON.stringify({ state: "rest" })}`);
   expect(generateComponentRows("tabs").notMeasurable.some(row => row.token === "md.comp.secondary-navigation-tab.container.shadow-color")).toBe(true);
 });
 
@@ -674,11 +716,14 @@ test("Search binds the placeholder's line box and decomposes its painted state b
       probe: { part: "input", style: "lineHeight", requireFont: "Roboto" }, spec: { value: "24.0sp" },
     });
   }
-  for (const [state, opacity] of [["hover", 0.08], ["pressed", 0.1]] as const) {
+  for (const [state, opacity, style] of [
+    ["hover", 0.08, "backgroundColor"],
+    ["pressed", 0.1, "paintedBackgroundColor"],
+  ] as const) {
     const prefix = `md.comp.search-bar.${state}.state-layer.`;
     expect(rows.find(row => row.m3Token === prefix + "color")).toMatchObject({
       case: `probe/bar/${state}`,
-      probe: { part: "container", style: "backgroundColor", blendedOver: { restCase: "probe/bar/rest", opacity } },
+      probe: { part: "container", style, blendedOver: { restCase: "probe/bar/rest", opacity } },
       spec: { value: "OnSurface" },
     });
     expect(rows.find(row => row.m3Token === prefix + "opacity")).toMatchObject({
@@ -689,15 +734,17 @@ test("Search binds the placeholder's line box and decomposes its painted state b
   }
 });
 
-test("state-free switch handle dimensions read both rest states", () => {
+test("state-free switch handle dimensions read both rest states and shadow-color reads thumb boxShadow", () => {
   const { manual, rows } = generateComponentRows("switch");
-  const reason = (token: string) => manual.find(row => row.token === token)?.reason;
   for (const axis of ["width", "height"] as const) {
     expect(rows.find(row => row.m3Token === `md.comp.switch.handle.${axis}`)).toMatchObject({
       case: "unselected/rest", probe: { part: "thumb", [`${axis}Pair`]: "selected/rest" }, spec: { value: "20dp" },
     });
   }
-  expect(reason("md.comp.switch.handle.shadow-color")).toContain("no shadow");
+  expect(rows.find(row => row.m3Token === "md.comp.switch.handle.shadow-color")).toMatchObject({
+    case: "unselected/rest", probe: { part: "thumb", style: "boxShadow", shadowColour: true }, spec: { value: "Shadow" },
+  });
+  expect(manual.some(row => row.token === "md.comp.switch.handle.shadow-color")).toBe(false);
   expect(manual.some(row => row.token === "md.comp.switch.handle.elevation")).toBe(false);
   const bound = bindings.find(binding => binding.id === "switch")!.rows
     .find(row => row.m3Token === "md.comp.switch.handle.elevation");
@@ -720,13 +767,25 @@ test("input chip default state-layer tokens use the equivalent unselected case",
     case: "input/selected/hover", probe: { part: "chip ::after", style: "backgroundColor" },
   });
   expect(rows.some(row => row.m3Token === prefix + "hover.label-text.color")).toBe(true);
-  expect(manual.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(notMeasurable.find(entry => entry.token === "md.comp.input-chip.outline.color")?.reason).toContain("unselected.outline.color");
+  expect(manual.some(entry => entry.token === "md.comp.input-chip.outline.color")).toBe(false);
+  expect(rows.find(row => row.m3Token === "md.comp.chips.focused.indicator.offset")?.probe).toEqual({
+    part: "action", style: "outlineOffset",
+  });
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("8dp");
   expect(notMeasurable.find(entry => entry.token === "md.comp.chips.input.padding.trailing")?.reason).toContain("12dp");
   expect(manual.some(entry => entry.token === "md.comp.chips.input.padding.trailing")).toBe(false);
   expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.gap.horizontal")).toMatchObject({
+    case: "filter/icon/rest", probe: { part: "leading icon", relativeTo: "label", gap: "right" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
+    .find(row => row.m3Token === "md.comp.chips.padding.vertical")).toMatchObject({
+    case: "assist/rest", probe: { part: "label", inset: "top", relativeTo: "chip" },
+  });
+  expect(bindings.find(binding => binding.id === "chips")!.rows
     .find(row => row.m3Token === "md.comp.chips.label-text.type")?.probe).toMatchObject({
-    part: "label", style: "fontSize", requireFont: "Google Sans Text",
+    part: "label", style: "fontSize", typographyRole: "LabelLarge",
   });
 });
 

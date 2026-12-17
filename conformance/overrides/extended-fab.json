@@ -1,0 +1,66 @@
+{
+ "extended-fab/container-height/small": {
+  "spec": {
+   "value": "56dp",
+   "url": "https://m3.material.io/components/extended-fab/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  }
+ },
+ "extended-fab/icon-label-gap/large": {
+  "reason": "The released layout overrides the generated spacing token.",
+  "compose": {
+   "value": "16dp",
+   "file": "FloatingActionButton.kt",
+   "symbol": "LargeExtendedFabIconPadding",
+   "line": 1468,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#L1468"
+  }
+ },
+ "extended-fab/icon-label-gap/medium": {
+  "reason": "The released layout overrides the generated spacing token.",
+  "compose": {
+   "value": "12dp",
+   "file": "FloatingActionButton.kt",
+   "symbol": "MediumExtendedFabIconPadding",
+   "line": 1455,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt#L1455"
+  }
+ },
+ "extended-fab/icon-size/large": {
+  "reason": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+  "compose": {
+   "value": null,
+   "file": "ExtendedFabLargeTokens.kt",
+   "symbol": "IconSize",
+   "line": 33,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabLargeTokens.kt#L33"
+  }
+ },
+ "extended-fab/icon-size/medium": {
+  "reason": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+  "compose": {
+   "value": null,
+   "file": "ExtendedFabMediumTokens.kt",
+   "symbol": "IconSize",
+   "line": 32,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabMediumTokens.kt#L32"
+  }
+ },
+ "extended-fab/icon-size/small": {
+  "spec": {
+   "value": "24dp",
+   "url": "https://m3.material.io/components/extended-fab/specs",
+   "section": "Measurements",
+   "read": "2026-11-26"
+  },
+  "reason": "Compose accepts a caller-sized icon. Its samples provide recommended sizes.",
+  "compose": {
+   "value": null,
+   "file": "ExtendedFabSmallTokens.kt",
+   "symbol": "IconSize",
+   "line": 33,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExtendedFabSmallTokens.kt#L33"
+  }
+ }
+}

@@ -161,7 +161,12 @@ const withController =
   /**
    * Creates a DOM element for a menu item
    */
-  const createMenuItem = (item: MenuItem, index: number, role = itemRole()): HTMLElement => {
+  const createMenuItem = (
+    item: MenuItem,
+    index: number,
+    role = itemRole(),
+    isHorizontal = component.element.classList.contains(component.getClass("menu--horizontal")),
+  ): HTMLElement => {
     const itemElement = document.createElement("li");
 
     itemElement.className = itemClass;
@@ -217,36 +222,54 @@ const withController =
     }
 
     // Add icon if provided
+    const hasText = Boolean(item.text.trim());
     if (item.icon) {
       const iconElement = document.createElement("span");
       iconElement.className = `${component.getClass("menu__item-icon")}`;
       // The item's name is its text. The icon is decorative beside that text.
       // An item with no text keeps the icon, so the svg can still name it.
-      if (item.text.trim()) iconElement.setAttribute("aria-hidden", "true");
+      if (hasText) iconElement.setAttribute("aria-hidden", "true");
       setHTML(iconElement, item.icon);
       contentContainer.appendChild(iconElement);
+      if (isHorizontal && !hasText) itemElement.classList.add(`${itemClass}--icon-only`);
     }
 
-    // Add text
-    const textElement = document.createElement("span");
-    textElement.className = `${component.getClass("menu__item-text")}`;
-    textElement.textContent = item.text;
+    // Add text (horizontal icon-only items omit the empty text node so padding stays symmetric)
+    if (!isHorizontal || hasText || !item.icon) {
+      const textElement = document.createElement("span");
+      textElement.className = `${component.getClass("menu__item-text")}`;
+      textElement.textContent = item.text;
 
-    if (item.supportingText) {
-      // A label and a line under it: the two stack, so they go in their own
-      // box rather than beside the icon and the trailing text
-      const labelElement = document.createElement("span");
-      labelElement.className = `${component.getClass("menu__item-label")}`;
-      const supportingElement = document.createElement("span");
-      supportingElement.className = `${component.getClass(
-        "menu__item-supporting",
-      )}`;
-      supportingElement.textContent = item.supportingText;
-      labelElement.appendChild(textElement);
-      labelElement.appendChild(supportingElement);
-      contentContainer.appendChild(labelElement);
-    } else {
-      contentContainer.appendChild(textElement);
+      if (item.supportingText) {
+        // A label and a line under it: the two stack, so they go in their own
+        // box rather than beside the icon and the trailing text
+        const labelElement = document.createElement("span");
+        labelElement.className = `${component.getClass("menu__item-label")}`;
+        const supportingElement = document.createElement("span");
+        supportingElement.className = `${component.getClass(
+          "menu__item-supporting",
+        )}`;
+        supportingElement.textContent = item.supportingText;
+        labelElement.appendChild(textElement);
+        labelElement.appendChild(supportingElement);
+        contentContainer.appendChild(labelElement);
+      } else {
+        contentContainer.appendChild(textElement);
+      }
+    }
+
+    // Add trailing icon if provided. The M3 menus anatomy places it between
+    // the label and the trailing text, before any end mark
+    // (m3.material.io/components/menus/specs, anatomy: the trailing icon
+    // precedes the trailing text).
+    if (item.trailingIcon) {
+      const trailingElement = document.createElement("span");
+      trailingElement.className = `${component.getClass("menu__item-trailing-icon")}`;
+      // Decorative beside the item's text, like the leading icon. An item with
+      // no text keeps the icon, so the svg can still name it.
+      if (item.text.trim()) trailingElement.setAttribute("aria-hidden", "true");
+      setHTML(trailingElement, item.trailingIcon);
+      contentContainer.appendChild(trailingElement);
     }
 
     // Add shortcut if provided
@@ -257,7 +280,10 @@ const withController =
       contentContainer.appendChild(shortcutElement);
     }
 
-    itemElement.appendChild(contentContainer);
+    const target = document.createElement("span");
+    target.className = component.getClass("menu__item-target");
+    target.setAttribute("aria-hidden", "true");
+    itemElement.append(target, contentContainer);
 
     // Add event listeners
     if (!item.disabled) {
@@ -313,6 +339,19 @@ const withController =
     return dividerElement;
   };
 
+  const createSectionLabel = (
+    item: { text: string; id?: string },
+    index: number,
+  ): HTMLElement => {
+    const labelEl = document.createElement("li");
+    labelEl.className = `${component.getClass("menu__section-label")}`;
+    labelEl.setAttribute("role", "presentation");
+    labelEl.setAttribute("data-index", index.toString());
+    if (item.id) labelEl.id = item.id;
+    labelEl.textContent = item.text;
+    return labelEl;
+  };
+
   /**
    * Renders the menu items
    */
@@ -357,6 +396,8 @@ const withController =
         startGroup();
       } else if ("type" in item && item.type === "divider") {
         target.appendChild(createDivider(item, index));
+      } else if ("type" in item && item.type === "section-label") {
+        target.appendChild(createSectionLabel(item, index));
       } else {
         target.appendChild(createMenuItem(item as MenuItem, index));
       }
@@ -891,10 +932,17 @@ const withController =
         element.setAttribute("role", "none");
       } else if ("type" in item && item.type === "divider") {
         element = createDivider(item, index);
+      } else if ("type" in item && item.type === "section-label") {
+        element = createSectionLabel(item, index);
       } else {
         // A submenu's items are commands under the selection's own level: they
-        // stay menuitem and never carry its check.
-        element = createMenuItem(item as MenuItem, index, "menuitem");
+        // stay menuitem and never carry its check, and use their own menu's orientation.
+        element = createMenuItem(
+          item as MenuItem,
+          index,
+          "menuitem",
+          container.closest(`.${component.getClass("menu--horizontal")}`) !== null,
+        );
       }
       container.appendChild(element);
       if (onItemCreated) {

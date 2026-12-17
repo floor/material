@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "closed-surfaces:check",
+    "dialog-afteropen:check",
+    "dialog-reduced-motion:check",
+    "dialog-small-viewport:check",
+    "sheet-closed-focus:check"
+  ]
+}

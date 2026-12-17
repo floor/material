@@ -69,4 +69,13 @@ describe('the switch handle moves on the start edge in every artefact', () => {
     expect(thumb).toMatch(/, right 425ms linear\(/);
     expect(thumb).not.toContain('inset-inline-start');
   });
+
+  test('the selected icon uses primary and the handle paints Level1 elevation at rest and none when disabled', () => {
+    const thumb = css.match(/\.mtrl-switch__thumb \{[^}]*\}/)?.[0] ?? '';
+    const icon = css.match(/\.mtrl-switch__thumb-icon \{[^}]*\}/)?.[0] ?? '';
+    const disabledThumb = css.match(/\.mtrl-switch--disabled \.mtrl-switch__thumb \{[^}]*\}/)?.[0] ?? '';
+    expect(icon).toContain('color: var(--mtrl-sys-color-primary);');
+    expect(thumb).toContain('box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15);');
+    expect(disabledThumb).toContain('box-shadow: none;');
+  });
 });

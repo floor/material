@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "forced-colors-state:check",
+    "form-reconnect:check",
+    "radio-pressed-state:check",
+    "spring-tokens:check",
+    "upgrade-checked-state:check",
+    "upgrade-control-focus:check"
+  ]
+}

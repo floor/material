@@ -7,6 +7,11 @@
 
 // Define the component once
 $component: "#{base.$prefix}-text-field";
+// OutlinedTextFieldTokens.ContainerShape (Compose 08ec699d).
+$outlined-corner: var(--#{$component}-container-corner, #{f.get-shape("extra-small")});
+$populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
+$populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
+$populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
 $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.125px)";
 
 @mixin centered-label-preview {
@@ -169,7 +174,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         inset-inline-start: var(--#{$component}-start, 16px);
         top: 50%;
         transform: translateY(-50%);
-        color: t.color("on-surface-variant");
+        color: var(--#{$component}-affix-color, #{t.color("on-surface")});
         pointer-events: none;
         z-index: 2; // Increased to ensure it stays above input
         white-space: nowrap; // Prevent text wrapping
@@ -190,7 +195,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         inset-inline-end: var(--#{$component}-end, 16px);
         top: 50%;
         transform: translateY(-50%);
-        color: t.color("on-surface-variant");
+        color: var(--#{$component}-affix-color, #{t.color("on-surface")});
         pointer-events: none;
         z-index: 2; // Increased to ensure it stays above input
         white-space: nowrap; // Prevent text wrapping
@@ -371,10 +376,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // each side (TextFieldDefaults.supportingTextPadding). It was absolute,
     // 18px under the field, so it overlapped what followed and never wrapped
     &__supporting {
-        @include m.typography("body-small");
+        @include m.typography("label-small");
+        font-size: var(--#{$component}-support-size, #{m.typography-value("label-small", "font-size", 11px)});
+        line-height: var(--#{$component}-support-line-height, #{m.typography-value("label-small", "line-height", 16px)});
+        font-weight: var(--#{$component}-support-weight, #{m.typography-value("label-small", "font-weight", 500)});
+        letter-spacing: var(--#{$component}-support-tracking, #{m.typography-value("label-small", "letter-spacing", 0.5px)});
         display: flex;
         gap: 16px;
-        padding: 4px 16px 0;
+        padding: var(--#{$component}-support-gap, 2px) 16px 0;
         color: t.color("on-surface-variant");
     }
 
@@ -431,7 +440,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             opacity: 1;
         }
         .#{$component}__input {
-            background-color: t.color("surface-container-highest");
+            background-color: var(--#{$component}-filled-color, #{t.color("surface-container")});
             // Under the label: 8dp, its 16dp line, the 24dp text, then 8dp with
             // the 1dp indicator (m3.material.io: "Top/bottom padding 8dp").
             // Density splits the 4dp a step 3:1, the larger share coming off
@@ -439,25 +448,25 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             // 4dp and the text stays clear of the floated label.
             padding: f.density(24px, 12px, 3px) 16px f.density(7px, 3px, 1px);
             border-bottom: 1px solid t.color("on-surface-variant");
-            border-radius: f.get-shape("extra-small") f.get-shape("extra-small")
+            border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")}) var(--#{$component}-container-corner, #{f.get-shape("medium")})
                 0 0;
             @include m.motion-transition(background-color, border-color);
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-radius: f.get-shape("extra-small")
-                    f.get-shape("extra-small") 0 0;
+                border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")})
+                    var(--#{$component}-container-corner, #{f.get-shape("medium")}) 0 0;
             }
         }
 
-        // The 2dp focus indicator, at the container's bottom edge
+        // Focused underline at the container edge (M3 active-indicator height).
         .#{$component}__field::before {
             content: "";
             position: absolute;
             opacity: 0;
             bottom: 0;
             width: 100%;
-            height: 2px;
+            height: var(--#{$component}-focus-underline-height, 2px);
             background-color: t.color("primary");
             border-radius: 0;
             pointer-events: none;
@@ -505,6 +514,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 color: t.color("primary");
             }
 
+            .#{$component}__input:not(:disabled) {
+                background-image: var(--#{$component}-focus-layer,
+                    linear-gradient(#{t.alpha("on-surface", 0.1)}, #{t.alpha("on-surface", 0.1)}));
+            }
+
             .#{$component}__field::before {
                 opacity: 1;
             }
@@ -521,9 +535,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border-bottom-color: t.color("on-surface");
         }
 
-        // Error: 1dp at rest, the 2dp bar only when focused
+        // Error keeps the 1dp rest underline and the focused indicator.
         &.#{$component}--error {
             .#{$component}__input {
+                background-color: var(--#{$component}-error-fill, #{t.color("error-container")});
                 border-bottom-color: t.color("error");
             }
 
@@ -535,8 +550,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 color: t.color("error");
             }
 
-            &:hover:not(.#{$component}--focused) {
-                .#{$component}__input {
+            &:hover:not(.#{$component}--focused):not(.#{$component}--disabled) {
+                .#{$component}__input:not(:disabled) {
+                    background-image: var(--#{$component}-error-hover-layer,
+                        linear-gradient(#{t.alpha("on-error", 0.08)}, #{t.alpha("on-error", 0.08)}));
                     border-bottom-color: t.color("on-error-container");
                 }
 
@@ -550,7 +567,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // Disabled: the 4% container and the indicator at 38%
         &.#{$component}--disabled .#{$component}__input,
         & .#{$component}__input:disabled {
-            background-color: t.alpha("on-surface", 0.04);
+            background-color: var(--#{$component}-disabled-fill, #{t.alpha("on-surface", 0.1)});
             border-bottom-color: t.alpha("on-surface", 0.38);
         }
 
@@ -571,7 +588,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             opacity: 1;
             background-color: transparent;
             height: 0;
-            border-top: 2px solid CanvasText;
+            border-top: 3px solid CanvasText;
         }
     }
 
@@ -600,8 +617,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-leading {
             flex: 0 0 12px;
             border-inline-end: 0;
-            border-start-start-radius: f.get-shape("extra-small");
-            border-end-start-radius: f.get-shape("extra-small");
+            border-start-start-radius: $outlined-corner;
+            border-end-start-radius: $outlined-corner;
         }
 
         &-notch {
@@ -634,8 +651,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-trailing {
             flex: 1 1 auto;
             border-inline-start: 0;
-            border-start-end-radius: f.get-shape("extra-small");
-            border-end-end-radius: f.get-shape("extra-small");
+            border-start-end-radius: $outlined-corner;
+            border-end-end-radius: $outlined-corner;
         }
 
         &--notched .#{$component}__outline-notch {
@@ -663,9 +680,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 
     &--outlined {
-        --#{$component}-outline-color: #{t.color("outline")};
+        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
         --#{$component}-outline-width: 1px;
-        border-radius: f.get-shape("extra-small");
+        border-radius: $outlined-corner;
 
         .#{$component}__outline {
             display: flex;
@@ -698,7 +715,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-radius: f.get-shape("extra-small");
+                border-radius: $outlined-corner;
             }
         }
 
@@ -707,9 +724,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             top: 50%;
         }
 
-        // Populated field (not empty) or focused field label position
+        // Populated field (not empty) or focused field label position.
+        // The floated line is Body Small (16sp); divide out the 0.75 scale,
+        // matching the filled variant so the painted line height is 16px.
+        $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
         &.#{$component}--focused .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with
@@ -722,6 +743,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Floated from the input's own state too, as the filled variant is
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
+            line-height: calc(#{$floating-line-height} / 0.75);
             // Centred on the top edge (`endY = -(it.height / 2)`), whatever
             // its height: up the 28px to the edge, and half its scaled box.
             // The edge is the field's half-height, so density moves it with
@@ -741,10 +763,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // Focus state
+        // Focus state (md.comp.outlined-text-field.focus.outline.width = 3dp,
+        // md.comp.outlined-text-field.focus.indicator.outline.thickness = 3dp)
         &.#{$component}--focused {
             --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: 2px;
+            --#{$component}-outline-width: 3px;
 
             .#{$component}__label {
                 color: t.color("primary");
@@ -863,6 +886,24 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         transform-origin: var(--#{$component}-label-origin-x, right) top;
     }
 
+    // The label's positioning uses a 0.75 scale. Supply prescaled metrics
+    // so the populated label paints the Label Small role at its scored size.
+    &:not(.#{$component}--empty) {
+        .#{$component}__label {
+            font-size: $populated-label-size;
+            font-weight: $populated-label-weight;
+            letter-spacing: $populated-label-tracking;
+        }
+
+        // The server-rendered notch measures the same painted type before
+        // placement measures the label's unscaled box.
+        .#{$component}__outline-notch[data-label]::before {
+            font-size: calc(#{$populated-label-size} * 0.75);
+            font-weight: $populated-label-weight;
+            letter-spacing: calc(#{$populated-label-tracking} * 0.75);
+        }
+    }
+
     // Disabled is resolved before error. TextFieldDefaults
     // supportingTextColor (material3 1.4.0) takes the disabled role when the
     // field is not enabled, then the error role. The label already does: the
@@ -935,5 +976,51 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
     &:disabled {
         cursor: default;
+    }
+}
+
+// Both md.comp.{filled,outlined}-autocomplete.menu families share these values.
+.#{$component}__suggestions {
+    @include m.shape("extra-small");
+    @include m.elevation(2);
+    @include m.typography("label-large");
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    padding: 8px 0;
+    box-sizing: border-box;
+    background: t.color("surface-container");
+    color: t.color("on-surface");
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    [role="option"], [role="status"] {
+        display: flex;
+        align-items: center;
+        padding-inline: 16px;
+        min-height: 48px;
+        overflow-wrap: anywhere;
+    }
+
+    [role="option"] {
+        cursor: pointer;
+        &[aria-selected="true"], &:hover {
+            background: t.color("surface-container-highest");
+            @media (forced-colors: active) {
+                outline: 2px solid Highlight;
+                outline-offset: -2px;
+            }
+        }
+        &[aria-disabled="true"] {
+            cursor: default;
+            opacity: 0.38;
+        }
+    }
+
+    [role="status"][data-brief] {
+        @include m.visually-hidden;
+        min-height: 0;
+        padding: 0;
     }
 }

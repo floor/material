@@ -1,9 +1,11 @@
 import { dirname, join, resolve } from "node:path";
 import { closeSync, mkdtempSync, openSync, rmSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import type referencePin from "../../conformance/reference.json";
+import { concurrencyLine, resolveFixtureConcurrency } from "./concurrency";
+import { readAllDriftConfirmations } from "./drift-confirmations";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
@@ -14,13 +16,13 @@ import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
 import { elevationRole, measureMetric, metricProbe, shadowColour, typographyRoleValue, typographyScalar } from "./matrix-metrics";
 import { matrixTokens } from "./matrix-reference";
+import { readAllOverrides } from "./overrides";
 import type { StockParts } from "./real-theme-parts";
 import type { CaseResult, Engine, PartResult } from "./measure";
 import type { ComposeReference, FixtureBinding, Override, Probe, ReferenceDetails, RowBinding, SpecReference, Status } from "./matrix-types";
 
 const root = resolve(import.meta.dir, "../..");
 export const engines = ["chromium", "webkit"] as const;
-export const matrixPoolSize = Math.min(16, Math.max(1, availableParallelism()));
 
 /** Run `run` over `items` with at most `limit` workers. Results stay in input order. */
 export async function mapInOrder<T, R>(
@@ -53,6 +55,8 @@ type MatrixOptions = {
   out?: string;
   components?: string[];
   rowIds?: ReadonlySet<string>;
+  /** Fixture scripts measured at once; the run's flag or env value when omitted. */
+  concurrency?: number;
   readComponent?: (binding: FixtureBinding, entry: string, engines: readonly Engine[]) => Promise<FixtureReadings>;
 };
 const composeRelease = "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0";
@@ -414,6 +418,8 @@ export function readProbe(cases: ReadonlyMap<string, CaseResult>, row: CaseResul
   }
   const value = style[probe.style];
   if (!value) throw new Error(`${id}: missing ${probe.style} in ${row.id}/${probe.part}`);
+  // A zero-length SVG path with a round cap paints a fully rounded dot.
+  if (probe.style === "strokeLinecap" && value === "round") return "CornerFull";
   const radiusPercent = probe.resolveRadiusPercent ? /^([\d.]+)%$/.exec(value) : null;
   if (radiusPercent) {
     const fraction = Number(radiusPercent[1]) / 100;
@@ -487,6 +493,12 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   if (options.readComponent && options.out === undefined) {
     throw new Error("Custom matrix readings require a separate output file");
   }
+  const concurrency = options.concurrency ?? resolveFixtureConcurrency();
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`The matrix needs a positive fixture-script count, got ${concurrency}`);
+  }
+  // Diagnostics go to stderr: some entries write their JSON result to stdout.
+  console.error(concurrencyLine(concurrency));
   const activeEngines = options.engines ?? engines;
   if (!activeEngines.length || new Set(activeEngines).size !== activeEngines.length) {
     throw new Error("The matrix needs at least one engine with no duplicates");
@@ -512,17 +524,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
   const referenceFile = Bun.file(join(root, referencePath));
   const referenceText = await referenceFile.text();
   const pin = JSON.parse(referenceText) as typeof referencePin;
-  const overrides: Record<string, Override> = await Bun.file(join(root, "conformance", "overrides.json")).json();
+  const overrides: Record<string, Override> = await readAllOverrides(root);
   // A generated difference is a candidate until a hand check confirms it real;
-  // the confirmed ids live with the records so the mark survives a rebind.
-  const confirmations = await Bun.file(join(root, "conformance", "drift-confirmations.json")).json()
-    .catch(() => ({ confirmed: [] as (string | { id: string; issue?: string })[] })) as
-      { confirmed?: (string | { id: string; issue?: string })[] };
-  const confirmedDrifts = new Map<string, string | undefined>();
-  for (const entry of confirmations.confirmed ?? []) {
-    if (typeof entry === "string") confirmedDrifts.set(entry, undefined);
-    else if (entry?.id) confirmedDrifts.set(entry.id, entry.issue);
-  }
+  // per-component confirmed ids live under conformance/drift-confirmations/<id>.json
+  // so parallel PRs do not collide and the mark survives a rebind.
+  const confirmedDrifts = await readAllDriftConfirmations(root);
   const specValues: Record<string, SpecReference> = await Bun.file(join(root, "conformance", "spec-values.json")).json();
   const allIds = new Set<string>();
   const fixtures = new Set<string>();
@@ -628,7 +634,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     candidate?: true;
   };
   const components = new Map<string, { id: string; name: string; properties: MatrixRow[] }>();
-  const measuredPages = await mapInOrder(selected, matrixPoolSize, async binding => {
+  const measuredPages = await mapInOrder(selected, concurrency, async binding => {
     const entry = entries.get(binding.fixture)!;
     const cases = [...new Set(binding.rows.flatMap(row => "widthPair" in row.probe
       ? [row.case, row.probe.widthPair]
@@ -734,7 +740,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
-          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+          if ("style" in row.probe && row.probe.style === "fontFamily") {
             const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
             return firstFamily(value) === firstFamily(comparison);
           }
@@ -764,14 +770,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       if (metric) {
         const result = measureMetric(metric, [primary, ...rowReadings.slice(1).map(({ result }) => result)], primaryValue, id);
         // A weight probe compares the property itself, even when several type
-        // roles share the same metrics.
+        // roles share the same metrics. A font-family row records the measured
+        // stack, never the typescale role its metrics happen to resolve to.
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
+        const fontFamily = metric.kind === "typography" && metric.style === "fontFamily";
         const scalar = (reference: SpecReference | ComposeReference) =>
           row.m3Token && metric.kind === "typography" && !reference.resolved
             ? typographyScalar(metric.style, reference.value) : undefined;
         const scalarSpec = scalar(spec) !== undefined;
         const bareSpecRole = row.m3Token && metric.kind === "typography" && !spec.resolved &&
-          /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
+          /^(?:Emphasized)?(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
         const roleValue = typographyRoleValue(metric.style, result.roleTypography);
         const measuredScalar = typographyScalar(metric.style, roleValue ?? null);
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
@@ -828,11 +836,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
         const manualRole = bareSpecRole && !metric.requireFont && result.role === null;
         const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
-          : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
+          : !weightOnly && !fontFamily && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: scalarSpec ? roleValue ?? primaryValue : weightOnly ? primaryValue : result.role ?? primaryValue,
+            value: scalarSpec ? roleValue ?? primaryValue : weightOnly || fontFamily ? primaryValue : result.role ?? primaryValue,
             engines: engineValues,
             resolved: result.resolved,
           },

@@ -17,9 +17,8 @@
  * - every `createX` named in inline code is an export of `material`;
  * - every `<m-…>` tag is an element or a declaration child the package defines,
  *   and each attribute written on it is one its spec declares;
- * - the install line follows the version: `material@next` while package.json is a
- *   pre-release, `material` once it is not (the release pull request that
- *   sets 3.0.0 fails here until both files are changed);
+ * - the install line is `npm install material`; the install section never names
+ *   `material@next`, because next previews are not published to npm;
  * - the numbers between the `sizes` markers are what size:check measured,
  *   rounded to the 0.1 kB the table prints (the release pull request refreshes
  *   them);
@@ -75,7 +74,7 @@ const IMPORTED = new RegExp(`(?:from|import)\\s*\\(?\\s*['"](${NAME}(?:/[\\w./-]
 /** The JSX entries have declarations and no module. */
 const TYPES_ONLY = new RegExp(`^${NAME}/(?:react|solid)/jsx$`);
 for (const doc of docs) {
-  failures.push(...installSectionProblems(doc.file, doc.text, manifest.version));
+  failures.push(...installSectionProblems(doc.file, doc.text));
 }
 
 // ── The sizes ─────────────────────────────────────────────────────
@@ -83,7 +82,7 @@ for (const doc of docs) {
 // A README number is a claim: a row passes only when it equals the measurement
 // rounded to the 0.1 kB the table prints — the function below, which the failure
 // message formats with too. The release pull request refreshes the table
-// (.github/CONTRIBUTING.md).
+// (CONTRIBUTING.md).
 if (process.argv.includes("--sizes")) {
   const measuredFile = Bun.file("analysis/package-size.json");
   assert(await measuredFile.exists(), "analysis/package-size.json is missing: run `bun run size:check` first");

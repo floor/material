@@ -13,7 +13,8 @@
  * user or script changes it, and a form reset returns to it. Choosing an
  * option dispatches `change` with its value. The listbox opens in the top
  * layer (the factory's `layer: "top"`), inside the element's shadow root.
- * Set `popup-surface="expressive"` to keep the expressive popup surface.
+ * The popup is the menu's expressive surface; set `popup-surface="baseline"`
+ * for M3's select token set, a SurfaceContainer container with baseline rows.
  * The menu shows a leading check on the selected option.
  * `selected-indicator="none"` turns it off. `menu-density` from 0 to -3
  * shortens only the menu's top and bottom padding; the field's `density`

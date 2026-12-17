@@ -19,7 +19,7 @@ describe("opt-in shadow stylesheets", () => {
     expect(shadowOptIns({})).toEqual([]);
   });
 
-  test("in the manifest those are the scaffold and the segmented button", () => {
+  test("the manifest includes the scaffold and segmented button (the scroll field is in the registry)", () => {
     expect(shadowOptIns(componentStyles)).toEqual(["scaffold", "segmented-button"]);
   });
 

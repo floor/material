@@ -13,14 +13,14 @@ const value = (selector: string, property: string) =>
     .filter(([, name]) => name === property).map(([, , result]) => result.trim()).pop();
 beforeAll(() => { css = compileString("@use 'components/fab';", { loadPaths: ['src/styles'] }).css.replace(/\/\*[\s\S]*?\*\//g, ''); });
 for (const [size, container, icon, radius] of [
-  ['default', 56, 24, 16], ['medium', 80, 28, 20], ['large', 96, 36, 28],
+  ['small', 40, 24, 12], ['default', 56, 24, 16], ['medium', 80, 28, 20], ['large', 96, 36, 28],
 ] as const) {
   test(`${size} FAB dimensions, icon, corner and constants`, () => {
     const root = size === 'default' ? '.mtrl-fab' : `.mtrl-fab--${size}`;
     expect(value(root, 'width')).toBe(`${container}px`);
     expect(value(root, 'height')).toBe(`${container}px`);
     expect(value(root, 'border-radius')).toBe(corner(radius));
-    const iconRoot = size === 'default' ? '.mtrl-fab__icon' : `${root} .mtrl-fab__icon`;
+    const iconRoot = size === 'default' || size === 'small' ? '.mtrl-fab__icon' : `${root} .mtrl-fab__icon`;
     const iconSize = size === 'large' ? `var(--mtrl-compat-large-fab-icon-size, ${icon}px)` : `${icon}px`;
     for (const selector of [iconRoot, `${iconRoot} svg`]) {
       expect(value(selector, 'width')).toBe(iconSize);
@@ -34,10 +34,10 @@ for (const [size, container, icon, radius] of [
   });
 }
 
-// 3.0.0 removed the small FAB, deprecated since 0.8 (M3 Expressive)
-test("no small FAB is left in the stylesheet or the sizes", () => {
-  expect(css).not.toMatch(/\.mtrl-fab--small\b/);
-  expect(Object.keys(FAB_SIZES)).not.toContain('SMALL');
-  expect(Object.keys(FAB_ICON_SIZES)).not.toContain('SMALL');
-  expect(Object.keys(FAB_CLASSES)).not.toContain('SMALL');
+// 3.19.0 restores the baseline 40dp small FAB (not recommended in Expressive; #1662)
+test("baseline small FAB constants and class are exposed", () => {
+  expect(css).toMatch(/\.mtrl-fab--small\b/);
+  expect(FAB_SIZES.SMALL).toBe('small');
+  expect(FAB_ICON_SIZES.SMALL).toBe('24px');
+  expect(FAB_CLASSES.SMALL).toBe('fab--small');
 });

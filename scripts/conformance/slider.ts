@@ -4,7 +4,7 @@ import { fieldProperties, interaction, part, runFieldFixture, type ReadState } f
 
 type Config = {
   size: NonNullable<SliderConfig["size"]>;
-  variant: "standard" | "centered" | "range" | "discrete" | "vertical";
+  variant: "standard" | "centered" | "range" | "discrete" | "vertical" | "baseline";
   state: ReadState;
   direction: "ltr" | "rtl";
   value: number;
@@ -19,7 +19,9 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   document.documentElement.dir = config.direction;
   host.style.cssText = "position:relative;padding-top:88px;width:min(390px,calc(100vw - 48px))";
   const create = mtrl.createSlider as unknown as (options: SliderConfig) => SliderComponent;
+  const discrete = config.variant === "discrete" || config.variant === "baseline";
   const slider = create({
+    ...(config.variant === "baseline" && { variant: "baseline" as const }),
     size: config.size, value: config.value,
     range: config.variant === "range", secondValue: config.variant === "range" ? 76 : undefined,
     label: config.label,
@@ -27,7 +29,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     min: config.variant === "centered" ? -100 : undefined,
     orientation: config.variant === "vertical" ? "vertical" : "horizontal",
     topToBottom: config.topToBottom,
-    ticks: config.variant === "discrete", step: config.variant === "discrete" ? 10 : 1,
+    ticks: discrete, step: discrete ? 10 : 1,
     insetIcon: '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M4 4h16v16H4z"/></svg>',
     ariaLabel: "Volume", showValue: true,
   });
@@ -47,7 +49,8 @@ const parts = [
   part("handle", handle), part("handleInk", handle, "::before"),
   { ...part("paintedHandle", handle, "::before"), centeredPseudoBox: true },
   part("secondHandle", root+"__handle[data-handle-index='1']"),
-  part("dot", root+"__dot:not([hidden])"), part("ticks", root+"__ticks:not([hidden],.mtrl-slider__ticks--active)"),
+  part("dot", root+"__dot:not([hidden],.mtrl-slider__dot--active)"), part("activeDot", root+"__dot--active:not([hidden])"),
+  part("ticks", root+"__ticks:not([hidden],.mtrl-slider__ticks--active)"),
   part("activeTicks", root+"__ticks--active:not([hidden])"),
   part("tickStroke", `${root}__ticks:not([hidden],.mtrl-slider__ticks--active) svg path`),
   part("activeTickStroke", `${root}__ticks--active:not([hidden]) svg path`),
@@ -104,9 +107,21 @@ for (const size of ["XS","S","M","L","XL"] as const) {
   }
   for (const density of [-1,-2,-3]) add(`density/${density}`,{},"light",density);
 }
+for (const state of ["rest", "focus", "disabled"] as const) {
+  const config: Config = { size: "XS", variant: "baseline", direction: "ltr", value: 40, state };
+  const verified = state === "disabled" ? [part("verifiedState", `${handle}[aria-disabled='true']`)]
+    : interaction("verifiedState", handle, state);
+  cases.push({
+    id: `baseline/${state}/light`, mount, config, scheme: "light", density: 0, properties: [...properties, "stroke"],
+    parts: [part("stateTarget", handle), part("sizeVariant", `${root}--baseline`), ...parts, ...verified],
+    before: 120, state, focusTarget: state === "focus" ? handle : undefined,
+  });
+}
 await runFieldFixture("slider",cases,id=>[
   "root","sizeVariant","container","track","handle","handleInk","sliderRole",
   ...(id.endsWith("/min") || id.endsWith("/max") ? [] : id === overlapCase ? ["rest"] : ["active","rest"]),
   ...(id.endsWith("/range") || id === overlapCase ? ["secondHandle"] : []),
   ...(id === "xs/label/light" ? ["externalLabel"] : []),
+  ...(id.startsWith("baseline/") ? ["ticks", "activeTicks"] : []),
+  ...(id === "baseline/focus/light" ? ["bubble"] : []),
 ]);

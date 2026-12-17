@@ -61,6 +61,7 @@ export const COMPONENTS = [
   { name: "button-group", imports: ["createButtonGroup"] },
   { name: "card", imports: ["createCard"] },
   { name: "carousel", imports: ["createCarousel"] },
+  { name: "scroll-field", imports: ["createScrollField"], entry: "src/components/scroll-field/index.ts" },
   { name: "checkbox", imports: ["createCheckbox"] },
   { name: "chips", imports: ["createFilterChip", "createChips"] },
   { name: "datepicker", imports: ["createDatePicker"] },
@@ -106,6 +107,7 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
   snackbar: ["button", "icon-button"],
   select: ["text-field", "menu"],
   tabs: ["button", "badge"],
+  timepicker: ["scroll-field"],
   // The menu's chunk is not listed: split button loads the menu on first open
   // (menu/inner, its symbol module, is the only menu module still initial).
   "split-button": ["button"],

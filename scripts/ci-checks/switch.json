@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "forced-colors-state:check",
+    "form-reconnect:check",
+    "heap-budgets:check",
+    "md2:check",
+    "spring-tokens:check",
+    "switch-transition:check",
+    "upgrade-checked-state:check",
+    "upgrade-control-focus:check"
+  ]
+}

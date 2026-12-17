@@ -4,7 +4,11 @@
  *
  * Each `<m-list-item>` declares one row: its text (or `headline`) is the
  * headline, with `overline`, `supporting-text`, a leading icon, avatar or
- * image, a trailing icon or text, `value`, `disabled` and `selected`. An item
+ * image, a trailing control, icon or text, `value`, `disabled` and `selected`.
+ * The trailing control is a child element with `slot="trailing"` — an icon
+ * button, a chip — which the row places in its trailing box with the factory
+ * control slot's geometry; it keeps its own name and focus, and clicking it
+ * never activates the row. An item
  * with `kind="divider"` or `kind="subheader"` declares the list's structure
  * instead. The list reads them into the factory's config and updates in place
  * when they change; the children stay where the framework put them.
@@ -29,6 +33,7 @@
 import { keepingDeclaredControl } from "./keep-declarations";
 import createList from "../components/list";
 import type { ListComponent, ListConfig, ListItem, ListSlot, SelectEvent } from "../components/list/types";
+import { isServerDocument } from "../core/dom/server-document";
 import { safeUrl } from "../core/utils/url";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type Config, type DefineOptions, type ElementAttributes,
@@ -51,7 +56,34 @@ const defaultSelected = new WeakMap<ListComponent<ListItem>, string>();
 /** The component does not report its mode: the element keeps it. */
 const modes = new WeakMap<ListComponent<ListItem>, SelectionMode>();
 
+/**
+ * A `<m-list-item>` child carrying `slot="trailing"`: the row's trailing
+ * control. The factory moves the node into the trailing box, so re-reads take
+ * it from this map once the original parent no longer holds it. Server
+ * rendering clones the node instead: the authored child stays in the light
+ * DOM for the client upgrade to move, and the declarative shadow paints the
+ * same control from its copy.
+ */
+const slottedTrailing = new WeakMap<Element, HTMLElement>();
+
+const trailingControl = (child: Element): HTMLElement | undefined => {
+  const kept = slottedTrailing.get(child);
+  if (kept) return kept;
+  for (const node of Array.from(child.children)) {
+    if (node.getAttribute("slot") === "trailing") {
+      if (isServerDocument(child.ownerDocument)) return node.cloneNode(true) as HTMLElement;
+      slottedTrailing.set(child, node as HTMLElement);
+      return node as HTMLElement;
+    }
+  }
+  return undefined;
+};
+
 const itemSlot = (child: Element, position: "leading" | "trailing"): ListSlot | undefined => {
+  if (position === "trailing") {
+    const control = trailingControl(child);
+    if (control !== undefined) return { type: "control", content: control };
+  }
   const icon = child.getAttribute(`${position}-icon`);
   if (icon !== null) return { type: "icon", content: icon };
   if (position === "trailing") {
@@ -68,6 +100,28 @@ const itemSlot = (child: Element, position: "leading" | "trailing"): ListSlot | 
   return { type: "image", content: image };
 };
 
+/**
+ * The item's own text, excluding the slotted trailing control: its light text
+ * is not part of the headline the row is named by. Element nodes carrying
+ * `slot="trailing"` are skipped, so the implicit headline keeps the authored
+ * wording on both the first build (before the control moves into the row) and
+ * the server render.
+ */
+const declaredHeadline = (child: Element): string => {
+  const attribute = child.getAttribute("headline");
+  if (attribute !== null) return attribute;
+  let text = "";
+  for (const node of child.childNodes) {
+    // Only authored text and non-trailing elements contribute: a Comment node's
+    // textContent is its data, so SSR hydration markers must not leak in.
+    if (node.nodeType === 3) text += node.textContent ?? "";
+    else if (node.nodeType === 1 && (node as Element).getAttribute("slot") !== "trailing") {
+      text += node.textContent ?? "";
+    }
+  }
+  return text.trim();
+};
+
 const declaredItems = (host: HTMLElement): ListItem[] => {
   const itemTag = `${host.localName}-item`;
   const disabled = host.hasAttribute("disabled");
@@ -75,7 +129,7 @@ const declaredItems = (host: HTMLElement): ListItem[] => {
   const values = new Set<string>();
   for (const child of Array.from(host.children)) {
     if (child.localName !== itemTag) continue;
-    const headline = child.getAttribute("headline") ?? (child.textContent ?? "").trim();
+    const headline = declaredHeadline(child);
     const kind = child.getAttribute("kind");
     if (kind === "divider" || kind === "subheader") {
       items.push({ kind, headline, inset: child.hasAttribute("inset") });

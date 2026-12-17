@@ -209,7 +209,8 @@ try {
     assert.equal(selected.focusVisible, true, `${id}: keyboard focus is on the chip or its action`);
     assert.equal(selected.ring !== null, variant === "filter", `${id}: focus ring path`);
     assert.deepEqual([selected.selected, resting.selected, reselected.selected], [true, false, true], id);
-    assert.deepEqual(resting.corners, [8, 8, 8, 8], `${id}: deselected corners`);
+    const restingCorner = includeCompat && zone === "previous" ? 8 : 12;
+    assert.deepEqual(resting.corners, Array(4).fill(restingCorner), `${id}: deselected corners`);
     const selectedOutline = includeCompat && zone === "previous" ? "1px" : "0px";
     const actual = [selected.outline, resting.outline, reselected.outline].join("/");
     const expected = `${selectedOutline}/1px/${selectedOutline}`;
@@ -790,9 +791,14 @@ try {
   const linked = renderElement("m-app-bar", { headline: "Server" }, "", { styles: "link", cssBase: "/dist/elements/css" });
   const links = Array.from(linked.matchAll(/href="([^"]+)"/g), ([, href]) => new URL(href!, server.url).pathname);
   assert.equal(links.includes(compatCss), includeCompat, "SSR links the shadow addon only when registered");
-  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 4, radius: 4, caret: false, duration: 325 };
+  // The owner's decision (2026-12-14): the default select popup is the menu's
+  // expressive surface, 16px corners. The 3.16 compat layer keeps the popup
+  // default it shipped: a portal marked data-material-compat="3.16" reads the
+  // old 4px baseline corner, and a source inside that zone reads the 3.16 menu.
+  const modern = { edge: 48, inset: 4, offset: -1, close: 48, tabs: "surface", lineHeight: 1.43, list: "surface", firstRadius: 16, radius: 16, caret: false, duration: 325 };
+  const baselinePopup = { ...modern, firstRadius: 4, radius: 4 };
   const previous = { edge: 40, inset: 16, offset: 0, close: 40, tabs: "transparent", lineHeight: 1.2, list: "surface-container", firstRadius: 16, radius: 16, caret: true, duration: 450 };
-  assert.deepEqual(results, [modern, includeCompat ? previous : modern, { ...modern, tabs: "rgb(12, 34, 56)", duration: 425 }, previous]);
+  assert.deepEqual(results, [includeCompat ? baselinePopup : modern, includeCompat ? previous : modern, { ...baselinePopup, tabs: "rgb(12, 34, 56)", duration: 425 }, previous]);
   assert.deepEqual(moved, includeCompat ? {
     offsets: [0, -1, -1, 0, -1, 0],
     tips: [[true, 8], [false, 4]],

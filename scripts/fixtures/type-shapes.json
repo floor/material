@@ -342,6 +342,13 @@
       "string"
     ]
   },
+  "CardHeaderConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "CardHeadingLevel": {
     "kind": "union",
     "members": [
@@ -741,6 +748,13 @@
       "string"
     ]
   },
+  "DialogConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "DialogConfig.role": {
     "kind": "union",
     "members": [
@@ -880,6 +894,7 @@
   "DrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1014,6 +1029,7 @@
   "ExtendedFabSize": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"large\"",
       "\"medium\"",
       "\"small\""
@@ -1022,10 +1038,12 @@
   "ExtendedFabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1168,16 +1186,19 @@
     "members": [
       "\"default\"",
       "\"large\"",
-      "\"medium\""
+      "\"medium\"",
+      "\"small\""
     ]
   },
   "FabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1464,6 +1485,7 @@
     "kind": "union",
     "members": [
       "HTMLElement",
+      "MenuIconButtonOpener",
       "string",
       "{ element: HTMLElement }"
     ]
@@ -1473,7 +1495,8 @@
     "members": [
       "MenuDivider",
       "MenuGap",
-      "MenuItem<TData>"
+      "MenuItem<TData>",
+      "MenuSectionLabel"
     ]
   },
   "MenuPosition": {
@@ -1503,6 +1526,7 @@
     "kind": "union",
     "members": [
       "\"baseline\"",
+      "\"horizontal\"",
       "\"vertical\""
     ]
   },
@@ -1530,6 +1554,7 @@
   "NavigationDrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1545,6 +1570,13 @@
     "kind": "extends",
     "bases": [
       "BaseComponentConfig"
+    ]
+  },
+  "NavigationRailConfig.indicatorWidth": {
+    "kind": "union",
+    "members": [
+      "'content-width'",
+      "'full-width'"
     ]
   },
   "NavigationRailConfig.layout": {
@@ -1874,6 +1906,89 @@
       "\"light\""
     ]
   },
+  "ScrollFieldConfig.error": {
+    "kind": "union",
+    "members": [
+      "boolean",
+      "string"
+    ]
+  },
+  "ScrollFieldElementConfig": {
+    "kind": "extends",
+    "bases": [
+      "ScrollFieldConfig"
+    ]
+  },
+  "ScrollFieldEventType": {
+    "kind": "union",
+    "members": [
+      "\"change\"",
+      "\"input\"",
+      "\"mode\""
+    ]
+  },
+  "ScrollFieldInputMode": {
+    "kind": "union",
+    "members": [
+      "\"decimal\"",
+      "\"numeric\"",
+      "\"text\""
+    ]
+  },
+  "ScrollFieldItem": {
+    "kind": "union",
+    "members": [
+      "ScrollFieldOption",
+      "number",
+      "string"
+    ]
+  },
+  "ScrollFieldLabelAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
+  "ScrollFieldLabelPosition": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
+    ]
+  },
+  "ScrollFieldMode": {
+    "kind": "union",
+    "members": [
+      "\"input\"",
+      "\"scroll\""
+    ]
+  },
+  "ScrollFieldSize": {
+    "kind": "union",
+    "members": [
+      "\"auto\"",
+      "\"large\"",
+      "\"medium\"",
+      "\"small\""
+    ]
+  },
+  "ScrollFieldSizing": {
+    "kind": "union",
+    "members": [
+      "\"fill\"",
+      "\"fixed\"",
+      "\"hug\""
+    ]
+  },
+  "ScrollFieldValue": {
+    "kind": "union",
+    "members": [
+      "number",
+      "string"
+    ]
+  },
   "SearchConfig.suggestions": {
     "kind": "union",
     "members": [
@@ -2137,6 +2252,13 @@
       "\"XL\"",
       "\"XS\"",
       "number"
+    ]
+  },
+  "SliderVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "SnackbarCloseReason": {
@@ -2422,6 +2544,13 @@
       "\"default\""
     ]
   },
+  "TextFieldSuggestion": {
+    "kind": "union",
+    "members": [
+      "string",
+      "{ text: string; value?: string | undefined; disabled?: boolean | undefined; }"
+    ]
+  },
   "TextFieldVariant": {
     "kind": "union",
     "members": [
@@ -2588,6 +2717,13 @@
       "TIME_PICKER_TYPE.DIAL",
       "TIME_PICKER_TYPE.INPUT",
       "TIME_PICKER_TYPE.SCROLL"
+    ]
+  },
+  "TimePickerVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "ToolbarArrangement": {

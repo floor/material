@@ -1,0 +1,9 @@
+{
+  "note": "Generated differences (rows with an m3Token) whose non-match a hand check confirmed real. Every other generated drift row is written with candidate: true until its id is listed here; a listed entry's issue is carried on the row.",
+  "confirmed": [
+    { "id": "chips/probe/assist/label-font", "issue": "#1332" },
+    { "id": "chips/probe/filter/label-font", "issue": "#1332" },
+    { "id": "chips/probe/input/label-font", "issue": "#1332" },
+    { "id": "chips/probe/suggestion/label-font", "issue": "#1332" }
+  ]
+}

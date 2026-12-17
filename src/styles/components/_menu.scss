@@ -33,7 +33,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 // bundlers lower logical insets and :dir() into :lang() lists that miss
 // dir="rtl".
 @mixin mirrored {
-    [dir='rtl'] &,
+    [dir='rtl'] &:not(:where(.#{$component}--ltr)),
     &.#{$component}--rtl {
         @content;
     }
@@ -133,6 +133,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // Menu items
     &__item {
+        $state-layer-color: var(--#{$prefix}-menu-label, #{t.color("on-surface")});
         @include m.typography("label-large");
         @include m.flex-row;
 
@@ -155,7 +156,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         // State layer effects
         &:hover {
-            @include m.state-layer(t.color("on-surface"), "hover");
+            @include m.state-layer($state-layer-color, "hover");
         }
 
         // The focus layer is for a person navigating by key. Focus moves into
@@ -176,7 +177,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         &:focus-visible,
             &--active {
-            @include m.state-layer(t.color("on-surface"), "focus");
+            @include m.state-layer($state-layer-color, "focus");
         }
 
         // The select's active option is where the keyboard is, but focus
@@ -191,7 +192,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         &:active {
-            @include m.state-layer(t.color("on-surface"), "pressed");
+            @include m.state-layer($state-layer-color, "pressed");
         }
 
         // Submenu indicator
@@ -217,7 +218,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
 
             &[aria-expanded="true"] {
-                @include m.state-layer(t.color("on-surface"), "hover");
+                @include m.state-layer($state-layer-color, "hover");
 
                 &::after {
                     opacity: 1;
@@ -237,6 +238,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             // on-surface at 0.38 (md.comp.menu.list-item.*.disabled.*,
             // md.comp.menus.standard.menu-item.disabled.*)
             .#{$component}__item-icon,
+            .#{$component}__item-trailing-icon,
             .#{$component}__item-supporting,
             .#{$component}__item-shortcut {
                 color: inherit;
@@ -278,6 +280,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
 
             .#{$component}__item-icon,
+            .#{$component}__item-trailing-icon,
             .#{$component}__item-shortcut {
                 color: inherit;
             }
@@ -322,6 +325,17 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
         }
 
+        // The extra hit area belongs to the item for pointer events.
+        &-target {
+            display: none;
+            position: absolute;
+            z-index: -1;
+            inset-inline: 0;
+            top: 50%;
+            height: 48px;
+            transform: translateY(-50%);
+        }
+
         // Content containers inside menu items
         &-content {
             display: flex;
@@ -337,6 +351,28 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             justify-content: center;
             flex-shrink: 0;
             color: t.color("on-surface-variant");
+
+            svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        // The trailing slot the baseline anatomy places between the label and
+        // the trailing text (m3.material.io/components/menus/specs: the
+        // trailing icon precedes the trailing text). The 12dp between elements
+        // comes from its start margin; the shortcut keeps its own, so an item
+        // without a trailing icon keeps the pixels it had.
+        // md.comp.menu.list-item.with-trailing-icon.trailing-icon.color =
+        // OnSurfaceVariant, .size = 24dp.
+        &-trailing-icon {
+            margin-inline-start: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: t.color("on-surface-variant");
+            fill: currentColor;
 
             svg {
                 width: 24px;
@@ -384,7 +420,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
     // label and any shortcut beside it stay clear, however many nested text
     // elements carry them. The vertical menu places its own marks and keeps
     // its own padding.
-    &:not(&--vertical) {
+    &:not(&--vertical):not(&--horizontal) {
         .#{$component}__item--selected:not(.#{$component}__item--submenu) .#{$component}__item-content {
             // The 18dp check and the 12dp between elements the baseline
             // measurements give ("Padding between elements within a list
@@ -406,6 +442,14 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         margin: 8px 0;
         // M3 menus specs: md.comp.menu.divider.color is surface-variant.
         background-color: t.color("surface-variant");
+    }
+
+    &__section-label {
+        @include m.typography("label-large");
+        padding: 8px 16px;
+        color: var(--#{$prefix}-menu-supporting, #{t.color("on-surface-variant")});
+        pointer-events: none;
+        user-select: none;
     }
 
     // Accessibility: when a keyboard open lands on the menu surface itself
@@ -460,15 +504,20 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             // container is the enabled selection's, at full opacity
             --#{$prefix}-menu-selected-disabled-container: var(--#{$prefix}-menu-selected-container);
 
-            // The vibrant leading icon is Tertiary as the item is hovered,
-            // focused or pressed (owner decision 2026-11-27; the vibrant
-            // mapping is tertiary-based, m3.material.io/components/menus/specs).
-            // A selected item keeps the selection's own colours.
+            // The vibrant leading and trailing icons are Tertiary as the item
+            // is hovered, focused or pressed (owner decision 2026-11-27; the
+            // vibrant mapping is tertiary-based,
+            // m3.material.io/components/menus/specs). A selected item keeps
+            // the selection's own colours.
             .#{$component}__item:not(.#{$component}__item--selected):not(.#{$component}__item--disabled) {
                 &:hover .#{$component}__item-icon,
                 &:focus-visible .#{$component}__item-icon,
                 &.#{$component}__item--active .#{$component}__item-icon,
-                &:active .#{$component}__item-icon {
+                &:active .#{$component}__item-icon,
+                &:hover .#{$component}__item-trailing-icon,
+                &:focus-visible .#{$component}__item-trailing-icon,
+                &.#{$component}__item--active .#{$component}__item-trailing-icon,
+                &:active .#{$component}__item-trailing-icon {
                     color: t.color("tertiary");
                 }
             }
@@ -569,6 +618,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 // md.comp.menus.vibrant.menu-item.disabled.*), which is the
                 // label's own colour in both mappings
                 .#{$component}__item-icon,
+                .#{$component}__item-trailing-icon,
                 .#{$component}__item-supporting,
                 .#{$component}__item-shortcut {
                     color: inherit;
@@ -583,6 +633,30 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                     // ItemLeadingIconSize / ItemTrailingIconSize
                     width: 20px;
                     height: 20px;
+                }
+            }
+
+            // The trailing slot, between the label and the trailing text
+            // (md.comp.menus.menu-item.trailing-icon.size = 20dp; the colour
+            // follows the item's supporting mapping like the leading icon).
+            // The shortcut beside it gets its between-space only when the
+            // icon is there, so an item without one keeps the pixels it had.
+            &-trailing-icon {
+                color: var(--#{$prefix}-menu-supporting);
+                margin-inline-start: 12px; // ItemBetweenSpace
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+
+                svg {
+                    // ItemTrailingIconSize
+                    width: 20px;
+                    height: 20px;
+                }
+
+                + .#{$component}__item-shortcut {
+                    margin-inline-start: 12px; // ItemBetweenSpace
                 }
             }
 
@@ -608,6 +682,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
             &--selected {
                 .#{$component}__item-icon,
+                .#{$component}__item-trailing-icon,
                 .#{$component}__item-shortcut,
                 .#{$component}__item-supporting {
                     color: inherit;
@@ -620,6 +695,144 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         // (m3.material.io menu guidelines, "Gaps & dividers")
         .#{$component}__divider {
             margin: 6px 0;
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // The M3 expressive horizontal menu (#1134).
+    // Pill container (CornerFull, 8dp top/bottom padding) holding horizontal
+    // items (6dp/12dp padding, 12dp between icon and label, CornerMedium on
+    // hover/focus/press, CornerFull when selected) or icon-only items (4dp
+    // gap, 16dp padding, CornerFull when selected).
+    // -------------------------------------------------------------------------
+    &--horizontal {
+        --#{$prefix}-menu-container: #{t.color("surface-container-low")};
+        --#{$prefix}-menu-label: #{t.color("on-surface")};
+        --#{$prefix}-menu-supporting: #{t.color("on-surface-variant")};
+        --#{$prefix}-menu-selected-container: #{t.color("tertiary-container")};
+        --#{$prefix}-menu-selected-label: #{t.color("on-tertiary-container")};
+        --#{$prefix}-menu-selected-disabled-container: color-mix(
+            in srgb,
+            var(--#{$prefix}-menu-selected-container) 38%,
+            transparent
+        );
+
+        border-radius: v.shape("full");
+        background-color: var(--#{$prefix}-menu-container);
+        color: var(--#{$prefix}-menu-label);
+        padding: 8px;
+        max-width: none;
+
+        &.#{$component}--vibrant {
+            --#{$prefix}-menu-container: #{t.color("tertiary-container")};
+            --#{$prefix}-menu-label: #{t.color("on-tertiary-container")};
+            --#{$prefix}-menu-supporting: #{t.color("on-tertiary-container")};
+            --#{$prefix}-menu-selected-container: #{t.color("tertiary")};
+            --#{$prefix}-menu-selected-label: #{t.color("on-tertiary")};
+            --#{$prefix}-menu-selected-disabled-container: var(--#{$prefix}-menu-selected-container);
+        }
+
+        .#{$component}__list {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 2px;
+
+            &:has(> .#{$component}__item--icon-only) {
+                gap: 4px;
+            }
+        }
+
+        .#{$component}__item {
+            @include m.typography("label-large");
+            width: auto;
+            min-height: 0;
+            padding: 6px 12px;
+            color: var(--#{$prefix}-menu-label);
+            border-radius: v.shape("extra-small");
+            transition:
+                border-radius v.motion("spring-fast-spatial-duration")
+                    v.motion("spring-fast-spatial-easing"),
+                background-color v.motion("duration-short2")
+                    v.motion("easing-standard");
+
+            &:is(:hover, :focus-visible, .#{$component}__item--active, :active):where(:not(.#{$component}__item--selected)) {
+                border-radius: v.shape("medium");
+            }
+
+            &--selected {
+                background-color: var(--#{$prefix}-menu-selected-container);
+                color: var(--#{$prefix}-menu-selected-label);
+
+                &:is(:hover, :focus-visible, .#{$component}__item--active, :active) {
+                    border-radius: v.shape("full");
+                }
+
+                &:hover {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "hover");
+                }
+
+                &:focus-visible,
+                &.#{$component}__item--active {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "focus");
+                }
+
+                &:active {
+                    @include m.state-layer(var(--#{$prefix}-menu-selected-label), "pressed");
+                }
+
+                &:not(.#{$component}__item--submenu)::after {
+                    content: none;
+                }
+
+                .#{$component}__item-icon,
+                .#{$component}__item-shortcut {
+                    color: inherit;
+                }
+
+                &.#{$component}__item--disabled {
+                    background-color: var(--#{$prefix}-menu-selected-disabled-container);
+                    color: color-mix(in srgb, var(--#{$prefix}-menu-selected-label) 38%, transparent);
+
+                    &:hover,
+                    &:active {
+                        &::before {
+                            opacity: 0;
+                        }
+                    }
+                }
+            }
+
+            &--icon-only {
+                padding: 16px;
+
+                .#{$component}__item-icon {
+                    margin-inline-end: 0;
+                }
+
+                &.#{$component}__item--selected {
+                    border-radius: v.shape("full");
+                }
+            }
+
+            &--disabled {
+                color: color-mix(in srgb, var(--#{$prefix}-menu-label) 38%, transparent);
+
+                .#{$component}__item-icon,
+                .#{$component}__item-shortcut {
+                    color: inherit;
+                }
+            }
+
+            &-icon {
+                color: var(--#{$prefix}-menu-supporting);
+                margin-inline-end: 12px;
+
+                svg {
+                    width: 20px;
+                    height: 20px;
+                }
+            }
         }
     }
 
@@ -697,7 +910,11 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
         }
         &.#{$component}--inactive .#{$component}__group {
-            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            // md.comp.menus.inactive.container.shape = CornerSmall (8dp).
+            // The former 16dp default (owner decision 2026-12-03) is
+            // superseded for 3.20 (#1778); the compat custom property keeps
+            // it available for an app that wants the large corner back.
+            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("small")});
             &:first-child {
                 @include d.corners($start-start: $outer, $start-end: $outer, $arm: false);
             }
@@ -708,13 +925,29 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    // Density 0 is the published row. Each step below it takes 4px off the
-    // row, 2px from the top padding and 2px from the bottom
-    // (m3.material.io/foundations/layout/grids-spacing/density). The minimum
-    // height follows so the shorter padding is the height. A select's own
-    // minimum is more specific and starts from 3rem. The deprecated dense
-    // row is later and keeps its own padding.
-    &:not(&--vertical) {
+    // Compose centres a 44px item in a 48px slot without an additional
+    // gap inside a group. Keep the 2px gap between groups. Select's own
+    // default option is already 48px tall.
+    &--vertical:not(.#{$component}--dense, .#{$prefix}-select__menu, [density="-1"], [density="-2"], [density="-3"]) {
+        .#{$component}__list:not(:has(> .#{$component}__group)),
+        .#{$component}__group > ul {
+            gap: 0;
+        }
+
+        .#{$component}__item {
+            margin-block: 2px;
+            overflow: visible;
+            isolation: isolate;
+
+            > .#{$component}__item-target {
+                display: block;
+            }
+        }
+    }
+
+    // Each density step decreases the visible row by 4px. A denser
+    // menu uses the painted row as the target.
+    &:not(&--vertical):not(&--horizontal) {
         &[density="-1"] { --#{$prefix}-menu-density-step: 1; }
         &[density="-2"] { --#{$prefix}-menu-density-step: 2; }
         &[density="-3"] { --#{$prefix}-menu-density-step: 3; }
@@ -770,7 +1003,7 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
     }
 
-    &:not(&--vertical)#{&}--indicator-check {
+    &:not(&--vertical):not(&--horizontal)#{&}--indicator-check {
         .#{$component}__item--selected::after {
             content: none;
         }
@@ -800,7 +1033,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         &.#{$component}--inactive {
-            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            // CornerSmall, as above (#1778)
+            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("small")});
         }
     }
 
@@ -815,9 +1049,9 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__item {
             @include m.typography("body-medium");
-            min-height: 32px;
             padding: 4px 12px;
             padding-inline-end: 32px;
+            min-height: 32px;
 
             &--submenu {
                 padding-inline-end: 36px;
@@ -827,7 +1061,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 @include supporting-text-size("body-small", $compat: true);
             }
 
-            &-icon svg {
+            &-icon svg,
+            &-trailing-icon svg {
                 width: 16px;
                 height: 16px;
             }
@@ -921,11 +1156,13 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
     // --position-top is its own class. A suffix on the --rtl compound would
     // compile to menu--rtl--position-top, which nothing carries.
-    [dir='rtl'] &--position-top,
+    [dir='rtl'] &:not(:where(.#{$component}--ltr)).#{$component}--position-top,
     &.#{$component}--rtl.#{$component}--position-top {
         transform-origin: bottom right;
     }
 
+    // A positioned menu has its own computed direction, which can differ
+    // from a more distant ancestor's dir. The ancestor rule covers static CSS.
     @include mirrored {
         .#{$component}__item--submenu {
             // The item's own ends stay 12dp; the label reserves the arrow.
@@ -934,6 +1171,146 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
                 left: 12px;
                 transform: translateY(-50%) rotate(180deg);
             }
+        }
+    }
+
+    // Menu-owned icon-button opener (#1135).
+    &__opener--icon-button {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        appearance: none;
+        font: inherit;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+        }
+
+        &:focus-visible {
+            @include m.focus-ring($wrap: false);
+            z-index: 1;
+        }
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity v.motion("duration-short2") v.motion("easing-standard");
+        }
+
+        &:hover::before {
+            opacity: v.state("hover-state-layer-opacity");
+        }
+
+        &:focus-visible::before {
+            opacity: v.state("focus-state-layer-opacity");
+        }
+
+        &:active::before,
+        &.#{$component}__opener--active::before {
+            opacity: v.state("pressed-state-layer-opacity");
+        }
+
+        &:disabled {
+            pointer-events: none;
+            cursor: default;
+
+            &::before {
+                display: none;
+            }
+        }
+
+        &.#{$component}__opener--standard {
+            background-color: t.color("surface-container-low");
+
+            > .#{$component}__opener-icon {
+                color: t.color("on-surface-variant");
+            }
+
+            &::before {
+                background-color: t.color("on-surface");
+            }
+
+            &.#{$component}__opener--selected {
+                background-color: t.color("tertiary-container");
+
+                > .#{$component}__opener-icon {
+                    color: t.color("on-tertiary-container");
+                }
+
+                &::before {
+                    background-color: t.color("on-tertiary-container");
+                }
+            }
+
+            &:disabled > .#{$component}__opener-icon {
+                color: t.color("on-surface");
+                opacity: 0.38;
+            }
+
+            &:disabled.#{$component}__opener--selected > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+            }
+        }
+
+        &.#{$component}__opener--vibrant {
+            background-color: t.color("tertiary-container");
+
+            > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+            }
+
+            &::before {
+                background-color: t.color("on-tertiary-container");
+            }
+
+            &.#{$component}__opener--selected {
+                background-color: t.color("tertiary");
+
+                > .#{$component}__opener-icon {
+                    color: t.color("on-tertiary");
+                }
+
+                &::before {
+                    background-color: t.color("on-tertiary");
+                }
+            }
+
+            &:disabled > .#{$component}__opener-icon {
+                color: t.color("on-tertiary-container");
+                opacity: 0.38;
+            }
+
+            &:disabled.#{$component}__opener--selected > .#{$component}__opener-icon {
+                color: t.color("on-tertiary");
+            }
+        }
+    }
+
+    &__opener-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        pointer-events: none;
+        fill: currentColor;
+
+        svg {
+            width: 100%;
+            height: 100%;
         }
     }
 }

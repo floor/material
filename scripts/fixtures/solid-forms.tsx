@@ -1,6 +1,6 @@
 import { createSignal, onMount } from "solid-js";
 import {
-  Button, Checkbox, Datepicker, ExtendedFab, Fab, IconButton, Radio, Radios,
+  Button, Checkbox, Datepicker, ExtendedFab, Fab, IconButton, Radio, Radios, ScrollField,
   Search, Select, SelectOption, Slider, Switch, TextField, Timepicker,
 } from "../../dist/solid/index.js";
 
@@ -16,6 +16,7 @@ const fields = {
   radios: (props: Association) => (
     <Radios {...props} value="b" ariaLabel="Choice"><Radio value="a">Alpha</Radio><Radio value="b">Beta</Radio></Radios>
   ),
+  "scroll-field": (props: Association) => <ScrollField {...props} values={["Seed", "Other"]} value="Seed" label="Field" />,
   search: (props: Association) => <Search {...props} value="Seed" ariaLabel="Search" />,
   select: (props: Association) => (
     <Select {...props} value="b" label="Choice"><SelectOption value="a">Alpha</SelectOption><SelectOption value="b">Beta</SelectOption></Select>

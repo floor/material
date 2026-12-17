@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "fab-list-escape:check",
+    "fab-menu-items:check",
+    "fab-menu-position:check",
+    "fab-menu-ripple:check",
+    "forced-colors-buttons:check",
+    "forced-colors-edges:check",
+    "menu-pending-keys:check",
+    "spring-tokens:check"
+  ]
+}

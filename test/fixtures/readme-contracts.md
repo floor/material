@@ -48,6 +48,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createSwitch` | `switch` | `switch` |
 | `createTabs` | `tabs` | `badge`, `progress`, `button`, `tabs` |
 | `createTextField` | `text-field` | `text-field` |
+| `createScrollField` | `scroll-field` | `scroll-field` |
 | `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
 | `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
 | `createTooltip` | `tooltip` | `tooltip` |
@@ -108,6 +109,7 @@ On a declaration child:
 - `leading-avatar` on `<m-list-item>` — not a person's name or an image URL
 - `trailing-icon` on `<m-list-item>`
 - `icon` on `<m-menu-item>`
+- `trailing-icon` on `<m-menu-item>`
 - `icon` on `<m-navigation-bar-item>`
 - `selected-icon` on `<m-navigation-bar-item>` — while that destination is active
 - `icon` on `<m-navigation-rail-item>`

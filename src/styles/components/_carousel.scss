@@ -17,8 +17,8 @@ $component: '#{base.$prefix}-carousel';
 // everything static: the strip, the item shell and the text over the image.
 //
 // Custom properties set by the component: --#{base.$prefix}-carousel-corner (item
-// corner radius, 28dp by default, 0 on full-screen) and --#{base.$prefix}-carousel-fade
-// per item (1 for a large item, 0 for a small one).
+// corner radius, 28dp by default) and --#{base.$prefix}-carousel-fade per item (1 for
+// a large item, 0 for a small one).
 // =============================================================================
 
 .#{$component} {
@@ -81,6 +81,12 @@ $component: '#{base.$prefix}-carousel';
     will-change: transform, clip-path;
     user-select: none;
 
+    // An off-screen item stays in the accessibility tree, so its paint is
+    // clipped away instead of its visibility. The engine sets that clip inline,
+    // beside the leading-band clip it has to yield to; `data-offscreen` marks
+    // the item for tests and for readers of the DOM. (#1587)
+    // https://m3.material.io/components/carousel/accessibility read 2026-12-12.
+
     // md.comp.carousel-item.hover.container.elevation is Level1.
     // Rest, focus and pressed stay Level0.
     // https://m3.material.io/components/carousel/specs
@@ -110,23 +116,82 @@ $component: '#{base.$prefix}-carousel';
       @include m.elevation(0);
       @include m.state-layer(t.color('on-surface'), 'pressed');
     }
+
+    // md.comp.carousel-item.disabled.container.{color, elevation, opacity}
+    // https://m3.material.io/components/carousel/specs
+    &--disabled,
+    &[aria-disabled='true'] {
+      background-color: t.color('surface');
+      @include m.elevation(0);
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    &--outlined {
+      box-sizing: border-box;
+      border: 1px solid t.color('outline');
+
+      &:hover,
+      &:active {
+        border-color: t.color('outline');
+      }
+
+      &:focus-visible {
+        border-color: t.color('on-surface');
+      }
+
+      &[aria-disabled='true'],
+      &.#{$component}__item--disabled {
+        opacity: 1;
+        background-color: t.alpha('surface', 0.38);
+        border-color: t.alpha('outline', 0.12);
+
+        > .#{$component}__image,
+        > .#{$component}__content {
+          opacity: 0.38;
+        }
+      }
+    }
   }
 
   &--vertical &__item {
     width: 100%;
     height: auto;
-    // Full-screen is edge-to-edge: the specs table has no corner.
-    // The square default is the none step, not a literal radius.
-    // https://m3.material.io/components/carousel/specs
-    border-radius: var(--#{base.$prefix}-carousel-corner, #{v.shape('none')});
   }
 
   &__image {
     display: block;
-    width: 100%;
     height: 100%;
     object-fit: cover;
     pointer-events: none;
+    // The image is laid out at the item's placement size and shifted by the
+    // mask inset, so the box (the visible keyline) crops it instead of scaling
+    // it while the item moves through a contained layout. (#1595)
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    // The base reset caps images at the box width; this one is wider than its
+    // box on purpose, and the box crops it. (#1595)
+    max-width: none;
+    transform: translateX(var(--#{base.$prefix}-carousel-mask-offset, 0px));
+  }
+
+  // Full-screen keeps its item box at the placement size (the engine shows the
+  // keyline with the clip), so its image is simply the box: the keyline is a
+  // vertical clip, and a sideways shift of the mask would leave the item's
+  // surface showing beside the photo. (#1595)
+  &--vertical &__image {
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+
+  // The content is laid out at the placement size like the image, cropped by
+  // the mask. It is pinned to the item's physical left and pulled left by the
+  // inset in both directions: the image's in-flow overflow changes side in
+  // RTL, the content's pin does not. (#1595)
+  &:not(&--vertical) &__content {
+    right: auto;
+    width: calc(100% + 2 * var(--#{base.$prefix}-carousel-mask-inset, 0px));
+    transform: translateX(calc(-1 * var(--#{base.$prefix}-carousel-mask-inset, 0px)));
   }
 
   // Text over the image fades out as the item shrinks
@@ -171,6 +236,23 @@ $component: '#{base.$prefix}-carousel';
       // An opaque halo keeps both edges of the ring distinct over images and scrims.
       box-shadow: 0 0 0 6px t.color('surface');
     }
+  }
+
+  // Full-screen's item is clipped to its visible keyline, so its outward focus
+  // ring is painted here, on an unclipped sibling the engine keeps at the
+  // focused item's visible keyline (#1613). The item keeps its placement size
+  // and its clip, so its image and custom content never resize mid-scroll.
+  &__focus-ring {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    z-index: 4;
+    pointer-events: none;
+    display: none;
+    // 3dp Secondary, 2dp outside the visible item, as the item's own ring.
+    // https://m3.material.io/components/carousel/specs
+    outline: 3px solid t.color('secondary');
+    outline-offset: 2px;
   }
 
   // Reduced motion: no smooth scrolling; the component keeps every item one size

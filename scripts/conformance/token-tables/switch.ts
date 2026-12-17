@@ -43,9 +43,6 @@ const tables: ComponentTables = {
     "md.comp.switch.disabled.track.opacity": "switch/track-opacity/unselected/disabled",
     "md.comp.switch.track.width": "switch/track-width",
   },
-  manual: [
-    { suffix: "handle.shadow-color", reason: "The handle paints no shadow, so the state-free shadow colour has nothing to sample." },
-  ],
 };
 
 export default tables;

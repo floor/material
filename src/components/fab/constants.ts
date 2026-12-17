@@ -15,13 +15,19 @@ export const FAB_VARIANTS = {
   /** Secondary tone colour */
   SECONDARY: 'secondary',
   /** Tertiary tone colour */
-  TERTIARY: 'tertiary'
+  TERTIARY: 'tertiary',
+  /** Baseline Surface colour (surface-container-high fill, primary foreground) */
+  SURFACE: 'surface',
+  /** Brand style: Surface Container High container, 36px icon, primary state layers */
+  BRANDED: 'branded'
 } as const;
 
 /**
  * FAB size variants
  */
 export const FAB_SIZES = {
+  /** 40px container with a 24px icon (baseline, not recommended in Expressive) */
+  SMALL: 'small',
   /** 56px diameter, for standard primary actions (default) */
   DEFAULT: 'default',
   /** 80px diameter with a 28px icon */
@@ -54,6 +60,8 @@ export const FAB_CLASSES = {
   ICON: 'fab__icon',
   /** Applied when FAB is lowered (pressed state) */
   LOWERED: 'fab--lowered',
+  /** Applied to small FABs (baseline, not recommended in Expressive) */
+  SMALL: 'fab--small',
   /** Applied to medium FABs */
   MEDIUM: 'fab--medium',
   /** Applied to large FABs */
@@ -73,6 +81,8 @@ export const FAB_TYPES = {
  * Default icon sizes based on FAB size
  */
 export const FAB_ICON_SIZES = {
+  /** Baseline, not recommended in Expressive */
+  SMALL: '24px',
   DEFAULT: '24px',
   MEDIUM: '28px',
   LARGE: '36px'

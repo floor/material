@@ -1,0 +1,7 @@
+{
+  "rows": [
+    { "token": "md.comp.full-screen-dialog.action-bar.on-scroll.container.elevation", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" },
+    { "token": "md.comp.full-screen-dialog.header.on-scroll.container.color", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" },
+    { "token": "md.comp.full-screen-dialog.header.on-scroll.container.elevation", "issue": 1238, "issueKey": "full-screen-dialog/on-scroll" }
+  ]
+}

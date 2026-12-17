@@ -54,7 +54,38 @@ const handleWidth = (token: string, fixtureCase: string): RowSpec => [
   cite(token),
 ];
 
+const baseline = (
+  suffix: string, property: string, aspect: RowSpec[2], probe: Probe, state = "rest",
+): RowSpec => cited(`md.comp.slider.${suffix}`, property, aspect, `baseline/${state}/light`, probe, "baseline");
+
+const baselineSpecs: RowSpec[] = [
+  baseline("handle.elevation", "Handle elevation", "elevation", elevation("handleInk")),
+  baseline("handle.shadow-color", "Handle shadow colour", "colour", { part: "handleInk", style: "boxShadow", shadowColour: true }),
+  baseline("label.container.color", "Label container colour", "colour", css("bubble", "backgroundColor"), "focus"),
+  baseline("label.container.elevation", "Label container elevation", "elevation", elevation("bubble"), "focus"),
+  baseline("label.container.height", "Label container height", "size", css("bubble", "height"), "focus"),
+  baseline("label.label-text.color", "Label text colour", "colour", css("bubble", "color"), "focus"),
+  baseline("label.label-text.font", "Label text font", "typography",
+    { part: "bubble", style: "fontFamily", requireFont: "Google Sans Text" }, "focus"),
+  ...([
+    ["font-size", "fontSize"], ["line-height", "lineHeight"],
+    ["size", "fontSize"], ["tracking", "letterSpacing"], ["weight", "fontWeight"],
+  ] as const).map(([name, style]) => baseline(`label.label-text.${name}`, `Label text ${name}`, "typography", css("bubble", style), "focus")),
+  baseline("with-tick-marks.container.shape", "Tick shape", "shape", css("tickStroke", "strokeLinecap")),
+  baseline("with-tick-marks.container.size", "Tick size", "size", css("tickStroke", "strokeWidth")),
+  ...([
+    ["active", "activeTickStroke", "activeTicks", "rest"],
+    ["inactive", "tickStroke", "ticks", "rest"],
+    ["disabled", "tickStroke", "ticks", "disabled"],
+  ] as const).flatMap(([state, stroke, layer, fixtureState]) => [
+    baseline(`with-tick-marks.${state}.container.color`, `${state} tick colour`, "colour", css(stroke, "stroke"), fixtureState),
+    baseline(`with-tick-marks.${state}.container.opacity`, `${state} tick opacity`, "colour",
+      { part: stroke, read: "opacity", paint: "stroke", opacityAncestor: layer }, fixtureState),
+  ]),
+];
+
 export const sliderCoverageSpecs: RowSpec[] = [
+  ...baselineSpecs,
   cornerRow("md.comp.slider.inactive.track.shape", "rest", "borderTopRightRadius", "xs/rest/light", undefined, true),
   cornerRow("md.comp.slider.active.track.shape", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
   cornerRow("md.comp.slider.active.track.outer-corner.corner-size", "active", "borderTopLeftRadius", "xs/rest/light", undefined, true),
@@ -64,6 +95,8 @@ export const sliderCoverageSpecs: RowSpec[] = [
   handleWidth("md.comp.slider.focus.handle.width", "xs/focus/light"),
   handleWidth("md.comp.slider.pressed.handle.width", "xs/pressed/light"),
   handleWidth("md.comp.slider.disabled.handle.width", "xs/disabled/light"),
+  cited("md.comp.slider.with-overlap.handle.outline.width", "Overlap outline width", "size", "xs/range-overlap/light", css("handleInk", "outlineWidth")),
+  cited("md.comp.slider.with-overlap.handle.outline.color", "Overlap outline colour", "colour", "xs/range-overlap/light", css("handleInk", "outlineColor")),
   ...sized.flatMap((size): RowSpec[] => [
     cornerRow(
       `md.comp.slider.${sizeWord[size]}.inactive.track.shape.trailing`,
@@ -74,24 +107,9 @@ export const sliderCoverageSpecs: RowSpec[] = [
       "active", "borderTopLeftRadius", `${size}/rest/light`, `size ${size}`,
     ),
   ]),
-  [
-    "m3/slider/with-tick-marks/container/size",
-    "Tick mark size",
-    "size",
-    "xs/discrete/light",
-    css("tickStroke", "strokeWidth"),
-    undefined,
-    undefined,
-    "md.comp.slider.with-tick-marks.container.size",
-    cite("md.comp.slider.with-tick-marks.container.size"),
-  ],
-  // Both fonts are read on the value bubble. The citation is the pinned family.
-  // The typography metric also identifies the role from size, weight, line height
-  // and tracking. The label token names label-medium; the bubble is label-large.
-  cited("md.comp.slider.label.label-text.font", "Label text font", "typography", "xs/focus/light", css("bubble", "fontFamily")),
+  // The Expressive value indicator has its own typography.
   cited("md.comp.slider.value-indicator.label.label-text.font", "Value indicator font", "typography", "xs/focus/light", css("bubble", "fontFamily")),
-  // The handle and the track paint no shadow, so the reading is Level0.
-  cited("md.comp.slider.handle.elevation", "Handle elevation", "elevation", "xs/rest/light", elevation("handleInk")),
+  // The track and disabled handle paint no shadow, so the reading is Level0.
   cited("md.comp.slider.track.elevation", "Track elevation", "elevation", "xs/rest/light", elevation("track")),
   cited("md.comp.slider.disabled.handle.elevation", "Disabled handle elevation", "elevation", "xs/disabled/light", elevation("handleInk")),
   // The bubble sits 12px above the painted handle, using the published handle height.
@@ -136,37 +154,21 @@ const painted: ReadonlyArray<readonly [string, string, string]> = [
   ["stop-indicator.container.opacity", "container.opacity", "dot"],
   ["inactive.stop-indicator.container.color", "container.color", "dot"],
   ["inactive.stop-indicator.container.opacity", "container.opacity", "dot"],
+  ["active.stop-indicator.container.color", "container.color", "activeDot"],
+  ["active.stop-indicator.container.opacity", "container.opacity", "activeDot"],
+  ["stop-indicator.color-selected", "container.color", "activeDot"],
   ["stop.color", "icon.color", "ticks"],
-  ["with-tick-marks.inactive.container.color", "icon.color", "ticks"],
-  ["with-tick-marks.active.container.color", "icon.color", "activeTicks"],
-  ["with-tick-marks.container.color", "icon.color", "ticks"],
-  ["with-tick-marks.inactive.container.opacity", "icon.opacity", "ticks"],
-  ["with-tick-marks.active.container.opacity", "icon.opacity", "activeTicks"],
-  ["with-tick-marks.container.opacity", "icon.opacity", "ticks"],
   ["value-indicator.container.color", "container.color", "bubble"],
   ["value-indicator.label.label-text.color", "label-text.color", "bubble"],
   ["value-indicator.label.label-text.size", "label-text.size", "bubble"],
   ["value-indicator.label.label-text.line-height", "label-text.line-height", "bubble"],
   ["value-indicator.label.label-text.tracking", "label-text.tracking", "bubble"],
   ["value-indicator.label.label-text.weight", "label-text.weight", "bubble"],
-  ["label.label-text.color", "label-text.color", "bubble"],
-  ["label.label-text.size", "label-text.size", "bubble"],
-  ["label.label-text.font-size", "label-text.size", "bubble"],
-  ["label.label-text.line-height", "label-text.line-height", "bubble"],
-  ["label.label-text.tracking", "label-text.tracking", "bubble"],
-  ["label.label-text.weight", "label-text.weight", "bubble"],
 ];
 
 const bubbleTails = painted
-  .filter(([tail]) => tail.startsWith("value-indicator.") || tail.startsWith("label.label-text."))
+  .filter(([tail]) => tail.startsWith("value-indicator."))
   .map(([tail]) => tail);
-const tickRestTails = [
-  "with-tick-marks.inactive.container.color",
-  "with-tick-marks.active.container.color",
-  "with-tick-marks.inactive.container.opacity",
-  "with-tick-marks.active.container.opacity",
-];
-const tickDisabledTails = ["with-tick-marks.container.color", "with-tick-marks.container.opacity"];
 
 export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "propertyAliases" | "manual" | "declared"> = {
   parts: {
@@ -183,8 +185,6 @@ export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "proper
     { match: { state: "disabled" }, fixtureCase: "xs/disabled/light" },
     { match: { state: "rest" }, fixtureCase: "xs/rest/light" },
     { match: { state: "rest" }, fixtureCase: "xs/focus/light", properties: bubbleTails },
-    { match: { state: "rest" }, fixtureCase: "xs/discrete/light", properties: tickRestTails },
-    { match: { state: "disabled" }, fixtureCase: "xs/discrete-disabled/light", properties: tickDisabledTails },
     { match: { state: "hover" }, fixtureCase: "xs/discrete-hover/light", properties: ["stop.color"] },
     { match: { state: "focus-visible" }, fixtureCase: "xs/discrete-focus/light", properties: ["stop.color"] },
     { match: { state: "pressed" }, fixtureCase: "xs/discrete-pressed/light", properties: ["stop.color"] },
@@ -193,12 +193,7 @@ export const sliderProbeTable: Pick<ComponentTables, "parts" | "cases" | "proper
     { suffix: "state-layer.color", reason: "The slider paints the handle itself and has no independent interaction state layer." },
     { suffix: "state-layer.opacity", reason: "The slider paints the handle itself and has no independent interaction state layer." },
     { suffix: "state-layer.size", reason: "The slider paints the handle itself and has no independent interaction state layer." },
-    { suffix: "label.container.color", reason: "The slider label has no painted container." },
-    { suffix: "label.container.height", reason: "The slider label has no painted container." },
-    { suffix: "label.container.elevation", reason: "The slider label has no painted container." },
-    { suffix: "handle.shadow-color", reason: "The handle does not paint an independent shadow colour." },
     { suffix: "active.handle.padding", reason: "The handle paints no padding box. The 6dp thumb-to-track gap is active.handle.leading-space." },
-    { suffix: "with-tick-marks.container.shape", reason: "Tick shape is the round stroke linecap, and the tick container paints no corner." },
   ],
   manual: [
     // The published gap row already measures this. The generator has no probe for the token name.

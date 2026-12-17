@@ -4,7 +4,7 @@ import { join } from "node:path";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import referencePins from "../../conformance/reference-pins.json";
 import { canonicalJson, sha256 } from "./matrix-hash";
-import { pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
+import { emphasizedTypography, pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
 import type { RowBinding, SpecReference } from "./matrix-types";
 import { CHIP_PROPERTY_TABLE, contextualPropertyFor, displayValue, PROPERTY_TABLE, propertyOf, RADIO_PROPERTY_TABLE, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
 
@@ -183,6 +183,11 @@ function specValue(value: string | null): string | null {
   if (shape && shapeRoles.some(role => role === shape)) return `Corner${pascal(shape)}`;
   const type = /^md\.sys\.typescale\.([a-z-]+)$/.exec(value)?.[1];
   if (type && typographyRoles.some(role => role === type)) return pascal(type);
+  const emphasized = /^md\.sys\.typescale\.emphasized\.([a-z-]+)$/.exec(value)?.[1];
+  if (emphasized) {
+    const role = `Emphasized${pascal(emphasized)}`;
+    if (Object.hasOwn(emphasizedTypography, role)) return role;
+  }
   const typescale = value.startsWith("md.sys.typescale.") ? composeTypescaleValue(value) : undefined;
   return typescale ?? (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
 }
@@ -196,6 +201,8 @@ function tokenSpec(token: SpineToken): SpecReference {
       && token.token === "md.comp.sheet.side.docked.modal.container.shape" ? "CornerLarge"
     : token.value === "md.sys.shape.corner.large.end"
       && token.token === "md.comp.navigation-drawer.container.shape" ? "CornerLarge"
+    : token.value === "md.sys.shape.corner.large.top"
+      && token.token === "md.comp.navigation-drawer.bottom.container.shape" ? "CornerLargeTop"
     : undefined;
   const resolved = edgeShape ?? specValue(token.value);
   const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];
@@ -261,6 +268,8 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   const search = name === "search-bar" || name === "search-view";
   const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
   const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
+  // The Material Baseline menu uses the singular list-item namespace.
+  if (name === "menu" && parts[0] === "list-item") match.variant ??= "baseline";
   if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
@@ -390,6 +399,11 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   }
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
+  // The fab branded set spells the indicator offset without the `focus.` prefix
+  // (md.comp.fab.branded.indicator.outline.offset), and an indicator only
+  // paints on the focused control, so the row reads the focus case — the same
+  // state: true the m3-bindings rule table gives this tail.
+  if (fab && match.state === "rest" && tail[0] === "indicator") match.state = "focus-visible";
   return { match, tail: tail.join(".") };
 }
 

@@ -33,14 +33,8 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
     items.forEach((item, index) => {
       if (!item) return;
       if (!isDataItem(item)) {
-        const element = document.createElement("div");
-        if (item.kind === "divider") {
-          element.className = getClass("list__divider"); element.setAttribute("role", "separator");
-          if (item.inset) element.classList.add(getClass("list__divider--inset"));
-        } else {
-          element.className = getClass("list__subheader"); element.setAttribute("role", "presentation");
-          element.textContent = itemLabel(item);
-        }
+        const element = renderAnatomy(item, getClass);
+        element.setAttribute("role", item.kind === "divider" ? "separator" : "presentation");
         fragment.append(element); return;
       }
       let element: HTMLElement;

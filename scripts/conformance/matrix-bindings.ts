@@ -2,7 +2,7 @@ import measuredProbeBindings from "../../conformance/probe-measurement-bindings.
 import { badgeBindings } from "./badge-bindings";
 import { bottomSheetCoverageSpecs } from "./bottom-sheet-bindings";
 import { checkboxTailSpecs } from "./checkbox-bindings";
-import { chipCoverageSpecs } from "./chips-coverage-bindings";
+import { chipBaselineCase, chipBaselineRows, chipCoverageSpecs } from "./chips-coverage-bindings";
 import { sideSheetCoverageSpecs } from "./side-sheet-bindings";
 import { datePickerCoverageSpecs } from "./datepicker-bindings";
 import { dialogCoverageSpecs } from "./dialog-bindings";
@@ -15,10 +15,12 @@ import { searchCoverageSpecs } from "./search-bindings";
 import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
+import { withTextFieldBaseline } from "./text-field-baseline";
 import { timePickerCoverageSpecs } from "./timepicker-bindings";
 import { toolbarCoverageSpecs } from "./toolbar-bindings";
 import { extendedFabFontBindings } from "./extended-fab-bindings";
 import { extendedFabBindings, fabBindings, fabMenuBindings } from "./fab-family-bindings";
+import { iconButtonBindings } from "./icon-button-bindings";
 import { snackbarBindings } from "./snackbar-bindings";
 import type { FixtureBinding, Probe, RowBinding, RowSpec, SpecReference } from "./matrix-types";
 import { appendGeneratedRows, generateComponentRows, generatedTokenSpec, loadComponentTables } from "./token-generator";
@@ -78,9 +80,14 @@ function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureN
     const aliases = [...new Set(aliasTokens.get(row.key) ?? [])];
     return aliases.length ? { ...row, m3Tokens: aliases } : row;
   });
-  return { fixture: fixtureName, id, name, rows: [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens),
-    ...additional,
-  ] };
+  const rows = [...appendGeneratedRows(withAliases, generateComponentRows(id, tables).rows, tokens), ...additional];
+  if (id === "chips") {
+    for (const row of rows) {
+      const baseline = chipBaselineRows[row.key];
+      if (baseline) row.case = chipBaselineCase(baseline);
+    }
+  }
+  return { fixture: fixtureName, id, name, rows };
 }
 
 const buttonSizes = [
@@ -394,6 +401,9 @@ export const bindings: FixtureBinding[] = [
     ["end-padding/no-fab/rest", "End padding without FAB", "spacing", "plain/base/light", css("root", "paddingRight")],
     ["container-height/no-fab/rest", "Bottom app bar height without FAB", "size", "plain/base/light", height("root"), "BottomAppBarTokens.ContainerHeight"],
     ["container-colour/no-fab/rest", "Bottom app bar tone without FAB", "colour", "plain/base/light", colour("root"), "BottomAppBarTokens.ContainerColor"],
+    ["m3/bottom-app-bar/container/elevation", "Container elevation", "elevation", "plain/base/light", elevation("root"),
+      "BottomAppBarTokens.ContainerElevation", undefined, "md.comp.bottom-app-bar.container.elevation",
+      generatedTokenSpec("bottom-app-bar", "md.comp.bottom-app-bar.container.elevation")],
     ["m3/bottom-app-bar/container/shape", "Container shape", "shape", "plain/base/light", corner("root"),
       "BottomAppBarTokens.ContainerShape", undefined, "md.comp.bottom-app-bar.container.shape",
       generatedTokenSpec("bottom-app-bar", "md.comp.bottom-app-bar.container.shape")],
@@ -452,7 +462,7 @@ export const bindings: FixtureBinding[] = [
   fixture("carousel", "Carousel", [
     ["mixed-item-widths/uncontained/rest", "Mixed item widths", "size", "uncontained/mixed", different("first", "second", "width")],
     ["mixed-aspect-ratios/uncontained/rest", "Mixed item aspect ratios", "size", "uncontained/mixed", different("first", "second", "aspectRatio")],
-    ["item-state/all/disabled", "Disabled item state", "other", "uncontained/base/light", present("disabled")],
+    ["item-state/all/disabled", "Disabled item state", "other", "multi-browse/disabled", present("disabled")],
     ["inline-padding/multi-browse/rest", "Inline start padding", "spacing", "multi-browse/base/light", inset("first", "root", "left")],
     ["item-gap/multi-browse/rest", "Inter-item gap", "spacing", "multi-browse/base/light", gap("first", "second", "right")],
     ["block-padding/uncontained/rest", "Block start padding", "spacing", "uncontained/base/light", inset("first", "root", "top")],
@@ -469,6 +479,14 @@ export const bindings: FixtureBinding[] = [
     ["inline-padding/uncontained/rest", "Inline start padding", "spacing", "uncontained/base/light", inset("first", "root", "left"), undefined, "uncontained"],
     ["corner/multi-browse", "Item corner radius", "shape", "multi-browse/base/light", corner("first"), undefined, "multi-browse"],
     ["density/multi-browse/minus-one", "Container height", "density", "multi-browse/density/-1", height("root"), undefined, "multi-browse"],
+    // Outlined item (#1148); outline.width is null in M3 and absent in Compose (reasoned no-value).
+    ["m3/carousel-item/with-outline/outline/color", "Outlined item outline colour", "colour", "outlined/rest", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.outline.color")],
+    ["m3/carousel-item/with-outline/hover/outline/color", "Outlined item hover outline colour", "colour", "outlined/hover", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.hover.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.hover.outline.color")],
+    ["m3/carousel-item/with-outline/focus/outline/color", "Outlined item focus outline colour", "colour", "outlined/focus", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.focus.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.focus.outline.color")],
+    ["m3/carousel-item/with-outline/pressed/outline/color", "Outlined item pressed outline colour", "colour", "outlined/pressed", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.pressed.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.pressed.outline.color")],
+    // Disabled outlined item (#1147).
+    ["m3/carousel-item/with-outline/disabled/outline/color", "Disabled outlined item outline colour", "colour", "outlined/disabled", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.color")],
+    ["m3/carousel-item/with-outline/disabled/outline/opacity", "Disabled outlined item outline opacity", "other", "outlined/disabled", { part: "first", read: "opacity", paint: "borderTopColor" }, undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.opacity", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.opacity")],
   ]),
   fixture("checkbox", "Checkbox", [
     ["box-height/default", "Box height", "size", "unselected/rest", height("icon"), "CheckboxTokens.ContainerSize"],
@@ -613,6 +631,8 @@ export const bindings: FixtureBinding[] = [
     ["close-icon-colour/full-screen/rest", "Full-screen close icon tone", "colour", "900/fullscreen/light/rest", css("closeIcon", "color")],
     ["corner/basic", "Container corner radius", "shape", "900/medium/light/rest", corner("dialog"), "DialogTokens.ContainerShape", "basic"],
     ["colour/basic", "Container tone", "colour", "900/medium/light/rest", colour("dialog"), "DialogTokens.ContainerColor", "basic"],
+    ["headline-colour/basic", "Headline tone", "colour", "900/medium/light/rest", css("title", "color"), "DialogTokens.HeadlineColor", "basic"],
+    ["supporting-text-colour/basic", "Supporting text tone", "colour", "900/medium/light/rest", css("body", "color"), "DialogTokens.SupportingTextColor", "basic"],
     ["body-tracking/basic", "Body letter spacing", "typography", "900/medium/light/rest", css("body", "letterSpacing"), "TypeScaleTokens.BodyMediumTracking", "basic"],
     ["close-focus/basic", "Close button focus indicator", "focus", "900/medium/light/close-focus", outline("close"), undefined, "basic"],
     ["min-width/basic", "Container width at 320px", "size", "320/medium/light/basic-geometry", width("dialog"), undefined, "basic"],
@@ -643,6 +663,7 @@ export const bindings: FixtureBinding[] = [
   fixture("fab", "FAB", [
     ["focus-ring/default/focus", "Keyboard focus indicator", "focus", "primary-container/default/focus", outline("root")],
     ...fabGeometry,
+    ["container-corner/default", "Container corner radius", "shape", "size/default/rest", corner("root"), "FabBaselineTokens.ContainerShape", "default"],
     ...fabBindings,
   ]),
   fixture("fab-menu", "FAB menu", [
@@ -663,6 +684,7 @@ export const bindings: FixtureBinding[] = [
     ["outline-colour/outlined", "Outline colour", "colour", "outlined/m/rest", css("root", "borderTopColor"), "OutlinedIconButtonTokens.OutlineColor", "outlined"],
     ["icon-size/size-s", "Icon size", "size", "filled/s/rest", width("icon"), "SmallIconButtonTokens.IconSize", "filled, size s"],
     ["focus-ring/filled/focus", "Focus indicator", "focus", "filled/m/focus", outline("root"), undefined, "filled"],
+    ...iconButtonBindings,
   ]),
   fixture("list", "List", [
     ...listCoverageSpecs,
@@ -752,6 +774,8 @@ export const bindings: FixtureBinding[] = [
     ["indicator-width/standard/selected", "Standard selected pill width", "size", "standard/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
     ["label-weight/standard/selected", "Selected label weight", "typography", "standard/light/ltr/selected/rest/0", css("label", "fontWeight"), "NavigationDrawerTokens.LabelTextFont"],
     ["container-width/modal", "Container width", "size", "modal/light/ltr/selected/rest/0", width("container"), "NavigationDrawerTokens.ContainerWidth", "modal"],
+    ["bottom-container-shape", "Bottom drawer corner radius", "shape", "modal-bottom/light/ltr/selected/rest/0", corner("container"), "NavigationDrawerTokens.BottomContainerShape", "bottom", "md.comp.navigation-drawer.bottom.container.shape",
+      generatedTokenSpec("navigation-drawer", "md.comp.navigation-drawer.bottom.container.shape")],
     ["indicator-height", "Indicator height", "size", "modal/light/ltr/selected/rest/0", height("indicator"), "NavigationDrawerTokens.ActiveIndicatorHeight"],
     ["indicator-width", "Indicator width", "size", "modal/light/ltr/selected/rest/0", width("indicator"), "NavigationDrawerTokens.ActiveIndicatorWidth"],
     ["indicator-colour", "Indicator tone", "colour", "modal/light/ltr/selected/rest/0", colour("indicatorFill"), "NavigationDrawerTokens.ActiveIndicatorColor"],
@@ -933,7 +957,7 @@ export const bindings: FixtureBinding[] = [
     ["checkmark-size", "Checkmark size", "size", "single/rest", width("checkmark"), "OutlinedSegmentedButtonTokens.IconSize"],
     ["icon-size", "Icon size", "size", "single/icons", width("icon"), "OutlinedSegmentedButtonTokens.IconSize", undefined,
       "md.comp.outlined-segmented-button.with-icon.icon.size", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.with-icon.icon.size")],
-    ["selected-icon-colour", "Selected icon tone", "colour", "single/rest", css("checkmark", "color"), undefined, undefined,
+    ["selected-icon-colour", "Selected icon tone", "colour", "single/rest", css("checkmark", "color"), "OutlinedSegmentedButtonTokens.SelectedIconColor", undefined,
       "md.comp.outlined-segmented-button.selected.with-icon.icon.color", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.selected.with-icon.icon.color")],
     ["selected-container-colour/single", "Selected container tone", "colour", "single/rest", colour("first paint"),
       "OutlinedSegmentedButtonTokens.SelectedContainerColor", "single-select",
@@ -1074,8 +1098,7 @@ export const bindings: FixtureBinding[] = [
     ["selected-handle-width", "Selected handle width", "size", "selected/rest", width("thumb"), "SwitchTokens.SelectedHandleWidth"],
     ["selected-track-colour", "Selected track tone", "colour", "selected/rest", colour("track"), "SwitchTokens.SelectedTrackColor"],
     ["selected-disabled-handle-colour", "Disabled selected handle tone", "colour", "selected/disabled", colour("thumb"), "SwitchTokens.DisabledSelectedHandleColor"],
-    // The thumb paints no shadow in any state. Rest is the default for this state-free token,
-    // and the reading is still Level0 against the Level1 spec.
+    // State-free handle elevation (Level1 at rest; disabled drops to Level0).
     ["m3/switch/handle/elevation", "Handle elevation", "elevation", "unselected/rest", elevation("thumb"),
       undefined, undefined, "md.comp.switch.handle.elevation",
       generatedTokenSpec("switch", "md.comp.switch.handle.elevation")],
@@ -1099,7 +1122,7 @@ export const bindings: FixtureBinding[] = [
       undefined, "secondary", "md.comp.secondary-navigation-tab.label-text.font",
       generatedTokenSpec("tabs", "md.comp.secondary-navigation-tab.label-text.font")],
   ]),
-  fixture("text-field", "Text field", [
+  withTextFieldBaseline(fixture("text-field", "Text field", [
     ...textFieldCoverageSpecs,
     ["trailing-action-focus-ring/filled/focus", "Trailing action focus ring", "focus", "filled/trailing-focus", outline("trailing")],
     ["trailing-action-focus-ring/outlined/focus", "Trailing action focus ring", "focus", "outlined/trailing-focus", outline("trailing")],
@@ -1109,7 +1132,7 @@ export const bindings: FixtureBinding[] = [
     ["corner/outlined", "Container corner radius", "shape", "outlined/light/rest", corner("outline"), "OutlinedTextFieldTokens.ContainerShape", "outlined"],
     ["outline-width/outlined-focus", "Focus outline width", "focus", "outlined/light/focus", css("outline", "borderTopWidth"), "OutlinedTextFieldTokens.FocusOutlineWidth", "outlined"],
     ["leading-icon/filled", "Leading icon size", "size", "filled/light/rest", width("leadingIcon"), "FilledTextFieldTokens.LeadingIconSize", "filled"],
-  ]),
+  ])),
   fixture("time-picker", "Time picker", [
     ["scroll-variant/scroll/rest", "Scroll variant", "other", "input/scroll", present("scroll")],
     ["inline-embedding/input/rest", "Inline input embedding", "other", "input/inline", present("inline")],
@@ -1133,7 +1156,7 @@ export const bindings: FixtureBinding[] = [
     ["field-label-colour/input/focus", "Focused time field label · md.comp.time-input.time-input-field.focus.label-text.color", "colour", "input/hours/focus/light", css("hours", "color"), "TimeInputTokens.TimeFieldFocusLabelTextColor", "input"],
     ["field-label-colour/input/hover", "Hovered time field label · md.comp.time-input.time-input-field.hover.label-text.color", "colour", "input/minutes/hover/light", css("mins", "color"), "TimeInputTokens.TimeFieldHoverLabelTextColor", "input"],
     ["field-shape/input", "Time field shape · md.comp.time-input.time-input-field.container.shape", "shape", "input/base/light", corner("hours"), "TimeInputTokens.TimeFieldContainerShape", "input"],
-    ["field-font/input", "Time field label · md.comp.time-input.time-input-field.label-text.font", "typography", "input/base/light", css("hours", "fontSize"), "TimeInputTokens.TimeFieldLabelTextFont", "input"],
+    ["field-font/input", "Time field label · md.comp.time-input.time-input-field.label-text.font", "typography", "input/base/light", css("inputTypography", "fontSize"), "TimeInputTokens.TimeFieldLabelTextFont", "input"],
     ["focus-colour/input", "Focus indicator tone · md.comp.time-input.focus.indicator.color", "colour", "input/period-selected/focus/light", css("selectedPeriod", "outlineColor"), "TimeInputTokens.FocusIndicatorColor", "input"],
     ["handle-colour/dial", "Dial handle tone · md.comp.time-picker.clock-dial.selector.handle.container.color", "colour", "dial/base/light", colour("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerColor", "dial"],
     ["handle-shape/dial", "Dial handle shape · md.comp.time-picker.clock-dial.selector.handle.container.shape", "shape", "dial/base/light", corner("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerShape", "dial"],
@@ -1211,6 +1234,7 @@ export const bindings: FixtureBinding[] = [
     ["floating/standard-colour", "Floating standard tone", "colour", "floating/standard/base/light", colour("bar"), "FloatingToolbarTokens.StandardContainerColor"],
     ["floating/vibrant-colour", "Floating vibrant tone", "colour", "floating/vibrant/base/light", colour("bar"), "FloatingToolbarTokens.VibrantContainerColor"],
     ["floating/start-padding", "Floating start padding", "spacing", "floating/standard/base/light", css("bar", "paddingLeft"), "FloatingToolbarTokens.ContainerLeadingSpace"],
+    ["floating/shape", "Floating container shape", "shape", "floating/standard/base/light", corner("bar"), "FloatingToolbarTokens.ContainerShape"],
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
     ...toolbarCoverageSpecs,
   ]),
@@ -1349,6 +1373,9 @@ export const bindings: FixtureBinding[] = [
       "md.comp.app-bar.medium.icon.size", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.icon.size")],
     ["title-type/medium", "Title typography", "typography", "medium/rest/light", css("title", "fontSize"), "AppBarMediumTokens.TitleFont", "medium",
       "md.comp.app-bar.medium.title.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.title.font")],
+    // The LabelLarge metrics also match TitleSmall. Compare weight and retain the full metrics.
+    ["subtitle-type/medium", "Subtitle typography", "typography", "probe/medium/native-subtitle", css("subtitle", "fontWeight"), undefined, "medium",
+      "md.comp.app-bar.medium.subtitle.font", generatedTokenSpec("app-bar", "md.comp.app-bar.medium.subtitle.font")],
     ["container-height/medium-flexible", "Bar height", "size", "small/medium-flexible", height("root"), "AppBarMediumFlexibleTokens.ContainerHeight", "medium flexible",
       "md.comp.app-bar.medium-flexible.container.height", generatedTokenSpec("app-bar", "md.comp.app-bar.medium-flexible.container.height")],
     ["container-height/medium-flexible/with-subtitle", "Bar height with subtitle", "size", "small/subtitle", height("root"), "AppBarMediumFlexibleTokens.LargeContainerHeight", "medium flexible",

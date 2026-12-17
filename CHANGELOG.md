@@ -31,6 +31,85 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.19.0] - 2026-12-14
+
+### Added
+
+- **FAB**: add baseline `size: "small"` (40dp, #1662) and Extended FAB `size: "baseline"` (not recommended in Expressive) (#1671)
+- **Scroll field**: `createScrollField` and `<m-scroll-field>` support finite and looping lists, keyboard selection and text entry. (#1505)
+- **Slider**: Use `variant: "baseline"` or `<m-slider variant="baseline">` for the circular thumb and thin track. (#1680)
+
+### Changed
+
+- **Components**: the lifecycle emitter is made on first subscription; idle heap falls by 168-243 B per instance in the measured components. (#1601)
+- **Select**: The popup now uses the expressive menu surface by default; `popupSurface: "baseline"` keeps the M3 select look. (#1708)
+- **Carousel**: the carousel and time picker share a scroll engine. Carousel motion matched all 1,826 samples in 12 replays with 0 px difference. (#1505)
+- **Switch**: The default thumb graphic is built once per document and cloned per switch; 1,000 create + attach -13.30 ms factory, -11.15 ms element. (#1607)
+
+### Fixed
+
+- **Select**: paint the `OnSurface` `0.08` hover state layer on outlined select (default and error hover), matching filled select. (#1700)
+- **Text field**: set `line-height: calc(16px / 0.75)` on outlined floated labels so the painted line height is `16px` instead of `18px`. (#1673)
+- **Text field**: paint a `3px` focused outlined border and `3px` filled active indicator, keeping `2px` on filled select. (#1677)
+- **Button**: Disabled outlined and text buttons now paint the Material 3 on-surface 10% container fill instead of transparent. (#1682)
+- **Chips**: Avatar input chips now paint the Material 3 full-pill container shape (`CornerFull`) when unselected (`8px` before, `9999px` after). (#1674)
+- **Icon button**: corner-radius transitions now use the Material 3 Expressive fast-spatial spring (`425ms` `linear()`) instead of `50ms` accelerate (#1698)
+- **List**: Disabled actions paint an OnSurface state layer at 10% opacity in both selection states. (#1659)
+- **Menu**: Closing a menu while focus is in a submenu returns focus to its anchor. (#1443)
+- **Menu**: Vibrant hover, focus and open-submenu state layers use the intended color role. (#1666)
+- **Menu**: Default-density items reserve a 48 px touch target. Submenu cues follow the menu's reading direction. (#1461)
+- **Scroll field**: keep width in input mode, exit on blur, wire `aria-labelledby`, numeric `inputmode`, and `setValues` sync/cancel. (#1649)
+- **Scroll field**: Setting a value with `force: true` cancels a pending keyboard step so text editing opens on the requested value. (#1650)
+- **Scroll field**: Repeated clicks on a field row or carousel slide keep the motion smooth and select the last item clicked. (#1646)
+- **Slider**: align value indicator weight (`400`) and tracking (`0.5px`) to M3 tokens and classify pre-Expressive baseline slider tokens (#1680)
+- **Switch**: paint the selected thumb icon in `primary` and give the enabled handle Level 1 elevation shadow while keeping disabled handles flat (#1393)
+- **Toolbar**: The first scroll establishes the baseline for hiding or collapsing, and connecting a toolbar defers the initial scroll read. (#1025)
+
+## [3.18.7] - 2026-12-14
+
+### Fixed
+
+- **Carousel**: Full-screen keeps its outward focus ring unclipped mid-scroll, with images and custom content at placement size while moving. (#1703)
+
+## [3.18.6] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Retarget rapid clicks during a click spring with momentum kept, and start spaced wheel turns from the running destination. (#1651)
+- **Carousel**: The wheel goes to a slide without pulling back or stalling. (#1648)
+- **Icon button**: [@jay23606](https://github.com/jay23606) fixed `setShape("round")`, so the round class, radii and pressed morph apply again. (#1597)
+
+## [3.18.5] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: The SSR preview keeps the real mask inset under reduced motion, so the first paint matches the upgraded element. (#1615)
+
+## [3.18.4] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Full-screen items have rounded corners again by default (square since 3.18.1). (#1620)
+
+## [3.18.3] - 2026-12-13
+
+### Fixed
+
+- **Carousel**: Pinned off-screen anchor slides no longer paint a sliver inside the 16px edge padding at rest (regressed in 3.18.1). (#1618)
+- **Carousel**: Full-screen items keep rounded corners between photos mid-scroll (regressed in 3.18.1). (#1620)
+- **Tooltip**: The z-index scale now places tooltips (1100) above modal overlays (1000). (#1611)
+- **Tabs**: The divider no longer takes the tab's bottom pixel, so the full 48px target is clickable. (#1471)
+- **Tooltip**: The `zIndex` option sets the inline `z-index` via the CSS style object instead of a raw style attribute. (#911)
+
+## [3.18.2] - 2026-12-12
+
+### Fixed
+
+- **Carousel**: Item images keep their size (full-screen's photo stays on its item) while the keyline mask changes; focus rings stay outside. (#1595)
+- **Carousel**: Every item stays in the accessibility tree at rest; an off-screen item is clipped rather than hidden, and leaves the tab order. (#1587)
+- **Carousel**: A slide's `data:image/` URL paints; the image was refused as an unsafe URL. (#1490)
+- **Bottom sheet**: Escape closes only the topmost nested bottom or side sheet; the outer sheet stays open. (#1474)
+
 ## [3.18.1] - 2026-12-12
 
 ### Changed
@@ -415,7 +494,14 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.18.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.19.0...HEAD
+[3.19.0]: https://github.com/floor/material/compare/v3.18.7...v3.19.0
+[3.18.7]: https://github.com/floor/material/compare/v3.18.6...v3.18.7
+[3.18.6]: https://github.com/floor/material/compare/v3.18.5...v3.18.6
+[3.18.5]: https://github.com/floor/material/compare/v3.18.4...v3.18.5
+[3.18.4]: https://github.com/floor/material/compare/v3.18.3...v3.18.4
+[3.18.3]: https://github.com/floor/material/compare/v3.18.2...v3.18.3
+[3.18.2]: https://github.com/floor/material/compare/v3.18.1...v3.18.2
 [3.18.1]: https://github.com/floor/material/compare/v3.18.0...v3.18.1
 [3.18.0]: https://github.com/floor/material/compare/v3.17.4...v3.18.0
 [3.17.4]: https://github.com/floor/material/compare/v3.17.3...v3.17.4

@@ -15,6 +15,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { DISPATCH_ONLY, GROUPS, NIGHTLY_ONLY, RELEASE_ONLY, type NonGroupCheck, type NonGroupEvent } from "../../scripts/ci-checks";
+import { COVERED_ALIASES, isCheckCommand, NON_GROUP_COMMANDS } from "./ci-workload";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const manifest = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> };
@@ -23,21 +24,6 @@ const ciYml = readFileSync(resolve(ROOT, ".github/workflows/ci.yml"), "utf8");
 const reviewCurrentYml = readFileSync(resolve(ROOT, ".github/workflows/review-current.yml"), "utf8");
 
 const VALID_EVENTS = new Set<NonGroupEvent>(["release:prepare", "nightly", "dispatch"]);
-
-// Commands that are local convenience wrappers around scripts already verified
-// by GROUPS (e.g. split into :a/:b or per-engine) or by `bun test`.
-const COVERED_ALIASES: Readonly<Record<string, string>> = {
-  "carousel-layout-padding:check": "carousel-layout-padding-chromium:check + carousel-layout-padding-webkit:check (GROUPS)",
-  "elements:check": "elements:check:a + elements:check:b (GROUPS)",
-  "keyboard-focus:check": "core:check (GROUPS)",
-  "references:check": "matrix:check via scripts/check-matrix-references.ts (GROUPS)",
-  "ssr:check": "ssr:check:a + ssr:check:b (GROUPS)",
-  "ssr-parity:check": "ssr:check:a via scripts/check-ssr.ts (GROUPS)",
-  "ssr-security:check": "ssr:check:a + ssr:check:b via scripts/check-ssr.ts (GROUPS)",
-  "component-exports:check": "test/component-exports.test.ts (bun test)",
-  "root-exports:check": "test/root-exports.test.ts (bun test)",
-  "type-shapes:check": "test/type-shapes.test.ts (bun test)",
-};
 
 const NON_GROUP_MAPS: readonly [string, Readonly<Record<string, NonGroupCheck>>][] = [
   ["RELEASE_ONLY", RELEASE_ONLY],
@@ -88,6 +74,9 @@ function collectReachableScripts(seedCommands: Iterable<string>, extraSeedScript
 
   while (queue.length > 0) {
     const cur = queue.shift()!;
+    // The registry lists paths for other events as data. Importing GROUPS
+    // does not execute those files. Actual group commands seed the walk above.
+    if (cur === "scripts/ci-checks.ts") continue;
     const text = readFileSync(resolve(ROOT, cur), "utf8");
     for (const match of text.matchAll(/scripts\/[\w./-]+\.ts/g)) addFile(match[0]);
     for (const match of text.matchAll(/["'](\.\.?\/[\w./-]+)["']/g)) {
@@ -113,22 +102,22 @@ const groupScripts = collectReachableScripts(groupCommands, []);
 
 // Non-browser CI commands run directly in ci.yml (excluding nightly/release-only
 // commands so those stay enforced by NIGHTLY_ONLY / RELEASE_ONLY).
-const nonBrowserCiCommands = new Set<string>();
-for (const cmd of Object.keys(scripts)) {
-  if (groupCommands.has(cmd)) continue;
-  if (cmd in RELEASE_ONLY || cmd in NIGHTLY_ONLY) continue;
-  if (ciYml.includes(cmd)) nonBrowserCiCommands.add(cmd);
-}
+const nonBrowserCiCommands = new Set(NON_GROUP_COMMANDS.filter(cmd =>
+  cmd in scripts && !(cmd in RELEASE_ONLY) && !(cmd in NIGHTLY_ONLY)));
 const workflowExtraScripts = [
   ...[...ciYml.matchAll(/scripts\/[\w./-]+\.ts/g)].map((m) => m[0]),
   ...[...reviewCurrentYml.matchAll(/scripts\/[\w./-]+\.ts/g)].map((m) => m[0]),
 ].filter((s) => !(s in RELEASE_ONLY) && !(s in NIGHTLY_ONLY));
 const nonBrowserCiScripts = collectReachableScripts(nonBrowserCiCommands, workflowExtraScripts);
 
-const isCheckCommand = (name: string): boolean =>
-  name.endsWith(":check") || name.includes(":check:") || name.startsWith("check:");
-
 describe("check coverage", () => {
+  test("reading CI registrations leaves scheduled checks separate from direct invocations", () => {
+    const registry = "scripts/ci-checks.ts";
+    const scheduled = "scripts/check-dist-tags.ts";
+    expect(collectReachableScripts([], [registry]).has(scheduled)).toBe(false);
+    expect(collectReachableScripts([], [registry, scheduled]).has(scheduled)).toBe(true);
+  });
+
   test("every package.json *:check command is in a GROUP, a CI job, an alias, or RELEASE_ONLY/NIGHTLY_ONLY/DISPATCH_ONLY", () => {
     const missing: string[] = [];
     for (const cmd of Object.keys(scripts).filter(isCheckCommand).sort()) {

@@ -25,18 +25,10 @@
     }
   },
   "badge": {
-    "BadgeTokens.kt": {
-      "unmeasured": [
-        "LargeLabelTextFont"
-      ]
-    }
+    "BadgeTokens.kt": {}
   },
   "bottom-app-bar": {
-    "BottomAppBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation"
-      ]
-    }
+    "BottomAppBarTokens.kt": {}
   },
   "bottom-sheet": {
     "DragHandleTokens.kt": {
@@ -242,7 +234,6 @@
       "unmeasured": [
         "DateLabelTextFont",
         "DateSelectedLabelTextColor",
-        "DateTodayContainerOutlineColor",
         "DateTodayLabelTextColor",
         "DateUnselectedLabelTextColor",
         "HeaderHeadlineColor",
@@ -270,11 +261,9 @@
         "ActionLabelTextFont",
         "ActionPressedLabelTextColor",
         "ContainerElevation",
-        "HeadlineColor",
         "HeadlineFont",
         "IconColor",
         "IconSize",
-        "SupportingTextColor",
         "SupportingTextFont"
       ]
     },
@@ -301,6 +290,9 @@
       "unmeasured": []
     },
     "ExtendedFabPrimaryTokens.kt": {
+      "measured": {
+        "LabelTextFont": "extended-fab/m3/extended-fab/primary/label-text/font"
+      },
       "unmeasured": [
         "LoweredContainerElevation",
         "LoweredFocusContainerElevation",
@@ -654,7 +646,6 @@
         "ActiveLabelTextColor",
         "ActivePressedIconColor",
         "ActivePressedLabelTextColor",
-        "BottomContainerShape",
         "ContainerHeightPercent",
         "ContainerShape",
         "FocusIndicatorColor",
@@ -753,7 +744,6 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "SelectedIconColor",
         "LabelTextFont"
       ],
       "unmeasuredNotes": {
@@ -1100,7 +1090,6 @@
       "unmeasured": [
         "ContainerBetweenSpace",
         "ContainerExternalPadding",
-        "ContainerShape",
         "ContainerTrailingSpace",
         "VibrantButtonSelectedContainerColor",
         "VibrantButtonSelectedIconColor",

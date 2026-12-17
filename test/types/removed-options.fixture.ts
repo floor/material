@@ -65,18 +65,20 @@ export const labelFloating = TEXT_FIELD_CLASSES.LABEL_FLOATING;
 // @ts-expect-error the dial is DOM, not a canvas
 export const dialCanvas = TIMEPICKER_SELECTORS.DIAL_CANVAS;
 
-// The FAB's surface style and small size, deprecated since 0.8 (M3 Expressive)
+// The FAB's Surface color style is restored in 3.20.0 for #1154 (small size restored in 3.19.0 for #1662)
 import type { FabVariant, FabSize } from "../../src/components/fab/types";
 import type { ExtendedFabVariant } from "../../src/components/extended-fab/types";
 import { FAB_SIZES, FAB_VARIANTS } from "../../src/components/fab/constants";
-// The options take any string; their named unions no longer list the removed values
+import { EXTENDED_FAB_VARIANTS } from "../../src/components/extended-fab/constants";
+// The options take any string; their named unions list the supported values
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-export const noSurface: Equals<Extract<FabVariant | ExtendedFabVariant, "surface">, never> = true;
-export const noSmall: Equals<Extract<FabSize, "small">, never> = true;
-// @ts-expect-error FAB_SIZES.SMALL is gone with the size
-export const fabSmallKey = FAB_SIZES.SMALL;
-// @ts-expect-error FAB_VARIANTS.SURFACE is gone with the style
-export const fabSurfaceKey = FAB_VARIANTS.SURFACE;
+export const hasSurface: Equals<Extract<FabVariant | ExtendedFabVariant, "surface">, "surface"> = true;
+export const hasBranded: Equals<Extract<ExtendedFabVariant, "branded">, "branded"> = true;
+export const hasSmall: Equals<Extract<FabSize, "small">, "small"> = true;
+export const fabSmallKey: "small" = FAB_SIZES.SMALL;
+export const fabSurfaceKey: "surface" = FAB_VARIANTS.SURFACE;
+export const extendedFabSurfaceKey: "surface" = EXTENDED_FAB_VARIANTS.SURFACE;
+export const extendedFabBrandedKey: "branded" = EXTENDED_FAB_VARIANTS.BRANDED;
 
 // Renamed members whose new names 0.10 already had
 import type { ChipConfig } from "../../src/components/chips/types";
@@ -101,10 +103,8 @@ export const iconButtonRippleOpacity = ICON_BUTTON_RIPPLE.OPACITY;
 export const groupRippleTiming = BUTTON_GROUP_DEFAULTS.RIPPLE_TIMING;
 // @ts-expect-error BUTTON_GROUP_DEFAULTS.RIPPLE_OPACITY: rippleConfig.opacity is gone
 export const groupRippleOpacity = BUTTON_GROUP_DEFAULTS.RIPPLE_OPACITY;
-// @ts-expect-error FAB_CLASSES.SMALL is gone with the small size
-export const fabSmallClass = FAB_CLASSES.SMALL;
-// @ts-expect-error FAB_ICON_SIZES.SMALL is gone with the small size
-export const fabSmallIcon = FAB_ICON_SIZES.SMALL;
+export const fabSmallClass: "fab--small" = FAB_CLASSES.SMALL;
+export const fabSmallIcon: "24px" = FAB_ICON_SIZES.SMALL;
 // @ts-expect-error CheckboxVariant was the type of the removed variant option
 import type { CheckboxVariant } from "../../src/components/checkbox";
 export type OldCheckboxVariant = CheckboxVariant;

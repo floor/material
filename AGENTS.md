@@ -3,9 +3,9 @@
 How this repository is built, checked and shipped, written for coding agents and precise enough
 to follow without guessing. Every command below was run in this checkout with its output quoted.
 
-Follow the [contributor guide](.github/CONTRIBUTING.md) for the local checks and release workflow. Run `bun run ts:check`, `bun run lint` and the tests for the change before pushing a branch.
+Follow the [contributor guide](CONTRIBUTING.md) for the local checks and release workflow. Run `bun run ts:check`, `bun run lint` and the tests for the change before pushing a branch.
 
-The contributor guide is [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md): the setup, the
+The contributor guide is [`CONTRIBUTING.md`](CONTRIBUTING.md): the setup, the
 conventions, the review process and this file's short form.
 
 ## Layout
@@ -198,8 +198,9 @@ pull request.
 
 To run a check in CI: add a `package.json` script such as `"menu-container-space:check": "bun run
 scripts/check-menu-container-space.ts"`, put that script name in one group of `GROUPS` in
-`scripts/ci-checks.ts` (the manifest the fast tier and the full matrix both read), and add it to
-the list in `test/build/ci-commands.test.ts` (the test fails when CI stops running a command).
+`scripts/ci-checks.ts` (the manifest the fast tier and the full matrix both read). The command
+test discovers browser checks from the package scripts and compares them with the groups and
+the workflow. Leave the frozen migration baseline alone.
 Choose the group by area when a fitting one exists — `components-a`/`components-b` for factories,
 `elements-a`/`elements-b` for the elements, `shadow-styles` for the styles — and give a slow
 check a group of its own, because a run takes as long as its slowest group. The group's
@@ -345,8 +346,7 @@ styles) and `browser`, a matrix of groups read from `scripts/ci-checks.ts`, each
 `ssr-worker`. Which browser groups and comparators run is selected by `scripts/ci-checks.ts` (see
 *CI tiers* below). `ci-ok` passes when every required job succeeds, accepts the jobs a run was
 meant to skip, and fails when a job the run was meant to run was skipped; the `check` job mirrors
-`ci-ok`. A new check joins a group of `GROUPS` in `scripts/ci-checks.ts` and the list in
-`test/build/ci-commands.test.ts`.
+`ci-ok`. The workload test in `test/build/ci-commands.test.ts` checks the exact command counts.
 
 ## CI tiers
 
@@ -354,8 +354,8 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
-- A new component folder under `src/components` must be placed in `scripts/ci-checks.ts`: tagged on at least one check in `COVERS`, or listed in `NO_CHECK_OF_ITS_OWN`. `test/build/ci-checks.test.ts` fails otherwise.
-- A new browser check goes into one group of `GROUPS` and into the command list of `test/build/ci-commands.test.ts`.
+- A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `GROUPS` of `scripts/ci-checks.ts`. `test/build/ci-checks.test.ts` fails otherwise.
+- Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
 - A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
 - The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
@@ -368,6 +368,16 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
 - Plain merge commits only; squash is never used.
 - A change under `src/` ships with a `.changes/<slug>.md` fragment; a documentation-only change
   needs none. Only a release pull request edits `CHANGELOG.md`.
+- The final non-empty line of every commit message is its `Agent:` trailer, including the model, version,
+  effort and role (read the model and effort from `team status --json`):
+  `Agent: <model> <version> · <effort> · <role>`. Where the agent's vendor has a verified GitHub
+  account, put its `Co-authored-by:` line before `Agent:` in that same trailer paragraph using the plain
+  vendor name and address:
+  - Claude: `Co-authored-by: Claude <noreply@anthropic.com>`
+  - GPT / Codex: `Co-authored-by: Codex <noreply@openai.com>`
+  - Cursor: `Co-authored-by: Cursor Agent <cursoragent@cursor.com>`
+  - Gemini: `Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>`
+  Other vendors use the `Agent:` trailer only — never a guessed address.
 - A spec-driven change names its source in the commit body, after the description:
 
   ```text
@@ -376,7 +386,8 @@ Ordinary same-repository pull requests skip CI and use local gates; fork pull re
   The pressed state drew 4 dp where the container is 20 dp. ShapeTokens.kt,
   CornerSmall, Compose Material 3 1.5.0 with the tooling pin 08ec699d.
 
-  Agent: <name> · <role>
+  Co-authored-by: <vendor name> <<verified vendor address>>
+  Agent: <model> <version> · <effort> · <role>
   ```
 
 - A pull request body carries, in this order: what was wrong and how it was measured; the failing
@@ -402,7 +413,7 @@ Both use the same shape: `## Problem` (two to four lines), `## Done when` (check
 A drift also carries a `component/<name>` label and an `aspect/<name>` one (size, shape, colour,
 typography, elevation, motion, focus, density, behaviour); a maintainer sets them on triage.
 
-See [Issue status](.github/CONTRIBUTING.md#issue-status) for how issue statuses work, how contributors claim `Todo` issues, and why maintainers close issues merged into `next`.
+See [Issue status](CONTRIBUTING.md#issue-status) for how contributors claim `Todo` issues and how pull requests update the board.
 
 ## Never
 

@@ -90,11 +90,16 @@ export interface CardConfig {
    * @see https://m3.material.io/components/cards/accessibility
    */
   clickable?: boolean;
+  /** A native link for the card's main region. Takes precedence over clickable. */
+  href?: string;
+  /** Browsing context for the card link. */
+  target?: string;
+  /** Relationship tokens for the card link. */
+  rel?: string;
   /**
-   * The press of a clickable card. By default the press is a ripple: a wave
+   * The press of a clickable or link card. By default the press is a ripple: a wave
    * from the pointer, in the card's content colour at the pressed opacity.
-   * `false` keeps the static pressed state layer, with no wave. A card that is
-   * not clickable has no ripple either way.
+   * `false` keeps the static pressed state layer, with no wave. A card without either activation mode has no ripple.
    * @default true
    */
   ripple?: boolean;
@@ -180,6 +185,13 @@ export interface CardHeaderConfig {
   subtitle?: string;
   /** Avatar element or HTML string */
   avatar?: HTMLElement | string;
+  /**
+   * Card-owned leading icon element or HTML string, placed before the title.
+   * Painted in the card's primary icon colour at 24dp
+   * (md.comp.{elevated,filled,outlined}-card.icon.color and .icon.size).
+   * Absent by default.
+   */
+  icon?: HTMLElement | string;
   /** Action element or HTML string */
   action?: HTMLElement | string;
   /** Additional CSS class(es) */

@@ -43,6 +43,19 @@ test('expansion keeps destination nodes and focus and emits only on changes', ()
     rail.collapse();
     expect(rail.isExpanded()).toBe(false);
 });
+test('expandLabel and collapseLabel name the toggle button with defaults when omitted', () => {
+    const custom = make({ expandLabel: 'Open rail', collapseLabel: 'Close rail' });
+    const customToggle = custom.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(customToggle.getAttribute('aria-label')).toBe('Open rail');
+    custom.expand();
+    expect(customToggle.getAttribute('aria-label')).toBe('Close rail');
+
+    const defaulted = make();
+    const defaultToggle = defaulted.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Expand navigation');
+    defaulted.expand();
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Collapse navigation');
+});
 test('keyboard moves focus past disabled items without changing selection', () => {
     const rail = make({ items: [{ id: 'a', label: 'A', icon: 'A', active: true }, { id: 'b', label: 'B', icon: 'B', disabled: true }, { id: 'c', label: 'C', icon: 'C' }] });
     const a = rail.element.querySelector<HTMLElement>('[data-id="a"]')!;
@@ -100,6 +113,23 @@ test('replacing items normalizes selection and moves focus away from a newly dis
     expect(rail.getActive()).toBe('next');
     expect((document.activeElement as HTMLElement).dataset.id).toBe('next');
     expect(rail.element.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+test('collapsedWidth selects the narrow collapsed rail and clamps to 80–96', () => {
+    const variable = '--mtrl-navigation-rail-collapsed-width';
+    const shift = '--mtrl-navigation-rail-collapsed-shift';
+    expect(make().element.style.getPropertyValue(variable)).toBe('96px');
+    expect(make().element.style.getPropertyValue(shift)).toBe('0px');
+    expect(make({ collapsedWidth: 80 }).element.style.getPropertyValue(variable)).toBe('80px');
+    expect(make({ collapsedWidth: 80 }).element.style.getPropertyValue(shift)).toBe('8px');
+    expect(make({ collapsedWidth: 10 }).element.style.getPropertyValue(variable)).toBe('80px');
+    expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(variable)).toBe('96px');
+    expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(shift)).toBe('0px');
+});
+test('indicatorWidth content-width adds the modifier and defaults to full-width', () => {
+    const modifier = 'mtrl-navigation-rail--content-width-indicator';
+    expect(make({ indicatorWidth: 'content-width' }).element.classList.contains(modifier)).toBe(true);
+    expect(make().element.classList.contains(modifier)).toBe(false);
+    expect(make({ indicatorWidth: 'other' as never }).element.classList.contains(modifier)).toBe(false);
 });
 test('hidden collapsed rails are inert and show their optional header on expansion', () => {
     const header = document.createElement('button');

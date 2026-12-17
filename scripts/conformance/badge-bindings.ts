@@ -1,4 +1,5 @@
 import type { Probe, RowSpec } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 // Badge font-family token bound against M3's badge token table
 // (read 2026-12-06; cited in conformance/spec-values.json).
@@ -16,5 +17,16 @@ export const badgeBindings: RowSpec[] = [
     undefined,
     "large",
     "md.comp.badge.large.label-text.font",
+  ],
+  [
+    "m3/badge/large/label-text/size",
+    "Label text size",
+    "typography",
+    "large/base/light",
+    css("badge", "fontSize"),
+    "BadgeTokens.LargeLabelTextFont",
+    undefined,
+    "md.comp.badge.large.label-text.size",
+    generatedTokenSpec("badge", "md.comp.badge.large.label-text.size"),
   ],
 ];

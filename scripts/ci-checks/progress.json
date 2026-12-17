@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "progress-context-retry:check",
+    "progress-hebrew-rtl:check",
+    "progress-updates:check",
+    "progress:check",
+    "ssr-progress-first-frame:check",
+    "theme-documents:check"
+  ]
+}

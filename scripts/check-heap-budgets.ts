@@ -11,12 +11,19 @@
 //   r2 - r1 JS data <= 4,096 B.
 // - Code + metadata (V8 InstructionStream, BytecodeArray, FeedbackVector,
 //   TrustedByteArray, ScopeInfo, constant pool) is measured separately against
-//   its bounded, saturating allowance (16 KiB default over base at peaks and
-//   batches, saturating at 50,000 within 1 KiB of 10,000; single-page r2 - r1
-//   code tiering is bounded per component so CI runner tier-up timing does not
-//   mask or false-fail JS data leaks).
+//   its bounded allowance (16 KiB default over base at peaks and 1k -> 10k
+//   batches; the late 10k -> 50k gate tests sustained growth through the
+//   second-lowest 10k increment and the median net growth, both against 1 KiB;
+//   single-page r2 - r1 code tiering is bounded per component so CI runner
+//   tier-up timing does not mask or false-fail JS data leaks).
+//
+// Hidden verification flag: `--batch-retention=code` makes the batch fixture
+// retain one unique compiled function per mounted <m-button> (never set by
+// the normal CI check). check-heap-budgets-retention.ts runs it and expects
+// the batch code saturation gate to fail.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import { batchCodeGate, secondLowestLateIncrement } from "./heap-batch-statistic";
 import { mkdir } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import type { CDPSession, Page } from "playwright";
@@ -34,8 +41,12 @@ const root = resolve(import.meta.dir, "..");
 const distDir = join(root, "dist");
 const smoke = process.argv.includes("--smoke");
 const reportOnly = process.argv.includes("--report");
+const retentionArg = process.argv.find((arg) => arg.startsWith("--batch-retention="));
+assert(retentionArg === undefined || retentionArg === "--batch-retention=code", "--batch-retention accepts only code");
+const batchRetention = retentionArg === "--batch-retention=code";
 const trials = smoke ? 1 : 3;
 const write = process.argv.includes("--write");
+assert(!batchRetention || (!smoke && !reportOnly && !write), "--batch-retention=code cannot be combined with --smoke, --report or --write");
 assert(!write || (!smoke && !reportOnly), "--write requires a full heap budget run");
 const ceilingRunsArg = process.argv.find((arg) => arg.startsWith("--ceiling-runs="))?.slice("--ceiling-runs=".length);
 const ceilingReason = process.argv.find((arg) => arg.startsWith("--ceiling-reason="))?.slice("--ceiling-reason=".length);
@@ -163,11 +174,20 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
 
 const FACTORY_SUB_DELTA_MAX_B = 160;
 const BATCH_DATA_MAX_B = 4096;
-// Single-page batch code+metadata bound (16 KiB single-revision tier-up
-// baseline + 16 KiB default allowance over base), saturating within 1 KiB
-// between 10,000 and 50,000 disposed hosts.
+// 1k -> 10k batch code+metadata allowance (16 KiB single-revision tier-up
+// baseline + 16 KiB default allowance over base). The late 10k -> 50k gate
+// requires both 4 * median_trials(second-lowest clamped 10k increment) <=
+// 1024 B and median_trials(b50-b10 net codeTotal) <= 1024 B.
 const BATCH_CODE_MAX_B = 32768;
 const BATCH_CODE_SATURATION_MAX_B = 1024;
+// Before the 1k baseline each page disposes this many hosts so V8 tier-up
+// and concurrent compilation land before the measured saturation checkpoints.
+// 70,000 mounts crosses the ~64 KiB/2^16 loop/bytecode tiering thresholds
+// while keeping the next 2^17 threshold beyond the 50,000 measured span; GC
+// runs every five pre-cycle batches to keep the extra work bounded.
+const BATCH_PRECYCLE_COUNT = 70000;
+const BATCH_PRECYCLE_GC_EVERY = 5;
+const BATCH_PRECYCLE_SETTLE_MS = 1500;
 
 interface EventBudget {
   readonly kind: "ripple-press" | "row-setText" | "row-replace";
@@ -263,6 +283,16 @@ const fixtureScript = (mode: "factory" | "element", checkShape: boolean): string
     "const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
     "const settle = async () => { await delay(0); await frame(); await frame(); };",
     "let mounted = [];",
+    ...(batchRetention ? [
+      "const retainedCode = [];",
+      "window.__retainedCode = retainedCode;",
+      "let retainedIndex = 0;",
+      "const retainCompiledCode = () => {",
+      '  const fn = new Function("return " + retainedIndex++ + ";");',
+      "  fn();",
+      "  retainedCode.push(fn);",
+      "};",
+    ] : []),
     ...(checkShape ? [
       'const hasFast = new Function("object", "return %HasFastProperties(object)");',
       "const fastControl = { a: 1, b: 2, c: 3 };",
@@ -275,13 +305,14 @@ const fixtureScript = (mode: "factory" | "element", checkShape: boolean): string
       "    return [hasFast(fastControl), hasFast(dictionaryControl)];",
       "  },",
     ] : []),
-    "  async mount(id, count, subscribed) {",
+    "  async mount(id, count, subscribed, retain = false) {",
     '    if (mounted.length) throw Error("Previous cohort is still mounted");',
     "    const spec = SPECS[id];",
     "    const make = MAKERS[id];",
     "    for (let i = 0; i < count; i++) {",
     '      const section = document.createElement("section");',
     "      bench.append(section);",
+    ...(batchRetention ? ["      if (retain) retainCompiledCode();"] : []),
     "      if (isFactory) {",
     "        const comp = make(M);",
     "        if (subscribed) {",
@@ -518,10 +549,12 @@ const withFreshPage = async <T>(
   mode: "factory" | "element",
   fn: (page: Page, cdp: CDPSession) => Promise<T>,
   checkShape = false,
+  extraArgs: readonly string[] = [],
 ): Promise<T> => {
+  const args = [...(checkShape ? ["--js-flags=--allow-natives-syntax"] : []), ...extraArgs];
   const context = await launchChromium({
     headless: true,
-    ...(checkShape ? { args: ["--js-flags=--allow-natives-syntax"] } : {}),
+    ...(args.length ? { args } : {}),
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
   });
@@ -556,7 +589,7 @@ const withFreshPage = async <T>(
 interface WindowBench {
   heapBench: {
     shapeControls(): [boolean, boolean];
-    mount(id: string, count: number, subscribed: boolean): Promise<number>;
+    mount(id: string, count: number, subscribed: boolean, retain?: boolean): Promise<number>;
     teardown(waitMs: number): Promise<void>;
     setupEvent(kind: string): Promise<void>;
   };
@@ -765,71 +798,134 @@ try {
   // hosts). Measures JS data against the written 4,096 B gate and V8
   // code+metadata against the bounded, saturating allowance (16 KiB default
   // growth by 10,000; saturating within 1 KiB between 10,000 and 50,000).
+  // A pre-cycle disposes hosts before the 1k baseline so V8 tier-up and
+  // concurrent compilation land before the measured checkpoints; the late
+  // gate checks both the second-lowest clamped 10k increment (tolerant of one
+  // flat interval and one tier-up spike) and the median net b50-b10 code
+  // growth (a steady leak offset by code losses inside intervals still fails).
   const batchSize = smoke ? 20 : 1000;
-  const batchCheckpoints = smoke ? { b1: 1, b10: 3, b50: 5 } : { b1: 1, b10: 10, b50: 50 };
+  const batchCheckpoints = smoke
+    ? { b1: 1, b10: 3, b20: 4, b30: 5, b40: 6, b50: 7 }
+    : { b1: 1, b10: 10, b20: 20, b30: 30, b40: 40, b50: 50 };
   const batchB10Data: number[] = [];
   const batchB10Code: number[] = [];
   const batchB10Cdp: number[] = [];
   const batchB50Data: number[] = [];
-  const batchB50Code: number[] = [];
   const batchB50Cdp: number[] = [];
+  const batchLateIncrements: number[][] = [];
   let maxBatchSurv = 0;
 
   for (let trial = 1; trial <= trials; trial++) {
     await withFreshPage("element", async (page, cdp) => {
       await page.evaluate(
-        ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
-        ["button", smoke ? 10 : 200] as const,
+        ([id, cnt, retain]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false, retain),
+        ["button", smoke ? 10 : 200, false] as const,
       );
       await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), teardownWaitMs);
 
-      let b1!: { cdpBytes: number; split: SnapshotSplit };
-      let b10!: { cdpBytes: number; split: SnapshotSplit };
-      let b50!: { cdpBytes: number; split: SnapshotSplit };
+      if (!smoke) {
+        for (let batch = 1; batch <= BATCH_PRECYCLE_COUNT / batchSize; batch++) {
+          await page.evaluate(
+            ([id, cnt, retain]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false, retain),
+            ["button", batchSize, false] as const,
+          );
+          await page.evaluate((ms) => (window as unknown as WindowBench).heapBench.teardown(ms), 0);
+          if (batch % BATCH_PRECYCLE_GC_EVERY === 0 || batch === BATCH_PRECYCLE_COUNT / batchSize) {
+            await gc(cdp);
+          }
+        }
+      }
+      if (!smoke && BATCH_PRECYCLE_SETTLE_MS > 0) {
+        await page.evaluate(
+          (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+          BATCH_PRECYCLE_SETTLE_MS,
+        );
+        await gc(cdp);
+      }
+
+      const snapshots: Partial<Record<"b1" | "b10" | "b20" | "b30" | "b40" | "b50", { cdpBytes: number; split: SnapshotSplit }>> = {};
+      const checkpointAt = new Map<number, "b1" | "b10" | "b20" | "b30" | "b40" | "b50">([
+        [batchCheckpoints.b1, "b1"],
+        [batchCheckpoints.b10, "b10"],
+        [batchCheckpoints.b20, "b20"],
+        [batchCheckpoints.b30, "b30"],
+        [batchCheckpoints.b40, "b40"],
+        [batchCheckpoints.b50, "b50"],
+      ]);
 
       for (let batch = 1; batch <= batchCheckpoints.b50; batch++) {
         await page.evaluate(
-          ([id, cnt]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false),
-          ["button", batchSize] as const,
+          ([id, cnt, retain]) => (window as unknown as WindowBench).heapBench.mount(id, cnt, false, retain),
+          ["button", batchSize, batchRetention] as const,
         );
-        const isCheckpoint =
-          batch === batchCheckpoints.b1 ||
-          batch === batchCheckpoints.b10 ||
-          batch === batchCheckpoints.b50;
+        const checkpoint = checkpointAt.get(batch);
         await page.evaluate(
           (ms) => (window as unknown as WindowBench).heapBench.teardown(ms),
-          isCheckpoint ? teardownWaitMs : 0,
+          checkpoint ? teardownWaitMs : 0,
         );
-        if (batch === batchCheckpoints.b1) b1 = await gcAndSplit(cdp);
-        else if (batch === batchCheckpoints.b10) b10 = await gcAndSplit(cdp);
-        else if (batch === batchCheckpoints.b50) b50 = await gcAndSplit(cdp);
+        if (checkpoint) snapshots[checkpoint] = await gcAndSplit(cdp);
         else await gc(cdp);
       }
+
+      const b1 = snapshots.b1 as { cdpBytes: number; split: SnapshotSplit };
+      const b10 = snapshots.b10 as { cdpBytes: number; split: SnapshotSplit };
+      const b20 = snapshots.b20 as { cdpBytes: number; split: SnapshotSplit };
+      const b30 = snapshots.b30 as { cdpBytes: number; split: SnapshotSplit };
+      const b40 = snapshots.b40 as { cdpBytes: number; split: SnapshotSplit };
+      const b50 = snapshots.b50 as { cdpBytes: number; split: SnapshotSplit };
+
+      const d20 = b20.split.codeBytes - b10.split.codeBytes;
+      const d30 = b30.split.codeBytes - b20.split.codeBytes;
+      const d40 = b40.split.codeBytes - b30.split.codeBytes;
+      const d50 = b50.split.codeBytes - b40.split.codeBytes;
 
       batchB10Data.push(b10.split.jsDataBytes - b1.split.jsDataBytes);
       batchB10Code.push(b10.split.codeBytes - b1.split.codeBytes);
       batchB10Cdp.push(b10.cdpBytes - b1.cdpBytes);
       batchB50Data.push(b50.split.jsDataBytes - b10.split.jsDataBytes);
-      batchB50Code.push(b50.split.codeBytes - b10.split.codeBytes);
       batchB50Cdp.push(b50.cdpBytes - b10.cdpBytes);
+      batchLateIncrements.push([d20, d30, d40, d50]);
 
       const surv = await countElements(cdp, "m-button");
       if (surv > maxBatchSurv) maxBatchSurv = surv;
-    });
+      // Concurrent recompilation lets optimizing code land in arbitrary late
+      // intervals depending on runner load; synchronous recompilation with
+      // the long pre-cycle makes V8's code steps deterministic so the
+      // second-lowest statistic reports baseline zero.
+    }, false, ["--js-flags=--no-concurrent-recompilation"]);
   }
 
   const medB10Data = median(batchB10Data);
   const medB10Code = median(batchB10Code);
   const medB10Cdp = median(batchB10Cdp);
   const medB50Data = median(batchB50Data);
-  const medB50Code = median(batchB50Code);
   const medB50Cdp = median(batchB50Cdp);
+  const medD20 = median(batchLateIncrements.map((values) => values[0]!));
+  const medD30 = median(batchLateIncrements.map((values) => values[1]!));
+  const medD40 = median(batchLateIncrements.map((values) => values[2]!));
+  const medD50 = median(batchLateIncrements.map((values) => values[3]!));
+  const medB50Second = median(batchLateIncrements.map(secondLowestLateIncrement));
+  // Second-lowest clamped late 10k code increment per trial, median across
+  // trials and scaled to the 40k span, alongside the original median net
+  // b50-b10 code growth. One flat interval and one tier-up spike are tolerated
+  // by the saturation bound; a steady per-instance leak is caught by the net
+  // bound even when V8 code losses offset retained bytes in the intervals.
+  const codeGate = batchCodeGate(batchLateIncrements, BATCH_CODE_SATURATION_MAX_B);
+  const medB50Code = codeGate.saturation;
+  const medB50CodeTotal = codeGate.net;
 
+  // Per-trial rows so the recorded evidence carries each trial's own four
+  // late increments and second-lowest value (the [batch] row reports medians).
+  batchLateIncrements.forEach((values, index) => {
+    console.log(
+      `[batch-trial] button trial=${index + 1} lateCode[d20=${values[0]} d30=${values[1]} d40=${values[2]} d50=${values[3]} second=${secondLowestLateIncrement(values)}]`,
+    );
+  });
   console.log(
     `[batch]    button     ${batchCheckpoints.b1 * batchSize}->${batchCheckpoints.b10 * batchSize}->${batchCheckpoints.b50 * batchSize} ` +
       `b10-b1[data=${medB10Data}/${BATCH_DATA_MAX_B} code=${medB10Code}/${BATCH_CODE_MAX_B} cdp=${medB10Cdp}] ` +
-      `b50-b10[data=${medB50Data}/${BATCH_DATA_MAX_B} code=${medB50Code}/${BATCH_CODE_SATURATION_MAX_B} cdp=${medB50Cdp}] ` +
-      `surv=${maxBatchSurv}`,
+      `b50-b10[data=${medB50Data}/${BATCH_DATA_MAX_B} cdp=${medB50Cdp}] ` +
+      `lateCode[d20=${medD20} d30=${medD30} d40=${medD40} d50=${medD50} second=${medB50Second} sat=${medB50Code}/${BATCH_CODE_SATURATION_MAX_B} net=${medB50CodeTotal}/${BATCH_CODE_SATURATION_MAX_B}] surv=${maxBatchSurv}`,
   );
 
   if (!smoke && !reportOnly) {
@@ -844,6 +940,9 @@ try {
     }
     if (medB50Code > BATCH_CODE_SATURATION_MAX_B) {
       failures.push(`batch 50k-10k code saturation ${medB50Code} B > ${BATCH_CODE_SATURATION_MAX_B} B`);
+    }
+    if (medB50CodeTotal > BATCH_CODE_SATURATION_MAX_B) {
+      failures.push(`batch 50k-10k code net ${medB50CodeTotal} B > ${BATCH_CODE_SATURATION_MAX_B} B`);
     }
     if (maxBatchSurv !== 0) {
       failures.push(`batch surviving m-button elements ${maxBatchSurv} !== 0`);

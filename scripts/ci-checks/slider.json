@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "form-reconnect:check",
+    "slider:check",
+    "slider-overlap:check",
+    "spring-tokens:check",
+    "upgrade-focus-rest:check"
+  ]
+}

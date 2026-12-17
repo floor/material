@@ -17,6 +17,7 @@ import {
   PROGRESS_WAVE,
 } from "../constants";
 import { observeCanvasResize } from "../../../core/canvas/resize";
+import { shadowHost } from "../../../core/dom/shadow-host";
 import { createColors } from "./colors";
 import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./wave";
 import { drawCircularProgress } from "./circular";
@@ -157,6 +158,35 @@ const scheduleInitialMeasure = (task: PendingMeasure): (() => void) => {
   return () => {
     pendingMeasures.delete(task);
   };
+};
+
+/**
+ * Whether a linear indicator draws right-to-left: a right-to-left computed
+ * direction, except Hebrew, whose linear indicators keep left-to-right
+ * (m3.material.io/foundations/layout/bidirectionality-rtl). The language is
+ * the nearest `lang` on the flat-tree ancestors, across shadow roots.
+ */
+const HEBREW_LANGUAGE = /^(?:he|iw)(?:[-_]|$)/i;
+
+const elementLanguage = (element: Element): string | null => {
+  let node: Element | null = element;
+  while (node) {
+    const lang = node.getAttribute("lang");
+    if (lang !== null && lang.trim() !== "") return lang.trim();
+    const parent: Element | null = node.parentElement;
+    if (parent) {
+      node = parent;
+      continue;
+    }
+    node = shadowHost(node.getRootNode?.() ?? null);
+  }
+  return null;
+};
+
+const linearDirectionIsRtl = (element: Element, view: Window | null): boolean => {
+  if (view?.getComputedStyle?.(element)?.direction !== "rtl") return false;
+  const language = elementLanguage(element);
+  return !(language !== null && HEBREW_LANGUAGE.test(language));
 };
 
 /**
@@ -326,9 +356,7 @@ export const withCanvas =
           colors: colors.get(),
         });
       } else {
-        const rtl =
-          precomputedRtl ??
-          (view?.getComputedStyle?.(component.element)?.direction === "rtl");
+        const rtl = precomputedRtl ?? linearDirectionIsRtl(component.element, view);
         drawLinearProgress(context, {
           progress: value,
           buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
@@ -551,7 +579,7 @@ export const withCanvas =
             if (!waveTokensRead) refreshWaveTokens();
             const width = readBoxWidth();
             if (width <= 0) return null;
-            const rtl = !isCircular && view?.getComputedStyle?.(component.element)?.direction === "rtl";
+            const rtl = !isCircular && linearDirectionIsRtl(component.element, view);
             colors.get();
             return () => {
               if (!component.element.isConnected || !context) return;

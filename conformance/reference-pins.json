@@ -12,12 +12,13 @@
       "licence": "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed."
     },
     "m3AllComponents": {
-      "file": "conformance/m3-tokens-all-components-2026-12-07.json",
+      "file": "conformance/m3-tokens-all-components-2026-12-08.json",
       "url": "https://m3.material.io design-system database (dsdb)",
-      "read": "2026-12-09",
-      "sha256": "63d154cb0e2d551dac1d97bf69ee2f85d21e081f477cf2d2eedfff64d39100a0",
-      "tokens": 4883,
-      "licence": "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed."
+      "read": "2026-12-16",
+      "sha256": "710a2e2606a66cd35c5d742bd5bed0df612622dce7ab044f088f039977bd7f7c",
+      "tokens": 4933,
+      "licence": "M3 reference values are cited to m3.material.io as the specification; no Material source file is redistributed.",
+      "carbon": "2026-12-08_15-50-10"
     },
     "flutter": {
       "file": "conformance/flutter-tokens-3.50.2.json",

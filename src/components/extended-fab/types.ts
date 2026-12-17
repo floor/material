@@ -14,7 +14,11 @@ import type { ForwardedEventPayload } from "../../core/dom/create";
  * @remarks
  * - primary-container, secondary-container, tertiary-container: container styles
  * - primary, secondary, tertiary: tone styles
- * - surface: deprecated; use a container or tone style instead
+ * - surface: baseline Surface color style — surface-container-high fill with
+ *   primary foreground and state layers; lowered uses surface-container-low
+ * - branded: branded style — surface-container-high fill with an on-surface
+ *   label that turns primary on interaction, 36px icon, LabelLarge label and
+ *   primary state layers; lowered uses surface-container-low
  * Default: primary-container.
  */
 export type ExtendedFabVariant =
@@ -23,13 +27,17 @@ export type ExtendedFabVariant =
   | "tertiary-container"
   | "primary"
   | "secondary"
-  | "tertiary";
+  | "tertiary"
+  | "surface"
+  | "branded";
 
 /**
- * Expressive extended FAB size: small 56dp, medium 80dp, large 96dp.
+ * Extended FAB size: Expressive `small` (56dp, default), `medium` (80dp),
+ * `large` (96dp), or `baseline` (56dp, `LabelLarge`, 12dp gap, 20dp trailing
+ * padding — baseline, not recommended in Expressive).
  * @category Components
  */
-export type ExtendedFabSize = "small" | "medium" | "large";
+export type ExtendedFabSize = "baseline" | "small" | "medium" | "large";
 
 /**
  * Extended FAB width behavior
@@ -76,7 +84,7 @@ export type ExtendedFabPlacement = "none" | "top-start" | "top-end" | "bottom-st
  * @see https://m3.material.io/components/extended-fab/overview
  */
 export interface ExtendedFabConfig {
-  /** Expressive container, icon and label size. @default 'small' */
+  /** Container, icon and label size (`baseline` is baseline, not recommended in Expressive). @default 'small' */
   size?: ExtendedFabSize;
 
   /**

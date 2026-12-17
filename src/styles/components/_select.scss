@@ -5,11 +5,16 @@
 @use "../../styles/abstract/mixins" as m;
 @use "../../styles/abstract/theme" as t;
 
+@use "../abstract/text-field-baseline";
+
 $component: "#{base.$prefix}-select";
 $field: "#{base.$prefix}-text-field";
 $menu: "#{base.$prefix}-menu";
 
 .#{$component} {
+    // Select has its own baseline text-field token set.
+    @include text-field-baseline.appearance;
+
     // Base styles - building on text field base. No width of its own: unsized,
     // a select is the text field's 280px, as <m-select> is; it took 100% of
     // its container, which the text field never did.
@@ -106,13 +111,24 @@ $menu: "#{base.$prefix}-menu";
         }
     }
 
+    // Filled select keeps the 2dp focused active indicator
+    // (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp).
+    &.#{$field}--filled .#{$field}__field::before {
+        height: 2px;
+    }
+
     // Outlined select tokens (M3 Text field - Select, outlined):
-    // SurfaceContainerHighest container, 3dp focus outline, 16sp populated label line-height.
+    // SurfaceContainerHighest container, OnSurface 0.08 hover state layer,
+    // 3dp focus outline, 16sp populated label line-height.
     $floating-line-height: m.typography-value("body-small", "line-height", 16px);
     &.#{$field}--outlined {
         .#{$field}__field {
             background-color: t.color("surface-container-highest");
             border-radius: v.shape("extra-small");
+        }
+
+        &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(:has(.#{$field}__input:disabled)) .#{$field}__input {
+            background-image: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
         }
 
         &.#{$field}--focused {

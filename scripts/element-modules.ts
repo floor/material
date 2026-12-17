@@ -93,7 +93,7 @@ export interface OptInElement {
 
 export const optInElements: OptInElement[] = await Promise.all(
   Object.entries(componentStyles)
-    .filter(([name, entry]) => entry.optIn && existsSync(resolve(import.meta.dir, `../src/components/${name}/element.ts`)))
+    .filter(([name, entry]) => entry.optIn && !(camel(name) in elements) && existsSync(resolve(import.meta.dir, `../src/components/${name}/element.ts`)))
     .map(async ([name]) => {
       const module = (await import(`../src/components/${name}/element`)) as Record<string, unknown>;
       const element = module[`${camel(name)}Element`] as

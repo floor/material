@@ -65,6 +65,7 @@ export const getElementConfig = (config: SliderConfig) => {
   const classes = [
     "slider",
     config.class,
+    config.variant === "baseline" ? `${PREFIX}-slider--baseline` : "",
     config.disabled ? `${PREFIX}-slider--disabled` : "",
     config.size ? sliderSizeClass(config.size) : "",
     config.color && config.color !== "primary" ? `${PREFIX}-slider--${config.color}` : "",

@@ -299,10 +299,12 @@ $divider-height: 1px;
     > .#{$component}__text > .#{$component}__supporting,
     > .#{$component}__leading,
     > .#{$component}__trailing { color: t.color("on-secondary-container"); }
-    // The row's own action layer: a list nested in the row keeps its own
-    // action's OnSurface layer.
-    > .#{$component}__action::before { background: t.color("on-secondary-container"); }
-    &[role="option"]::before { background: t.color("on-secondary-container"); }
+    // The row's own action layer paints OnSurface in the selected states too —
+    // md.comp.list.list-item.selected.{hover,focus,pressed}.state-layer.color,
+    // read 2026-12-15 — not the row's OnSecondaryContainer content colour. A
+    // list nested in the row keeps its own action's layer.
+    > .#{$component}__action::before { background: t.color("on-surface"); }
+    &[role="option"]::before { background: t.color("on-surface"); }
     // Selected rest stays on-secondary-container. Hover, focus and press take
     // this row's own icon slots to on-surface. A list nested in the row keeps
     // the rest colour, and only this row's own action counts as its focus
@@ -315,6 +317,12 @@ $divider-height: 1px;
   }
   &__item--disabled {
     &.#{$component}__item--selected { background: t.alpha("on-surface", 0.38); }
+    // The disabled and selected-disabled List item state-layer tokens use
+    // OnSurface at 0.1. Paint the row's own action beneath its content.
+    > .#{$component}__action:disabled::before {
+      background: t.color("on-surface");
+      opacity: 0.1;
+    }
     // This row's own text, radio and slots take the disabled ink and opacity;
     // a standard list nested in the row is neither recoloured nor faded (the
     // factory nesting pattern; md.comp.list.list-item.disabled content, read

@@ -14,11 +14,12 @@ import { BaseComponentConfig } from "../../core/config/component";
 export type DrawerVariant = "standard" | "modal";
 
 /**
- * Drawer position — which edge the drawer anchors to
+ * Drawer position — which edge the drawer anchors to; `bottom` docks the
+ * drawer to the bottom edge with large top corners (the bottom drawer variant).
  * @category Components
  * @deprecated use `NavigationDrawerPosition`. Removal in 4.0.
  */
-export type DrawerPosition = "start" | "end";
+export type DrawerPosition = "start" | "end" | "bottom";
 
 /**
  * Configuration for a navigation destination item
@@ -129,7 +130,9 @@ export interface DrawerConfig extends BaseComponentConfig {
   variant?: DrawerVariant | string;
 
   /**
-   * Drawer anchor position
+   * Drawer anchor position. `start` and `end` dock to the side; `bottom`
+   * opens from the bottom edge as a full-width bottom surface with 16dp top
+   * corners and square bottom corners (md.comp.navigation-drawer.bottom.container.shape).
    * @default 'start'
    */
   position?: DrawerPosition | string;

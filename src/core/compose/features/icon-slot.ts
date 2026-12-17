@@ -5,20 +5,19 @@
 // The icon is the direct child `withIcon` marked with a `__icon` class. A host
 // class such as `mtrl-button--icon` is the control, not the graphic.
 
+/** A class token ending in `__icon`, the modifier suffix not counted. */
+const iconClass = /(?:^|[ \t\n\f\r])[^ \t\n\f\r]*__icon(?=[ \t\n\f\r]|$)/;
+
 /**
  * The icon span `withIcon` placed on `host`.
  * A modifier that merely ends in `-icon` is not it.
  */
 const factoryIcon = (host: HTMLElement): HTMLElement | null => {
-  const children = host.children;
-  for (let i = 0; i < children.length; i++) {
-    const child = children[i] as HTMLElement;
-    const classes = child.classList;
-    if (!classes) continue;
-    // The server classList shim has no item(); Array.from is how render walks it.
-    for (const name of Array.from(classes)) {
-      if (name.endsWith("__icon")) return child;
-    }
+  for (let child = host.firstElementChild; child; child = child.nextElementSibling) {
+    // The attribute is the whole test: the token list it parses to is only
+    // needed once a child has a matching class.
+    const classes = child.getAttribute("class");
+    if (classes && iconClass.test(classes)) return child as HTMLElement;
   }
   return null;
 };
@@ -42,7 +41,7 @@ export const bindSlotHost = (slot: Node, host: HTMLElement): void => {
 const lightNodes = (host: HTMLElement, slot: HTMLElement): Node[] => {
   const name = slot.getAttribute("name") ?? "";
   const nodes: Node[] = [];
-  for (const node of host.childNodes) {
+  for (let node = host.firstChild; node; node = node.nextSibling) {
     if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.TEXT_NODE) continue;
     const slotName = node.nodeType === Node.ELEMENT_NODE ? ((node as Element).getAttribute("slot") ?? "") : "";
     if (slotName === name) nodes.push(node);
@@ -63,6 +62,9 @@ const slottedNodes = (el: HTMLElement): Node[] | null => {
   const assigned = read.call(el);
   if (assigned.length === 0) return null;
   const fallback = el.childNodes;
+  // An empty fallback cannot be the assigned list, so linkedom's shape needs
+  // no element-by-element comparison.
+  if (fallback.length === 0) return assigned;
   if (assigned.length === fallback.length && assigned.every((node, index) => node === fallback[index])) {
     return null;
   }
@@ -70,7 +72,7 @@ const slottedNodes = (el: HTMLElement): Node[] | null => {
 };
 
 /** What the slot puts on screen: assigned nodes, else the host's light DOM, else its fallback. */
-const shownBySlot = (el: HTMLElement): Iterable<Node> => {
+const shownBySlot = (el: HTMLElement): ArrayLike<Node> => {
   const assigned = slottedNodes(el);
   if (assigned) return assigned;
   const host = slotHosts.get(el);
@@ -94,7 +96,10 @@ const hasText = (node: Node, icon: HTMLElement): boolean => {
   // public SSR scope might not install. Fallback text and assigned light DOM
   // are different nodes; only the one on screen can name the control.
   const nodes = el.localName === "slot" ? shownBySlot(el) : el.childNodes;
-  for (const child of nodes) if (hasText(child, icon)) return true;
+  for (let i = 0; i < nodes.length; i++) {
+    const child = nodes[i];
+    if (child && hasText(child, icon)) return true;
+  }
   return false;
 };
 
@@ -108,7 +113,7 @@ const keepsName = (host: HTMLElement, icon: HTMLElement): boolean => {
       if (ref && ref !== host && !icon.contains(ref) && hasText(ref, icon)) return true;
     }
   }
-  for (const child of host.childNodes) if (hasText(child, icon)) return true;
+  for (let child = host.firstChild; child; child = child.nextSibling) if (hasText(child, icon)) return true;
   return false;
 };
 

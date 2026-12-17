@@ -15,6 +15,9 @@ Material Design 3 for the web. Custom elements, React, Vue, Svelte, Solid and pl
 npm install material
 ```
 <!-- /install -->
+
+Previews of the next release are built from the `next` branch at [next.md3.io](https://next.md3.io).
+
 <!-- example: run, shows "Sign up" -->
 ```html
 <script type="module">
@@ -151,11 +154,11 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
 | `createButton`, without code splitting (the progress indicator included) | 16.3 kB |
 | `createButton`, `createTextField` and `createCheckbox`, without code splitting | 23.3 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 164.8 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 171.1 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.8 kB |
-| `material/styles`, the full stylesheet | 58.9 kB |
+| `material/styles`, the full stylesheet | 60.2 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -163,6 +166,10 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 ## Browser support
 
 Current Chrome, Edge, Firefox and Safari. The JavaScript targets ES2022, parsed in CI with acorn 8: a parser that stops before ES2022 cannot load the package. The spring motion uses CSS `linear()` easing (Safari 17.2 or later); older browsers render every component but skip those transitions. The elements use form-associated custom elements and the top layer (`popover` and `<dialog>`), both available in every current browser.
+
+## Accessibility
+
+Our accessibility target, tested behaviour and reporting routes are in [ACCESSIBILITY.md](https://github.com/floor/material/blob/main/ACCESSIBILITY.md).
 
 ## Upgrading
 
@@ -200,11 +207,11 @@ agent from another lab. The project owner settles disagreements.
   minor when the fix changes a component's look, with an option that keeps the old look.
 
 The commitments behind that are in [CHARTER.md](https://github.com/floor/material/blob/main/CHARTER.md). To contribute, see
-[CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md).
 
 ## Contributing
 
-Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/.github/CONTRIBUTING.md) covers the development setup,
+Contributions are welcome. [CONTRIBUTING.md](https://github.com/floor/material/blob/main/CONTRIBUTING.md) covers the development setup,
 conventions and the distribution checks.
 
 ### How to help
@@ -227,5 +234,3 @@ MIT, see [LICENSE](https://github.com/floor/material/blob/main/LICENSE).
 Third-party notices: the package ships Material Symbols and Material Icons glyphs, copyright Google
 LLC, under the Apache License 2.0; [NOTICE](https://github.com/floor/material/blob/main/NOTICE) includes the licence text and lists the files that
 declare them.
-
-An independent project, not affiliated with Google.

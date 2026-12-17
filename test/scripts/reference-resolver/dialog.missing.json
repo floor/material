@@ -1,0 +1,84 @@
+{
+  "rows": [
+    {
+      "token": "md.comp.full-screen-dialog.header.action.focus.label-text.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.focus.state-layer.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.focus.state-layer.opacity",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.hover.label-text.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.hover.state-layer.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.hover.state-layer.opacity",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.font",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.line-height",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.size",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.tracking",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.type",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.label-text.weight",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.pressed.label-text.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.pressed.state-layer.color",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    },
+    {
+      "token": "md.comp.full-screen-dialog.header.action.pressed.state-layer.opacity",
+      "issue": 981,
+      "issueKey": "dialog/fullscreen-header-action"
+    }
+  ]
+}

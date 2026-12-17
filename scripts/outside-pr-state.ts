@@ -1,0 +1,313 @@
+// Events are wake-ups only. Reconcile from the base repository even if a
+// delayed signal arrives after a newer review, CI run or push.
+import { detectLab, parseCommitAuthorLab } from "./release-on-merge";
+
+const repository = "floor/material";
+const signal = ".github/workflows/outside-pr-state-pr.yml";
+const ci = ".github/workflows/ci.yml";
+const team = new Set(["floor", "drjonze"]);
+const hour = 3_600_000;
+const states = ["needs-review", "maintainer-fixing", "waiting-on-author", "ready-to-merge"] as const;
+type State = typeof states[number];
+const managed = [...states, "overdue"].map(name => "outside/" + name);
+
+interface Pull {
+  number: number;
+  user: { login: string; type: string };
+  author_association: string;
+  state: string;
+  draft: boolean;
+  commits: number;
+  created_at: string;
+  labels: { name: string }[];
+  base: { repo: { full_name: string } };
+  head: { sha: string; ref: string; repo: { id: number } | null };
+}
+
+interface Comment {
+  user: { login: string; type: string };
+  body: string | null;
+  created_at: string;
+}
+
+interface Review extends Comment {
+  submitted_at: string;
+  state: string;
+  commit_id: string;
+}
+
+interface Run {
+  id: number;
+  event: string;
+  path: string;
+  display_title: string;
+  conclusion: string | null;
+  created_at: string;
+  head_sha: string;
+  head_repository: { id: number } | null;
+  head_branch: string;
+  pull_requests: { number: number }[];
+}
+
+interface Delivery {
+  workflow_run?: Run;
+  check_suite?: { head_sha: string };
+  check_run?: { head_sha: string };
+  issue?: { number: number; pull_request?: unknown };
+}
+
+function outside(pr: Pull): boolean {
+  return pr.base.repo.full_name === repository && !team.has(pr.user.login.toLowerCase()) &&
+    !["MEMBER", "COLLABORATOR", "OWNER"].includes(pr.author_association);
+}
+
+function matches(pr: Pull, run: Run): boolean {
+  // GitHub leaves pull_requests empty for fork heads.
+  return pr.head.sha === run.head_sha && pr.head.ref === run.head_branch &&
+    !!pr.head.repo && pr.head.repo.id === run.head_repository?.id &&
+    (!run.pull_requests.length || run.pull_requests.some(p => p.number === pr.number));
+}
+
+function command(line: string): State | undefined {
+  return states.find(state => line === "State: " + state);
+}
+
+interface Commit {
+  sha: string;
+  author: { login: string } | null;
+  committer: { login: string } | null;
+  commit: { message: string };
+}
+
+function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
+  // The PR commits endpoint stops at 250. Never grant a green status from
+  // a truncated history or from a head that moved during pagination.
+  if (!pr.commits || new Set(commits.map(c => c.sha)).size !== pr.commits ||
+      commits.at(-1)?.sha !== pr.head.sha) return null;
+  const labs = new Set<string>();
+  for (const c of commits) {
+    const author = parseCommitAuthorLab(c.commit.message);
+    if (author) labs.add(author.lab);
+    else if ([c.author, c.committer].some(user => user && team.has(user.login.toLowerCase())) ||
+      /^Agent:/im.test(c.commit.message)) return null;
+    // Human contributors need no agent trailer.
+  }
+  return labs;
+}
+
+export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
+  if (!outside(pr)) return null;
+  const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
+  const build = current.find(r => r.path === ci);
+  // Use GitHub's event clock, never a contributor's commit date or the PR's
+  // updated_at (even labelling the PR changes it). Reopening starts a review too.
+  const wake = current.find(r => r.path === signal && r.display_title === "Outside PR " + pr.number);
+  const opened = Date.parse(pr.created_at);
+  const firstRun = wake ?? current.at(-1);
+  const since = firstRun ? Math.max(opened, Date.parse(firstRun.created_at)) : opened;
+  const notes = [
+    ...comments.map(c => ({ ...c, at: Date.parse(c.created_at), review: "" })),
+    ...reviews.filter(r => r.commit_id === pr.head.sha && r.state !== "DISMISSED" && r.state !== "PENDING")
+      .map(r => ({ ...r, at: Date.parse(r.submitted_at), review: r.state })),
+  ].sort((a, b) => a.at - b.at);
+
+  const authors = authorLabs(pr, commits);
+  const approvals = new Set<string>();
+  let state: State = "needs-review";
+  let waiting = 0;
+  for (const note of notes) {
+    if (note.user.type !== "User" || !team.has(note.user.login.toLowerCase()) || !(note.at >= since)) continue;
+    const body = (note.body ?? "").trim();
+    const line = body.split(/\r?\n/, 1)[0].trim();
+    const requested = command(line);
+    if (note.review === "CHANGES_REQUESTED" || line.startsWith("Changes requested at " + pr.head.sha)) {
+      approvals.clear();
+      state = requested === "waiting-on-author" ? requested : "maintainer-fixing";
+    } else if (requested && requested !== "ready-to-merge") {
+      approvals.clear();
+      state = requested;
+    } else if (!note.review && note.user.login === "floor" &&
+      /^Approve at ([a-f0-9]{40})(?:[\s.,;:()]|$)/.exec(line)?.[1] === pr.head.sha) {
+      const signature = /^\*\*Agent:\*\*\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(body.split(/\r?\n/).at(-1)!.trim());
+      const lab = signature && detectLab(signature[1]);
+      if (lab && authors && !authors.has(lab)) approvals.add(lab);
+      state = "maintainer-fixing";
+    } else if (requested || note.review || line.startsWith("Reviewed at " + pr.head.sha)) {
+      state = "maintainer-fixing";
+    } else continue;
+    if (state !== "waiting-on-author") waiting = 0;
+    else if (!waiting) waiting = note.at;
+  }
+  if (approvals.size >= 3 && !pr.draft && build?.conclusion === "success") state = "ready-to-merge";
+  return { state, overdue: now - opened > 4 * hour || (waiting > 0 && now - waiting > 2 * hour) };
+}
+
+type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
+
+async function list<T>(api: Request, path: string, runs = false): Promise<T[]> {
+  const values: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await api(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    const data = await response.json();
+    values.push(...(runs ? data.workflow_runs : data));
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+}
+
+// Check payloads and workflow runs can have an empty pull_requests array
+// for forks. Select by exact head, including any other PR sharing its status.
+async function targets(api: Request, event: string, data: Delivery): Promise<Pull[]> {
+  const run = data.workflow_run;
+  if (run && !((run.path === signal && ["pull_request", "pull_request_review"].includes(run.event)) ||
+    (run.path === ci && run.event === "pull_request"))) return [];
+  let sha = run?.head_sha ?? data.check_run?.head_sha ?? data.check_suite?.head_sha;
+  const number = run?.path === signal ? Number(/^Outside PR ([1-9]\d*)$/.exec(run.display_title)?.[1])
+    : data.issue?.pull_request ? data.issue.number : undefined;
+  let closed: Pull | undefined;
+  if (number !== undefined) {
+    if (!Number.isSafeInteger(number) || number < 1) throw new Error("Invalid pull request number");
+    const pr: Pull = await (await api("pulls/" + number)).json();
+    if (run && !matches(pr, run)) return [];
+    sha = pr.head.sha;
+    if (pr.state === "closed") closed = pr;
+  }
+  if (event !== "schedule" && !sha) return [];
+  const pulls = await list<Pull>(api, "pulls?state=open");
+  const selected = pulls.filter(pr => event === "schedule" || pr.head.sha === sha);
+  if (closed) selected.push(closed);
+  return selected;
+}
+
+const context = "three-lab-review";
+async function status(api: Request, sha: string, passed: boolean) {
+  const state = passed ? "success" : "pending";
+  const prior = await list<{ context: string; state: string }>(api, "commits/" + sha + "/statuses");
+  if (prior.find(s => s.context === context)?.state === state) return;
+  await api("statuses/" + sha, "POST", {
+    state, context,
+    description: passed ? "Review requirements met" : "Awaiting three independent approvals and green CI",
+  });
+}
+
+async function label(api: Request, pr: Pull, desired: string[]) {
+  // Avoid replacing unrelated labels, including concurrent additions.
+  const path = "issues/" + pr.number + "/labels";
+  const existing = pr.labels.map(l => l.name);
+  const add = desired.filter(name => !existing.includes(name));
+  if (add.length) await api(path, "POST", { labels: add });
+  for (const name of existing) {
+    if (managed.includes(name) && !desired.includes(name)) await api(path + "/" + encodeURIComponent(name), "DELETE");
+  }
+}
+
+const title = "Outside queue";
+const start = "<!-- outside-queue:start -->";
+const end = "<!-- outside-queue:end -->";
+const empty = "No open outside pull requests.";
+interface Queue { number: number; body: string; title: string }
+
+async function graphql(api: Request, query: string, variables = {}) {
+  const result = await (await api("graphql", "POST", { query, variables })).json();
+  if (result.errors) throw new Error("Could not read or pin the outside queue");
+  return result.data;
+}
+
+async function provision(api: Request): Promise<Queue> {
+  const labels = await list<{ name: string }>(api, "labels");
+  for (const [i, name] of managed.entries()) {
+    if (!labels.some(l => l.name === name)) {
+      await api("labels", "POST", { name, color: ["1D76DB", "E4A234", "D4C5F9", "0E8A16", "B60205"][i] });
+    }
+  }
+  const result = await graphql(api, `{
+    repository(owner:"floor", name:"material") {
+      pinnedIssues(first:3) { nodes { issue { id number title body author { login } } } }
+    }
+  }`);
+  const trusted = (login: string) => ["floor", "github-actions[bot]", "github-actions"].includes(login);
+  const pinned = result.repository.pinnedIssues.nodes.find(({ issue }: { issue: Queue & { author: { login: string } } }) =>
+    issue.title === title && trusted(issue.author?.login));
+  if (pinned) return pinned.issue;
+
+  // Recover from an interrupted first run between creation and pinning.
+  const issues = await list<Queue & { user: { login: string }; node_id: string; pull_request?: unknown }>(
+    api, "issues?state=open");
+  const prior = issues.find(i => !i.pull_request && i.title === title && trusted(i.user.login) && i.body?.includes(start));
+  const issue = prior ?? await (await api("issues", "POST", {
+    title, body: `Maintainers follow up on every outside pull request.\n\n${start}\n${empty}\n${end}`,
+  })).json();
+  await graphql(api, "mutation($id:ID!) { pinIssue(input:{issueId:$id}) { clientMutationId } }", { id: issue.node_id });
+  return issue;
+}
+
+async function updateQueue(api: Request, queue: Queue, changes: Map<number, string>, sweep: boolean) {
+  const section = /(<!-- outside-queue:start -->\n)([\s\S]*?)(\n<!-- outside-queue:end -->)/;
+  const old = section.exec(queue.body);
+  if (!old) throw new Error("Missing pinned queue section");
+  if (!sweep) {
+    for (const line of old[2].split("\n")) {
+      const match = /^- #(\d+) /.exec(line);
+      if (match && !changes.has(Number(match[1]))) changes.set(Number(match[1]), line);
+    }
+  }
+  const lines = [...changes].sort(([a], [b]) => a - b).map(([, line]) => line).filter(Boolean);
+  const body = queue.body.replace(section, () => old[1] + (lines.join("\n") || empty) + old[3]);
+  if (body !== queue.body) await api("issues/" + queue.number, "PATCH", { body });
+}
+
+export async function reconcile(api: Request, event: string, data: Delivery, now = Date.now()) {
+  const pulls = await targets(api, event, data);
+  const changes = new Map<number, string>();
+  const members = new Set(pulls.filter(pr => pr.state === "open").map(pr => pr.head.sha));
+  // Status contexts belong to a SHA, not a PR. A second member PR pointing
+  // at an outside head must never confer the member exemption on that head.
+  const external = pulls.filter(outside);
+  for (const pr of external) members.delete(pr.head.sha);
+  for (const sha of members) await status(api, sha, true);
+  if (!external.length && event !== "schedule") return;
+  const queue = await provision(api);
+  const heads = new Map<string, boolean>();
+  for (const candidate of external) {
+    const n = candidate.number;
+    const pr: Pull = await (await api("pulls/" + n)).json();
+    if (!outside(pr) || pr.head.sha !== candidate.head.sha) continue;
+    if (pr.state !== "open") {
+      changes.set(n, "");
+      await label(api, pr, []);
+      continue;
+    }
+    const [reviews, comments, runs, commits] = await Promise.all([
+      list<Review>(api, `pulls/${n}/reviews`),
+      list<Comment>(api, `issues/${n}/comments`),
+      list<Run>(api, `actions/runs?event=pull_request&head_sha=${pr.head.sha}`, true),
+      list<Commit>(api, `pulls/${n}/commits`),
+    ]);
+    const result = outsideState(pr, reviews, comments, runs, commits, now)!;
+    const sha = pr.head.sha;
+    heads.set(sha, heads.get(sha) !== false && result.state === "ready-to-merge");
+    const labels = ["outside/" + result.state];
+    if (result.overdue) labels.push("outside/overdue");
+    changes.set(n, `- #${n} — ${labels.join(" ")}`);
+    await label(api, pr, labels);
+  }
+  for (const [sha, passed] of heads) await status(api, sha, passed);
+  await updateQueue(api, queue, changes, event === "schedule");
+}
+
+if (import.meta.main) {
+  const api: Request = async (path, method = "GET", data) => {
+    const response = await fetch(path === "graphql" ? "https://api.github.com/graphql" : `https://api.github.com/repos/${repository}/${path}`, {
+      method, redirect: "error", signal: AbortSignal.timeout(15_000),
+      headers: {
+        Authorization: "Bearer " + process.env.GITHUB_TOKEN,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      body: JSON.stringify(data),
+    });
+    if (!response.ok) throw new Error(`${method} ${path} returned ${response.status}`);
+    return response;
+  };
+  await reconcile(api, process.env.GITHUB_EVENT_NAME!, await Bun.file(process.env.GITHUB_EVENT_PATH!).json());
+}

@@ -65,9 +65,9 @@ async function checkSwitch(page: Page): Promise<number> {
   await page.evaluate(() => { document.documentElement.dir = "ltr"; });
   await page.mouse.move(0, 0);
   await settle(page);
-  // Icons: 16dp; selected on-primary-container, unselected surface-container-highest on a 24dp handle.
+  // Icons: 16dp; selected primary (md.comp.switch.selected.icon.color), unselected surface-container-highest on a 24dp handle.
   assert.equal((await box(page, "#sw-on .mtrl-switch__thumb-icon svg")).width, 16, "selected icon 16dp");
-  assert.equal(await style(page, "#sw-on .mtrl-switch__thumb-icon", "color"), await role(page, "on-primary-container"), "selected icon on-primary-container");
+  assert.equal(await style(page, "#sw-on .mtrl-switch__thumb-icon", "color"), await role(page, "primary"), "selected icon primary");
   assert.equal((await box(page, "#sw-icons .mtrl-switch__thumb")).width, 24, "with icons, the unselected handle is 24dp");
   assert.equal(await style(page, "#sw-icons .mtrl-switch__thumb-icon--unselected", "opacity"), "1", "the unselected icon shows");
   assert.equal(await style(page, "#sw-icons .mtrl-switch__thumb-icon--unselected", "color"), await role(page, "surface-container-highest"), "unselected icon colour");
