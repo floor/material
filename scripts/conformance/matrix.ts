@@ -740,7 +740,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
           }) ? "match" : "drift";
         }
         const agrees = (value: string) => {
-          if (row.aspect === "typography" && "style" in row.probe && row.probe.style === "fontFamily") {
+          if ("style" in row.probe && row.probe.style === "fontFamily") {
             const firstFamily = (fonts: string) => fonts.split(",")[0]!.trim().replace(/^["']|["']$/g, "").toLowerCase();
             return firstFamily(value) === firstFamily(comparison);
           }
@@ -770,14 +770,16 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       if (metric) {
         const result = measureMetric(metric, [primary, ...rowReadings.slice(1).map(({ result }) => result)], primaryValue, id);
         // A weight probe compares the property itself, even when several type
-        // roles share the same metrics.
+        // roles share the same metrics. A font-family row records the measured
+        // stack, never the typescale role its metrics happen to resolve to.
         const weightOnly = metric.kind === "typography" && metric.style === "fontWeight";
+        const fontFamily = metric.kind === "typography" && metric.style === "fontFamily";
         const scalar = (reference: SpecReference | ComposeReference) =>
           row.m3Token && metric.kind === "typography" && !reference.resolved
             ? typographyScalar(metric.style, reference.value) : undefined;
         const scalarSpec = scalar(spec) !== undefined;
         const bareSpecRole = row.m3Token && metric.kind === "typography" && !spec.resolved &&
-          /^(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
+          /^(?:Emphasized)?(?:Display|Headline|Title|Body|Label)(?:Large|Medium|Small)(?:Prominent)?$/.test(spec.value ?? "");
         const roleValue = typographyRoleValue(metric.style, result.roleTypography);
         const measuredScalar = typographyScalar(metric.style, roleValue ?? null);
         const metricStatus = (reference: SpecReference | ComposeReference, fromSpec: boolean): Status => {
@@ -834,11 +836,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
         const manualScalar = (scalarSpec || scalar(compose) !== undefined) && measuredScalar === undefined;
         const manualRole = bareSpecRole && !metric.requireFont && result.role === null;
         const note = manualScalar || manualRole ? "Manual: the measured typography could not be resolved to a unique typescale value."
-          : !weightOnly && result.role === null ? "The measured value could not be assigned a unique role." : "";
+          : !weightOnly && !fontFamily && result.role === null ? "The measured value could not be assigned a unique role." : "";
         component.properties.push({
           ...metadata, spec, compose,
           material: {
-            value: scalarSpec ? roleValue ?? primaryValue : weightOnly ? primaryValue : result.role ?? primaryValue,
+            value: scalarSpec ? roleValue ?? primaryValue : weightOnly || fontFamily ? primaryValue : result.role ?? primaryValue,
             engines: engineValues,
             resolved: result.resolved,
           },

@@ -104,6 +104,32 @@ describe('top app bar', () => {
     bar.destroy();
   });
 
+  test('small, medium and large bars render a subtitle below the headline', () => {
+    for (const type of ['small', 'medium', 'large'] as const) {
+      const bar = createAppBar({ title: 'Inbox', type, subtitle: 'Latest' });
+      const subtitle = bar.element.querySelector<HTMLElement>('.mtrl-top-app-bar__subtitle')!;
+      expect(subtitle.textContent).toBe('Latest');
+      expect(subtitle.hidden).toBe(false);
+      expect(subtitle.getAttribute('part')).toBe('subtitle');
+      expect(bar.getHeadlineElement().compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      bar.setSubtitle('Today');
+      expect(subtitle.textContent).toBe('Today');
+      bar.setSubtitle('   ');
+      expect(subtitle.hidden).toBe(true);
+      bar.setSubtitle('Details');
+      expect(subtitle.hidden).toBe(false);
+      expect(subtitle.textContent).toBe('Details');
+      bar.setType(type === 'small' ? 'large' : 'small');
+      expect(bar.element.querySelector('.mtrl-top-app-bar__subtitle')).toBe(subtitle);
+      expect(subtitle.hidden).toBe(false);
+      bar.destroy();
+    }
+    const plain = createAppBar({ title: 'Inbox' });
+    const hidden = plain.element.querySelector<HTMLElement>('.mtrl-top-app-bar__subtitle');
+    expect(hidden === null || hidden.hidden).toBe(true);
+    plain.destroy();
+  });
+
   test('wide insets survive a type and scroll state change', () => {
     const bar = createAppBar({ insetLayout: 'wide', scrollable: false, prefix: 'custom' });
     expect(bar.element.getAttribute('data-inset-layout')).toBe('wide');

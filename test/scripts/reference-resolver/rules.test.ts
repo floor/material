@@ -18,7 +18,7 @@ import {
 
 const checkout = join(import.meta.dir, "../../..");
 const bindingIds = new Set(bindings.map(binding => binding.id));
-const ruleKeys = new Set(["deprecatedTokens", "superseded", "notApplicableByPage", "specSpellingTypos", "acceptedDeviations", "missingVariants", "noValue"]);
+const ruleKeys = new Set(["deprecatedTokens", "superseded", "notApplicableByPage", "specSpellingTypos", "acceptedDeviations", "missingVariants", "noValue", "notMeasurable"]);
 
 type Token = { token: string; page: string };
 const catalogue = JSON.parse(readFileSync(join(checkout, pins.pins.m3AllComponents.file), "utf8")) as {

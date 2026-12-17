@@ -175,21 +175,51 @@ $component: "#{base.$prefix}-side-sheet";
         .#{$component}__container {
             background-color: t.color("surface");
             pointer-events: auto;
+            // The divider element paints the inner edge; clipping keeps it
+            // inside the rounded corners of a detached sheet.
+            overflow: hidden;
+        }
+
+        // The inner edge is a 1px divider in md.sys.color.outline
+        // (md.comp.sheet.side.docked.divider.color = md.sys.color.outline;
+        // https://m3.material.io/components/side-sheets/specs, read
+        // 2026-12-15; values from the pinned catalogue, read 2026-12-06).
+        // The one-pixel inner padding preserves the content inset the old
+        // border took. The modal sheet keeps its rounded inner edge and no
+        // border.
+        .#{$component}__divider {
+            position: absolute;
+            inset-block: 0;
+            width: 1px;
+            background-color: t.color("outline");
+            pointer-events: none;
         }
 
         // Cover the gap the spring's overshoot opens at the docked edge.
-        // The inner edge is a 1px outline-variant line (side sheet specs,
-        // https://m3.material.io/components/side-sheets/specs, color role
-        // Outline; the same role this library's divider uses). The modal
-        // sheet keeps its rounded inner edge and no border.
         &.#{$component}--end .#{$component}__container {
             box-shadow: calc(m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface");
-            border-inline-start: 1px solid t.color("outline-variant");
+            padding-inline-start: 1px;
+        }
+
+        &.#{$component}--end .#{$component}__divider {
+            inset-inline-start: 0;
+        }
+
+        // Forced colors suppress the theme colour; keep the 1px inner edge
+        // in the system ink rather than matching the Canvas surface.
+        @include m.high-contrast {
+            .#{$component}__divider {
+                background-color: CanvasText;
+            }
         }
 
         &.#{$component}--start .#{$component}__container {
             box-shadow: calc(-1 * m.$sheet-overshoot-guard * var(--#{$component}-direction)) 0 0 0 t.color("surface");
-            border-inline-end: 1px solid t.color("outline-variant");
+            padding-inline-end: 1px;
+        }
+
+        &.#{$component}--start .#{$component}__divider {
+            inset-inline-end: 0;
         }
     }
 
@@ -240,7 +270,6 @@ $component: "#{base.$prefix}-side-sheet";
         }
     }
 
-    // ---------------------------------------------------------------------
     // Which edge it docks to, and which corners round
     // ---------------------------------------------------------------------
     &--end {
@@ -274,11 +303,69 @@ $component: "#{base.$prefix}-side-sheet";
         }
     }
 
+    // Detached: 16dp from every screen edge and all four corners at CornerLarge
+    // (m3.material.io side-sheet specs, Margins (when detached) 16dp;
+    // md.comp.sheet.side.detached.container.shape = md.sys.shape.corner.large).
+    // The slide uses logical insets rather than a physical translate, so an
+    // inherited CSS direction works as dir="rtl" does.
+    &--detached {
+        .#{$component}__container {
+            position: absolute;
+            inset-block: 16px;
+            height: auto;
+            border-radius: v.shape("large");
+            transform: none;
+            transition: m.spring(inset-inline-start, fast-effects), m.spring(inset-inline-end, fast-effects);
+        }
+
+        &.#{$component}--end .#{$component}__container {
+            inset-inline-end: calc(-1 * (var(--#{$component}-width, 256px) + 16px));
+        }
+
+        &.#{$component}--start .#{$component}__container {
+            inset-inline-start: calc(-1 * (var(--#{$component}-width, 256px) + 16px));
+        }
+
+        &.#{$component}--open {
+            .#{$component}__container { transition: m.spring(inset-inline-start, default-spatial), m.spring(inset-inline-end, default-spatial); }
+            &.#{$component}--end .#{$component}__container { inset-inline-end: 16px; }
+            &.#{$component}--start .#{$component}__container { inset-inline-start: 16px; }
+        }
+
+        // Detached sheets dock nowhere, so the overshoot guard is gone: its
+        // solid shadow would paint across the 16px gap. Modal keeps its
+        // elevation shadow without the guard.
+        &.#{$component}--standard {
+            &.#{$component}--end .#{$component}__container,
+            &.#{$component}--start .#{$component}__container {
+                box-shadow: none;
+            }
+        }
+
+        &.#{$component}--modal {
+            &.#{$component}--end .#{$component}__container,
+            &.#{$component}--start .#{$component}__container {
+                box-shadow: f.get-elevation(1);
+            }
+        }
+
+        // Modal corners round on the two inner corners only; detached rounds all four
+        // in both writing directions, outranking the modal's directional arms.
+        &:is(.#{$component}--standard, .#{$component}--modal) {
+            &.#{$component}--start .#{$component}__container,
+            &.#{$component}--end .#{$component}__container {
+                border-radius: v.shape("large");
+            }
+        }
+    }
+
     @include m.reduced-motion {
         .#{$component}__container,
         .#{$component}__scrim,
         &--open .#{$component}__container,
-        &--open .#{$component}__scrim {
+        &--open .#{$component}__scrim,
+        &--detached .#{$component}__container,
+        &--detached.#{$component}--open .#{$component}__container {
             transition: none;
         }
     }

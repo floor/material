@@ -1708,6 +1708,82 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/active/stop-indicator/container/color",
+        "property": "Active stop indicator container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.active.stop-indicator.container.color",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.active.stop-indicator.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/active/stop-indicator/container/opacity",
+        "property": "Active stop indicator container opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.active.stop-indicator.container.opacity",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.active.stop-indicator.container.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/active/track/color",
         "property": "Active track color",
         "aspect": "colour",
@@ -1846,6 +1922,49 @@
           "engines": null,
           "resolved": {
             "radius": "8px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/disabled/active/stop-indicator/container/color",
+        "property": "Active stop indicator container color",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.disabled.active.stop-indicator.container.color",
+        "case": "xs/disabled/light",
+        "element": "activeDot",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.disabled.active.stop-indicator.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
           }
         },
         "status": {
@@ -2230,6 +2349,49 @@
             "light": "#1D1B20",
             "dark": "#E6E0E9",
             "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/disabled/stop-indicator/color-selected",
+        "property": "Stop indicator color selected",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.disabled.stop-indicator.color-selected",
+        "case": "xs/disabled/light",
+        "element": "activeDot",
+        "state": "disabled",
+        "density": 0,
+        "spec": {
+          "value": "InverseOnSurface",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.disabled.stop-indicator.color-selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "InverseOnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#F5EFF7",
+            "dark": "#322F35",
+            "seed": "#EDF2EC"
           }
         },
         "status": {
@@ -3271,10 +3433,13 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "12px",
             "weight": "500",
             "lineHeight": "16px",
@@ -3282,10 +3447,10 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null
       },
       {
@@ -4390,6 +4555,49 @@
         "issue": null
       },
       {
+        "id": "slider/m3/slider/stop-indicator/color-selected",
+        "property": "Stop indicator color selected",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.stop-indicator.color-selected",
+        "case": "xs/rest/light",
+        "element": "activeDot",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.stop-indicator.color-selected",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "slider/m3/slider/stop-indicator/shape",
         "property": "Stop indicator shape",
         "aspect": "shape",
@@ -4670,8 +4878,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "400",
@@ -4680,12 +4891,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "slider/m3/slider/value-indicator/label/label-text/line-height",
@@ -4841,6 +5051,82 @@
           "compose": "no-value"
         },
         "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-overlap/handle/outline/color",
+        "property": "Overlap outline colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.slider.with-overlap.handle.outline.color",
+        "case": "xs/range-overlap/light",
+        "element": "handleInk",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-overlap.handle.outline.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "slider/m3/slider/with-overlap/handle/outline/width",
+        "property": "Overlap outline width",
+        "aspect": "size",
+        "m3Token": "md.comp.slider.with-overlap.handle.outline.width",
+        "case": "xs/range-overlap/light",
+        "element": "handleInk",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "1dp",
+          "url": "https://m3.material.io/components/sliders/specs",
+          "section": "Tokens & specs · md.comp.slider.with-overlap.handle.outline.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "1px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
         "issue": null
       },
       {
@@ -6099,7 +6385,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "6b59ee4c762a4910440e7a2a1a2c541a6e27ff3592f0a03859b931807742c7ac",
-    "measurementHash": "304bfd75dfef69a37cac9643ad6ae38d4f8e642a970a66e44c3e006a63c84bba"
+    "inputHash": "685967b65b8478ecb3df8f96be2116299c4545d61a4e01eb4d9693703e0e4fe9",
+    "measurementHash": "63642d02eb45ba0f06b79c3dacce563c75ac61b342b636e8f272f7bffe4490a5"
   }
 }

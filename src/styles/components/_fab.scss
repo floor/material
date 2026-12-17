@@ -127,6 +127,17 @@ $component: '#{base.$prefix}-fab';
     }
   }
 
+  // Baseline Surface color style: surface-container-high fill and primary
+  // foreground; lowered uses surface-container-low (#1154).
+  &--surface {
+    background-color: t.color('surface-container-high');
+    color: t.color('primary');
+
+    &.#{$component}--lowered {
+      background-color: t.color('surface-container-low');
+    }
+  }
+
   &:hover {
     @include m.state-layer(currentColor, 'hover');
     @include m.elevation(4);
@@ -153,6 +164,50 @@ $component: '#{base.$prefix}-fab';
     &:focus-visible,
     &:active {
       @include m.elevation(1);
+    }
+  }
+
+  // The branded FAB (#1125): the md.comp.fab.branded.* set paints a Surface
+  // Container High container with a 36dp icon and primary state layers, and the
+  // lowered brand style a Surface Container Low container, over the base
+  // elevation and shape. The set specifies no icon colour token, so the brand
+  // artwork keeps its own paint; the state layers name primary directly instead
+  // of riding currentColor. Placed after the base state rules so the layer
+  // colours win the specificity tie by source order.
+  &--branded {
+    background-color: t.color('surface-container-high');
+
+    .#{$component}__icon {
+      width: 36px;
+      height: 36px;
+
+      svg {
+        width: 36px;
+        height: 36px;
+      }
+    }
+
+    &:hover {
+      @include m.state-layer(t.color('primary'), 'hover');
+    }
+
+    &:focus-visible {
+      @include m.state-layer(t.color('primary'), 'focus');
+    }
+
+    &:active {
+      @include m.state-layer(t.color('primary'), 'pressed');
+    }
+
+    // The ripple is the pressed state layer, and the branded set paints it
+    // primary. The wave's own background is set, not the inherited `color`,
+    // so the icon artwork that follows `color` keeps its paint.
+    .#{base.$prefix}-ripple-wave {
+      background-color: t.color('primary');
+    }
+
+    &.#{$component}--lowered {
+      background-color: t.color('surface-container-low');
     }
   }
 

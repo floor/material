@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // People/avatar input chips keep CornerFull (full pill) in both unselected and
-// selected states, while plain unselected input chips keep CornerSmall (8px).
+// selected states, while plain unselected input chips use CornerMedium (12px).
 //
 //   bun run scripts/check-chip-avatar-shape.ts
 import assert from "node:assert/strict";
@@ -80,7 +80,7 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
 
     console.log(JSON.stringify({ engine, ...measured, errors }));
     assert.deepEqual(errors, [], `${engine}: unexpected page errors`);
-    assert.deepEqual(measured.plain, [8, 8, 8, 8], `${engine}: plain unselected input chip should keep CornerSmall (8px)`);
+    assert.deepEqual(measured.plain, [12, 12, 12, 12], `${engine}: plain unselected input chip should use CornerMedium (12px)`);
     for (const r of measured.peopleUnselected) {
       assert.ok(r >= 9999, `${engine}: unselected avatar input chip should paint CornerFull (>=9999px), got ${r}px`);
     }

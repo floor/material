@@ -38,9 +38,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 33 shards with every group and engine", () => {
+  test("packs the full matrix into 34 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(33);
+    expect(shards).toHaveLength(34);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",
@@ -65,10 +65,15 @@ describe("the browser matrix", () => {
       "carousel-layout-padding-chromium", "carousel-layout-padding-webkit",
       "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit",
       "forced-colors-edges", "timepicker-scroll", "timepicker-element-motion",
-      "scaffold-a", "ssr-b",
+      "scaffold-a", "ssr-b", "heap-budgets", "heap-budgets-retention",
     ]) {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
     }
+    expect(shards.find(shard => shard.group === "heap-budgets-retention")).toEqual({
+      group: "heap-budgets-retention",
+      browsers: "chromium",
+      groups: [{ group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] }],
+    });
     expect(shards.find(shard => shard.group === "carousel-behaviour-keys")?.browsers).toBe("firefox webkit");
     expect(shards.find(shard => shard.group === "carousel-layout-padding-chromium")?.browsers).toBe("chromium");
     expect(shards.find(shard => shard.group === "carousel-layout-padding-webkit")?.browsers).toBe("webkit");

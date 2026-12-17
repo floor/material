@@ -204,8 +204,8 @@ const cases = async (name: string, page: Page): Promise<void> => {
         gap: style.getPropertyValue("--mtrl-time-picker-item-gap").trim(), focused, disabled,
         width3: width(field, "3"), width4: width(field, "4"), digits: field.getAttribute("data-digits") };
     });
-    assert.deepEqual(tokens.selected, { fontSize: "57px", lineHeight: "64px", letterSpacing: "normal" },
-      `selected label-text.type (57sp/64dp, tracking 0): ${JSON.stringify(tokens.selected)}`);
+    assert.deepEqual(tokens.selected, { fontSize: "57px", lineHeight: "64px", letterSpacing: "-0.25px" },
+      `selected label-text.type (57sp/64dp, ExpressiveDisplayLarge tracking -0.25px): ${JSON.stringify(tokens.selected)}`);
     assert.deepEqual(tokens.unselected, { fontSize: "45px", lineHeight: "52px", letterSpacing: "normal" },
       `unselected label-text.type (45sp/52dp, tracking 0): ${JSON.stringify(tokens.unselected)}`);
     assert.equal(Math.round(tokens.itemHeight), 36, `items.gap leaves 36 of the 60px inline pitch: ${JSON.stringify(tokens)}`);
