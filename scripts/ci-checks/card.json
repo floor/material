@@ -3,6 +3,7 @@
     "boolean-value-default:check",
     "card-actions-gap:check",
     "card-last-region:check",
+    "card-link:check",
     "card-names:check",
     "card-state-layers:check",
     "card-vertical-actions:check",

@@ -30,8 +30,8 @@ document.body.append(hours.element);
 | `values` | `readonly (ScrollFieldValue \| ScrollFieldOption)[]` | — | Ordered list of selectable values (numbers, decimals, strings, or `{ value, label, disabled }`) |
 | `value` | `ScrollFieldValue` | first allowed | Initial selected value |
 | `loop` | `boolean` | `false` | Whether the list wraps continuously from last to first |
-| `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Container width preset (`small` 100 dp, `medium` 120 dp, `large` 186 dp, or `auto`) |
-| `sizing` | `"hug" \| "fill" \| "fixed"` | `"hug"` | Hug intrinsic width, fill parent container, or fixed |
+| `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Minimum container width preset (`small` 100 dp, `medium` 120 dp, `large` 186 dp, or `auto`); the default width hugs the widest value plus padding above that minimum |
+| `sizing` | `"hug" \| "fill" \| "fixed"` | `"hug"` | Hug the widest value plus padding above the size minimum, fill parent container, or fixed |
 | `label` | `string` | `undefined` | Visible label rendered above the field |
 | `ariaLabel` | `string` | `label ?? "Scroll field"` | Accessible name for the spinbutton and input |
 | `format` | `(value: ScrollFieldValue) => string` | `String(value)` | Display formatter for rows and text input |
@@ -91,8 +91,8 @@ defineScrollField();
 | `values` | JSON array or comma-separated string | `[]` | Selectable values |
 | `value` | `string` | — | Current selected value |
 | `loop` | `boolean` | `false` | Wrap continuously at ends |
-| `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Width preset |
-| `sizing` | `"hug" \| "fill"` | `"hug"` | Width sizing mode |
+| `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Minimum width preset |
+| `sizing` | `"hug" \| "fill" \| "fixed"` | `"hug"` | Width sizing mode (hug widest value plus padding, fill, or fixed) |
 | `mode` | `"scroll" \| "input"` | `"scroll"` | Interaction mode |
 | `allow-text-input` | `boolean` | `true` | Allow switching to text-input mode |
 | `disabled` | `boolean` | `false` | Disables the field |
@@ -119,7 +119,7 @@ Both the factory root element and `<m-scroll-field>` dispatch bubbling `CustomEv
 
 ### Specified by Material 3
 
-- **Container sizes** ([Specs](https://m3.material.io/components/scroll-fields/specs)): `small` (1–2 digits, 100 dp), `large` (4 digits, 186 dp), and `medium` (3 digits, 120 dp via token `md.comp.scroll-field.container-3-digits.min-width`; note that the [Guidelines](https://m3.material.io/components/scroll-fields/guidelines) prose states 144 dp — the component follows the specs token table).
+- **Container sizes** ([Specs](https://m3.material.io/components/scroll-fields/specs)): `small` (1–2 digits, 100 dp), `large` (4 digits, 186 dp), and `medium` (3 digits, 120 dp via token `md.comp.scroll-field.container-3-digits.min-width`; note that the [Guidelines](https://m3.material.io/components/scroll-fields/guidelines) prose states 144 dp — the component follows the specs token table). The width hugs the widest formatted value plus padding above the preset minimum in scroll and input mode; the default height is the 120 dp minimum from the Specs measurements, so the neighbouring rows are cropped at the container edges ([Guidelines — Adaptive design](https://m3.material.io/components/scroll-fields/guidelines)).
 - **States** ([Specs](https://m3.material.io/components/scroll-fields/specs)): enabled, hovered, focused, and disabled across inactive and active (text-input) states.
 - **Error presentation** ([Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): error message shown below the field, highlighting the invalid active value.
 - **Keyboard & text-input keyboards** ([Accessibility](https://m3.material.io/components/scroll-fields/accessibility), [Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): `Tab`, `Space`/`Enter`, `ArrowUp`/`ArrowDown`, and numeric/standard virtual keyboard hints (`inputMode`).

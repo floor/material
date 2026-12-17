@@ -1,8 +1,7 @@
 // test/build/next-preview-off.test.ts
 //
-// Stopping next preview publishes must not touch the stable release path:
-// the tag jobs, the release-on-merge jobs and the rollback jobs stay byte-for-byte
-// the same as before the change.
+// The tag, release-on-merge and rollback jobs retain their stable release behavior.
+// The two rollback jobs add an input guard to share manual dispatch with previews.
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 
@@ -10,7 +9,7 @@ const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
   on: { push: { branches: string[]; tags: string[] } };
   concurrency: Record<string, unknown>;
-  jobs: Record<string, unknown>;
+  jobs: Record<string, { if?: string }>;
 };
 
 const STABLE_JOBS = [
@@ -26,11 +25,17 @@ const STABLE_JOBS = [
   "rollback-latest",
 ];
 
-test("the stable release jobs are unchanged by stopping next preview publishes", () => {
+test("the stable release jobs retain their behavior with daily preview publishing", () => {
   for (const name of STABLE_JOBS) {
     expect(workflow.jobs[name], `publish.yml has no job ${name}`).toBeDefined();
   }
-  const snapshot = Object.fromEntries(STABLE_JOBS.map((name) => [name, workflow.jobs[name]]));
+  const previewGuard = " && !inputs.preview && inputs.version != ''";
+  const snapshot = Object.fromEntries(STABLE_JOBS.map((name) => {
+    const job = workflow.jobs[name]!;
+    if (!name.startsWith("rollback-")) return [name, job];
+    expect(job.if?.endsWith(previewGuard)).toBe(true);
+    return [name, { ...job, if: job.if?.slice(0, -previewGuard.length) }];
+  }));
   const hash = createHash("sha256").update(JSON.stringify(snapshot)).digest("hex");
   expect(hash).toBe("30fbd3997c9a081dc59a362606cb7cf8b336a7135a2839d4a87c7a17cf32917d");
 });

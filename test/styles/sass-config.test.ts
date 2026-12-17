@@ -54,6 +54,7 @@ describe("public configure-once Sass", () => {
   // The held navigation drawer ripple coverage in components/_drawer.scss moves main.
   // The slotted trailing control in elements/list.ts moves the elements digest (#1879).
   // The select-owned menu cap in components/_select.scss moves the main digest.
+  // Link hit regions and focus states in components/_card.scss move the main digest.
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
   // The time picker period alignment in components/_timepicker.scss moves main.
