@@ -33,7 +33,7 @@ $container: "#{base.$prefix}-chips";
     border-radius: var(--#{base.$prefix}-chip-radius, #{v.chip("border-radius")});
     background: transparent;
     color: var(--#{base.$prefix}-chip-label-color);
-    user-select: none;
+    @include m.touch-control;
     @include m.typography("label-large");
     transition: background-color v.motion("duration-short4") v.motion("easing-standard"),
         box-shadow v.motion("duration-short4") v.motion("easing-standard");

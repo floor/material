@@ -194,6 +194,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     border-radius: f.get-shape('small');
     text-align: center;
     cursor: pointer;
+    @include m.touch-control;
     @include m.typography('display-large');
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
@@ -211,6 +212,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
       background-color: t.color('surface-container-highest');
       color: t.color('on-surface');
       cursor: text;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
 
       // md.comp.time-input.time-input-field.hover.state-layer.color = OnSurface,
       // opacity 0.08, over the rest field.
@@ -296,6 +300,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      @include m.touch-control;
       @include m.typography('title-medium');
       // PeriodSelectorUnselectedLabelTextColor. It was inherited before, so an
       // unselected period took the dialog's on-surface.
@@ -396,8 +401,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     color: t.color('on-surface');
     touch-action: none;
     cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control($touch-action: null);
     transition: var(--#{$component}-dial-transition, --#{$component}-angle #{$_standard-default-spatial});
     transition-property: --#{$component}-angle, --#{$component}-radius;
 

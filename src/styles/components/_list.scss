@@ -111,6 +111,7 @@ $divider-height: 1px;
     border: 0; border-radius: inherit;
     background: transparent;
     cursor: pointer;
+    @include m.touch-control;
     &::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: t.color("on-surface"); opacity: 0; }
     // Reach 48dp on open sides. A neighbouring row owns its painted box,
     // so the extension can reach only as far as the gap on that side.
@@ -143,6 +144,7 @@ $divider-height: 1px;
   // and the focus ring the action paints in a selectable list.
   &__item[role="option"] {
     cursor: pointer;
+    @include m.touch-control;
     &::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: t.color("on-surface"); opacity: 0; }
     &:hover:not(.#{$component}__item--disabled)::before { opacity: v.state("hover-state-layer-opacity"); }
     &:active:not(.#{$component}__item--disabled)::before { opacity: v.state("pressed-state-layer-opacity"); }

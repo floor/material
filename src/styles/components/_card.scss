@@ -171,14 +171,16 @@ $link-controls: 'button, a[href], input, select, textarea, summary, iframe, vide
   // Interactive cards
   &--interactive {
     cursor: pointer;
-    user-select: none;
+    @include m.touch-control;
   }
   
   // The anchor owns the main region. Actions and custom media sit above it
   // so their pointer events never reach the anchor or its ripple.
   &--link {
     isolation: isolate;
+    -webkit-user-select: auto;
     user-select: auto;
+    -webkit-touch-callout: default;
     cursor: auto;
 
     .#{$component}__header-title ::slotted(:is(h1, h2, h3, h4, h5, h6)) {

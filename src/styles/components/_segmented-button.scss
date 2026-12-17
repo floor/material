@@ -87,8 +87,7 @@ $segment: "#{$component}__segment";
     margin: 0;
     color: t.color("on-surface");
     text-decoration: none;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control;
     transition: color v.motion("spring-default-effects-duration") v.motion("spring-default-effects-easing");
 
     // The outer ends round off; the inner corners are square
