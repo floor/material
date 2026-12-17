@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: heap-budgets-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
