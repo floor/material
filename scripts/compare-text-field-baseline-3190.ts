@@ -99,7 +99,7 @@ const mount = async (page: Page, state: State, mode: "v3190" | "baseline"): Prom
   }, { state, mode });
   if (state === "hover" || state === "error-hover") await page.locator(".mtrl-text-field").hover();
   if (state === "focus") await page.locator(".mtrl-text-field__input").focus();
-  await page.waitForTimeout(60);
+  await page.waitForTimeout(250);
 };
 
 const run = async (name: string, page: Page): Promise<void> => {
@@ -109,9 +109,17 @@ const run = async (name: string, page: Page): Promise<void> => {
   console.log(`== ${name}`);
   let equal = 0;
   for (const state of STATES) {
+    const hovered = state === "hover" || state === "error-hover";
+    // Leave the pointer outside the field for every state that is not a hover
+    // one, so a replaced field under the pointer does not pick up :hover.
+    if (!hovered) await page.mouse.move(0, 0);
     await mount(page, state, "v3190");
+    if (!hovered) await page.mouse.move(0, 0);
+    await page.waitForTimeout(200);
     const a = await read(page);
     await mount(page, state, "baseline");
+    if (!hovered) await page.mouse.move(0, 0);
+    await page.waitForTimeout(200);
     const b = await read(page);
     for (const key of Object.keys(a)) {
       if (a[key] === b[key]) { equal++; continue; }
