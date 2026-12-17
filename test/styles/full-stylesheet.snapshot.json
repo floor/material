@@ -2778,6 +2778,8 @@
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--fill",
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--fill .mtrl-scroll-field__container",
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--fixed .mtrl-scroll-field__container",
+    ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--label-center .mtrl-scroll-field__field-label",
+    ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--label-end .mtrl-scroll-field__field-label",
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--large .mtrl-scroll-field__container",
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--medium .mtrl-scroll-field__container",
     ":where(.mtrl-time-picker__time-input-field) .mtrl-scroll-field--small .mtrl-scroll-field__container",

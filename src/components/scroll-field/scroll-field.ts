@@ -15,6 +15,8 @@ import type {
   ScrollFieldEventType,
   ScrollFieldInputMode,
   ScrollFieldItem,
+  ScrollFieldLabelAlign,
+  ScrollFieldLabelPosition,
   ScrollFieldMode,
   ScrollFieldOption,
   ScrollFieldSize,
@@ -65,6 +67,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   let mode: ScrollFieldMode = allowTextInput ? (config.mode ?? SCROLL_FIELD_DEFAULTS.MODE) : "scroll";
   let disabled = Boolean(config.disabled);
   let errorState: boolean | string = config.error ?? false;
+  let labelPosition: ScrollFieldLabelPosition = config.labelPosition === "bottom" ? "bottom" : "top";
+  let labelAlign: ScrollFieldLabelAlign = config.labelAlign === "center" ? "center" : config.labelAlign === "end" ? "end" : "start";
+  // The element layer dispatches the events itself through the element spec;
+  // the factory root keeps dispatching them for direct factory users.
+  const elementLayer = (config as ScrollFieldConfig & { __elementLayer?: boolean }).__elementLayer === true;
 
   const formatValue = (item: ScrollFieldOption): string => {
     if (item.label !== undefined) return item.label;
@@ -156,7 +163,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       config.onSelect?.(item.value, true);
     }
     for (const handler of listeners[type]) handler(detail);
-    element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+    if (!elementLayer) element.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   };
 
   // --- DOM structure ---
@@ -170,7 +177,8 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     element.dataset.digits = digits;
     const sizing = config.sizing ?? SCROLL_FIELD_DEFAULTS.SIZING;
     const extra = config.class ? ` ${config.class}` : "";
-    element.className = `${cls()} ${modCls(size)} ${modCls(sizing)}${mode === "input" ? ` ${modCls("active")}` : ""}${disabled ? ` ${modCls("disabled")}` : ""}${errorState ? ` ${modCls("error")}` : ""}${extra}`;
+    const placement = `${labelPosition === "bottom" ? ` ${modCls("label-bottom")}` : ""}${labelAlign !== "start" ? ` ${modCls(`label-${labelAlign}`)}` : ""}`;
+    element.className = `${cls()} ${modCls(size)} ${modCls(sizing)}${mode === "input" ? ` ${modCls("active")}` : ""}${disabled ? ` ${modCls("disabled")}` : ""}${errorState ? ` ${modCls("error")}` : ""}${placement}${extra}`;
   };
 
   const fieldUid = ++nextFieldId;
@@ -184,7 +192,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     labelEl.id = labelId;
     labelEl.htmlFor = inputId;
     labelEl.textContent = config.label;
-    element.append(labelEl);
   }
 
   const container = document.createElement("div");
@@ -198,7 +205,6 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     container.setAttribute("aria-label", "Scroll field");
   }
   container.tabIndex = disabled ? -1 : 0;
-  element.append(container);
 
   // Hidden width sizers: the value sizer holds every formatted value on its own
   // line so the container's max-content width is the widest value; the input
@@ -281,8 +287,11 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   input.id = inputId;
   input.type = "text";
   input.size = 1;
+  input.setAttribute("size", "1");
   input.autocomplete = "off";
+  input.setAttribute("autocomplete", "off");
   input.spellcheck = false;
+  input.setAttribute("spellcheck", "false");
   if (config.ariaLabel) {
     input.setAttribute("aria-label", config.ariaLabel);
   } else if (labelEl) {
@@ -302,7 +311,20 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const errorEl = document.createElement("div");
   errorEl.className = cls("error-text");
   errorEl.setAttribute("role", "alert");
-  element.append(errorEl);
+
+  // Label placement: top (default) puts the label first, bottom after the
+  // field; the error text stays last under both.
+  const arrange = (): void => {
+    if (labelPosition === "bottom") {
+      element.append(container);
+      if (labelEl) element.append(labelEl);
+    } else {
+      if (labelEl) element.append(labelEl);
+      element.append(container);
+    }
+    element.append(errorEl);
+  };
+  arrange();
 
   const trackOf = (p: number): Track =>
     loop
@@ -352,6 +374,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     container.tabIndex = disabled || mode === "input" ? -1 : 0;
     input.disabled = disabled;
     input.inputMode = config.inputMode ?? inferInputMode(items);
+    input.setAttribute("inputmode", input.inputMode);
     input.setAttribute("aria-invalid", errorState ? "true" : "false");
   };
 
@@ -1002,6 +1025,21 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     setError: (next) => {
       errorState = next;
       syncError();
+      return api;
+    },
+    setLabelPosition: (next) => {
+      const resolved: ScrollFieldLabelPosition = next === "bottom" ? "bottom" : "top";
+      if (resolved === labelPosition) return api;
+      labelPosition = resolved;
+      arrange();
+      syncRootClasses();
+      return api;
+    },
+    setLabelAlign: (next) => {
+      const resolved: ScrollFieldLabelAlign = next === "center" ? "center" : next === "end" ? "end" : "start";
+      if (resolved === labelAlign) return api;
+      labelAlign = resolved;
+      syncRootClasses();
       return api;
     },
     isMoving: () => !suppressRestChange && isEngineMoving(),

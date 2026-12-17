@@ -66,6 +66,8 @@ describe("public configure-once Sass", () => {
   // The branded FAB variant in components/_fab.scss (#1125) moves main.
   // The baseline Surface color style in components/_fab.scss and
   // components/_extended-fab.scss moves main.
+  // The scroll-field label alignment selectors and pre-upgrade partial move
+  // elements.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
