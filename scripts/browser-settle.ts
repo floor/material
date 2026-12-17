@@ -17,8 +17,12 @@
  *    and the document when there is no target, until none are running. An
  *    empty first read is confirmed on the next frame. A frame that arrives
  *    after the 2 s cap is still awaited and rescanned, because a late frame
- *    is what advances a late animation; a bounded grace timer cancels that
- *    frame wait when no frame ever arrives. The whole step shares one cap of 2 s;
+ *    is what advances a late animation. Under CPU load a visible page's
+ *    renderer can be starved past the cap with every animation still
+ *    play-pending (no frame has started it); a frame that is the first one
+ *    delivered restarts the cap for those animations. A grace timer cancels
+ *    the frame wait only for a document the browser reports hidden, so a
+ *    background page cannot hang the check. The whole step shares one cap of 2 s;
  * 2. every scroller has stopped — a `scrollTo({behavior: "smooth"})` or a fling
  *    is no Web Animations animation, so the document's scroller and every
  *    scroll container in the target's subtree, open shadow roots included, are
@@ -141,33 +145,43 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
       const running = (): Animation[] => scopesOf()
         .flatMap((scope) => (scope instanceof Element ? scope.getAnimations({ subtree: true }) : scope.getAnimations()))
         .filter(isRunning);
-      const started = performance.now();
+      let started = performance.now();
       const left = (): number => cap - (performance.now() - started);
-      const nextFrame = (remaining: number): Promise<"done" | "timeout"> => new Promise((resolve) => {
+      // A document the browser reports hidden renders no frames by design, so a throttled
+      // tab or background page must not leave the frame wait pending; a visible page's
+      // renderer can be starved under CPU load and is waited for.
+      const hidden = (): boolean =>
+        document.visibilityState === "hidden" || (document as unknown as { hidden?: boolean }).hidden === true;
+      const nextFrame = (remaining: number): Promise<"frame" | "late" | "hidden"> => new Promise((resolve) => {
         // The deadline must not cancel the frame wait: WebKit advances its
         // animation timeline on a frame, so a late frame is what ends a late
         // animation. Report the expired deadline after that frame, and let
         // the fresh scan judge the state it produced. A bounded grace timer
-        // cancels the frame and resolves the timeout if no frame ever arrives,
-        // so a hidden tab or a stalled page cannot hang the check.
+        // cancels the frame only when the document is hidden; a visible page
+        // whose renderer has been starved produces the frame when it gets CPU.
         let settled = false;
         let expired = false;
         let grace: ReturnType<typeof setTimeout> | undefined;
-        const finish = (outcome: "done" | "timeout"): void => {
+        const finish = (outcome: "frame" | "late" | "hidden"): void => {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
           if (grace !== undefined) clearTimeout(grace);
           resolve(outcome);
         };
+        const checkHidden = (): void => {
+          if (hidden()) {
+            cancelAnimationFrame(frame);
+            finish("hidden");
+            return;
+          }
+          grace = setTimeout(checkHidden, FRAME_GRACE_MS);
+        };
         const timer = setTimeout(() => {
           expired = true;
-          grace = setTimeout(() => {
-            cancelAnimationFrame(frame);
-            finish("timeout");
-          }, FRAME_GRACE_MS);
-        }, remaining);
-        const frame = requestAnimationFrame(() => finish(expired ? "timeout" : "done"));
+          grace = setTimeout(checkHidden, FRAME_GRACE_MS);
+        }, Math.max(0, remaining));
+        const frame = requestAnimationFrame(() => finish(expired ? "late" : "frame"));
       });
       let pending = running();
       // The timer can win after the last animation ended but before its frame
@@ -185,20 +199,36 @@ export const settle = async <T = void>(page: Page, options: SettleOptions<T> = {
         }),
       });
 
+      // Frames delivered inside the current cap window. A late frame after at most one frame
+      // means the renderer was starved for the window rather than the animation running long;
+      // the late frame is the first one the animations got, so the cap restarts from it.
+      let framesSinceStart = 0;
       for (;;) {
         // WebKit can report a finished card ripple while its finished promise
         // is still pending. Check only the captured animations between scans.
         while (pending.some(animation => animation.playState === "running")) {
-          const remaining = left();
-          if (remaining <= 0 || (await nextFrame(remaining)) === "timeout") {
-            return atDeadline("animation completion");
+          const outcome = await nextFrame(left());
+          if (outcome === "hidden") return atDeadline("animation completion");
+          if (outcome === "frame") {
+            framesSinceStart++;
+            continue;
           }
+          // A late frame: animations may have finished on it, or a starved renderer
+          // delivered its first frame and started a play-pending animation.
+          if (!pending.some(isRunning)) break;
+          if (framesSinceStart <= 1) {
+            started = performance.now();
+            framesSinceStart = 1;
+            continue;
+          }
+          return atDeadline("animation completion");
         }
         // Confirm on the next frame so a later transition joins the next batch.
-        const remaining = left();
-        if (remaining <= 0 || (await nextFrame(remaining)) === "timeout" || left() <= 0) {
+        const confirm = await nextFrame(left());
+        if (confirm === "hidden" || confirm === "late" || left() <= 0) {
           return atDeadline("animation confirmation frame");
         }
+        framesSinceStart++;
         pending = running();
         if (pending.length === 0) return "finished" as const;
       }
