@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { recordCatalogueInputs, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
+import { recordCatalogueInputs, recordCatalogueSourceOutput, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 import * as sass from "sass";
 import {
   componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles,
@@ -194,6 +194,18 @@ function recordStyleInputs(
   for (const input of inputs) {
     recordCatalogueInputs(graph.members, relative(process.cwd(), input).split(sep).join("/"), [input]);
   }
+}
+
+/**
+ * Record the shipped `material/src/styles/elements` index entry
+ * (src/styles/elements/_index.scss) against its own compiled output. Only the
+ * index source is fingerprinted here, not every partial it imports: each
+ * partial keeps its own per-element outputs, so an unrelated partial edit is
+ * not explained by the combined sheet changing.
+ */
+export function recordPreupgradeIndexOutput(graph: CatalogueInputGraph, source: string, css: string): void {
+  recordCatalogueInputs(graph.members, source, [source]);
+  recordCatalogueSourceOutput(graph, "elements/preupgrade.css", source, css);
 }
 
 const CONTRAST_MARKER = "// contrast roles: generated, do not edit";
@@ -419,6 +431,15 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
   });
   const preupgrade = await preupgradeStyles(Object.values(elements).map(element => element.spec.name), options, recordPreupgrade);
+  if (graph) {
+    // The shipped `material/src/styles/elements` entry (elements/_index.scss)
+    // gathers every pre-upgrade partial into the same rules as the combined
+    // sheet. Record only that index source against its own compiled output, so
+    // the identity gate sees it declared without fingerprinting every partial
+    // it imports against the combined sheet.
+    const index = sass.compileString('@use "elements";', options);
+    recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", index.css);
+  }
   const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
     const compiled = sass.compileString(`@use "${source}";`, options);

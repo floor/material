@@ -4882,6 +4882,16 @@
       "status": "public"
     },
     {
+      "name": "ScrollFieldLabelAlign",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldLabelPosition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScrollFieldMode",
       "kind": "type",
       "status": "public"
@@ -4932,6 +4942,16 @@
     },
     {
       "name": "ScrollFieldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementEvents",
       "kind": "type",
       "status": "public"
     },

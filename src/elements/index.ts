@@ -50,6 +50,7 @@ import { sideSheetElement, defineSideSheet } from "./side-sheet";
 import { datepickerElement, defineDatepicker } from "./datepicker";
 import { timepickerElement, defineTimepicker } from "./timepicker";
 import { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
+import { scrollFieldElement, defineScrollField } from "./scroll-field";
 
 export { defineElement, DEFAULT_PREFIX, SHADOW_BASE_STYLES } from "./define";
 export type {
@@ -156,6 +157,8 @@ export { timepickerElement, defineTimepicker } from "./timepicker";
 export type { TimepickerSpec, TimepickerElement, TimepickerElementComponent } from "./timepicker";
 export { searchElement, searchSuggestionDeclaration, defineSearch } from "./search";
 export type { SearchSpec, SearchElement, SearchSuggestionAttributes, SearchElementComponent, SearchElementEvents } from "./search";
+export { scrollFieldElement, defineScrollField } from "./scroll-field";
+export type { ScrollFieldSpec, ScrollFieldElement, ScrollFieldElementEvents, ScrollFieldElementComponent, ScrollFieldElementConfig } from "./scroll-field";
 
 /**
  * Every element, by name. Framework adapters are generated from this list and
@@ -201,6 +204,7 @@ export const elements = {
   datepicker: datepickerElement,
   timepicker: timepickerElement,
   search: searchElement,
+  scrollField: scrollFieldElement,
 } as const;
 
 /** Declaration children, which render nothing and are read by their parent. */
@@ -277,4 +281,5 @@ export const defineAll = (options?: DefineOptions): void => {
   defineDatepicker(options);
   defineTimepicker(options);
   defineSearch(options);
+  defineScrollField(options);
 };

@@ -49,6 +49,7 @@ export { MSideSheet } from "./side-sheet";
 export { MDatepicker } from "./datepicker";
 export { MTimepicker } from "./timepicker";
 export { MSearch } from "./search";
+export { MScrollField } from "./scroll-field";
 export { MTab } from "./tab";
 export { MRadio } from "./radio";
 export { MNavigationBarItem } from "./navigation-bar-item";

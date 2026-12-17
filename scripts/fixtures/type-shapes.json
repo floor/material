@@ -1913,6 +1913,12 @@
       "string"
     ]
   },
+  "ScrollFieldElementConfig": {
+    "kind": "extends",
+    "bases": [
+      "ScrollFieldConfig"
+    ]
+  },
   "ScrollFieldEventType": {
     "kind": "union",
     "members": [
@@ -1935,6 +1941,21 @@
       "ScrollFieldOption",
       "number",
       "string"
+    ]
+  },
+  "ScrollFieldLabelAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
+  "ScrollFieldLabelPosition": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
     ]
   },
   "ScrollFieldMode": {

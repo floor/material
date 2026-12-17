@@ -32,7 +32,9 @@ document.body.append(hours.element);
 | `loop` | `boolean` | `false` | Whether the list wraps continuously from last to first |
 | `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Minimum container width preset (`small` 100 dp, `medium` 120 dp, `large` 186 dp, or `auto`); the default width hugs the widest value plus padding above that minimum |
 | `sizing` | `"hug" \| "fill" \| "fixed"` | `"hug"` | Hug the widest value plus padding above the size minimum, fill parent container, or fixed |
-| `label` | `string` | `undefined` | Visible label rendered above the field |
+| `label` | `string` | `undefined` | Visible label rendered with the field |
+| `labelPosition` | `"top" \| "bottom"` | `"top"` | Where the label sits relative to the field (above or below) |
+| `labelAlign` | `"start" \| "center" \| "end"` | `"start"` | Label inline alignment; `start` and `end` follow the reading direction |
 | `ariaLabel` | `string` | `label ?? "Scroll field"` | Accessible name for the spinbutton and input |
 | `format` | `(value: ScrollFieldValue) => string` | `String(value)` | Display formatter for rows and text input |
 | `text` / `valueText` | `(value: ScrollFieldValue) => string` | `format(value)` | Spoken label for `aria-valuetext` |
@@ -55,6 +57,7 @@ document.body.append(hours.element);
 - `getMode()` / `setMode(mode)` / `toggleMode()`
 - `isDisabled()` / `setDisabled(disabled)`
 - `setError(error)`
+- `setLabelPosition(position)` / `setLabelAlign(align)`
 - `isMoving()` / `stop(finish?)`
 - `syncBounds()`
 - `focus()`
@@ -63,14 +66,16 @@ document.body.append(hours.element);
 
 ## Custom element (`<m-scroll-field>`)
 
-The field is opt-in. Import its shadow styles and register it explicitly.
+The element is in the element registry: `defineAll()` or `defineScrollField()` registers it, and its shadow stylesheet is opt-in.
 
 ```ts
-import { defineScrollField } from "material/components/scroll-field/element";
+import { defineScrollField } from "material/elements";
 import "material/elements/css/scroll-field";
 
 defineScrollField();
 ```
+
+`material/components/scroll-field/element` re-exports the same `defineScrollField` and `scrollFieldElement` for existing imports. The generated React, Vue, Solid and Svelte adapters export the element as part of their registries.
 
 ```html
 <m-scroll-field
@@ -78,6 +83,8 @@ defineScrollField();
   values='["XS","S","M","L","XL"]'
   value="L"
   size="medium"
+  label-position="top"
+  label-align="start"
   loop
 ></m-scroll-field>
 ```
@@ -87,24 +94,40 @@ defineScrollField();
 | Attribute | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | — | Visible label |
+| `label-position` | `"top" \| "bottom"` | `"top"` | Label above or below the field |
+| `label-align` | `"start" \| "center" \| "end"` | `"start"` | Label inline alignment; start and end follow the reading direction |
 | `aria-label` | `string` | — | Accessible name |
 | `values` | JSON array or comma-separated string | `[]` | Selectable values |
-| `value` | `string` | — | Current selected value |
+| `value` | `string` | first allowed | Selected value; the live property reflects changes into this attribute, which is also the value `form.reset()` restores |
 | `loop` | `boolean` | `false` | Wrap continuously at ends |
 | `size` | `"small" \| "medium" \| "large" \| "auto"` | `"auto"` | Minimum width preset |
 | `sizing` | `"hug" \| "fill" \| "fixed"` | `"hug"` | Width sizing mode (hug widest value plus padding, fill, or fixed) |
 | `mode` | `"scroll" \| "input"` | `"scroll"` | Interaction mode |
-| `allow-text-input` | `boolean` | `true` | Allow switching to text-input mode |
+| `input-mode` | `"text" \| "numeric" \| "decimal"` | inferred | Virtual keyboard hint in text-input mode |
+| `allow-text-input` | boolean value | `true` | Allow switching to text-input mode; present is true, `allow-text-input="false"` is false |
 | `disabled` | `boolean` | `false` | Disables the field |
+| `required` | `boolean` | `false` | Reports `valueMissing` while no value is selected |
 | `error` | `string` | — | Error state / message |
+
+### Properties and methods
+
+The live properties `value`, `values`, `mode`, `disabled`, `labelPosition` and `labelAlign` read the component and write their attributes; attribute changes move the live state. Setting `value` or `values` before upgrade queues the state for the first build. The element methods are the component's: `getValue`, `setValue`, `update`, `getIndex`, `setIndex`, `getValues`, `setValues`, `getMode`, `setMode`, `toggleMode`, `isDisabled`, `setDisabled`, `setError`, `setLabelPosition`, `setLabelAlign`, `isMoving`, `stop`, `syncBounds` and `focus`.
+
+### Label placement
+
+Material 3 asks that scroll fields tracking different values, side by side, each carry a clear label ([Scroll Fields — Guidelines](https://m3.material.io/components/scroll-fields/guidelines), read 2026-12-17), and that label text is always visible and aligned with the leading edge of the field container ([Text Fields — Guidelines](https://m3.material.io/components/text-fields/guidelines), read 2026-12-17). The default therefore sits above the field and aligns to the inline start. `label-position="bottom"` moves the label below the field; `label-align="center"` and `"end"` place its text within the field width. Start and end follow the reading direction, so in right-to-left layouts `start` aligns right and `end` aligns left.
+
+### Form association
+
+`<m-scroll-field>` is form-associated. It submits its selected value under `name`, omits itself when disabled or inside a disabled fieldset, reports `valueMissing` validity when `required` and no value is available, and restores the default `value` attribute on `form.reset()`. A `<label for>` click focuses the field. `formDisabledCallback` disables interaction and clears validity without changing the host's `disabled` attribute.
 
 ## Events
 
-Both the factory root element and `<m-scroll-field>` dispatch bubbling `CustomEvent<ScrollFieldEvent>` events:
+The factory root element and `<m-scroll-field>` dispatch bubbling, composed `CustomEvent<ScrollFieldEvent>` events; the element dispatches each event once on the host.
 
 - `input`: emitted live while scrolling or typing; `event.detail` has `{ value, index, mode, final: false }`.
 - `change`: emitted on snap settle or text-input commit; `event.detail` has `{ value, index, mode, final: true }`.
-- `mode`: emitted when toggling between `"scroll"` and `"input"`.
+- `mode`: emitted when toggling between `"scroll"` and `"input"`; it reports state beside the model and leaves the element clean.
 
 ## Keyboard
 
@@ -123,11 +146,14 @@ Both the factory root element and `<m-scroll-field>` dispatch bubbling `CustomEv
 - **States** ([Specs](https://m3.material.io/components/scroll-fields/specs)): enabled, hovered, focused, and disabled across inactive and active (text-input) states.
 - **Error presentation** ([Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): error message shown below the field, highlighting the invalid active value.
 - **Keyboard & text-input keyboards** ([Accessibility](https://m3.material.io/components/scroll-fields/accessibility), [Guidelines](https://m3.material.io/components/scroll-fields/guidelines)): `Tab`, `Space`/`Enter`, `ArrowUp`/`ArrowDown`, and numeric/standard virtual keyboard hints (`inputMode`).
+- **Labels** ([Scroll Fields — Guidelines](https://m3.material.io/components/scroll-fields/guidelines), [Text Fields — Guidelines](https://m3.material.io/components/text-fields/guidelines), read 2026-12-17): each scroll field tracking a different value carries a clear label, visible and aligned to the leading edge of its container. The default `top` position and `start` alignment follow the adjacent-label guidance; the label's colour and size changes are removed under `prefers-reduced-motion: reduce`.
 
 ### Beyond M3
 
 The following are library additions not specified by Material 3:
 
+- `label-position: "bottom"` and `label-align: "center"` / `"end"` (label placement outside the leading-edge default).
+- Form association: value submission, `required` validity, `form.reset()` and disabled-fieldset handling.
 - `size: "auto"` (automatic width selection from item labels).
 - Per-value `disabled` / `isAllowed` filtering.
 - Mouse wheel and trackpad scrolling.
