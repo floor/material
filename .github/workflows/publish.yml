@@ -1096,12 +1096,4 @@ jobs:
           PRIOR_LATEST: ${{ needs.preview-verify.outputs.latest }}
         run: |
           set -euo pipefail
-          for delay in 1 2 4 8 16; do
-            if curl -fsS -H 'Cache-Control: no-cache' https://registry.npmjs.org/-/package/material/dist-tags -o "$RUNNER_TEMP/preview-tags.json" &&
-              bun scripts/next-preview.ts tags "$RUNNER_TEMP/preview-tags.json" "$VERSION" "$PRIOR_LATEST"; then
-              echo "Verified npm next at $VERSION and latest at $PRIOR_LATEST."
-              exit 0
-            fi
-            sleep "$delay"
-          done
-          exit 1
+          bun scripts/next-preview.ts poll-tags "$VERSION" "$PRIOR_LATEST"
