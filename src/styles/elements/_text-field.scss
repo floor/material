@@ -66,20 +66,12 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline')});
   }
 
   // Baseline filled: M3 baseline's 4dp top-only corner, surface-container-highest
-  // container and 1dp active indicator along the bottom edge.
-  &[variant='baseline'] {
-    --#{$field}-container-corner: #{f.get-shape('extra-small')};
-    --#{$field}-container-corner-bottom: 0px;
-    --#{$field}-filled-color: #{t.color('surface-container-highest')};
-    --#{$field}-support-gap: 4px;
-    --#{$field}-populated-label-size: #{m.typography-value('body-large', 'font-size', 16px)};
-    --#{$field}-populated-label-weight: #{m.typography-value('body-large', 'font-weight', 400)};
-    --#{$field}-populated-label-tracking: #{m.typography-value('body-large', 'letter-spacing', 0.5px)};
-
-    &::before {
-      border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
-      background-color: var(--#{$field}-filled-color, #{t.color('surface-container-highest')});
-    }
+  // container and 1dp active indicator along the bottom edge. Written out: the
+  // pre-upgrade layer declares no custom property.
+  &[variant='baseline']::before {
+    border-radius: #{f.get-shape('extra-small')} #{f.get-shape('extra-small')} 0 0;
+    border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
+    background-color: t.color('surface-container-highest');
   }
 
   // The option is the scale's fourth step. The pre-upgrade layer declares no
@@ -99,6 +91,8 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline')});
     // Baseline filled keeps its 1dp active indicator at the bottom of the
     // field (the last pixel of the padding box, above the reserved row).
     &[variant='baseline']::before {
+      height: calc(#{f.density(v.text-field('height'), 40px)} + 16px + 4px);
+      border-bottom-width: calc(16px + 4px);
       background-image: linear-gradient(to top, #{t.color('on-surface-variant')} v.text-field('border-width'), transparent v.text-field('border-width'));
     }
 
@@ -134,6 +128,13 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline')});
     font-size: calc(var(--#{$field}-populated-label-size, calc(#{m.typography-value('label-small', 'font-size', 11px)} / 0.75)) * 0.75);
     font-weight: var(--#{$field}-populated-label-weight, #{m.typography-value('label-small', 'font-weight', 500)});
     letter-spacing: calc(var(--#{$field}-populated-label-tracking, calc(#{m.typography-value('label-small', 'letter-spacing', 0.5px)} / 0.75)) * 0.75);
+  }
+
+  // Baseline populated label keeps Body Large, as the upgraded baseline field.
+  &[variant='baseline'][label][value]:not([value=''])::after {
+    font-size: calc(#{m.typography-value('body-large', 'font-size', 16px)} * 0.75);
+    font-weight: m.typography-value('body-large', 'font-weight', 400);
+    letter-spacing: calc(#{m.typography-value('body-large', 'letter-spacing', 0.5px)} * 0.75);
   }
 
   // Multiline reserves the textarea's box and first line. Compact multiline
@@ -177,6 +178,10 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline')});
 
       &[variant='outlined'][label]::before {
         padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
+      }
+
+      &[variant='baseline']::before {
+        height: calc(84px + 16px + 4px);
       }
     }
   }

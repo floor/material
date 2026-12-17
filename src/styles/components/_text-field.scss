@@ -626,7 +626,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         inset: 0;
         pointer-events: none;
 
-        &-leading,
         &-notch,
         &-trailing {
             border-style: solid;
@@ -635,14 +634,17 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
 
         // Baseline only: 12dp before the notch leaves the label 16dp in, less
-        // its 4dp cutout padding.
+        // its 4dp cutout padding. The longhand border keeps the sidecar's
+        // outline-edge attestation on the leading segment.
         &-leading {
             display: var(--#{$component}-outline-segment-display, none);
             flex: 0 0 12px;
-            border-width: var(--#{$component}-outline-width, 1px);
+            border: var(--#{$component}-outline-width, 1px) solid
+                var(--#{$component}-outline-color, #{t.color("outline")});
             border-inline-end-width: 0;
             border-start-start-radius: $outlined-corner;
             border-end-start-radius: $outlined-corner;
+            @include m.motion-transition(border-color);
         }
 
         &-notch {
