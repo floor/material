@@ -609,7 +609,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 opacity: 1;
                 background-color: transparent;
                 height: 0;
-                border-top: var(--#{$component}-focus-underline-height, 0px) solid CanvasText;
+                // Expressive has no indicator in normal modes; in forced colors
+                // the 3px CanvasText underline is the keyboard focus indicator
+                // (baseline keeps its 2px token).
+                border-top: var(--#{$component}-focus-underline-height, 3px) solid CanvasText;
             }
         }
     }
