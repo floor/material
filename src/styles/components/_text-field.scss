@@ -4,11 +4,13 @@
 @use "../../styles/abstract/functions" as f;
 @use "../../styles/abstract/mixins" as m;
 @use "../../styles/abstract/theme" as t;
+@use "../../styles/abstract/text-field-baseline";
 
 // Define the component once
 $component: "#{base.$prefix}-text-field";
-// OutlinedTextFieldTokens.ContainerShape (Compose 08ec699d).
-$outlined-corner: var(--#{$component}-container-corner, #{f.get-shape("extra-small")});
+// Expressive containers: 16dp (shape large) on every corner. The baseline
+// appearance sets --mtrl-text-field-container-corner to 4px (extra-small).
+$outlined-corner: var(--#{$component}-container-corner, #{f.get-shape("large")});
 $populated-label-size: var(--#{$component}-populated-label-size, calc(#{m.typography-value("label-small", "font-size", 11px)} / 0.75));
 $populated-label-weight: var(--#{$component}-populated-label-weight, #{m.typography-value("label-small", "font-weight", 500)});
 $populated-label-tracking: var(--#{$component}-populated-label-tracking, calc(#{m.typography-value("label-small", "letter-spacing", 0.5px)} / 0.75));
@@ -106,7 +108,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // Input element
     &__input {
         @include m.typography("body-large");
-        @include m.shape("extra-small");
         padding: 13px 16px;
         width: 100%;
         // The field's one dimension the scale moves; 40px is its floor (the
@@ -305,7 +306,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
     // Error state
     // Only the label, the trailing icon and the caret take the error colour:
-    // ErrorLeadingIconColor is on-surface-variant, and the affixes keep theirs
+    // ErrorLeadingIconColor is on-surface-variant, and the affixes keep theirs.
+    // Hovering an error without focus moves those two to on-error-container
+    // (ErrorHoverLabelColor / ErrorHoverTrailingIconColor, Compose 08ec699d).
     &--error {
         .#{$component}__label,
         .#{$component}__trailing-icon {
@@ -314,6 +317,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         .#{$component}__input {
             caret-color: t.color("error");
+        }
+
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(:has(.#{$component}__input:disabled)) {
+            .#{$component}__label,
+            .#{$component}__trailing-icon {
+                color: t.color("on-error-container");
+            }
         }
     }
 
@@ -431,8 +441,18 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
     }
 
-    // ===== FILLED VARIANT =====
-    &--filled {
+    &--baseline {
+        @include text-field-baseline.appearance;
+    }
+
+    // ===== FILLED AND BASELINE VARIANTS =====
+    // Expressive filled: surface container, 16dp corners, no active indicator.
+    // The baseline variant and the 3.16 compatibility opt-in switch the
+    // appearance through the token custom properties above: 4dp top corners,
+    // surface-container-highest, the 1dp/2dp active indicator and the primary
+    // focused label.
+    &--filled,
+    &--baseline {
         // the label at rest is on-surface-variant at full strength: faded to
         // 0.6 it fell to a 2.85:1 contrast on the field's fill, under the
         // 4.5:1 a 16 px label needs
@@ -441,32 +461,38 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
         .#{$component}__input {
             background-color: var(--#{$component}-filled-color, #{t.color("surface-container")});
-            // Under the label: 8dp, its 16dp line, the 24dp text, then 8dp with
-            // the 1dp indicator (m3.material.io: "Top/bottom padding 8dp").
-            // Density splits the 4dp a step 3:1, the larger share coming off
-            // the label's side, so the padding and the height lose the same
-            // 4dp and the text stays clear of the floated label.
-            padding: f.density(24px, 12px, 3px) 16px f.density(7px, 3px, 1px);
-            border-bottom: 1px solid t.color("on-surface-variant");
-            border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")}) var(--#{$component}-container-corner, #{f.get-shape("medium")})
-                0 0;
+            // Under the label: 8dp, its 16dp line, the 24dp text, then the
+            // bottom padding plus the indicator's border. Density splits the
+            // 4dp a step 3:1, the larger share coming off the label's side.
+            padding: f.density(24px, 12px, 3px) 16px
+                calc(#{f.density(7px, 3px, 1px)} + 1px - var(--#{$component}-indicator-width, 0px));
+            border-bottom: var(--#{$component}-indicator-width, 0px) solid
+                var(--#{$component}-indicator-rest, transparent);
+            border-radius: var(--#{$component}-container-corner, #{f.get-shape("large")})
+                var(--#{$component}-container-corner, #{f.get-shape("large")})
+                var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}))
+                var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}));
             @include m.motion-transition(background-color, border-color);
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-radius: var(--#{$component}-container-corner, #{f.get-shape("medium")})
-                    var(--#{$component}-container-corner, #{f.get-shape("medium")}) 0 0;
+                border-radius: var(--#{$component}-container-corner, #{f.get-shape("large")})
+                    var(--#{$component}-container-corner, #{f.get-shape("large")})
+                    var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}))
+                    var(--#{$component}-container-corner-bottom, var(--#{$component}-container-corner, #{f.get-shape("large")}));
             }
         }
 
-        // Focused underline at the container edge (M3 active-indicator height).
+        // Focused underline at the container edge. Expressive has no active
+        // indicator, so the height resolves to 0 (the baseline variant and the
+        // 3.16 opt-in set 2px and 3px).
         .#{$component}__field::before {
             content: "";
             position: absolute;
             opacity: 0;
             bottom: 0;
             width: 100%;
-            height: var(--#{$component}-focus-underline-height, 2px);
+            height: var(--#{$component}-focus-underline-height, 0px);
             background-color: t.color("primary");
             border-radius: 0;
             pointer-events: none;
@@ -505,15 +531,18 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // (contentPaddingWithoutLabel), the indicator in the last of them
         &:not(:has(> .#{$component}__field > .#{$component}__label)) .#{$component}__input {
             padding-top: f.density(16px, 8px, 2px);
-            padding-bottom: f.density(15px, 7px, 2px);
+            padding-bottom: calc(#{f.density(15px, 7px, 2px)} + 1px - var(--#{$component}-indicator-width, 0px));
         }
 
-        // Focus state
-        &.#{$component}--focused {
+        // Focus state: the label stays on-surface-variant in Expressive; the
+        // baseline variant and the 3.16 opt-in take the primary role.
+        &.#{$component}--focused:not(.#{$component}--error) {
             .#{$component}__label {
-                color: t.color("primary");
+                color: var(--#{$component}-focus-label-color, #{t.color("on-surface-variant")});
             }
+        }
 
+        &.#{$component}--focused {
             .#{$component}__input:not(:disabled) {
                 background-image: var(--#{$component}-focus-layer,
                     linear-gradient(#{t.alpha("on-surface", 0.1)}, #{t.alpha("on-surface", 0.1)}));
@@ -524,30 +553,25 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // Hover: the on-surface state layer over the container, and the
-        // indicator in on-surface (HoverActiveIndicatorColor)
-        // (the layer in error too; there the indicator is on-error-container, below)
+        // Hover: the on-surface state layer over the container; the baseline
+        // indicator is on-surface (HoverActiveIndicatorColor).
         &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(:has(.#{$component}__input:disabled)) .#{$component}__input {
             background-image: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
         }
 
         &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input {
-            border-bottom-color: t.color("on-surface");
+            border-bottom-color: var(--#{$component}-indicator-hover, transparent);
         }
 
-        // Error keeps the 1dp rest underline and the focused indicator.
+        // Error: the baseline keeps the error indicator and container fill.
         &.#{$component}--error {
             .#{$component}__input {
-                background-color: var(--#{$component}-error-fill, #{t.color("error-container")});
+                background-color: var(--#{$component}-error-fill, var(--#{$component}-filled-color, #{t.color("surface-container")}));
                 border-bottom-color: t.color("error");
             }
 
             .#{$component}__field::before {
                 background-color: t.color("error");
-            }
-
-            .#{$component}__label {
-                color: t.color("error");
             }
 
             &:hover:not(.#{$component}--focused):not(.#{$component}--disabled) {
@@ -556,15 +580,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                         linear-gradient(#{t.alpha("on-error", 0.08)}, #{t.alpha("on-error", 0.08)}));
                     border-bottom-color: t.color("on-error-container");
                 }
-
-                .#{$component}__label,
-                .#{$component}__trailing-icon {
-                    color: t.color("on-error-container");
-                }
             }
         }
 
-        // Disabled: the 4% container and the indicator at 38%
+        // Disabled: the container fill and the indicator at 38%
         &.#{$component}--disabled .#{$component}__input,
         & .#{$component}__input:disabled {
             background-color: var(--#{$component}-disabled-fill, #{t.alpha("on-surface", 0.1)});
@@ -584,21 +603,23 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 
     @include m.high-contrast {
-        &--filled.#{$component}--focused .#{$component}__field::before {
-            opacity: 1;
-            background-color: transparent;
-            height: 0;
-            border-top: 3px solid CanvasText;
+        &--filled,
+        &--baseline {
+            &.#{$component}--focused .#{$component}__field::before {
+                opacity: 1;
+                background-color: transparent;
+                height: 0;
+                border-top: var(--#{$component}-focus-underline-height, 0px) solid CanvasText;
+            }
         }
     }
 
     // ===== OUTLINED VARIANT =====
-    // The container is drawn by __outline in three segments: the leading
-    // corner, the notch the floated label sits in, and the trailing rest.
-    // While the label floats the notch drops its top edge, leaving a gap
-    // around the label, so nothing is painted behind the label and the field
-    // shows whatever surface it is on. placement.ts sizes the notch to the
-    // floated label plus the 4dp cutout padding on each side.
+    // Expressive outlined: one continuous 16dp rounded outline (the notch
+    // segment fills the ring; the leading and trailing segments are hidden)
+    // and the label inside the container in the filled placement. The 3.16
+    // compatibility opt-in and Select switch `--outlined-legacy` to 1 and take
+    // the baseline notched outline with the label centred on its top edge.
     &__outline {
         display: none;
         position: absolute;
@@ -608,31 +629,37 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-leading,
         &-notch,
         &-trailing {
-            border: var(--#{$component}-outline-width, 1px) solid
-                var(--#{$component}-outline-color, #{t.color("outline")});
+            border-style: solid;
+            border-color: var(--#{$component}-outline-color, #{t.color("outline")});
             @include m.motion-transition(border-color);
         }
 
-        // 12dp: the label starts 16dp in, less the 4dp cutout padding
+        // Baseline only: 12dp before the notch leaves the label 16dp in, less
+        // its 4dp cutout padding.
         &-leading {
+            display: var(--#{$component}-outline-segment-display, none);
             flex: 0 0 12px;
-            border-inline-end: 0;
+            border-width: var(--#{$component}-outline-width, 1px);
+            border-inline-end-width: 0;
             border-start-start-radius: $outlined-corner;
             border-end-start-radius: $outlined-corner;
         }
 
         &-notch {
-            flex: 0 0 auto;
-            width: 0;
-            max-width: calc(100% - 24px);
-            border-inline: 0;
+            flex: var(--#{$component}-outline-notch-flex, 1 1 auto);
+            width: var(--#{$component}-outline-notch-width, auto);
+            max-width: var(--#{$component}-outline-notch-max-width, none);
+            box-sizing: border-box;
+            border-block-width: var(--#{$component}-outline-width, 1px);
+            border-inline-width: var(--#{$component}-outline-notch-inline-width, var(--#{$component}-outline-width, 1px));
+            border-radius: var(--#{$component}-outline-notch-radius, $outlined-corner);
 
             &[data-label] {
                 width: auto;
 
                 // Invisible copy of the label text at the floated scale (0.75)
                 // plus 4dp cutout padding per side so server-rendered outlined
-                // fields open the notch before script measures the label.
+                // fields size the baseline notch before script measures it.
                 &::before {
                     @include m.typography("body-large");
                     content: attr(data-label);
@@ -649,38 +676,41 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
 
         &-trailing {
+            display: var(--#{$component}-outline-segment-display, none);
             flex: 1 1 auto;
-            border-inline-start: 0;
+            border-width: var(--#{$component}-outline-width, 1px);
+            border-inline-start-width: 0;
             border-start-end-radius: $outlined-corner;
             border-end-end-radius: $outlined-corner;
         }
 
+        // Baseline notch open around the floating label. Expressive has no
+        // open color, so its top border stays painted.
         &--notched .#{$component}__outline-notch {
-            border-top-color: transparent;
+            border-top-color: var(--#{$component}-outline-open-color,
+                var(--#{$component}-outline-color, #{t.color("outline")}));
         }
 
         // Forced colours paints a declared-`transparent` border in the
         // line's own colour, so the open notch's gap was drawn as part of the
         // top line, across the floated label. In the mode the open notch has no
         // top edge at all, whether placement.ts has opened it (--notched) or
-        // the input's own state has and the script has not caught up: a value
-        // set without an event, an autofilled field. The leading and trailing
-        // segments still draw theirs.
+        // the input's own state has and the script has not caught up.
         @include m.high-contrast {
             &--notched .#{$component}__outline-notch {
-                border-top-style: none;
+                border-top-style: var(--#{$component}-outline-open-style, solid);
             }
 
             .#{$component}__input:not(:placeholder-shown) ~ & .#{$component}__outline-notch,
             .#{$component}__input:-webkit-autofill ~ & .#{$component}__outline-notch,
             .#{$component}__input:autofill ~ & .#{$component}__outline-notch {
-                border-top-style: none;
+                border-top-style: var(--#{$component}-outline-open-style, solid);
             }
         }
     }
 
     &--outlined {
-        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
+        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline")});
         --#{$component}-outline-width: 1px;
         border-radius: $outlined-corner;
 
@@ -688,7 +718,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             display: flex;
         }
 
-        // Before placement.ts has run, the notch opens from the input's own state
+        // Before placement.ts has run, the baseline notch opens from the
+        // input's own state. Expressive keeps its top edge painted.
         .#{$component}__input:not(:placeholder-shown)
             ~ .#{$component}__outline
             .#{$component}__outline-notch,
@@ -698,14 +729,20 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         .#{$component}__input:autofill
             ~ .#{$component}__outline
             .#{$component}__outline-notch {
-            border-top-color: transparent;
+            border-top-color: var(--#{$component}-outline-open-color,
+                var(--#{$component}-outline-color, #{t.color("outline")}));
         }
 
         .#{$component}__input {
             background-color: transparent;
-            // 16dp all round (contentPaddingWithoutLabel), 1px of it the border
-            // Density takes 2dp a side, so the 4dp a step is the height's.
-            padding: f.density(15px, 7px, 2px) 16px;
+            // Expressive (no legacy): 24dp down for the text under the floated
+            // label (1px border + 23px padding + the 24px line = 56px box), 7px
+            // below. Baseline (legacy): 16dp all round (1px border + 15px),
+            // density taking 2dp a side.
+            padding:
+                calc(23px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px))
+                16px
+                calc(7px + var(--#{base.$prefix}-density, 0) * 1px + var(--#{$component}-outlined-legacy, 0) * (8px + var(--#{base.$prefix}-density, 0) * 1px));
             // transparent: the outline draws the edge, this keeps the text
             // where the old input border put it. Top and bottom only: the
             // horizontal insets are the filled field's, to the pixel
@@ -719,58 +756,64 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             }
         }
 
-        // LabelColor at full strength: faded to 0.5 it failed 4.5:1
-        .#{$component}__label {
-            top: 50%;
+        // Without a label the text is centred, 16dp down including the border
+        // in either mode.
+        &:not(:has(> .#{$component}__field > .#{$component}__label)) .#{$component}__input {
+            padding-top: calc(15px + var(--#{base.$prefix}-density, 0) * 2px);
+            padding-bottom: calc(15px + var(--#{base.$prefix}-density, 0) * 2px);
+        }
+
+        // A prefix or suffix is on the text's line. Expressive places it under
+        // the floated label like filled; baseline keeps it centred.
+        &:has(> .#{$component}__field > .#{$component}__label) {
+            .#{$component}__prefix,
+            .#{$component}__suffix {
+                top: calc((1 - var(--#{$component}-outlined-legacy, 0))
+                    * (36px + var(--#{base.$prefix}-density, 0) * 3px)
+                    + var(--#{$component}-outlined-legacy, 0) * 50%);
+            }
         }
 
         // Populated field (not empty) or focused field label position.
-        // The floated line is Body Small (16sp); divide out the 0.75 scale,
-        // matching the filled variant so the painted line height is 16px.
+        // Expressive floats the label to the same place as filled: the scaled
+        // line 16dp down in the default field. Baseline centres it on the top
+        // edge (`endY = -(it.height / 2)`), whatever its height.
         $floating-line-height: m.typography-value("body-small", "line-height", 16px);
         &:not(.#{$component}--empty) .#{$component}__label,
-        &.#{$component}--focused .#{$component}__label {
-            line-height: calc(#{$floating-line-height} / 0.75);
-            // Centred on the top edge (`endY = -(it.height / 2)`), whatever
-            // its height: up the 28px to the edge, and half its scaled box.
-            // The edge is the field's half-height, so density moves it with
-            // the height, down to the floor's 20px.
-            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
-            // The floated label starts 16dp in, inside the notch, whatever
-            // the icon at rest: the label's own inset, either direction
-            --#{$component}-start: 16px;
-        }
-
-        // Floated from the input's own state too, as the filled variant is
+        &.#{$component}--focused .#{$component}__label,
         &:has(.#{$component}__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) .#{$component}__label {
             line-height: calc(#{$floating-line-height} / 0.75);
-            // Centred on the top edge (`endY = -(it.height / 2)`), whatever
-            // its height: up the 28px to the edge, and half its scaled box.
-            // The edge is the field's half-height, so density moves it with
-            // the height, down to the floor's 20px.
-            transform: translateY(calc(#{f.density-offset(28px, 20px, 2px)} - 37.5%)) scale(0.75);
-            --#{$component}-start: 16px;
+            transform: translateY(calc(
+                (1 - var(--#{$component}-outlined-legacy, 0)) * -20px
+                - max(var(--#{$component}-outlined-legacy, 0) * 20px,
+                    var(--#{$component}-outlined-legacy, 0) * (28px + var(--#{base.$prefix}-density, 0) * 2px))
+                - var(--#{$component}-outlined-legacy, 0) * 37.5%
+            )) scale(0.75);
+            // Baseline floats 16dp in, inside the notch, whatever the icon at
+            // rest; expressive keeps the content start.
+            inset-inline-start: var(--#{$component}-outlined-floated-start,
+                var(--#{$component}-start, 16px));
         }
 
-        // Hover state
-        // Hover: the outline and the label in on-surface (HoverLabelColor,
-        // where the filled label stays on-surface-variant)
+        // Hover state: the outline in on-surface; Expressive keeps the label
+        // on-surface-variant, baseline uses on-surface (HoverLabelColor).
         &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) {
             --#{$component}-outline-color: #{t.color("on-surface")};
 
             .#{$component}__label {
-                color: t.color("on-surface");
+                color: var(--#{$component}-outlined-hover-label-color, #{t.color("on-surface-variant")});
             }
         }
 
-        // Focus state (md.comp.outlined-text-field.focus.outline.width = 3dp,
-        // md.comp.outlined-text-field.focus.indicator.outline.thickness = 3dp)
+        // Focus state: 2dp primary outline (Compose OutlinedTextFieldTokens
+        // FocusOutlineWidth); 3dp for the 3.16 opt-in and Select through
+        // --outline-focus-width / their own width.
         &.#{$component}--focused {
             --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: 3px;
+            --#{$component}-outline-width: var(--#{$component}-outline-focus-width, 2px);
 
             .#{$component}__label {
-                color: t.color("primary");
+                color: var(--#{$component}-focus-label-color, #{t.color("on-surface-variant")});
             }
         }
 
@@ -778,13 +821,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &.#{$component}--error {
             --#{$component}-outline-color: #{t.color("error")};
 
-            &:hover:not(.#{$component}--focused) {
+            &:hover:not(.#{$component}--focused):not(.#{$component}--disabled) {
                 --#{$component}-outline-color: #{t.color("on-error-container")};
-
-                .#{$component}__label,
-                .#{$component}__trailing-icon {
-                    color: t.color("on-error-container");
-                }
             }
 
             .#{$component}__label {
@@ -797,8 +835,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             --#{$component}-outline-color: #{t.alpha("on-surface", 0.12)};
             pointer-events: none;
         }
-
     }
+
 
     // Multiline styles
     // The first line and the label are where a single-line field has them
@@ -817,13 +855,30 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 
         // Under the floated label: 8dp, then its 16dp line
         // (TextFieldWithLabelVerticalPadding, MinFocusedLabelLineHeight)
-        &.#{$component}--filled:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input {
+        &.#{$component}--filled:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input,
+        &.#{$component}--baseline:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input {
             padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
         }
 
         // The input's own border is the rest of the 16dp
         &.#{$component}--outlined .#{$component}__input {
             padding-top: calc(#{f.density(v.text-field('padding-top-multiline'), 8px, 2px)} - #{v.text-field('border-width')});
+        }
+
+        // Expressive outlined floats its label inside, so its first line sits
+        // under the label like filled (24dp down, compact 12dp); baseline
+        // (legacy) keeps the 16dp padding above.
+        &.#{$component}--outlined:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input {
+            padding-top: calc(23px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px));
+        }
+
+        // The baseline outlined affix keeps its multiline line (28dp, compact
+        // 20dp); the expressive one is on the text's line under the label.
+        &.#{$component}--outlined:has(> .#{$component}__field > .#{$component}__label) {
+            .#{$component}__prefix,
+            .#{$component}__suffix {
+                top: calc(36px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px));
+            }
         }
 
         .#{$component}__prefix,
