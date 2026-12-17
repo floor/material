@@ -138,7 +138,7 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-fixed-row", browsers: "chromium firefox webkit", checks: ["tabs-fixed-row:check", "tabs-divider-hit-target:check"] },
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
-  { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-sizing:check"] },
+  { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },

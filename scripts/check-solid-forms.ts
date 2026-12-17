@@ -7,7 +7,7 @@ import { elements } from "../src/elements";
 type FormWindow = Window & { setFormStage: (stage: number) => void };
 
 const submitted: Record<string, string> = {
-  checkbox: "yes", datepicker: "2026-11-29", radios: "b", search: "Seed",
+  checkbox: "yes", datepicker: "2026-11-29", radios: "b", "scroll-field": "Seed", search: "Seed",
   select: "b", slider: "30", switch: "yes", "text-field": "Seed", timepicker: "09:30",
 };
 const tags = Object.values(elements).filter(({ spec }) => "form" in spec).map(({ spec }) => spec.name).sort();

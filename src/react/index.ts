@@ -50,6 +50,7 @@ export { SideSheet } from "./side-sheet";
 export { Datepicker } from "./datepicker";
 export { Timepicker } from "./timepicker";
 export { Search } from "./search";
+export { ScrollField } from "./scroll-field";
 export { Tab } from "./tab";
 export { Radio } from "./radio";
 export { NavigationBarItem } from "./navigation-bar-item";

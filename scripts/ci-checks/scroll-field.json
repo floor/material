@@ -1,5 +1,6 @@
 {
   "checks": [
+    "scroll-field-element:check",
     "scroll-field-sizing:check",
     "scroll-field:check"
   ]
