@@ -264,17 +264,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -310,17 +310,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -346,12 +346,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L42"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -377,12 +377,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L130"
         },
         "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The default underline follows the 2dp height token and Compose. The 3.16 compatibility stylesheet retains the previous 3px underline (#1791).",
         "issue": null
@@ -408,12 +408,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L151"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -439,12 +439,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L27"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -1951,17 +1951,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2273,17 +2273,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2319,17 +2319,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -3927,20 +3927,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/active-indicator/height",
@@ -3966,15 +3967,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/caret/color",
@@ -4166,15 +4168,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/disabled/active-indicator/opacity",
@@ -5715,20 +5718,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/focus/leading-icon/color",
@@ -5891,20 +5895,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/hover/active-indicator/height",
@@ -5930,15 +5935,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/hover/input-text/color",
@@ -8706,18 +8712,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "0px",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "0px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "The measured value could not be assigned a unique role.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/disabled/input-text/color",
@@ -10130,20 +10137,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/leading-icon/color",
@@ -11725,15 +11733,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-text-field/input-text/font",
@@ -12505,18 +12514,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/disabled/active-indicator/opacity",
@@ -12820,20 +12829,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "ErrorContainer",
+          "value": "SurfaceContainer",
           "engines": null,
           "resolved": {
-            "light": "#F9DEDC",
-            "dark": "#8C1D18",
-            "seed": "#FFDAD6"
+            "light": "#F3EDF7",
+            "dark": "#211F26",
+            "seed": "#EAEFEA"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/error/container/outline",
@@ -13289,15 +13298,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "-3px",
+          "value": "-2px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/text-fields/focused/indicator/thickness",
@@ -13322,15 +13332,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/text-fields/focused/state-layer/opacity",
@@ -13906,20 +13917,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OutlineVariant",
+          "value": "Outline",
           "engines": null,
           "resolved": {
-            "light": "#CAC4D0",
-            "dark": "#49454F",
-            "seed": "#BFC9C2"
+            "light": "#79747E",
+            "dark": "#938F99",
+            "seed": "#707973"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/outline/width",
@@ -14310,15 +14321,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "8px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/outline-colour/outlined/disabled",
@@ -14694,12 +14706,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L910"
         },
         "material": {
-          "value": "3px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "drift"
+          "spec": "drift",
+          "compose": "match"
         },
         "note": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
         "issue": null
@@ -15189,12 +15201,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/OutlinedTextField.kt#L593-L594"
         },
         "material": {
-          "value": "4px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "The pinned outline cutout subtracts OutlinedTextFieldInnerPadding from the left edge of the populated label.",
         "issue": null
@@ -15220,11 +15232,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "4px",
+          "value": "173.53px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -17309,7 +17321,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "72e75ad91740acaf2f2c3b31a2829ab5c67f3d0943f55cb6c23df19a6c8952a3",
-    "measurementHash": "1291529100e9cb6ea580ef409eadf70eb74e6c20a7c2e2822991f0015c172cdd"
+    "inputHash": "472f9ca48b48351fd1f582aeb91227dcec7395854c5e1a2ac98e420096a80c99",
+    "measurementHash": "fcc50790a64c615e7dd51099b76e257b3f8595776eb5e651a07062b6eab1d8d0"
   }
 }
