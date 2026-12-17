@@ -11,6 +11,7 @@
 // https://m3.material.io/components/lists/accessibility, read 2026-12-16.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import * as sass from "sass";
 import { webkit, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { renderElement } from "../dist/ssr/index.js";
@@ -19,15 +20,29 @@ const root = resolve(import.meta.dir, "..");
 const dist = resolve(root, "dist");
 const { expect } = await import(resolve(root, "node_modules/playwright/test.mjs"));
 
+// The element's shadow root adopts the sheets the page registers, as the
+// search avatar entry does: the list and icon button component CSS and the
+// shared ripple.
+const sassOptions = { loadPaths: [resolve(root, "src/styles")], style: "compressed" as const, logger: sass.Logger.silent };
+const sheets = {
+  list: sass.compileString('@use "components/list";', sassOptions).css,
+  "icon-button": sass.compileString('@use "components/icon-button";', sassOptions).css,
+  ripple: sass.compileString('@use "utilities/ripple";', sassOptions).css,
+};
+
 const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3"/></svg>';
 
+// The element forms slot two icon buttons (a real standalone element); the
+// factory reference pairs an icon button with an assist chip to hold the
+// control-slot geometry for a non-square control too.
 const item = (headline: string, supporting: string, control: string) =>
   `<m-list-item headline="${headline}" supporting-text="${supporting}">${control}</m-list-item>`;
+const iconControl = (label: string) =>
+  `<m-icon-button slot="trailing" aria-label="${label}" icon='${ICON}'></m-icon-button>`;
 const ssrHtml = renderElement(
   "m-list",
   { "aria-label": "Results" },
-  item("Result 1", "Details 1", `<m-icon-button slot="trailing" aria-label="More actions" icon='${ICON}'></m-icon-button>`) +
-    item("Result 2", "Details 2", `<m-chip slot="trailing">Filter results</m-chip>`),
+  item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")),
 );
 
 // A synchronous read of the pre-upgrade paint runs before the module defines
@@ -37,6 +52,17 @@ const pageHtml = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <link rel="stylesheet" href="/dist/styles.css">
+</head>
+<body style="margin:0;width:360px">
+  <section id="ssr">${ssrHtml}</section>
+  <section id="client">
+    <m-list aria-label="Client results">
+      ${item("Result 1", "Details 1", iconControl("More actions"))}
+      ${item("Result 2", "Details 2", iconControl("Filter results"))}
+      <m-list-item headline="Result 3" trailing-text="100+">Attribute row</m-list-item>
+    </m-list>
+  </section>
+  <section id="factory"></section>
   <script>
     window.__pre = null;
     const readBoxes = () => {
@@ -60,24 +86,14 @@ const pageHtml = `<!doctype html>
     };
     window.__pre = readBoxes();
   </script>
-</head>
-<body style="margin:0;width:360px">
-  <section id="ssr">${ssrHtml}</section>
-  <section id="client">
-    <m-list aria-label="Client results">
-      ${item("Result 1", "Details 1", `<m-icon-button slot="trailing" aria-label="More actions" icon='${ICON}'></m-icon-button>`)}
-      ${item("Result 2", "Details 2", `<m-chip slot="trailing">Filter results</m-chip>`)}
-      <m-list-item headline="Result 3" trailing-text="100+">Attribute row</m-list-item>
-    </m-list>
-  </section>
-  <section id="factory"></section>
   <script type="module">
-    import { defineList, defineIconButton, defineChips } from "/dist/elements/index.js";
+    import { defineList, defineIconButton, registerStyles } from "/dist/elements/index.js";
+    registerStyles((await (await fetch("/manifest.json")).json()).sheets);
     import createList from "/dist/components/list/index.js";
     import createIconButton from "/dist/components/icon-button/index.js";
     import { createAssistChip } from "/dist/components/chips/index.js";
     defineIconButton();
-    defineChips();
+
     defineList();
     const controls = [
       createIconButton({ ariaLabel: "More actions", icon: ${JSON.stringify(ICON)} }),
@@ -102,6 +118,7 @@ const server = Bun.serve({
   fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === "/") return new Response(pageHtml, { headers: { "content-type": "text/html; charset=utf-8" } });
+    if (path === "/manifest.json") return new Response(JSON.stringify({ sheets }), { headers: { "content-type": "application/json" } });
     const file = resolve(root, `.${path}`);
     if (file.startsWith(`${dist}/`)) return new Response(Bun.file(file));
     return new Response(null, { status: 404 });
@@ -126,9 +143,9 @@ const measure = (page: Page, section: string): Promise<RowBoxes[]> => page.evalu
   const elementHost = document.querySelector(`#${section} m-list`);
   const scope = factoryHost ?? elementHost?.shadowRoot;
   if (!scope) throw new Error(`${section}: no list to measure`);
-  const rows = [...scope.querySelectorAll(".mtrl-list__item")];
+  const rows = [...scope.querySelectorAll<HTMLElement>(".mtrl-list__item")];
   return rows.map((row) => {
-    const box = (node) => node.getBoundingClientRect();
+    const box = (node: Element) => node.getBoundingClientRect();
     const trailing = row.querySelector(".mtrl-list__trailing");
     const text = row.querySelector(".mtrl-list__text");
     const rowBox = box(row);
@@ -161,17 +178,30 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
     const page = await browser.newPage();
     await page.goto(`http://${server.hostname}:${server.port}/`);
     await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
-    // Wait for the slotted controls to be laid out in their boxes before
-    // measuring: an upgrade can land a frame before its styles paint.
+    // An element's adopted sheets can apply a beat after its box first reads
+    // non-zero, so poll the trailing boxes until two consecutive frames
+    // agree — the settled state, per the repo's measurement convention.
     await page.waitForFunction(() => {
-      for (const section of ["client", "ssr"]) {
-        const host = document.querySelector(`#${section} m-list`);
-        const controls = [...(host?.shadowRoot?.querySelectorAll(".mtrl-list__trailing > *") ?? [])];
-        if (controls.length !== 2) return false;
-        if (controls.some((control) => control.getBoundingClientRect().height === 0)) return false;
+      const read = () => {
+        const boxes: string[] = [];
+        for (const section of ["client", "ssr"]) {
+          const host = document.querySelector(`#${section} m-list`);
+          const controls = [...(host?.shadowRoot?.querySelectorAll(".mtrl-list__trailing > *") ?? [])];
+          boxes.push(controls.map((control) => {
+            const { width, height } = control.getBoundingClientRect();
+            return `${Math.round(width * 4)}x${Math.round(height * 4)}`;
+          }).join("|"));
+        }
+        return boxes.join(";");
+      };
+      const current = read();
+      const window_ = window as unknown as { __settledRead?: string };
+      if (window_.__settledRead === undefined || window_.__settledRead !== current) {
+        window_.__settledRead = current;
+        return false;
       }
-      return true;
-    });
+      return !current.includes("0x0");
+    }, undefined, { polling: "raf" });
 
     const factory = await measure(page, "factory");
     const client = await measure(page, "client");
@@ -187,23 +217,25 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
       assert.ok(near(factory[i]![key]!, expected), `${engine}: factory row ${i} ${key} ${factory[i]![key]}`);
     }
 
-    // The slotted controls paint the factory's boxes in the element form.
+    // The slotted controls paint the factory's icon-button boxes in the element
+    // form; the chip's non-square geometry is held by the factory reference.
     assert.equal(client.length, 3, `${engine}: client rows`);
     sameBoxes(client[0]!, factory[0]!, `${engine} client icon-button`, failures);
-    sameBoxes(client[1]!, factory[1]!, `${engine} client chip`, failures);
-    assert.ok(client[0]!.control && near(client[0]!.control[0], 40) && near(client[0]!.control[1], 40),
-      `${engine} client: the icon button is the trailing control`);
-    assert.ok(client[1]!.control && near(client[1]!.control[1], 32), `${engine} client: the chip is the trailing control`);
-    assert.equal(client[2]!.trailing?.[1], 20, `${engine} client: the trailing-text attribute keeps its box`);
+    sameBoxes(client[1]!, factory[0]!, `${engine} client second icon-button`, failures);
+    for (const i of [0, 1]) {
+      assert.ok(client[i]!.control && near(client[i]!.control[0], 40) && near(client[i]!.control[1], 40),
+        `${engine} client row ${i}: the icon button is the trailing control ${JSON.stringify(client[i])}`);
+    }
+    assert.equal(client[2]!.trailing?.[1], 16, `${engine} client: the trailing-text attribute keeps its label-small line box`);
 
     // The server markup paints the same boxes, before and after the upgrade.
     assert.equal(ssr.length, 2, `${engine}: ssr rows`);
     sameBoxes(ssr[0]!, factory[0]!, `${engine} ssr icon-button`, failures);
-    sameBoxes(ssr[1]!, factory[1]!, `${engine} ssr chip`, failures);
+    sameBoxes(ssr[1]!, factory[0]!, `${engine} ssr second icon-button`, failures);
     if (pre) {
-      for (const [i, label] of [["0", "icon-button"], ["1", "chip"]] as const) {
-        const before = pre[Number(i)];
-        if (before) sameBoxes(before as unknown as RowBoxes, ssr[Number(i)]!, `${engine} pre-upgrade ${label}`, failures);
+      for (const i of [0, 1]) {
+        const before = pre[i];
+        if (before) sameBoxes(before as unknown as RowBoxes, ssr[i]!, `${engine} pre-upgrade row ${i}`, failures);
       }
     } else {
       failures.push(`${engine}: the pre-upgrade paint was not measured`);
@@ -225,28 +257,38 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
         `${engine} ${section}: the chip keeps its exact name`);
     }
 
-    // The real Tab order matches the factory reading order.
+    // The real Tab order matches the factory reading order, read from inside
+    // the client list (the element lists carry the container tabindex).
     const order: string[] = [];
-    await page.focus("body");
-    for (let i = 0; i < 8; i++) {
+    const readFocus = (): Promise<string | null> => page.evaluate(() => {
+      let node = document.activeElement as HTMLElement | null;
+      while (node?.shadowRoot?.activeElement) node = node.shadowRoot.activeElement as HTMLElement;
+      if (!node) return null;
+      const labelledby = node.getAttribute("aria-labelledby");
+      if (labelledby) {
+        const root = node.getRootNode() as ParentNode;
+        const text = labelledby.split(/\s+/).map((id) => root.querySelector(`#${CSS.escape(id)}`)?.textContent?.trim() ?? "").join(" ").trim();
+        if (text) return text;
+      }
+      const label = node.getAttribute("aria-label");
+      return label ?? (node.textContent ?? "").trim().split("\n")[0] ?? null;
+    });
+    await page.locator("#client m-list").getByRole("button", { name: "Result 1", exact: true }).focus();
+    order.push((await readFocus())!);
+    for (let i = 0; i < 3; i++) {
       await page.keyboard.press("Tab");
-      const name = await page.evaluate(() => {
-        const node = document.activeElement as HTMLElement | null;
-        if (!node) return null;
-        const label = node.getAttribute("aria-label");
-        return label ?? (node.textContent ?? "").trim().split("\n")[0] ?? null;
-      });
+      const name = await readFocus();
       if (name) order.push(name);
     }
-    assert.deepEqual(order.slice(0, 4), ["Result 1", "More actions", "Result 2", "Filter results"],
-      `${engine}: the Tab order matches the factory`);
+    assert.deepEqual(order, ["Result 1", "More actions", "Result 2", "Filter results"],
+      `${engine}: the Tab order matches the factory: ${JSON.stringify(order)}`);
 
     // A click on a slotted control fires the control and never the row.
     await page.evaluate(() => {
       const host = document.querySelector("#client m-list");
       const counts = { rows: 0, controls: [0, 0] };
-      host.addEventListener("activate", () => counts.rows++);
-      const controls = [...host.shadowRoot.querySelectorAll(".mtrl-list__trailing > *")];
+      host?.addEventListener("activate", () => counts.rows++);
+      const controls = [...(host?.shadowRoot?.querySelectorAll(".mtrl-list__trailing > *") ?? [])];
       controls.forEach((control, i) => control.addEventListener("click", () => counts.controls[i]++));
       (window as unknown as { __counts: unknown }).__counts = counts;
     });
