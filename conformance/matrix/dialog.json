@@ -3257,6 +3257,52 @@
         "issue": null
       },
       {
+        "id": "dialog/supporting-text-colour/basic",
+        "property": "Supporting text tone",
+        "aspect": "colour",
+        "variant": "basic",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/dialogs/specs",
+          "section": "Tokens & specs · md.comp.dialog.supporting-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": "OnSurfaceVariant",
+          "file": "DialogTokens.kt",
+          "symbol": "SupportingTextColor",
+          "line": 54,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DialogTokens.kt#L54",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "dialog/title-body-spacing/basic",
         "property": "Title to body spacing",
         "aspect": "spacing",
@@ -3290,7 +3336,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "67b61db23af11419825e317cc22031add8f4251dfc5c76790fd0efbadf4c4c0d",
-    "measurementHash": "9af78bad037d0bfbfa7bf509671273fff39ade55ad9611e453ac161518415b1c"
+    "inputHash": "349d1a48d321cbba40689dfd1a0c3659abb3bd8b6269e981f0c1ada632a38400",
+    "measurementHash": "8ceabd958126b33b9e1a8c39a64b7846a4b23996e8b98c7990fb3aa1646bd02d"
   }
 }
