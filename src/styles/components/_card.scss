@@ -6,6 +6,7 @@
 @use '../../styles/abstract/theme' as t;
 
 $component: '#{base.$prefix}-card';
+$link-controls: 'button, a[href], input, select, textarea, summary, iframe, video[controls], audio[controls], m-button, m-icon-button, [role=button], [role=link], [contenteditable=true], [tabindex]';
 
 .#{$component} {
   // Base styles
@@ -74,14 +75,16 @@ $component: '#{base.$prefix}-card';
     background-color: t.color('surface-container-low');
     @include m.elevation(1);
 
-    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:hover)) {
       @include m.elevation(2);
       @include m.state-layer(t.color('on-surface'), 'hover');
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(1);
-      @include m.state-layer(t.color('on-surface'), 'pressed');
+      &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
+        @include m.state-layer(t.color('on-surface'), 'pressed');
+      }
     }
 
     &.#{$component}--dragging {
@@ -101,14 +104,16 @@ $component: '#{base.$prefix}-card';
     background-color: t.color('surface-container-highest');
     @include m.elevation(0);
 
-    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:hover)) {
       @include m.elevation(1); // HoverContainerElevation
       @include m.state-layer(t.color('on-surface'), 'hover');
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(0);
-      @include m.state-layer(t.color('on-surface'), 'pressed');
+      &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
+        @include m.state-layer(t.color('on-surface'), 'pressed');
+      }
     }
 
     &.#{$component}--dragging {
@@ -130,20 +135,23 @@ $component: '#{base.$prefix}-card';
     background-color: t.color('surface');
     @include m.elevation(0);
 
-    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:hover.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:hover)) {
       @include m.elevation(1); // HoverContainerElevation
       @include m.state-layer(t.color('on-surface'), 'hover');
       border-color: t.color('outline-variant'); // HoverOutlineColor
     }
 
     &:focus-visible,
-    &.#{$component}--focused {
+    &.#{$component}--focused,
+    &:has(> :where(.#{$component}__link:focus-visible)) {
       border-color: t.color('on-surface'); // FocusOutlineColor
     }
 
-    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)) {
+    &:active.#{$component}--interactive:where(:not(.#{$component}--dragging)):where(:not(.#{$component}--link), :has(> .#{$component}__link[href]:active)) {
       @include m.elevation(0);
-      @include m.state-layer(t.color('on-surface'), 'pressed');
+      &:where(:not(:has(> .#{$component}__link > .#{base.$prefix}-ripple))) {
+        @include m.state-layer(t.color('on-surface'), 'pressed');
+      }
       border-color: t.color('outline-variant'); // PressedOutlineColor
     }
 
@@ -166,6 +174,50 @@ $component: '#{base.$prefix}-card';
     user-select: none;
   }
   
+  // The anchor owns the main region. Actions and custom media sit above it
+  // so their pointer events never reach the anchor or its ripple.
+  &--link {
+    isolation: isolate;
+    user-select: auto;
+    cursor: auto;
+
+    .#{$component}__header-title ::slotted(:is(h1, h2, h3, h4, h5, h6)) {
+      margin: 0;
+      font: inherit;
+    }
+
+    :where(.#{$component}__actions, .#{$component}__header-action, .#{$component}__media--custom, #{$link-controls}),
+    ::slotted(:is(#{$link-controls}, :has(#{$link-controls}))) {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  & > &__link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    color: inherit;
+    outline: none;
+
+    &:focus-visible {
+      // The card clips its contents. Keep the link's ring inside its bounds.
+      @include m.focus-ring(t.color('secondary'), $offset: -3px, $wrap: false);
+    }
+
+    &:not([href]) { pointer-events: none; }
+  }
+
+  &__link-fallback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   // Widths, for the cases that want a fixed one. A card has none by default.
   &--full-width {
     width: 100%;

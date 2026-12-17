@@ -200,6 +200,17 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   container.tabIndex = disabled ? -1 : 0;
   element.append(container);
 
+  // Hidden width sizers: the value sizer holds every formatted value on its own
+  // line so the container's max-content width is the widest value; the input
+  // sizer mirrors the live input text in input mode so typed text is not cut.
+  const valueSizer = document.createElement("span");
+  valueSizer.className = cls("sizer");
+  valueSizer.setAttribute("aria-hidden", "true");
+  const inputSizer = document.createElement("span");
+  inputSizer.className = `${cls("sizer")} ${cls("sizer--input")}`;
+  inputSizer.setAttribute("aria-hidden", "true");
+  container.append(valueSizer, inputSizer);
+
   const list = document.createElement("div");
   list.className = cls("list");
   list.setAttribute("aria-hidden", "true");
@@ -280,6 +291,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
     input.setAttribute("aria-label", "Scroll field");
   }
   container.append(input);
+
+  const syncValueSizer = (): void => {
+    valueSizer.textContent = Array.from(new Set(items.map(formatValue))).join("\n");
+  };
+  const syncInputSizer = (): void => {
+    inputSizer.textContent = input.value;
+  };
 
   const errorEl = document.createElement("div");
   errorEl.className = cls("error-text");
@@ -786,6 +804,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       const p = pitch();
       engine.rebase(trackOf(p), match * p);
       input.value = formatValue(items[match]!);
+      syncInputSizer();
       syncAria();
       if (exitMode) {
         setMode("scroll");
@@ -798,6 +817,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       if (exitMode) {
         const cur = items[currentIndex];
         input.value = cur ? formatValue(cur) : "";
+        syncInputSizer();
         setMode("scroll");
         if (restoreFocus) container.focus();
       }
@@ -806,6 +826,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
 
   const onInputEvent = (e: Event): void => {
     e.stopPropagation();
+    syncInputSizer();
     if (disabled) return;
     const match = findTypedMatch(input.value);
     if (match >= 0 && match !== currentIndex) {
@@ -843,6 +864,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       engine.rebase(trackOf(p), restored * p);
       const cur = items[restored];
       input.value = cur ? formatValue(cur) : "";
+      syncInputSizer();
       syncAria();
       setMode("scroll");
       container.focus();
@@ -851,13 +873,19 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       e.stopPropagation();
       stepBy(1);
       const cur = items[currentIndex];
-      if (cur) input.value = formatValue(cur);
+      if (cur) {
+        input.value = formatValue(cur);
+        syncInputSizer();
+      }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       e.stopPropagation();
       stepBy(-1);
       const cur = items[currentIndex];
-      if (cur) input.value = formatValue(cur);
+      if (cur) {
+        input.value = formatValue(cur);
+        syncInputSizer();
+      }
     }
   };
 
@@ -880,6 +908,7 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       preEditValue = items[currentIndex]?.value;
       const cur = items[currentIndex];
       input.value = cur ? formatValue(cur) : "";
+      syncInputSizer();
       syncRootClasses();
       syncAria();
       input.focus();
@@ -899,7 +928,9 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
   const initialPitch = pitch();
   engine.rebase(trackOf(initialPitch), currentIndex * initialPitch);
   syncAria();
+  syncValueSizer();
   if (items[currentIndex]) input.value = formatValue(items[currentIndex]!);
+  syncInputSizer();
 
   const api: ScrollFieldComponent = {
     element,
@@ -930,7 +961,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       } else {
         engine.rebase(trackOf(p), target * p);
         syncAria();
-        if (mode === "input" && items[target]) input.value = formatValue(items[target]!);
+        if (mode === "input" && items[target]) {
+          input.value = formatValue(items[target]!);
+          syncInputSizer();
+        }
       }
       return api;
     },
@@ -945,11 +979,13 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
       currentIndex = found >= 0 ? nearestAllowedIndex(found) : nearestAllowedIndex(0);
       lastReportedIndex = currentIndex;
       syncRootClasses();
+      syncValueSizer();
       syncBounds();
       const p = pitch();
       engine.rebase(trackOf(p), currentIndex * p);
       syncAria();
       input.value = items[currentIndex] ? formatValue(items[currentIndex]!) : "";
+      syncInputSizer();
       return api;
     },
     getMode: () => mode,
@@ -984,7 +1020,10 @@ export const createScrollField = (config: ScrollFieldConfig): ScrollFieldCompone
         currentIndex = next;
         lastReportedIndex = next;
         engine.rebase(trackOf(p), next * p);
-        if (items[next]) input.value = formatValue(items[next]!);
+        if (items[next]) {
+          input.value = formatValue(items[next]!);
+          syncInputSizer();
+        }
       } else {
         renderAt(engine.position());
       }

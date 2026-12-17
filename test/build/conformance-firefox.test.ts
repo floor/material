@@ -120,6 +120,51 @@ describe("conformance Firefox twin", () => {
     )).toEqual([]);
   });
 
+  test("equates quoted and unquoted multi-word CSS font family names", () => {
+    const typography = (font: string, lineHeight = "52px") => ({
+      ...row(), id: "timepicker/field-font/input", aspect: "typography",
+      material: { value: font, resolved: { font, lineHeight } },
+    });
+    const chromium = typography('"Google Sans", Roboto, sans-serif');
+    const firefox = typography("Google Sans, Roboto, sans-serif");
+    expect(compareRows([chromium], [firefox])).toEqual([]);
+    expect(compareRows([chromium], [typography(firefox.material.value, "54px")])
+      .flatMap(difference => difference.fields.map(field => field.field))).toEqual(["material.resolved"]);
+  });
+
+  test("compares generated font-family tokens classified as other", () => {
+    const font = (value: string) => ({
+      ...row(value), id: "text-field/m3/filled-text-field/input-text/font", aspect: "other",
+    });
+    expect(compareRows(
+      [font('"Google Sans Text", Roboto, sans-serif')],
+      [font("Google Sans Text, Roboto, sans-serif")],
+    )).toEqual([]);
+  });
+
+  test("keeps family order, quoted generic names, and quoted commas significant", () => {
+    const typography = (value: string) => ({
+      ...row(value), id: "timepicker/field-font/input", aspect: "typography",
+    });
+    for (const [left, right] of [
+      ['"Google Sans", Roboto, sans-serif', 'Roboto, "Google Sans", sans-serif'],
+      ['"serif", "Google Sans"', 'serif, Google Sans'],
+      ['"Google Sans, Roboto", sans-serif', 'Google Sans, Roboto, sans-serif'],
+    ] as const) {
+      expect(compareRows([typography(left)], [typography(right)])).toHaveLength(1);
+    }
+  });
+
+  test("equates normal and zero tracking on measured typography scalars", () => {
+    const tracking = (value: string) => ({
+      ...row(value), id: "timepicker/m3/time-input/time-input-field/label-text/tracking", aspect: "typography",
+    });
+    expect(compareRows([tracking("0")], [tracking("normal")])).toEqual([]);
+    expect(compareRows([tracking("0px")], [tracking("normal")])).toEqual([]);
+    expect(compareRows([tracking("0.1px")], [tracking("normal")])).toHaveLength(1);
+    expect(compareRows([row("0")], [row("normal")])).toHaveLength(1);
+  });
+
   test("rejects duplicate rows in either matrix", () => {
     expect(() => compareRows([row(), row("41px")], [row()])).toThrow("Duplicate row id button/height in committed matrix");
     expect(() => compareRows([row()], [row(), row("41px")])).toThrow("Duplicate row id button/height in Firefox matrix");

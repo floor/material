@@ -462,7 +462,7 @@ export const bindings: FixtureBinding[] = [
   fixture("carousel", "Carousel", [
     ["mixed-item-widths/uncontained/rest", "Mixed item widths", "size", "uncontained/mixed", different("first", "second", "width")],
     ["mixed-aspect-ratios/uncontained/rest", "Mixed item aspect ratios", "size", "uncontained/mixed", different("first", "second", "aspectRatio")],
-    ["item-state/all/disabled", "Disabled item state", "other", "uncontained/base/light", present("disabled")],
+    ["item-state/all/disabled", "Disabled item state", "other", "multi-browse/disabled", present("disabled")],
     ["inline-padding/multi-browse/rest", "Inline start padding", "spacing", "multi-browse/base/light", inset("first", "root", "left")],
     ["item-gap/multi-browse/rest", "Inter-item gap", "spacing", "multi-browse/base/light", gap("first", "second", "right")],
     ["block-padding/uncontained/rest", "Block start padding", "spacing", "uncontained/base/light", inset("first", "root", "top")],
@@ -479,6 +479,14 @@ export const bindings: FixtureBinding[] = [
     ["inline-padding/uncontained/rest", "Inline start padding", "spacing", "uncontained/base/light", inset("first", "root", "left"), undefined, "uncontained"],
     ["corner/multi-browse", "Item corner radius", "shape", "multi-browse/base/light", corner("first"), undefined, "multi-browse"],
     ["density/multi-browse/minus-one", "Container height", "density", "multi-browse/density/-1", height("root"), undefined, "multi-browse"],
+    // Outlined item (#1148); outline.width is null in M3 and absent in Compose (reasoned no-value).
+    ["m3/carousel-item/with-outline/outline/color", "Outlined item outline colour", "colour", "outlined/rest", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.outline.color")],
+    ["m3/carousel-item/with-outline/hover/outline/color", "Outlined item hover outline colour", "colour", "outlined/hover", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.hover.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.hover.outline.color")],
+    ["m3/carousel-item/with-outline/focus/outline/color", "Outlined item focus outline colour", "colour", "outlined/focus", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.focus.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.focus.outline.color")],
+    ["m3/carousel-item/with-outline/pressed/outline/color", "Outlined item pressed outline colour", "colour", "outlined/pressed", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.pressed.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.pressed.outline.color")],
+    // Disabled outlined item (#1147).
+    ["m3/carousel-item/with-outline/disabled/outline/color", "Disabled outlined item outline colour", "colour", "outlined/disabled", css("first", "borderTopColor"), undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.color", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.color")],
+    ["m3/carousel-item/with-outline/disabled/outline/opacity", "Disabled outlined item outline opacity", "other", "outlined/disabled", { part: "first", read: "opacity", paint: "borderTopColor" }, undefined, "outlined", "md.comp.carousel-item.with-outline.disabled.outline.opacity", generatedTokenSpec("carousel", "md.comp.carousel-item.with-outline.disabled.outline.opacity")],
   ]),
   fixture("checkbox", "Checkbox", [
     ["box-height/default", "Box height", "size", "unselected/rest", height("icon"), "CheckboxTokens.ContainerSize"],
@@ -1147,7 +1155,7 @@ export const bindings: FixtureBinding[] = [
     ["field-label-colour/input/focus", "Focused time field label · md.comp.time-input.time-input-field.focus.label-text.color", "colour", "input/hours/focus/light", css("hours", "color"), "TimeInputTokens.TimeFieldFocusLabelTextColor", "input"],
     ["field-label-colour/input/hover", "Hovered time field label · md.comp.time-input.time-input-field.hover.label-text.color", "colour", "input/minutes/hover/light", css("mins", "color"), "TimeInputTokens.TimeFieldHoverLabelTextColor", "input"],
     ["field-shape/input", "Time field shape · md.comp.time-input.time-input-field.container.shape", "shape", "input/base/light", corner("hours"), "TimeInputTokens.TimeFieldContainerShape", "input"],
-    ["field-font/input", "Time field label · md.comp.time-input.time-input-field.label-text.font", "typography", "input/base/light", css("hours", "fontSize"), "TimeInputTokens.TimeFieldLabelTextFont", "input"],
+    ["field-font/input", "Time field label · md.comp.time-input.time-input-field.label-text.font", "typography", "input/base/light", css("inputTypography", "fontSize"), "TimeInputTokens.TimeFieldLabelTextFont", "input"],
     ["focus-colour/input", "Focus indicator tone · md.comp.time-input.focus.indicator.color", "colour", "input/period-selected/focus/light", css("selectedPeriod", "outlineColor"), "TimeInputTokens.FocusIndicatorColor", "input"],
     ["handle-colour/dial", "Dial handle tone · md.comp.time-picker.clock-dial.selector.handle.container.color", "colour", "dial/base/light", colour("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerColor", "dial"],
     ["handle-shape/dial", "Dial handle shape · md.comp.time-picker.clock-dial.selector.handle.container.shape", "shape", "dial/base/light", corner("handle"), "TimePickerTokens.ClockDialSelectorHandleContainerShape", "dial"],
