@@ -356,9 +356,13 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
         const keyline = Math.max(0, Math.min(itemSize, out.size));
         let visible = keyline;
         let center = out.center;
-        const clippedByEdge = (center - keyline / 2 < 0 && center + keyline / 2 > 0)
-          || (center - keyline / 2 < size && center + keyline / 2 > size);
-        if (!options.reduced && isContained && visible < minSmall && clippedByEdge) {
+        // Keep the minimum also while the band is wholly outside the content
+        // box: releasing it at the moment the band crosses the outer edge
+        // would jump the box back inward, a reversal on retargeted motion
+        // (check-carousel-click-retarget). The widened box then touches the
+        // content edge continuously as it leaves.
+        const outsideOrClipped = !(center - keyline / 2 >= 0 && center + keyline / 2 <= size);
+        if (!options.reduced && isContained && visible < minSmall && outsideOrClipped) {
           // The anchor keyline narrows an edge item below the small-item
           // minimum before it leaves the container. Keep the item at that
           // minimum and move its box outward, away from the container's

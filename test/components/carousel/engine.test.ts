@@ -441,6 +441,7 @@ describe('carousel slide span', () => {
       const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size, count, reduced: false })!;
       const end = layout.stops.bounds?.[1] ?? 0;
       const out: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      const previousLeft = new Array<number>(count).fill(Infinity);
       for (let position = 0; position <= end; position += Math.max(1, end / 120)) {
         const place = layout.place(position);
         for (let index = 0; index < count; index++) {
@@ -451,6 +452,11 @@ describe('carousel slide span', () => {
           const visible = Math.min(right, size) - Math.max(left, 0);
           if (visible > 0.05) expect(width).toBeGreaterThanOrEqual(39.99);
           if (out.offscreen) expect(visible).toBeLessThanOrEqual(0.05);
+          // Advancing never jumps an item's visible edge back inward, also
+          // when it is wholly outside the content box (the minimum holds
+          // through the exit; check-carousel-click-retarget).
+          expect(left).toBeLessThanOrEqual(previousLeft[index]! + 0.05);
+          previousLeft[index] = left;
         }
       }
     }
