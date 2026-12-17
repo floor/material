@@ -4,6 +4,46 @@
     "name": "Navigation drawer",
     "properties": [
       {
+        "id": "navigation-drawer/bottom-container-shape",
+        "property": "Bottom drawer corner radius",
+        "aspect": "shape",
+        "m3Token": "md.comp.navigation-drawer.bottom.container.shape",
+        "case": "modal-bottom/light/ltr/selected/rest/0",
+        "element": "container",
+        "variant": "bottom",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerLargeTop",
+          "url": "https://m3.material.io/components/navigation-drawer/specs",
+          "section": "Tokens & specs · md.comp.navigation-drawer.bottom.container.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": "CornerLargeTop",
+          "file": "NavigationDrawerTokens.kt",
+          "symbol": "BottomContainerShape",
+          "line": 60,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/NavigationDrawerTokens.kt#L60",
+          "resolved": {
+            "radius": "16.0dp"
+          }
+        },
+        "material": {
+          "value": "CornerLargeTop",
+          "engines": null,
+          "resolved": {
+            "radius": "16px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "navigation-drawer/container-width/modal",
         "property": "Container width",
         "aspect": "size",
@@ -1231,8 +1271,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -1241,12 +1284,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/headline/line-height",
@@ -2166,8 +2208,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Roboto, sans-serif",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "500",
@@ -2176,12 +2221,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/large-badge-label/line-height",
@@ -2572,7 +2616,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "47c468a54618548ff6e11d6e195b90003422222b99516337fe3135aaddbc84a4",
-    "measurementHash": "3baf4ba631b72bbd8f4dfcfc076794b74d3998de4188aac9c4cd4ce125e24381"
+    "inputHash": "e25629328895e0cb0c56f1454b08d3744a139b7e03ff04cbae0acc5b0cdfabf4",
+    "measurementHash": "4395d3b0c9a6af9553ba9e416ab4bc8c0d6051ccee9552d8a7febd43207b9bb8"
   }
 }

@@ -164,7 +164,7 @@ async function main(): Promise<void> {
 
   if (options.version.includes("-")) {
     const installProblems = (await Promise.all(FILES.map(async file =>
-      installSectionProblems(file, await readFile(join(options.root, file), "utf8"), options.version),
+      installSectionProblems(file, await readFile(join(options.root, file), "utf8")),
     ))).flat();
     if (installProblems.length > 0) throw new Error(installProblems.join("\n"));
   }

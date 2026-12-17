@@ -76,12 +76,15 @@ ${css}
 <div id="hold"></div>
 <script type="module">
 import { createScrollField } from "/bundle.js";
+// These motion cases click fixed points written against the former 200px
+// default height.
 window.__temp = createScrollField({
   label: "Temp",
   values: Array.from({ length: 21 }, (_, i) => 60 + i),
   value: 72,
   size: "small",
 });
+window.__temp.element.style.setProperty("--mtrl-scroll-field-height", "200px");
 document.getElementById("temp").append(window.__temp.element);
 
 window.__unit = createScrollField({
@@ -90,6 +93,7 @@ window.__unit = createScrollField({
   value: "°F",
   size: "small",
 });
+window.__unit.element.style.setProperty("--mtrl-scroll-field-height", "200px");
 document.getElementById("unit").append(window.__unit.element);
 
 window.__hold = createScrollField({
@@ -99,6 +103,7 @@ window.__hold = createScrollField({
   loop: true,
   size: "small",
 });
+window.__hold.element.style.setProperty("--mtrl-scroll-field-height", "200px");
 document.getElementById("hold").append(window.__hold.element);
 
 window.__hits = { temp: [], unit: [] };

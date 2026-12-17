@@ -32,6 +32,7 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
+import createTimePicker from "../../../src/components/timepicker";
 import { renderTimePicker } from "../../../src/components/timepicker/render";
 import { TIME_FORMAT, TIME_PERIOD, TIME_PICKER_TYPE } from "../../../src/components/timepicker/types";
 
@@ -153,4 +154,26 @@ test("renders Material text actions and a Material icon toggle", () => {
   expect(toggle.classList.contains("mtrl-icon-button--standard")).toBe(true);
   expect(toggle.querySelector(".mtrl-icon-button__icon svg")).not.toBeNull();
   expect(toggle.querySelector(".mtrl-ripple")).not.toBeNull();
+});
+
+describe("time picker scrollIcon", () => {
+  test("an inline input picker paints custom scrollIcon and falls back to the default when omitted", () => {
+    const customIcon = '<svg data-test="custom-scroll"></svg>';
+    const custom = createTimePicker({
+      type: TIME_PICKER_TYPE.INPUT,
+      inline: true,
+      scrollIcon: customIcon,
+    });
+    const customToggle = custom.element.querySelector(`.${PREFIX}-time-picker__toggle-type`)!;
+    expect(customToggle.innerHTML).toContain('data-test="custom-scroll"');
+    custom.destroy();
+
+    const defaulted = createTimePicker({
+      type: TIME_PICKER_TYPE.INPUT,
+      inline: true,
+    });
+    const defaultToggle = defaulted.element.querySelector(`.${PREFIX}-time-picker__toggle-type`)!;
+    expect(defaultToggle.querySelector("svg")).not.toBeNull();
+    defaulted.destroy();
+  });
 });

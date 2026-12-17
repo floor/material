@@ -3,6 +3,7 @@
     "list-conformance:check",
     "list-drifts:check",
     "list-row-targets:check",
+    "list-selected-state-layer:check",
     "list-trailing-gap:check",
     "listbox:check",
     "material-compat:check",

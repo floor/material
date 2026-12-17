@@ -268,6 +268,71 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     // ========================================================================
+    // POSITION: BOTTOM
+    // ========================================================================
+    // Bottom drawer: a bottom-sheet-style surface docked to the bottom edge.
+    // NavigationDrawerTokens bottom.container.shape = CornerLargeTop: the two
+    // top corners are large (16dp) and the bottom edge meets the screen square.
+    &--bottom {
+        .#{$component}__sheet {
+            top: auto;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            max-width: none;
+            height: auto;
+            max-height: 100%;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: translateY(100%);
+        }
+
+        &.#{$component}--open .#{$component}__sheet {
+            transform: translateY(0);
+        }
+    }
+
+    &.#{$component}--modal.#{$component}--bottom .#{$component}__sheet {
+        // Cover the gap the spring's overshoot opens at the bottom edge
+        box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low"), f.get-elevation(1);
+    }
+
+    // A standard bottom drawer stays in the page: full width, content height,
+    // hidden while closed.
+    &.#{$component}--standard.#{$component}--bottom {
+        width: 100%;
+        height: auto;
+        max-height: 100%;
+        transition: none;
+
+        .#{$component}__sheet {
+            position: relative;
+            width: 100%;
+            max-width: none;
+            min-width: 100%;
+            height: auto;
+            max-height: 100%;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: none;
+        }
+
+        &:not(.#{$component}--open) .#{$component}__sheet {
+            display: none;
+        }
+
+        &.#{$component}--open {
+            width: 100%;
+            transition: none;
+        }
+    }
+
+    // ========================================================================
     // SHEET (inner panel)
     // ========================================================================
 
@@ -463,6 +528,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__active-indicator::after {
                 opacity: v.state("hover-state-layer-opacity");
             }
+
+            // Keep the 8% coverage outside the expanding wave. Where the
+            // wave paints, source-over compositing raises it to 10%.
+            > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                $hover: v.state("hover-state-layer-opacity");
+                $pressed: v.state("pressed-state-layer-opacity");
+                opacity: calc(($pressed - $hover) / (1 - $hover));
+            }
         }
 
         &:focus-visible {
@@ -475,6 +548,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
             .#{$component}__active-indicator::after {
                 opacity: v.state("focus-state-layer-opacity");
+            }
+
+            &:hover > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                opacity: 0;
             }
         }
 
@@ -498,9 +575,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
         }
 
-        // Give the held ripple sole ownership of the pressed state layer as
-        // soon as the wave starts, so the hover layer does not paint beneath it.
-        &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
+        // Without hover, the wave paints the whole pressed state layer.
+        &:not(:hover):has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
             .#{$component}__active-indicator::after {
             opacity: 0;
             transition: none;

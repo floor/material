@@ -116,6 +116,42 @@ $component: '#{base.$prefix}-carousel';
       @include m.elevation(0);
       @include m.state-layer(t.color('on-surface'), 'pressed');
     }
+
+    // md.comp.carousel-item.disabled.container.{color, elevation, opacity}
+    // https://m3.material.io/components/carousel/specs
+    &--disabled,
+    &[aria-disabled='true'] {
+      background-color: t.color('surface');
+      @include m.elevation(0);
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    &--outlined {
+      box-sizing: border-box;
+      border: 1px solid t.color('outline');
+
+      &:hover,
+      &:active {
+        border-color: t.color('outline');
+      }
+
+      &:focus-visible {
+        border-color: t.color('on-surface');
+      }
+
+      &[aria-disabled='true'],
+      &.#{$component}__item--disabled {
+        opacity: 1;
+        background-color: t.alpha('surface', 0.38);
+        border-color: t.alpha('outline', 0.12);
+
+        > .#{$component}__image,
+        > .#{$component}__content {
+          opacity: 0.38;
+        }
+      }
+    }
   }
 
   &--vertical &__item {

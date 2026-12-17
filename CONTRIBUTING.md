@@ -413,11 +413,10 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    `--dry-run --skip-measure`. Then add the section's
    one-line summary and its `### Size` measurements by hand.
 
-   **Keep the install sections consistent with the version**, between
-   `<!-- install -->` and `<!-- /install -->` in both files.
-   `bun run readme:check` requires `npm install material` for stable versions
-   and `npm install material@next` for a preview. Set the preview install
-   command in the README before running `release:prepare`. Keep stable
+   **Keep the install sections consistent**, between `<!-- install -->` and
+   `<!-- /install -->` in both files. `bun run readme:check` requires
+   `npm install material` and refuses `material@next`; next previews are not
+   published to npm and are served at [next.md3.io](https://next.md3.io). Keep
    install sections focused on the stable package.
 
    The size tables are a pre-fill, not the gate. Release CI measures the same
@@ -453,6 +452,14 @@ Keep `next` as a merge-only branch to preserve its history. Preview pull request
 target `next` and require green CI at the reviewed commit, review from another
 lab, and the size gate.
 
+Automatic preview publishes on pushes to `next` are off: a next push does
+not publish a new `x.y.z-next.N` version to npm, and existing `next.N`
+versions and the existing `next` dist-tag stay where they are until a stable
+release moves it. Next previews are built from the `next` branch at
+[next.md3.io](https://next.md3.io), which polls the next head. An explicitly pushed pre-release tag still publishes under the `next`
+dist-tag through the tag workflow, and stable releases still publish under
+`latest`.
+
 For a forward-port, start on a branch from `origin/next` and use
 `git merge --no-ff --no-commit origin/main`. Resolve conflicts first. Even a
 clean merge can leave stale combined pins because the branches build different
@@ -470,9 +477,9 @@ git add scripts/fixtures/sass-config-baseline.json
 Include the reviewed pin changes in the two-parent merge commit. The
 changelog check requires that merge to remain the pull request tip.
 
-Use `bun run release:prepare --version 3.17.0-next.0 --dry-run` to check the
-release plan after preparing the install sections and size measurements. Preview
-tags publish to npm's `next` dist-tag. Stable releases control `latest`.
+Use `bun run release:prepare --version x.y.z --dry-run` to check a stable
+release plan after preparing the size measurements. Stable releases control
+`latest`.
 
 ## Outside contributions
 

@@ -380,8 +380,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "11px",
             "weight": "500",
@@ -390,12 +393,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "badge/m3/badge/large/label-text/line-height",
@@ -452,11 +454,17 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "LabelSmall",
+          "file": "BadgeTokens.kt",
+          "symbol": "LargeLabelTextFont",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L33",
+          "resolved": {
+            "size": "11sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
         },
         "material": {
           "value": "11px",
@@ -470,7 +478,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -556,7 +564,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "868b84a1d0e44ceb08db12a344af388caf8014829b67b28df861b74a5fca4ecb",
-    "measurementHash": "8db0a2943d7a94ec1c918b3547cae169897ec9553626390c1a8e8a51af86a53e"
+    "inputHash": "302bfb557e8539e1e75f589aa9586e6538915f14c3660981d39d2593477d8ae9",
+    "measurementHash": "525631996984cff4e9b8cced6fef0413ed8f886cdf405c621bbaec627d60ffb2"
   }
 }

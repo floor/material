@@ -25,18 +25,10 @@
     }
   },
   "badge": {
-    "BadgeTokens.kt": {
-      "unmeasured": [
-        "LargeLabelTextFont"
-      ]
-    }
+    "BadgeTokens.kt": {}
   },
   "bottom-app-bar": {
-    "BottomAppBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation"
-      ]
-    }
+    "BottomAppBarTokens.kt": {}
   },
   "bottom-sheet": {
     "DragHandleTokens.kt": {
@@ -656,7 +648,6 @@
         "ActiveLabelTextColor",
         "ActivePressedIconColor",
         "ActivePressedLabelTextColor",
-        "BottomContainerShape",
         "ContainerHeightPercent",
         "ContainerShape",
         "FocusIndicatorColor",
@@ -755,7 +746,6 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "SelectedIconColor",
         "LabelTextFont"
       ],
       "unmeasuredNotes": {

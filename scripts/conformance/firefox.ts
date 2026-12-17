@@ -1,6 +1,8 @@
 // scripts/conformance/firefox.ts
 import { join, resolve } from "node:path";
+import { list } from "postcss";
 import { readMatrix } from "./matrix-store";
+import { FIXTURE_CONCURRENCY_ENV, resolveFixtureConcurrency } from "./concurrency";
 import { entries } from "./entries";
 import { comparable, generateMatrix } from "./matrix";
 import type { Status } from "./matrix-types";
@@ -8,6 +10,7 @@ import type { Status } from "./matrix-types";
 type Reference = { value: string | null; resolved?: unknown };
 type MatrixRow = {
   id: string;
+  aspect?: string;
   material: { value: string; engines?: Record<string, string> | null; resolved?: unknown; resolvedEngines?: unknown };
   status: { spec: Status; compose: Status };
   spec: Reference;
@@ -30,22 +33,40 @@ const LENGTH_TOLERANCE_PX = 0.02;
 const HIDE_DELAY_TOLERANCE_MS = 25;
 const HIDE_DELAY_ROW = "tooltip/hide-delay/plain/after-pointer-exit";
 
-const stable = (value: unknown): string | null =>
-  value === undefined ? null : JSON.stringify(value, (_key, item: unknown) => {
+// Gecko and Blink can serialize the same multi-word family as a quoted string
+// or a sequence of CSS identifiers. Keep the list order and any quotes that
+// distinguish a generic keyword or preserve punctuation in the family name.
+const fontFamily = (value: string): string => list.comma(value).map(family =>
+  family.replace(/^(["'])([A-Za-z_][\w-]*(?: [A-Za-z_][\w-]*)+)\1$/, "$2"),
+).join(", ");
+
+const stable = (value: unknown, typography: boolean): string | null =>
+  value === undefined ? null : JSON.stringify(value, (key, item: unknown) => {
+    if (typography && key === "font" && typeof item === "string") return fontFamily(item);
     if (item === null || typeof item !== "object" || Array.isArray(item)) return item;
     const record = item as Record<string, unknown>;
     return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]));
   });
 
-const rowFields = (row: MatrixRow) => ({
-  "material.value": row.material.value,
-  "material.resolved": stable(row.material.resolved),
-  "material.resolvedEngines": stable(row.material.resolvedEngines),
-  "status.spec": row.status.spec,
-  "status.compose": row.status.compose,
-  "spec.value": row.spec.value,
-  "compose.value": row.compose.value,
-});
+const rowFields = (row: MatrixRow) => {
+  const typography = row.aspect === "typography";
+  const fontToken = row.id.endsWith("/font");
+  const tracking = typography && /[/-]tracking$/.test(row.id);
+  let value = row.material.value;
+  if (typography || fontToken) value = fontFamily(value);
+  // CSSOM may resolve zero letter-spacing to normal. Keep every nonzero
+  // tracking reading strict and leave the raw Firefox receipt untouched.
+  if (tracking && (value === "normal" || value === "0")) value = "0px";
+  return {
+    "material.value": value,
+    "material.resolved": stable(row.material.resolved, typography),
+    "material.resolvedEngines": stable(row.material.resolvedEngines, typography),
+    "status.spec": row.status.spec,
+    "status.compose": row.status.compose,
+    "spec.value": row.spec.value,
+    "compose.value": row.compose.value,
+  };
+};
 
 function lengthsWithin(tolerance: number, committed: string, firefox: string): boolean | null {
   const parse = (value: string) => value.split(" / ").map(part => {
@@ -129,7 +150,10 @@ export function compareRows(committed: readonly MatrixRow[], firefox: readonly M
 async function checkFirefox(): Promise<number> {
   const root = resolve(import.meta.dir, "../..");
   const out = "analysis/conformance-firefox.json";
-  await generateMatrix(entries, false, { engines: ["firefox"], out });
+  // Each Firefox fixture can open five independent theme contexts. Two
+  // concurrent fixtures avoid exhausting the runner when those contexts open.
+  const concurrency = process.env[FIXTURE_CONCURRENCY_ENV] === undefined ? 2 : resolveFixtureConcurrency();
+  await generateMatrix(entries, false, { engines: ["firefox"], out, concurrency });
   const committed = await readMatrix<Matrix["components"][number]["properties"][number]>(root);
   const measured = await Bun.file(join(root, out)).json() as Matrix;
   const rows = committed.components.flatMap(component => component.properties);

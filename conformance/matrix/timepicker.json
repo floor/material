@@ -2724,7 +2724,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.line-height",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2764,7 +2764,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.size",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2804,7 +2804,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.tracking",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2844,7 +2844,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.weight",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -4215,7 +4215,7 @@
         "property": "Container color",
         "aspect": "colour",
         "m3Token": "md.comp.time-picker.time-selector.selected.container.color",
-        "case": "dial/base/light",
+        "case": "dial/hours-rest/light",
         "element": "hours",
         "variant": "dial",
         "state": "rest",
@@ -4239,21 +4239,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#D6C7EF",
+          "value": "PrimaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#D6C7EF",
-            "dark": "#5E4897",
-            "seed": "#97E2BF"
+            "light": "#EADDFF",
+            "dark": "#4F378B",
+            "seed": "#A8F2CE"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/m3/time-picker/time-selector/selected/focus/label-text/color",
@@ -4348,7 +4347,7 @@
         "property": "Label text color",
         "aspect": "colour",
         "m3Token": "md.comp.time-picker.time-selector.selected.label-text.color",
-        "case": "dial/base/light",
+        "case": "dial/hours-rest/light",
         "element": "hours",
         "variant": "dial",
         "state": "rest",
@@ -6329,8 +6328,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyLarge",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "400",
@@ -6339,12 +6341,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/headline-font",
@@ -6370,8 +6371,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "500",
@@ -6380,12 +6384,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-focus-opacity",
@@ -6411,16 +6414,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-font",
@@ -6446,8 +6448,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "500",
@@ -6456,12 +6461,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-hover-opacity",
@@ -6560,21 +6564,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFD8E4",
-            "dark": "#633B48",
-            "seed": "#C1E8FB"
+            "light": "#EAC4D0",
+            "dark": "#734B58",
+            "seed": "#B1D8EB"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-selected-hover-color",
@@ -6649,21 +6652,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#EFC8D4",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#EFC8D4",
-            "dark": "#6F4854",
-            "seed": "#B4DCEE"
+            "light": "#EAC4D0",
+            "dark": "#734B58",
+            "seed": "#B1D8EB"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/period-unselected-focus-color",
@@ -6694,21 +6696,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/selector-focus-opacity",
@@ -6768,8 +6769,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -6778,12 +6782,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/selector-hover-opacity",
@@ -7141,8 +7144,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -7151,12 +7157,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/dial/separator-line-height",
@@ -7310,6 +7315,834 @@
             "lineHeight": "64px",
             "tracking": "-0.25px"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/center-color",
+        "property": "Expressive dial centre colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.selector.center.container.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "center",
+        "variant": "expressive",
+        "state": "center-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.center.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/center-size",
+        "property": "Expressive dial centre size",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.selector.center.container.size",
+        "case": "expressive-dial/vertical/light",
+        "element": "center",
+        "variant": "expressive",
+        "state": "center-size",
+        "density": 0,
+        "spec": {
+          "value": "8dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.center.container.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "8px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/face-color",
+        "property": "Expressive dial face colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.face.container.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "dial",
+        "variant": "expressive",
+        "state": "face-color",
+        "density": 0,
+        "spec": {
+          "value": "SurfaceContainerLowest",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.face.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#0F0D13",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "SurfaceContainerLowest",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#0F0D13",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/face-size",
+        "property": "Expressive dial face size",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.face.container.size",
+        "case": "expressive-dial/vertical/light",
+        "element": "dial",
+        "variant": "expressive",
+        "state": "face-size",
+        "density": 0,
+        "spec": {
+          "value": "256dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.face.container.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "256px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/gap-vertical",
+        "property": "Expressive dial display-to-dial gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.gap.vertical",
+        "case": "expressive-dial/vertical/light",
+        "element": "content",
+        "variant": "expressive",
+        "state": "gap-vertical",
+        "density": 0,
+        "spec": {
+          "value": "12dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.gap.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "12px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/handle-color",
+        "property": "Expressive dial handle colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.selector.handle.container.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "handle",
+        "variant": "expressive",
+        "state": "handle-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.handle.container.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/handle-layer-color",
+        "property": "Expressive dial selected state-layer colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.selector.selected.state-layer.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "handleLayer",
+        "variant": "expressive",
+        "state": "handle-layer-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.selected.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/handle-size",
+        "property": "Expressive dial handle size",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.selector.handle.container.size",
+        "case": "expressive-dial/vertical/light",
+        "element": "handle",
+        "variant": "expressive",
+        "state": "handle-size",
+        "density": 0,
+        "spec": {
+          "value": "48dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.handle.container.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "48px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-fields-periods-gap",
+        "property": "Expressive dial horizontal fields-to-periods gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.gap.fields-periods",
+        "case": "expressive-dial/horizontal/light",
+        "element": "inputContainer",
+        "variant": "expressive",
+        "state": "horizontal-fields-periods-gap",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.gap.fields-periods",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-gap",
+        "property": "Expressive dial horizontal display-to-dial gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.gap.horizontal",
+        "case": "expressive-dial/horizontal/light",
+        "element": "content",
+        "variant": "expressive",
+        "state": "horizontal-gap",
+        "density": 0,
+        "spec": {
+          "value": "52dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.gap.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "52px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-gap-vertical",
+        "property": "Expressive dial horizontal vertical gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.gap.vertical",
+        "case": "expressive-dial/horizontal/light",
+        "element": "surface",
+        "variant": "expressive",
+        "state": "horizontal-gap-vertical",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.gap.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-padding-horizontal",
+        "property": "Expressive dial horizontal padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.padding.horizontal",
+        "case": "expressive-dial/horizontal/light",
+        "element": "surface",
+        "variant": "expressive",
+        "state": "horizontal-padding-horizontal",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.padding.horizontal",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-padding-vertical",
+        "property": "Expressive dial horizontal vertical padding",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.padding.vertical",
+        "case": "expressive-dial/horizontal/light",
+        "element": "surface",
+        "variant": "expressive",
+        "state": "horizontal-padding-vertical",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.padding.vertical",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-period-gap",
+        "property": "Expressive dial horizontal period gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.period-selector.gap",
+        "case": "expressive-dial/horizontal/light",
+        "element": "period",
+        "variant": "expressive",
+        "state": "horizontal-period-gap",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.period-selector.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-period-shape",
+        "property": "Expressive dial horizontal selected period shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.period-selector.selected.shape",
+        "case": "expressive-dial/horizontal/light",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "horizontal-period-shape",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.period-selector.selected.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/horizontal-period-width",
+        "property": "Expressive dial horizontal period width",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.horizontal.period-selector.width",
+        "case": "expressive-dial/horizontal/light",
+        "element": "selectedPeriod",
+        "variant": "expressive",
+        "state": "horizontal-period-width",
+        "density": 0,
+        "spec": {
+          "value": "100dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.horizontal.period-selector.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "100px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/hour-selected-color",
+        "property": "Expressive dial selected hour colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.hour.selected.label-text.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "dialSelected",
+        "variant": "expressive",
+        "state": "hour-selected-color",
+        "density": 0,
+        "spec": {
+          "value": "OnPrimary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.hour.selected.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnPrimary",
+          "engines": null,
+          "resolved": {
+            "light": "#FFFFFF",
+            "dark": "#381E72",
+            "seed": "#FFFFFF"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/hour-type",
+        "property": "Expressive dial hour label typography",
+        "aspect": "typography",
+        "m3Token": "md.comp.time-pickers.dial.hour.label-text.type",
+        "case": "expressive-dial/vertical/light",
+        "element": "dialRest",
+        "variant": "expressive",
+        "state": "hour-type",
+        "density": 0,
+        "spec": {
+          "value": "BodyLarge",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.hour.label-text.type",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "BodyLarge",
+          "engines": null,
+          "resolved": {
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
+            "size": "16px",
+            "weight": "400",
+            "lineHeight": "24px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/hour-unselected-color",
+        "property": "Expressive dial unselected hour colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.hour.unselected.label-text.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "dialRest",
+        "variant": "expressive",
+        "state": "hour-unselected-color",
+        "density": 0,
+        "spec": {
+          "value": "OnSurface",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.hour.unselected.label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurface",
+          "engines": null,
+          "resolved": {
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/track-color",
+        "property": "Expressive dial track colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.time-pickers.dial.selector.track.color",
+        "case": "expressive-dial/vertical/light",
+        "element": "track",
+        "variant": "expressive",
+        "state": "track-color",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.track.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/track-width",
+        "property": "Expressive dial track width",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.selector.track.width",
+        "case": "expressive-dial/vertical/light",
+        "element": "track",
+        "variant": "expressive",
+        "state": "track-width",
+        "density": 0,
+        "spec": {
+          "value": "2dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.selector.track.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "2px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/expressive-dial/vertical-field-width",
+        "property": "Expressive dial vertical field width",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.dial.vertical.scroll-field.container.width",
+        "case": "expressive-dial/vertical-24h/light",
+        "element": "hours",
+        "variant": "expressive",
+        "state": "vertical-field-width",
+        "density": 0,
+        "spec": {
+          "value": "132dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.dial.vertical.scroll-field.container.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "132px",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -8044,7 +8877,7 @@
         "state": "period-selected-type",
         "density": 0,
         "spec": {
-          "value": "md.sys.typescale.emphasized.title-medium",
+          "value": "EmphasizedTitleMedium",
           "url": "https://m3.material.io/components/time-pickers/specs",
           "section": "Tokens & specs · md.comp.time-pickers.period-selector.selected.label-text.type",
           "read": "2026-12-06"
@@ -8057,23 +8890,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "EmphasizedTitleMedium",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
-            "weight": "700",
+            "weight": "600",
             "lineHeight": "24px",
             "tracking": "0.15px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/expressive/period-unselected-container-color",
@@ -8187,10 +9019,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "TitleMedium",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans Text\", Roboto, sans-serif",
             "size": "16px",
             "weight": "500",
             "lineHeight": "24px",
@@ -8198,12 +9030,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/expressive/pressed-opacity",
@@ -8250,7 +9081,7 @@
         "state": "separator-type",
         "density": 0,
         "spec": {
-          "value": "md.sys.typescale.emphasized.display-large",
+          "value": "EmphasizedDisplayLarge",
           "url": "https://m3.material.io/components/time-pickers/specs",
           "section": "Tokens & specs · md.comp.time-pickers.separator.label-text.type",
           "read": "2026-12-06"
@@ -8263,10 +9094,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "57px",
+          "value": "EmphasizedDisplayLarge",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
             "lineHeight": "64px",
@@ -8274,12 +9105,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/inline/gap-periods-input-toggle",
@@ -8316,12 +9146,117 @@
         "issue": null
       },
       {
+        "id": "timepicker/probe/inline/period-shape",
+        "property": "Inline selected period shape",
+        "aspect": "shape",
+        "m3Token": "md.comp.time-pickers.inline.period-selector.selected.shape",
+        "case": "input/inline",
+        "element": "inlineSelectedPeriod",
+        "variant": "inline",
+        "state": "period-shape",
+        "density": 0,
+        "spec": {
+          "value": "CornerMedium",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.inline.period-selector.selected.shape",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "CornerMedium",
+          "engines": null,
+          "resolved": {
+            "radius": "12px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/inline/period-width",
+        "property": "Inline period width",
+        "aspect": "size",
+        "m3Token": "md.comp.time-pickers.inline.period-selector.width",
+        "case": "input/inline",
+        "element": "inlinePeriod",
+        "variant": "inline",
+        "state": "period-width",
+        "density": 0,
+        "spec": {
+          "value": "40dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.inline.period-selector.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "40px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "timepicker/probe/inline/scroll-field-items-gap",
+        "property": "Inline scroll field items gap",
+        "aspect": "spacing",
+        "m3Token": "md.comp.time-pickers.inline.scroll-field.items.gap",
+        "case": "input/inline-scroll",
+        "element": "inlineScrollSelectedItem",
+        "variant": "inline",
+        "state": "scroll-field-items-gap",
+        "density": 0,
+        "spec": {
+          "value": "24dp",
+          "url": "https://m3.material.io/components/time-pickers/specs",
+          "section": "Tokens & specs · md.comp.time-pickers.inline.scroll-field.items.gap",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "24px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "timepicker/probe/input/field-font",
         "property": "Time field font",
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.font",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "field-font",
         "density": 0,
@@ -8339,8 +9274,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayMedium",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "45px",
             "weight": "400",
@@ -8349,12 +9287,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/field-hover-color",
@@ -8385,21 +9322,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#E6E0E9",
-            "dark": "#36343B",
-            "seed": "#DEE4DE"
+            "light": "#D6D0D9",
+            "dark": "#444249",
+            "seed": "#CED4CE"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/field-hover-opacity",
@@ -8425,16 +9361,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.08",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/headline-font",
@@ -8460,8 +9395,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "500",
@@ -8470,12 +9408,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-focus-opacity",
@@ -8501,16 +9438,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0",
+          "value": "0.1",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-font",
@@ -8536,8 +9472,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "TitleMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "16px",
             "weight": "500",
@@ -8546,12 +9485,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-hover-opacity",
@@ -8650,21 +9588,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#FFD8E4",
-            "dark": "#633B48",
-            "seed": "#C1E8FB"
+            "light": "#EAC4D0",
+            "dark": "#734B58",
+            "seed": "#B1D8EB"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-selected-hover-color",
@@ -8739,21 +9676,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "#EFC8D4",
+          "value": "OnTertiaryContainer",
           "engines": null,
           "resolved": {
-            "light": "#EFC8D4",
-            "dark": "#6F4854",
-            "seed": "#B4DCEE"
+            "light": "#EAC4D0",
+            "dark": "#734B58",
+            "seed": "#B1D8EB"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured colour does not resolve to a unique theme role across all three themes.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/period-unselected-focus-color",
@@ -8784,21 +9720,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#000000",
-            "dark": "#000000",
-            "seed": "#000000"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/separator-font",
@@ -8824,8 +9759,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "DisplayLarge",
-          "engines": null,
+          "value": "\"Google Sans\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans\", Roboto, sans-serif",
+            "webkit": "Google Sans, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "57px",
             "weight": "400",
@@ -8834,12 +9772,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/input/separator-line-height",
@@ -9025,8 +9962,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "400",
@@ -9035,12 +9975,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/active-caret-color",
@@ -9447,8 +10386,8 @@
         "property": "Scroll field container height",
         "aspect": "size",
         "m3Token": "md.comp.scroll-field.container.height",
-        "case": "input/scroll/light",
-        "element": "scroll",
+        "case": "standalone/scroll-field/light",
+        "element": "standaloneScroll",
         "variant": "scroll",
         "state": "container-height",
         "density": 0,
@@ -9817,7 +10756,7 @@
         "state": "item-selected-type",
         "density": 0,
         "spec": {
-          "value": "md.sys.typescale.emphasized.display-large",
+          "value": "EmphasizedDisplayLarge",
           "url": "https://m3.material.io/components/scroll-fields/specs",
           "section": "Tokens & specs · md.comp.scroll-field.item.selected.label-text.type",
           "read": "2026-12-06"
@@ -9830,23 +10769,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "57px",
+          "value": "EmphasizedDisplayLarge",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "57px",
             "weight": "500",
             "lineHeight": "64px",
-            "tracking": "0px"
+            "tracking": "-0.25px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/item-unselected-color",
@@ -9916,10 +10854,10 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "45px",
+          "value": "DisplayMedium",
           "engines": null,
           "resolved": {
-            "font": "Roboto, sans-serif",
+            "font": "\"Google Sans\", Roboto, sans-serif",
             "size": "45px",
             "weight": "400",
             "lineHeight": "52px",
@@ -9927,12 +10865,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "timepicker/probe/scroll-field/items-gap",
@@ -10752,7 +11689,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4f3143de07a94ec86b2f29ca220c4ed6c4d5263672d87fd0d2bf053204c38a95",
-    "measurementHash": "db549435708bc06dcb3a382c693a882efa09cfb81a616a978e9927d5b6259213"
+    "inputHash": "2e9c4bf7239a4a3b0bf2c82a55a48637502c53ce84a011d887212428f6d7215f",
+    "measurementHash": "78f65108e18f23d80c657052eb71705888751cf98d3aafb186321b7b001d7f6a"
   }
 }
