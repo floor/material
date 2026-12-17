@@ -293,7 +293,24 @@ export const multiBrowseKeylines = (
     targetLargeSize: targetLarge,
     largeCounts,
   };
-  let arrangement = findLowestCostArrangement(options);
+  const plain = findLowestCostArrangement(options);
+  // Specs want one large, one medium and one small. The cost search skips the
+  // medium when spare width has stretched the large items past their target.
+  // Take the medium fit only while every large item stays on the large side of
+  // the preferred large and medium sizes, and no large item is dropped.
+  // https://m3.material.io/components/carousel/specs
+  const withMedium = findLowestCostArrangement({ ...options, mediumCounts: [1] });
+  const largeFloor = (targetLarge + targetMedium) / 2;
+  const preferMedium = !!plain && !!withMedium
+    && plain.mediumCount === 0
+    && plain.largeSize > targetLarge
+    && withMedium.largeCount >= plain.largeCount
+    && withMedium.mediumCount > 0
+    && withMedium.smallCount > 0
+    && withMedium.largeSize > withMedium.mediumSize
+    && withMedium.mediumSize > withMedium.smallSize
+    && withMedium.largeSize >= largeFloor;
+  let arrangement = preferMedium ? withMedium : plain;
 
   // Fewer items than slots: drop small then medium slots, keeping one medium
   if (arrangement && itemCount(arrangement) > count) {
@@ -359,6 +376,7 @@ export const cappedKeylines = (
   itemSize: number,
   gap: number,
   rules: KeylineRules,
+  capPreview = false,
 ): KeylineList => {
   if (containerSize <= 0 || itemSize <= 0) return [];
   const large = Math.min(itemSize, containerSize);
@@ -366,6 +384,7 @@ export const cappedKeylines = (
   const remaining = Math.max(0, containerSize - largeCount * (large + gap));
   let medium = Math.max(remaining * 1.5, rules.anchorSize);
   if (medium > large * rules.mediumLargeThreshold) medium = Math.max(remaining * 1.2, rules.anchorSize);
+  if (capPreview) medium = remaining;
   return fromArrangement(
     { priority: 0, smallSize: 0, smallCount: 0, mediumSize: medium, mediumCount: remaining > 0 ? 1 : 0, largeSize: large, largeCount },
     containerSize,

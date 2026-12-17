@@ -14,7 +14,6 @@ import {
 } from "../../scripts/build-styles";
 import { baseStyles } from "../../scripts/style-manifest";
 import { hexOf, resolveColors, type ElementState, type OsState } from "./contrast-cascade";
-import { THEME_ROLES } from "../../src/core/theme/tokens";
 
 export { inBaseLayer, styleLayerOrder };
 
@@ -106,7 +105,7 @@ export function stateKey(state: GridState): string {
 
 const PARENT: ElementState = { root: true, theme: null, mode: null, contrast: null, dark: false };
 
-export function roleColors(sheetList: string[], state: GridState, parents: Map<string, Record<string, string>>): string[] {
+export function roleColors(sheetList: string[], state: GridState, parents: Map<string, Record<string, string>>, roles: readonly string[]): string[] {
   const osKey = `${state.os.scheme}|${state.os.contrast}`;
   let parent: Record<string, string> | null = null;
   if (state.target === "element") {
@@ -117,7 +116,7 @@ export function roleColors(sheetList: string[], state: GridState, parents: Map<s
     }
   }
   const colors = resolveColors(sheetList, state.el, state.os, parent);
-  return THEME_ROLES.map(role => {
+  return roles.map(role => {
     const hex = hexOf(colors[`--mtrl-sys-color-${role}`]);
     if (!hex) throw new Error(`missing --mtrl-sys-color-${role} for ${stateKey(state)}`);
     return hex;

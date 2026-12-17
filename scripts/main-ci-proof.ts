@@ -47,6 +47,7 @@ interface Run {
   head_repository?: { id: number };
   repository: { id: number };
   updated_at: string;
+  run_attempt?: number;
 }
 
 export interface MergeProof {
@@ -67,7 +68,12 @@ export interface JobSummary {
 export interface PublishTarget {
   repository: string;
   sha: string;
+  /** Optional tag name (e.g. `v3.18.3`); pre-release tags skip the release-PR shortcut. */
+  refName?: string;
 }
+
+const isStableTag = (refName?: string): boolean =>
+  typeof refName === "string" && /^v\d+\.\d+\.\d+$/.test(refName);
 
 interface Evidence {
   api<T>(path: string): Promise<T>;
@@ -125,30 +131,40 @@ const parentsMatch = (commit: Commit, before: string, head: string): boolean =>
  * inputs. A pull request's fast-tier run records no receipt (the workflow
  * writes one on a full run only), so it never counts.
  */
-export async function verifyMainCi(push: MainPush, evidence: Evidence) {
+export function verifyMainCi(push: MainPush, evidence: Evidence) {
+  return verifyBranchCi(push, evidence, "main");
+}
+
+export function verifyNextMergeCi(push: MainPush, evidence: Evidence) {
+  return verifyBranchCi(push, evidence, "next");
+}
+
+async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main" | "next") {
   try {
-    assert(push.ref === "refs/heads/main" && push.created === false && push.deleted === false && push.forced === false,
-      "this is not a regular push to main");
+    assert(push.ref === `refs/heads/${branch}` && push.created === false && push.deleted === false && push.forced === false,
+      `this is not a regular push to ${branch}`);
     assert(sha.test(push.before) && sha.test(push.after) && positiveId(push.repository.id), "push identity is missing");
     const root = `repos/${push.repository.full_name}`;
 
     // The merge queue tests the commit it then pushes: a green run of this
     // workflow on that very commit is the proof, with nothing to compare. It
     // is a full run by construction (every job runs on `merge_group`).
-    const queued = new URLSearchParams({ event: "merge_group", head_sha: push.after, per_page: "5" });
-    const { workflow_runs: queueRuns } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${queued}`);
-    const queueRun = queueRuns.find(run => positiveId(run.id) && run.event === "merge_group" &&
-      run.path === ".github/workflows/ci.yml" && run.repository.id === push.repository.id && run.head_sha === push.after &&
-      run.status === "completed" && run.conclusion === "success");
-    if (queueRun) {
-      const pushed = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
-      assert(pushed.sha === push.after && sha.test(pushed.tree.sha), "the pushed commit could not be read");
-      return { covered: true as const, run: queueRun.id, pull: 0, tree: pushed.tree.sha };
+    if (branch === "main") {
+      const queued = new URLSearchParams({ event: "merge_group", head_sha: push.after, per_page: "5" });
+      const { workflow_runs: queueRuns } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${queued}`);
+      const queueRun = queueRuns.find(run => positiveId(run.id) && run.event === "merge_group" &&
+        run.path === ".github/workflows/ci.yml" && run.repository.id === push.repository.id && run.head_sha === push.after &&
+        run.status === "completed" && run.conclusion === "success");
+      if (queueRun) {
+        const pushed = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
+        assert(pushed.sha === push.after && sha.test(pushed.tree.sha), "the pushed commit could not be read");
+        return { covered: true as const, run: queueRun.id, pull: 0, tree: pushed.tree.sha };
+      }
     }
 
     const pulls = await evidence.api<Pull[]>(`${root}/commits/${push.after}/pulls?per_page=100`);
     const candidates = pulls.filter(pull => pull.merge_commit_sha === push.after && pull.merged_at &&
-      pull.base.ref === "main" && pull.base.repo.id === push.repository.id);
+      pull.base.ref === branch && pull.base.repo.id === push.repository.id);
     assert(candidates.length === 1, "no unique merged pull request for the push");
     const [pull] = candidates;
     assert(positiveId(pull.number) && sha.test(pull.head.sha), "the final PR head is missing");
@@ -158,6 +174,12 @@ export async function verifyMainCi(push: MainPush, evidence: Evidence) {
     const commit = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
     assert(commit.sha === push.after && sha.test(commit.tree.sha) && parentsMatch(commit, push.before, pull.head.sha),
       "the push is not a single merge of the PR's final head");
+
+    if (branch === "next") {
+      const head = await evidence.api<Commit>(`${root}/git/commits/${pull.head.sha}`);
+      assert(head.sha === pull.head.sha && head.tree.sha === commit.tree.sha,
+        "the PR head tree does not match next");
+    }
 
     const query = new URLSearchParams({
       event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
@@ -174,26 +196,191 @@ export async function verifyMainCi(push: MainPush, evidence: Evidence) {
       "the size proof is not for this PR and run");
     const tested = await evidence.api<Commit>(`${root}/git/commits/${proof.merge}`);
     assert(tested.sha === proof.merge && parentsMatch(tested, push.before, pull.head.sha) && tested.tree.sha === commit.tree.sha,
-      "the tested PR merge tree does not match main");
+      `the tested PR merge tree does not match ${branch}`);
     const { tag, commit: sizeBase } = await evidence.sizeBase(push.before);
     assert(tag === proof.sizeTag && sha.test(sizeBase) && sizeBase === proof.sizeBase && proof.body === bodyHash(pull.body),
       "the size gate inputs have changed");
-    return { covered: true as const, run: run.id, pull: pull.number, tree: tested.tree.sha };
+    const result = { covered: true as const, run: run.id, pull: pull.number, tree: tested.tree.sha };
+    return branch === "next" ? { ...result, prHead: pull.head.sha, prAttempt: run.run_attempt } : result;
   } catch (error) {
     return { covered: false as const, reason: error instanceof Error ? error.message : "proof unavailable" };
   }
 }
 
+export function checkPublishJobs(jobs: JobSummary[]): string[] {
+  const bad = checkRequiredJobs(jobs);
+  const ciOk = jobs.find((j) => j.name === "ci-ok");
+  if (!ciOk) bad.push("ci-ok: missing");
+  else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+  return bad;
+}
+
+export interface PrTestedTreePull {
+  number: number;
+  merged_at: string | null;
+  base: { ref: string; repo: { id: number } };
+  head: { sha: string; ref: string; repo: { id: number } | null };
+}
+
+export interface PrTestedTreeEvidence {
+  api<T>(path: string): Promise<T>;
+  jobs(run: number): Promise<JobSummary[]>;
+  receipt(run: number): Promise<MergeProof>;
+}
+
+/**
+ * Verify that a merged PR has a green full CI run whose tested merge commit
+ * (`refs/pull/N/merge` recorded in `pr-merge-proof.json`) has the exact
+ * expected parents `[expectedBase, pull.head.sha]`, the exact `expectedTree`,
+ * all required job families (`build`, `package`, `browser`, `comparator`), and
+ * `ci-ok: success`.
+ */
+export async function verifyPrTestedTreeRun(
+  root: string,
+  pull: PrTestedTreePull,
+  expectedBase: string,
+  expectedTree: string,
+  evidence: PrTestedTreeEvidence,
+): Promise<{ ok: true; run: number; tree: string } | { ok: false; reason: string }> {
+  if (!positiveId(pull.number) || !sha.test(pull.head.sha) || !pull.merged_at) {
+    return { ok: false, reason: "PR metadata is incomplete" };
+  }
+  if (!positiveId(pull.base.repo.id) || pull.head.repo?.id !== pull.base.repo.id) {
+    return { ok: false, reason: `PR #${pull.number} head repository does not match base repository` };
+  }
+  const query = new URLSearchParams({
+    event: "pull_request",
+    head_sha: pull.head.sha,
+    status: "completed",
+    per_page: "20",
+  });
+  let prRuns: Run[];
+  try {
+    const res = await evidence.api<{ workflow_runs?: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${query}`);
+    prRuns = res.workflow_runs ?? [];
+  } catch {
+    return { ok: false, reason: `could not read CI runs for PR #${pull.number} head ${pull.head.sha}` };
+  }
+  const greenPrRuns = prRuns.filter(
+    (r) => positiveId(r.id) && r.event === "pull_request"
+      && (!r.path || r.path === ".github/workflows/ci.yml")
+      && r.repository?.id === pull.base.repo.id
+      && r.head_repository?.id === pull.base.repo.id
+      && r.head_sha === pull.head.sha
+      && r.head_branch === pull.head.ref
+      && r.status === "completed"
+      && r.conclusion === "success"
+      && Date.parse(r.updated_at) <= Date.parse(pull.merged_at!),
+  );
+  if (greenPrRuns.length === 0) {
+    return { ok: false, reason: `no green pull_request CI run before merge for PR #${pull.number} head ${pull.head.sha}` };
+  }
+
+  let lastReason = "";
+  for (const prRun of greenPrRuns) {
+    let proof: MergeProof;
+    try {
+      proof = await evidence.receipt(prRun.id);
+    } catch {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} is missing pr-merge-proof receipt`;
+      continue;
+    }
+    if (proof.run !== prRun.id || proof.pull !== pull.number || proof.head !== pull.head.sha || !sha.test(proof.merge)) {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} pr-merge-proof does not match PR/head/run`;
+      continue;
+    }
+    let tested: Commit;
+    try {
+      tested = await evidence.api<Commit>(`${root}/git/commits/${proof.merge}`);
+    } catch {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge commit ${proof.merge} could not be read`;
+      continue;
+    }
+    if (tested.sha !== proof.merge || !parentsMatch(tested, expectedBase, pull.head.sha)) {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge parents do not match [${expectedBase}, ${pull.head.sha}]`;
+      continue;
+    }
+    if (tested.tree.sha !== expectedTree) {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge tree ${tested.tree.sha} differs from expected tree ${expectedTree}`;
+      continue;
+    }
+    const jobs = await evidence.jobs(prRun.id);
+    const problems = checkPublishJobs(jobs);
+    if (problems.length === 0) {
+      return { ok: true, run: prRun.id, tree: tested.tree.sha };
+    }
+    lastReason = `PR #${pull.number} CI run ${prRun.id} failed full ci-ok (${problems.join("; ")})`;
+  }
+  return { ok: false, reason: lastReason };
+}
+
+/**
+ * Try the release-PR tree-identical shortcut for a stable tag: when the tagged
+ * commit is a merge commit of a release PR into `main`, verify that the PR's
+ * full CI run tested a merge commit (`pr-merge-proof.json`) whose parents match
+ * `[tagCommit.parents[0], pull.head.sha]` and whose tree hash equals the tagged
+ * commit's tree hash, with `ci-ok` and all required job families green.
+ */
+export async function verifyReleasePrTreeCi(target: PublishTarget, evidence: PublishEvidence) {
+  if (!isStableTag(target.refName)) {
+    return { ok: false as const, reason: `non-stable tag ${target.refName}` };
+  }
+  const root = `repos/${target.repository}`;
+  let tagCommit: Commit;
+  try {
+    tagCommit = await evidence.api<Commit>(`${root}/git/commits/${target.sha}`);
+  } catch {
+    return { ok: false as const, reason: `could not read tagged commit ${target.sha}` };
+  }
+  if (tagCommit.sha !== target.sha || !sha.test(tagCommit.tree?.sha) || tagCommit.parents.length !== 2) {
+    return { ok: false as const, reason: "tagged commit is not a merge commit" };
+  }
+  const firstParent = tagCommit.parents[0]!.sha;
+  const secondParent = tagCommit.parents[1]!.sha;
+
+  let pulls: Pull[];
+  try {
+    pulls = await evidence.api<Pull[]>(`${root}/commits/${target.sha}/pulls?per_page=100`);
+  } catch {
+    return { ok: false as const, reason: "could not read merged pull requests for tagged commit" };
+  }
+  const candidates = pulls.filter(
+    (pull) => pull.merge_commit_sha === target.sha && !!pull.merged_at && pull.base.ref === "main"
+      && pull.head.repo?.id === pull.base.repo.id && pull.head.sha === secondParent,
+  );
+  if (candidates.length !== 1) {
+    return { ok: false as const, reason: "no unique merged release PR into main matching second parent" };
+  }
+  const [pull] = candidates;
+  const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence);
+  if (verified.ok === false) return verified;
+  return {
+    ok: true as const,
+    run: verified.run,
+    pull: pull!.number,
+    head: pull!.head.sha,
+    tree: verified.tree,
+    message: `Tagged tree matches the tested merge tree of release PR #${pull!.number} (head ${pull!.head.sha}, CI ${verified.run} green).`,
+  };
+}
+
 /**
  * Verify that the tagged commit has a full green CI run before publishing:
- * either a green push-to-main run that actually ran build, package, browser,
- * and comparator, or a green covered push-to-main run whose verified covering
- * run (merge_group or pull_request at the proven tree) actually ran all four.
+ * 1. For a stable tag, a green full CI run (`ci-ok` + build, package, browser,
+ *    and comparator) on the release PR when the tagged tree matches the
+ *    tested merge tree for that exact head.
+ * 2. Otherwise, fall back to a green push-to-main run that actually ran build,
+ *    package, browser, and comparator (or a green covered push-to-main run
+ *    whose verified covering run actually ran all four).
  */
 export async function verifyPublishCi(target: PublishTarget, evidence: PublishEvidence) {
   if (!target.repository || !sha.test(target.sha)) {
     return { ok: false as const, message: "GITHUB_REPOSITORY and a 40-hex GITHUB_SHA are required" };
   }
+
+  const prShortcut = await verifyReleasePrTreeCi(target, evidence);
+  if (prShortcut.ok) return prShortcut;
+
   const root = `repos/${target.repository}`;
   const query = new URLSearchParams({
     head_sha: target.sha,
@@ -213,7 +400,7 @@ export async function verifyPublishCi(target: PublishTarget, evidence: PublishEv
   let lastError = "";
   for (const pushRun of greenPushRuns) {
     const jobs = await evidence.jobs(pushRun.id);
-    const problems = checkRequiredJobs(jobs);
+    const problems = checkPublishJobs(jobs);
     if (problems.length === 0) {
       return {
         ok: true as const,
@@ -249,7 +436,7 @@ export async function verifyPublishCi(target: PublishTarget, evidence: PublishEv
       }
 
       const coverJobs = await evidence.jobs(proof.run);
-      const coverProblems = checkRequiredJobs(coverJobs);
+      const coverProblems = checkPublishJobs(coverJobs);
       if (coverProblems.length === 0) {
         const source = proof.pull ? `pull_request #${proof.pull}` : "merge_group";
         return {
@@ -276,7 +463,7 @@ async function command(args: string[]): Promise<string> {
   return output.trim();
 }
 
-function ghEvidence(repository: string): PublishEvidence {
+export function ghEvidence(repository: string): PublishEvidence {
   return {
     async api<T>(path: string): Promise<T> {
       return JSON.parse(await command(["gh", "api", path])) as T;
@@ -344,15 +531,19 @@ async function checkPush(): Promise<void> {
 }
 
 async function checkPublish(): Promise<void> {
-  const { GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
+  const { GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF_NAME, GITHUB_STEP_SUMMARY } = process.env;
   assert(GITHUB_REPOSITORY && GITHUB_SHA && sha.test(GITHUB_SHA), "GITHUB_REPOSITORY and GITHUB_SHA are required");
-  const result = await verifyPublishCi({ repository: GITHUB_REPOSITORY, sha: GITHUB_SHA }, ghEvidence(GITHUB_REPOSITORY));
+  const result = await verifyPublishCi(
+    { repository: GITHUB_REPOSITORY, sha: GITHUB_SHA, refName: GITHUB_REF_NAME || undefined },
+    ghEvidence(GITHUB_REPOSITORY),
+  );
   if (!result.ok) {
     console.error(`::error::${result.message}`);
     process.exitCode = 1;
     return;
   }
   console.log(result.message);
+  if (GITHUB_STEP_SUMMARY) await appendFile(GITHUB_STEP_SUMMARY, `${result.message}\n`);
 }
 
 if (import.meta.main) {

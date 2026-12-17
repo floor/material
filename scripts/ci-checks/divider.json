@@ -1,0 +1,6 @@
+{
+  "checks": [
+    "divider-sheet-conformance:check",
+    "drawer-divider:check"
+  ]
+}

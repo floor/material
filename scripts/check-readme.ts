@@ -83,7 +83,7 @@ for (const doc of docs) {
 // A README number is a claim: a row passes only when it equals the measurement
 // rounded to the 0.1 kB the table prints — the function below, which the failure
 // message formats with too. The release pull request refreshes the table
-// (.github/CONTRIBUTING.md).
+// (CONTRIBUTING.md).
 if (process.argv.includes("--sizes")) {
   const measuredFile = Bun.file("analysis/package-size.json");
   assert(await measuredFile.exists(), "analysis/package-size.json is missing: run `bun run size:check` first");

@@ -3,53 +3,8 @@ import { describe, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { browserShards, GROUPS } from "../../scripts/ci-checks";
-
-// What CI runs across its events. The jobs can be split, merged or reordered
-// to make a run faster, and this list must come out the same: a check that moves
-// stays in it, a check that is dropped fails here. Adding a check to CI adds it
-// to this list in the same change.
-const COMMANDS = [
-  // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "changelog:check", "name:check", "matrix:provenance",
-  // tests
-  "bun test",
-  // build, and the checks that read the built package
-  "build", "dist-modules:check", "syntax:check", "typescale-defaults:check", "elements-css:check", "tokens:catalogue:check", "tooling:check", "classes:check", "ssr-comments:check", "ssr-consumer:check", "declaration-docs:check", "declaration-exports:check", "size:check", "readme:check", "notice:check", "docs-imports:check", "styles-package:check", "size",
-  "adapters:size", "size:report",
-  // on a release candidate only
-  "combined-stylesheet-pins:check", "matrix:provenance",
-  // the catalogue identity gate builds the merge base beside this tree, so
-  // `build` runs a second time there (the step no-ops before it reaches the
-  // build when no catalogue input changed)
-  "build", "catalogue:identity:check",
-  "comparators:check",
-  "ssr-worker:check",
-  // The nightly conformance step.
-  "conformance-firefox:check",
-  "conformance-rtl:check",
-  // the browser checks
-  "matrix:variants:check",
-  "timepicker-dial-targets:check",
-  "elements:check:a", "elements:check:b", "shadow-styles:check", "button-part-position:check", "form-control-state:check", "boolean-value-default:check",
-  "upgrade-checked-state:check", "upgrade-text-state:check", "upgrade-control-focus:check", "form-reconnect:check",
-  "react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-forms:check",
-  // the same SSR checks on the lowest peer version package.json allows
-  "solid-ssr:floor", "vue-ssr:floor",
-  "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check",
-  "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor",
-"consumer:check", "menu-deferred:check", "menu-pending-keys:check", "menu-container-space:check", "menu-item-checked:check", "menu-focus-ring:check", "menu-drifts:check", "menu-opening-focus:check", "fab-menu-ripple:check", "fab-menu-position:check", "fab-menu-items:check", "divider-sheet-conformance:check", "list-conformance:check", "list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "search-input-focus:check", "search-zoom:check", "search-pressed-state:check", "zoom-shadow:check", "shadow-host:check", "search-trailing-space:check", "app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-scroll-layout:check", "app-bar-flexible:check", "bottom-app-bar-slots:check", "material-compat:check", "matrix:check", "closed-surfaces:check", "button-profile:check", "bottom-app-bar-toolbar:check", "listbox:check", "scaffold:check", "scaffold-server:check", "scaffold-adapters:check", "segmented-button:check", "segmented-button-aria-label:check", "segmented-button-server:check", "segmented-button-adapters:check", "card-state-layers:check", "card-last-region:check", "card-names:check", "browser-settle:check", "tabs:check", "tabs-scrollable:check", "slider:check", "tooltip:check", "tooltip-menu:check", "tooltip-hide-delay:check", "tooltip-zoom:check", "drawer:check", "drawer-header:check", "drawer-divider:check", "navigation-bar:check", "navigation-rail:check", "navigation-rail-pressed-state:check", "carousel:check", "carousel-reference:check", "toolbar-card:check", "split-button:check", "select:check", "select-opening-keys:check", "select-pressed-state:check", "datepicker-deferred:check", "progress:check", "theme-documents:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "dialog-small-viewport:check", "bottom-sheet:check", "bottom-sheet-top-inset:check", "sheet-closed-focus:check", "snackbar-conformance:check", "drawer-label-weight:check", "carousel-behaviour-a:check", "carousel-behaviour-b:check", "carousel-behaviour-keys:check", "carousel-engine:check", "carousel-iframe-drag:check", "carousel-compare:check",
-  "timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-scroll:check", "core:check", "a11y-svg:check", "readme-browser:check", "rtl:check", "switch-transition:check", "preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check", "ssr:check:a", "ssr:check:b", "ssr-upgrade:check", "input-chip-selection:check", "chip-hit-target:check",
-  "menu-visible-startup:check", "menu-dense-padding:check", "menu-submenu-state:check", "fab-list-escape:check", "upgrade-focus:check", "upgrade-focus-rest:check", "card-actions-gap:check", "button-group-pressed-corner:check", "button-selected-square:check",
-  "button-group-coupled:check", "button-group-equal-width:check", "segmented-button-focus:check",
-  "forced-colors-buttons:check", "forced-colors-edges:check", "forced-colors-state:check", "text-field-pressed-state:check", "text-field-preupgrade:check", "checkbox-selected-outline:check", "card-vertical-actions:check", "drawer-headline:check", "toolbar-collapse-label:check", "toolbar-vibrant-selected-button:check", "tabs-fixed-row:check",
-  "radio-pressed-state:check",
-  "ripple-zoom:check", "progress-updates:check", "progress-context-retry:check", "ssr-progress-first-frame:check",
-  "datepicker-menu-buttons:check", "datepicker-pressed-state:check",
-  "side-sheet-pressed-state:check",
-  // On the nightly run only.
-  "matrix:determinism",
-];
+import { browserShards, DISPATCH_ONLY, GROUPS, NIGHTLY_ONLY, RELEASE_ONLY } from "../../scripts/ci-checks";
+import { COVERED_ALIASES, isCheckCommand, NON_GROUP_COMMANDS } from "./ci-workload";
 
 interface Step {
   id?: string; name?: string; uses?: string; run?: string; if?: string; env?: Record<string, string>;
@@ -77,6 +32,13 @@ const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
 const workflow = YAML.parse(await Bun.file(".github/workflows/ci.yml").text()) as Workflow;
 const manifest = await Bun.file("package.json").json() as { scripts: Record<string, string>; peerDependencies: Record<string, string> };
 const { scripts, peerDependencies: peers } = manifest;
+
+// Derive the browser inventory independently of the workflow and GROUPS.
+// Registering a package check without scheduling it must fail too.
+const browserCommands = Object.keys(scripts).filter(name =>
+  isCheckCommand(name) && !NON_GROUP_COMMANDS.includes(name) && !(name in COVERED_ALIASES)
+  && !(name in RELEASE_ONLY) && !(name in NIGHTLY_ONLY) && !(name in DISPATCH_ONLY));
+const COMMANDS = [...NON_GROUP_COMMANDS, ...browserCommands];
 
 // The commands of one step: `bun test`, `bun run <script>` (direct or through
 // the browser runner), and the scripts of a
@@ -240,6 +202,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(browser.steps.every(step => step.with?.["if-no-files-found"] !== "ignore")).toBe(true);
   });
 
+  test("schedules each browser package check in exactly one group", () => {
+    expect(GROUPS.flatMap(group => group.checks).sort()).toEqual([...browserCommands].sort());
+  });
+
+  test("keeps the browser checks from before automatic discovery", async () => {
+    // Frozen at the migration. Never append new checks here. This catches a
+    // simultaneous deletion from package.json and GROUPS during the switch.
+    const original = await Bun.file("test/fixtures/ci-browser-baseline.txt").text();
+    const current = new Set(browserCommands);
+    expect(original.trim().split(/\s+/).filter(name => !current.has(name))).toEqual([]);
+  });
+
   test("runs each required command once across the workload", () => {
     expect([...ran].sort()).toEqual([...COMMANDS].sort());
   });
@@ -296,6 +270,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
       "ssr-worker": "${{ !cancelled() && needs.build.result == 'success' }}",
     };
     const stepFilters: Record<string, string> = {
+      "static:release-sync:check": "github.event_name == 'schedule'",
       "package:combined-stylesheet-pins:check": "steps.release.outputs.candidate == 'true'",
       "package:matrix:provenance": "steps.release.outputs.candidate == 'true'",
       "browser:Run browser shard": "matrix.group != 'conformance-matrix' || github.event_name != 'schedule'",
@@ -362,7 +337,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect([job.needs].flat()).toEqual(["ci-ok", "changes"]);
     expect(job.permissions).toEqual({ actions: "read", issues: "write" });
     expect(job.steps.every(step => !step.uses)).toBe(true);
-    const script = job.steps[0]!.run!;
+    const step = job.steps[0]!;
+    expect(step.env?.GH_REPO).toBe("${{ github.repository }}");
+    const script = step.run!;
 
     const dir = await mkdtemp(join(tmpdir(), "nightly-issue-"));
     const logFile = join(dir, "gh.log");
@@ -384,12 +361,17 @@ if [ "$1" = api ]; then
   esac
   exit 0
 fi
-printf '%s\\n' "$*" >> "${logFile}"
+if [ -z "\${GH_REPO:-}" ]; then
+  echo "failed to run git: fatal: not a git repository (or any of the parent directories): .git" >&2
+  exit 1
+fi
+printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 `);
       await chmod(join(dir, "gh"), 0o755);
 
       const sha = "0123456789abcdef0123456789abcdef01234567";
       const runUrl = "https://github.com/floor/material/actions/runs/999";
+      const ghRepo = step.env?.GH_REPO?.replace("${{ github.repository }}", "floor/material") ?? "";
       const runStep = async (ciResult: string, issues: unknown[], jobs: unknown[]) => {
         await writeFile(logFile, "");
         const res = Bun.spawnSync(["bash", "-eo", "pipefail", "-c", script], {
@@ -397,6 +379,7 @@ printf '%s\\n' "$*" >> "${logFile}"
           env: {
             ...process.env,
             PATH: `${dir}:${process.env.PATH}`,
+            GH_REPO: ghRepo,
             GITHUB_REPOSITORY: "floor/material",
             GITHUB_RUN_ID: "999",
             CI_RESULT: ciResult,
@@ -423,7 +406,7 @@ printf '%s\\n' "$*" >> "${logFile}"
         ],
       );
       expect(opened.res.exitCode).toBe(0);
-      expect(opened.log).toContain("issue create --title nightly red --body");
+      expect(opened.log).toContain("floor/material issue create --title nightly red --body");
       expect(opened.log).toContain(runUrl);
       expect(opened.log).toContain(sha);
       expect(opened.log).toContain("`package` (failure)");
@@ -437,7 +420,7 @@ printf '%s\\n' "$*" >> "${logFile}"
         [{ name: "tests", conclusion: "failure" }],
       );
       expect(updated.res.exitCode).toBe(0);
-      expect(updated.log).toContain("issue edit 42 --body");
+      expect(updated.log).toContain("floor/material issue edit 42 --body");
       expect(updated.log).not.toContain("issue create");
       expect(updated.log).toContain("`tests` (failure)");
 
@@ -448,10 +431,10 @@ printf '%s\\n' "$*" >> "${logFile}"
         [],
       );
       expect(closed.res.exitCode).toBe(0);
-      expect(closed.log).toContain("issue comment 42 --body");
+      expect(closed.log).toContain("floor/material issue comment 42 --body");
       expect(closed.log).toContain(runUrl);
       expect(closed.log).toContain(sha);
-      expect(closed.log).toContain("issue close 42");
+      expect(closed.log).toContain("floor/material issue close 42");
 
       // 4. Green run with no open issue -> no-op.
       const noop = await runStep("success", [], []);

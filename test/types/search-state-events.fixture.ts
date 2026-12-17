@@ -6,7 +6,8 @@
 // emitted (features/states.ts), from the SearchEvents map.
 import createSearch from "../../src/components/search";
 import type { SearchComponent, SearchState, SearchViewMode } from "../../src/components/search/types";
-import type { SearchElementComponent } from "../../src/elements/search";
+import type { SearchElementComponent, SearchSpec } from "../../src/elements/search";
+import type { ElementAttributes } from "../../src/elements/define";
 
 declare const search: SearchComponent;
 
@@ -14,6 +15,7 @@ declare const search: SearchComponent;
 search.on("expand", (event) => { const state: SearchState = event.state; const mode: SearchViewMode = event.viewMode; void state; void mode; });
 search.off("collapse", (event) => { const state: SearchState = event.state; void state; void event.component; });
 createSearch({
+  noSuggestionsText: "Aucune suggestion",
   onExpand: (event) => { const state: SearchState = event.state; const mode: SearchViewMode = event.viewMode; void state; void mode; },
   onCollapse: (event) => { const state: SearchState = event.state; void state; },
   on: { expand: (event) => void event.viewMode, collapse: (event) => void event.state },
@@ -36,6 +38,9 @@ search.on("submit", (event) => { const value: string = event.value; event.preven
 createSearch({ onInput: (event) => void event.value, onSuggestionSelect: (event) => void event.suggestion?.text });
 // @ts-expect-error submit carries no state
 search.on("submit", (event) => event.state);
+
+const localizedSearch: ElementAttributes<SearchSpec> = { noSuggestionsText: "Aucune suggestion" };
+void localizedSearch;
 
 // <m-search>'s component: `open` and `close` are expand and collapse under the element's names
 declare const element: SearchElementComponent;

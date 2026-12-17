@@ -74,7 +74,14 @@ $component: '#{base.$prefix}-fab';
   }
   
   // Size variants
-  
+
+  // Baseline small FAB (40dp; not recommended in Expressive)
+  &--small {
+    width: 40px;
+    height: 40px;
+    border-radius: f.get-shape('medium');
+  }
+
   &--default {
     // Default is already defined in base styles
   }

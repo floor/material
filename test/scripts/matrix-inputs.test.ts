@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { bindings, matrixRowId } from "../../scripts/conformance/matrix-bindings";
 import { matrixInputs } from "../../scripts/conformance/matrix-inputs";
+import { mapInOrder } from "../../scripts/conformance/matrix";
 import { planMatrixCases, planMatrixInputs } from "../../scripts/conformance-plan/case-plan";
 import type { FixtureBinding } from "../../scripts/conformance/matrix-types";
 
@@ -38,7 +40,6 @@ async function withComponentInputs(run: (fixture: {
       write("src/components/badge/badge.ts", "export const height = 24;"),
       ...["button", "card", "badge"].map(id => write(`scripts/conformance/${id}.ts`, "fixture")),
       write("conformance/reference.json", JSON.stringify(reference)),
-      write("conformance/overrides.json", "{}"),
       write("conformance/spec-values.json", '{"badge/height":{"value":"24dp"}}'),
       write("package.json", "{}"),
     ]);
@@ -71,6 +72,18 @@ test.each([
 
 test("editing one row reference only stales that row's component record", () => withComponentInputs(async ({ write, changed }) => {
   await write("conformance/spec-values.json", '{"badge/height":{"value":"25dp"}}');
+  expect(await changed()).toEqual(["badge"]);
+}));
+
+test("editing one component's drift confirmations only stales that component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/drift-confirmations/badge.json", JSON.stringify({
+    confirmed: [{ id: "badge/height", issue: "https://github.com/floor/material/issues/1" }],
+  }));
+  expect(await changed()).toEqual(["badge"]);
+}));
+
+test("editing one component's overrides only stales that component record", () => withComponentInputs(async ({ write, changed }) => {
+  await write("conformance/overrides/badge.json", JSON.stringify({ "badge/height": { reason: "fixture" } }));
   expect(await changed()).toEqual(["badge"]);
 }));
 
@@ -110,7 +123,7 @@ const fixtures: Record<string, string> = {
   "scripts/conformance/card.ts": "fixture",
   "scripts/conformance/fixture-cases.ts": "export const cases = ['compact'];",
   "conformance/reference.json": "{}",
-  "conformance/overrides.json": "{}",
+  "conformance/overrides/button.json": "{}",
   "conformance/spec-values.json": "{}",
   "package.json": "{}",
 };
@@ -177,6 +190,11 @@ test("an effective reference edit invalidates only its row", () => withCasePlan(
   expect(await changed()).toEqual(["button/width"]);
 }));
 
+test("an override edit invalidates only its row", () => withCasePlan(async ({ edit, changed }) => {
+  await edit("conformance/overrides/button.json", '{"button/width":{"reason":"fixture"}}');
+  expect(await changed()).toEqual(["button/width"]);
+}));
+
 test("a paired reading includes the second case even without its own row", () => withCasePlan(async ({ edit, changed }) => {
   await edit("src/factories/expanded.ts", "export const width = 65;");
   expect(await changed()).toEqual(["button/expands"]);
@@ -230,3 +248,94 @@ test("an unresolved runtime import falls back to the full source", () => withCas
   expect(compact?.sourceScope).toBe("whole-source");
   expect(compact?.leaves).toContain("src/unrelated.ts");
 }));
+
+const checkout = join(import.meta.dir, "../..");
+const liveReader = { bindings, matrixRowId };
+async function withLiveEdit(path: string, edit: (text: string) => string, run: (changed: string[]) => void) {
+  const full = join(checkout, path);
+  const original = await readFile(full);
+  const next = edit(original.toString("utf8"));
+  expect(next).not.toBe(original.toString("utf8"));
+  const before = await matrixInputs(checkout, liveReader);
+  try {
+    await writeFile(full, next);
+    const after = await matrixInputs(checkout, liveReader);
+    run([...after].filter(([id, hash]) => hash !== before.get(id)).map(([id]) => id).sort());
+  } finally {
+    await writeFile(full, original);
+  }
+}
+
+const everyPage = () => bindings.map(binding => binding.id).sort();
+
+test("editing matrix-metrics.ts stales every page, including divider and radios", () => withLiveEdit(
+  "scripts/conformance/matrix-metrics.ts",
+  text => text.replace("export function measureMetric(", "export function measureMetric( /* metrics reader */"),
+  changed => {
+    expect(changed).toEqual(everyPage());
+    expect(changed).toContain("divider");
+    expect(changed).toContain("radios");
+  },
+), 120_000);
+
+test("editing matrix-colours.ts stales every page", () => withLiveEdit(
+  "scripts/conformance/matrix-colours.ts",
+  text => text.replace("export function parseColour(", "export function parseColour( /* colour reader */"),
+  changed => {
+    expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
+test("editing the probe reader in matrix.ts stales every page", () => withLiveEdit(
+  "scripts/conformance/matrix.ts",
+  text => text.replace('if (probe.read === "opacity") {', 'if (probe.read === "opacity") { /* opacity read */'),
+  changed => {
+    expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
+test("a token-table comment rehashes only that page", () => withLiveEdit(
+  "scripts/conformance/token-tables/divider.ts",
+  text => text.replace("\n", "\n// table slice\n"),
+  changed => {
+    expect(changed).toEqual(["divider"]);
+  },
+), 120_000);
+
+test("a generator-wide edit rehashes every page", () => withLiveEdit(
+  "scripts/conformance/token-generator.ts",
+  text => text.replace(
+    "export function generateComponentRows(",
+    "export function generateComponentRows( /* generator slice */",
+  ),
+  changed => {
+    expect(changed).toEqual(bindings.map(binding => binding.id).sort());
+  },
+), 120_000);
+
+test("editing a component's resolver rules rehashes only that page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver/datepicker.ts",
+  text => text.replace("The library keeps 568dp", "The library keeps 568dp."),
+  changed => {
+    expect(changed).toEqual(["datepicker"]);
+  },
+), 120_000);
+
+test("editing the shared resolver core rehashes every page", () => withLiveEdit(
+  "scripts/conformance/reference-resolver.ts",
+  text => text.replace(
+    "export function supersededBy(token: string): string | undefined {",
+    "export function supersededBy(token: string): string | undefined { /* core edit */",
+  ),
+  changed => {
+    expect(changed).toEqual(everyPage());
+  },
+), 120_000);
+
+test("mapInOrder returns results in input order", async () => {
+  const result = await mapInOrder([1, 2, 3, 4], 2, async value => {
+    await new Promise(resolve => setTimeout(resolve, value === 1 ? 40 : 1));
+    return value * 10;
+  });
+  expect(result).toEqual([10, 20, 30, 40]);
+});

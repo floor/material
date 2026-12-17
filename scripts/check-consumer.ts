@@ -126,7 +126,7 @@ console.log(JSON.stringify(${JSON.stringify(taught)}.filter((name) => typeof com
   for (const scenario of scenarios) {
     for (const style of ["full", "selective"]) {
       const name = `${style}-${scenario.name}`;
-      const css = style === "full" ? ["material/styles"] : ["material/styles/base", `material/styles/${scenario.component}`, "material/themes/ocean"];
+      const css = style === "full" ? ["material/styles"] : ["material/styles/base", `material/styles/${scenario.component}`, "material/themes/highcontrast"];
       await writeFile(join(directory, `${name}.ts`), css.map(path => `import '${path}';`).join("\n") +
         '\nimport "./fixture.css";\nimport "./fixture.ts";');
       await writeFile(join(directory, `${name}.html`), `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>mtrl CSS comparison</title></head><body data-case="${scenario.component}"><main></main><script type="module" src="./${name}.ts"></script></body></html>`);
@@ -281,7 +281,7 @@ console.log(JSON.stringify(${JSON.stringify(taught)}.filter((name) => typeof com
   assert(compared.length, `No scenario matches CONSUMER_SCENARIOS=${process.env.CONSUMER_SCENARIOS}`);
   const rounds = Number(process.env.CONSUMER_ROUNDS ?? 1);
   for (let round = 1; round <= rounds; round++)
-  for (const width of [1040, 390]) for (const theme of ["baseline", "ocean"]) for (const mode of ["light", "dark"]) {
+  for (const width of [1040, 390]) for (const theme of ["baseline", "highcontrast"]) for (const mode of ["light", "dark"]) {
     const pages = await Promise.all([context.newPage(), context.newPage()]);
     for (const page of pages) await page.setViewportSize({ width, height: 900 });
     for (const scenario of compared) {

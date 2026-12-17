@@ -41,13 +41,13 @@ describe("G2 — Navigation Drawer keyboard focus", () => {
     .join("\n");
   const hc = forcedColorsBlocks(css);
 
-  test("draws a 3px secondary focus ring with 2px offset on .mtrl-drawer__item:focus-visible", () => {
+  test("draws a 3px secondary focus ring with the 3px inner offset on .mtrl-drawer__item:focus-visible", () => {
     expect(declValue(top, ".mtrl-drawer__item:focus-visible", "outline")).toBe(
       "3px solid var(--mtrl-sys-color-secondary)"
     );
     expect(
       declValue(top, ".mtrl-drawer__item:focus-visible", "outline-offset")
-    ).toBe("2px");
+    ).toBe("-3px");
     expect(declValue(top, ".mtrl-drawer__item:focus-visible", "z-index")).toBe(
       "1"
     );
@@ -180,14 +180,14 @@ describe("G5 — Filled TextField active indicator in forced-colors", () => {
   const filledFocusBefore =
     ".mtrl-text-field--filled.mtrl-text-field--focused .mtrl-text-field__field::before";
 
-  test("replaces the stripped background-color bar with a 2px solid CanvasText border-top in forced-colors", () => {
+  test("replaces the stripped background-color bar with a 3px solid CanvasText border-top in forced-colors", () => {
     expect(declValue(hc, filledFocusBefore, "opacity")).toBe("1");
     expect(declValue(hc, filledFocusBefore, "background-color")).toMatch(
       /^transparent|rgba\(0,\s*0,\s*0,\s*0\)$/
     );
     expect(declValue(hc, filledFocusBefore, "height")).toBe("0");
     expect(declValue(hc, filledFocusBefore, "border-top")).toBe(
-      "2px solid CanvasText"
+      "3px solid CanvasText"
     );
   });
 });

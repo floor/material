@@ -39,7 +39,7 @@ const SCHEME_ROLES = [
   "surface-container-highest", "surface-variant", "on-surface",
   "on-surface-variant", "outline", "outline-variant", "shadow",
   "scrim", "inverse-surface", "inverse-on-surface", "inverse-primary",
-  "success", "on-success", "warning", "on-warning", "info", "on-info",
+  "surface-tint", "success", "on-success", "warning", "on-warning", "info", "on-info",
 ] as const;
 
 /** The scheme's role colours, read the way applyScheme writes them. */
@@ -49,7 +49,7 @@ function rolesOf(scheme: DynamicScheme, prefix = "mtrl"): Record<string, string>
   const colors = new MaterialDynamicColors() as unknown as Record<string, () => { getArgb(scheme: DynamicScheme): number }>;
   const roles: Record<string, string> = {};
   for (const role of SCHEME_ROLES) {
-    expect(properties.get(`--${prefix}-sys-color-${role}`)).toBe(hexFromArgb(colors[camel(role)]().getArgb(scheme)));
+    expect(properties.get(`--${prefix}-sys-color-${role}`)).toBe(hexFromArgb(colors[camel(role === "surface-tint" ? "primary" : role)]().getArgb(scheme)));
     roles[role] = properties.get(`--${prefix}-sys-color-${role}`)!;
   }
   return roles;
@@ -134,7 +134,7 @@ test("the prefix option renames every token it writes", () => {
 // light primary is the value Material Theme Builder reports for #6750a4.
 const REFERENCE: Record<"light" | "dark", Record<string, string>> = {
   light: {
-    primary: "#65558f", "on-primary": "#ffffff", "primary-container": "#e9ddff", "on-primary-container": "#4d3d75",
+    primary: "#65558f", "surface-tint": "#65558f", "on-primary": "#ffffff", "primary-container": "#e9ddff", "on-primary-container": "#4d3d75",
     secondary: "#625b71", "on-secondary": "#ffffff", "secondary-container": "#e8def8", "on-secondary-container": "#4a4458",
     tertiary: "#7e5260", "on-tertiary": "#ffffff", "tertiary-container": "#ffd9e3", "on-tertiary-container": "#633b48",
     error: "#ba1a1a", "on-error": "#ffffff", "error-container": "#ffdad6", "on-error-container": "#93000a",
@@ -146,7 +146,7 @@ const REFERENCE: Record<"light" | "dark", Record<string, string>> = {
     success: "#006b5e", "on-success": "#ffffff", warning: "#a73a10", "on-warning": "#ffffff", info: "#375ba9", "on-info": "#ffffff",
   },
   dark: {
-    primary: "#cfbdfe", "on-primary": "#36275d", "primary-container": "#4d3d75", "on-primary-container": "#e9ddff",
+    primary: "#cfbdfe", "surface-tint": "#cfbdfe", "on-primary": "#36275d", "primary-container": "#4d3d75", "on-primary-container": "#e9ddff",
     secondary: "#cbc2db", "on-secondary": "#332d41", "secondary-container": "#4a4458", "on-secondary-container": "#e8def8",
     tertiary: "#efb8c8", "on-tertiary": "#4a2532", "tertiary-container": "#633b48", "on-tertiary-container": "#ffd9e3",
     error: "#ffb4ab", "on-error": "#690005", "error-container": "#93000a", "on-error-container": "#ffdad6",

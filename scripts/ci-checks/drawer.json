@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "drawer-divider:check",
+    "drawer-header:check",
+    "drawer-headline:check",
+    "drawer-label-weight:check",
+    "drawer:check",
+    "material-compat:check",
+    "sheet-closed-focus:check",
+    "spring-tokens:check"
+  ]
+}

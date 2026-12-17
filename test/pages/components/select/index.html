@@ -74,16 +74,16 @@ scenario(variants, {
 
 let popupExamples;
 scenario(variants, {
-  title: "Default and expressive popup surfaces",
-  lookFor: "open each select and compare the surface and corners",
-  expected: "the default uses SurfaceContainer with 4 px corners; the expressive option uses SurfaceContainerLow with 16 px corners",
+  title: "Default and baseline popup surfaces",
+  lookFor: "open each select and compare the surface, the corners and the rows",
+  expected: "the default is the expressive surface, SurfaceContainerLow with 16 px corners and pill rows; popupSurface: \"baseline\" uses SurfaceContainer with 4 px corners and full-width rows",
   mount: (body) => {
     popupExamples = body;
-    for (const popupSurface of ["baseline", "expressive"]) {
+    for (const popupSurface of ["default", "baseline"]) {
       const select = createSelect({
-        label: popupSurface === "expressive" ? "Expressive popup" : "Default popup",
+        label: popupSurface === "baseline" ? "Baseline popup" : "Default popup",
         options,
-        ...(popupSurface === "expressive" ? { popupSurface } : {}),
+        ...(popupSurface === "baseline" ? { popupSurface } : {}),
       });
       body.append(select.element);
     }
@@ -198,6 +198,26 @@ scenario(interaction, {
     mountSelect(body, "select-height-inline", { label: "Inline popup" });
     mountSelect(body, "select-height-top", { label: "Top-layer popup", layer: "top" });
   },
+});
+
+const check = section(main, "Check and density");
+scenario(check, {
+  title: "Leading check",
+  lookFor: "the selected option and the one below it",
+  expected: "a 20px check in the leading slot of the selected option, and the same empty slot on the other option so the labels line up",
+  mount: (body) => mountSelect(body, "select-check", { value: "us" }),
+});
+scenario(check, {
+  title: "Menu density -2",
+  lookFor: "the open options",
+  expected: "each option is 40px, 8px shorter than the default 48px option, with the same 20px check",
+  mount: (body) => mountSelect(body, "select-density", { menuDensity: -2, value: "ca" }),
+});
+scenario(check, {
+  title: "No check",
+  lookFor: "the selected option",
+  expected: "the selected option has no leading check",
+  mount: (body) => mountSelect(body, "select-no-check", { selectedIndicator: "none", value: "mx" }),
 });
 
 const edge = section(main, "Edge cases");

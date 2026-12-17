@@ -122,7 +122,7 @@ const mount = () => {
   if (heldRow) heldRow.append(chooser.element);
   const frozen = createList({
     ariaLabel: "Disabled with a nested list",
-    items: [row("frozen", { disabled: true })],
+    items: [row("frozen", { disabled: true }), row("frozen-selected", { disabled: true, selected: true })],
   });
   const chill = createList({
     ariaLabel: "Inside disabled",
@@ -219,6 +219,10 @@ const snapshot = (page: Page) => page.evaluate(() => {
   const seg = item("segmented", "seg");
   const frozen = item("frozen", "frozen");
   const chill = item("chill", "chill");
+  const actionLayer = (row: HTMLElement) => {
+    const layer = getComputedStyle(row.querySelector(":scope > .mtrl-list__action")!, "::before");
+    return { opacity: layer.opacity, color: roleOf(layer.backgroundColor) };
+  };
   const paint = (row: HTMLElement, part: string) => roleOf(getComputedStyle(row.querySelector(`.mtrl-list__${part}`) as HTMLElement).color);
   const opacityOf = (row: HTMLElement, part: string) => getComputedStyle(row.querySelector(`.mtrl-list__${part}`) as HTMLElement).opacity;
   const pad = (row: HTMLElement) => `${Math.round(parseFloat(getComputedStyle(row).paddingTop))}/${Math.round(parseFloat(getComputedStyle(row).paddingBottom))}`;
@@ -266,6 +270,9 @@ const snapshot = (page: Page) => page.evaluate(() => {
     insideHeadline: textOf(item("inside", "inside"), "headline"),
     insideSupporting: textOf(item("inside", "inside"), "supporting"),
     frozenTextOpacity: opacityOf(frozen, "text"),
+    frozenLayer: actionLayer(frozen),
+    frozenSelectedLayer: actionLayer(item("frozen", "frozen-selected")),
+    chillLayer: actionLayer(chill),
     chillHeadline: textOf(chill, "headline"),
     chillSupporting: textOf(chill, "supporting"),
     chillTextOpacity: opacityOf(chill, "text"),
@@ -321,6 +328,9 @@ const run = async (page: Page, engine: string) => {
   assert.equal(rest.heldHeadline, "OnSecondaryContainer", `${engine}: the selected row's own headline is OnSecondaryContainer`);
   assert.equal(rest.insideHeadline, "OnSurface", `${engine}: a standard list nested in a selected row keeps its headline OnSurface`);
   assert.equal(rest.insideSupporting, "OnSurfaceVariant", `${engine}: a standard list nested in a selected row keeps its supporting text OnSurfaceVariant`);
+  assert.deepEqual(rest.frozenLayer, { opacity: "0.1", color: "OnSurface" }, `${engine}: disabled list action state layer`);
+  assert.deepEqual(rest.frozenSelectedLayer, rest.frozenLayer, `${engine}: selected disabled list action state layer`);
+  assert.equal(rest.chillLayer.opacity, "0", `${engine}: the nested enabled action has no rest layer`);
   assert.equal(rest.frozenTextOpacity, "0.38", `${engine}: the disabled row's own text is at 0.38 opacity`);
   assert.equal(rest.chillHeadline, "OnSurface", `${engine}: a standard list nested in a disabled row keeps its headline OnSurface`);
   assert.equal(rest.chillSupporting, "OnSurfaceVariant", `${engine}: a standard list nested in a disabled row keeps its supporting text OnSurfaceVariant`);
@@ -417,7 +427,7 @@ const run = async (page: Page, engine: string) => {
   assert.equal(focused.selectedLeading, "OnSurface", `${engine}: list/leading-icon-colour/standard/selected-focus`);
   assert.equal(focused.selectedTrailing, "OnSurface", `${engine}: list/trailing-icon-colour/standard/selected-focus`);
   assert.deepEqual(errors, [], `${engine}: ${errors.join("\n")}`);
-  console.log(`${engine}: standard slot gap 16, segmented icons 20, selected interaction icons OnSurface, segmented trailing OnSurface`);
+  console.log(`${engine}: standard slot gap 16, segmented icons 20, selected interaction icons OnSurface, segmented trailing OnSurface, disabled action layer opacity 0.1`);
 };
 
 const pageOptions = { viewport: { width: 800, height: 900 }, reducedMotion: "no-preference" as const };

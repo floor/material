@@ -171,7 +171,7 @@ try {
     // The entries the design ships rootless: public at their subpath only, kept
     // out of every barrel. The assertion below still holds each one out of the
     // root, so a stray root export fails rather than riding the exception.
-    const rootless = new Set(['listbox', 'bottom-app-bar-toolbar', 'scaffold', 'segmented-button']);
+    const rootless = new Set(['listbox', 'bottom-app-bar-toolbar', 'scaffold', 'segmented-button', 'scroll-field']);
     for (const key of componentKeys) {
       const name = key.slice(13); // remove "./components/"
       const module = await import(\`material/components/\${name}\`);
@@ -323,6 +323,10 @@ try {
     { name: "slider-css", code: "import 'material/styles/base'; import 'material/styles/slider';" },
     { name: "full-css", code: "import 'material/styles';" },
   ];
+  // The release baseline may predate the optional look.
+  if (exportKeys.includes("./styles/md2.css")) {
+    fixtures.push({ name: "md2-css", code: "import 'material/styles/md2.css';" });
+  }
   for (const fixture of fixtures) {
     const entry = join(temporary, `${fixture.name}.ts`);
     await writeFile(entry, fixture.code);
@@ -336,7 +340,11 @@ try {
     rows.push({ name: `Packed ${fixture.name} gzip`, bytes: sizes[fixture.name].gzip });
     if (css) {
       const text = new TextDecoder().decode(bytes);
-      assert(text.includes("--mtrl-sys-color-primary"), "CSS base theme was discarded");
+      if (fixture.name === "md2-css") {
+        assert(text.includes("data-style") && text.includes("md2"), "The scoped MD2 stylesheet was discarded");
+      } else {
+        assert(text.includes("--mtrl-sys-color-primary"), "CSS base theme was discarded");
+      }
       if (fixture.name === "base-lite-css") {
         assert(text.includes("--mtrl-ref-typeface-plain") && text.includes("--mtrl-sys-shape-corner-"), "base-lite tokens were discarded");
         assert(text.includes("prefers-reduced-motion"), "base-lite lost the global reduced-motion switch");

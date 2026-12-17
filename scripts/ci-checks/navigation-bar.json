@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "navigation-bar:check",
+    "ripple-zoom:check",
+    "scaffold-nav-swap:check",
+    "spring-tokens:check",
+    "upgrade-focus:check"
+  ]
+}

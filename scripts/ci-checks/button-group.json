@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "button-group-coupled:check",
+    "button-group-equal-width:check",
+    "button-group-pressed-corner:check",
+    "button-profile:check",
+    "button-selected-square:check",
+    "density:check",
+    "forced-colors-buttons:check",
+    "preupgrade:check",
+    "ripple-zoom:check",
+    "spring-tokens:check"
+  ]
+}

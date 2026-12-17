@@ -177,8 +177,23 @@ export const withPlacement =
         // Size the notch to the floated label and open it while the label floats
         if (isOutlined) ensureOutline();
         // Both variants: the stylesheet's mirror follows --rtl where an
-        // ancestor's `dir` cannot reach, inside a shadow root
+        // ancestor's `dir` cannot reach, inside a shadow root or CSS-only RTL.
+        // Only the right-to-left value is stamped: the stylesheet's pre-upgrade
+        // fallback is scoped by `:host(:not(:defined))`, so a settled
+        // left-to-right field carries no direction marker its server render
+        // did not, and the float transition stays transform-only.
         element.classList.toggle(`${PREFIX}-${COMPONENT}--rtl`, rtl);
+        if (rtl) element.setAttribute("data-mtrl-dir", "rtl");
+        else element.removeAttribute("data-mtrl-dir");
+        // The adopted pre-upgrade raster marker has done its work once the live
+        // placement has measured direction: release it on the next frame, so
+        // the upgrade keeps it for the paint it protects and the settled DOM
+        // does not carry it.
+        if (element.hasAttribute("data-mtrl-floated-label-preview")) {
+          const frame = globalThis.requestAnimationFrame;
+          if (frame) frame(() => element.removeAttribute("data-mtrl-floated-label-preview"));
+          else element.removeAttribute("data-mtrl-floated-label-preview");
+        }
         if (outline && notch) {
           syncNotchLabel(labelEl);
           if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
@@ -258,8 +273,8 @@ export const withPlacement =
       has("with-leading-icon") ||
       component.element.querySelector(`.${PREFIX}-${COMPONENT}__prefix, .${PREFIX}-${COMPONENT}__suffix`) !== null;
     // Unless it is in a shadow root, where an ancestor's `dir` does not reach
-    // the stylesheet: there one measure sets --rtl. Asked in the
-    // batch, as the field has no root yet.
+    // the stylesheet: there one measure sets --rtl and data-mtrl-dir so the
+    // float transition stays transform-only in CSS-inherited RTL as well.
     const inShadowRoot = (): (() => void) => (shadowHost(component.element.getRootNode()) ? measure() : () => {});
     if (needsPlacement) schedulePositionUpdate();
     else schedule(inShadowRoot);

@@ -11,6 +11,30 @@ import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
 
 /**
+ * A density step the menu can apply. Anything else is ignored.
+ * This stays in the select: importing it from the menu would pull the menu
+ * into the select's initial script.
+ */
+const menuDensityStep = (value: unknown): 0 | -1 | -2 | -3 | undefined => {
+  if (value === undefined || value === null || value === "") return undefined;
+  const step = Number(value);
+  return step === 0 || step === -1 || step === -2 || step === -3 ? step : undefined;
+};
+
+/**
+ * The menu's density: the explicit step if one is given, on the option or the
+ * select; else a compact field's dense step. The field's density does not move
+ * the menu otherwise.
+ */
+export const menuDensityFor = (config: SelectConfig, fieldDensity: string): 0 | -1 | -2 | -3 | undefined =>
+  menuDensityStep(config.menu?.density ?? config.menuDensity) ?? (fieldDensity === "compact" ? -3 : undefined);
+
+/** What a select carries for its API's setDensity, after the menu exists. */
+export interface SelectMenuDensityOwner {
+  selectMenuDensity?: (fieldDensity: string) => void;
+}
+
+/**
  * Creates a text field for the select component
  * @param config - Select configuration
  * @returns Function that enhances a component with text field functionality
@@ -194,7 +218,6 @@ const setupCombobox = (
   let lastTyped = 0;
   let connected = false;
   let queued: KeyboardEvent[] = [];
-  let suppressEnterRepeat = false;
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -313,7 +336,7 @@ const setupCombobox = (
     const opening = queued;
     for (const event of opening) {
       if (queued !== opening) return;
-      handleKeydown(event, true);
+      handleKeydown(event);
     }
     if (queued === opening) queued = [];
   };
@@ -350,7 +373,7 @@ const setupCombobox = (
     pending = "selected";
   });
 
-  function handleKeydown(e: KeyboardEvent, replayed = false): void {
+  function handleKeydown(e: KeyboardEvent): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
@@ -411,12 +434,11 @@ const setupCombobox = (
         return;
       case "Enter":
         e.preventDefault();
-        if (!e.repeat) suppressEnterRepeat = false;
-        if (isOpen) {
-          // A held Enter can outlive the open whose queued key chose an option.
-          if (replayed) suppressEnterRepeat = true;
-          commit(e);
-        } else if (!suppressEnterRepeat) open("selected", e);
+        // A held Enter repeats. Only the first press opens or chooses; a
+        // repeat must not choose and then reopen the listbox.
+        if (e.repeat) return;
+        if (isOpen) commit(e);
+        else open("selected", e);
         return;
       case "Escape":
         if (!isOpen) return;
@@ -527,40 +549,67 @@ export const withMenu =
 
     const prefix = config.prefix || "mtrl";
     const menuClass = `${prefix}-select__menu`;
-    const configuredMenuStyle = config.menu?.variant !== undefined || config.menu?.color !== undefined;
-    const baselineSurface = config.popupSurface === "baseline" ||
-      (config.popupSurface !== "expressive" && !configuredMenuStyle);
-    // A caller's own class stays. The modifier is the select's cap, and it
-    // has to survive that spread: the measurement clone copies this class.
-    const { class: callerClass, ...menuOptions } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    // The popup is the menu's expressive surface by default, items and all. A
+    // select may ask for M3's select token set instead: SurfaceContainer at
+    // Level2 with CornerExtraSmall, and the baseline rows. (Owner decision
+    // 2026-12-14: the former default, a baseline surface under expressive
+    // items, was a hybrid no Material design has.)
+    const baselineSurface = config.popupSurface === "baseline";
+    // The select shows a leading check unless the caller turns it off. A menu
+    // on its own stays unmarked. menu-density is the menu's scale, not the
+    // field's density. The menu option may carry the step as a string, so it
+    // is read here and not spread through. The caller's class stays, and the
+    // select cap is added beside it: the measurement clone copies that class.
+    const {
+      class: callerClass,
+      density: _menuOptionDensity,
+      selectedIndicator: menuOptionIndicator,
+      ...menuRest
+    } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
     const menuRootClass = [
       baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
       callerClass,
       `${prefix}-menu--select`,
     ].filter((name): name is string => !!name).join(" ");
-
-    const menu = createOnDemandMenu(
-      {
-        opener: component.textField,
-        // Placed against the field, not the root: the supporting text row sits
-        // under it
-        positionTarget: component.textField.field,
-        position: (config.placement || "bottom-start") as MenuPosition,
-        width: "100%",
-        class: menuRootClass,
-        closeOnSelect: true,
-        closeOnClickOutside: true,
-        closeOnEscape: true,
-        closeOnResize: true,
-        offset: 0,
-        container: component.element,
-        ...(config.layer ? { layer: config.layer } : {}),
-        ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
-        ...menuOptions,
-        prepareSurface: compat?.select(component.element, config),
-      },
-      initialItems,
-    );
+    const menuDensity = menuDensityFor(config, config.density || "default");
+    const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
+    // One settings object, kept: a density set after creation and before the
+    // first open is what the menu is created with.
+    const menuSettings = {
+      opener: component.textField,
+      // Placed against the field, not the root: the supporting text row sits
+      // under it
+      positionTarget: component.textField.field,
+      position: (config.placement || "bottom-start") as MenuPosition,
+      width: "100%",
+      class: menuRootClass,
+      closeOnSelect: true,
+      closeOnClickOutside: true,
+      closeOnEscape: true,
+      closeOnResize: true,
+      offset: 0,
+      container: component.element,
+      ...(config.layer ? { layer: config.layer } : {}),
+      ...(listbox ? { manualOpen: true, listbox: true, closeOnEscape: false } : {}),
+      // The baseline look is the rows too, not the surface alone; an
+      // explicit menu variant is the caller's, and comes after it.
+      ...(baselineSurface ? { variant: "baseline" as const } : {}),
+      ...menuRest,
+      selectedIndicator,
+      ...(menuDensity === undefined ? {} : { density: menuDensity }),
+      prepareSurface: compat?.select(component.element, config),
+    };
+    const menu = createOnDemandMenu(menuSettings, initialItems);
+    // The field's compact density carries into the menu; an explicit menu step
+    // wins. Called by the API's setDensity, and read here for the first menu.
+    const applyMenuDensity = (fieldDensity: string): void => {
+      const step = menuDensityFor(config, fieldDensity);
+      if (step === undefined) delete menuSettings.density;
+      else menuSettings.density = step;
+      const element = menu.element;
+      if (step === -1 || step === -2 || step === -3) element.setAttribute("density", String(step));
+      else element.removeAttribute("density");
+    };
 
     // The pointer and the focus that precede a first open start the menu's
     // chunk, so it arrives with the gesture that opens the listbox
@@ -734,6 +783,8 @@ export const withMenu =
     return {
       ...component,
       [MENU]: menu,
+      // The menu's density follows the field's, and an explicit step wins.
+      selectMenuDensity: applyMenuDensity,
 
       // Select controller
       select: {

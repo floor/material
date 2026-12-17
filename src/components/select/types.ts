@@ -1,5 +1,5 @@
 // src/components/select/types.ts
-import type { MenuColor, MenuVariant } from "../menu/types";
+import type { MenuColor, MenuDensity, MenuSelectedIndicator, MenuVariant } from "../menu/types";
 import type { MenuOwner } from "../menu/inner";
 import type { TextFieldComponent } from "../text-field/types";
 
@@ -78,9 +78,25 @@ export interface SelectConfig {
   variant?: SelectVariant | string;
 
   /**
-   * Density level (default, compact)
+   * The field's density, default or compact. A compact field opens a dense
+   * menu: its lowest density step, unless `menuDensity` or `menu.density`
+   * names one.
    */
   density?: "default" | "compact" | string;
+
+  /**
+   * A leading check on the selected option. A select shows it unless this is
+   * `none`. A menu does not, until it is asked.
+   * @default 'check'
+   */
+  selectedIndicator?: MenuSelectedIndicator;
+
+  /**
+   * The menu's density, from 0 to -3. This does not change the field's
+   * `density`; a compact field makes it -3 unless this is set.
+   * @default 0
+   */
+  menuDensity?: MenuDensity | string;
 
   /**
    * Label text
@@ -126,13 +142,20 @@ export interface SelectConfig {
     variant?: MenuVariant;
     /** The vertical variant's colour mapping */
     color?: MenuColor;
+    /** The menu's density, from 0 to -3. This does not change the field. */
+    density?: MenuDensity | string;
+    /**
+     * A leading check on the selected option. Omitted, the select shows the
+     * check. `none` leaves the option unmarked.
+     */
+    selectedIndicator?: MenuSelectedIndicator;
   };
 
   /**
-   * The popup surface. The default has SurfaceContainer and 4 px corners.
-   * `"expressive"` keeps the menu variant's original surface.
-   * A supplied menu variant or colour also keeps its surface unless
-   * `popupSurface` is set explicitly.
+   * The popup's look. Omitted, the menu's expressive surface: its rounded
+   * container with the expressive rows. `"baseline"` is M3's select token set
+   * instead: a SurfaceContainer container with CornerExtraSmall at Level2, and
+   * full-width baseline rows whose selected row is SurfaceContainerHighest.
    */
   popupSurface?: "baseline" | "expressive";
 

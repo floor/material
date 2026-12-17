@@ -963,6 +963,11 @@
     "status": "public"
   },
   {
+    "name": "SliderVariant",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "SnackbarComponent",
     "kind": "type",
     "status": "public"

@@ -1,4 +1,5 @@
 // src/components/slider/_styles.scss
+@use 'sass:map';
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -34,14 +35,17 @@ $component: '#{base.$prefix}-slider';
   touch-action: none;
 
   // Decoration inherits theme colours directly, without JavaScript subscriptions.
-  // SliderTokens / SliderDefaults.colors(): the active track, the handle, the stop
-  // indicator and the ticks on the inactive track take the colour (primary); the
-  // inactive track and the ticks on the active track take its container colour
-  // (secondaryContainer). A stylesheet overrides them per slider with
-  // --<prefix>-slider-color, --<prefix>-slider-container-color and, for the ticks on
-  // the active track alone, --<prefix>-slider-on-color.
+  // SliderTokens / SliderDefaults.colors(): the active track, the handle, and the
+  // ticks on the inactive track take the colour (primary); the inactive track and
+  // the ticks on the active track take its container colour (secondaryContainer);
+  // the stop indicator takes onSecondaryContainer (SliderTokens.kt:88-89 at
+  // 08ec699d; M3 sliders specs 2026-12-06 md.comp.slider.stop-indicator.color).
+  // A stylesheet overrides them per slider with --<prefix>-slider-color,
+  // --<prefix>-slider-container-color and, for the ticks on the active track
+  // alone, --<prefix>-slider-on-color.
   --#{base.$prefix}-slider-track-color: var(--#{base.$prefix}-slider-color, #{t.color('primary')});
   --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color('secondary-container')});
+  --#{base.$prefix}-slider-stop-color: #{t.color('on-secondary-container')};
   --#{base.$prefix}-slider-tick-color: var(--#{base.$prefix}-slider-on-color, var(--#{base.$prefix}-slider-inactive-track-color));
   --#{base.$prefix}-slider-active-opacity: 1;
   --#{base.$prefix}-slider-inactive-opacity: 1;
@@ -116,14 +120,16 @@ $component: '#{base.$prefix}-slider';
     &--#{$color} {
       --#{base.$prefix}-slider-track-color: var(--#{base.$prefix}-slider-color, #{t.color($color)});
       --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color($color + '-container')});
+      --#{base.$prefix}-slider-stop-color: #{t.color('on-' + $color + '-container')};
     }
   }
-  // Disabled (SliderDefaults.colors()): the active track and the ticks on the inactive
-  // track onSurface at 0.38, the inactive track and the ticks on the active track
-  // onSurface at 0.12.
+  // Disabled (SliderDefaults.colors()): the active track, stop indicator, and
+  // ticks on the inactive track onSurface at 0.38, the inactive track and the
+  // ticks on the active track onSurface at 0.12.
   &--disabled {
     --#{base.$prefix}-slider-track-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-inactive-track-color: #{t.color('on-surface')};
+    --#{base.$prefix}-slider-stop-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-tick-color: #{t.color('on-surface')};
     --#{base.$prefix}-slider-active-opacity: 0.38;
     --#{base.$prefix}-slider-inactive-opacity: 0.12;
@@ -155,11 +161,12 @@ $component: '#{base.$prefix}-slider';
     svg { width: 100%; height: 100%; fill: currentColor; }
     &--inactive { color: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-tick-opacity); }
   }
-  // Stop indicator: 4dp in the active track colour, its centre 6dp from the end of
-  // the track at every size (m3.material.io sliders specs, Track). withTracks sets
+  // Stop indicator: 4dp in onSecondaryContainer (SliderTokens.kt:88-89 at
+  // 08ec699d; M3 sliders specs 2026-12-06 md.comp.slider.stop-indicator.color),
+  // its centre 6dp from the end of the track at every size. withTracks sets
   // the position along the axis.
   &__dot { position: absolute; top: calc(50% - 2px); width: 4px; height: 4px;
-    border-radius: 50%; background: var(--#{base.$prefix}-slider-track-color); opacity: var(--#{base.$prefix}-slider-active-opacity); }
+    border-radius: 50%; background: var(--#{base.$prefix}-slider-stop-color); opacity: var(--#{base.$prefix}-slider-active-opacity); }
 
   // Handle - updated with T-shape and proper focus styles
   &__handle {
@@ -259,6 +266,13 @@ $component: '#{base.$prefix}-slider';
     color: t.color('inverse-on-surface');
     border-radius: v.shape('full'); // the value indicator: a pill
     @include m.typography('label-large');
+    // md.comp.slider.value-indicator.label.label-text.{tracking,weight}
+    // reference body-large (0.5sp / 400) while font, size and line-height stay
+    // label-large (14sp / 20sp; Compose SliderTokens.ValueIndicatorLabelTextFont
+    // uses LabelLarge throughout).
+    $value-body-large: f.get-typography('body-large');
+    letter-spacing: m.typography-value('body-large', 'letter-spacing', map.get($value-body-large, 'letter-spacing'));
+    font-weight: m.typography-value('body-large', 'font-weight', map.get($value-body-large, 'font-weight'));
     white-space: nowrap;
     translate: -50%;
     transform: translate(var(--#{base.$prefix}-slider-value-entry-offset, 0px, 5px)) scale(0);
@@ -338,6 +352,60 @@ $component: '#{base.$prefix}-slider';
       &::before {
         opacity: 0.38;
         background-color: t.color('on-surface');
+      }
+    }
+  }
+
+  // The baseline variant uses the original round thumb and the active,
+  // inactive and disabled tick paint from the M3 slider common tokens.
+  &--baseline {
+    --#{base.$prefix}-slider-inactive-track-color: var(--#{base.$prefix}-slider-container-color, #{t.color('surface-variant')});
+    --#{base.$prefix}-slider-tick-color: var(--#{base.$prefix}-slider-on-color, #{t.color('on-primary')});
+    --#{base.$prefix}-slider-tick-opacity: 0.38;
+    --#{base.$prefix}-slider-active-tick-opacity: 0.38;
+
+    .#{$component}__ticks:not(.#{$component}__ticks--active) { color: t.color('on-surface-variant'); }
+
+    .#{$component}__handle {
+      width: var(--#{base.$prefix}-slider-handle-height);
+      margin-inline-start: calc(-1 * var(--#{base.$prefix}-slider-handle-height) / 2);
+
+      &::before {
+        min-width: var(--#{base.$prefix}-slider-handle-height);
+        min-height: var(--#{base.$prefix}-slider-handle-height);
+        box-shadow: 0 1px 2px t.alpha('shadow', 0.3), 0 1px 3px 1px t.alpha('shadow', 0.15);
+      }
+    }
+
+    &.#{$component}--vertical .#{$component}__handle {
+      height: var(--#{base.$prefix}-slider-handle-height);
+      margin-inline-start: 0;
+    }
+
+    &.#{$component}--disabled {
+      --#{base.$prefix}-slider-inactive-track-color: #{t.color('on-surface')};
+      --#{base.$prefix}-slider-tick-color: #{t.color('on-surface')};
+      .#{$component}__ticks:not(.#{$component}__ticks--active) { color: t.color('on-surface'); }
+      .#{$component}__handle::before { box-shadow: none; }
+    }
+
+    .#{$component}__value {
+      min-width: 28px;
+      height: 28px;
+      padding-inline: 6px;
+      background-color: t.color('primary');
+      color: t.color('inverse-on-surface');
+      @include m.typography('label-medium');
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: calc(50% - 7px);
+        bottom: -6px;
+        width: 14px;
+        height: 9px;
+        background: inherit;
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
       }
     }
   }

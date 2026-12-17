@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scaffold — Navigation Swap by Breakpoint</title>
+    <link rel="stylesheet" href="/dist/styles/base.css" />
+    <link rel="stylesheet" href="/dist/styles/scaffold.css" />
+    <link rel="stylesheet" href="/dist/styles/navigation-bar.css" />
+    <link rel="stylesheet" href="/dist/styles/navigation-rail.css" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+      body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+      .controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #ddd; }
+      .pane { padding: 16px; background: #fafafa; min-height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <button id="toggle-dir" type="button">Toggle RTL</button>
+      <button id="toggle-layout" type="button">Layout: list-detail</button>
+    </div>
+    <m-scaffold id="scaffold" layout="list-detail" navigation="auto">
+      <m-navigation-rail slot="leading" value="inbox">
+        <m-navigation-rail-item value="home" icon="H">Home</m-navigation-rail-item>
+        <m-navigation-rail-item value="inbox" icon="I" badge="3">Inbox</m-navigation-rail-item>
+        <m-navigation-rail-item value="saved" icon="S">Saved</m-navigation-rail-item>
+      </m-navigation-rail>
+      <div slot="list" class="pane">List pane</div>
+      <div slot="detail" class="pane">Detail pane</div>
+      <m-navigation-bar slot="bottom" value="inbox">
+        <m-navigation-bar-item value="home" icon="H">Home</m-navigation-bar-item>
+        <m-navigation-bar-item value="inbox" icon="I" badge="3">Inbox</m-navigation-bar-item>
+        <m-navigation-bar-item value="saved" icon="S">Saved</m-navigation-bar-item>
+      </m-navigation-bar>
+    </m-scaffold>
+    <script type="module">
+      import { defineScaffold } from "/dist/components/scaffold/element.js";
+      import { defineNavigationBar } from "/dist/elements/navigation-bar.js";
+      import { defineNavigationRail } from "/dist/elements/navigation-rail.js";
+      import "/dist/elements/css/scaffold.js";
+      import "/dist/elements/css/navigation-bar.js";
+      import "/dist/elements/css/navigation-rail.js";
+      defineNavigationBar();
+      defineNavigationRail();
+      defineScaffold();
+
+      const scaffold = document.getElementById("scaffold");
+      document.getElementById("toggle-dir").onclick = () => {
+        document.documentElement.dir = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
+      };
+      document.getElementById("toggle-layout").onclick = (e) => {
+        scaffold.layout = scaffold.layout === "list-detail" ? "split-pane" : "list-detail";
+        e.target.textContent = `Layout: ${scaffold.layout}`;
+      };
+    </script>
+  </body>
+</html>

@@ -99,7 +99,7 @@ interface ComponentWithElements {
  * @internal
  */
 export const withAPI =
-  ({ disabled, lifecycle, toggleState }: ApiOptions) =>
+  ({ disabled, lifecycle, toggleState }: ApiOptions, updateTooltip?: (label: string) => void) =>
   (component: ComponentWithElements): IconButtonComponent => {
     const compName = component.componentName || "icon-button";
     const baseClass = component.getClass(compName);
@@ -200,9 +200,9 @@ export const withAPI =
         shapes.forEach((s) => {
           component.element.classList.remove(`${baseClass}--${s}`);
         });
-        if (shape !== "round") {
-          component.element.classList.add(`${baseClass}--${shape}`);
-        }
+        // The round class is always added: the per-size radii and the
+        // selected/pressed morph are keyed on it (see config.ts).
+        component.element.classList.add(`${baseClass}--${shape}`);
         return iconButtonComponent;
       },
 
@@ -299,6 +299,7 @@ export const withAPI =
 
       setAriaLabel(label: string) {
         component.element.setAttribute("aria-label", label);
+        updateTooltip?.(label);
         return iconButtonComponent;
       },
 

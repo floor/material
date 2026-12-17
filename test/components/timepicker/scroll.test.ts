@@ -19,25 +19,35 @@ g.cancelAnimationFrame = () => {};
 (dom.window as any).matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
-import { createScrollField } from "../../../src/components/timepicker/scroll";
+import { createScrollField } from "../../../src/components/scroll-field";
 import { createTimePicker } from "../../../src/components/timepicker";
 
 const key = (target: HTMLElement, name: string): void => {
   target.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
 };
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+const pad2 = (value: number): string => String(value).padStart(2, "0");
 
 const field = (over: Partial<Parameters<typeof createScrollField>[0]> = {}) => {
   const picked: Array<[number, boolean]> = [];
   const made = createScrollField({
-    prefix: "mtrl", unit: "hour", label: "Hour", values: range(1, 12), value: 7,
-    text: value => `${value} o'clock`, allowed: () => true, onSelect: (value, final) => picked.push([value, final]), ...over,
+    prefix: "mtrl", ariaLabel: "Hour", values: range(1, 12), value: 7, loop: true, textInput: false,
+    format: value => pad2(Number(value)),
+    text: value => `${value} o'clock`, allowed: () => true,
+    onSelect: (value, final) => picked.push([Number(value), final]), ...over,
   });
   document.body.replaceChildren(made.element);
-  return { ...made, picked, now: () => Number(made.element.getAttribute("aria-valuenow")) };
+  const spin = made.element.querySelector<HTMLElement>("[role=spinbutton]")!;
+  return { ...made, root: made.element, element: spin, picked, now: () => Number(spin.getAttribute("aria-valuenow")) };
 };
 
 describe("the scroll field", () => {
+  test("marks the widest value's digit count on the field", () => {
+    expect(field().root.getAttribute("data-digits")).toBe("2");
+    expect(field({ ariaLabel: "Minute", values: range(0, 999) }).root.getAttribute("data-digits")).toBe("3");
+    expect(field({ ariaLabel: "Minute", values: range(0, 9000) }).root.getAttribute("data-digits")).toBe("4");
+  });
+
   test("is a named spinbutton that says its value and its bounds", () => {
     const { element } = field();
     expect(element.getAttribute("role")).toBe("spinbutton");
@@ -52,23 +62,25 @@ describe("the scroll field", () => {
   test("has five rows whatever the number of values, hidden from assistive technology", () => {
     for (const values of [range(1, 12), range(0, 59), [0, 30]]) {
       const { element } = field({ values, value: values[0] });
-      expect(element.querySelectorAll(".mtrl-time-picker__scroll-item").length).toBe(5);
-      expect(element.querySelector(".mtrl-time-picker__scroll-list")?.getAttribute("aria-hidden")).toBe("true");
+      expect(element.querySelectorAll(".mtrl-scroll-field__item").length).toBe(5);
+      expect(element.querySelector(".mtrl-scroll-field__list")?.getAttribute("aria-hidden")).toBe("true");
       expect(element.querySelectorAll("[data-selected]").length).toBe(1);
     }
   });
 
   test("shows the values around the one at the centre, without ends", () => {
     const { element } = field({ value: 12 });
-    const shown = [...element.querySelectorAll<HTMLElement>(".mtrl-time-picker__scroll-item")]
-      .map(row => [Number(row.style.getPropertyValue("--mtrl-time-picker-offset")), row.textContent] as const)
-      .sort((a, b) => a[0] - b[0]);
-    expect(shown).toEqual([[-2, "10"], [-1, "11"], [0, "12"], [1, "01"], [2, "02"]]);
+    const parseY = (row: HTMLElement) => Number(row.style.transform.match(/translate3d\(0(?:px)?,\s*([-\d.]+)px/)?.[1] ?? 0);
+    const shown = [...element.querySelectorAll<HTMLElement>(".mtrl-scroll-field__item")]
+      .map(row => [parseY(row), row.textContent] as const)
+      .sort((a, b) => a[0] - b[0])
+      .map(([, text]) => text);
+    expect(shown).toEqual(["10", "11", "12", "01", "02"]);
   });
 
   test("keeps the elements of the values that stay in sight", () => {
     const { element, update } = field({ value: 7 });
-    const of = (text: string) => [...element.querySelectorAll(".mtrl-time-picker__scroll-item")].find(row => row.textContent === text);
+    const of = (text: string) => [...element.querySelectorAll(".mtrl-scroll-field__item")].find(row => row.textContent === text);
     const eight = of("08");
     update(8);
     expect(of("08")).toBe(eight);
@@ -86,7 +98,7 @@ describe("the scroll field", () => {
   });
 
   test("Page keys move by ten, less than a turn of a short list; Home and End go to the ends", () => {
-    const minutes = field({ unit: "minute", values: range(0, 59), value: 55 });
+    const minutes = field({ ariaLabel: "Minute", values: range(0, 59), value: 55 });
     key(minutes.element, "PageDown");
     expect(minutes.now()).toBe(5);
     key(minutes.element, "PageUp");
@@ -95,13 +107,13 @@ describe("the scroll field", () => {
     expect(minutes.now()).toBe(0);
     key(minutes.element, "End");
     expect(minutes.now()).toBe(59);
-    const few = field({ unit: "minute", values: [0, 15, 30, 45], value: 0 });
+    const few = field({ ariaLabel: "Minute", values: [0, 15, 30, 45], value: 0 });
     key(few.element, "PageDown");
     expect(few.now()).toBe(45);
   });
 
   test("the keys pass over values that cannot be picked", () => {
-    const { element, now } = field({ value: 9, allowed: value => value >= 9 && value <= 11 });
+    const { element, now } = field({ value: 9, allowed: value => typeof value === "number" && value >= 9 && value <= 11 });
     key(element, "ArrowUp");
     expect(now()).toBe(11);
     key(element, "ArrowDown");

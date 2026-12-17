@@ -172,12 +172,20 @@ const startSteps = (defaults: KeylineList, containerSize: number, gap: number, b
   return steps;
 };
 
-const endSteps = (defaults: KeylineList, containerSize: number, gap: number, afterPadding: number): KeylineList[] => {
+const endSteps = (defaults: KeylineList, containerSize: number, gap: number, afterPadding: number, alignTrailingFocal: boolean): KeylineList[] => {
   if (defaults.length === 0) return [];
   const steps: KeylineList[] = [defaults];
   if (isLastFocalItemAtEndOfContainer(defaults, containerSize)) {
     if (afterPadding !== 0) {
-      steps.push(shiftedForContentPadding(defaults, containerSize, gap, -afterPadding, defaults[lastFocalIndex(defaults)]!, lastFocalIndex(defaults)));
+      const index = lastFocalIndex(defaults);
+      const focal = defaults[index]!;
+      const slack = containerSize - (focal.offset + focal.size / 2);
+      // A capped layout has no preview when the remaining space covers only
+      // its gap. Align the last focal slot before taking out the end padding.
+      const aligned = alignTrailingFocal && slack > 0 && slack <= gap
+        ? keylineListWithPivot(containerSize, gap, index, focal.offset + slack, defaults)
+        : defaults;
+      steps.push(shiftedForContentPadding(aligned, containerSize, gap, -afterPadding, aligned[index]!, index));
     }
     return steps;
   }
@@ -226,9 +234,10 @@ export const createStrategy = (
   gap: number,
   beforePadding: number,
   afterPadding: number,
+  alignTrailingFocal = false,
 ): Strategy => {
   const starts = startSteps(defaultKeylines, availableSpace, gap, beforePadding);
-  const ends = endSteps(defaultKeylines, availableSpace, gap, afterPadding);
+  const ends = endSteps(defaultKeylines, availableSpace, gap, afterPadding, alignTrailingFocal);
   const itemSize = defaultKeylines.length ? defaultKeylines[firstFocalIndex(defaultKeylines)]!.size : 0;
   const startShiftDistance = starts.length
     ? Math.max(starts[starts.length - 1]![0]!.unadjustedOffset - starts[0]![0]!.unadjustedOffset, beforePadding)

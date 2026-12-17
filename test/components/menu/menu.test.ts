@@ -123,7 +123,10 @@ describe('menu', () => {
     await opened(menu);
     const el = menu.element;
     expect(el.classList.contains('mtrl-menu')).toBe(true);
-    expect(el.querySelector('[role="menu"]')).not.toBeNull();
+    expect(el.getAttribute('role')).toBe('menu');
+    expect(el.querySelector('[role="menu"]')).toBeNull();
+    expect(el.querySelector('.mtrl-menu__list')?.getAttribute('role')).toBe('none');
+    expect(el.getAttribute('aria-label')).toBe('Edit');
 
     const rendered = menuItems(menu);
     expect(rendered.length).toBe(4);
@@ -131,6 +134,33 @@ describe('menu', () => {
     expect(rendered[0]!.textContent).toContain('Cut');
     expect(rendered[2]!.getAttribute('aria-disabled')).toBe('true');
     expect(rendered[0]!.getAttribute('aria-disabled')).toBe('false');
+  });
+
+  test('exposes one named menu role and leaves listbox menus unchanged (#1476)', async () => {
+    // Explicit ariaLabel wins over opener text
+    const named = createMenu({ opener, ariaLabel: 'Edit actions', items });
+    await opened(named);
+    expect(named.element.getAttribute('role')).toBe('menu');
+    expect(named.element.querySelector('[role="menu"]')).toBeNull();
+    expect(named.element.getAttribute('aria-label')).toBe('Edit actions');
+    named.destroy();
+
+    // Unlabelled opener falls back to "Menu"
+    const bareOpener = document.createElement('button');
+    document.body.appendChild(bareOpener);
+    const fallback = createMenu({ opener: bareOpener, items });
+    await opened(fallback);
+    expect(fallback.element.getAttribute('aria-label')).toBe('Menu');
+    fallback.destroy();
+
+    // Listbox menu stays presentation + listbox with no menu role
+    const listboxMenu = createMenu({ opener, listbox: true, items });
+    await opened(listboxMenu);
+    expect(listboxMenu.element.getAttribute('role')).toBe('presentation');
+    expect(listboxMenu.element.getAttribute('aria-label')).toBeNull();
+    expect(listboxMenu.element.querySelector('[role="menu"]')).toBeNull();
+    expect(listboxMenu.element.querySelector('[role="listbox"]')).not.toBeNull();
+    listboxMenu.destroy();
   });
 
   test('config.on handlers fire, and any emitted event name can be listened to', async () => {
@@ -300,6 +330,29 @@ describe('menu', () => {
     );
     await after(300);
     expect(menu.isOpen()).toBe(false);
+  });
+
+  test('closeOnResize: true closes an open menu when the window resizes', async () => {
+    const menu = createMenu({ opener, items, closeOnResize: true });
+    await opened(menu);
+    expect(menu.isOpen()).toBe(true);
+
+    window.dispatchEvent(new dom.window.Event('resize'));
+
+    expect(menu.isOpen()).toBe(false);
+    menu.destroy();
+  });
+
+  test('a resize does not close the menu when closeOnResize is omitted', async () => {
+    const menu = createMenu({ opener, items });
+    await opened(menu);
+    expect(menu.isOpen()).toBe(true);
+
+    window.dispatchEvent(new dom.window.Event('resize'));
+
+    expect(menu.isOpen()).toBe(true);
+    menu.close();
+    await after(400);
   });
 
   test('a letter moves focus to the next item that starts with it', async () => {
@@ -665,6 +718,26 @@ describe('submenu keyboard navigation', () => {
     expect(focusedText()).toBe('Frontend');
     press('ArrowDown');
     expect(focusedText()).toBe('Backend');
+  });
+
+  test('the right arrow does not open the submenu of a disabled item', async () => {
+    const disabledNested = [
+      { id: 'exec', text: 'Executive' },
+      {
+        id: 'eng',
+        text: 'Engineering',
+        disabled: true,
+        hasSubmenu: true,
+        submenu: [{ id: 'sw', text: 'Software' }],
+      },
+    ];
+    const menu = createMenu({ opener, items: disabledNested });
+    await opened(menu);
+    menuItems(menu)[1]!.focus();
+    press('ArrowRight');
+    await after(400);
+    expect(openSubmenus()).toBe(0);
+    expect(focusedText()).toBe('Engineering');
   });
 
   test('the left arrow closes a submenu and goes back to the item that opened it', async () => {

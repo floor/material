@@ -1,5 +1,6 @@
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { entries } from "./entries";
+import { resolveFixtureConcurrency } from "./concurrency";
 
 const start = (entry: string, args: string[], stdout: "inherit" | "pipe") => Bun.spawn({
   cmd: [process.execPath, join(import.meta.dir, `${entry}.ts`), ...args],
@@ -12,7 +13,8 @@ const [command, ...args] = process.argv.slice(2);
 if (!command || command === "--help") {
   console.log(`Usage:
   bun run conformance --list
-  bun run conformance --matrix [--check] [--components=id,id]
+  bun run conformance --matrix [--check] [--components=id,id] [--jobs=n]
+  bun run conformance --matrix --components=id,id --preview=/absolute/path.json [--chromium]
   bun run conformance --matrix --export
   bun run conformance --matrix --migrate
   bun run conformance --matrix --verify-cutover BASE_SHA
@@ -36,12 +38,20 @@ See scripts/conformance/README.md for setup and component-specific probes.`);
     await Bun.write(Bun.stdout, matrixJson(await readMatrix(root)));
   } else {
     const selections = args.filter(arg => arg.startsWith("--components="));
-    if (selections.length > 1 || args.some(arg => arg !== "--check" && !arg.startsWith("--components="))) {
-      throw new Error("The matrix command accepts --check and --components=id,id");
+    const previews = args.filter(arg => arg.startsWith("--preview="));
+    const jobs = args.filter(arg => arg.startsWith("--jobs="));
+    const chromium = args.includes("--chromium");
+    const check = args.includes("--check");
+    const out = previews[0]?.slice("--preview=".length);
+    if (selections.length > 1 || previews.length > 1 || jobs.length > 1 ||
+        (previews.length && (!out || !isAbsolute(out) || check)) ||
+        (chromium && !out) || args.some(arg => arg !== "--check" && arg !== "--chromium" && !selections.includes(arg) && !previews.includes(arg) && !jobs.includes(arg))) {
+      throw new Error("The matrix accepts --check and --components=id,id, or --preview=/absolute/path.json with optional --chromium, plus --jobs=n");
     }
     const components = selections[0]?.slice("--components=".length).split(",");
     const { generateMatrix } = await import("./matrix");
-    await generateMatrix(entries, args.includes("--check"), { components });
+    const concurrency = resolveFixtureConcurrency(process.env, args);
+    await generateMatrix(entries, check, { components, out, concurrency, ...(chromium && { engines: ["chromium"] }) });
   }
 } else if (command === "--list") {
   console.log([...entries.keys()].join("\n"));

@@ -162,15 +162,12 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
     const normalized = normalizeEvent(event as MouseEvent);
 
     if (status === "start") {
-      this.touchState = {
-        startTime: Date.now(),
-        startPosition: {
-          x: normalized.clientX,
-          y: normalized.clientY,
-        },
-        isTouching: true,
-        activeTarget: normalized.target,
-      };
+      // Composition copies share this state with the stage that tracks touch.
+      const state = this.touchState;
+      state.startTime = Date.now();
+      state.startPosition = { x: normalized.clientX, y: normalized.clientY };
+      state.isTouching = true;
+      state.activeTarget = normalized.target;
     } else if (status === "end") {
       this.touchState.isTouching = false;
       this.touchState.activeTarget = null;

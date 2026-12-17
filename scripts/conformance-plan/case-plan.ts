@@ -4,6 +4,7 @@ import ts from "typescript";
 import { entries } from "../conformance/entries";
 import { canonicalJson, sha256, sourceFiles } from "../conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "../conformance/matrix-inputs";
+import { readAllOverrides } from "../conformance/overrides";
 import { metricProbe } from "../conformance/matrix-metrics";
 import type { FixtureBinding, RowBinding } from "../conformance/matrix-types";
 import { projectStylesheet, resolveRelativeImport, verifyNamespaces, type StylesheetProof, type StylesheetRequest } from "./stylesheet-proof";
@@ -37,7 +38,8 @@ export function planMatrixCases(reader: Reader) {
     for (const row of binding.rows) {
       const rowId = reader.matrixRowId(binding.id, row.key);
       if (rows.has(rowId)) throw new Error(`Duplicate matrix row id: ${rowId}`);
-      const ids = "widthPair" in row.probe ? [row.case, row.probe.widthPair] : [row.case];
+      const ids = "widthPair" in row.probe ? [row.case, row.probe.widthPair]
+        : "heightPair" in row.probe ? [row.case, row.probe.heightPair] : [row.case];
       const requested = ids.map(id => {
         const key = caseKey(binding.fixture, id);
         const plan = cases.get(key) ?? { fixture: binding.fixture, id, modes: new Set<Mode>() };
@@ -151,7 +153,7 @@ export async function planMatrixInputs(
     return scope;
   }
   const [reference, overrides, specs, manifest] = await Promise.all([
-    json("conformance/reference.json"), json("conformance/overrides.json"),
+    json("conformance/reference.json"), readAllOverrides(root),
     json("conformance/spec-values.json"), json("package.json"),
   ]);
   const resolution = Object.fromEntries(resolutionFields.map(key => [key, manifest[key]]));
@@ -215,7 +217,7 @@ export async function planMatrixInputs(
     const cases = row.cases.map(request => caseKey(request.fixture, request.id));
     const receipts = cases.map(key => caseReceipts.get(key)!);
     const citations = [
-      [`conformance/overrides.json#${id}`, overrides[id] ?? null],
+      [`conformance/overrides/${id.split("/")[0]!}.json#${id}`, overrides[id] ?? null],
       [`conformance/spec-values.json#${id}`, specs[id] ?? null],
     ] as const;
     for (const [path, value] of citations) leafHashes.set(path, digest(value));

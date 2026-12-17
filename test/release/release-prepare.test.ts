@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import * as sass from "sass";
 
 import { matrixMeasurementHash, sourceHash } from "../../scripts/check-matrix-provenance";
 import { HEAP_JSON, HEAP_MARKDOWN, renderHeapMarkdown, type HeapBudgetReport } from "../../scripts/heap-budget-report";
@@ -24,7 +25,15 @@ const spawnPrepare = (root: string, args: string[], nightly: "fresh" | "stale" |
     env: { ...process.env, FIXTURE_STYLESHEET_NIGHTLY: nightly },
   });
 
-const fixture = async (): Promise<string> => {
+const pins = "scripts/fixtures/sass-config-baseline.json";
+const digest = (css: string) => new Bun.CryptoHasher("sha256").update(css).digest("hex");
+const expectedPins = {
+  sources: { main: digest(".field {\n  color: red;\n}"), menu: "unchanged" },
+  contrastSplit: { sha256: digest(".field{color:red}"), length: ".field{color:red}".length },
+  payloads: { "styles.css": digest("built CSS"), "elements/styles.js": digest("built JS"), "menu.js": "unchanged" },
+};
+
+const fixture = async (withStyles = false): Promise<string> => {
   const root = await mkdtemp(join(tmpdir(), "release-prepare-"));
   await mkdir(join(root, ".changes"), { recursive: true });
   await mkdir(join(root, "conformance"), { recursive: true });
@@ -50,6 +59,20 @@ const fixture = async (): Promise<string> => {
     results: [{ name: "core", minBytes: 1024, gzBytes: 900, brBytes: 800, deferredGzBytes: 0, minKB: 1, gzKB: 0.9, deltaKB: 0 }],
   }));
   await writeFile(join(root, "analysis/package-size.json"), JSON.stringify({ rows: [], sizes, package: { size: 1000 } }));
+  if (withStyles) {
+    await mkdir(join(root, "scripts/fixtures"), { recursive: true });
+    await mkdir(join(root, "src/styles"));
+    await mkdir(join(root, "dist/elements"), { recursive: true });
+    await writeFile(join(root, "src/styles/main.scss"), ".field { color: red; }");
+    await writeFile(join(root, "dist/source-hash"), await sourceHash(root));
+    await writeFile(join(root, "dist/styles.css"), "/*! material v1.0.0 */\nbuilt CSS");
+    await writeFile(join(root, "dist/elements/styles.js"), "built JS");
+    await writeFile(join(root, pins), JSON.stringify({
+      bun: Bun.version, sass: sass.info, sourceOptions: { loadPaths: ["src/styles"] },
+      sources: { main: "old", menu: "unchanged" }, contrastSplit: { sha256: "old", length: 0 },
+      payloads: { "styles.css": "old", "elements/styles.js": "old", "menu.js": "unchanged" },
+    }));
+  }
   // The release guard checks the fixture's recorded source content hash.
   await git(root, "init", "-q");
   await git(root, "config", "user.email", "fixture@example.com");
@@ -104,6 +127,23 @@ describe("release:prepare preview dry run", () => {
     });
   }
 
+  test("a fragment already in a dated section is skipped and still consumed with the rest", async () => {
+    const root = await fixture();
+    try {
+      const changelogFile = join(root, "CHANGELOG.md");
+      const text = await readFile(changelogFile, "utf8");
+      await writeFile(changelogFile, text.replace("First.", "### Fixed\n\n- **Old fix.** A released bullet. (#9)\n\nFirst."));
+      await writeFile(join(root, ".changes/dup.md"), "Section: Fixed\n\n**Old fix.** A released bullet. (#9)\n");
+      const child = spawnPrepare(root, ["--version", "1.1.0", "--dry-run"]);
+      const [stdout, stderr, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      expect(stderr).toBe("");
+      expect(code).toBe(0);
+      expect(stdout).toContain("CHANGELOG.md: a 1.1.0 section from 1 fragment(s) (1 already released and skipped: .changes/dup.md), and .changes/dup.md, .changes/one.md deleted");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("requires the preview install command in the README", async () => {
     const root = await fixture();
     try {
@@ -134,6 +174,50 @@ test.each(["prepare", "dry run"])("an empty conformance reference refuses releas
     expect(await git(root, "status", "--porcelain")).toBe("");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+describe("release:prepare with a declared stable release", () => {
+  for (const { caseName, tagged, changelogHasRelease, expectedError } of [
+    { caseName: "accepts a declared version with no changelog section", tagged: "1.0.0" },
+    { caseName: "rejects a declared version with an existing section", tagged: "1.0.0", changelogHasRelease: true,
+      expectedError: "CHANGELOG.md already has a section for 1.1.0" },
+    { caseName: "rejects a declared version equal to the latest stable tag", tagged: "1.1.0",
+      expectedError: "must be newer than the latest stable tag v1.1.0" },
+    { caseName: "rejects a declared version older than the latest stable tag", tagged: "1.10.0",
+      expectedError: "must be newer than the latest stable tag v1.10.0" },
+  ]) {
+    test(caseName, async () => {
+      const root = await fixture();
+      try {
+        const manifest = join(root, "package.json");
+        await writeFile(manifest, JSON.stringify({ name: "fixture", version: "1.1.0" }));
+        const matrixFile = join(root, "conformance/matrix.json");
+        const matrix = JSON.parse(await readFile(matrixFile, "utf8"));
+        await writeFile(matrixFile, JSON.stringify({ ...matrix, material: "1.1.0" }));
+        await git(root, "tag", `v${tagged}`);
+        await git(root, "tag", "v1.20.0-next.0");
+        if (changelogHasRelease) {
+          const changelogFile = join(root, "CHANGELOG.md");
+          const text = await readFile(changelogFile, "utf8");
+          await writeFile(changelogFile, text.replace("## [1.0.0]", "## [1.1.0] - 2026-01-02\n\nReleased.\n\n## [1.0.0]"));
+        }
+        const child = spawnPrepare(root, ["--version", "1.1.0", "--dry-run"]);
+        const [stdout, stderr, status] = await Promise.all([
+          new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited,
+        ]);
+        if (expectedError) {
+          expect(status).toBe(1);
+          expect(stderr).toContain(expectedError);
+        } else {
+          expect(status).toBe(0);
+          expect(stderr).toBe("");
+          expect(stdout).toContain("CHANGELOG.md: a 1.1.0 section");
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    });
   }
 });
 
@@ -299,6 +383,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(code).toBe(0);
       expect(stdout).toContain("(dry run)");
       expect(stdout).toContain("no file written");
+      expect(stdout).toContain("pins:update --combined");
       expect(stderr).toBe("");
       expect(await readFile(join(root, "tmp/size/sentinel.txt"), "utf8")).toBe("survives a dry run\n");
       expect(await readFile(join(root, "size-ran.txt"), "utf8").catch(() => null)).toBeNull();
@@ -342,8 +427,29 @@ describe("release:prepare refuses to write outside its own files", () => {
     }
   });
 
+  test("pins:update --combined refreshes only the release pins from a fresh build", async () => {
+    const root = await fixture(true);
+    try {
+      const update = (...args: string[]) => Bun.spawn(["bun", resolve(import.meta.dir, "../../scripts/pins-update.ts"),
+        "--combined", ...args], { cwd: root, stdout: "ignore", stderr: "ignore" }).exited;
+      const file = Bun.file(join(root, pins));
+      const original = await file.text();
+      expect(await update("--check")).toBe(1);
+      expect(await file.text()).toBe(original);
+      expect(await update()).toBe(0);
+      expect(await file.json()).toMatchObject(expectedPins);
+      expect(await update("--check")).toBe(0);
+      const refreshed = await file.text();
+      await writeFile(join(root, "src/styles/main.scss"), ".changed { color: blue; }");
+      expect(await update()).toBe(1);
+      expect(await file.text()).toBe(refreshed);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("a clean tree warns about a missing recent nightly and writes one release commit", async () => {
-    const root = await fixture();
+    const root = await fixture(true);
     try {
       const report: HeapBudgetReport = await Bun.file(HEAP_JSON).json();
       report.version = "1.1.0";
@@ -369,6 +475,7 @@ describe("release:prepare refuses to write outside its own files", () => {
       expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [1.1.0] - 2026-11-28");
       expect(await readFile(join(root, ".changes/one.md"), "utf8").catch(() => null)).toBeNull();
       expect(JSON.parse(await readFile(join(root, "conformance/matrix.json"), "utf8")).material).toBe("1.1.0");
+      expect(JSON.parse(await git(root, "show", `HEAD:${pins}`))).toMatchObject(expectedPins);
       expect(JSON.parse(await git(root, "show", `HEAD:${HEAP_JSON}`))).toEqual(report);
       expect(await git(root, "show", `HEAD:${HEAP_MARKDOWN}`)).toBe(renderHeapMarkdown(report));
     } finally {

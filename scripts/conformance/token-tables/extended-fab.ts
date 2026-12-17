@@ -1,0 +1,59 @@
+import type { ComponentTables } from "../token-tables";
+
+const colours = ["primary", "secondary", "tertiary", "primary-container", "secondary-container", "tertiary-container"] as const;
+const sizes = [["s", "small"], ["m", "medium"], ["l", "large"]] as const;
+
+const states = [["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"]] as const;
+
+const tables: ComponentTables = {
+  parts: {
+    container: "root",
+    icon: "icon",
+    "label-text": "text",
+    "state-layer": "state layer",
+    "pressed.state-layer": "ripple wave",
+  },
+  cases: [
+    // Material 3 baseline extended FAB (not recommended in Expressive):
+    // 12dp icon-label gap, 20dp trailing padding, LabelLarge typography (#1671).
+    {
+      match: {},
+      fixtureCase: "size/baseline/rest",
+      properties: ["icon-label-space", "trailing-space"],
+    },
+    ...(["primary", "secondary", "tertiary"] as const).map(variant => ({
+      match: { variant },
+      fixtureCase: `${variant}/baseline/rest`,
+      properties: ["label-text.size", "label-text.line-height", "label-text.tracking"],
+    })),
+    ...sizes.flatMap(([size, name]) => [
+      ...colours.map(variant => ({ match: { size, variant }, fixtureCase: `${variant}/${name}/rest` })),
+      { match: { size }, fixtureCase: `size/${name}/rest` },
+    ]),
+    ...colours.map(variant => ({ match: { variant }, fixtureCase: `${variant}/small/rest` })),
+    ...colours.flatMap(variant => states.map(([state, fixtureState]) => ({
+      match: { variant, state },
+      fixtureCase: `${variant}/small/${fixtureState}`,
+    }))),
+    ...(["primary", "secondary", "tertiary"] as const).flatMap(variant => [
+      { match: { variant, emphasis: "lowered" as const }, fixtureCase: `${variant}/lowered/rest` },
+      ...states.map(([state, fixtureState]) => ({
+        match: { variant, state, emphasis: "lowered" as const },
+        fixtureCase: `${variant}/lowered/${fixtureState}`,
+      })),
+    ]),
+  ],
+  approved: Object.fromEntries(sizes.flatMap(([, size]) => [
+    [`md.comp.extended-fab.${size}.container.height`, `extended-fab/container-height/${size}`],
+    [`md.comp.extended-fab.${size}.icon.size`, `extended-fab/icon-size/${size}`],
+    [`md.comp.extended-fab.${size}.icon-label-space`, `extended-fab/icon-label-gap/${size}`],
+  ])),
+  manual: [
+    // Composite LabelLarge token bound manually in extended-fab-bindings.ts with
+    // requireFont so it evaluates against both font family and the four metrics
+    // (LabelLarge and TitleSmall share identical 14/500/20/0.1 metrics).
+    { suffix: "md.comp.extended-fab.label-text", reason: "Composite LabelLarge token bound in extended-fab-bindings.ts with requireFont alongside the individual LabelLarge metrics." },
+  ],
+};
+
+export default tables;
