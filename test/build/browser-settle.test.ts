@@ -5,13 +5,16 @@ import { settle } from "../../scripts/browser-settle";
 
 // Run the actual page callback against a virtual clock where the deadline
 // fires before the next frame. The scroll and paint steps after it are settled.
-function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late" | "no-frame" | "no-frame-confirmation") {
+function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infinite" | "confirmation" | "late" | "no-frame" | "no-frame-confirmation" | "pending" | "pending-stuck" | "pending-no-frame") {
   let now = 0;
   let step = 0;
   let frameRan = false;
   let nextId = 1;
-  const captured = { id: "ripple", playState: "running" };
-  const noFrame = atDeadline === "no-frame" || atDeadline === "no-frame-confirmation";
+  const pendingMode = atDeadline === "pending" || atDeadline === "pending-stuck" || atDeadline === "pending-no-frame";
+  const captured: { id: string; playState: string; startTime?: number | null; effect?: { getComputedTiming: () => { iterations: number; progress: number } } } = pendingMode
+    ? { id: "ripple", playState: "running", startTime: null, effect: { getComputedTiming: () => ({ iterations: 1, progress: 0 }) } }
+    : { id: "ripple", playState: "running" };
+  const noFrame = atDeadline === "no-frame" || atDeadline === "no-frame-confirmation" || atDeadline === "pending-no-frame";
   const page = {
     async evaluate(callback: Function, args: unknown) {
       if (step++ > 0) return "settled";
@@ -33,6 +36,8 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
         CSSAnimation: class {},
         CSSTransition: class {},
         document: {
+          visibilityState: noFrame ? "hidden" : "visible",
+          hidden: noFrame,
           querySelectorAll: () => [],
           getAnimations() {
             if (!now) return atDeadline === "confirmation" || atDeadline === "no-frame-confirmation" ? [] : [captured];
@@ -40,6 +45,8 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
             if (atDeadline === "infinite") return [{
               id: "spinner", playState: "running", effect: { getComputedTiming: () => ({ iterations: Infinity }) },
             }];
+            if (atDeadline === "pending-stuck") return [captured];
+            if (atDeadline === "pending") return captured.playState === "running" ? [captured] : [];
             if ((atDeadline === "late" || atDeadline === "no-frame") && !frameRan) return [captured];
             return [];
           },
@@ -52,10 +59,15 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
         cancelAnimationFrame(id: number) { cancel(id); },
         requestAnimationFrame(run: () => void) {
           if (noFrame) return nextId++;
-          return schedule(2016, () => {
+          const at = now === 0 ? (pendingMode ? 3000 : 2016) : now + 16;
+          return schedule(at, () => {
             frameRan = true;
-            now = 2016;
+            now = at;
             if (atDeadline === "late") captured.playState = "finished";
+            if (atDeadline === "pending") {
+              if (now === 3000) captured.startTime = 0;
+              if (now >= 3400) captured.playState = "finished";
+            }
             run();
           });
         },
@@ -79,7 +91,7 @@ function lateFrame(atDeadline: "finished" | "captured" | "replacement" | "infini
         const next = pending[0]!;
         next.cancelled = true;
         if (next.at > now) now = next.at;
-        if (next.at === 2000 && atDeadline !== "captured" && atDeadline !== "late" && atDeadline !== "no-frame") {
+        if (next.at === 2000 && atDeadline !== "captured" && atDeadline !== "late" && atDeadline !== "no-frame" && !pendingMode) {
           captured.playState = "finished";
         }
         next.run();
@@ -101,6 +113,18 @@ describe("animation deadline before the next frame", () => {
 
   test("accepts animations that finish on the late frame after the deadline", async () => {
     await lateFrame("late");
+  });
+
+  test("accepts a pending animation whose first frame arrives after the grace timer", async () => {
+    await lateFrame("pending");
+  });
+
+  test("rejects a pending animation that never starts while frames are delivered", async () => {
+    await expect(lateFrame("pending-stuck")).rejects.toThrow(/2000 ms .*running animations: ripple/);
+  });
+
+  test("rejects a pending animation on a hidden document that never frames", async () => {
+    await expect(lateFrame("pending-no-frame")).rejects.toThrow(/2000 ms .*running animations: ripple/);
   });
 
   test("rejects a still-running captured animation missing from the fresh scan", async () => {

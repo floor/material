@@ -448,6 +448,20 @@ test("radio icon and steady layer use ring paint and layer geometry", () => {
   });
 });
 
+test("autocomplete label-text type tokens are declared not-measurable without a comparable reference", () => {
+  const { rows, noValue, notMeasurable } = generateComponentRows("text-field");
+  for (const variant of ["filled", "outlined"] as const) {
+    const token = `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`;
+    const entry = notMeasurable.find(row => row.token === token);
+    expect(entry).toMatchObject({ declared: true });
+    expect(entry?.reason).toContain("pinned M3 catalogue carries a null composite .type value");
+    expect(entry?.reason).toContain("Compose 1.5.0 pin declares no menu list-item label-text type token");
+    expect(entry?.reason).toContain("14px, weight 500, line-height 20px, tracking 0.1px");
+    expect(noValue.some(row => row.token === token)).toBe(false);
+    expect(rows.some(row => row.m3Token === token)).toBe(false);
+  }
+});
+
 test("select and autocomplete parse field paint separately from popup paint", () => {
   const select = generateComponentRows("select");
   const field = generateComponentRows("text-field");
