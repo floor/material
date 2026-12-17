@@ -33,10 +33,10 @@
   }
  },
  "menu/group-padding/segmented/rest": {
-  "reason": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target."
+  "reason": "The probe measures the group's own padding at the list it wraps: 2 px, matching md.comp.menus.group.padding (2 dp). The first painted item's 48 dp target slot adds its own margin inside the group. The pinned Compose SegmentedMenuTokens.GroupPadding is 4 dp."
  },
  "menu/inactive-container-radius/segmented/inactive": {
-  "reason": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall."
+  "reason": "The inactive parent renders CornerSmall (8 px) beside its open submenu, matching md.comp.menus.inactive.container.shape and the pinned Compose InactiveContainerShape. --mtrl-compat-menu-inactive-radius keeps the former 16 dp corner available."
  },
  "menu/item-gap/segmented/rest": {
   "reason": "Neighbouring 44 dp painted items are centred in contiguous 48 dp target slots, leaving a 4 dp visible gap. The pinned Compose SegmentedGap is between groups, not between items."

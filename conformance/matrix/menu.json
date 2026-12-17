@@ -906,7 +906,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target.",
+        "note": "The probe measures the group's own padding at the list it wraps: 2 px, matching md.comp.menus.group.padding (2 dp). The first painted item's 48 dp target slot adds its own margin inside the group. The pinned Compose SegmentedMenuTokens.GroupPadding is 4 dp.",
         "issue": null
       },
       {
@@ -946,7 +946,7 @@
           "spec": "match",
           "compose": "match"
         },
-        "note": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall.",
+        "note": "The inactive parent renders CornerSmall (8 px) beside its open submenu, matching md.comp.menus.inactive.container.shape and the pinned Compose InactiveContainerShape. --mtrl-compat-menu-inactive-radius keeps the former 16 dp corner available.",
         "issue": null
       },
       {
@@ -11039,7 +11039,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "628ba3c65ea201b3889976865d03f8491baae68c3c856d8e0331af6c3b1154d1",
-    "measurementHash": "fd21464f02156b0b0a8747abefc8bc6af7d4d652f64508d04fdcfc7ca2641f67"
+    "inputHash": "47a1a673b924b890ada24eeedb5e5c680896406e6543af0b06dbead73d449494",
+    "measurementHash": "587638f11c29b9bb634dfc567a9ca4130e5f2353d5f97d13686bbcb15e2b1248"
   }
 }
