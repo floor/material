@@ -39,10 +39,13 @@ const item = (headline: string, supporting: string, control: string) =>
   `<m-list-item headline="${headline}" supporting-text="${supporting}">${control}</m-list-item>`;
 const iconControl = (label: string) =>
   `<m-icon-button slot="trailing" aria-label="${label}" icon='${ICON}'></m-icon-button>`;
+// A text-bearing trailing control on an item with no headline attribute: the
+// implicit headline must keep the authored wording, not the control's text.
+const implicitItem = `<m-list-item>Wi-Fi <button type="button" slot="trailing">On</button></m-list-item>`;
 const ssrHtml = renderElement(
   "m-list",
   { "aria-label": "Results" },
-  item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")),
+  item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")) + implicitItem,
 );
 
 // A synchronous read of the pre-upgrade paint runs before the module defines
@@ -59,6 +62,7 @@ const pageHtml = `<!doctype html>
     <m-list aria-label="Client results">
       ${item("Result 1", "Details 1", iconControl("More actions"))}
       ${item("Result 2", "Details 2", iconControl("Filter results"))}
+      ${implicitItem}
       <m-list-item headline="Result 3" trailing-text="100+">Attribute row</m-list-item>
     </m-list>
   </section>
@@ -219,17 +223,25 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
 
     // The slotted controls paint the factory's icon-button boxes in the element
     // form; the chip's non-square geometry is held by the factory reference.
-    assert.equal(client.length, 3, `${engine}: client rows`);
+    assert.equal(client.length, 4, `${engine}: client rows`);
     sameBoxes(client[0]!, factory[0]!, `${engine} client icon-button`, failures);
     sameBoxes(client[1]!, factory[0]!, `${engine} client second icon-button`, failures);
     for (const i of [0, 1]) {
       assert.ok(client[i]!.control && near(client[i]!.control[0], 40) && near(client[i]!.control[1], 40),
         `${engine} client row ${i}: the icon button is the trailing control ${JSON.stringify(client[i])}`);
     }
-    assert.equal(client[2]!.trailing?.[1], 16, `${engine} client: the trailing-text attribute keeps its label-small line box`);
+    assert.equal(client[3]!.trailing?.[1], 16, `${engine} client: the trailing-text attribute keeps its label-small line box`);
+    // The implicit headline excludes the slotted control's text.
+    assert.equal(client[2]!.row[1], 56, `${engine} client: the implicit-headline row keeps the one-line height`);
+    assert.equal(await page.locator("#client m-list").getByRole("button", { name: "Wi-Fi", exact: true }).count(), 1,
+      `${engine} client: the implicit headline excludes the control's text`);
 
     // The server markup paints the same boxes, before and after the upgrade.
-    assert.equal(ssr.length, 2, `${engine}: ssr rows`);
+    assert.equal(ssr.length, 3, `${engine}: ssr rows`);
+    assert.equal(await page.locator("#ssr m-list").getByRole("button", { name: "Wi-Fi", exact: true }).count(), 1,
+      `${engine} ssr: the implicit headline excludes the control's text after upgrade`);
+    assert.equal((await page.locator("#ssr m-list").getByRole("button", { name: "Wi-Fi On", exact: true }).count()), 0,
+      `${engine} ssr: no polluted name survives the upgrade`);
     sameBoxes(ssr[0]!, factory[0]!, `${engine} ssr icon-button`, failures);
     sameBoxes(ssr[1]!, factory[0]!, `${engine} ssr second icon-button`, failures);
     if (pre) {
