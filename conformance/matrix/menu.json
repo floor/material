@@ -899,14 +899,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L36"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target.",
+        "note": "The probe measures the group's own padding at the list it wraps: 2 px, matching md.comp.menus.group.padding (2 dp). The first painted item's 48 dp target slot adds its own margin inside the group. The pinned Compose SegmentedMenuTokens.GroupPadding is 4 dp.",
         "issue": null
       },
       {
@@ -936,17 +936,17 @@
           }
         },
         "material": {
-          "value": "CornerLarge",
+          "value": "CornerSmall",
           "engines": null,
           "resolved": {
-            "radius": "16px"
+            "radius": "8px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall.",
+        "note": "The inactive parent renders CornerSmall (8 px) beside its open submenu, matching md.comp.menus.inactive.container.shape and the pinned Compose InactiveContainerShape. --mtrl-compat-menu-inactive-radius keeps the former 16 dp corner available.",
         "issue": null
       },
       {
@@ -11039,7 +11039,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "1468b897f5b6142930863c686eed475e6ce57e841a4c84c402f8f81124f950fa",
-    "measurementHash": "cf6848b7fa0db4ef6926d4307df6e76053d670410b906cdbb37a8d84ac03001d"
+    "inputHash": "780e9bb81c6db8bb206bb9a4e9d2a99fc301e90c106abe411abd2096c273ca7c",
+    "measurementHash": "aff29bc581bb80773dbf992925841e268290a1b425938c148799ae0468beb815"
   }
 }
