@@ -33,7 +33,7 @@ on:
     tags:
       - "v*"
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "17 18 * * *"
   workflow_dispatch:
     inputs:
       version:

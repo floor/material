@@ -275,7 +275,7 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
     on: { schedule: { cron: string }[]; workflow_dispatch: { inputs: Record<string, unknown> } };
     jobs: Record<string, { if?: string; needs?: string; permissions: Record<string, string>; steps: { run?: string; uses?: string }[] }>;
   };
-  expect(workflow.on.schedule).toContainEqual({ cron: "0 18 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 18 * * *" });
   expect(workflow.on.workflow_dispatch.inputs.preview).toMatchObject({ type: "boolean", default: false });
   expect(workflow.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: "boolean", default: true });
   const verify = workflow.jobs["preview-verify"]!;
