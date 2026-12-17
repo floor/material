@@ -53,12 +53,16 @@ const boxes = (carousel) => {
   for (const item of carousel.element.querySelectorAll(".mtrl-carousel__item")) {
     if (getComputedStyle(item).visibility === "hidden" || item.hasAttribute("data-offscreen")) continue;
     const box = item.getBoundingClientRect();
-    const inset = /^inset\\(([^)]*?)( round|\\))/.exec(item.style.clipPath)?.[1].trim().split(/\\s+/).map(parseFloat) ?? [0, 0];
-    const cut = vertical ? inset[0] : inset[1] ?? 0;
+    const raw = /^inset\\(([^)]+)\\)/.exec(item.style.clipPath)?.[1]?.split(/\\s+round\\s+/)[0]?.trim().split(/\\s+/) ?? [];
+    const sides = raw.map((value) => (value.endsWith("%") ? 0 : parseFloat(value) || 0));
+    const right = sides.length === 1 ? sides[0] : sides[1] ?? 0;
+    const left = sides.length >= 4 ? sides[3] : sides.length === 1 ? sides[0] : sides[1] ?? 0;
     const at = vertical ? box.top - strip.top : box.left - strip.left;
     const length = vertical ? box.height : box.width;
     const limit = vertical ? strip.height : strip.width;
-    const from = at + cut, to = at + length - cut;
+    const startCut = vertical ? sides[0] ?? 0 : left;
+    const endCut = vertical ? (sides.length >= 3 ? sides[2] : sides[0] ?? 0) : right;
+    const from = at + startCut, to = at + length - endCut;
     // What shows in the strip by half a pixel or more.
     if (Math.min(to, limit) - Math.max(from, 0) < 0.5) continue;
     out[item.dataset.index] = { at, length, from, to, height: vertical ? box.width : box.height,

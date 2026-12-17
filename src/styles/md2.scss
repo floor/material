@@ -223,6 +223,9 @@ $shadow-scope: ':host([data-style="md2"])';
   // sheet is unlayered and would otherwise win over the default's own states.
   // ---------------------------------------------------------------------------
   #{$scope} .#{$md2}-text-field--filled .#{$md2}-text-field__input {
+    // The Expressive default removes the active indicator; MD2 keeps its
+    // 1px underline (the component's padding follows this width).
+    --#{$md2}-text-field-indicator-width: 1px;
     background-color: ink('on-surface', 0.04);
     border-bottom-color: ink('on-surface', 0.42);
     border-radius: 4px 4px 0 0;
@@ -246,6 +249,8 @@ $shadow-scope: ':host([data-style="md2"])';
   #{$scope} .#{$md2}-text-field--outlined {
     --#{$md2}-text-field-outline-color: #{ink('on-surface', 0.38)};
     --#{$md2}-text-field-outline-width: 1px;
+    // The Expressive default rounds the outline 16px; MD2 keeps 4px.
+    --#{$md2}-text-field-container-corner: 4px;
   }
 
   #{$scope} .#{$md2}-text-field--outlined.#{$md2}-text-field--focused,

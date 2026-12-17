@@ -113,11 +113,29 @@ export const withPlacement =
     let notch: HTMLElement | null = null;
 
     /**
+     * Whether an outlined field carries the baseline notched-outline geometry
+     * (the 3.16 compatibility opt-in and Select) rather than the Expressive
+     * continuous outline, whose notch segment is the full ring and is never
+     * sized or opened.
+     */
+    const usesOutlinedLegacy = (element: HTMLElement): boolean => {
+      const name = `--${PREFIX}-${COMPONENT}-outlined-legacy`;
+      const inline = element.style.getPropertyValue(name).trim();
+      if (inline) return inline === "1";
+      const computed = globalThis.getComputedStyle?.(element)?.getPropertyValue?.(name).trim();
+      if (computed) return computed === "1";
+      // In environments without custom-property resolution (JSDOM), Select's
+      // own class still carries its baseline token set.
+      return element.classList.contains(`${PREFIX}-select`);
+    };
+
+    /**
      * Builds the outline the outlined variant draws its container with: a
-     * leading corner, a notch the floating label sits in, and the trailing
-     * rest. The notch leaves a gap in the top edge instead of painting over
-     * it, so the field shows whatever is behind it. Inserted after the input
-     * so the stylesheet can open the notch from the input's own state.
+     * leading corner, a notch segment and the trailing rest. Expressive styles
+     * the notch segment as the full continuous rounded ring; the baseline look
+     * (3.16 opt-in and Select) cuts a gap around the floating label instead.
+     * Inserted after the input so the stylesheet can open the notch from the
+     * input's own state.
      */
     const syncNotchLabel = (labelEl: HTMLElement | null) => {
       if (!notch) return;
@@ -162,6 +180,7 @@ export const withPlacement =
       const suffixEl = element.querySelector(`.${PREFIX}-${COMPONENT}__suffix`);
       const has = (modifier: string): boolean => element.classList.contains(`${PREFIX}-${COMPONENT}--${modifier}`);
       const isOutlined = has("outlined");
+      const legacyOutlined = isOutlined && usesOutlinedLegacy(element);
       const isFocused = has("focused");
       const isEmpty = has("empty");
 
@@ -169,7 +188,7 @@ export const withPlacement =
       // where the stylesheet's [dir] selectors do not (a server's DOM has no
       // computed style: left to right there).
       const rtl = globalThis.getComputedStyle?.(element).direction === "rtl";
-      const labelWidth = isOutlined && labelEl ? untransformedWidth(labelEl) : 0;
+      const labelWidth = legacyOutlined && labelEl ? untransformedWidth(labelEl) : 0;
       const affixes = [prefixEl, suffixEl].map((affix) => affix?.getBoundingClientRect().width);
 
       return () => {
@@ -196,14 +215,24 @@ export const withPlacement =
         }
         if (outline && notch) {
           syncNotchLabel(labelEl);
-          if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
-          // WebKit rounds a right-edge transform origin before scaling. Use
-          // the same fractional width for the label's pivot and its notch.
-          labelEl?.style.setProperty(
-            `--${PREFIX}-${COMPONENT}-label-origin-x`,
-            labelWidth > 0 ? `${labelWidth}px` : "",
+          if (legacyOutlined) {
+            if (labelWidth > 0) notch.style.width = `${labelWidth * FLOATED_LABEL_SCALE + NOTCH_PADDING * 2}px`;
+            // WebKit rounds a right-edge transform origin before scaling. Use
+            // the same fractional width for the label's pivot and its notch.
+            labelEl?.style.setProperty(
+              `--${PREFIX}-${COMPONENT}-label-origin-x`,
+              labelWidth > 0 ? `${labelWidth}px` : "",
+            );
+          } else {
+            // Expressive outlined: the notch segment is the continuous ring;
+            // drop any measured width left by a switch from the baseline look.
+            notch.style.width = "";
+            labelEl?.style.removeProperty(`--${PREFIX}-${COMPONENT}-label-origin-x`);
+          }
+          outline.classList.toggle(
+            `${outlineClass}--notched`,
+            legacyOutlined && !!labelEl && (isFocused || !isEmpty),
           );
-          outline.classList.toggle(`${outlineClass}--notched`, isOutlined && !!labelEl && (isFocused || !isEmpty));
         }
 
         // The prefix and suffix widths, for the stylesheet: it adds each to

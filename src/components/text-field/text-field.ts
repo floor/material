@@ -69,7 +69,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withEvents(), // Event handling system
       withElement(getElementConfig(baseConfig)), // Create DOM element
       withLifecycle(), // Features register cleanup on the shared lifecycle
-      withVariant(baseConfig), // Apply variant styling (filled/outlined)
+      withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
       withField(baseConfig), // The container the features below draw into
       withTextInput(baseConfig), // Add input element
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first

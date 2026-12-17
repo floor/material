@@ -70,6 +70,8 @@ describe("public configure-once Sass", () => {
   // components/_extended-fab.scss moves main.
   // The scroll-field label alignment selectors and pre-upgrade partial move
   // elements.
+  // The text-field Expressive defaults and baseline variant in
+  // elements/_text-field.scss move elements.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

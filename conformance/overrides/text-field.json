@@ -87,7 +87,7 @@
   "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/outline-width/outlined-focus": {
-  "reason": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
+  "reason": "Material 3 and Compose Material 3 1.6.0-alpha02 specify a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). Expressive follows the page and alpha02 at 3 dp.",
   "compose": {
    "value": "2dp",
    "file": "TextFieldDefaults.kt",

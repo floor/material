@@ -59,7 +59,11 @@ export const withTextField =
     const dropdownIcon = getIcon("expand-more",
       '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M7 10l5 5 5-5H7z"/></svg>');
 
-    // Create text field component
+    // Create text field component. Select keeps the M3 Select text field
+    // appearance (the baseline filled/outlined geometry and tokens) through
+    // its own stylesheet, which pins the baseline text-field token set and the
+    // outlined legacy notch; the background component now defaults to
+    // Expressive.
     const textField = createTextField({
       class: processClassNames((config as BaseComponentConfig).className || ""),
       label: config.label,

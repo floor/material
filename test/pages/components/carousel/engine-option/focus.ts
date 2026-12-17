@@ -52,10 +52,12 @@ const span = (item) => {
   if (!item) return null;
   if (item.style.visibility === "hidden") return 0;
   const r = item.getBoundingClientRect(), v = strip.getBoundingClientRect();
-  const m = /inset\\(([\\d.]+)(?:px)? ([\\d.]+)(?:px)?/.exec(item.style.clipPath);
-  const inset = m ? Number(vertical ? m[1] : m[2]) : 0;
+  const raw = /^inset\\(([^)]+)\\)/.exec(item.style.clipPath)?.[1]?.split(/\\s+round\\s+/)[0]?.trim().split(/\\s+/) ?? [];
+  const sides = raw.map((value) => (value.endsWith("%") ? 0 : parseFloat(value) || 0));
+  const startInset = vertical ? sides[0] ?? 0 : sides.length >= 4 ? sides[3] : sides.length === 1 ? sides[0] : 0;
+  const endInset = vertical ? sides.length >= 3 ? sides[2] : sides[0] ?? 0 : sides.length === 1 ? sides[0] : sides[1] ?? 0;
   const [from, to, lo, hi] = vertical ? [r.top, r.bottom, v.top, v.bottom] : [r.left, r.right, v.left, v.right];
-  return Math.round(Math.max(0, Math.min(to - inset, hi) - Math.max(from + inset, lo)));
+  return Math.round(Math.max(0, Math.min(to - endInset, hi) - Math.max(from + startInset, lo)));
 };
 const focus = () => {
   const el = document.activeElement, item = el?.closest?.(".mtrl-carousel__item");
