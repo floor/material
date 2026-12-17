@@ -96,10 +96,15 @@ const mount: Case["mount"] = (mtrl,host,data) => {
 
 const input=".mtrl-text-field__input";
 const field=".mtrl-text-field__field";
-const parts = [
+// The Expressive outlined field draws its container as one continuous ring on
+// the notch element; the legacy 3.16 opt-in and baseline routing keep the
+// three segments, with the leading segment as the outline part.
+const outlineSelector = (variant: "filled" | "outlined", legacy = false): string =>
+  variant === "outlined" && !legacy ? ".mtrl-text-field__outline-notch" : ".mtrl-text-field__outline-leading";
+const partsFor = (variant: "filled" | "outlined", legacy = false) => [
   part("input",input), part("field",field), part("root",".mtrl-text-field"),
   part("indicator",field,"::before"), part("label",".mtrl-text-field__label"),
-  part("placeholder",input,"::placeholder"),part("outline",".mtrl-text-field__outline-leading"),
+  part("placeholder",input,"::placeholder"),part("outline",outlineSelector(variant, legacy)),
   part("outlineEnd",".mtrl-text-field__outline-trailing"),part("notch",".mtrl-text-field__outline-notch"),
   part("helper",".mtrl-text-field__helper"),part("counter",".mtrl-text-field__counter"),part("support",".mtrl-text-field__supporting"),
   part("leading",".mtrl-text-field__leading-icon"),part("leadingIcon",".mtrl-text-field__leading-icon svg"),
@@ -109,6 +114,7 @@ const parts = [
 const cases: Case[] = [];
 for (const variant of ["filled","outlined"] as const) {
   const base:Data = {variant,direction:"ltr",state:"rest"};
+  const parts = partsFor(variant);
   const add = (id:string, config:Data, scheme:"light"|"dark"="light",density=0) => cases.push({
     id:`${variant}/${id}`,mount,config,scheme,density,state:config.state,
     focusTarget:config.state==="focus"?input:undefined,
@@ -179,10 +185,11 @@ for (const variant of ["filled","outlined"] as const) {
 const paintProperties = [...fieldProperties, "backgroundImage", "content"];
 for (const variant of ["filled", "outlined"] as const) {
   const base: Data = { variant, direction: "ltr", state: "rest" };
+  const parts = partsFor(variant);
   const namedFieldParts = [
     ...parts, part("supporting-text", ".mtrl-text-field__helper"),
     part("label-text", ".mtrl-text-field__label"),
-    part("container", variant === "filled" ? input : ".mtrl-text-field__outline-leading"),
+    part("container", variant === "filled" ? input : outlineSelector(variant)),
   ];
   cases.push({
     id: `${variant}/probe/field rest`, mount, config: base, properties: fieldProperties, parts: namedFieldParts,
@@ -223,7 +230,14 @@ const defaultCases = new Map(cases.map(item => [item.id, item]));
 for (const id of textFieldBaselineCases) {
   const original = defaultCases.get(id);
   if (!original) throw new Error(`Missing Text Field Baseline source fixture: ${id}`);
-  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss } });
+  // The 3.16 opt-in keeps the legacy three-segment outline: measure its
+  // leading segment and container where the default expressive fixture
+  // measures the continuous ring.
+  const legacyParts = (original.parts ?? []).map(item =>
+    item.name === "outline" || (item.name === "container" && item.selector === ".mtrl-text-field__outline-notch")
+      ? { ...item, selector: ".mtrl-text-field__outline-leading" }
+      : item);
+  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss }, parts: legacyParts });
 }
 
 await runFieldFixture("text-field", cases, caseId => {
