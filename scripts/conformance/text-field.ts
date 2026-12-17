@@ -63,11 +63,12 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     host.append(probe);
   }
   if (focusOffset) {
-    // Outlined focus draws its 3px indicator as an inward border on the outline
-    // segments rather than a CSS outline. Measure the signed distance from the
-    // field's outer top edge to the painted inner top edge of the straight
-    // trailing segment: a flush 3px inward border yields -3px, and shifting the
-    // segment moves the reading by the same signed amount.
+    // Outlined focus draws its indicator as an inward border on the outline
+    // rather than a CSS outline. Measure the signed distance from the field's
+    // outer top edge to the painted inner top edge of the straight top border:
+    // Expressive paints one continuous ring on the notch segment (2px focus),
+    // the 3.16 baseline routes the notched three-segment trailing border
+    // (3px focus). A flush inward border yields the negative border width.
     const probe = document.createElement("span");
     probe.dataset.focusOffset = "";
     probe.setAttribute("aria-hidden", "true");
@@ -76,8 +77,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     const sync = () => {
       if (!field.element.isConnected) return;
       const fieldEl = field.element.querySelector<HTMLElement>(".mtrl-text-field__field");
-      const segment = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
-      if (!fieldEl || !segment) throw new Error("Missing field or outline trailing segment for focus offset");
+      const trailing = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
+      const ring = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-notch");
+      const segment = trailing && getComputedStyle(trailing).display !== "none" ? trailing : ring;
+      if (!fieldEl || !segment) throw new Error("Missing field or outline ring segment for focus offset");
       const fieldRect = fieldEl.getBoundingClientRect();
       const segRect = segment.getBoundingClientRect();
       const borderTop = Number.parseFloat(getComputedStyle(segment).borderTopWidth);
