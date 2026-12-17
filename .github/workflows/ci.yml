@@ -48,6 +48,7 @@ on:
   merge_group:
   schedule:
     - cron: "17 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read

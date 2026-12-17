@@ -48,6 +48,10 @@ on:
         description: "For previews, verify without publishing"
         type: boolean
         default: true
+      nightly_run_id:
+        description: "Optional scheduled CI run ID to verify as the nightly proof"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -759,6 +763,39 @@ jobs:
           bun scripts/release-notes.ts "$VERSION" > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" --title "material $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag --latest
 
+  # Opens a true forward-merge PR (`main` -> `next`) after a stable release
+  # publishes, so `next` receives the release commit via merge (never a
+  # cherry-pick copy). Holds no OIDC token.
+  release-forward-merge:
+    if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
+    needs: [release-verify, release-publish, release-github]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - name: Open forward-merge PR from main into next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.release-verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main next
+          bun scripts/release/forward-merge.ts
+
   # Notifies floor/md3.io after a successful stable npm publish only.
   # Never writes to npm (no OIDC token); skips cleanly with a notice when
   # MD3IO_DISPATCH_TOKEN is absent so an unconfigured token never fails a release.
@@ -873,6 +910,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.preview && inputs.version == '' &&
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
@@ -920,7 +958,8 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsS --compressed --retry 3 https://registry.npmjs.org/material -o "$RUNNER_TEMP/preview-registry.json"
-          bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"
+          today="$(date -u +%Y-%m-%d)"
+          bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today" >> "$GITHUB_OUTPUT"
 
       - name: Verify full CI on that exact next source
         id: proof
@@ -928,8 +967,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ steps.head.outputs.sha }}
+          NIGHTLY_RUN_ID: ${{ inputs.nightly_run_id }}
         run: |
           set -euo pipefail
+          if [ -n "$NIGHTLY_RUN_ID" ]; then
+            [[ "$NIGHTLY_RUN_ID" =~ ^[0-9]+$ ]]
+            nightly_runs="$RUNNER_TEMP/preview-nightly-runs.json"
+            statuses="$RUNNER_TEMP/preview-statuses.json"
+            gh api "repos/floor/material/actions/runs/$NIGHTLY_RUN_ID" | jq '{workflow_runs: [.]}' > "$nightly_runs"
+            gh api "repos/floor/material/commits/$SOURCE_SHA/status" > "$statuses"
+            bun scripts/next-preview.ts nightly-proof "$SOURCE_SHA" "$nightly_runs" "$statuses" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           runs="$RUNNER_TEMP/preview-runs.json"
           jobs="$RUNNER_TEMP/preview-jobs.json"
           gh api "repos/floor/material/actions/workflows/ci.yml/runs?branch=next&event=push&head_sha=$SOURCE_SHA&per_page=1" > "$runs"
@@ -961,8 +1010,11 @@ jobs:
         if: steps.plan.outputs.publish == 'false' || steps.proof.outputs.green == 'false'
         env:
           PUBLISH: ${{ steps.plan.outputs.publish }}
+          SKIP_REASON: ${{ steps.plan.outputs.skip_reason }}
         run: |
-          if [ "$PUBLISH" = false ]; then
+          if [ "$PUBLISH" = false ] && [ "$SKIP_REASON" = already-published-today ]; then
+            echo "A daily npm next preview was already published today (UTC)."
+          elif [ "$PUBLISH" = false ]; then
             echo "npm next already contains this source revision."
           else
             echo "The current next revision has no eligible full CI proof."
@@ -1032,6 +1084,7 @@ jobs:
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next')))
     needs: preview-verify
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     environment: npm-publish
     permissions:
       id-token: write

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, previewIsCurrent, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
+import { nextVersion, previewIsCurrent, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
 import { run } from "../../scripts/package-fixture";
 
@@ -34,6 +34,14 @@ test("skips exactly the source revision already published", () => {
   expect(previewIsCurrent(sha, {})).toBe(false);
   expect(previewIsCurrent(sha, undefined)).toBe(false);
   expect(() => previewIsCurrent(sha, { gitHead: "garbled" })).toThrow();
+});
+
+test("enforces at most one preview per UTC day when todayUtc is supplied", () => {
+  const times = { "3.20.0-next.4": "2026-12-17T04:10:00.000Z", "3.20.0": "2026-12-17T03:00:00.000Z" };
+  expect(previewPublishedToday("3.20.0-next.4", times, "2026-12-17")).toBe(true);
+  expect(previewPublishedToday("3.20.0-next.4", times, "2026-12-18")).toBe(false);
+  expect(previewPublishedToday("3.20.0", times, "2026-12-17")).toBe(false);
+  expect(previewPublishedToday(undefined, times, "2026-12-17")).toBe(false);
 });
 
 test("accepts a green full push run on the exact next revision", () => {

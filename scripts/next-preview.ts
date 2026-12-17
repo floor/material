@@ -17,6 +17,7 @@ interface Tags {
 interface Registry {
   "dist-tags": Tags;
   versions: Record<string, { gitHead?: string }>;
+  time?: Record<string, string>;
 }
 
 interface WorkflowRun {
@@ -73,6 +74,16 @@ export function previewIsCurrent(sha: string, preview: { gitHead?: string } | un
   if (preview?.gitHead === undefined) return false;
   assert.match(preview.gitHead, shaPattern, "Invalid registry gitHead");
   return preview.gitHead === sha;
+}
+
+export function previewPublishedToday(
+  nextTag: string | undefined,
+  times: Record<string, string> | undefined,
+  todayUtc: string,
+): boolean {
+  if (!nextTag || !previewPattern.test(nextTag)) return false;
+  const publishedAt = times?.[nextTag];
+  return typeof publishedAt === "string" && publishedAt.slice(0, 10) === todayUtc;
 }
 
 export function fullNextPushGreen(sha: string, latest: WorkflowRun | undefined, jobs: WorkflowJob[]): boolean {
@@ -242,13 +253,17 @@ async function main(): Promise<void> {
     });
     console.log(`green=${green}`);
   } else if (command === "plan") {
-    const [sha, registryFile, manifestFile] = args as [string, string, string];
+    const [sha, registryFile, manifestFile, todayUtc] = args as [string, string, string, string | undefined];
     const data = await Bun.file(registryFile).json() as Registry;
     const tags = data["dist-tags"];
     const previous = tags.next === undefined ? undefined : data.versions[tags.next];
     assert(tags.next === undefined || previous, "npm next points to missing metadata");
     if (previewIsCurrent(sha, previous)) {
-      console.log("publish=false");
+      console.log("publish=false\nskip_reason=up-to-date");
+      return;
+    }
+    if (todayUtc && previewPublishedToday(tags.next, data.time, todayUtc)) {
+      console.log("publish=false\nskip_reason=already-published-today");
       return;
     }
     const { name, version } = await Bun.file(manifestFile).json();

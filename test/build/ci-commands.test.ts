@@ -524,7 +524,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("runs on the merge queue, with every job and the same required check", () => {
     const raw = workflow as unknown as { on: Record<string, unknown> };
-    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule"]);
+    expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_dispatch"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
     for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
