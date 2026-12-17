@@ -151,8 +151,70 @@ export async function stampPreviewManifest(directory: string, version: string, s
 export function verifyPreviewTags(tags: Tags, version: string, latest: string): void {
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
-  assert.equal(tags.next, version, "npm next did not move to the verified preview");
-  assert.equal(tags.latest, latest, "npm latest changed during preview publication");
+  assert.equal(tags.latest, latest,
+    `npm latest drifted during preview publication: expected ${latest}, observed ${tags.latest ?? "(missing)"}`);
+  assert.equal(tags.next, version,
+    `npm next did not reach the verified preview: expected ${version}, observed ${tags.next ?? "(missing)"}`);
+}
+
+export const PREVIEW_TAGS_URL = "https://registry.npmjs.org/-/package/material/dist-tags";
+export const PREVIEW_TAGS_POLL_BUDGET_MS = 600_000;
+export const PREVIEW_TAGS_POLL_BACKOFF_MS = [5_000, 10_000, 15_000, 30_000] as const;
+
+export async function readPreviewTags(url = PREVIEW_TAGS_URL, fetchImpl: typeof fetch = fetch): Promise<Tags> {
+  const response = await fetchImpl(url, { headers: { "Cache-Control": "no-cache" } });
+  if (!response.ok) throw new Error(`npm dist-tags request failed: HTTP ${response.status} for ${url}`);
+  return await response.json() as Tags;
+}
+
+export interface PollPreviewTagsOptions {
+  version: string;
+  latest: string;
+  fetchTags: () => Promise<Tags>;
+  sleep: (ms: number) => Promise<void>;
+  now?: () => number;
+  budgetMs?: number;
+  backoffMs?: readonly number[];
+}
+
+export async function pollPreviewTags(options: PollPreviewTagsOptions): Promise<Tags> {
+  const { version, latest, fetchTags, sleep } = options;
+  assert.match(version, previewPattern);
+  assert(latest, "Missing baseline npm latest tag");
+  const now = options.now ?? Date.now;
+  const budgetMs = options.budgetMs ?? PREVIEW_TAGS_POLL_BUDGET_MS;
+  const backoffMs = options.backoffMs ?? PREVIEW_TAGS_POLL_BACKOFF_MS;
+  assert(budgetMs > 0 && backoffMs.length > 0, "Poll budget and backoff must be positive");
+  const started = now();
+  let lastRead: Tags | undefined;
+  let lastError: string | undefined;
+  let attempt = 0;
+  for (;;) {
+    let read: Tags | undefined;
+    try {
+      read = await fetchTags();
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    if (read) {
+      lastRead = read;
+      lastError = undefined;
+      if (read.latest !== latest) {
+        throw new Error(`npm latest drifted during preview publication: expected ${latest}, observed ${read.latest ?? "(missing)"} (next=${read.next ?? "(missing)"})`);
+      }
+      if (read.next === version) return read;
+    }
+    const elapsed = now() - started;
+    if (elapsed >= budgetMs) break;
+    const delay = backoffMs[Math.min(attempt, backoffMs.length - 1)]!;
+    await sleep(Math.min(delay, budgetMs - elapsed));
+    attempt += 1;
+  }
+  const observed = lastRead
+    ? `last read next=${lastRead.next ?? "(missing)"}, latest=${lastRead.latest ?? "(missing)"}`
+    : "no dist-tags response";
+  const detail = lastRead && lastError ? `${observed}; last error: ${lastError}` : lastRead ? observed : lastError ?? observed;
+  throw new Error(`npm preview ${version} not confirmed within ${Math.round(budgetMs / 1000)}s: ${detail}`);
 }
 
 async function main(): Promise<void> {
@@ -203,11 +265,20 @@ async function main(): Promise<void> {
     assert.equal(manifest.gitHead, sha);
     const digest = createHash("sha512").update(Buffer.from(await Bun.file(tarball).arrayBuffer())).digest("hex");
     console.log(`sha512=${digest}`);
+  } else if (command === "poll-tags") {
+    const [version, latest] = args as [string, string];
+    await pollPreviewTags({
+      version,
+      latest,
+      fetchTags: () => readPreviewTags(),
+      sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+    });
+    console.log(`Verified npm next at ${version} and latest at ${latest}.`);
   } else if (command === "tags") {
     const [file, version, latest] = args as [string, string, string];
     verifyPreviewTags(await Bun.file(file).json(), version, latest);
   } else {
-    throw new Error("Usage: next-preview.ts <proof|nightly-proof|pr-proof|plan|stamp|inspect|tags> ...");
+    throw new Error("Usage: next-preview.ts <proof|nightly-proof|pr-proof|plan|stamp|inspect|poll-tags|tags> ...");
   }
 }
 
