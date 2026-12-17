@@ -180,14 +180,16 @@ describe("G5 — Filled TextField active indicator in forced-colors", () => {
   const filledFocusBefore =
     ".mtrl-text-field--filled.mtrl-text-field--focused .mtrl-text-field__field::before";
 
-  test("replaces the stripped background-color bar with a 3px solid CanvasText border-top in forced-colors", () => {
+  test("replaces the stripped background-color bar with a CanvasText border-top in forced-colors, none in the indicator-less Expressive default", () => {
     expect(declValue(hc, filledFocusBefore, "opacity")).toBe("1");
     expect(declValue(hc, filledFocusBefore, "background-color")).toMatch(
       /^transparent|rgba\(0,\s*0,\s*0,\s*0\)$/
     );
     expect(declValue(hc, filledFocusBefore, "height")).toBe("0");
+    // Expressive has no active indicator (0px fallback); baseline is 2px and
+    // the 3.16 opt-in 3px through the same custom property.
     expect(declValue(hc, filledFocusBefore, "border-top")).toBe(
-      "3px solid CanvasText"
+      "var(--mtrl-text-field-focus-underline-height, 0px) solid CanvasText"
     );
   });
 });

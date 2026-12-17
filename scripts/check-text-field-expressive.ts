@@ -1,0 +1,355 @@
+// The text field's M3 Expressive variants and states, rendered from the
+// component stylesheet in Chromium and WebKit.
+//
+// Variants: filled (default), outlined and baseline. States: rest, hover,
+// focus, error and disabled. For each it measures corner radii, active
+// indicator presence/height, label position and colour, container colour and
+// (outlined) outline width, colour and radius. The 3.16 compatibility opt-in
+// is checked alongside, since it keeps the baseline appearance.
+//
+// On the mid-migration tree (before this change):
+//   - filled fails: 12px top corners and the square bottom corners, the 1px
+//     rest / 2px focus active indicator, and the primary focused label;
+//   - outlined fails: the notched three-segment outline (label centred on the
+//     top edge, 4px corners, 3px focused outline) instead of the continuous
+//     16px outline with the label inside;
+//   - baseline cannot be checked there: the `baseline` variant does not exist
+//     yet, so its assertions run only when the factory reports the variant.
+// After the change all three pass, and the 3.16 opt-in assertions pass on both
+// trees.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { webkit, type Browser, type BrowserContext } from "playwright";
+import * as sass from "sass";
+import type createTextField from "../src/components/text-field";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
+import { baseStyles, componentStyles } from "./style-manifest";
+
+type FieldWindow = Window & {
+  createTextField: typeof createTextField;
+};
+
+const built = await Bun.build({
+  entrypoints: [resolve("src/components/text-field/index.ts")],
+  target: "browser",
+});
+assert(built.success, String(built.logs));
+const dataUrl = `data:text/javascript;base64,${Buffer.from(await built.outputs[0].text()).toString("base64")}`;
+
+const css = sass.compileString(
+  [...baseStyles, componentStyles["text-field"].source]
+    .map(s => `@use "${s}";`)
+    .concat('@use "compat/3.16" as compatibility;')
+    .join("\n"),
+  { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent },
+).css;
+
+const STATES = ["rest", "hover", "focus", "error", "disabled"] as const;
+type Variant = "filled" | "outlined" | "baseline";
+type State = (typeof STATES)[number];
+
+const approx = (actual: number, expected: number, tolerance: number, message: string): void => {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected}`);
+};
+
+type Reading = {
+  roles: Record<string, string>;
+  radius: [string, string, string, string];
+  background: string;
+  backgroundImage: string;
+  borderBottom: [string, string];
+  inputColor: string;
+  before: { content: string; height: string; opacity: string; color: string };
+  labelColor: string;
+  labelOpacity: string;
+  labelCentre: number;
+  labelTop: number;
+  notch: { radius: [string, string, string, string]; width: [string, string, string, string]; color: [string, string, string, string] } | null;
+  leadingDisplay: string | null;
+  trailingDisplay: string | null;
+  leadingWidth: string | null;
+};
+
+const read = async (page: import("playwright").Page): Promise<Reading> => page.evaluate(() => {
+  const root = document.querySelector<HTMLElement>(".mtrl-text-field")!;
+  const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
+  const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
+  const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
+  const notch = root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch");
+  const leading = root.querySelector<HTMLElement>(".mtrl-text-field__outline-leading");
+  const trailing = root.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
+
+  const role = (name: string, alpha?: number): string => {
+    const probe = document.createElement("i");
+    probe.style.color = alpha === undefined
+      ? `var(--mtrl-sys-color-${name})`
+      : `color-mix(in srgb, var(--mtrl-sys-color-${name}) ${Number((alpha * 100).toFixed(4))}%, transparent)`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  };
+  const roles: Record<string, string> = {
+    "surface-container": role("surface-container"),
+    "surface-container-highest": role("surface-container-highest"),
+    outline: role("outline"),
+    "on-surface-variant": role("on-surface-variant"),
+    "on-surface": role("on-surface"),
+    primary: role("primary"),
+    error: role("error"),
+    "on-error-container": role("on-error-container"),
+    "on-surface@0.1": role("on-surface", 0.1),
+    "on-surface@0.04": role("on-surface", 0.04),
+    "on-surface@0.12": role("on-surface", 0.12),
+    "on-surface@0.38": role("on-surface", 0.38),
+  };
+
+  const inputStyle = getComputedStyle(input);
+  const before = getComputedStyle(field, "::before");
+  const labelStyle = getComputedStyle(label);
+  const fieldBox = field.getBoundingClientRect();
+  const labelBox = label.getBoundingClientRect();
+  const notchStyle = notch ? getComputedStyle(notch) : null;
+  const r = (value: number) => Math.round(value * 100) / 100;
+  return {
+    roles,
+    radius: [
+      inputStyle.borderTopLeftRadius,
+      inputStyle.borderTopRightRadius,
+      inputStyle.borderBottomRightRadius,
+      inputStyle.borderBottomLeftRadius,
+    ],
+    background: inputStyle.backgroundColor,
+    backgroundImage: inputStyle.backgroundImage,
+    borderBottom: [inputStyle.borderBottomWidth, inputStyle.borderBottomColor],
+    inputColor: inputStyle.color,
+    before: {
+      content: before.content,
+      height: before.height,
+      opacity: before.opacity,
+      color: before.backgroundColor,
+    },
+    labelColor: labelStyle.color,
+    labelOpacity: labelStyle.opacity,
+    labelCentre: r(labelBox.top + labelBox.height / 2 - fieldBox.top),
+    labelTop: r(labelBox.top - fieldBox.top),
+    notch: notchStyle ? {
+      radius: [
+        notchStyle.borderTopLeftRadius,
+        notchStyle.borderTopRightRadius,
+        notchStyle.borderBottomRightRadius,
+        notchStyle.borderBottomLeftRadius,
+      ],
+      width: [
+        notchStyle.borderTopWidth,
+        notchStyle.borderRightWidth,
+        notchStyle.borderBottomWidth,
+        notchStyle.borderLeftWidth,
+      ],
+      color: [
+        notchStyle.borderTopColor,
+        notchStyle.borderRightColor,
+        notchStyle.borderBottomColor,
+        notchStyle.borderLeftColor,
+      ],
+    } : null,
+    leadingDisplay: leading ? getComputedStyle(leading).display : null,
+    trailingDisplay: trailing ? getComputedStyle(trailing).display : null,
+    leadingWidth: leading ? getComputedStyle(leading).borderTopWidth : null,
+  };
+});
+
+const transparent = (color: string): boolean => color === "rgba(0, 0, 0, 0)" || color === "transparent";
+
+async function run(browser: Browser | BrowserContext, engine: string): Promise<string[]> {
+  const failures: string[] = [];
+  const check = (ok: boolean, message: string): void => {
+    if (!ok) failures.push(`${engine}: ${message}`);
+  };
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 800, height: 600 });
+  try {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setContent(`<!doctype html><html data-theme="baseline" data-theme-mode="light"><body style="padding:32px"></body></html>`);
+    await page.addStyleTag({ content: css });
+    await page.evaluate(async entry => {
+      (window as unknown as FieldWindow).createTextField = (await import(entry)).default;
+    }, dataUrl);
+
+    const mount = async (variant: Variant, state: State, compat = false): Promise<boolean> => {
+      const supported = await page.evaluate(({ variant, state, compat }) => {
+        const host = document.createElement("div");
+        host.id = "host";
+        if (compat) host.setAttribute("data-material-compat", "3.16");
+        document.body.replaceChildren(host);
+        const field = (window as unknown as FieldWindow).createTextField({
+          variant,
+          label: "Name",
+          error: state === "error",
+          disabled: state === "disabled",
+        } as never);
+        field.element.style.width = "280px";
+        host.append(field.element);
+        return field.getVariant() === variant;
+      }, { variant, state, compat });
+      if (!supported) return false;
+      // Clear any pointer left on the previous field so only the state under
+      // test applies.
+      if (state !== "hover") await page.mouse.move(0, 0);
+      await settle(page, { target: ".mtrl-text-field" });
+      if (state === "hover") await page.locator(".mtrl-text-field").hover();
+      if (state === "focus") await page.locator(".mtrl-text-field__input").focus();
+      await settle(page, { target: ".mtrl-text-field" });
+      return true;
+    };
+
+    // ---- filled (M3 Expressive) ----
+    for (const state of STATES) {
+      assert.ok(await mount("filled", state));
+      const r = await read(page);
+      const id = `filled ${state}`;
+      check(r.radius.every(v => v === "16px"), `${id} corners ${r.radius.join(" ")} expected 16px on all four`);
+      check(r.borderBottom[0] === "0px", `${id} active indicator border ${r.borderBottom[0]} expected 0px`);
+      check(r.before.height === "0px", `${id} active indicator pseudo height ${r.before.height} expected 0px`);
+      if (state === "disabled") {
+        check(r.background === r.roles["on-surface@0.1"], `${id} container ${r.background} expected on-surface 0.1`);
+        check(r.labelColor === r.roles["on-surface"] && r.labelOpacity === "0.38", `${id} label ${r.labelColor}/${r.labelOpacity} expected on-surface at 0.38`);
+        approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+      } else {
+        check(r.background === r.roles["surface-container"], `${id} container ${r.background} expected surface-container`);
+        if (state === "error") {
+          check(r.labelColor === r.roles.error, `${id} label ${r.labelColor} expected error`);
+        } else {
+          check(r.labelColor === r.roles["on-surface-variant"], `${id} label ${r.labelColor} expected on-surface-variant`);
+        }
+        if (state === "focus") {
+          approx(r.labelTop, 8, 0.75, `${id} floated label top`);
+          approx(r.labelCentre, 16, 0.75, `${id} floated label centre`);
+        } else {
+          approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+        }
+        if (state === "hover" || state === "focus") {
+          check(r.backgroundImage.startsWith("linear-gradient"), `${id} state layer ${r.backgroundImage}`);
+        }
+      }
+    }
+
+    // ---- outlined (M3 Expressive) ----
+    for (const state of STATES) {
+      assert.ok(await mount("outlined", state));
+      const r = await read(page);
+      const id = `outlined ${state}`;
+      check(transparent(r.background), `${id} container ${r.background} expected transparent`);
+      check(r.before.content === "none", `${id} active indicator pseudo content ${r.before.content} expected none`);
+      check(r.leadingDisplay === "none" && r.trailingDisplay === "none", `${id} outline segments ${r.leadingDisplay}/${r.trailingDisplay} expected none`);
+      check(r.notch !== null, `${id} outline notch missing`);
+      if (!r.notch) continue;
+      check(r.notch.radius.every(v => v === "16px"), `${id} outline radii ${r.notch.radius.join(" ")} expected 16px`);
+      const expectedWidth = state === "focus" ? "2px" : "1px";
+      check(r.notch.width.every(v => v === expectedWidth), `${id} outline widths ${r.notch.width.join(" ")} expected ${expectedWidth}`);
+      const expectedColor = state === "disabled" ? r.roles["on-surface@0.12"]
+        : state === "focus" ? r.roles.primary
+        : state === "hover" ? r.roles["on-surface"]
+        : state === "error" ? r.roles.error
+        : r.roles.outline;
+      check(r.notch.color.every(v => v === expectedColor), `${id} outline colours ${r.notch.color.join(" ")} expected ${expectedColor}`);
+      if (state === "disabled") {
+        check(r.labelOpacity === "0.38", `${id} label opacity ${r.labelOpacity} expected 0.38`);
+        approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+      } else {
+        if (state === "error") {
+          check(r.labelColor === r.roles.error, `${id} label ${r.labelColor} expected error`);
+        } else {
+          check(r.labelColor === r.roles["on-surface-variant"], `${id} label ${r.labelColor} expected on-surface-variant`);
+        }
+        if (state === "focus") {
+          approx(r.labelTop, 8, 0.75, `${id} floated label top`);
+          approx(r.labelCentre, 16, 0.75, `${id} floated label centre`);
+        } else {
+          approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+        }
+      }
+    }
+
+    // ---- baseline (M3 baseline filled) ----
+    if (await mount("baseline", "rest")) {
+      for (const state of STATES) {
+        assert.ok(await mount("baseline", state));
+        const r = await read(page);
+        const id = `baseline ${state}`;
+        check(r.radius[0] === "4px" && r.radius[1] === "4px" && r.radius[2] === "0px" && r.radius[3] === "0px",
+          `${id} corners ${r.radius.join(" ")} expected 4px 4px 0px 0px`);
+        if (state === "disabled") {
+          check(r.background === r.roles["on-surface@0.04"], `${id} container ${r.background} expected on-surface 0.04`);
+          check(r.borderBottom[1] === r.roles["on-surface@0.38"], `${id} indicator ${r.borderBottom.join(" ")} expected on-surface 0.38`);
+          check(r.labelOpacity === "0.38", `${id} label opacity ${r.labelOpacity} expected 0.38`);
+          approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+        } else {
+          check(r.background === r.roles["surface-container-highest"], `${id} container ${r.background} expected surface-container-highest`);
+          check(r.borderBottom[0] === "1px", `${id} active indicator border ${r.borderBottom[0]} expected 1px`);
+          if (state === "focus") {
+            check(r.before.opacity === "1" && r.before.height === "2px", `${id} focus indicator ${r.before.opacity}/${r.before.height} expected 1/2px`);
+            check(r.before.color === r.roles.primary, `${id} focus indicator colour ${r.before.color} expected primary`);
+            check(r.labelColor === r.roles.primary, `${id} label ${r.labelColor} expected primary`);
+            approx(r.labelTop, 8, 0.75, `${id} floated label top`);
+            approx(r.labelCentre, 16, 0.75, `${id} floated label centre`);
+          } else {
+            check(r.before.opacity === "0", `${id} resting indicator pseudo opacity ${r.before.opacity} expected 0`);
+            if (state === "hover") {
+              check(r.borderBottom[1] === r.roles["on-surface"], `${id} hover indicator ${r.borderBottom[1]} expected on-surface`);
+              check(r.labelColor === r.roles["on-surface-variant"], `${id} label ${r.labelColor} expected on-surface-variant`);
+            } else if (state === "error") {
+              check(r.borderBottom[1] === r.roles.error, `${id} error indicator ${r.borderBottom[1]} expected error`);
+              check(r.labelColor === r.roles.error, `${id} label ${r.labelColor} expected error`);
+            } else {
+              check(r.borderBottom[1] === r.roles["on-surface-variant"], `${id} rest indicator ${r.borderBottom[1]} expected on-surface-variant`);
+              check(r.labelColor === r.roles["on-surface-variant"], `${id} label ${r.labelColor} expected on-surface-variant`);
+            }
+            approx(r.labelCentre, 28, 0.5, `${id} resting label centre`);
+          }
+        }
+      }
+    } else {
+      console.log(`${engine}: baseline variant unavailable on this tree; baseline assertions skipped.`);
+    }
+
+    // ---- 3.16 compatibility opt-in keeps the baseline appearance ----
+    assert.ok(await mount("filled", "focus", true), "compat filled mount");
+    const compatFilled = await read(page);
+    check(compatFilled.radius[0] === "4px" && compatFilled.radius[1] === "4px" && compatFilled.radius[2] === "0px" && compatFilled.radius[3] === "0px",
+      `compat filled corners ${compatFilled.radius.join(" ")} expected 4px 4px 0px 0px`);
+    check(compatFilled.background === compatFilled.roles["surface-container-highest"], `compat filled container ${compatFilled.background} expected surface-container-highest`);
+    check(compatFilled.before.height === "3px" && compatFilled.before.opacity === "1", `compat filled focus underline ${compatFilled.before.height}/${compatFilled.before.opacity} expected 3px/1`);
+    check(compatFilled.labelColor === compatFilled.roles.primary, `compat filled focus label ${compatFilled.labelColor} expected primary`);
+    assert.ok(await mount("outlined", "focus", true), "compat outlined mount");
+    const compatOutlined = await read(page);
+    check(compatOutlined.leadingDisplay === "block" && compatOutlined.trailingDisplay === "block", `compat outlined segments ${compatOutlined.leadingDisplay}/${compatOutlined.trailingDisplay} expected block`);
+    check(compatOutlined.notch !== null && compatOutlined.notch.radius.every(v => v === "0px"), `compat outlined notch radii ${compatOutlined.notch?.radius.join(" ")} expected 0px`);
+    check(compatOutlined.notch !== null && compatOutlined.notch.width[0] === "3px" && compatOutlined.notch.width[2] === "3px" && compatOutlined.leadingWidth === "3px",
+      `compat outlined focus widths notch top/bottom ${compatOutlined.notch?.width[0]}/${compatOutlined.notch?.width[2]} leading ${compatOutlined.leadingWidth} expected 3px`);
+    check(compatOutlined.labelColor === compatOutlined.roles.primary, `compat outlined focus label ${compatOutlined.labelColor} expected primary`);
+    approx(compatOutlined.labelCentre, 0, 1, "compat outlined floated label centre");
+  } finally {
+    await page.close();
+  }
+  return failures;
+}
+
+const failures: string[] = [];
+const chromium = await launchChromium({ viewport: { width: 800, height: 600 } });
+try {
+  failures.push(...await run(chromium, "chromium"));
+} finally {
+  await chromium.close();
+}
+let wk: Browser | null = null;
+try {
+  wk = await webkit.launch({ headless: true });
+  failures.push(...await run(wk, "webkit"));
+} finally {
+  if (wk) await wk.close();
+}
+
+assert.deepEqual(failures, [], `${failures.length} text field Expressive assertions failed`);
+console.log("Text field Expressive variants (filled, outlined, baseline), states and the 3.16 opt-in passed in Chromium and WebKit.");
