@@ -42,10 +42,13 @@ const iconControl = (label: string) =>
 // A text-bearing trailing control on an item with no headline attribute: the
 // implicit headline must keep the authored wording, not the control's text.
 const implicitItem = `<m-list-item>Wi-Fi <button type="button" slot="trailing">On</button></m-list-item>`;
+// A Comment node in the item's light DOM (or an SSR hydration marker) must not
+// contribute: only Text nodes and non-trailing Elements form the implicit headline.
+const commentItem = `<m-list-item value="wifi-comment">Wi-Fi <!-- marker --><button type="button" slot="trailing">On</button></m-list-item>`;
 const ssrHtml = renderElement(
   "m-list",
   { "aria-label": "Results" },
-  item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")) + implicitItem,
+  item("Result 1", "Details 1", iconControl("More actions")) + item("Result 2", "Details 2", iconControl("Filter results")) + implicitItem + commentItem,
 );
 
 // A synchronous read of the pre-upgrade paint runs before the module defines
@@ -63,6 +66,7 @@ const pageHtml = `<!doctype html>
       ${item("Result 1", "Details 1", iconControl("More actions"))}
       ${item("Result 2", "Details 2", iconControl("Filter results"))}
       ${implicitItem}
+      ${commentItem}
       <m-list-item headline="Result 3" trailing-text="100+">Attribute row</m-list-item>
     </m-list>
   </section>
@@ -85,6 +89,7 @@ const pageHtml = `<!doctype html>
           gap: box(trailing).left - box(text).right,
           top: box(trailing).top - rowBox.top,
           bottom: rowBox.bottom - box(trailing).bottom,
+          headline: row.querySelector(".mtrl-list__headline")?.textContent ?? "",
         };
       });
     };
@@ -223,25 +228,35 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
 
     // The slotted controls paint the factory's icon-button boxes in the element
     // form; the chip's non-square geometry is held by the factory reference.
-    assert.equal(client.length, 4, `${engine}: client rows`);
+    assert.equal(client.length, 5, `${engine}: client rows`);
     sameBoxes(client[0]!, factory[0]!, `${engine} client icon-button`, failures);
     sameBoxes(client[1]!, factory[0]!, `${engine} client second icon-button`, failures);
     for (const i of [0, 1]) {
       assert.ok(client[i]!.control && near(client[i]!.control[0], 40) && near(client[i]!.control[1], 40),
         `${engine} client row ${i}: the icon button is the trailing control ${JSON.stringify(client[i])}`);
     }
-    assert.equal(client[3]!.trailing?.[1], 16, `${engine} client: the trailing-text attribute keeps its label-small line box`);
-    // The implicit headline excludes the slotted control's text.
+    assert.equal(client[4]!.trailing?.[1], 16, `${engine} client: the trailing-text attribute keeps its label-small line box`);
+    // The implicit headline excludes the slotted control's text and any Comment
+    // node: only Text and non-trailing Element nodes contribute.
     assert.equal(client[2]!.row[1], 56, `${engine} client: the implicit-headline row keeps the one-line height`);
-    assert.equal(await page.locator("#client m-list").getByRole("button", { name: "Wi-Fi", exact: true }).count(), 1,
-      `${engine} client: the implicit headline excludes the control's text`);
+    assert.equal(client[3]!.row[1], 56, `${engine} client: the comment-bearing implicit-headline row keeps the one-line height`);
+    const clientList = page.locator("#client m-list");
+    assert.equal(await clientList.getByRole("button", { name: "Wi-Fi", exact: true }).count(), 2,
+      `${engine} client: both implicit headlines read exactly "Wi-Fi"`);
+    for (const polluted of ["Wi-Fi On", "Wi-Fi  marker"]) {
+      assert.equal(await clientList.getByRole("button", { name: polluted, exact: true }).count(), 0,
+        `${engine} client: no polluted headline ${JSON.stringify(polluted)}`);
+    }
 
     // The server markup paints the same boxes, before and after the upgrade.
-    assert.equal(ssr.length, 3, `${engine}: ssr rows`);
-    assert.equal(await page.locator("#ssr m-list").getByRole("button", { name: "Wi-Fi", exact: true }).count(), 1,
-      `${engine} ssr: the implicit headline excludes the control's text after upgrade`);
-    assert.equal((await page.locator("#ssr m-list").getByRole("button", { name: "Wi-Fi On", exact: true }).count()), 0,
-      `${engine} ssr: no polluted name survives the upgrade`);
+    assert.equal(ssr.length, 4, `${engine}: ssr rows`);
+    const ssrList = page.locator("#ssr m-list");
+    assert.equal(await ssrList.getByRole("button", { name: "Wi-Fi", exact: true }).count(), 2,
+      `${engine} ssr: both implicit headlines exclude the control's text after upgrade`);
+    for (const polluted of ["Wi-Fi On", "Wi-Fi  marker"]) {
+      assert.equal(await ssrList.getByRole("button", { name: polluted, exact: true }).count(), 0,
+        `${engine} ssr: no polluted name ${JSON.stringify(polluted)} survives the upgrade`);
+    }
     sameBoxes(ssr[0]!, factory[0]!, `${engine} ssr icon-button`, failures);
     sameBoxes(ssr[1]!, factory[0]!, `${engine} ssr second icon-button`, failures);
     if (pre) {
@@ -249,6 +264,8 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
         const before = pre[i];
         if (before) sameBoxes(before as unknown as RowBoxes, ssr[i]!, `${engine} pre-upgrade row ${i}`, failures);
       }
+      assert.equal(pre[2]?.headline, "Wi-Fi", `${engine} ssr before upgrade: implicit headline excludes the control`);
+      assert.equal(pre[3]?.headline, "Wi-Fi", `${engine} ssr before upgrade: comment-bearing headline excludes the Comment node`);
     } else {
       failures.push(`${engine}: the pre-upgrade paint was not measured`);
     }
@@ -298,9 +315,9 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
     // A click on a slotted control fires the control and never the row.
     await page.evaluate(() => {
       const host = document.querySelector("#client m-list");
-      const counts = { rows: 0, controls: [0, 0] };
-      host?.addEventListener("activate", () => counts.rows++);
       const controls = [...(host?.shadowRoot?.querySelectorAll(".mtrl-list__trailing > *") ?? [])];
+      const counts = { rows: 0, controls: controls.map(() => 0) };
+      host?.addEventListener("activate", () => counts.rows++);
       controls.forEach((control, i) => control.addEventListener("click", () => counts.controls[i]++));
       (window as unknown as { __counts: unknown }).__counts = counts;
     });
@@ -308,7 +325,7 @@ async function checkEngine(engine: "chromium" | "webkit", failures: string[]) {
     await page.locator("#client m-list").getByRole("button", { name: "Filter results", exact: true }).click();
     const counts = await page.evaluate(() => (window as unknown as { __counts: { rows: number; controls: number[] } }).__counts);
     assert.equal(counts.rows, 0, `${engine}: no row activation from a control click`);
-    assert.deepEqual(counts.controls, [1, 1], `${engine}: both controls fire once`);
+    assert.deepEqual(counts.controls, [1, 1, 0, 0], `${engine}: clicked controls fire once and unclicked controls stay zero`);
     console.log(`${engine}: list item trailing slot checks completed`);
   } finally {
     await browser.close();
@@ -322,6 +339,7 @@ interface RowBoxesPre {
   gap: number;
   top: number;
   bottom: number;
+  headline: string;
 }
 
 const failures: string[] = [];

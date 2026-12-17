@@ -112,8 +112,12 @@ const declaredHeadline = (child: Element): string => {
   if (attribute !== null) return attribute;
   let text = "";
   for (const node of child.childNodes) {
-    if (node.nodeType === 1 && (node as Element).getAttribute("slot") === "trailing") continue;
-    text += node.textContent ?? "";
+    // Only authored text and non-trailing elements contribute: a Comment node's
+    // textContent is its data, so SSR hydration markers must not leak in.
+    if (node.nodeType === 3) text += node.textContent ?? "";
+    else if (node.nodeType === 1 && (node as Element).getAttribute("slot") !== "trailing") {
+      text += node.textContent ?? "";
+    }
   }
   return text.trim();
 };
