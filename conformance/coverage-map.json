@@ -234,7 +234,6 @@
       "unmeasured": [
         "DateLabelTextFont",
         "DateSelectedLabelTextColor",
-        "DateTodayContainerOutlineColor",
         "DateTodayLabelTextColor",
         "DateUnselectedLabelTextColor",
         "HeaderHeadlineColor",
@@ -265,7 +264,6 @@
         "HeadlineFont",
         "IconColor",
         "IconSize",
-        "SupportingTextColor",
         "SupportingTextFont"
       ]
     },
@@ -1092,7 +1090,6 @@
       "unmeasured": [
         "ContainerBetweenSpace",
         "ContainerExternalPadding",
-        "ContainerShape",
         "ContainerTrailingSpace",
         "VibrantButtonSelectedContainerColor",
         "VibrantButtonSelectedIconColor",
