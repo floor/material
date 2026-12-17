@@ -41,6 +41,7 @@ $component: '#{base.$prefix}-scroll-field';
 
   &__container {
     position: relative;
+    isolation: isolate;
     box-sizing: border-box;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -223,9 +224,26 @@ $component: '#{base.$prefix}-scroll-field';
     }
   }
 
+  // Active and error borders paint on an overlay layer above the positioned
+  // list items and input so neighbouring values pass under the 2dp stroke (#1907).
+  &--active &__container,
+  &--error &__container {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      z-index: 1;
+    }
+  }
+
   &--active &__container {
-    box-shadow: inset 0 0 0 2px t.color('primary');
     cursor: text;
+
+    &::after {
+      box-shadow: inset 0 0 0 2px t.color('primary');
+    }
   }
 
   &--active &__list {
@@ -238,7 +256,7 @@ $component: '#{base.$prefix}-scroll-field';
   }
 
   // Error state
-  &--error &__container {
+  &--error &__container::after {
     box-shadow: inset 0 0 0 2px t.color('error');
   }
 
