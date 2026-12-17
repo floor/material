@@ -942,8 +942,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // and ends before a suffix. Last, and one class heavier (the field), so it
     // holds over the variants' and the densities' padding shorthands.
     .#{$component}__field .#{$component}__input {
-        padding-inline-start: calc(var(--#{$component}-start, 16px) + var(--#{$component}-prefix-space, 0px));
-        padding-inline-end: calc(var(--#{$component}-end, 16px) + var(--#{$component}-suffix-space, 0px));
+        padding-inline-start: calc(var(--#{$component}-start, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-prefix-space, 0px));
+        padding-inline-end: calc(var(--#{$component}-end, var(--#{$component}-padding-inline, 16px)) + var(--#{$component}-suffix-space, 0px));
     }
 
     &:dir(rtl) .#{$component}__label,
