@@ -1038,6 +1038,7 @@
   "ExtendedFabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
@@ -1494,7 +1495,8 @@
     "members": [
       "MenuDivider",
       "MenuGap",
-      "MenuItem<TData>"
+      "MenuItem<TData>",
+      "MenuSectionLabel"
     ]
   },
   "MenuPosition": {

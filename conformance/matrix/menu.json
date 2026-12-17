@@ -899,14 +899,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L36"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "The measured distance includes the 2 dp group padding and the 2 dp reserved above the first painted item for its touch target.",
+        "note": "The probe measures the group's own padding at the list it wraps: 2 px, matching md.comp.menus.group.padding (2 dp). The first painted item's 48 dp target slot adds its own margin inside the group. The pinned Compose SegmentedMenuTokens.GroupPadding is 4 dp.",
         "issue": null
       },
       {
@@ -936,17 +936,17 @@
           }
         },
         "material": {
-          "value": "CornerLarge",
+          "value": "CornerSmall",
           "engines": null,
           "resolved": {
-            "radius": "16px"
+            "radius": "8px"
           }
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "The project owner's 2026-12-03 decision retains the 16 dp parent corner while a submenu is open. The Material spec and the pinned Compose InactiveContainerShape use CornerSmall.",
+        "note": "The inactive parent renders CornerSmall (8 px) beside its open submenu, matching md.comp.menus.inactive.container.shape and the pinned Compose InactiveContainerShape. --mtrl-compat-menu-inactive-radius keeps the former 16 dp corner available.",
         "issue": null
       },
       {
@@ -8200,6 +8200,50 @@
         "issue": null
       },
       {
+        "id": "menu/m3/menus/standard/section-label-text/color",
+        "property": "Standard section-label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.standard.section-label-text.color",
+        "case": "section-label/standard/rest",
+        "element": "sectionLabel",
+        "variant": "standard",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSurfaceVariant",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.standard.section-label-text.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnSurfaceVariant",
+          "engines": null,
+          "resolved": {
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "menu/m3/menus/vibrant/icon-button/container/color",
         "property": "Owned icon-button vibrant container colour",
         "aspect": "colour",
@@ -9443,6 +9487,50 @@
           "value": "OnTertiaryContainer",
           "url": "https://m3.material.io/components/menus/specs",
           "section": "Tokens & specs · md.comp.menus.vibrant.menu-item.trailing-icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "OnTertiaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#31111D",
+            "dark": "#FFD8E4",
+            "seed": "#244C5B"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "menu/m3/menus/vibrant/section-label-text/color",
+        "property": "Vibrant section-label colour",
+        "aspect": "colour",
+        "m3Token": "md.comp.menus.vibrant.section-label-text.color",
+        "case": "section-label/vibrant/rest",
+        "element": "sectionLabel",
+        "variant": "vibrant",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnTertiaryContainer",
+          "url": "https://m3.material.io/components/menus/specs",
+          "section": "Tokens & specs · md.comp.menus.vibrant.section-label-text.color",
           "read": "2026-12-06",
           "resolved": {
             "light": "#31111D",
@@ -10951,7 +11039,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "45fab87cec38eb669245d7588ff1a7e91b70863d602739cc6615feac1a6d9825",
-    "measurementHash": "1a048fe725afce2afedcc52c896359de92d4c779c645248cca334fd61ee33c75"
+    "inputHash": "780e9bb81c6db8bb206bb9a4e9d2a99fc301e90c106abe411abd2096c273ca7c",
+    "measurementHash": "aff29bc581bb80773dbf992925841e268290a1b425938c148799ae0468beb815"
   }
 }

@@ -2847,6 +2847,12 @@
   "section": "Tokens & specs · Dialog - Basic · Dialog headline color",
   "read": "2026-12-06"
  },
+ "dialog/supporting-text-colour/basic": {
+  "value": "OnSurfaceVariant",
+  "url": "https://m3.material.io/components/dialogs/specs",
+  "section": "Tokens & specs · md.comp.dialog.supporting-text.color",
+  "read": "2026-12-06"
+ },
  "divider/colour/horizontal": {
   "value": "OutlineVariant",
   "url": "https://m3.material.io/components/divider/specs",
@@ -9284,6 +9290,15 @@
   "url": "https://m3.material.io/components/toolbars/specs",
   "section": "Tokens & specs · Toolbar - Color - Vibrant · Toolbar standard container color",
   "read": "2026-11-26"
+ },
+ "toolbar/floating/shape": {
+  "value": "CornerFull",
+  "url": "https://m3.material.io/components/toolbars/specs",
+  "section": "Tokens & specs · md.comp.toolbar.floating.container.shape",
+  "read": "2026-12-06",
+  "resolved": {
+   "radius": "circle (CornerFull)"
+  }
  },
  "tooltip/body-tracking/rich": {
   "value": "BodyMedium",

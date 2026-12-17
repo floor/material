@@ -16,6 +16,7 @@ import { declarations, elements } from "../src/elements";
 import { cases } from "./fixtures/preupgrade-cases";
 import { pascal } from "./element-modules";
 import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ssr-global-host";
+import { assertScrollFieldShadow, SCROLL_FIELD_SSR_ATTRIBUTES } from "./fixtures/scroll-field-ssr";
 
 const OPT_OUT = new Set<string>();
 // Component names as the adapters export them: text field is TextField
@@ -123,7 +124,9 @@ await Bun.write(join(dir, "App.svelte"), app);
 await Bun.write(join(dir, "server.ts"), `import "material/ssr/svelte";
 import { render } from "svelte/server";
 import App from "./App.svelte";
+import ScrollField from "../../dist/svelte/ScrollField.svelte";
 export const renderBody = (): string => render(App).body;
+export const renderScrollField = (): string => render(ScrollField, { props: { values: [0, 1, 2], value: 1 } }).body;
 `);
 await Bun.write(join(dir, "client.ts"), `import { hydrate } from "svelte";
 import App from "./App.svelte";
@@ -185,18 +188,23 @@ for (const declaration of Object.values(declarations)) {
   assert(!source.includes("shadowMarkup"), `${declaration.name} is a declaration and must not emit a shadow template`);
 }
 
+const { renderElement } = await import("material/ssr");
+const scrollFieldReference = renderElement("m-scroll-field", SCROLL_FIELD_SSR_ATTRIBUTES, "");
 const serverBundle = await bundle(join(dir, "server.ts"), "bun");
 // A `.js` import beside `server.ts` resolves to the TypeScript source. The bundle needs its own name.
 const serverPath = join(process.cwd(), ".check-svelte-ssr.js");
 await Bun.write(serverPath, serverBundle);
 let html: string;
+let scrollFieldHtml = "";
 try {
   const loaded = await import(serverPath);
   html = (loaded as { renderBody: () => string }).renderBody();
+  scrollFieldHtml = (loaded as { renderScrollField: () => string }).renderScrollField();
 } finally {
   await Bun.file(serverPath).delete();
 }
 assertGlobalHost(html);
+assertScrollFieldShadow(scrollFieldHtml, scrollFieldReference, "m-scroll-field", "Svelte");
 const client = await bundle(join(dir, "client.ts"), "browser");
 assert.equal(warnings.length, 0, warnings.join("\n"));
 

@@ -18,12 +18,13 @@ type Config = {
   toggle?: true;
   focusIndicator?: true;
   ownedIconButton?: true;
+  sectionLabel?: true;
   iconOnly?: true;
   trailingIcon?: true;
 };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,iconOnly,trailingIcon} = data as Config;
+  const {variant,color,direction,state,selected,grouped,compact,top,firstItemSupportingText,focusIndicator,ownedIconButton,sectionLabel,iconOnly,trailingIcon} = data as Config;
   const page = window as Window & { conformanceMenu?:MenuComponent };
   page.conformanceMenu?.destroy();
   document.documentElement.dir = direction;
@@ -36,6 +37,7 @@ const mount: Case["mount"] = (mtrl,host,data) => {
         {id:"c",text:"",icon},
       ]
     : [
+        ...(sectionLabel ? [{type:"section-label" as const,text:"Actions"}] : []),
         {id:"a",text:"First",icon,trailingIcon:trailingIcon?icon:undefined,shortcut:"⌘A",disabled:state==="disabled",supportingText:firstItemSupportingText?"Extra context":undefined},
         {id:"b",text:"Second",icon,supportingText:"Extra context"},
         {id:"c",text:"Third",icon},
@@ -86,6 +88,7 @@ const parts = [
   part("groupList",".mtrl-menu__group > ul"),
   part("submenuArrow",".mtrl-menu__item[data-id='d']","::after"),
   part("submenuLayer",".mtrl-menu__item[data-id='d']","::before"),
+  part("sectionLabel",".mtrl-menu__section-label"),
 ];
 
 const cases:Case[]=[];
@@ -224,6 +227,19 @@ for (const color of ["standard", "vibrant"] as const) {
     }
   }
 }
+for (const color of ["standard", "vibrant"] as const) {
+  cases.push({
+    id: `section-label/${color}/rest`,
+    mount,
+    config: { variant: "vertical", color, direction: "ltr", state: "rest", sectionLabel: true },
+    scheme: "light",
+    density: 0,
+    before: 300,
+    state: "rest",
+    properties: [...fieldProperties, "maxWidth"],
+    parts,
+  });
+}
 for (const selected of [false, true]) {
   for (const state of ["rest", "hover", "focus", "pressed"] as const) {
     cases.push({
@@ -255,11 +271,13 @@ for (const selected of [false, true]) {
 }
 await runFieldFixture("menu",cases,id=>id.startsWith("owned-icon-button/")
   ? ["openerButton", "openerIcon"]
-  : id.startsWith("horizontal-icon-only/")
-    ? ["root", "opener", "item", "second", "icon"]
-    : id.startsWith("horizontal/")
-      ? ["root", "opener", "item", "icon", "label"]
-      : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
+  : id.startsWith("section-label/")
+    ? ["root", "opener", "item", "icon", "label", "divider", "sectionLabel"]
+    : id.startsWith("horizontal-icon-only/")
+      ? ["root", "opener", "item", "second", "icon"]
+      : id.startsWith("horizontal/")
+        ? ["root", "opener", "item", "icon", "label"]
+        : ["root","opener","item","icon","label",...(id.startsWith("segmented")?["group"]:["divider"]),...(id.endsWith("submenu-active")?["childMenu"]:[]),
   ...(id === "probe-gap/item/typography" ? ["label-text", "trailing-supporting-text"] : []),
   ...(id === "probe-gap/item/supporting" ? ["supporting-text"] : []),
   ...(id === "probe-gap/submenu/rest" ? ["chevron"] : []),

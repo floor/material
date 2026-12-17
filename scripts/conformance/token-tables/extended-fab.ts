@@ -12,6 +12,9 @@ const tables: ComponentTables = {
     "label-text": "text",
     "state-layer": "state layer",
     "pressed.state-layer": "ripple wave",
+    // The branded lowered container is its own part so the Surface Container
+    // Low colour reads the branded case, not the tone variants' ladder.
+    "branded.lowered.container": "root",
   },
   cases: [
     // Material 3 baseline extended FAB (not recommended in Expressive):
@@ -37,6 +40,18 @@ const tables: ComponentTables = {
     ...states.map(([state, fixtureState]) => ({
       match: { variant: "surface", state, emphasis: "lowered" as const },
       fixtureCase: `surface/baseline/lowered/${fixtureState}`,
+    })),
+    // Branded style (#1126): Surface Container High rest, Surface Container
+    // Low lowered, 36px icon, LabelLarge label and primary interaction states.
+    { match: { variant: "branded" }, fixtureCase: "branded/small/rest" },
+    ...states.map(([state, fixtureState]) => ({
+      match: { variant: "branded", state },
+      fixtureCase: `branded/small/${fixtureState}`,
+    })),
+    { match: { variant: "branded", emphasis: "lowered" as const }, fixtureCase: "branded/small/lowered/rest" },
+    ...states.map(([state, fixtureState]) => ({
+      match: { variant: "branded", state, emphasis: "lowered" as const },
+      fixtureCase: `branded/small/lowered/${fixtureState}`,
     })),
     ...sizes.flatMap(([size, name]) => [
       ...colours.map(variant => ({ match: { size, variant }, fixtureCase: `${variant}/${name}/rest` })),

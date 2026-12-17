@@ -73,10 +73,12 @@ import { EXTENDED_FAB_VARIANTS } from "../../src/components/extended-fab/constan
 // The options take any string; their named unions list the supported values
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 export const hasSurface: Equals<Extract<FabVariant | ExtendedFabVariant, "surface">, "surface"> = true;
+export const hasBranded: Equals<Extract<ExtendedFabVariant, "branded">, "branded"> = true;
 export const hasSmall: Equals<Extract<FabSize, "small">, "small"> = true;
 export const fabSmallKey: "small" = FAB_SIZES.SMALL;
 export const fabSurfaceKey: "surface" = FAB_VARIANTS.SURFACE;
 export const extendedFabSurfaceKey: "surface" = EXTENDED_FAB_VARIANTS.SURFACE;
+export const extendedFabBrandedKey: "branded" = EXTENDED_FAB_VARIANTS.BRANDED;
 
 // Renamed members whose new names 0.10 already had
 import type { ChipConfig } from "../../src/components/chips/types";

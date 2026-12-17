@@ -133,6 +133,45 @@
         "issue": null
       },
       {
+        "id": "toolbar/floating/shape",
+        "property": "Floating container shape",
+        "aspect": "shape",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "CornerFull",
+          "url": "https://m3.material.io/components/toolbars/specs",
+          "section": "Tokens & specs · md.comp.toolbar.floating.container.shape",
+          "read": "2026-12-06",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "compose": {
+          "value": "CornerFull",
+          "file": "FloatingToolbarTokens.kt",
+          "symbol": "ContainerShape",
+          "line": 36,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FloatingToolbarTokens.kt#L36",
+          "resolved": {
+            "radius": "circle (CornerFull)"
+          }
+        },
+        "material": {
+          "value": "CornerFull",
+          "engines": null,
+          "resolved": {
+            "radius": "9999px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "toolbar/floating/standard-colour",
         "property": "Floating standard tone",
         "aspect": "colour",
@@ -4521,7 +4560,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "8eddedf76edaded909d5dbb603e10fda9041a2d36d38578010110e9b40aaffda",
-    "measurementHash": "32120df480228f897db540c08179b0c720ce926457499bc903a974ba674baead"
+    "inputHash": "f3e657a7f7c54ef5cd0c9af04a92d9f735eafb672c5e28a66958a8b045c36afc",
+    "measurementHash": "716d89096c112d3a7f189fe4d9ab90627d6ba91560ad78e4cef82b0235681377"
   }
 }

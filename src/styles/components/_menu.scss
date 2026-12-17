@@ -444,6 +444,14 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         background-color: t.color("surface-variant");
     }
 
+    &__section-label {
+        @include m.typography("label-large");
+        padding: 8px 16px;
+        color: var(--#{$prefix}-menu-supporting, #{t.color("on-surface-variant")});
+        pointer-events: none;
+        user-select: none;
+    }
+
     // Accessibility: when a keyboard open lands on the menu surface itself
     // (an empty menu, or one whose items are all hidden), the surface holds
     // :focus-visible and draws the 3dp inward secondary focus ring.
@@ -902,7 +910,11 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
             }
         }
         &.#{$component}--inactive .#{$component}__group {
-            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            // md.comp.menus.inactive.container.shape = CornerSmall (8dp).
+            // The former 16dp default (owner decision 2026-12-03) is
+            // superseded for 3.20 (#1778); the compat custom property keeps
+            // it available for an app that wants the large corner back.
+            $outer: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("small")});
             &:first-child {
                 @include d.corners($start-start: $outer, $start-end: $outer, $arm: false);
             }
@@ -1021,7 +1033,8 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         }
 
         &.#{$component}--inactive {
-            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("large")});
+            // CornerSmall, as above (#1778)
+            border-radius: var(--#{$prefix}-compat-menu-inactive-radius, #{v.shape("small")});
         }
     }
 

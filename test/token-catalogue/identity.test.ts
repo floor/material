@@ -33,6 +33,15 @@ const pack = (root: string, name: string, files: Record<string, string | Buffer>
 };
 
 /** The gate's verdict on one tarball pair: exit code and combined output. */
+// #1867. One gate spawn measures about 0.6 s green — the slowest test runs
+// 4.893 s over roughly eight spawns, and a bare `bun run` startup alone is
+// about 0.35 s — but under repetition load a healthy gate was observed past
+// 2500 ms, so the bound is 4000 ms: several times the worst green spawn,
+// with room for load, and still below the runner's 5000 ms per-test default
+// so a stuck or killed gate is named here instead of surfacing as a bare
+// null in an assertion diff.
+const GATE_TIMEOUT_MS = 4000;
+
 const runGate = (branch: string, base: string, scope?: { cwd?: string; revision?: string; graph?: string; baseGraph?: string; release?: boolean }): { code: number; out: string } => {
   const args: string[] = [];
   if (scope?.revision) args.push("--base-revision", scope.revision);
@@ -41,9 +50,23 @@ const runGate = (branch: string, base: string, scope?: { cwd?: string; revision?
   const proc = Bun.spawnSync(["bun", "run", script, branch, base, ...args], {
     cwd: scope?.cwd,
     env: scope?.release ? { ...process.env, MTRL_CATALOGUE_RELEASE_PR: "1" } : process.env,
+    timeout: GATE_TIMEOUT_MS,
   });
   const text = (bytes: Uint8Array | undefined): string => (bytes ?? new Uint8Array()).toString();
-  return { code: proc.exitCode, out: text(proc.stdout) + text(proc.stderr) };
+  const out = text(proc.stdout) + text(proc.stderr);
+  // A gate that never finished used to reach the assertions as a bare null
+  // ("Expected: 1, Received: null"), which says nothing about why. Name the
+  // cause and the invocation instead; every assertion below is unchanged.
+  if (proc.exitCode === null) {
+    const why = proc.exitedDueToTimeout
+      ? `did not finish within ${GATE_TIMEOUT_MS} ms`
+      : `was killed by signal ${proc.signalCode ?? "unknown"} before exiting`;
+    throw new Error(
+      `the catalogue identity gate ${why}: bun run ${script} ${branch} ${base}${args.length ? ` ${args.join(" ")}` : ""}\n` +
+      `gate output before it stopped:\n${out.slice(-2000) || "(none)"}`,
+    );
+  }
+  return { code: proc.exitCode, out };
 };
 
 const git = (cwd: string, ...args: string[]): string =>
@@ -490,6 +513,12 @@ describe("catalogue identity gate", () => {
     }
   });
 
+  // #1867: this case measures 4.893 s green (4.76 s in an isolated rerun)
+  // against the runner's 5000 ms default, so ordinary load tips it over the
+  // deadline — four of twenty back-to-back repetitions timed out at the
+  // runner's limit while the whole suite stayed green. 15000 ms is about
+  // three times the measured green case: room for load, still a bound. Every
+  // assertion is unchanged.
   test("a release pull request may rewrite its marked README size table and nothing else", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -520,7 +549,7 @@ describe("catalogue identity gate", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  });
+  }, 15000);
 
   test("catalogue and text-field source changes may move only text-field members", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));

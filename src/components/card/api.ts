@@ -2,6 +2,7 @@
 import { BaseComponent, CardComponent, ApiOptions, CardConfig, CardEvents } from './types';
 import type { EventCallback } from '../../core/state/emitter';
 import { warnDev } from '../../core/utils/warn';
+import { cardLink, syncCardLinkFallback } from "./link";
 import { NESTED_ACTION_SELECTOR } from './content';
 
 /**
@@ -31,6 +32,7 @@ type ComponentWithElements = Omit<BaseComponent, 'config' | 'addClass'> & {
  * its URL is absent from a production build. The default path does not query.
  */
 export const syncNestedActions = (element: HTMLElement, config: CardConfig): void => {
+  if (config.href !== undefined) return;
   // The development warning is the else branch so a production build drops it.
   if (config.clickable && config.promoteChildActions && element.querySelector(NESTED_ACTION_SELECTOR)) {
     if (element.role === "button") element.role = "article";
@@ -42,10 +44,11 @@ export const syncNestedActions = (element: HTMLElement, config: CardConfig): voi
 
 /** Link a nonblank headline and keep the inferred article role in step with the name. */
 export const syncCardHeadline = (
-  { element, config }: Pick<CardComponent, 'element' | 'config'>,
+  { element: root, config }: Pick<CardComponent, 'element' | 'config'>,
   title: Element | null,
   hasHeadline = Boolean(title?.textContent?.trim()),
 ): void => {
+  const element = cardLink(root) ?? root;
   const label = element.getAttribute('aria-label')?.trim();
   const labelledBy = element.getAttribute('aria-labelledby');
   if (title?.id) {
@@ -56,7 +59,7 @@ export const syncCardHeadline = (
     }
   }
 
-  if (config.clickable || config.aria?.role) return;
+  if (config.href !== undefined || config.clickable || config.aria?.role) return;
   const role = element.getAttribute('role');
   if (role !== null && role !== 'article') return;
   if (label || element.getAttribute('aria-labelledby')?.trim()) {
@@ -100,6 +103,7 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
   addContent(contentElement: HTMLElement): CardComponent {
     if (contentElement && contentElement.classList.contains(`${component.getClass('card')}__content`)) {
       component.element.appendChild(contentElement);
+      if (config.href !== undefined) syncCardLinkFallback(component.element, contentElement.textContent, config.href);
       syncNestedActions(component.element, config);
     }
     return this;
@@ -130,15 +134,17 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
       const existingHeader = component.element.querySelector(`.${card}__header`);
       if (existingHeader) {
         const previous = title(existingHeader)?.id;
-        if (previous && component.element.getAttribute('aria-labelledby') === previous) {
-          component.element.removeAttribute('aria-labelledby');
+        const labelled = cardLink(component.element) ?? component.element;
+        if (previous && labelled.getAttribute('aria-labelledby') === previous) {
+          labelled.removeAttribute('aria-labelledby');
         }
         existingHeader.remove();
       }
 
       // The header follows the media at the top of the card; media added at the
       // bottom stays below it.
-      let before = component.element.firstElementChild;
+      const link = cardLink(component.element);
+      let before = link ? link.nextElementSibling : component.element.firstElementChild;
       while (before && before.classList.contains(`${card}__media`)) {
         before = before.nextElementSibling;
       }
@@ -173,7 +179,8 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
   addMedia(mediaElement: HTMLElement, position: 'top' | 'bottom' = 'top'): CardComponent {
     if (mediaElement && mediaElement.classList.contains(`${component.getClass('card')}__media`)) {
       if (position === 'top') {
-        component.element.insertBefore(mediaElement, component.element.firstChild);
+        const link = cardLink(component.element);
+        component.element.insertBefore(mediaElement, link ? link.nextSibling : component.element.firstChild);
       } else {
         component.element.appendChild(mediaElement);
       }
@@ -274,7 +281,7 @@ export const withAPI = ({ lifecycle, config }: ApiOptions) => (component: Compon
    * ```
    */
   focus(): CardComponent {
-    component.element.focus();
+    (cardLink(component.element) ?? component.element).focus();
     return this;
   },
 
