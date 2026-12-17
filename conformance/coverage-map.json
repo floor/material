@@ -234,7 +234,6 @@
       "unmeasured": [
         "DateLabelTextFont",
         "DateSelectedLabelTextColor",
-        "DateTodayContainerOutlineColor",
         "DateTodayLabelTextColor",
         "DateUnselectedLabelTextColor",
         "HeaderHeadlineColor",
