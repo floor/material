@@ -45,7 +45,7 @@ export interface SlidesOptions {
   vertical: boolean;
   corner: string;
   /** Contained horizontal layout: an item paints only inside the padded content box */
-  clipContent?: boolean;
+  clipContent?: boolean | (() => boolean);
   /** The collection has changed */
   onChange: () => void;
 }
@@ -270,7 +270,8 @@ export const createSlides = (host: Host, { config, vertical, corner, clipContent
     // its box lies past either edge (#1871). One source for the property, so
     // hiding always wins.
     let contentClip = "";
-    if (clipContent && !vertical && viewport > 0 && (visual < -0.001 || visual + span > viewport + 0.001)) {
+    const clipsContent = typeof clipContent === "function" ? clipContent() : clipContent === true;
+    if (clipsContent && !vertical && viewport > 0 && (visual < -0.001 || visual + span > viewport + 0.001)) {
       const low = Math.max(0, -visual);
       const high = Math.max(0, visual + span - viewport);
       const left = sign < 0 ? high : low;
