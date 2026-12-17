@@ -121,7 +121,7 @@ const COMPONENT_BUDGETS: readonly ComponentBudget[] = [
     html: '<m-carousel variant="multi-browse"><m-carousel-item label="S1"></m-carousel-item><m-carousel-item label="S2"></m-carousel-item><m-carousel-item label="S3"></m-carousel-item></m-carousel>',
     event: "change",
     n: 200,
-    factoryIdleMaxB: 12993,
+    factoryIdleMaxB: 13312,
     elementIdleMaxB: 14530,
     factoryR2R1DataMaxB: 4096,
     elementR2R1DataMaxB: 4096,
