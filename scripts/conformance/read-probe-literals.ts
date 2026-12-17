@@ -19,6 +19,8 @@ type Manifest = { schema: 1; components: Readonly<Record<string, Page>> };
 
 const usage = "Usage: bun run scripts/conformance/read-probe-literals.ts --components=<id[,id]> --targets=<json> --captures=<dir> --sidecar=<json>";
 const states = new Set(["rest", "hover", "focus-visible", "pressed", "dragged", "disabled"]);
+/** Resolver rows the library deliberately does not paint: never probed, reported as declared. */
+const declaredStates = new Set(["not-implemented", "accepted-deviation"]);
 const present = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 
 async function readJson<T>(path: string) {
@@ -55,7 +57,7 @@ function checkPage(component: string, page: Page | undefined): asserts page is P
 async function readPage(component: string, page: Page, captures: string, sidecar: LiteralSidecar) {
   const groups = page.rows.map(row => ({ row, resolved: resolveToken(row.token, { cataloguePage: row.cataloguePage }) }));
   const sheet = page.sheet ?? "styles.css";
-  const targets = groups.flatMap(({ row, resolved }) => resolved.state === "not-implemented" ? [] :
+  const targets = groups.flatMap(({ row, resolved }) => declaredStates.has(resolved.state) ? [] :
     (row.coordinates ?? []).map(coordinate => ({ ...coordinate, token: row.token })));
   const file = `${component}.json`;
   const path = join(captures, file);
@@ -66,8 +68,8 @@ async function readPage(component: string, page: Page, captures: string, sidecar
   let offset = 0;
   const rows = groups.map(({ row, resolved }) => {
     const identity = { token: row.token, cataloguePage: row.cataloguePage };
-    if (resolved.state === "not-implemented") {
-      return { ...identity, state: "not-implemented", issue: resolved.issue, reason: resolved.reason };
+    if (declaredStates.has(resolved.state)) {
+      return { ...identity, state: resolved.state, issue: resolved.issue, reason: resolved.reason };
     }
     if (!row.coordinates) return { ...identity, state: "review", reason: row.reason };
     const end = offset + row.coordinates.length;

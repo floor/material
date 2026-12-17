@@ -543,6 +543,11 @@
     "where": "declaration"
   },
   {
+    "name": "EXPAND_MORE_ICON",
+    "kind": "value",
+    "status": "public"
+  },
+  {
     "name": "ExtendedFabComponent",
     "kind": "type",
     "status": "public"
@@ -963,6 +968,11 @@
     "status": "public"
   },
   {
+    "name": "SliderVariant",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "SnackbarComponent",
     "kind": "type",
     "status": "public"
@@ -1038,6 +1048,11 @@
     "status": "public"
   },
   {
+    "name": "TextFieldSuggestion",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "TextFieldVariant",
     "kind": "type",
     "status": "public"
@@ -1064,6 +1079,11 @@
   },
   {
     "name": "TimePickerConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TimePickerVariant",
     "kind": "type",
     "status": "public"
   },

@@ -25,9 +25,11 @@
  * @module elements
  */
 
+import { bindSuggestions } from "../components/text-field/features/suggestions";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
+import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
@@ -102,6 +104,10 @@ const submitOnEnter = (form: HTMLFormElement): void => {
   }
   HTMLFormElement.prototype.requestSubmit.call(form);
 };
+
+// Suggestions are configuration, so reset and reconnection must retain them.
+const choices = new WeakMap<Element, TextFieldConfig["suggestions"]>();
+const owner = (c: TextFieldComponent) => shadowHost(c.input.getRootNode())!;
 
 const textFieldSpec = {
   name: "text-field",
@@ -188,7 +194,16 @@ const textFieldSpec = {
     enterkeyhint: { type: "string", config: "enterKeyHint", update: inputAttribute("enterkeyhint") },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
+  config: host => choices.has(host) ? { suggestions: choices.get(host) } : {},
   properties: {
+    suggestions: {
+      get: c => choices.get(owner(c)),
+      set: (c, value) => {
+        const suggestions = Array.isArray(value) ? value : undefined;
+        choices.set(owner(c), suggestions);
+        bindSuggestions(c, { suggestions });
+      },
+    },
     value: { get: (c) => c.getValue(), set: (c, v) => void c.setValue(String(v ?? "")) },
   },
   methods: ["select", "setError"] as const,
@@ -238,9 +253,40 @@ const textFieldSpec = {
     };
     input.addEventListener("input", stop);
     input.addEventListener("keydown", onEnter);
+    // A blocked form submission fires `invalid` on the form-associated host;
+    // mirror it into the error state and clear on a subsequent submit or reset
+    // unless the host carries an explicit `error` attribute.
+    let validationError = false;
+    let watchedForm: HTMLFormElement | null = null;
+    const detachForm = (): void => {
+      watchedForm?.removeEventListener("submit", onFormClear);
+      watchedForm?.removeEventListener("reset", onFormClear);
+      watchedForm = null;
+    };
+    const onFormClear = (): void => {
+      if (!validationError) return;
+      validationError = false;
+      detachForm();
+      if (!host.hasAttribute("error")) c.setError(false);
+    };
+    const onInvalid = (): void => {
+      if (c.isError()) return;
+      validationError = true;
+      c.setError(true);
+      const form = host.internals?.form ?? null;
+      if (form !== watchedForm) {
+        detachForm();
+        watchedForm = form;
+        form?.addEventListener("submit", onFormClear);
+        form?.addEventListener("reset", onFormClear);
+      }
+    };
+    host.addEventListener("invalid", onInvalid);
     return () => {
       input.removeEventListener("input", stop);
       input.removeEventListener("keydown", onEnter);
+      host.removeEventListener("invalid", onInvalid);
+      detachForm();
     };
   },
 } satisfies ElementSpec<TextFieldElementComponent>;

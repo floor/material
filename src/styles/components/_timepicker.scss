@@ -1,5 +1,6 @@
 // src/components/timepicker/_styles.scss
 @use 'sass:map';
+@use 'sass:meta';
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -8,6 +9,12 @@
 @use '../abstract/direction' as d;
 
 $component: '#{base.$prefix}-time-picker';
+// Keep the embedded field private to the picker. Standalone fields load
+// their own opt-in sheet and do not enter the default layer order.
+:where(.#{$component}__time-input-field) {
+  @include meta.load-css('scroll-field');
+}
+
 $minimum-target: v.button('touch-target');
 $period-inner-radius: max(0px, calc(#{f.get-shape('small')} - 1px));
 // Compose StandardMotionTokens.kt:24–25 at 08ec699d: damping 0.9, stiffness 700.
@@ -191,36 +198,43 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
     // on-surface label; focused, primary-container and on-primary-container.
-    // md.comp.time-input.time-input-field.focus.outline is 2px Primary
-    // (read 2026-12-06). The 3px Secondary ring sits inside that border so
-    // both strokes stay inside the field's box.
-    &[type="number"] {
+    // md.comp.time-input.time-input-field.focus.outline.width is 2dp Primary
+    // on any focus. The focus indicator is 3dp Secondary, 2dp outside the
+    // field, and only on keyboard focus. A click still matches :focus-visible
+    // on a text input, so the ring skips a field marked data-pointer
+    // (set on pointerdown, cleared on blur).
+    // (md.comp.time-input.focus.indicator.thickness and .outline.offset).
+    // https://m3.material.io/components/time-pickers/specs read 2026-12-11.
+    &[type="text"] {
       height: 72px;
       @include m.typography('display-medium');
       background-color: t.color('surface-container-highest');
       color: t.color('on-surface');
       cursor: text;
 
+      // md.comp.time-input.time-input-field.hover.state-layer.color = OnSurface,
+      // opacity 0.08, over the rest field.
+      &:hover {
+        background-color: color-mix(in srgb, t.color('on-surface') 8%, t.color('surface-container-highest'));
+      }
+
       &:focus {
         border: 2px solid t.color('primary');
-        @include m.focus-ring($offset: -5px, $wrap: false);
+        outline: none;
         background-color: t.color('primary-container');
         color: t.color('on-primary-container');
       }
 
-      // Remove spinner arrows
-      -moz-appearance: textfield;
-      &::-webkit-outer-spin-button,
-      &::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
+      &:focus-visible:not([data-pointer]) {
+        outline: 3px solid t.color('secondary');
+        outline-offset: 2px;
       }
     }
 
     // Dial mode: the boxes are radios. TimeSelector tokens: an 8dp
     // surface-container-highest container with an on-surface label, filled
     // primary-container when selected; state layers in the label colour.
-    &:not([type="number"]) {
+    &:not([type="text"]) {
       --#{$component}-container: #{t.color('surface-container-highest')};
       --#{$component}-label: #{t.color('on-surface')};
       background-color: color-mix(in srgb, var(--#{$component}-label) var(--#{$component}-layer, 0%), var(--#{$component}-container));
@@ -299,6 +313,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
       &:focus-visible {
         @include m.focus-ring($wrap: false);
+        // md.comp.time-picker.period-selector.focus.state-layer.opacity = 0.10
+        // (OnSurfaceVariant unselected, below OnTertiaryContainer selected).
+        background-color: t.alpha('on-surface-variant', 0.10);
         z-index: 1;
       }
 
@@ -338,6 +355,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
       &:hover {
         background-color: color-mix(in srgb, t.color('on-tertiary-container') 8%, t.color('tertiary-container'));
+      }
+
+      &:focus-visible, &:active {
+        background-color: color-mix(in srgb, t.color('on-tertiary-container') 10%, t.color('tertiary-container'));
       }
     }
   }
@@ -576,6 +597,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
   --#{$component}-field-height: 120px;
   // The distance between two values' centres (Compose ItemHeight).
   --#{$component}-pitch: 52px;
+  // md.comp.scroll-field.items.gap = 16dp: the row boxes take 36 of the 52px
+  // pitch, leaving the token's gap between them.
+  --#{$component}-item-gap: 16px;
   --#{$component}-period-size: 56px;
   --#{$component}-period-corner: #{f.get-shape('large')};
 
@@ -583,7 +607,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__time-input-field { min-width: 0; }
 
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
-  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"] {
     --#{$component}-container: #{t.color('surface-container-lowest')};
     --#{$component}-label: #{t.color('on-surface')};
     width: 100px;
@@ -592,15 +616,20 @@ $_standard-default-spatial: 325ms v.spring-linear((
     background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), var(--#{$component}-container));
     color: var(--#{$component}-label);
 
-    // M3's figure keeps a focused field's container: the ring is its state.
-    &:focus-visible, &:active { --#{$component}-layer: 0%; }
+    // md.comp.scroll-field.focused.state-layer.opacity = 0.10 beside the
+    // 3px ring: the figure draws the layer and the indicator together. A
+    // disabled field takes no state layer: its one opacity is the token's.
+    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
     &:hover { --#{$component}-layer: 8%; }
     &:focus { outline: none; }
     &:focus-visible { outline: 3px solid t.color('secondary'); outline-offset: 2px; }
   }
 
-  // Input: Display Large Emphasized; the field being typed in is outlined.
-  [type="number"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+  // Input: Display Large Emphasized. The 2dp primary outline is this inset
+  // stroke on any focus. Scroll mode keeps the shared :focus-visible ring
+  // above. A pointer-marked input drops that ring; keyboard focus keeps it.
+  [type="text"]:is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
     @include m.typography('display-large');
     font-weight: 500;
 
@@ -609,6 +638,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
       box-shadow: inset 0 0 0 2px t.color('primary');
       caret-color: t.color('primary');
     }
+
+    &[data-pointer]:focus-visible { outline: none; }
   }
 
   .#{$component}__separator {
@@ -652,7 +683,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
       border-radius: var(--#{$component}-period-corner);
       background-color: t.color('primary-container');
       color: t.color('on-primary-container');
-      font-weight: 700;
+      // md.sys.typescale.emphasized.title-medium: weight 600 (#1391).
+      font-weight: 600;
 
       &:hover { background-color: color-mix(in srgb, t.color('on-primary-container') 8%, t.color('primary-container')); }
       &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-primary-container') 10%, t.color('primary-container')); }
@@ -660,77 +692,54 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 }
 
-// A scroll field: a few rows, placed by their distance from the centre.
-// The inner .mtrl-time-picker__scroll-list clips the scrolling rows to the
-// visual box (120dp dialog / 136dp inline), while ::before extends the hit
-// area block-wise so the adjacent inactive rows each reach M3's 48dp minimum
-// target height without changing the visual field height or row pitch
-// (m3.material.io/components/time-pickers/accessibility, "Targets").
+// Mounted standalone scroll field inside expressive time picker: configure its
+// height, item height, and gap through scroll-field's CSS custom properties,
+// and extend the hit area block-wise so adjacent inactive rows reach M3's 48dp
+// minimum target height without changing the visual field height or row pitch.
 .#{$component}__scroll-field {
+  --#{base.$prefix}-scroll-field-height: var(--#{$component}-field-height);
+  --#{base.$prefix}-scroll-field-pitch: var(--#{$component}-pitch);
+  --#{base.$prefix}-scroll-field-items-gap: var(--#{$component}-item-gap);
+  --#{base.$prefix}-scroll-field-item-height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
+  gap: 0;
   position: relative;
   box-sizing: border-box;
-  touch-action: pan-x pinch-zoom;
-  cursor: pointer;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
+  .#{base.$prefix}-scroll-field__container {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0;
+    background-color: color-mix(in srgb, t.color('on-surface') var(--#{$component}-layer, 0%), t.color('surface-container-lowest'));
+
+    &:not([aria-disabled="true"]):hover { --#{$component}-layer: 8%; }
+    &:not([aria-disabled="true"]):focus-visible,
+    &:not([aria-disabled="true"])[data-keyboard-focus],
+    &:not([aria-disabled="true"]):active { --#{$component}-layer: 10%; }
+    &[aria-disabled="true"] { opacity: 0.38; }
+    &::before { content: none; }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block: calc(-1 * max(0px, #{$minimum-target} - (var(--#{$component}-field-height) - var(--#{$component}-pitch)) / 2));
+      pointer-events: auto;
+    }
   }
 
-  &[data-dragging] { cursor: grabbing; }
+  .#{base.$prefix}-scroll-field__item {
+    height: calc(var(--#{$component}-pitch) - var(--#{$component}-item-gap));
+    min-height: 0;
+  }
+
+  &.#{base.$prefix}-scroll-field--disabled .#{base.$prefix}-scroll-field__label,
+  [aria-disabled="true"] .#{base.$prefix}-scroll-field__label {
+    color: t.alpha('on-surface', 0.38);
+  }
 }
 
-.#{$component}__scroll-list {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-  border-radius: inherit;
-  touch-action: pan-x pinch-zoom;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.#{$component}__scroll-item {
-  --#{$component}-near: max(0, 1 - max(var(--#{$component}-offset), -1 * var(--#{$component}-offset)));
-  position: absolute;
-  inset-inline: 0;
-  top: calc(50% - var(--#{$component}-pitch) / 2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--#{$component}-pitch);
-  transform: translateY(calc(var(--#{$component}-offset) * var(--#{$component}-pitch)));
-  pointer-events: none;
-}
-
-// Unselected, Display Medium in outline; at the centre, Display Large
-// Emphasized in on-surface (Compose ScrollFieldDefaults.Item). There each value
-// springs from one to the other; here size and colour are its distance from the
-// centre, so they follow the finger and nothing is left to play at rest. The
-// label is always set at the large size and scaled: a changing font size moves
-// the digits on whole pixels. It is taller than its row and overlaps the
-// neighbours, as there.
-.#{$component}__scroll-label {
-  @include m.typography('display-large');
-  line-height: 1;
-  font-weight: 400;
-  color: color-mix(in srgb, t.color('on-surface') calc(var(--#{$component}-near) * 100%), t.color('outline'));
-  transform: scale(calc((45 + 12 * var(--#{$component}-near)) / 57));
-
-  [data-selected] > & { font-weight: 500; }
-  [data-disabled] > & { color: t.alpha('on-surface', 0.38); }
-}
-
-.#{$component}__scroll-field[aria-disabled="true"] {
-  cursor: default;
-  touch-action: auto;
-
-  &::before { pointer-events: none; }
-  .#{$component}__scroll-list { pointer-events: none; touch-action: auto; }
-  .#{$component}__scroll-label { color: t.alpha('on-surface', 0.38); }
-}
+.#{$component}__scroll-field[data-digits="3"] { --#{$component}-digit-min-width: 120px; }
+.#{$component}__scroll-field[data-digits="4"] { --#{$component}-digit-min-width: 186px; }
 
 // The modal: 304dp (240dp at 24 h) by 200dp on surface-container, 12dp around,
 // 8dp to the actions.
@@ -752,17 +761,126 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // Under 336px the fields give way, not the padding: the focus ring is in it.
   .#{$component}__selectors { min-width: 0; }
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
-    min-width: 0;
+    min-width: var(--#{$component}-digit-min-width, 0);
     max-width: 100%;
     flex-shrink: 1;
   }
 
   // Three fields at 320px are narrower than two digits of Display Large.
   @media (max-width: 359.98px) {
-    &:has(.#{$component}__seconds) :is(.#{$component}__scroll-label, [type="number"]) { font-size: 45px; }
+    &:has(.#{$component}__seconds) {
+      --#{base.$prefix}-scroll-field-active-font-size: 45px;
+      [type="text"] { font-size: 45px; }
+    }
   }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
-  :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
+  // The 48dp action buttons keep the text button's round CornerFull shape
+  // (ButtonSmallTokens.ContainerShapeRound -> ShapeKeyTokens.CornerFull,
+  // ShapeTokens.CornerFull = CircleShape; androidx/androidx@919e948
+  // ButtonSmallTokens.kt:27-28, ShapeTokens.kt:46). The small button's 20px is
+  // half a 40px face, so at 48px the button shape takes the full token.
+  :is(.#{$component}__cancel, .#{$component}__confirm) {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 12px;
+    --#{base.$prefix}-button-shape: #{f.get-shape('full')};
+  }
+}
+
+// M3 Expressive dial (the default dial variant): md.comp.time-pickers.dial.*
+// on the expressive modal. Vertical puts the display above the 256dp dial,
+// fields 132dp wide (dial.vertical.scroll-field.container.width), 12dp apart
+// (dial.gap.vertical). Horizontal puts the display beside the dial, 52dp
+// apart, with 24dp padding, 24dp vertical rhythm, 100dp fields, 16dp gaps and
+// 100dp CornerMedium period buttons.
+// https://m3.material.io/components/time-pickers/specs read 2026-12-16.
+.#{$component}__dialog.#{$component}--expressive.#{$component}__dialog--dial {
+  // md.comp.time-pickers.dial.face.container.color = surface-container-lowest.
+  .#{$component}__dial-face { background-color: t.color('surface-container-lowest'); }
+
+  // Vibrant time selector fields: surface-container-lowest in every state,
+  // primary selected label (TimePickerDefaults.vibrantColors).
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds):not([type="text"]) {
+    &[data-active="true"] {
+      --#{$component}-container: #{t.color('surface-container-lowest')};
+      --#{$component}-label: #{t.color('primary')};
+    }
+  }
+
+  // md.comp.time-pickers.dial.selector.selected.state-layer.color = OnPrimary:
+  // the selector handle's state layer while dragging.
+  .#{$component}__dial-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: t.color('on-primary');
+    opacity: 0;
+    pointer-events: none;
+  }
+  .#{$component}__dial-face--dragging .#{$component}__dial-handle::after { opacity: 0.10; }
+
+  &:not(.#{$component}__dialog--horizontal) {
+    // md.comp.time-pickers.dial.vertical.scroll-field.container.width = 132dp:
+    // the 24-hour vertical dial has no period selector, so its fields widen to
+    // 132dp (Compose VibrantTimeFieldWidthPortrait); the 12-hour 100dp fields
+    // with the 56dp period selector fill the same 280dp row.
+    &.#{$component}__dialog--24h :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 132px; }
+    // md.comp.time-pickers.dial.gap.vertical = 12dp between display and dial.
+    .#{$component}__content { row-gap: 12px; }
+    .#{$component}__input-container { margin: 0; }
+    .#{$component}__dial { margin: 0 auto; }
+  }
+
+  &.#{$component}__dialog--horizontal {
+    // md.comp.time-pickers.dial.horizontal.padding.* = 24dp,
+    // .gap.vertical = 24dp between the modal's stacked blocks.
+    padding: 24px;
+    row-gap: 24px;
+
+    .#{$component}__title { padding: 0; }
+    .#{$component}__content {
+      flex-direction: row;
+      align-items: center;
+      padding: 0;
+      overflow: visible;
+      column-gap: 52px; // dial.horizontal.gap.horizontal = 52dp
+    }
+    .#{$component}__input-container {
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      row-gap: 16px; // dial.horizontal.gap.fields-periods = 16dp
+    }
+    .#{$component}__dial { margin: 0; }
+    .#{$component}__actions { padding: 0; }
+
+    :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 100px; }
+
+    // md.comp.time-pickers.dial.horizontal.period-selector: width 100dp per
+    // option, gap 16dp, selected shape CornerMedium; unselected stays full.
+    .#{$component}__period {
+      flex-direction: row;
+      width: auto;
+      height: auto;
+      gap: 16px;
+      margin: 0;
+    }
+    :is(.#{$component}__period-am, .#{$component}__period-pm) {
+      width: 100px;
+      height: 40px;
+      border-radius: 20px;
+
+      &.#{$component}__period--selected { border-radius: f.get-shape('medium'); }
+    }
+  }
+
+  // Three fields at a compact width give way, not the content box.
+  @media (max-width: 487.98px) {
+    &:has(.#{$component}__seconds) :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+      width: min(72px, calc((max(280px, 100vw - 48px) - 38px - #{$minimum-target}) / 3));
+    }
+  }
 }
 
 // Inline: no container, taller fields that share the width, and a separate
@@ -772,8 +890,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
 .#{$component}__inline {
   --#{$component}-field-height: 136px;
   --#{$component}-pitch: 60px;
-  --#{$component}-period-size: #{$minimum-target};
-  --#{$component}-period-corner: calc(#{f.get-shape('medium')} + 4px);
+  // md.comp.time-pickers.inline.scroll-field.items.gap = 24dp; the 60px
+  // pitch keeps the rows' centres where the engine puts them.
+  --#{$component}-item-gap: 24px;
+  // md.comp.time-pickers.inline.period-selector.width = 40dp and
+  // .selected.shape = CornerMedium; the 48dp target is the ::after box.
+  --#{$component}-period-size: 40px;
+  --#{$component}-period-corner: #{f.get-shape('medium')};
   color: t.color('on-surface');
 
   .#{$component}__title { padding: 0 0 8px; }
@@ -784,9 +907,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
   .#{$component}__time-input-field { flex: 1 1 100px; width: 100px; }
 
   :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds),
-  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="number"] {
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"] {
     width: 100%;
-    min-width: 0;
+    min-width: var(--#{$component}-digit-min-width, 0);
   }
 
   .#{$component}__side {
@@ -799,8 +922,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     margin-inline-start: 8px;
   }
 
+  // The 40dp visual buttons keep their 48dp slots: 4dp block padding, 8dp
+  // between them, 96dp in all, so the side column stays 152dp high.
   .#{$component}__period {
-    gap: 0;
+    box-sizing: border-box;
+    height: 96px;
+    padding-block: 4px;
+    gap: 8px;
     margin: 0 0 auto;
   }
 
@@ -808,10 +936,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     @include m.typography('label-large');
     box-sizing: border-box;
     // The 40dp visual sits inside its reserved 48dp target.
-    padding: 4px;
-    background-clip: content-box;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    padding: 0;
 
-    &::after { content: none; }
+    &::after { content: ''; position: absolute; inset: -4px; }
+    &.#{$component}__period--selected { border-radius: var(--#{$component}-period-corner); }
   }
 
   .#{$component}__toggle-type {
@@ -827,7 +958,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
   }
 
   .#{$component}__period[aria-disabled="true"] > * { opacity: 0.38; pointer-events: none; }
-  [type="number"]:disabled { opacity: 0.38; }
+  [type="text"]:disabled { opacity: 0.38; }
 }
 
 @include m.high-contrast {
@@ -835,7 +966,16 @@ $_standard-default-spatial: 325ms v.spring-linear((
     border: 1px solid CanvasText;
   }
   .#{$component}--expressive .#{$component}__period--selected { border-width: 3px; }
-  .#{$component}--expressive [type="number"]:focus { border: 2px solid Highlight; }
+  // The 2dp field outline on any focus, and the ring only for keyboard focus.
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus {
+    border: 2px solid Highlight;
+    outline: none;
+  }
+
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds)[type="text"]:focus-visible:not([data-pointer]) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 
 @keyframes #{$component}-appear {

@@ -1,14 +1,20 @@
-import type { MenuComponent, MenuConfig } from "../../src/components/menu/types";
 import type { TextFieldComponent, TextFieldConfig } from "../../src/components/text-field/types";
 import type { Case } from "./measure";
+import { textFieldBaselineCases, textFieldBaselineSuffix } from "./text-field-baseline";
 import { fieldProperties, interaction, part, runFieldFixture, type ReadState } from "./field-fixture";
 
-type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"popup"|"populated"; group?:"menu-item"; toggle?:boolean; selected?:boolean };
+type Data = { variant:"filled"|"outlined"; direction:"ltr"|"rtl"; state:ReadState; error?:boolean; compact?:boolean; populated?:boolean; multiline?:boolean; decorative?:boolean; withoutIcons?:boolean; withoutAffixes?:boolean; labelWidth?:string; scope?:"populated"; paintedLabel?:boolean; focusOffset?:boolean; compatCss?:string; suggestions?:boolean };
 
 const mount: Case["mount"] = (mtrl,host,data) => {
-  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,scope,selected} = data as Data;
-  const page = window as Window & { fieldPopup?: MenuComponent };
-  page.fieldPopup?.destroy();
+  const {variant,direction,state,error,compact,populated,multiline,decorative,withoutIcons,withoutAffixes,labelWidth,paintedLabel,focusOffset,compatCss,suggestions} = data as Data;
+  host.removeAttribute("data-material-compat");
+  if (compatCss !== undefined) {
+    if (!compatCss) throw new Error("Build the 3.16 stylesheet before measuring Text Field Baseline");
+    host.setAttribute("data-material-compat", "3.16");
+    const sheet = document.createElement("style");
+    sheet.textContent = compatCss;
+    host.append(sheet);
+  }
   document.documentElement.dir = direction;
   host.style.width = "360px";
   host.style.display = "block";
@@ -16,15 +22,15 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   const create = mtrl.createTextField as unknown as (config:TextFieldConfig)=>TextFieldComponent;
   const field = create({
     variant, type:multiline?"multiline":"text", density:compact?"compact":"default",
-    ...(scope === "popup"
-      ? { ariaLabel: "Email address" }
-      : { label: "Email address", supportingText: "Enter a valid address" }),
+    label: "Email address", supportingText: "Enter a valid address",
     placeholder:"name@example.com", error, disabled:state==="disabled", value:populated?"example@site.com":undefined,
     ...(!withoutIcons && { leadingIcon:icon, trailingIcon:icon, trailingIconLabel:decorative?undefined:"Clear" }),
     ...(!withoutAffixes && { prefixText:"+", suffixText:".com" }),
     maxLength:30, required:true,
+    suggestions: suggestions ? ["One", "Two"] : undefined,
   });
   host.append(field.element);
+  if (suggestions) field.input.focus();
   if (labelWidth) {
     const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
     if (!label) throw new Error("Missing label for notch measurement");
@@ -32,16 +38,59 @@ const mount: Case["mount"] = (mtrl,host,data) => {
   }
   const input = field.element.querySelector<HTMLInputElement|HTMLTextAreaElement>(".mtrl-text-field__input");
   if (!input || input.disabled !== (state==="disabled") || !input.required) throw new Error("Incorrect field state");
-  if (scope === "popup") {
-    // Fixture composition: an editable TextField anchors the stock Menu.
-    const createMenu = mtrl.createMenu as unknown as (config: MenuConfig) => MenuComponent;
-    const menu = createMenu({
-      opener: input, variant: "vertical", width: "240px",
-      items: [{ id: "suggestion", text: "example@site.com" }, { id: "another", text: "example@sample.org" }],
+  if (paintedLabel) {
+    // The floated label's transform scales the painted type. Computed font-size
+    // stays the resting size, so copy the scaled size, line height and tracking
+    // along with the actual label's weight and family onto a part the matrix
+    // can read without changing the label other rows measure.
+    const label = field.element.querySelector<HTMLElement>(".mtrl-text-field__label");
+    if (!label) throw new Error("Missing label for painted metrics");
+    const style = getComputedStyle(label);
+    const matrix = new DOMMatrixReadOnly(style.transform);
+    const scale = Math.hypot(matrix.a, matrix.b);
+    const size = Number.parseFloat(style.fontSize);
+    const line = Number.parseFloat(style.lineHeight);
+    const tracking = style.letterSpacing === "normal" ? 0 : Number.parseFloat(style.letterSpacing);
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(size) || !Number.isFinite(line) || !Number.isFinite(tracking)) {
+      throw new Error("Populated label scale is not measurable");
+    }
+    const probe = document.createElement("span");
+    probe.dataset.paintedLabel = "";
+    probe.textContent = label.textContent;
+    probe.setAttribute("aria-hidden", "true");
+    const painted = (value: number) => Math.round(value * scale * 1000) / 1000;
+    probe.style.cssText = `position:absolute;inset:auto;visibility:hidden;pointer-events:none;font-family:${style.fontFamily};font-weight:${style.fontWeight};font-size:${painted(size)}px;line-height:${painted(line)}px;letter-spacing:${painted(tracking)}px`;
+    host.append(probe);
+  }
+  if (focusOffset) {
+    // Outlined focus draws its 3px indicator as an inward border on the outline
+    // segments rather than a CSS outline. Measure the signed distance from the
+    // field's outer top edge to the painted inner top edge of the straight
+    // trailing segment: a flush 3px inward border yields -3px, and shifting the
+    // segment moves the reading by the same signed amount.
+    const probe = document.createElement("span");
+    probe.dataset.focusOffset = "";
+    probe.setAttribute("aria-hidden", "true");
+    probe.style.cssText = "position:absolute;inset:auto;width:1px;height:1px;visibility:hidden;pointer-events:none;outline:0 solid transparent";
+    host.append(probe);
+    const sync = () => {
+      if (!field.element.isConnected) return;
+      const fieldEl = field.element.querySelector<HTMLElement>(".mtrl-text-field__field");
+      const segment = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
+      if (!fieldEl || !segment) throw new Error("Missing field or outline trailing segment for focus offset");
+      const fieldRect = fieldEl.getBoundingClientRect();
+      const segRect = segment.getBoundingClientRect();
+      const borderTop = Number.parseFloat(getComputedStyle(segment).borderTopWidth);
+      if (!Number.isFinite(borderTop) || borderTop <= 0) return;
+      const signedOffset = Math.round((fieldRect.top - (segRect.top + borderTop)) * 100) / 100;
+      probe.style.outlineOffset = `${signedOffset}px`;
+    };
+    sync();
+    input.addEventListener("focus", () => {
+      sync();
+      requestAnimationFrame(sync);
     });
-    if (selected) menu.setSelected("suggestion");
-    menu.open(undefined, "mouse");
-    page.fieldPopup = menu;
+    new MutationObserver(sync).observe(field.element, { attributes: true, attributeFilter: ["class"] });
   }
 };
 
@@ -66,6 +115,12 @@ for (const variant of ["filled","outlined"] as const) {
     properties:[...fieldProperties,"webkitTextFillColor"],
     parts:[...parts,...interaction("verifiedState",input,config.state)],
   });
+  cases.push({
+    id: `${variant}/suggestions`, mount, config: { ...base, suggestions: true },
+    keys: ["ArrowDown"], properties: fieldProperties,
+    parts: [...parts, part("suggestions", ".mtrl-text-field__suggestions"),
+      part("verifiedState", '.mtrl-text-field__suggestions [aria-selected="true"]')],
+  });
   for (const scheme of ["light","dark"] as const) {
     for (const state of ["rest","hover","focus","disabled"] as const) {
       add(`${scheme}/${state}`,{...base,state},scheme);
@@ -75,7 +130,18 @@ for (const variant of ["filled","outlined"] as const) {
   }
   // A populated input exposes the painted text in each interaction state.
   for (const state of ["rest","hover","focus","disabled"] as const) {
-    add(`coverage/${state}`,{...base,state,populated:true});
+    const withFocusOffset = variant === "outlined" && state === "focus";
+    cases.push({
+      id: `${variant}/coverage/${state}`,
+      mount,
+      config: { ...base, state, populated: true, ...(withFocusOffset && { focusOffset: true }) },
+      scheme: "light",
+      density: 0,
+      state,
+      focusTarget: state === "focus" ? input : undefined,
+      properties: [...fieldProperties, "webkitTextFillColor"],
+      parts: [...parts, ...(withFocusOffset ? [part("focusOffset", "[data-focus-offset]")] : []), ...interaction("verifiedState", input, state)],
+    });
     if (state!=="disabled") add(`coverage/error-${state}`,{...base,state,error:true,populated:true});
   }
   add("coverage/no-icons",{
@@ -84,6 +150,13 @@ for (const variant of ["filled","outlined"] as const) {
     labelWidth:variant==="outlined"?"120.625px":undefined,
   });
   add("coverage/with-icons",{...base,withoutAffixes:true,populated:true});
+  cases.push({
+    id: `${variant}/coverage/populated-label`,
+    mount,
+    config: { ...base, populated: true, paintedLabel: true },
+    properties: fieldProperties,
+    parts: [...parts, part("paintedLabel", "[data-painted-label]")],
+  });
   if (variant === "filled") {
     cases.push({
       id: "filled/target/no-icons",
@@ -103,8 +176,6 @@ for (const variant of ["filled","outlined"] as const) {
     properties:fieldProperties,parts:[...parts,part("verifiedState",target+":focus-visible")],
   });
 }
-const popup = ".mtrl-menu:not(.mtrl-menu--submenu)";
-const suggestion = `${popup} .mtrl-menu__item[data-id="suggestion"]`;
 const paintProperties = [...fieldProperties, "backgroundImage", "content"];
 for (const variant of ["filled", "outlined"] as const) {
   const base: Data = { variant, direction: "ltr", state: "rest" };
@@ -130,37 +201,6 @@ for (const variant of ["filled", "outlined"] as const) {
       stateProbe: { target: { selector: input } },
     });
   }
-  for (const group of [undefined, "menu-item"] as const) {
-    for (const selected of group ? [undefined, true] as const : [undefined] as const) {
-      const row = group ? suggestion : popup;
-      cases.push({
-        id: `${variant}/probe/popup${group ? "/item" : ""}${selected ? "/selected" : ""}`,
-        mount, config: { ...base, scope: "popup", group, ...(selected && { toggle: true, selected }) },
-        properties: fieldProperties, parts: [
-          part("input", input), part("popup", popup), part("container", row),
-          ...(group ? [part("label-text", `${suggestion} .mtrl-menu__item-text`)] : []),
-        ],
-        stateProbe: {
-          target: { selector: input },
-          marker: { selector: selected ? `${suggestion}.mtrl-menu__item--selected` : popup, document: true },
-        },
-      });
-    }
-  }
-  cases.push({
-    id: `${variant}/probe/popup-tint/rest`, mount, config: { ...base, scope: "popup" },
-    properties: paintProperties,
-    parts: [
-      part("input", input), part("popup", popup), part("container", popup),
-      part("popupBefore", popup, "::before"), part("popupAfter", popup, "::after"),
-    ],
-    stateProbe: { target: { selector: input }, marker: { selector: popup, document: true } },
-    declaredGaps: [{
-      part: "surface-tint-layer",
-      reason: "The suggestion menu paints its surface fill and elevation directly, with no separate tint layer.",
-      disposition: "fixture-gap",
-    }],
-  });
   if (variant === "outlined") {
     for (const error of [false, true]) cases.push({
       id: `outlined/probe/hover-paint/${error ? "error" : "normal"}`, mount, state: "hover",
@@ -171,18 +211,29 @@ for (const variant of ["filled", "outlined"] as const) {
       declaredGaps: [{
         part: "state-layer",
         reason: "The outlined field keeps a transparent input and paints hover through outline and label colours. It draws no hover state layer.",
-        disposition: "fixture-gap",
+        disposition: "literal",
       }],
     });
   }
 }
 
-await runFieldFixture("text-field", cases, id => {
-  if (id.includes("/probe/popup")) {
-    return ["input", "popup", "container", ...(id.includes("/item") ? ["label-text"] : [])];
-  }
-  return ["root", "field", "input", "label", "helper",
+const compatFile = Bun.file(new URL("../../dist/compat/3.16.css", import.meta.url));
+const compatCss = await compatFile.exists() ? await compatFile.text() : "";
+const defaultCases = new Map(cases.map(item => [item.id, item]));
+for (const id of textFieldBaselineCases) {
+  const original = defaultCases.get(id);
+  if (!original) throw new Error(`Missing Text Field Baseline source fixture: ${id}`);
+  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss } });
+}
+
+await runFieldFixture("text-field", cases, caseId => {
+  const id = caseId.endsWith(textFieldBaselineSuffix) ? caseId.slice(0, -textFieldBaselineSuffix.length) : caseId;
+  return [
+    "root", "field", "input", "label", "helper",
+    ...(id.endsWith("/suggestions") ? ["suggestions", "verifiedState"] : []),
     ...(id.endsWith("/no-icons") ? [] : ["leadingIcon", "trailingIcon"]),
     ...(id.startsWith("outlined") ? ["outline", "notch"] : []),
+    ...(id.endsWith("/populated-label") ? ["paintedLabel"] : []),
+    ...(id === "outlined/coverage/focus" ? ["focusOffset"] : []),
   ];
 }, true);

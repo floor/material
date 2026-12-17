@@ -3,9 +3,11 @@
  * `<m-fab>`: the floating action button as a custom element. It has no text,
  * so `aria-label` is its accessible name.
  *
- * `variant`, `size`, `position` and `aria-label` have no setter on the FAB:
- * changing one recreates it. `type="submit"` and `type="reset"` act on the
- * host's form.
+ * `variant`, `size` (`default`, `medium`, `large`, or `small` — baseline,
+ * not recommended in Expressive), `position` and `aria-label` have no setter
+ * on the FAB: changing one recreates it. `variant="surface"` is the baseline
+ * Surface color style (surface-container-high fill, primary foreground).
+ * `type="submit"` and `type="reset"` act on the host's form.
  *
  * `placement` takes `none` (default), `top-start`, `top-end`, `bottom-start`
  * or `bottom-end`. Corners are fixed to the viewport with 16px margins and

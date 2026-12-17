@@ -4,7 +4,7 @@ import { join } from "node:path";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import referencePins from "../../conformance/reference-pins.json";
 import { canonicalJson, sha256 } from "./matrix-hash";
-import { pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
+import { emphasizedTypography, pascal, shapeRoles, typographyRoles } from "./matrix-metrics";
 import type { RowBinding, SpecReference } from "./matrix-types";
 import { CHIP_PROPERTY_TABLE, contextualPropertyFor, displayValue, PROPERTY_TABLE, propertyOf, RADIO_PROPERTY_TABLE, type ComponentTables, type GeneratedSpec, type TokenMatch, type TokenState } from "./token-tables";
 
@@ -28,10 +28,12 @@ export type GeneratedRow = RowBinding & GeneratedSpec & { element: string };
 export type TokenGeneration = {
   rows: GeneratedRow[];
   manual: Refusal[];
-  notMeasurable: Array<{ token: string; reason: NotMeasurableReason }>;
+  notMeasurable: Array<{ token: string; reason: string; declared?: boolean }>;
   /** Tokens whose M3 set is superseded by the one the library implements; out of the denominator. */
   superseded: Refusal[];
-  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number };
+  /** Unbound tokens whose committed M3 value is null; out of the denominator. */
+  noValue: Refusal[];
+  counts: { total: number; placeable: number; manual: number; notMeasurable: number; superseded: number; noValue: number };
 };
 
 const require = createRequire(import.meta.url);
@@ -89,6 +91,8 @@ export function tokenComponentFor(page: string, token: string): string {
 let pinnedComponents: Map<string, Map<string, SpineToken>> | undefined;
 let pinnedValues: SystemValues["values"] | undefined;
 
+const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
+
 function systemValue(token: string): string | undefined {
   if (!pinnedValues) {
     const { file, sha256: expected } = referencePins.pins.m3SystemValues;
@@ -116,7 +120,16 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
         // These export pages each contain two separate matrix component families.
         const id = tokenComponentFor(page, token.token);
         const byId = components.get(id) ?? new Map<string, SpineToken>();
-        if (!byId.has(token.token)) byId.set(token.token, token);
+        const existing = byId.get(token.token);
+        if (!existing) byId.set(token.token, token);
+        // The curated export writes a symbol name ("Weight", "Size") where a
+        // typography property token has a system reference. A catalogue that
+        // publishes the reference fills that value; the curated record keeps
+        // its page and read date.
+        else if (typographyPlaceholders.test((existing.value ?? "").trim()) &&
+          token.value && !typographyPlaceholders.test(token.value.trim())) {
+          byId.set(token.token, { ...existing, value: token.value });
+        }
         components.set(id, byId);
       }
     }
@@ -128,8 +141,6 @@ function pinnedSpine(): Map<string, Map<string, SpineToken>> {
 export function pinnedComponentIds(): string[] {
   return [...pinnedSpine().keys()].sort();
 }
-
-const typographyPlaceholders = /^(?:font|line-?height|size|weight|tracking|type)$/i;
 
 const typescaleSymbols = {
   font: "Font", "line-height": "LineHeight", size: "Size", weight: "Weight", tracking: "Tracking",
@@ -172,17 +183,28 @@ function specValue(value: string | null): string | null {
   if (shape && shapeRoles.some(role => role === shape)) return `Corner${pascal(shape)}`;
   const type = /^md\.sys\.typescale\.([a-z-]+)$/.exec(value)?.[1];
   if (type && typographyRoles.some(role => role === type)) return pascal(type);
+  const emphasized = /^md\.sys\.typescale\.emphasized\.([a-z-]+)$/.exec(value)?.[1];
+  if (emphasized) {
+    const role = `Emphasized${pascal(emphasized)}`;
+    if (Object.hasOwn(emphasizedTypography, role)) return role;
+  }
   const typescale = value.startsWith("md.sys.typescale.") ? composeTypescaleValue(value) : undefined;
   return typescale ?? (value.startsWith("md.sys.") ? systemValue(value) : undefined) ?? displayValue(value);
 }
 
 function tokenSpec(token: SpineToken): SpecReference {
-  // These two sheet tokens name a corner treatment on one edge.
-  const sheetCorner = token.token === "md.comp.sheet.bottom.docked.container.shape" && token.value === "md.sys.shape.corner.extra-large.top"
-    ? "CornerExtraLarge"
-    : token.token === "md.comp.sheet.side.docked.modal.container.shape" && token.value === "md.sys.shape.corner.large.start"
-      ? "CornerLarge" : undefined;
-  const resolved = sheetCorner ?? specValue(token.value);
+  // A directional corner (`.top`, `.start`, `.end`) is not a shape role. The
+  // role is the corner size; the probe reads that edge.
+  const edgeShape = token.value === "md.sys.shape.corner.extra-large.top"
+      && token.token === "md.comp.sheet.bottom.docked.container.shape" ? "CornerExtraLarge"
+    : token.value === "md.sys.shape.corner.large.start"
+      && token.token === "md.comp.sheet.side.docked.modal.container.shape" ? "CornerLarge"
+    : token.value === "md.sys.shape.corner.large.end"
+      && token.token === "md.comp.navigation-drawer.container.shape" ? "CornerLarge"
+    : token.value === "md.sys.shape.corner.large.top"
+      && token.token === "md.comp.navigation-drawer.bottom.container.shape" ? "CornerLargeTop"
+    : undefined;
+  const resolved = edgeShape ?? specValue(token.value);
   const bound = /\.(min|max)-spacing$/.exec(token.token)?.[1];
   const value = resolved?.endsWith("dp") && bound ? `${resolved} (${bound === "min" ? "minimum" : "maximum"})` : resolved;
   return { value, url: token.page, section: `Tokens & specs · ${token.token}`, read: token.read };
@@ -190,7 +212,8 @@ function tokenSpec(token: SpineToken): SpecReference {
 
 /** The reference checker verifies generated citations against the active token at its pin. */
 export function generatedTokenSpec(componentId: string, token: string): SpecReference | undefined {
-  const record = pinnedSpine().get(componentIdFor(componentId))?.get(token);
+  const id = componentId === "timepicker" && token.startsWith("md.comp.scroll-field.") ? "scroll-field" : componentIdFor(componentId);
+  const record = pinnedSpine().get(id)?.get(token);
   return record && tokenSpec(record);
 }
 
@@ -236,6 +259,7 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   const tonalFabColour = fab && /^tonal[ ,]+(primary|secondary|tertiary)$/.exec(token.set ?? "")?.[1];
   const setVariant = tonalFabColour ? `${tonalFabColour}-container`
     : token.set?.split(/[ ,]+/).find(part => variants.has(part) || presentationVariants.has(part));
+  const checkbox = name === "checkbox";
   const field = fieldFamily.exec(name ?? "");
   const date = name === "date-picker" || name === "date-input";
   const time = name === "time-picker" || name === "time-input" || name === "time-pickers";
@@ -244,6 +268,8 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   const search = name === "search-bar" || name === "search-view";
   const searchVariant = name === "search-bar" ? "bar" : name === "search-view" ? "view" : undefined;
   const match: TokenMatch = { state: "rest", variant: field?.[1] ?? setVariant ?? tooltipVariant ?? searchVariant };
+  // The Material Baseline menu uses the singular list-item namespace.
+  if (name === "menu" && parts[0] === "list-item") match.variant ??= "baseline";
   if (chip) match.group = name;
   if (sheet) {
     const family = parts.shift();
@@ -284,7 +310,7 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
       match.scope = part;
     } else if (list && (part === "one-line" || part === "two-line" || part === "three-line")) {
       match.scope = part;
-    } else if (field && part === "error" && !match.scope) {
+    } else if ((field || checkbox) && part === "error" && !match.scope) {
       match.scope = "error";
     } else if (field && part === "populated" && !match.scope) {
       match.scope = "populated";
@@ -373,6 +399,11 @@ export function parseTokenGrammar(token: Pick<SpineToken, "token" | "set" | "sta
   }
   if (dialog && tail[0] === "subhead") match.scope ??= "with-subtitle";
   if (appBar && tail[0] === "subtitle") match.scope ??= "with-subtitle";
+  // The fab branded set spells the indicator offset without the `focus.` prefix
+  // (md.comp.fab.branded.indicator.outline.offset), and an indicator only
+  // paints on the focused control, so the row reads the focus case — the same
+  // state: true the m3-bindings rule table gives this tail.
+  if (fab && match.state === "rest" && tail[0] === "indicator") match.state = "focus-visible";
   return { match, tail: tail.join(".") };
 }
 
@@ -459,6 +490,7 @@ export function generateComponentRows(componentId: string, tables = loadComponen
   const manual: Refusal[] = [];
   const notMeasurable: TokenGeneration["notMeasurable"] = [];
   const superseded: Refusal[] = [];
+  const noValue: Refusal[] = [];
   // A deprecated baseline token namespace must not be measured against the
   // library's M3 Expressive implementation (navigation rail and bar split into
   // a separate baseline namespace in the dsdb).
@@ -477,13 +509,25 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       superseded.push({ token, reason: `not applicable (superseded by ${expressiveSet[componentId]})` });
       continue;
     }
-    const exclusion = componentId === "timepicker" && source.value?.startsWith("md.sys.motion.")
+    if (componentId === "split-button" && /^md\.comp\.button\.[^.]+\.(?:selected|unselected)\./.test(token)) {
+      superseded.push({
+        token,
+        reason: "Not applicable to split button: unlike toggle buttons, the split button color doesn't change when selected; only a state layer is applied (https://m3.material.io/components/split-button/specs, read 2026-12-09).",
+      });
+      continue;
+    }
+    if (componentId === "tooltip" && /^md\.comp\.rich-tooltip\.(?:supporting-text|subhead|action\.label-text)\.type$/.test(token) && !source.value) {
+      continue;
+    }
+    const exclusion = (componentId === "timepicker" || componentId === "scroll-field") && source.value?.startsWith("md.sys.motion.")
       ? "motion" : excluded(token.split("."));
     if (exclusion) {
       notMeasurable.push({ token, reason: exclusion });
       continue;
     }
     const addManual = (reason: string) => manual.push({ token, reason });
+    const declared = tables?.declared?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
+    if (declared) { notMeasurable.push({ token, reason: declared.reason, declared: true }); continue; }
     const exception = tables?.manual?.find(rule => token === rule.suffix || token.endsWith("." + rule.suffix));
     if (exception) { addManual(exception.reason); continue; }
     const parsed = parseTokenGrammar(source);
@@ -495,8 +539,12 @@ export function generateComponentRows(componentId: string, tables = loadComponen
     if (!property) { addManual(`no property rule for "${tail}"`); continue; }
     if (!tables) { addManual("no component table"); continue; }
     const spec = tokenSpec(source);
+    if (source.value === null) {
+      noValue.push({ token, reason: "no resolved M3 value" });
+      continue;
+    }
     if (!spec.value || spec.value.startsWith("md.sys.")) {
-      addManual(`no resolved M3 value${source.value ? ` for ${source.value}` : ""}`);
+      addManual(`no resolved M3 value for ${source.value}`);
       continue;
     }
     if (/^Google Sans(?: Text)?$/i.test(spec.value)) {
@@ -545,9 +593,9 @@ export function generateComponentRows(componentId: string, tables = loadComponen
       spec,
     });
   }
-  return { rows, manual, notMeasurable, superseded, counts: {
+  return { rows, manual, notMeasurable, superseded, noValue, counts: {
     total: tokens.size, placeable: rows.length, manual: manual.length, notMeasurable: notMeasurable.length,
-    superseded: superseded.length,
+    superseded: superseded.length, noValue: noValue.length,
   } };
 }
 

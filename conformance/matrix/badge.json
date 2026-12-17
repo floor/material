@@ -7,6 +7,9 @@
         "id": "badge/container-colour/large",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.large.color",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.color"
         ],
@@ -16,8 +19,8 @@
         "spec": {
           "value": "Error",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#B3261E",
             "dark": "#F2B8B5",
@@ -56,6 +59,9 @@
         "id": "badge/container-colour/small",
         "property": "Container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.color",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.color"
         ],
@@ -65,8 +71,8 @@
         "spec": {
           "value": "Error",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#B3261E",
             "dark": "#F2B8B5",
@@ -105,6 +111,9 @@
         "id": "badge/container-corner/large/rest",
         "property": "Large badge corner shape",
         "aspect": "shape",
+        "m3Token": "md.comp.badge.large.shape",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.shape"
         ],
@@ -114,8 +123,8 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large shape",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -148,6 +157,9 @@
         "id": "badge/container-corner/small/rest",
         "property": "Small badge corner shape",
         "aspect": "shape",
+        "m3Token": "md.comp.badge.shape",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.shape"
         ],
@@ -157,8 +169,8 @@
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge shape",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -191,6 +203,9 @@
         "id": "badge/container-height/large",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.badge.large.size",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.size"
         ],
@@ -200,8 +215,8 @@
         "spec": {
           "value": "16dp",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.badge.large.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "16.0dp",
@@ -225,6 +240,9 @@
         "id": "badge/container-height/small",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.badge.size",
+        "case": "small/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.size"
         ],
@@ -234,8 +252,8 @@
         "spec": {
           "value": "6dp",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Measurements",
-          "read": "2026-11-26"
+          "section": "Tokens & specs · md.comp.badge.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "6.0dp",
@@ -290,6 +308,9 @@
         "id": "badge/label-colour/large/rest",
         "property": "Large badge label colour",
         "aspect": "colour",
+        "m3Token": "md.comp.badge.large.label-text.color",
+        "case": "large/base/light",
+        "element": "badge",
         "m3Tokens": [
           "md.comp.badge.large.label-text.color"
         ],
@@ -299,8 +320,8 @@
         "spec": {
           "value": "OnError",
           "url": "https://m3.material.io/components/badges/specs",
-          "section": "Tokens & specs · Badges · Badge large label text color",
-          "read": "2026-11-26",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#FFFFFF",
             "dark": "#601410",
@@ -331,6 +352,49 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "badge/m3/badge/large/label-text/font",
+        "property": "Large badge label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.badge.large.label-text.font",
+        "case": "large/base/light",
+        "element": "badge",
+        "variant": "large",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/badges/specs",
+          "section": "Tokens & specs · md.comp.badge.large.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
+          "resolved": {
+            "size": "11px",
+            "weight": "500",
+            "lineHeight": "16px",
+            "tracking": "0.5px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -390,11 +454,17 @@
           "read": "2026-12-06"
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "LabelSmall",
+          "file": "BadgeTokens.kt",
+          "symbol": "LargeLabelTextFont",
+          "line": 33,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/BadgeTokens.kt#L33",
+          "resolved": {
+            "size": "11sp",
+            "weight": "500",
+            "lineHeight": "16.0sp",
+            "tracking": "0.5sp"
+          }
         },
         "material": {
           "value": "11px",
@@ -408,7 +478,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -494,7 +564,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "b2cc845b65463e8a3cb219ccffb5209c8011656aeaacfa97fcde60e6e4d75bfa",
-    "measurementHash": "631b4612a2b285eb8594d4f964e11cf17601f8d0a31a0d3be53b2ba2ec46cbc1"
+    "inputHash": "3166a8f06a558df9ab0098920b3913443a57e11f2d234d5e1c5729ba28f68ec8",
+    "measurementHash": "5098f446175723014fa8702365302e10544bdc22a2c0165c9892ed505762e689"
   }
 }

@@ -92,6 +92,13 @@ const getExternalTrackRadius = (size?: SliderSize): number => {
  * token too).
  */
 const HANDLE_END_INSET = 6;
+// Historical Compose SliderTokens.kt, lines 25, 37, 39 and 57. The
+// current M3 Slider table retains the 2dp baseline tick token.
+const BASELINE_HANDLE_SIZE = 20;
+const BASELINE_TRACK_HEIGHT = 4;
+const BASELINE_TICK_SIZE = 2;
+const handleEndInset = (config: SliderConfig) =>
+  config.variant === "baseline" ? BASELINE_HANDLE_SIZE / 2 : HANDLE_END_INSET;
 
 /** The steps of the track's corner radii (M3 shape scale: 8 / 12 / 16 / 28). */
 const TRACK_STEPS: Record<number, ShapeStep> = { 8: "small", 12: "medium", 16: "large", 28: "extra-large" };
@@ -139,7 +146,13 @@ const alongCss = (a: Along, unit = "%"): string => {
   return `calc(${pct}${unit} ${p < 0 ? "-" : "+"} ${Math.abs(p)}px)`;
 };
 
-const INSET_ICON_PADDING = 10;
+/**
+ * Padding from the start of the piece that holds the inset icon: 6dp at M and L,
+ * 8dp at XL (`md.comp.slider.medium` / `large` / `xlarge` `.icon.padding`). The
+ * icon also needs that padding on the far side before it stays on a piece.
+ */
+const insetIconPadding = (trackHeight: number): number =>
+  trackHeight >= SLIDER_SIZES.XL ? 8 : 6;
 
 /** TrackInsideCornerSize: the 2dp corner a piece of track keeps at a handle gap. */
 const INSIDE_CORNER = 2;
@@ -196,6 +209,7 @@ export const withTracks =
   // text field's withDensity (#109).
   <C extends TracksHost>(component: C) => {
   const container: HTMLElement = component.container;
+  const baseline = config.variant === "baseline";
   // The class is passed whole rather than assembled from a fragment. It was
   // `getClass(\`slider-${name}\`)`, which meant none of these five classes
   // appeared anywhere a reader -- or classes:check -- could find them, while
@@ -235,7 +249,7 @@ export const withTracks =
     const path = document.createElementNS(ns, "path");
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", "currentColor");
-    path.setAttribute("stroke-width", String(2 * STOP_INDICATOR_RADIUS));
+    path.setAttribute("stroke-width", String(baseline ? BASELINE_TICK_SIZE : 2 * STOP_INDICATOR_RADIUS));
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("vector-effect", "non-scaling-stroke");
     svg.append(path);
@@ -276,6 +290,12 @@ export const withTracks =
   const render = (next?: VisualState) => {
     if (destroyed) return;
     if (next) state = { ...next };
+    // Coincident range handles carry the with-overlap outline
+    // (md.comp.slider.with-overlap.handle.outline.{width,color}).
+    component.element.classList.toggle(
+      component.getClass("slider--overlap"),
+      !!config.range && state.secondValue !== null && state.secondValue === state.value,
+    );
     axis = getAxis(config, isRtl(component.element));
     // Only the decisions that depend on the real length (an icon that fits) read
     // it. 0, on a server, keeps the calc: its sign is known without a width
@@ -285,7 +305,7 @@ export const withTracks =
     // The pieces are split around the handle where it is drawn: the handle keeps
     // HANDLE_END_INSET from both ends whether the slider is continuous or has
     // ticks, so the gaps, the mask and the pointer's mapping follow that scale.
-    const inset = HANDLE_END_INSET;
+    const inset = handleEndInset(config);
     const fraction = (value: number) => fractionOf(value, state.min, state.max);
     // trackPosition, as a fraction plus pixels. The inset stays on at the ends,
     // so a segment that follows the handle stops on the same centre as the tick.
@@ -298,7 +318,7 @@ export const withTracks =
     // ThumbTrackGapSize is measured from the handle's edge, so it is half the handle's
     // current width plus 6dp from its centre.
     const gapOf = (which: "first" | "second"): Along =>
-      px((narrowed(which) ? NARROW_HANDLE_WIDTH : HANDLE_WIDTH) / 2 + SLIDER_MEASUREMENTS.HANDLE_GAP);
+      baseline ? A0 : px((narrowed(which) ? NARROW_HANDLE_WIDTH : HANDLE_WIDTH) / 2 + SLIDER_MEASUREMENTS.HANDLE_GAP);
     const firstGap = gapOf("first");
     const secondGap = gapOf("second");
     // The corner each end of a piece carries: the outer radius where the piece
@@ -345,8 +365,6 @@ export const withTracks =
       activeStart = A0; activeEnd = first;
       parts = [[A0, A0, false], [A0, sub(first, firstGap), true], [add(first, firstGap), A1, false]];
     }
-    // A standard slider has no inactive piece at the start of the track.
-    const standard = !config.centered && !(config.range && state.secondValue !== null);
     // The pieces stop at the ends' inset. Compose's drawTrack keeps a corner
     // threshold for the ends (Slider.kt drawTrack): a piece that would only fill
     // the inset before the first tick or after the last one is dropped, so an end
@@ -364,7 +382,7 @@ export const withTracks =
     // written into left/width, so the pieces' settle spring for the value
     // change is not restarted — restarting it a frame after the handle's own
     // is the click desync #462 fixed.
-    const pressedHandle = state.pressed
+    const pressedHandle = !baseline && state.pressed
       ? state.activeHandle === "second"
         ? config.range && state.secondValue !== null ? second : null
         : state.activeHandle === "first" ? first : null
@@ -380,7 +398,9 @@ export const withTracks =
       const drawn = (width > 0 ? len.f * width + len.p < 0 : len.f < 0 || (len.f === 0 && len.p < 0)) ? A0 : len;
       at(segment, alongCss(start));
       segment.style[axis.size] = alongCss(drawn);
-      if (axis.vertical) {
+      if (baseline) {
+        segment.style.borderRadius = `${BASELINE_TRACK_HEIGHT / 2}px`;
+      } else if (axis.vertical) {
         segment.style.borderRadius = radiusOf(start, end);
       } else {
         const outer = cornerToken(TRACK_STEPS[corner]!, corner, PREFIX), inside = `${INSIDE_CORNER}px`;
@@ -404,10 +424,15 @@ export const withTracks =
           : "";
       segment.classList.toggle(component.getClass("slider__segment--active"), active);
     });
-    // A stop indicator ends each inactive piece that is drawn. With ticks the ends are
-    // ticks already. Its start is the inset less its radius: 4dp in from the track's end.
-    dots[0].hidden = !!config.ticks || standard || cmp(parts[0][1], parts[0][0]) <= 0;
-    dots[1].hidden = !!config.ticks || cmp(parts[2][1], parts[2][0]) <= 0;
+    // A stop indicator ends each drawn track piece at the outer ends of the track:
+    // an active piece that reaches the start carries the active stop, and an
+    // inactive piece carries the inactive stop. With ticks the ends are ticks
+    // already. Its start is the inset less its radius: 4dp in from the track's end.
+    const activeStopAtStart = cmp(parts[1][0], A0) === 0 && cmp(parts[1][1], parts[1][0]) > 0;
+    const inactiveStopAtStart = cmp(parts[0][1], parts[0][0]) > 0;
+    dots[0].hidden = baseline || !!config.ticks || !(activeStopAtStart || inactiveStopAtStart);
+    dots[0].classList.toggle(component.getClass("slider__dot--active"), !baseline && !config.ticks && activeStopAtStart);
+    dots[1].hidden = baseline || !!config.ticks || cmp(parts[2][1], parts[2][0]) <= 0;
     at(dots[0], alongCss(px(STOP_INDICATOR_INSET - STOP_INDICATOR_RADIUS)));
     at(dots[1], alongCss(ap(1, -(STOP_INDICATOR_INSET + STOP_INDICATOR_RADIUS))));
     placeInsetIcon(parts, width);
@@ -472,8 +497,9 @@ export const withTracks =
       const activeTo = [A1, lastEdge, activeFar];
       const inactiveBefore = [A1, lastEdge, activeNear];
       const inactiveAfter = [A0, activeFar];
-      const handles: [Along, Along][] = [[first, firstGap]];
-      if (config.range && state.secondValue !== null) handles.push([second, secondGap]);
+      const thumbRadius = baseline ? px(BASELINE_HANDLE_SIZE / 2) : null;
+      const handles: [Along, Along][] = [[first, thumbRadius ?? firstGap]];
+      if (config.range && state.secondValue !== null) handles.push([second, thumbRadius ?? secondGap]);
       for (const [center, gap] of handles) {
         const start = sub(center, gap);
         const end = add(center, gap);
@@ -501,17 +527,18 @@ export const withTracks =
       });
     }
   };
-  // Standard sliders at M, L and XL only (m3.material.io specs: 24 / 24 / 32dp). The
-  // icon sits INSET_ICON_PADDING from the start of the active track, and on the
-  // inactive track when the active one is shorter than the icon and its padding on
-  // both sides (material-components-android BaseSlider calculateTrackIconBounds,
-  // m3_slider_track_icon_padding = 10dp).
+  // Standard sliders at M, L and XL only (m3.material.io/components/sliders/specs:
+  // 24 / 24 / 32dp, padding 6 / 6 / 8dp). The icon sits that padding from the start
+  // of the active track, and moves to the inactive track when the active one is
+  // shorter than the icon plus that padding on both sides
+  // (m3.material.io/components/sliders/guidelines).
   function placeInsetIcon(parts: [Along, Along, boolean][], width: number) {
     const trackHeight = getTrackHeight(size);
-    const eligible = !config.range && !config.centered && trackHeight >= SLIDER_SIZES.M;
+    const eligible = !baseline && !config.range && !config.centered && trackHeight >= SLIDER_SIZES.M;
     const markup = state.value <= state.min && insetMarkup.atMin ? insetMarkup.atMin : insetMarkup.icon;
     const iconSize = trackHeight >= SLIDER_SIZES.XL ? 32 : 24;
-    const room = iconSize + 2 * INSET_ICON_PADDING;
+    const padding = insetIconPadding(trackHeight);
+    const room = iconSize + 2 * padding;
     const fits = (len: Along) =>
       width > 0 ? len.f * width + len.p >= room : len.f > 0 || (len.f === 0 && len.p >= room);
     const onActive = fits(sub(parts[1][1], parts[1][0]));
@@ -523,7 +550,7 @@ export const withTracks =
       shownMarkup = markup;
     }
     insetIcon.style.width = insetIcon.style.height = `${iconSize}px`;
-    at(insetIcon, alongCss(add(onActive ? parts[1][0] : parts[2][0], px(INSET_ICON_PADDING))));
+    at(insetIcon, alongCss(add(onActive ? parts[1][0] : parts[2][0], px(padding))));
     insetIcon.classList.toggle(component.getClass("slider__inset-icon--inactive"), onInactive);
   }
   component.setInsetIcon = (icon: string, atMin = "") => {
@@ -540,10 +567,10 @@ export const withTracks =
     if (previous) component.element.classList.remove(previous);
     if (current) component.element.classList.add(current);
     size = next;
-    const handleHeight = getHandleHeight(size);
+    const handleHeight = baseline ? BASELINE_HANDLE_SIZE : getHandleHeight(size);
     // Sizes are thicknesses: across the axis. A vertical slider's length is its CSS height.
     container.style[axis.cross] = `${Math.max(handleHeight, SLIDER_MEASUREMENTS.MIN_HEIGHT)}px`;
-    track.style[axis.cross] = `${getTrackHeight(size)}px`;
+    track.style[axis.cross] = `${baseline ? BASELINE_TRACK_HEIGHT : getTrackHeight(size)}px`;
     for (const handle of [component.handle, component.secondHandle]) {
       if (handle) handle.style[axis.cross] = `${handleHeight}px`;
     }
@@ -691,14 +718,14 @@ export const withController =
   // the ticks and the pointer's mapping share the one scale. Read at each use: a
   // right-to-left layout is known only once the slider is placed.
   const axisNow = () => getAxis(config, isRtl(component.element));
-  const inset = () => HANDLE_END_INSET;
+  const inset = () => handleEndInset(config);
 
   // The handle (and its bubble) sits on that scale, so at min and max its centre
   // is 6 px from the track's end and lands on the first and the last tick of a
   // discrete slider. The pieces span the whole track; the end threshold below
   // drops a piece that would only fill that inset.
   const visualPosition = (value: number) =>
-    trackPositionCss(fractionOf(value, state.min, state.max), HANDLE_END_INSET);
+    trackPositionCss(fractionOf(value, state.min, state.max), inset());
 
   /**
    * Gets slider value from a position on the track

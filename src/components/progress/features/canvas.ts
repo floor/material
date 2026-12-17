@@ -17,6 +17,7 @@ import {
   PROGRESS_WAVE,
 } from "../constants";
 import { observeCanvasResize } from "../../../core/canvas/resize";
+import { shadowHost } from "../../../core/dom/shadow-host";
 import { createColors } from "./colors";
 import { NO_WAVE_TOKENS, readWaveTokens, waveTokensDiffer, WaveTokens } from "./wave";
 import { drawCircularProgress } from "./circular";
@@ -106,7 +107,7 @@ export const getWaveAmplitude = (
   size: number
 ): number =>
   isCircular
-    ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.SIZE)
+    ? PROGRESS_WAVE.CIRCULAR.AMPLITUDE * (size / PROGRESS_MEASUREMENTS.CIRCULAR.WAVE_SIZE)
     : PROGRESS_WAVE.LINEAR.AMPLITUDE;
 
 /** The container size of a circular indicator: 40dp flat, 48dp wavy */
@@ -125,6 +126,68 @@ export const getLinearHeight = (
   isWavy: boolean,
   amplitude: number = getWaveAmplitude(false, strokeWidth, 0)
 ): number => (isWavy ? strokeWidth + 2 * amplitude : strokeWidth);
+
+// Two-phase Read-Then-Write microtask batch for initial canvas sizing.
+// Creating or upgrading many progress indicators in one task would otherwise
+// interleave getBoundingClientRect()/getComputedStyle() reads with canvas
+// style/attribute writes and force one layout per instance (#1098).
+type PendingMeasure = () => (() => void) | null;
+const pendingMeasures = new Set<PendingMeasure>();
+let measureBatchScheduled = false;
+
+const flushInitialMeasures = (): void => {
+  measureBatchScheduled = false;
+  const tasks = Array.from(pendingMeasures);
+  pendingMeasures.clear();
+  const writes: Array<() => void> = [];
+  for (const readTask of tasks) {
+    const writeTask = readTask();
+    if (writeTask) writes.push(writeTask);
+  }
+  for (const writeTask of writes) {
+    writeTask();
+  }
+};
+
+const scheduleInitialMeasure = (task: PendingMeasure): (() => void) => {
+  pendingMeasures.add(task);
+  if (!measureBatchScheduled) {
+    measureBatchScheduled = true;
+    queueMicrotask(flushInitialMeasures);
+  }
+  return () => {
+    pendingMeasures.delete(task);
+  };
+};
+
+/**
+ * Whether a linear indicator draws right-to-left: a right-to-left computed
+ * direction, except Hebrew, whose linear indicators keep left-to-right
+ * (m3.material.io/foundations/layout/bidirectionality-rtl). The language is
+ * the nearest `lang` on the flat-tree ancestors, across shadow roots.
+ */
+const HEBREW_LANGUAGE = /^(?:he|iw)(?:[-_]|$)/i;
+
+const elementLanguage = (element: Element): string | null => {
+  let node: Element | null = element;
+  while (node) {
+    const lang = node.getAttribute("lang");
+    if (lang !== null && lang.trim() !== "") return lang.trim();
+    const parent: Element | null = node.parentElement;
+    if (parent) {
+      node = parent;
+      continue;
+    }
+    node = shadowHost(node.getRootNode?.() ?? null);
+  }
+  return null;
+};
+
+const linearDirectionIsRtl = (element: Element, view: Window | null): boolean => {
+  if (view?.getComputedStyle?.(element)?.direction !== "rtl") return false;
+  const language = elementLanguage(element);
+  return !(language !== null && HEBREW_LANGUAGE.test(language));
+};
 
 /**
  * Adds the canvas, the drawing routine and the animation loop
@@ -212,21 +275,17 @@ export const withCanvas =
       const height = boxHeight();
       const bitmapW = Math.round((isCircular ? currentSize : width > 0 ? width : LINEAR_BITMAP) * ratio);
       const bitmapH = Math.round(height * ratio);
-      canvas.style.width = isCircular ? `${currentSize}px` : "100%";
-      canvas.style.height = `${height}px`;
+      const cssW = isCircular ? `${currentSize}px` : "100%";
+      const cssH = `${height}px`;
+      if (canvas.style.width !== cssW) canvas.style.width = cssW;
+      if (canvas.style.height !== cssH) canvas.style.height = cssH;
       // Assigning width or height clears the bitmap even when unchanged.
       if (canvas.width !== bitmapW) canvas.width = bitmapW;
       if (canvas.height !== bitmapH) canvas.height = bitmapH;
     };
 
-    /** Points the drawing at the element's box and the device's pixel ratio */
-    const measure = (): void => {
-      if (!waveTokensRead) refreshWaveTokens();
-      const height = boxHeight();
-      // The canvas's own box, not the host's: the linear host pads 4dp a
-      // side, and a bitmap sized to the padded box is displayed across the
-      // content box only, which squeezes the drawing and drifts the wave.
-      const width = isCircular
+    const readBoxWidth = (): number =>
+      isCircular
         ? currentSize
         : Math.max(
             canvas.getBoundingClientRect?.().width ||
@@ -235,6 +294,9 @@ export const withCanvas =
               0,
             0
           );
+
+    const applyMeasure = (width: number): void => {
+      const height = boxHeight();
       paintBox(isCircular ? 0 : width);
       if (!context) return;
       context.width = width;
@@ -245,12 +307,18 @@ export const withCanvas =
       context.ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     };
 
-    const initialize = (): boolean => {
+    /** Points the drawing at the element's box and the device's pixel ratio */
+    const measure = (): void => {
+      if (!waveTokensRead) refreshWaveTokens();
+      applyMeasure(readBoxWidth());
+    };
+
+    const initialize = (deferMeasure = false): boolean => {
       if (typeof canvas.getContext !== "function") return false;
       const ctx = canvas.getContext("2d");
       if (!ctx) return false;
       context = { canvas, ctx, width: 0, height: 0 };
-      measure();
+      if (!deferMeasure) measure();
       return true;
     };
 
@@ -269,7 +337,8 @@ export const withCanvas =
       return full * fraction;
     };
 
-    const draw = (time: number = animationTime): void => {
+    const draw = (time: number = animationTime, precomputedRtl?: boolean): void => {
+      if (!context || context.width <= 0 || context.height <= 0) return;
       // First drawn in a document: a set amplitude can change the height
       if (!waveTokensRead && refreshWaveTokens()) measure();
       if (!context || context.width <= 0 || context.height <= 0) return;
@@ -287,8 +356,7 @@ export const withCanvas =
           colors: colors.get(),
         });
       } else {
-        const rtl =
-          view?.getComputedStyle?.(component.element)?.direction === "rtl";
+        const rtl = precomputedRtl ?? linearDirectionIsRtl(component.element, view);
         drawLinearProgress(context, {
           progress: value,
           buffer: ((component.state?.buffer as number) ?? config.buffer ?? 0) / max(),
@@ -457,7 +525,10 @@ export const withCanvas =
     // from the tokens either way.
     paintBox();
 
-    const painted = initialize();
+    // Defer layout reads when already connected (e.g. <m-progress> upgrade) so
+    // upgrading many bars in one task does not flush layout once per instance.
+    const deferInitialMeasure = component.element.isConnected && typeof queueMicrotask === "function";
+    const painted = initialize(deferInitialMeasure);
     if (!painted) {
       // No 2D context: nothing can paint, so the first frame is markup in the
       // same box. The builders are the server's; a client that has no context
@@ -498,16 +569,25 @@ export const withCanvas =
       }
     }
 
-    // A factory builds its element detached, so the creation measure read no
-    // box. The host appends it in the same task; one measure here, before the
-    // frame's paint, paints the first bitmap that the resize observer would
-    // only paint after its debounce.
-    queueMicrotask(() => {
-      if (!component.element.isConnected || !context) return;
-      if (context.width > 0 || canvas.getBoundingClientRect().width <= 0) return;
-      measure();
-      draw();
-    });
+    // Batch the initial measure/draw across all progress instances created in
+    // the same task: Phase 1 reads every connected box, direction, wave token,
+    // and colour before Phase 2 applies bitmap sizing and paints.
+    const cancelInitialMeasure =
+      typeof queueMicrotask === "function"
+        ? scheduleInitialMeasure(() => {
+            if (!component.element.isConnected || !context || context.width > 0) return null;
+            if (!waveTokensRead) refreshWaveTokens();
+            const width = readBoxWidth();
+            if (width <= 0) return null;
+            const rtl = !isCircular && linearDirectionIsRtl(component.element, view);
+            colors.get();
+            return () => {
+              if (!component.element.isConnected || !context) return;
+              applyMeasure(width);
+              draw(animationTime, rtl);
+            };
+          })
+        : () => {};
 
     const resizeCleanup = observeCanvasResize(component.element, canvas, resize);
 
@@ -519,6 +599,7 @@ export const withCanvas =
     component.lifecycle = {
       ...(component.lifecycle ?? {}),
       destroy: () => {
+        cancelInitialMeasure();
         resizeCleanup();
         colors.destroy();
         stopAnimation();

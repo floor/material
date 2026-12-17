@@ -1377,7 +1377,7 @@
           "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "The pinned export gives this token only a unit (DIPS) and no value, so the measured gap has no number to compare.",
         "issue": null
       },
       {
@@ -1766,6 +1766,73 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/m3/nav-rail/collapsed/narrow/container/width",
+        "property": "Container width",
+        "aspect": "size",
+        "m3Token": "md.comp.nav-rail.collapsed.narrow.container.width",
+        "case": "narrow/light/ltr/selected/rest/0",
+        "element": "container",
+        "variant": "collapsed",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "80dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · md.comp.nav-rail.collapsed.narrow.container.width",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "80px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "navigation-rail/m3/nav-rail/item/active-indicator/trailing-space",
+        "property": "Active indicator trailing space",
+        "aspect": "spacing",
+        "m3Token": "md.comp.nav-rail.item.active-indicator.trailing-space",
+        "case": "content-width/light/ltr/selected/rest/0",
+        "element": "label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "16dp",
+          "url": "https://m3.material.io/components/navigation-rail/specs",
+          "section": "Tokens & specs · md.comp.nav-rail.item.active-indicator.trailing-space",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "16px",
+          "engines": null
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -2637,7 +2704,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "48ed06e8d05803a037d6338751796531db9ac5c483820afa47ac8cec0cf09f84",
-    "measurementHash": "142f341d91099bc5969236c420b50f11708075dad31ef720a09813e6fa019e7c"
+    "inputHash": "798eb6bc99523ec04612de6b870de8d27be52e5adc74bca7444538cb65dcff9a",
+    "measurementHash": "eada27e40a5b37e29720959a7d407e97a6f8ad60a126c2fd082ed59534cc6a12"
   }
 }

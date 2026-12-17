@@ -26,6 +26,7 @@ const factories: Record<string, string> = {
   'bottom-app-bar-toolbar': 'createBottomAppBarToolbar',
   'slider': 'createSlider',
   'carousel': 'createCarousel',
+  'scroll-field': 'createScrollField',
   'top-app-bar': 'createAppBar',
   'search': 'createSearch',
   'dialog': 'createDialog',

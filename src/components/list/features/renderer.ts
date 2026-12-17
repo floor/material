@@ -1,6 +1,7 @@
 import { LIST_EVENTS } from "../constants";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { activeElementOf } from "../../../core/dom/focus";
+import { addIdRef } from "../../../core/dom/attributes";
 import { isDataItem, itemId, itemLabel, renderAnatomy } from "./anatomy";
 import type { ListConfig, ListFeatureHost, ListItem, ListRenderer, ListRow, ScrollPosition } from "../types";
 
@@ -32,14 +33,8 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
     items.forEach((item, index) => {
       if (!item) return;
       if (!isDataItem(item)) {
-        const element = document.createElement("div");
-        if (item.kind === "divider") {
-          element.className = getClass("list__divider"); element.setAttribute("role", "separator");
-          if (item.inset) element.classList.add(getClass("list__divider--inset"));
-        } else {
-          element.className = getClass("list__subheader"); element.setAttribute("role", "presentation");
-          element.textContent = itemLabel(item);
-        }
+        const element = renderAnatomy(item, getClass);
+        element.setAttribute("role", item.kind === "divider" ? "separator" : "presentation");
         fragment.append(element); return;
       }
       let element: HTMLElement;
@@ -62,7 +57,7 @@ export const withRenderer = (config: ListConfig<ListItem>) =>
         const supporting = element.querySelector<HTMLElement>(`.${getClass("list__supporting")}`);
         if (headline?.id && headline.textContent) action.setAttribute("aria-labelledby", headline.id);
         else action.setAttribute("aria-label", itemLabel(item) || element.textContent || "Select item");
-        if (supporting?.id) action.setAttribute("aria-describedby", supporting.id);
+        if (supporting?.id) addIdRef(action, "aria-describedby", supporting.id);
         element.classList.add(getClass("list__item--interactive")); element.prepend(action);
       }
       rows.push({ item, id, index, element, action }); fragment.append(element);

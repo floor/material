@@ -21,6 +21,7 @@ const tables: ComponentTables = {
     "time-selector.container": "hours", "time-selector.label-text": "hours",
     "unselected.time-selector.container": "mins", "unselected.time-selector.label-text": "mins",
     "time-input-field.container": "hours", "time-input-field.label-text": "hours", "time-input-field.supporting-text": "inputLabel",
+    ...Object.fromEntries(textMetrics("time-input-field.label-text").map(property => [property, "inputTypography"])),
     "time-selector.separator": "separator", "time-input-field.separator": "separator",
     "clock-dial": "dial", "clock-dial.label-text": "dialRest", "selected.clock-dial.label-text": "dialSelected",
     "clock-dial.selector.center": "center", "clock-dial.selector.handle": "handle", "clock-dial.selector.track": "track",
@@ -49,7 +50,13 @@ const tables: ComponentTables = {
         })),
       ]),
     ]),
-    ...toggles.map(toggle => ({ match: { variant: "dial", group: "time-selector", toggle }, fixtureCase: "dial/base/light" })),
+    // Selected time-selector at rest uses the blurred case: dial/base/light
+    // keeps focus on the active hour, whose 10% focus layer tints the
+    // selected container (#1318 candidates).
+    ...toggles.map(toggle => ({
+      match: { variant: "dial", group: "time-selector", toggle },
+      fixtureCase: toggle === "selected" ? "dial/hours-rest/light" : "dial/base/light",
+    })),
     ...interactions.flatMap(([state, fixture]) => [
       { match: { variant: "dial", group: "time-selector", toggle: "selected" as const, state }, fixtureCase: `dial/hours/${fixture}/light` },
       { match: { variant: "dial", group: "time-selector", toggle: "unselected" as const, state }, fixtureCase: `dial/minutes/${fixture}/light` },
@@ -85,7 +92,6 @@ const tables: ComponentTables = {
   },
   manual: [
     { suffix: "surface-tint-layer.color", reason: "The rendered surface does not expose a separate elevation tint layer." },
-    { suffix: "unselected.focus.state-layer.color", reason: "The fixture isolates the focused label. The period button uses a ring alone and the minute button blends the layer into the container." },
   ],
 };
 

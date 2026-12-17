@@ -161,6 +161,14 @@ const server = Bun.serve({
     if (url.pathname === "/client.js") return new Response(client, { headers: { "Content-Type": "text/javascript" } });
     if (url.pathname === "/base.css") return new Response(Bun.file(join(root, "dist/styles/base.css")));
     if (url.pathname === "/sheet.css") return new Response(Bun.file(join(root, "dist/styles/segmented-button.css")));
+    if (url.searchParams.has("selection-semantics")) {
+      const markup = renderElement("m-segmented-button", {
+        "selection-semantics": true, value: "week", "aria-label": "View",
+      }, ROW);
+      return new Response(`<!doctype html><link rel="stylesheet" href="/base.css">
+<script type="module" src="/client.js"></script><div style="direction:rtl">${markup}</div>`,
+      { headers: { "Content-Type": "text/html" } });
+    }
     const direction = url.searchParams.get("corners");
     if (direction === "ltr" || direction === "rtl") {
       const markup = renderElement("m-segmented-button", { dir: direction, value: "week", "aria-label": "View" },
@@ -215,6 +223,21 @@ try {
     const cornersBrowser = await engine.launch();
     try {
       const cornersPage = await cornersBrowser.newPage();
+      await cornersPage.goto(`${server.url}?selection-semantics`);
+      const rtlHost = cornersPage.locator("m-segmented-button");
+      for (const phase of ["server", "upgrade"] as const) {
+        if (phase === "upgrade") {
+          await cornersPage.evaluate(() => (window as unknown as { upgrade: () => void }).upgrade());
+        }
+        assert.equal(await rtlHost.getAttribute("dir"), null);
+        assert.equal(await rtlHost.evaluate(host => getComputedStyle(host).direction), "rtl");
+        const radios = rtlHost.getByRole("radiogroup", { name: "View" }).getByRole("radio");
+        assert.deepEqual(await radios.evaluateAll(nodes => nodes.map(node => (
+          [node.getAttribute("aria-checked"), node.getAttribute("aria-pressed")]
+        ))), [["false", null], ["true", null]]);
+        console.log(`ok   ${engine.name()} CSS RTL selection semantics: ${phase}`);
+      }
+
       for (const direction of ["ltr", "rtl"] as const) {
         await cornersPage.goto(`${server.url}?corners=${direction}`);
         const expected = direction === "rtl" ? [roundedRight, roundedLeft] : [roundedLeft, roundedRight];

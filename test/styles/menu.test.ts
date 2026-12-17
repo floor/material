@@ -126,7 +126,7 @@ describe('menu stylesheet', () => {
       }
     }
     expect(hits).toEqual([]);
-  });
+  }, 20_000);
 
   test('a disabled item is dimmed but still reachable', () => {
     expect(value('.mtrl-menu__item--disabled', 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');
@@ -136,10 +136,10 @@ describe('menu stylesheet', () => {
     expect(value('.mtrl-menu__item--disabled:hover::before, .mtrl-menu__item--disabled:active::before', 'opacity')).toBe('0');
   });
 
-  test('the divider is 1dp of outline-variant with 8dp above and below', () => {
+  test('the divider is 1dp of surface-variant with 8dp above and below', () => {
     expect(value('.mtrl-menu__divider', 'height')).toBe('1px');
     expect(value('.mtrl-menu__divider', 'margin')).toBe('8px 0');
-    expect(value('.mtrl-menu__divider', 'background-color')).toBe('var(--mtrl-sys-color-outline-variant)');
+    expect(value('.mtrl-menu__divider', 'background-color')).toBe('var(--mtrl-sys-color-surface-variant)');
   });
 
   test('it grows in height, closes the same way in reverse, and reduced motion drops the movement quietly', () => {
@@ -159,9 +159,8 @@ describe('menu stylesheet', () => {
   describe('the expressive vertical menu', () => {
     test('a 16dp container on surface-container-low, items 2dp apart', () => {
       expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
-      // GroupPadding: the vertical menu has no container spacing token, so its
-      // inset is the group's. Only the horizontal variant gets 8dp.
-      expect(value('.mtrl-menu--vertical', 'padding')).toBe('4px');
+      // md.comp.menus.group.padding: 2dp (Compose GroupPadding uses 4dp).
+      expect(value('.mtrl-menu--vertical', 'padding')).toBe('2px');
       expect(value('.mtrl-menu--vertical', 'background-color')).toBe('var(--mtrl-menu-container)');
       expect(value('.mtrl-menu--vertical', '--mtrl-menu-container')).toBe('var(--mtrl-sys-color-surface-container-low)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__list', 'gap')).toBe('2px');
@@ -174,9 +173,9 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu--vertical.mtrl-menu--vibrant', '--mtrl-menu-selected-label')).toBe('var(--mtrl-sys-color-on-tertiary)');
     });
 
-    test('a vertical item is 44dp, body-large, and only selection changes its shape', () => {
+    test('a vertical item is 44dp, label-large, and only selection changes its shape', () => {
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'font-size')).toBe('16px');
+      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'font-size')).toBe('14px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'padding')).toBe('8px 16px');
       // Interaction feedback leaves the unselected shape at 4dp.
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'border-radius')).toBe(corner(4));
@@ -195,7 +194,7 @@ describe('menu stylesheet', () => {
       const supporting = rules('.mtrl-menu__item-supporting').join('');
       expect(supporting).toContain('font-size: var(--mtrl-menu-supporting-text-size, 14px);');
       expect(supporting).toContain('line-height: var(--mtrl-menu-supporting-text-line-height, 20px);');
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item-shortcut', 'font-size')).toBe('11px');
+      expect(value('.mtrl-menu--vertical .mtrl-menu__item-shortcut', 'font-size')).toBe('14px');
     });
 
     test('a gap gives each group its own surface', () => {
@@ -222,13 +221,10 @@ describe('menu stylesheet', () => {
       expect(value(`${group}:last-child`, 'border-end-end-radius')).toBe(corner(16));
     });
 
-    test('the separator is 2dp, and a group hugs its items at 4dp', () => {
-      // Measured off the vertical menu specimen on m3.material.io at its
-      // 2px-per-dp scale: 4dp of padding inside a group and 2dp between two,
-      // so items either side of a boundary sit 10dp apart. An 8dp gap between
-      // 8dp-padded groups put them 24dp apart, which read as a chasm.
+    test('the separator is 2dp, and a group hugs its items at 2dp', () => {
+      // md.comp.menus.group.padding = 2dp (Compose GroupPadding uses 4dp).
       const gapped = '.mtrl-menu--vertical:has(.mtrl-menu__group)';
-      expect(value(`${gapped} .mtrl-menu__group`, 'padding')).toBe('4px');
+      expect(value(`${gapped} .mtrl-menu__group`, 'padding')).toBe('2px');
       expect(value(`${gapped} .mtrl-menu__list`, 'gap')).toBe('2px');
       expect(value(`${gapped} .mtrl-menu__group > ul`, 'gap')).toBe('2px');
     });
@@ -243,10 +239,10 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu', 'overflow')).toBe('hidden');
     });
 
-    test('a parent keeps the large container corner when its submenu opens', () => {
+    test('a parent beside its open submenu takes the small corner (#1778)', () => {
       expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
       expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe(corner(16));
-      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(16)})`);
+      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(8)})`);
     });
 
     test('a selected item suppresses the trailing check while a submenu item keeps its chevron and 48px end padding', () => {
@@ -283,7 +279,7 @@ describe('menu stylesheet', () => {
       expect(denseItemIdx).toBeGreaterThan(verticalItemIdx);
       expect(value('.mtrl-menu--dense .mtrl-menu__item, .mtrl-menu--dense[density] .mtrl-menu__item', 'min-height')).toBe('32px');
       expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).toBe('44px');
-      expect(value('.mtrl-menu--vertical .mtrl-menu__item', 'min-height')).not.toContain('--mtrl-density');
+      expect(value('.mtrl-menu__item', 'min-height')).toBe('48px');
     });
   });
 

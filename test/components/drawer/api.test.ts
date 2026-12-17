@@ -85,6 +85,28 @@ describe('drawer creation', () => {
     expect(make({ width: 280 }).element.style.getPropertyValue('--mtrl-drawer-width')).toBe('280px');
   });
 
+  test('position bottom adds the bottom placement class for modal and standard drawers', () => {
+    const modal = make({ variant: 'modal', position: 'bottom' });
+    expect(modal.element.classList.contains('mtrl-drawer--modal')).toBe(true);
+    expect(modal.element.classList.contains('mtrl-drawer--bottom')).toBe(true);
+    expect(modal.element.classList.contains('mtrl-drawer--start')).toBe(false);
+    const standard = make({ variant: 'standard', position: 'bottom' });
+    expect(standard.element.classList.contains('mtrl-drawer--standard')).toBe(true);
+    expect(standard.element.classList.contains('mtrl-drawer--bottom')).toBe(true);
+  });
+
+  test('section items fall back to sectionLabel when label is omitted', () => {
+    const fromSectionLabel = make({
+      items: [{ type: 'section', sectionLabel: 'Recent' }, { id: 'a', label: 'A' }],
+    });
+    expect(fromSectionLabel.element.querySelector('.mtrl-drawer__section-label')!.textContent).toBe('Recent');
+
+    const withBoth = make({
+      items: [{ type: 'section', label: 'Files', sectionLabel: 'Recent' }, { id: 'a', label: 'A' }],
+    });
+    expect(withBoth.element.querySelector('.mtrl-drawer__section-label')!.textContent).toBe('Files');
+  });
+
   test('a modal drawer is a dialog with a scrim before its sheet', () => {
     const drawer = make({ variant: 'modal' });
     expect(drawer.element.getAttribute('role')).toBe('dialog');

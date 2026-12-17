@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { elevationRole, shadowColour, identifyTypography, measureMetric, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
+import { elevationRole, shadowColour, identifyTypography, measureMetric, shapeOverrides, typographyRoleValue, typographyScalar } from "../../scripts/conformance/matrix-metrics";
 import type { CaseResult } from "../../scripts/conformance/measure";
 
 const bodyMedium = { size: "14px", weight: "400", lineHeight: "20px", tracking: "0.25px" };
@@ -13,6 +13,31 @@ test("a typography role needs all four metrics in every profile", () => {
 
 test("identical type profiles do not imply a unique role", () => {
   expect(identifyTypography([titleSmall], { TitleSmall: titleSmall, LabelLarge: titleSmall })).toBeNull();
+});
+
+test("a matching CSS role declaration resolves a tie between identical metrics", () => {
+  const part = {
+    style: { fontSize: "14px", fontWeight: "500", lineHeight: "20px", letterSpacing: "0.1px" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const nominal = { size: "14px", weight: "500", lineHeight: "20px", tracking: "0.1px" };
+  const row = (labelDeclarations?: string[]): CaseResult => {
+    const parts = { label: { ...part, ...(labelDeclarations ? { roleDeclarations: labelDeclarations } : {}) } };
+    return {
+      id: "label", state: "rest", density: 0, zoom: 1, parts,
+      themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+      metrics: { compact: parts, shapeProfile: parts, typography: { TitleSmall: nominal, LabelLarge: nominal } },
+    };
+  };
+  const probe = { part: "label", kind: "typography", style: "fontSize" } as const;
+  expect(measureMetric(probe, [row(["label-large"])], "14px", "label").role).toBe("LabelLarge");
+  expect(measureMetric({ ...probe, requireFont: "Google Sans Text" }, [row(["label-large"])], "14px", "label").role).toBeNull();
+  expect(measureMetric(probe, [row(["title-small"])], "14px", "label").role).toBe("TitleSmall");
+  expect(measureMetric(probe, [row(["label-large", "title-small"])], "14px", "label").role).toBeNull();
+  expect(measureMetric(probe, [row()], "14px", "label").role).toBeNull();
+  const drifted = row(["label-large"]);
+  const shifted = { ...drifted, themes: { ...drifted.themes!, dark: { label: { ...part, style: { ...part.style, fontSize: "15px" } } } } };
+  expect(measureMetric(probe, [drifted, shifted], "14px", "label").role).toBeNull();
 });
 
 test("shadow colour does not change the measured elevation level", () => {
@@ -47,6 +72,40 @@ test("outer shadow paint ignores per-layer alpha and the docked guard", () => {
 });
 
 
+test("a pill opt-in names CornerFull when the radius fills the box", () => {
+  const visual = {
+    style: {
+      borderTopLeftRadius: "8px",
+      borderTopRightRadius: "2px",
+      borderBottomRightRadius: "2px",
+      borderBottomLeftRadius: "2px",
+    },
+    rect: { x: 0, y: 0, width: 120, height: 16 },
+  };
+  const profile = {
+    ...visual,
+    style: { ...visual.style, borderTopLeftRadius: shapeOverrides["--mtrl-sys-shape-corner-small"]! },
+  };
+  const parts = { track: visual };
+  const shaped = { track: profile };
+  const row: CaseResult = {
+    id: "track", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: shaped, typography: {} },
+  };
+  const probe = { part: "track", kind: "shape", style: "borderTopLeftRadius" } as const;
+  expect(measureMetric(probe, [row], "8px", row.id).role).toBe("CornerSmall");
+  expect(measureMetric({ ...probe, pill: true }, [row], "8px", row.id).role).toBe("CornerFull");
+  const tall = { track: { ...visual, rect: { ...visual.rect, height: 40 } } };
+  const tallRow: CaseResult = {
+    ...row,
+    parts: tall,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: tall, dark: tall, seed: tall },
+    metrics: { ...row.metrics!, compact: tall },
+  };
+  expect(measureMetric({ ...probe, pill: true }, [tallRow], "8px", row.id).role).toBe("CornerSmall");
+});
+
 test("scalar typography compares the CSS property without treating a typescale role as a length", () => {
   expect(typographyScalar("letterSpacing", "-0.25pt")).toBe(typographyScalar("letterSpacing", "-0.25px"));
   expect(typographyScalar("letterSpacing", "0pt")).toBe(typographyScalar("letterSpacing", "normal"));
@@ -77,6 +136,24 @@ test("scalar comparison can read the identified typescale role and detect an unr
   const mismatched = { ...row, themes: { ...row.themes!, dark: shifted } };
   expect(measureMetric(probe, [row, mismatched], "0.1px", row.id)).toMatchObject({ role: null });
   expect(measureMetric(probe, [row, mismatched], "0.1px", row.id).roleTypography).toBeUndefined();
+});
+
+test("an authored role still checks its complete metric tuple when another role shares it", () => {
+  const part = {
+    style: { fontSize: "14px", fontWeight: "500", lineHeight: "20px", letterSpacing: "0.1px", fontFamily: "Roboto, sans-serif" },
+    rect: { x: 0, y: 0, width: 10, height: 10 },
+  };
+  const parts = { label: part };
+  const row: CaseResult = {
+    id: "label", state: "rest", density: 0, zoom: 1, parts,
+    themes: { palettes: { light: {}, dark: {}, seed: {} }, light: parts, dark: parts, seed: parts },
+    metrics: { compact: parts, shapeProfile: parts, typography: { LabelLarge: titleSmall, TitleSmall: titleSmall } },
+  };
+  const probe = { part: "label", kind: "typography", style: "fontSize", typographyRole: "LabelLarge" } as const;
+  expect(measureMetric(probe, [row], "14px", row.id).role).toBe("LabelLarge");
+  const mismatched = { label: { ...part, style: { ...part.style, lineHeight: "19px" } } };
+  const darkDrift = { ...row, themes: { ...row.themes!, dark: mismatched } };
+  expect(measureMetric(probe, [darkDrift], "14px", row.id).role).toBeNull();
 });
 
 test("the prominent label-medium weight resolves without losing the underlying type dimensions", () => {

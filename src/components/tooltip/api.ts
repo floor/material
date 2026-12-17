@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { TOOLTIP_DEFAULTS } from "./constants";
 import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
+import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { effectiveZoom } from "../../core/dom/zoom";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
@@ -71,16 +72,8 @@ export const withAPI =
 
     // aria-describedby is a list. Add and remove only this tooltip's id, so an
     // existing description survives and a previous target stops pointing here.
-    const describe = (el: HTMLElement) => {
-      const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
-      if (!ids.includes(component.element.id)) ids.push(component.element.id);
-      el.setAttribute("aria-describedby", ids.join(" "));
-    };
-    const undescribe = (el: HTMLElement) => {
-      const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id) => id && id !== component.element.id);
-      if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
-      else el.removeAttribute("aria-describedby");
-    };
+    const describe = (el: HTMLElement) => addIdRef(el, "aria-describedby", component.element.id);
+    const undescribe = (el: HTMLElement) => removeIdRef(el, "aria-describedby", component.element.id);
 
     let arrowElement = config.caret === true ? document.createElement("div") : null;
     if (arrowElement) {

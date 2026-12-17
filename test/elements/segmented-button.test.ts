@@ -112,7 +112,7 @@ test("off removes a listener added through the element's wrapper", () => {
   expect(calls).toBe(0);
 });
 
-test("a changed disabled applies in place; any other change rebuilds", () => {
+test("changed disabled, value, and text apply in place; structural changes rebuild", () => {
   const element = host({}, SEGMENTS);
   const component = create(element);
   const update = spec.observeChildren as (host: Host, component: SegmentedButtonComponent) => boolean;
@@ -122,6 +122,31 @@ test("a changed disabled applies in place; any other change rebuilds", () => {
   element.querySelector('m-segment[value="day"]')!.removeAttribute("disabled");
   expect(update(element, component)).toBe(true);
   expect(component.segments[0].isDisabled()).toBe(false);
-  element.querySelector('m-segment[value="day"]')!.textContent = "Today";
+  element.querySelector('m-segment[value="day"]')!.setAttribute("value", "daily");
+  expect(update(element, component)).toBe(true);
+  expect(component.segments[0].value).toBe("daily");
+  element.querySelector('m-segment[value="daily"]')!.textContent = "Today";
+  expect(update(element, component)).toBe(true);
+  expect(component.segments[0].element.textContent?.trim()).toBe("Today");
+  element.querySelector('m-segment[value="daily"]')!.setAttribute("icon", "<svg></svg>");
   expect(update(element, component)).toBe(false);
+});
+
+test("selection semantics map both modes and follow the live value", () => {
+  for (const [mode, group, role, value, checked] of [
+    ["single", "radiogroup", "radio", "day", ["true", "false", "false"]],
+    ["multi", "group", "checkbox", ["day", "Month"], ["true", "false", "true"]],
+  ] as const) {
+    const component = create(host({ mode, "selection-semantics": "" }, SEGMENTS));
+    expect(component.element.getAttribute("role")).toBe(group);
+    expect(component.segments.map(({ element }) => element.getAttribute("role"))).toEqual([role, role, role]);
+    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
+    spec.properties.value.set(component, value);
+    expect(component.segments.map(({ element }) => element.getAttribute("aria-checked"))).toEqual([...checked]);
+    expect(component.segments.every(({ element }) => !element.hasAttribute("aria-pressed"))).toBe(true);
+  }
+  const legacy = create(host({}, SEGMENTS));
+  expect(legacy.element.getAttribute("role")).toBe("group");
+  expect(legacy.segments[1].element.getAttribute("aria-pressed")).toBe("true");
+  expect(legacy.segments[1].element.hasAttribute("aria-checked")).toBe(false);
 });

@@ -29,8 +29,17 @@ const read = () => ({ width: root.getBoundingClientRect().width,
     const rect = button.getBoundingClientRect();
     const label = button.querySelector(".mtrl-button__text");
     const glyph = button.querySelector("svg");
+    // scrollWidth minus clientWidth reports whole pixels: at a fractional zoom
+    // a label whose text is 0.02 px wider than its box reads as a whole 1 px.
+    // The laid-out text and the label's own box are compared in their units.
+    let overflow = 0;
+    if (label) {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      overflow = Math.max(0, range.getBoundingClientRect().width - label.getBoundingClientRect().width);
+    }
     return { left: rect.left, width: rect.width,
-      clip: label ? label.scrollWidth - label.clientWidth : 0,
+      clip: overflow,
       iconRoom: glyph ? rect.width - glyph.getBoundingClientRect().width : null };
   })
 });
@@ -106,6 +115,11 @@ window.groupFixture = {
     const animation = pressAnimation(buttons[index]);
     return { time: animation?.currentTime ?? null, finished: animation?.playState === "finished" };
   },
+  pressDuration(index) {
+    const animation = pressAnimation(buttons[index]);
+    const duration = animation?.effect?.getTiming().duration;
+    return typeof duration === "number" ? duration : null;
+  },
   start() {
     const sample = frameTime => { record("frame", undefined, frameTime); tick = requestAnimationFrame(sample); };
     tick = requestAnimationFrame(sample);
@@ -170,6 +184,40 @@ window.groupFixture = {
   resting() {
     return { box: read(), moving: buttons.some(button => button.getAnimations().some(isTransfer)) };
   },
+  roundingBox() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const zoom = parseFloat(getComputedStyle(main).zoom) || 1;
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width / zoom;
+    for (const delta of [0.02, 0.04, 0.08, 0.16, 0.3]) {
+      label.style.width = (text - delta) + "px";
+      const integerClip = label.scrollWidth - label.clientWidth;
+      const overflow = (() => {
+        range.selectNodeContents(label);
+        return range.getBoundingClientRect().width - label.getBoundingClientRect().width;
+      })() / zoom;
+      if (integerClip === 1 && overflow <= 0.5) {
+        const clip = read().buttons[0].clip;
+        label.style.width = "";
+        return { delta, integerClip, overflow, clip };
+      }
+    }
+    label.style.width = "";
+    return { delta: null, integerClip: 0, overflow: 0, clip: 0 };
+  },
+  forceClip() {
+    this.mount("factory", { zoom: 0.84109 });
+    const button = buttons[0];
+    const label = button.querySelector(".mtrl-button__text");
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const text = range.getBoundingClientRect().width;
+    button.style.width = (text - 5) + "px";
+    return read().buttons[0].clip;
+  },
   callerState() {
     return { style: buttons[0].style.transition,
       running: buttons[0].getAnimations().some(animation => animation.transitionProperty === "opacity" && animation.playState === "running") };
@@ -190,6 +238,7 @@ declare global {
     point(index: number): {x: number; y: number};
     width(index: number): number;
     pressTiming(index: number): { time: number | null; finished: boolean };
+    pressDuration(index: number): number | null;
     start(): void;
     stop(): Frame[];
     update(kind: "label" | "font" | "font-family" | "resize" | "density"): Promise<void>;
@@ -203,6 +252,8 @@ declare global {
     callerWidthState(): { style: string; running: boolean; width: string };
     pointer(type: string, id: number, index?: number): Reading;
     resting(): { box: Reading; moving: boolean };
+    roundingBox(): { delta: number | null; integerClip: number; overflow: number; clip: number };
+    forceClip(): number;
   } }
 }
 
@@ -314,6 +365,56 @@ async function rapid(page: Page, mode: string, setup: Setup, gap: number, logCol
     `gap ${interval.toFixed(1)} ms, drift ${drift.toFixed(2)} px, clip ${clip} px, boundary jump ${jump.toFixed(2)} px`);
 }
 
+async function expressivePressSpring(page: Page, engineName: string, mode: string): Promise<void> {
+  const rest = await page.evaluate(mode => window.groupFixture.mount(mode, {}), mode);
+  await page.evaluate(() => window.groupFixture.start());
+  let durations: (number | null)[] = [];
+  let settled: Reading | undefined;
+  let failure: unknown;
+  try {
+    await press(page, 1);
+    await waitForWidth(page, 1, rest, 40);
+    durations = await page.evaluate(() => [0, 1, 2].map(index => window.groupFixture.pressDuration(index)));
+    const targetDuration = durations[1] ?? 425;
+    await page.waitForFunction((targetDuration) => {
+      const timing = window.groupFixture.pressTiming(1);
+      return timing.finished || (timing.time !== null && timing.time >= targetDuration) || !window.groupFixture.resting().moving;
+    }, targetDuration, motionTimeout);
+    settled = await page.evaluate(() => window.groupFixture.resting().box);
+  } catch (error) {
+    failure = error;
+  }
+  const frames = await page.evaluate(() => window.groupFixture.stop());
+  await page.mouse.up();
+  if (failure || !settled) {
+    throw new Error(`${String(failure ?? "missing settled reading")}; durations ${JSON.stringify(durations)}; frames ${describeFrames(frames)}`);
+  }
+  const downIndex = frames.findIndex(frame => frame.phase === "pointerdown");
+  assert.ok(downIndex >= 0, "the press was recorded");
+  const during = frames.slice(downIndex + 1).filter(frame => frame.phase === "frame");
+  assert.ok(during.length >= 4, `expected sampled press frames, got ${during.length}`);
+  const drift = Math.max(...during.map(frame => Math.abs(frame.width - rest.width)));
+  const neighbours = [0, 2].map(index => {
+    const w0 = rest.buttons[index].width;
+    const wSettled = settled!.buttons[index].width;
+    const narrowing = w0 - wSettled;
+    const at95 = during.find(frame => narrowing > 0 && (w0 - frame.buttons[index].width) / narrowing >= 0.95);
+    const t95 = at95?.animationTimes[index] ?? null;
+    return { index, w0, wSettled, narrowing, t95 };
+  });
+  console.log(
+    `  expressive press spring (${engineName} ${mode}): durations=${JSON.stringify(durations)} ms, ` +
+    neighbours.map(n => `b${n.index} ${n.w0.toFixed(1)}->${n.wSettled.toFixed(1)} px (t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`).join(", ") +
+    `, drift=${drift.toFixed(2)} px, frames=${during.length}`,
+  );
+  assert.deepEqual(durations, [425, 425, 425], `standard press width must run on the 425 ms fast spatial spring (got ${JSON.stringify(durations)} ms)`);
+  for (const n of neighbours) {
+    assert.ok(n.narrowing > 1, `neighbour ${n.index} must narrow while button 1 is pressed (narrowing ${n.narrowing.toFixed(2)} px)`);
+    assert.ok(n.t95 !== null && n.t95 <= 145, `neighbour ${n.index} must reach 95% narrowing within 145 ms on the fast spatial spring (got t95=${n.t95 === null ? "n/a" : n.t95.toFixed(1)} ms)`);
+  }
+  assert.ok(drift <= 0.5, `group width drifted by ${drift.toFixed(2)} px during expressive press`);
+}
+
 async function callerMotion(page: Page): Promise<void> {
   const rest = await page.evaluate(() => window.groupFixture.mount("factory", {}));
   await press(page, 0);
@@ -397,7 +498,7 @@ async function measureChangedLayout(page: Page, kind: "label" | "font" | "font-f
   assert.ok(Math.abs(active.width - neutral) <= 0.5, `painted width ${active.width}, neutral width ${neutral}`);
   const transfer = active.buttons.reduce((total, button, index) => total + button.width - neutralButtons[index], 0);
   assert.ok(Math.abs(transfer) <= 0.5, `the buttons' total width moved by ${transfer} px`);
-  assert.ok(active.buttons.every(button => button.clip === 0), "the changed labels have their neutral width");
+  assert.ok(active.buttons.every(button => button.clip <= 0.5), "the changed labels have their neutral width");
 }
 
 const failures: string[] = [];
@@ -416,6 +517,9 @@ try {
         }
       };
       for (const mode of ["factory", "element"]) {
+        await check(`${mode} expressive press spring`, () => expressivePressSpring(page, engine.name(), mode));
+      }
+      for (const mode of ["factory", "element"]) {
         for (const gap of [0, 16, 50, 150, 200, 300]) {
           const logCold = engine === webkit && mode === "factory" && gap === 0;
           await check(`${mode}, ${gap} ms`, () => rapid(page, mode, {}, gap, logCold));
@@ -425,6 +529,18 @@ try {
       await check("equal width", () => rapid(page, "factory", { equal: true }, 16));
       await check("icon room", () => rapid(page, "factory", { size: "xs", icon: true }, 16));
       await check("zoom", () => rapid(page, "factory", { zoom: 0.84109 }, 16));
+      await check("zoom rounding is not a clip", async () => {
+        const state = await page.evaluate(() => window.groupFixture.roundingBox());
+        // Chromium rounds the pair alike and never reads the state; where it is
+        // reached the clip must keep the real subpixel size, not a whole pixel.
+        if (state.delta !== null) {
+          assert.equal(state.integerClip, 1, `a subpixel overflow reads as one whole pixel (${state.integerClip} px)`);
+          assert.ok(state.clip <= 0.5,
+            `the same overflow keeps its real size (${state.overflow.toFixed(3)} px of text, read as ${state.clip})`);
+        }
+        const forced = await page.evaluate(() => window.groupFixture.forceClip());
+        assert.ok(forced > 0.5, `a label 5 px narrower than its text reports the truncation (${forced} px)`);
+      });
       await check("caller opacity", () => callerMotion(page));
       await check("caller width", () => callerWidth(page));
       for (const mode of ["factory", "element"]) {
@@ -450,6 +566,52 @@ try {
       await check("percentage width during release", () => measureChangedLayout(page, "resize", true));
       await check("padded host during release", () => measureChangedLayout(page, "resize", false, "element"));
       if (engine === chromium) {
+        await check("delayed motion chunk: the first press animates on its first frame", async () => {
+          const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
+          await delayed.route(/press-motion/, async route => { await Bun.sleep(1200); await route.continue(); });
+          await delayed.goto(server.url.href);
+          await delayed.waitForFunction(() => window.groupFixture);
+          try {
+            await delayed.evaluate(() => window.groupFixture.mount("factory", {}));
+            await delayed.evaluate(() => window.groupFixture.start());
+            await press(delayed, 0);
+            await Bun.sleep(120);
+            const frames = await delayed.evaluate(() => window.groupFixture.stop());
+            const down = frames.findIndex(frame => frame.phase === "pointerdown");
+            assert.ok(down >= 0, "the press was recorded");
+            const firstFrame = frames.slice(down + 1).find(frame => frame.phase === "frame");
+            assert.ok(firstFrame, "a frame followed the press");
+            assert.ok(typeof firstFrame.animationTimes[0] === "number",
+              `the first press must animate on its first frame while the chunk loads; frames ${describeFrames(frames)}`);
+          } finally {
+            await delayed.mouse.up().catch(() => undefined);
+            await delayed.close();
+          }
+        });
+        await check("delayed motion chunk at zoom: the first-frame cue keeps the local widths", async () => {
+          const delayed = await browser.newPage({ viewport: { width: 1200, height: 600 } });
+          await delayed.route(/press-motion/, async route => { await Bun.sleep(1200); await route.continue(); });
+          await delayed.goto(server.url.href);
+          await delayed.waitForFunction(() => window.groupFixture);
+          try {
+            const rest = await delayed.evaluate(() => window.groupFixture.mount("factory", { zoom: 0.84109 }));
+            await delayed.evaluate(() => window.groupFixture.start());
+            await press(delayed, 0);
+            await Bun.sleep(120);
+            const frames = await delayed.evaluate(() => window.groupFixture.stop());
+            const down = frames.findIndex(frame => frame.phase === "pointerdown");
+            assert.ok(down >= 0, "the press was recorded");
+            const firstFrame = frames.slice(down + 1).find(frame => frame.phase === "frame");
+            assert.ok(firstFrame, "a frame followed the press");
+            assert.ok(typeof firstFrame.animationTimes[0] === "number",
+              `the press must animate on its first frame; frames ${describeFrames(frames)}`);
+            assert.ok(firstFrame.buttons[0].width >= rest.buttons[0].width - 2,
+              `the cue must keep zoomed-page widths local (rest ${rest.buttons[0].width}, first frame ${firstFrame.buttons[0].width})`);
+          } finally {
+            await delayed.mouse.up().catch(() => undefined);
+            await delayed.close();
+          }
+        });
         await check("6× CPU throttling", async () => {
           const session = await page.context().newCDPSession(page);
           try {
@@ -458,7 +620,7 @@ try {
           } finally { await session.detach(); }
         });
       }
-      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 37 : 36} cases passed`);
+      console.log(`${engine.name()}: ${passed} / ${engine === chromium ? 42 : 39} cases passed`);
     } finally { await browser.close(); }
   }
 } finally { server.stop(true); }

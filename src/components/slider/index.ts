@@ -6,6 +6,7 @@ export { default, default as createSlider } from "./slider";
 // Export types
 export type {
   SliderConfig,
+  SliderVariant,
   SliderComponent,
   SliderEvent,
   SliderEvents,

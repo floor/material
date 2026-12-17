@@ -55,6 +55,7 @@ export interface ScaffoldTreeOptions {
   handleLabel?: string | null;
   margins?: string | null;
   safeAreas?: boolean;
+  reflow?: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
   alignPaneBars?: boolean;
   /** Only the pane-bar slots to emit in this tree. */
@@ -106,6 +107,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const marginMode = marginsOf(options.margins);
   const marginAttr = marginMode !== "standard" ? ` data-margins="${marginMode}"` : "";
   const safeAttr = options.safeAreas ? ` data-safe-areas=""` : "";
+  const reflowAttr = options.reflow ? ' data-reflow=""' : "";
   const extra = ordered.length === 2 && options.extraOpen;
   const extraWidth = extra ? paneWidth(options.extraWidth) : undefined;
   const extraAttr = extra ? ' data-extra-open=""' : "";
@@ -115,11 +117,11 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   ].filter(Boolean).join(";");
   const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${navAttr}${extraAttr}${widthAttr}>` +
-    region("leading") + region("top") +
+  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
+    region("leading") + region("top") + region("top-rail") +
     `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
     body + (extra ? cell("extra") : "") +
-    `</div></div></div>` + region("trailing") + region("bottom") + `</div>`;
+    `</div></div></div>` + region("trailing") + region("bottom-rail") + region("bottom") + `</div>`;
 };
 
 const placePaneCell = (doc: Document, layout: ScaffoldLayout, name: ScaffoldPane, label?: string | null): HTMLElement => {
@@ -174,12 +176,15 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
+  if (options.reflow) root.setAttribute("data-reflow", "");
   if (options.navigation === "auto") root.setAttribute("data-navigation", "auto");
   root.append(
     regionNode("leading"),
     regionNode("top"),
+    regionNode("top-rail"),
     block("area", [block("panes", [block("grid", [block("state", []), ...paneOrder(layout, side).flatMap(cell)])])]),
     regionNode("trailing"),
+    regionNode("bottom-rail"),
     regionNode("bottom"),
   );
   return root;
@@ -285,6 +290,7 @@ export interface ScaffoldElement extends HTMLElement {
   margins: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. Default `false`. */
   safeAreas: boolean;
+  reflow: boolean;
   /** Publish measured CSS rulers after upgrade, for example `var(--mtrl-scaffold-rail-edge, 0px)`. */
   measureRulers: boolean;
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. */
@@ -333,7 +339,7 @@ export const scaffoldSpec = {
     /** Declare a bar to render it before upgrade. A declaration reserves its row even without a child. */
     [PANE_BARS]: { type: "tokens" },
     "extra-open": boolean, [EXTRA_WIDTH]: number, "extra-label": text,
-    margins: text, "safe-areas": boolean,
+    margins: text, "safe-areas": boolean, reflow: boolean,
     /** Measured CSS rulers become available after upgrade. Use `var(--mtrl-scaffold-rail-edge, 0px)` for a fallback. */
     "measure-rulers": boolean,
     /** Optional breakpoint-driven navigation swap (`"auto"`). */
@@ -348,7 +354,7 @@ export const scaffoldSpec = {
     paneresize: {} as { detail: (payload: never) => ScaffoldPaneResizeDetail },
   },
   slots: [
-    "leading", "top", "trailing", "bottom",
+    "leading", "top", "top-rail", "trailing", "bottom-rail", "bottom",
     "list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra",
     "list-top", "list-bottom", "detail-top", "detail-bottom",
     "main-top", "main-bottom", "supporting-top", "supporting-bottom",
@@ -382,7 +388,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     connectedCallback(): void {
       // A property set before the element was defined shadows the accessor.
       const self = this as unknown as Record<string, unknown>;
-      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "extraOpen", "extraWidth", "margins", "safeAreas", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
+      for (const name of ["layout", "pane", "supportingPosition", "twoPaneMinWidth", "fixedPaneWidth", "resizable", "resizeMode", "paneWidth", "snapAnchors", "resizeToggle", "handleLabel", "extraOpen", "extraWidth", "margins", "safeAreas", "reflow", "measureRulers", "alignPaneBars", "paneBars", "navigation"]) {
         if (Object.hasOwn(this, name)) {
           const value = self[name];
           delete self[name];
@@ -441,6 +447,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#applyRulerAttrs();
       } else if (name === "safe-areas") {
         this.#applyRulerAttrs();
+      } else if (name === "reflow") {
+        this.#tree?.toggleAttribute("data-reflow", value !== null);
       } else if (name === "measure-rulers") {
         controller.setMeasureRulers(value !== null);
       } else if (name === "navigation") {
@@ -684,6 +692,13 @@ const createScaffoldClass = (): CustomElementConstructor => {
     set safeAreas(value: boolean) {
       if (value) this.setAttribute("safe-areas", "");
       else this.removeAttribute("safe-areas");
+    }
+
+    get reflow(): boolean {
+      return this.hasAttribute("reflow");
+    }
+    set reflow(value: boolean) {
+      this.toggleAttribute("reflow", value);
     }
 
     get measureRulers(): boolean {
@@ -1017,6 +1032,22 @@ const createScaffoldClass = (): CustomElementConstructor => {
       else cell.setAttribute("aria-label", label ?? "");
     }
 
+    /** Adds the rail regions to a tree an older server wrote without them. */
+    #ensureRegions(tree: HTMLElement): void {
+      const area = tree.querySelector<HTMLElement>(`:scope > .${BLOCK}__area`);
+      if (!area) return;
+      const region = (name: string): HTMLElement => {
+        const node = this.ownerDocument.createElement("div");
+        node.className = `${BLOCK}__${name}`;
+        const slot = this.ownerDocument.createElement("slot");
+        slot.name = name;
+        node.append(slot);
+        return node;
+      };
+      if (!tree.querySelector(`:scope > .${BLOCK}__top-rail`)) tree.insertBefore(region("top-rail"), area);
+      if (!tree.querySelector(`:scope > .${BLOCK}__bottom-rail`)) tree.insertBefore(region("bottom-rail"), area.nextSibling);
+    }
+
     /** Whether a slot of the tree has anything assigned to it. */
     #filled(part: string): boolean {
       const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${BLOCK}__${part} > slot`);
@@ -1083,6 +1114,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           pane: this.getAttribute("pane"),
           margins: this.getAttribute("margins"),
           safeAreas: this.hasAttribute("safe-areas"),
+          reflow: this.reflow,
           alignPaneBars: this.hasAttribute(ALIGN_PANE_BARS),
           paneBars: declaredPaneBars(this.getAttribute(PANE_BARS)),
           navigation: this.getAttribute("navigation"),
@@ -1090,6 +1122,8 @@ const createScaffoldClass = (): CustomElementConstructor => {
         root.append(tree);
       }
       this.#tree = tree;
+      tree.toggleAttribute("data-reflow", this.reflow);
+      this.#ensureRegions(tree);
       if (this.hasAttribute(ALIGN_PANE_BARS)) tree.setAttribute("data-align-pane-bars", "");
       else tree.removeAttribute("data-align-pane-bars");
       this.#applyRulerAttrs();
@@ -1130,7 +1164,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
           grid: part("grid"),
           state: part("state"),
           cells,
-          regions: { top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing") },
+          regions: {
+            top: part("top"), bottom: part("bottom"), leading: part("leading"), trailing: part("trailing"),
+            "top-rail": part("top-rail"), "bottom-rail": part("bottom-rail"),
+          },
         },
         layout,
         // The side the tree has now; the side in force is applied below, by moving a cell.

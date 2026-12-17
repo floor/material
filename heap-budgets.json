@@ -1,8 +1,8 @@
 {
-  "version": "3.17.4",
+  "version": "3.19.0",
   "measured": {
-    "commit": "9fa8ac63085ee819cc12892046b58e527eae6bb1",
-    "date": "2026-12-07"
+    "commit": "bcaac7ad013bba53c3c052eb2d7ff8d720aba572",
+    "date": "2026-12-14"
   },
   "method": {
     "browser": "HeadlessChrome/153.0.8010.12",
@@ -16,12 +16,12 @@
       "component": "textField",
       "instances": 1000,
       "factory": {
-        "bytes": 9630.088,
+        "bytes": 9623.028,
         "ceilingBytes": 9920,
         "pass": true
       },
       "element": {
-        "bytes": 11227.904,
+        "bytes": 11338.572,
         "ceilingBytes": 11579,
         "pass": true
       }
@@ -30,13 +30,13 @@
       "component": "carousel",
       "instances": 200,
       "factory": {
-        "bytes": 12372.82,
-        "ceilingBytes": 12697,
+        "bytes": 12875.44,
+        "ceilingBytes": 12993,
         "pass": true
       },
       "element": {
-        "bytes": 13894.78,
-        "ceilingBytes": 14271,
+        "bytes": 14307.94,
+        "ceilingBytes": 14530,
         "pass": true
       }
     },
@@ -44,12 +44,12 @@
       "component": "button",
       "instances": 1000,
       "factory": {
-        "bytes": 5228.748,
+        "bytes": 5008.164,
         "ceilingBytes": 5989,
         "pass": true
       },
       "element": {
-        "bytes": 6264.392,
+        "bytes": 6044.624,
         "ceilingBytes": 7031,
         "pass": true
       }
@@ -58,12 +58,12 @@
       "component": "switch",
       "instances": 1000,
       "factory": {
-        "bytes": 5317.016,
+        "bytes": 5095.116,
         "ceilingBytes": 6157,
         "pass": true
       },
       "element": {
-        "bytes": 6286.432,
+        "bytes": 6128.096,
         "ceilingBytes": 7116,
         "pass": true
       }
@@ -72,13 +72,13 @@
       "component": "checkbox",
       "instances": 1000,
       "factory": {
-        "bytes": 4874.264,
+        "bytes": 4657.944,
         "ceilingBytes": 5030,
         "pass": true
       },
       "element": {
-        "bytes": 5906.412,
-        "ceilingBytes": 5970,
+        "bytes": 5689.256,
+        "ceilingBytes": 6062,
         "pass": true
       }
     }

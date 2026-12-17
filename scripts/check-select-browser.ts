@@ -9,9 +9,12 @@
  * - The selected option has one painted check at the item's inline start,
  *   clear of its text, in both directions.
  * - The selected option has the M3 colours in every layer:
- *   `md.comp.menu.list-item.selected.container.color` is secondary-container,
- *   `…selected.label-text.color` on-secondary-container (m3.material.io token
- *   table; Compose `MenuTokens.ListItemSelectedContainerColor`).
+ *   baseline select follows M3 Text field - Select
+ *   (`md.comp.{filled,outlined}-select.menu.list-item.selected.container.color`
+ *   = surface-container-highest, on-surface text); vertical select follows M3
+ *   Expressive standard menu (`md.comp.menus.standard.menu-item.selected.*` =
+ *   tertiary-container / on-tertiary-container; Compose
+ *   `StandardMenuTokens.ItemSelectedContainerColor`).
  *
  * Each select is given its width, so the check does not depend on how an
  * unsized select sizes itself.
@@ -62,7 +65,13 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
       ...(["ltr", "rtl"] as const).map((dir) => ({ dir, width: 280, baseline: true })),
     ];
     for (const { dir, width, baseline } of cases) {
-      const expressive = !baseline && width === 280;
+      // The owner's decision (2026-12-14): a select with no popupSurface shows
+      // the menu's expressive surface, so every default row is expressive and
+      // only an explicit baseline row keeps the select token set's 4px corner.
+      const expressive = !baseline;
+      // One row still asks for "expressive" by name: the value stays accepted
+      // until 4.0 even though it is no longer needed to get that look.
+      const explicitExpressive = expressive && width === 280;
       const cell = document.createElement("div");
       cell.dir = dir;
       cell.style.cssText = "position:absolute;top:24px;left:24px;right:24px";
@@ -76,7 +85,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
           const host = document.createElement("m-select");
           host.setAttribute("label", "Pet");
           host.setAttribute("value", "cat");
-          if (expressive) host.setAttribute("popup-surface", "expressive");
+          if (explicitExpressive) host.setAttribute("popup-surface", "expressive");
           host.style.width = `${width}px`;
           for (const option of options) {
             const declared = document.createElement("m-select-option");
@@ -95,7 +104,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
             options,
             ...(api === "factory-top" ? { layer: "top" } : {}),
             ...(baseline ? { menu: { variant: "baseline" } } : {}),
-            ...(expressive ? { popupSurface: "expressive" } : {}),
+            ...(explicitExpressive ? { popupSurface: "expressive" } : {}),
           });
           made.element.style.width = `${width}px`;
           cell.append(made.element);
@@ -147,8 +156,12 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
         } : null,
         trailing: getComputedStyle(item, "::after").content,
         selected: { background: style.backgroundColor, color: style.color, borderRadius: style.borderRadius },
+        // Baseline select follows M3 Text field - Select
+        // (md.comp.{filled,outlined}-select.menu.list-item.selected.container.color =
+        // surface-container-highest); vertical select follows M3 Expressive standard menu
+        // (md.comp.menus.standard.menu-item.selected.* = tertiary-container / on-tertiary-container).
         roles: baseline
-          ? { background: role("secondary-container"), color: role("on-secondary-container") }
+          ? { background: role("surface-container-highest"), color: role("on-surface") }
           : { background: role("tertiary-container"), color: role("on-tertiary-container") },
       });
       select.close();
@@ -184,8 +197,8 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
     }
     expect(row.trailing === "none" || row.trailing === "normal", `${row.name}: the selected option has no second trailing check`);
     if (row.baseline) {
-      expect(row.selected.background === row.roles.background, `${row.name}: the baseline selected option is on secondary-container (${row.selected.background})`);
-      expect(row.selected.color === row.roles.color, `${row.name}: the baseline selected option's text is on-secondary-container (${row.selected.color})`);
+      expect(row.selected.background === row.roles.background, `${row.name}: the baseline selected option is on surface-container-highest per md.comp.*-select.menu.list-item.selected.container.color (${row.selected.background})`);
+      expect(row.selected.color === row.roles.color, `${row.name}: the baseline selected option's text is on-surface (${row.selected.color})`);
     } else {
       expect(row.selected.borderRadius === "12px", `${row.name}: the vertical selected option rounds to 12px (${row.selected.borderRadius})`);
       expect(row.selected.background === row.roles.background, `${row.name}: the vertical selected option is on tertiary-container (${row.selected.background})`);
@@ -193,7 +206,7 @@ export async function checkSelectMenu(page: Page, api: "factory" | "factory-top"
     }
   }
   assert.deepEqual(failures, [], `${failures.length} of the select menu assertions failed`);
-  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, 20px leading check) and 2 baseline selects (secondary-container, 24px leading check), left to right and right to left.`);
+  console.log(`Passed select menu (${api}): 8 default vertical selects (100 to 400px, tertiary-container, 12px radius, 20px leading check) and 2 baseline selects (surface-container-highest, 24px leading check), left to right and right to left.`);
 }
 
 /**

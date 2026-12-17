@@ -11,7 +11,8 @@ import {
 import { TIMEPICKER_ICONS } from "./constants";
 import { padZero, convertTo12Hour, limitsOf, reachable, constrainTime, secondsOfTime } from "./utils";
 import { createDial, nameFor, type DialSelector } from "./dial";
-import { createScrollField, type ScrollField } from "./scroll";
+import { createScrollField, type ScrollFieldComponent } from "../scroll-field";
+import { scrollValues } from "./scroll";
 
 /** An hour, minute or second box: a radio in dial mode, a number input in input mode, a spinbutton in scroll mode. */
 type TimeField = HTMLInputElement | HTMLButtonElement | HTMLDivElement;
@@ -91,9 +92,9 @@ export const renderTimePicker = (
   // a time is the input mode's. They were number fields in both modes.
   const dialMode = config.type === TIME_PICKER_TYPE.DIAL;
   const scrollMode = config.type === TIME_PICKER_TYPE.SCROLL;
-  const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL;
+  const expressive = config.alternate === TIME_PICKER_TYPE.SCROLL || (dialMode && config.variant !== "baseline");
   const disabled = config.disabled === true;
-  const scrolls: Partial<Record<DialSelector, ScrollField>> = {};
+  const scrolls: Partial<Record<DialSelector, ScrollFieldComponent>> = {};
   // The fields and their separators: a box of their own, kept left to right in
   // any direction, as a time is written (Compose); the AM/PM selector follows the
   // page's direction beside it.
@@ -117,9 +118,11 @@ export const renderTimePicker = (
       field.textContent = padZero(value);
       field.setAttribute("aria-label", `${SELECT[unit]}: ${nameFor(unit, config.format, value)}`);
     } else if (scrollMode) {
+      scrolls[unit]?.syncBounds();
       scrolls[unit]?.update(value);
     } else {
       (field as HTMLInputElement).value = padZero(value);
+      field.setAttribute("aria-valuenow", String(value));
     }
   };
 
@@ -129,30 +132,29 @@ export const renderTimePicker = (
     wrapper.className = `${config.prefix}-time-picker__time-input-field`;
     let field: TimeField;
     if (scrollMode) {
-      // Minutes and seconds off the step are not in the list; the time the
-      // picker starts on is, on the step or not.
-      const by = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
-      const values = Array.from({ length: max - min + 1 }, (_, i) => min + i)
-        .filter(item => item % by === 0 || item === value);
+      const values = scrollValues(min, max, value, unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1);
       const scroll = scrolls[unit] = createScrollField({
         prefix: config.prefix,
-        unit,
-        label: NAME[unit],
+        ariaLabel: NAME[unit],
         values,
         value,
-        text: item => nameFor(unit, config.format, item),
-        allowed: item => canReach(unit, item),
-        onSelect: (item, final) => selectFromScroll(unit, item, final),
+        loop: true,
+        textInput: false,
+        disabled,
+        sizing: config.inline ? "fill" : "hug",
+        format: item => padZero(Number(item)),
+        text: item => nameFor(unit, config.format, Number(item)),
+        allowed: item => canReach(unit, Number(item)),
+        onSelect: (item, final) => selectFromScroll(unit, Number(item), final),
         onLost: () => { stopFields(false); refresh(); },
         onTyped: () => fields()[fields().findIndex(([type]) => type === unit) + 1]?.[1].focus(),
+        class: `${config.prefix}-time-picker__scroll-field ${config.prefix}-time-picker__${CLASS[unit]}`,
       });
-      if (disabled) {
-        scroll.element.tabIndex = -1;
-        scroll.element.setAttribute("aria-disabled", "true");
-      }
+      const spinbutton = (scroll.element.querySelector('[role="spinbutton"]') ?? scroll.element) as HTMLDivElement;
+      spinbutton.setAttribute("data-type", unit);
       wrapper.appendChild(scroll.element);
       selectors.appendChild(wrapper);
-      return scroll.element as HTMLDivElement;
+      return spinbutton;
     }
     if (dialMode) {
       const radio = document.createElement("button");
@@ -165,13 +167,16 @@ export const renderTimePicker = (
       field.tabIndex = active ? 0 : -1;
     } else {
       const input = document.createElement("input");
-      input.type = "number";
-      input.min = String(min);
-      input.max = String(max);
+      input.type = "text";
+      input.setAttribute("role", "spinbutton");
+      input.setAttribute("aria-valuemin", String(min));
+      input.setAttribute("aria-valuemax", String(max));
+      input.setAttribute("aria-valuenow", String(value));
       // M3 names these fields "Hour" and "Minute" for assistive technology.
       input.setAttribute("aria-label", NAME[unit]);
       input.setAttribute("inputmode", "numeric");
       input.setAttribute("pattern", "[0-9]*");
+      input.setAttribute("autocomplete", "off");
       input.disabled = disabled;
       field = input;
     }
@@ -282,7 +287,7 @@ export const renderTimePicker = (
   const dialContainer = document.createElement("div");
   dialContainer.className = `${config.prefix}-time-picker__dial`;
   dialContainer.style.display = dialMode ? "block" : "none";
-  if (!expressive) content.appendChild(dialContainer);
+  if (!expressive || dialMode) content.appendChild(dialContainer);
 
   // The dial, in the DOM: a listbox of its numbers, operable by pointer and by
   // keyboard, with a hand that springs between values. It was a canvas hidden
@@ -310,13 +315,13 @@ export const renderTimePicker = (
     "aria-label",
     config.type !== TIME_PICKER_TYPE.INPUT
       ? "Toggle input picker"
-      : expressive ? "Toggle scroll picker" : "Toggle dial picker"
+      : config.alternate === TIME_PICKER_TYPE.SCROLL ? "Toggle scroll picker" : "Toggle dial picker"
   );
   toggleTypeButton.disabled = disabled;
   stylePickerButton(toggleTypeButton, config.prefix, {
     icon: config.type !== TIME_PICKER_TYPE.INPUT
       ? config.keyboardIcon || TIMEPICKER_ICONS.KEYBOARD
-      : expressive
+      : config.alternate === TIME_PICKER_TYPE.SCROLL
         ? config.scrollIcon || TIMEPICKER_ICONS.SCROLL
         : config.clockIcon || TIMEPICKER_ICONS.CLOCK,
   });
@@ -430,6 +435,10 @@ export const renderTimePicker = (
     // Typing is not held to the limits and steps until it is committed (change,
     // or Enter): a first digit is rarely a valid time on its own.
     const commit = e.type !== "input";
+    if (value !== "" && !/^-?\d+$/.test(value)) {
+      refresh();
+      return;
+    }
     const numValue = parseInt(value, 10);
 
     // An empty field may be mid-typing; committed empty, it shows the time again.
@@ -491,6 +500,11 @@ export const renderTimePicker = (
     }
 
     if (commit) settle();
+    else target.setAttribute("aria-valuenow", String(
+      type === "hour"
+        ? (config.format === TIME_FORMAT.MILITARY ? timeValue.hours : timeValue.hours % 12 || 12)
+        : type === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0),
+    ));
     notify(previousValue);
     if (commit) onSettled?.();
   };
@@ -498,10 +512,127 @@ export const renderTimePicker = (
   // Native input keeps the form current while typing. Also accept change
   // for integrations that commit directly; unchanged values do not notify twice.
   const isInput = (field: TimeField | undefined): field is HTMLInputElement => field?.tagName === "INPUT";
-  for (const input of [hoursInput, minutesInput, secondsInput]) {
-    if (!isInput(input)) continue;
+  const inputOrder = [hoursInput, minutesInput, secondsInput].filter(isInput);
+  const inputDirection = (input: HTMLInputElement): "ltr" | "rtl" =>
+    typeof getComputedStyle === "function" && getComputedStyle(input).direction === "rtl" ? "rtl" : "ltr";
+  const visualInputs = (): HTMLInputElement[] => {
+    const rects = inputOrder.map(input => ({ input, left: input.getBoundingClientRect().left }));
+    const distinct = new Set(rects.map(r => Math.round(r.left))).size > 1;
+    return distinct ? rects.sort((a, b) => a.left - b.left).map(r => r.input) : inputOrder;
+  };
+  const stepInput = (input: HTMLInputElement, delta: 1 | -1): void => {
+    const unit = input.getAttribute("data-type") as DialSelector;
+    const min = unit === "hour" ? (military ? 0 : 1) : 0;
+    const max = unit === "hour" ? (military ? 23 : 12) : 59;
+    const step = unit === "minute" ? minuteStep : unit === "second" ? secondStep : 1;
+    const fallback = unit === "hour"
+      ? (military ? timeValue.hours : timeValue.hours % 12 || 12)
+      : unit === "minute" ? timeValue.minutes : (timeValue.seconds ?? 0);
+    const parsed = parseInt(input.value, 10);
+    const current = isNaN(parsed) ? fallback : parsed;
+    let next: number | undefined;
+    for (let candidate = current + delta * step; candidate >= min && candidate <= max; candidate += delta * step) {
+      if (canReach(unit, candidate)) {
+        next = candidate;
+        break;
+      }
+    }
+    if (next === undefined) {
+      const clamped = Math.min(max, Math.max(min, current + delta * step));
+      if (canReach(unit, clamped)) next = clamped;
+    }
+    if (next === undefined) return;
+    const previousValue = { ...timeValue };
+    if (unit === "hour") {
+      timeValue.hours = to24(next);
+      timeValue.period = timeValue.hours >= 12 ? TIME_PERIOD.PM : TIME_PERIOD.AM;
+      setActive("hour");
+    } else if (unit === "minute") {
+      timeValue.minutes = next;
+      setActive("minute");
+    } else {
+      timeValue.seconds = next;
+      setActive("second");
+    }
+    settle();
+    notify(previousValue);
+    onSettled?.();
+  };
+
+  // A clicked text input matches :focus-visible. Mark pointer focus on the
+  // field so the ring stays off for that focus, including a typed digit.
+  // Blur clears the mark. Tab lands on another field, which has none.
+  // Listeners stay on these inputs.
+  for (const input of inputOrder) {
+    input.addEventListener("pointerdown", () => {
+      input.setAttribute("data-pointer", "");
+    });
+    input.addEventListener("blur", () => {
+      input.removeAttribute("data-pointer");
+    });
     input.addEventListener("input", handleInputChange);
     input.addEventListener("change", handleInputChange);
+    // Two digits, padded. Refuse an insert that would add a third.
+    // Replacing a selection that stays within two digits is allowed.
+    // Paste carries its text on the clipboard event, which beforeinput
+    // does not always see, so both listeners use the same limit.
+    const nextValue = (data: string): string => {
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      return input.value.slice(0, start) + data + input.value.slice(end);
+    };
+    input.addEventListener("beforeinput", (event) => {
+      const e = event as InputEvent;
+      if (!e.inputType.startsWith("insert")) return;
+      const data = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+      if (data.length > 0 && !/^\d+$/.test(data)) {
+        e.preventDefault();
+        return;
+      }
+      if (nextValue(data).length > 2) e.preventDefault();
+    });
+    input.addEventListener("paste", (event) => {
+      const text = (event as ClipboardEvent).clipboardData?.getData("text/plain") ?? "";
+      if (!/^\d+$/.test(text) || nextValue(text).length > 2) event.preventDefault();
+    });
+    input.addEventListener("keydown", (event) => {
+      const e = event as KeyboardEvent;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (e.shiftKey) return;
+        e.preventDefault();
+        stepInput(input, e.key === "ArrowUp" ? 1 : -1);
+        return;
+      }
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (e.shiftKey) return;
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        // Only cross when the caret is collapsed at the visual edge; a full
+        // selection (e.g. after Tab) collapses natively on the first press.
+        if (start === null || end === null || start !== end) return;
+        const rtl = inputDirection(input) === "rtl";
+        const atEdge = e.key === "ArrowRight"
+          ? (rtl ? start === 0 : start === input.value.length)
+          : (rtl ? start === input.value.length : start === 0);
+        if (!atEdge) return;
+        const visual = visualInputs();
+        const pos = visual.indexOf(input);
+        const target = visual[pos + (e.key === "ArrowRight" ? 1 : -1)];
+        if (!target) return;
+        e.preventDefault();
+        target.focus();
+        const targetRtl = inputDirection(target) === "rtl";
+        const entry = e.key === "ArrowRight"
+          ? (targetRtl ? target.value.length : 0)
+          : (targetRtl ? 0 : target.value.length);
+        target.setSelectionRange(entry, entry);
+        return;
+      }
+      if (e.key.length === 1 && !/^\d$/.test(e.key)) {
+        e.preventDefault();
+      }
+    });
     input.addEventListener("keyup", event => {
       if (event.key === "Enter") handleInputChange(event);
     });
@@ -656,7 +787,7 @@ export const renderTimePicker = (
       timeValue.seconds = value;
     }
     // Another field still moves: the time is whole when both have come to rest.
-    if (!final || Object.values(scrolls).some(field => field.moving())) return;
+    if (!final || Object.entries(scrolls).some(([other, field]) => other !== unit && field.isMoving())) return;
     const previousValue = started;
     started = null;
     if (secondsOfTime(previousValue) === secondsOfTime(timeValue)) return;
@@ -710,7 +841,7 @@ export const renderTimePicker = (
   // time; otherwise the time is what it was before they moved.
   function stopFields(finish: boolean): boolean {
     const all = Object.values(scrolls);
-    const moved = all.some(field => field.moving()) || started !== null;
+    const moved = all.some(field => field.isMoving()) || started !== null;
     for (const field of all) field.stop(finish);
     if (!finish && scrollMode && started) Object.assign(timeValue, started);
     if (scrollMode) started = null;
@@ -719,6 +850,7 @@ export const renderTimePicker = (
   return {
     stop: stopFields,
     dispose: () => {
+      for (const field of Object.values(scrolls)) field.destroy();
       for (const control of actionControls) ripple.unmount(control);
     },
   };

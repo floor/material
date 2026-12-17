@@ -5,10 +5,10 @@
 import { describe, test, expect, beforeEach, afterEach, spyOn } from "bun:test";
 import { JSDOM } from "jsdom";
 import { snapshotGlobals, restoreGlobals } from "../../../dom-globals";
-import { createCore } from "../../../../src/components/carousel/engine/core";
-import { endlessStops } from "../../../../src/components/carousel/engine/geometry";
-import { createInput } from "../../../../src/components/carousel/engine/input";
-import { FLING_SPEED, flingDistance } from "../../../../src/components/carousel/engine/release";
+import { createMotion } from "../../../../src/core/scroll/motion";
+import { endlessStops } from "../../../../src/core/scroll/track";
+import { createInput } from "../../../../src/core/scroll/viewport";
+import { FLING_SPEED, flingDistance } from "../../../../src/core/scroll/release";
 
 let dom: JSDOM;
 // bun test shares one global object across files: put the swapped realm back
@@ -41,12 +41,12 @@ const strip = (sign = 1, axis: "x" | "y" = "x") => {
   const item = viewport.firstElementChild!;
   const told: string[] = [];
   const released: number[] = [];
-  const core = createCore({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
+  const core = createMotion({ bounds: () => null, reducedMotion: () => false, connected: () => true, onFrame: () => {}, onRest: () => {} });
   const input = createInput({
     viewport, core, axis, sign: () => sign, takes: () => true, onPress: () => {}, onCatch: () => {},
     onDrag: (dragging) => told.push(dragging ? "drag" : "end"),
     onRelease: (speed) => { told.push("release"); released.push(speed); },
-    onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+    onWheel: () => false, onTurn: () => {}, onCross: () => {},
   });
   const stamp = (event: Event, time: number, more = {}) => {
     for (const [key, value] of Object.entries({ timeStamp: time, ...more })) Object.defineProperty(event, key, { value });
@@ -392,7 +392,7 @@ describe("a press that ends without its pointerup", () => {
       onPress: () => {}, onCatch: () => {},
       onDrag: (dragging) => order.push(dragging ? "onDrag(true)" : "onDrag(false)"),
       onRelease: () => order.push("onRelease"),
-      onWheel: () => false, fine: false, onTurn: () => {}, onClicks: () => {}, onCross: () => {},
+      onWheel: () => false, onTurn: () => {}, onCross: () => {},
     });
     at.input.destroy();
     at.drag(A1.samples);

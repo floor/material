@@ -7,17 +7,13 @@
 <link rel="stylesheet" href="../../shared/harness.css">
 </head>
 <body>
-<header id="tp-header"></header>
-<div id="tp-toolbar"></div>
-<main id="tp-main"></main>
 <script type="module">
 import { initPage, section, scenario } from "../../shared/harness.js";
 import { createCarousel } from "../../../../dist/components/carousel/index.js";
 import { defineCarousel } from "../../../../dist/elements/carousel.js";
 import "../../../../dist/elements/css/carousel.js";
 import { mountCarouselZoomFallback } from "./zoom-fallback.js";
-await initPage({ name: "carousel" });
-const main = document.getElementById("tp-main");
+const main = await initPage({ name: "carousel" });
 
 // Served files, not data: URLs: the component refuses a src whose scheme is
 // not an allowed navigable one (core/utils/url.ts), and a `data:` image is
@@ -67,6 +63,52 @@ const attachGhosts = (box, carousel) => {
   new ResizeObserver(draw).observe(box);
   draw();
 };
+
+scenario(section(main, "Scroll engine"), {
+  title: "Compare layouts and track ends",
+  lookFor: "Drag, flick or wheel through 100 slides. Full-screen moves vertically. Each change of layout or track starts at slide 1.",
+  expected: "Previous stops at slide 1 on a finite track and wraps to slide 100 on a loop.",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.className = "tp-row";
+    controls.style.marginBottom = "12px";
+    controls.innerHTML = `
+      <label>Layout <select>
+        <option>multi-browse</option><option>uncontained</option><option>hero</option>
+        <option>hero-center</option><option>full-screen</option>
+      </select></label>
+      <label><input type="checkbox"> Loop</label>
+      <button type="button">Previous</button><button type="button">Next</button>
+      <output></output>`;
+    const layout = controls.querySelector("select");
+    const loop = controls.querySelector("input");
+    const [prev, next] = controls.querySelectorAll("button");
+    const output = controls.querySelector("output");
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;max-width:100%";
+    body.append(controls, box);
+    const numbered = Array.from({ length: 100 }, (_, i) => ({
+      image: `engine/slide/${i}.svg`, alt: `Slide ${i + 1}`,
+    }));
+    let carousel;
+    const mount = () => {
+      carousel?.destroy();
+      const variant = layout.value;
+      box.style.height = variant === "full-screen" ? "480px" : "320px";
+      carousel = createCarousel({ variant, slides: numbered, loop: loop.checked, wheel: true });
+      box.replaceChildren(carousel.element);
+      const update = () => {
+        output.value = `${loop.checked ? "Loop" : "Finite"} · Slide ${carousel.getCurrentSlide() + 1} of ${numbered.length}`;
+      };
+      carousel.on("change", update);
+      update();
+    };
+    prev.onclick = () => carousel.prev();
+    next.onclick = () => carousel.next();
+    controls.onchange = mount;
+    mount();
+  },
+});
 
 const variants = section(main, "Variants & sizes");
 scenario(variants, {
@@ -166,8 +208,10 @@ scenario(variants, {
     if (!openingCarousels.length) return "not mounted";
     return openingCarousels.map(({ name, el }) => {
       const items = [...el.querySelectorAll(".mtrl-carousel__item")];
-      const second = items.find((item) => item.getAttribute("aria-label") === "Slide 2");
-      const first = items.find((item) => item.getAttribute("aria-label") === "Slide 1");
+      // The item marks its own position (data-index); its aria-label is
+      // "Slide N, N of 4", so the label is not an exact match.
+      const second = items.find((item) => item.getAttribute("data-index") === "1");
+      const first = items.find((item) => item.getAttribute("data-index") === "0");
       if (!second || !first || second.getBoundingClientRect().width === 0) return `${name} pending`;
       const root = el.getBoundingClientRect();
       const a = visibleBox(first);
@@ -187,6 +231,141 @@ scenario(variants, {
       box.append(carousel.element);
       return { name: variant, el: carousel.element };
     });
+  },
+});
+
+const insetChecks = [];
+scenario(variants, {
+  title: "16px on both sides, at rest and after goTo",
+  lookFor: "Hero, centred hero and multi-browse in light and dark, LTR and RTL. Open Slide 2, then Back to start.",
+  expected: "Each strip keeps 16px of padding on both sides. Slide 1's leading edge stays on that padding at rest and after Back to start.",
+  measure: () => {
+    if (!insetChecks.length) return "not mounted";
+    return insetChecks.map(({ name, carousel, dir }) => {
+      const scroller = carousel.element.querySelector(".mtrl-carousel__scroller");
+      // The item's aria-label is "Slide 1, 1 of 4"; the item marks the
+      // position itself with data-index.
+      const item = [...(scroller?.querySelectorAll(".mtrl-carousel__item") ?? [])]
+        .find((el) => el.getAttribute("data-index") === "0");
+      if (!scroller || !item || item.getBoundingClientRect().width === 0) return `${name} pending`;
+      const box = scroller.getBoundingClientRect();
+      const edge = item.getBoundingClientRect();
+      const style = getComputedStyle(scroller);
+      const leadPad = parseFloat(dir === "rtl" ? style.paddingRight : style.paddingLeft);
+      const trailPad = parseFloat(dir === "rtl" ? style.paddingLeft : style.paddingRight);
+      const lead = dir === "ltr" ? edge.left - box.left : box.right - edge.right;
+      return `${name} lead ${lead.toFixed(0)}px, pad ${leadPad.toFixed(0)}/${trailPad.toFixed(0)}`;
+    }).join("; ");
+  },
+  mount: (body) => {
+    insetChecks.length = 0;
+    const paint = (button) => {
+      button.type = "button";
+      button.style.color = "var(--mtrl-sys-color-on-surface)";
+      button.style.backgroundColor = "transparent";
+      button.style.border = "1px solid var(--mtrl-sys-color-outline)";
+      button.style.appearance = "none";
+      button.style.setProperty("-webkit-appearance", "none");
+      button.style.padding = "4px 12px";
+    };
+    for (const frame of [
+      { name: "Light, LTR", dir: "ltr", dark: false },
+      { name: "Light, RTL", dir: "rtl", dark: false },
+      { name: "Dark, LTR", dir: "ltr", dark: true },
+      { name: "Dark, RTL", dir: "rtl", dark: true },
+    ]) {
+      const frameBox = document.createElement("div");
+      frameBox.dir = frame.dir;
+      frameBox.setAttribute("data-theme", "baseline");
+      if (frame.dark) frameBox.setAttribute("data-theme-mode", "dark");
+      frameBox.style.cssText = "display:grid;gap:8px;padding:16px;margin-block:12px;border-radius:12px;background:var(--mtrl-sys-color-surface-container);color:var(--mtrl-sys-color-on-surface)";
+      const caption = document.createElement("h4");
+      caption.textContent = frame.name;
+      caption.style.margin = "0";
+      frameBox.append(caption);
+      for (const variant of ["hero", "hero-center", "multi-browse"]) {
+        const label = document.createElement("p");
+        label.textContent = variant;
+        label.style.margin = "8px 0 0";
+        const box = document.createElement("div");
+        box.style.cssText = "width:682px;max-width:100%;height:200px";
+        const carousel = createCarousel({ variant, slides });
+        box.append(carousel.element);
+        const controls = document.createElement("div");
+        controls.style.cssText = "display:flex;gap:8px";
+        for (const [text, index] of [["Slide 2", 1], ["Back to start", 0]]) {
+          const button = document.createElement("button");
+          button.textContent = text;
+          paint(button);
+          button.addEventListener("click", () => carousel.goTo(index));
+          controls.append(button);
+        }
+        frameBox.append(label, box, controls);
+        insetChecks.push({ name: `${frame.name} ${variant}`, carousel, dir: frame.dir });
+      }
+      body.append(frameBox);
+    }
+  },
+});
+
+const widthRows = [];
+scenario(variants, {
+  title: "Per-item widths on an uncontained carousel",
+  lookFor: "the default row keeps one width for every slide; the item-width row keeps 240, 120, 360 and 180; the snap row moves between those widths",
+  expected: "default 280 280 280 280 px; item-width 240 120 360 180 px, leading 16 px and 8 px between items; Next and Last wrap with loop on",
+  measure: () => widthRows.length
+    ? widthRows.map(({ name, carousel }) => {
+      const items = [...carousel.element.querySelectorAll(".mtrl-carousel__item")];
+      if (!items.length) return `${name} pending`;
+      const widths = items.map((item) => Math.round(item.getBoundingClientRect().width));
+      return `${name} ${widths.join(" ")} px`;
+    }).join(" · ")
+    : "not mounted",
+  mount: (body) => {
+    widthRows.length = 0;
+    const four = slides.slice(0, 4);
+    const widths = [240, 120, 360, 180];
+    const row = (label, width, config) => {
+      const caption = document.createElement("p");
+      caption.textContent = label;
+      const box = document.createElement("div");
+      box.style.cssText = `width:min(${width}px, 100%);height:200px;margin:0 0 16px`;
+      body.append(caption, box);
+      const carousel = createCarousel(config);
+      box.append(carousel.element);
+      widthRows.push({ name: label, carousel });
+      return carousel;
+    };
+    row("default", 1000, { variant: "uncontained", slides: four });
+    row("item-width", 1000, {
+      variant: "uncontained",
+      slides: four.map((slide, index) => ({ ...slide, itemWidth: widths[index] })),
+    });
+    const interactive = row("snap + loop", 560, {
+      variant: "uncontained",
+      snap: true,
+      loop: true,
+      slides: four.map((slide, index) => ({ ...slide, itemWidth: widths[index] })),
+    });
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px;margin:0 0 16px";
+    for (const [caption, action] of [["Previous", () => interactive.goTo(interactive.getCurrentSlide() - 1)], ["Next", () => interactive.next()]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = caption;
+      // A native button keeps a black glyph and border. On the dark surface
+      // (#141218) that is about 1:1. on-surface and outline follow the theme
+      // and clear 3:1 in both schemes. appearance:none so WebKit paints them.
+      button.style.color = "var(--mtrl-sys-color-on-surface)";
+      button.style.backgroundColor = "transparent";
+      button.style.border = "1px solid var(--mtrl-sys-color-outline)";
+      button.style.appearance = "none";
+      button.style.setProperty("-webkit-appearance", "none");
+      button.style.padding = "4px 12px";
+      button.addEventListener("click", action);
+      controls.append(button);
+    }
+    body.append(controls);
   },
 });
 
@@ -356,6 +535,55 @@ scenario(edge, {
       check.disabled = true;
     };
   },
+});
+
+// --------------------------------------------------------- Image size stability (#1595)
+let stabilityCarousel;
+const stabilityReadout = document.createElement("output");
+stabilityReadout.style.cssText = "display:block;font-family:monospace;font-size:12px;margin-top:8px";
+scenario(section(main, "Image size stability"), {
+  title: "Live item mask and image sizes during scroll (#1595)",
+  lookFor: "Drag, wheel-scroll, or switch layouts (multi-browse, hero, hero-center, uncontained, full-screen) and watch the item and <img> dimensions.",
+  expected: "In multi-browse and hero, only the item mask changes width while each <img> keeps its laid-out size. In uncontained and full-screen, neither the item nor the <img> changes size.",
+  mount: (body) => {
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px";
+    const box = document.createElement("div");
+    box.style.cssText = "width:720px;max-width:100%;height:320px";
+    const mountVariant = (variant) => {
+      stabilityCarousel?.destroy();
+      box.replaceChildren();
+      box.style.height = variant === "full-screen" ? "480px" : "320px";
+      stabilityCarousel = createCarousel({
+        variant,
+        slides,
+        ...(variant === "uncontained" ? { itemWidth: 240 } : {}),
+      });
+      box.append(stabilityCarousel.element);
+      const scroller = stabilityCarousel.element.querySelector(".mtrl-carousel__scroller");
+      const update = () => {
+        const items = [...stabilityCarousel.element.querySelectorAll(".mtrl-carousel__item")];
+        const parts = items.slice(0, 4).map((el) => {
+          const ir = el.getBoundingClientRect();
+          const mr = el.querySelector(".mtrl-carousel__image")?.getBoundingClientRect();
+          return `#${el.getAttribute("data-index")}: item ${ir.width.toFixed(0)}×${ir.height.toFixed(0)}, img ${mr ? `${mr.width.toFixed(0)}×${mr.height.toFixed(0)}` : "—"}`;
+        });
+        stabilityReadout.textContent = `[${variant}] ${parts.join(" | ")}`;
+      };
+      scroller?.addEventListener("scroll", () => requestAnimationFrame(update), { passive: true });
+      requestAnimationFrame(update);
+    };
+    for (const variant of ["multi-browse", "hero", "hero-center", "uncontained", "full-screen"]) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = variant;
+      btn.onclick = () => mountVariant(variant);
+      controls.append(btn);
+    }
+    body.append(controls, box, stabilityReadout);
+    mountVariant("multi-browse");
+  },
+  measure: () => stabilityReadout.textContent || "Scroll the carousel to measure item and image sizes.",
 });
 
 // --------------------------------------------------------- Zoom fallback

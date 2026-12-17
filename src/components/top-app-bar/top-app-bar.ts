@@ -73,13 +73,15 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
     !!componentConfig.compressible && (usesBaselineRows(type) || isFlexibleAppBar(type));
 
   let content: HTMLElement | undefined;
-  let subtitleElement: HTMLElement | undefined;
+  const subtitleElement = document.createElement("div");
+  subtitleElement.className = `${barClass}__subtitle`;
+  subtitleElement.setAttribute("part", "subtitle");
   const updateSubtitle = (): void => {
-    if (!subtitleElement) return;
     const text = componentConfig.subtitle ?? "";
     subtitleElement.textContent = text;
     subtitleElement.toggleAttribute("hidden", !text.trim());
   };
+  updateSubtitle();
   const flexibleContent = (): HTMLElement => {
     if (!content) {
       content = document.createElement("div");
@@ -90,13 +92,9 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
         image.append(componentConfig.image);
         content.append(image);
       }
-      subtitleElement = document.createElement("div");
-      subtitleElement.className = `${barClass}__subtitle`;
-      subtitleElement.setAttribute("part", "subtitle");
-      content.append(subtitleElement);
-      updateSubtitle();
     }
-    content.insertBefore(headlineElement, subtitleElement!);
+    if (subtitleElement.parentElement !== content) content.append(subtitleElement);
+    content.insertBefore(headlineElement, subtitleElement);
     return content;
   };
 
@@ -147,10 +145,13 @@ export const createTopAppBar = (config: TopAppBarConfig = {}): TopAppBarComponen
       const bottomRow = document.createElement("div");
       topRow.className = bottomRow.className = `${barClass}__row`;
       topRow.append(leadingContainer, trailingContainer);
-      bottomRow.append(headlineElement);
+      bottomRow.append(headlineElement, subtitleElement);
       barElement.append(topRow, bottomRow);
     } else {
-      barElement.append(leadingContainer, headlineElement, trailingContainer);
+      barElement.append(leadingContainer, headlineElement);
+      // The center-aligned bar keeps its headline alone, as the M3 anatomy does.
+      if (componentConfig.type !== "center") barElement.append(subtitleElement);
+      barElement.append(trailingContainer);
     }
     syncTitleAlign();
   };

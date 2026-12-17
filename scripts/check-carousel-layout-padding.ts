@@ -155,7 +155,7 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
         const end = (vertical ? node.bottom - bounds.top : rtl ? bounds.right - node.left : node.right - bounds.left) - inset;
         return {
           index: Number(element.dataset.index), start, end,
-          visible: style.visibility === "visible" && style.display !== "none",
+          visible: style.visibility === "visible" && style.display !== "none" && !element.hasAttribute("data-offscreen"),
           corner: Number.parseFloat(style.borderTopLeftRadius),
         };
       });
@@ -218,9 +218,12 @@ const run = async (browser: Browser, engine: string, reducedMotion: "no-preferen
         if (vertical) {
           near("vertical gap", end.gap, spec.gap);
         } else {
-          // Reduced-motion hero layouts have no painted adjacent item at rest.
-          if (reducedMotion === "no-preference" || (start.paints && start.adjacentPaints)) {
-            near("gap at rest", start.gap, spec.gap);
+          near("gap at rest", start.gap, spec.gap);
+          if (reducedMotion === "reduce" && (variant === "hero" || variant === "hero-center")) {
+            if (!start.adjacentPaints) failures.push(`${label}: reduced-motion hero must show the next item partially on screen`);
+            else if (start.sizes.length >= 2 && Math.abs(start.sizes[0]! - start.sizes[1]!) > 0.5) {
+              failures.push(`${label}: reduced-motion hero items must be the same size (${start.sizes[0]} vs ${start.sizes[1]})`);
+            }
           }
           near("top padding", start.top, spec.block);
           near("bottom padding", start.bottom, spec.block);
@@ -328,9 +331,8 @@ const checkFluidReducedMotionEnd = async (browser: Browser, engine: string): Pro
           await page.keyboard.press("End");
         }
         const { trail } = await measure(page, lastSlide, false, true, { navigate: method === "goTo" });
-        const issue = "https://github.com/floor/material/issues/1122";
-        assert.ok(Math.abs(trail - 539.2) <= 0.5, `known trailing inset moved from 539.2px to ${trail.toFixed(3)}px (${issue})`);
-        console.log(`${label}: KNOWN, last slide ${lastSlide} trailing ${trail.toFixed(3)}px (${issue})`);
+        assert.ok(Math.abs(trail - 16) <= 0.5, `fluid SSR trailing inset ${trail.toFixed(3)}px, expected 16px`);
+        console.log(`${label}: last slide ${lastSlide} trailing ${trail.toFixed(3)}px`);
       } catch (error) {
         failures.push(`${label}: ${String(error)}`);
       } finally {

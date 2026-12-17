@@ -12,13 +12,14 @@
  * The guard catches mistakes, not forgery: a hand edit that refreshes both
  * digests is not a fault it tries to detect, because the nightly measures
  * again. It does refuse an empty matrix and a matrix that lost rows the last
- * release tag had unless `conformance/removed-rows.json` names them. Without
+ * release tag had unless `conformance/removed-rows/` names them. Without
  * a release tag (an exported archive), that row check is skipped.
  */
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { isSha256, matrixMeasurementHash, sourceHash } from "./conformance/matrix-hash";
 import { matrixBindings, matrixInputs } from "./conformance/matrix-inputs";
+import { readRemovedRows } from "./conformance/removed-rows";
 import {
   componentPath, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, readComponentRecords, readMatrixIndex,
   type ComponentRecord, type MatrixRowId,
@@ -47,16 +48,6 @@ function isIsoDate(value: unknown): boolean {
 }
 
 const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
-
-/** Row ids a release intentionally removed, one per line in a JSON array. */
-async function readRemovedIds(root: string): Promise<string[]> {
-  try {
-    const data = await Bun.file(join(root, "conformance", "removed-rows.json")).json() as unknown;
-    return Array.isArray(data) ? data.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 /** The row ids of the last release tag's matrix, or null when git has no tag. */
 async function lastReleaseRowIds(root: string): Promise<string[] | null> {
@@ -190,7 +181,12 @@ async function checkSharedProvenance(root: string, ids: string[], matrixCommit: 
   if (ids.length === 0) {
     return { ok: false, reason: "conformance/matrix.json has no measured rows" };
   }
-  const removed = await readRemovedIds(root);
+  let removed: string[];
+  try {
+    removed = await readRemovedRows(root);
+  } catch (error) {
+    return { ok: false, reason: `conformance/removed-rows: ${error instanceof Error ? error.message : String(error)}` };
+  }
   const baseline = await lastReleaseRowIds(root);
   if (baseline) {
     const present = new Set(ids);
@@ -199,7 +195,7 @@ async function checkSharedProvenance(root: string, ids: string[], matrixCommit: 
     if (missing.length) {
       return {
         ok: false,
-        reason: `the matrix lost ${missing.length} row(s) the last release had and conformance/removed-rows.json does not name: ${missing.slice(0, 10).join(", ")}${missing.length > 10 ? ", ..." : ""}`,
+        reason: `the matrix lost ${missing.length} row(s) the last release had and conformance/removed-rows/ does not name: ${missing.slice(0, 10).join(", ")}${missing.length > 10 ? ", ..." : ""}`,
       };
     }
   }

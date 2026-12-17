@@ -1181,6 +1181,11 @@
       "status": "public"
     },
     {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "fillRoundedRect",
       "kind": "value",
       "status": "public"
@@ -2246,6 +2251,11 @@
     }
   ],
   "core/icons": [
+    {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
     {
       "name": "getIcon",
       "kind": "value",
@@ -3944,6 +3954,11 @@
       "status": "public"
     },
     {
+      "name": "renderListRow",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "SelectEvent",
       "kind": "type",
       "status": "public"
@@ -4175,6 +4190,11 @@
     },
     {
       "name": "MenuGap",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MenuIconButtonOpener",
       "kind": "type",
       "status": "public"
     },
@@ -4810,6 +4830,137 @@
       "status": "public"
     }
   ],
+  "scroll-field": [
+    {
+      "name": "createScrollField",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "default",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldEventType",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldInputMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldItem",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldLabelAlign",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldLabelPosition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldMode",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldOption",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSize",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSizing",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldValue",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
+  "scroll-field/constants": [
+    {
+      "name": "SCROLL_FIELD_DEFAULTS",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "SCROLL_FIELD_EVENTS",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
+  "scroll-field/element": [
+    {
+      "name": "defineScrollField",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "scrollFieldElement",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldSpec",
+      "kind": "type",
+      "status": "public"
+    }
+  ],
   "search": [
     {
       "name": "createSearch",
@@ -5267,6 +5418,11 @@
     },
     {
       "name": "SliderEvents",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "SliderVariant",
       "kind": "type",
       "status": "public"
     }
@@ -5838,6 +5994,11 @@
       "status": "public"
     },
     {
+      "name": "TextFieldSuggestion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TextFieldTrailingPayload",
       "kind": "type",
       "status": "public"
@@ -6013,6 +6174,11 @@
     },
     {
       "name": "TimePickerValueEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TimePickerVariant",
       "kind": "type",
       "status": "public"
     },

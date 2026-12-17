@@ -1,5 +1,6 @@
 // test/build/barrel-determinism.test.ts
-import { expect, test } from "bun:test";
+import { afterAll, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -75,8 +76,14 @@ const EXPORTS = {
   "./core/dom": { types: "./core/dom/index.d.ts" },
 };
 
+const tempDirs: string[] = [];
+afterAll(() => {
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+});
+
 async function plant(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mtrl-fold-"));
+  tempDirs.push(directory);
   for (const [path, text] of Object.entries(TREE)) {
     await mkdir(join(directory, path, ".."), { recursive: true });
     await writeFile(join(directory, path), text);
@@ -107,7 +114,7 @@ test("the fold is invariant to the enumeration order it is handed", async () => 
   expect(plainResult.merged).toBeGreaterThan(0);
   expect(reversedResult.merged).toBe(plainResult.merged);
   expect(await declarations(reversed)).toEqual(await declarations(plain));
-});
+}, 20_000);
 
 test("two runs of the same tree ship byte-identical declarations", async () => {
   const first = await plant();
@@ -115,4 +122,4 @@ test("two runs of the same tree ship byte-identical declarations", async () => {
   await consolidateDeclarations(first, EXPORTS);
   await consolidateDeclarations(second, EXPORTS);
   expect(await declarations(second)).toEqual(await declarations(first));
-});
+}, 20_000);

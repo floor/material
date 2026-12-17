@@ -10,6 +10,16 @@ import { safeUrl } from "../../../core/utils/url";
 
 import { setHTML } from "../../../core/dom/html";
 
+/**
+ * The source of a slide's image. An `img` cannot run script, so a `data:image/`
+ * URL is safe here even though `safeUrl` refuses `data:` for links and controls.
+ */
+const imageSrc = (url: string): string => {
+  // eslint-disable-next-line no-control-regex
+  const trimmed = url.replace(/[\u0000- ]/g, "");
+  return /^data:image\//i.test(trimmed) ? url : safeUrl(url);
+};
+
 const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: string): void => {
   el.replaceChildren();
   if (slide.content !== undefined) {
@@ -20,7 +30,7 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
   if (slide.image) {
     const img = document.createElement("img");
     img.className = `${prefix}__image`;
-    img.src = safeUrl(slide.image);
+    img.src = imageSrc(slide.image);
     img.alt = slide.alt ?? slide.title ?? "";
     img.draggable = false;
     img.setAttribute("loading", slide.loading ?? (index === 0 ? "eager" : "lazy"));
@@ -57,6 +67,23 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
   }
 };
 
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+/** Moves focusable descendants of a slide out of (or back into) sequential tab order. */
+export const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (off) {
+      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
+      el.setAttribute("tabindex", "-1");
+    } else if (el.dataset.axTab !== undefined) {
+      const previous = el.dataset.axTab;
+      if (previous) el.setAttribute("tabindex", previous);
+      else el.removeAttribute("tabindex");
+      delete el.dataset.axTab;
+    }
+  }
+};
+
 /**
  * One slide element. The class, the role and the children come from the
  * slide. The engine writes the index, the accessible name and the image's
@@ -64,11 +91,13 @@ const fill = (el: HTMLElement, slide: CarouselSlide, index: number, prefix: stri
  */
 export const createSlideElement = (prefix: string, slide: CarouselSlide, index: number): HTMLElement => {
   const el = document.createElement("div");
-  el.className = `${prefix}__item`;
+  el.className = `${prefix}__item${slide.disabled ? ` ${prefix}__item--disabled` : ""}${slide.outlined ? ` ${prefix}__item--outlined` : ""}`;
   el.setAttribute("role", "group");
   el.setAttribute("aria-roledescription", "slide");
-  el.tabIndex = 0;
+  if (slide.disabled) el.setAttribute("aria-disabled", "true");
+  el.tabIndex = slide.disabled ? -1 : 0;
   fill(el, slide, index, prefix);
+  if (slide.disabled) setInnerTabIndex(el, true);
   return el;
 };
 

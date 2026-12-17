@@ -1,0 +1,33 @@
+{
+  "checks": [
+    "carousel-ax-tree:check",
+    "carousel-behaviour-a:check",
+    "carousel-behaviour-b:check",
+    "carousel-behaviour-keys:check",
+    "carousel-click-retarget:check",
+    "carousel-clipped-corners:check",
+    "carousel-compare:check",
+    "carousel-engine:check",
+    "carousel-fluid-sweep-firefox:check",
+    "carousel-fluid-sweep-webkit:check",
+    "carousel-fluid-sweep:check",
+    "carousel-fullscreen-focus-ring:check",
+    "carousel-iframe-drag:check",
+    "carousel-layout-padding-chromium:check",
+    "carousel-layout-padding-webkit:check",
+    "carousel-loop-inset:check",
+    "carousel-offscreen-sliver:check",
+    "carousel-outlined:check",
+    "carousel-reference:check",
+    "carousel-size-stability:check",
+    "carousel-uncontained-widths:check",
+    "carousel-wheel-snap:check",
+    "carousel:check",
+    "elements:check:a",
+    "heap-budgets:check",
+    "ssr-upgrade:check",
+    "ssr:check:a",
+    "ssr:check:b",
+    "zoom-shadow:check"
+  ]
+}

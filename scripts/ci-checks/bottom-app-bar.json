@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "app-bar-actions:check",
+    "app-bar-conformance:check",
+    "app-bar-scroll-layout:check",
+    "bottom-app-bar-slots:check",
+    "bottom-app-bar-toolbar:check"
+  ]
+}

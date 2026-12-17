@@ -15,11 +15,17 @@ export const EXTENDED_FAB_VARIANTS = {
   /** Secondary tone colour */
   SECONDARY: 'secondary',
   /** Tertiary tone colour */
-  TERTIARY: 'tertiary'
+  TERTIARY: 'tertiary',
+  /** Baseline Surface colour (surface-container-high fill, primary foreground) */
+  SURFACE: 'surface',
+  /** Branded style (surface-container-high fill, 36px icon, LabelLarge label) */
+  BRANDED: 'branded'
 } as const;
 
-/** Expressive extended FAB sizes. */
+/** Extended FAB sizes (`BASELINE` is baseline, not recommended in Expressive). */
 export const EXTENDED_FAB_SIZES = {
+  /** 56px container, LabelLarge label, 12px gap, 20px trailing padding (baseline, not recommended in Expressive) */
+  BASELINE: 'baseline',
   SMALL: 'small',
   MEDIUM: 'medium',
   LARGE: 'large'

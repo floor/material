@@ -1,0 +1,13 @@
+{
+  "checks": [
+    "boolean-value-default:check",
+    "forced-colors-edges:check",
+    "icon-button-tooltip:check",
+    "material-compat:check",
+    "tooltip-hide-delay:check",
+    "tooltip-menu:check",
+    "tooltip-zoom:check",
+    "tooltip:check",
+    "zoom-shadow:check"
+  ]
+}

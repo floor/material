@@ -6,7 +6,8 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
@@ -17,6 +18,11 @@ const { scripts } = await Bun.file("package.json").json() as { scripts: Record<s
 const components = await componentFolders();
 const imports = await componentImports(components);
 const matrixInputs = await collectMatrixInputPaths(root);
+
+const allManifests = (): Record<string, string> => Object.fromEntries(
+  readdirSync("scripts/ci-checks").filter((name) => name.endsWith(".json")).sort()
+    .map((name) => [name.slice(0, -".json".length), readFileSync(join("scripts/ci-checks", name), "utf8")]),
+);
 
 const pick = (files: readonly string[]) =>
   selectGuardChecks({ files, components, scripts, imports, matrixInputs });
@@ -52,6 +58,7 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
     ]);
     expect(selected[0]!.reasons[0]).toContain("first");
@@ -130,6 +137,54 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("matrix:provenance")).toBe(true);
     expect(selected.has("scaffold-server:check")).toBe(false);
   });
+
+  test("CLI pins the changelog gate for source and docs diffs with ref and SHA bases", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=fixture");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      git("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      writeFileSync(join(repo, "README.md"), "# Fixture\n");
+      git("add", "README.md");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Docs");
+      const docs = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/main", docs);
+      mkdirSync(join(repo, "src"));
+      writeFileSync(join(repo, "src", "source.ts"), "export const fixture = true;\n");
+      git("add", "src/source.ts");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Source");
+      const source = git("rev-parse", "HEAD");
+      for (const [args, pinnedBase, branch, pinnedHead] of [
+        [["origin/next", docs], base, "next", docs],
+        [[`${base}..${docs}`], base, "next", docs],
+        [["origin/main", source], docs, "main", source],
+        [[docs, source], docs, "main", source],
+        [[`origin/main...${base}`], base, "main", base],
+        [[source, source], source, "", source],
+      ] as const) {
+        const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", ...args], {
+          env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        const changelog = child.stdout.toString().split("\n").filter(line => line.includes("changelog:check"));
+        expect(changelog).toEqual([
+          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check  # always`,
+        ]);
+      }
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
 
   test("CLI formats one deduplicated check per line with its reason on real commit ranges", () => {
     const hasCommit = (rev: string) =>
@@ -215,7 +270,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(8);
+    expect(selected.length).toBe(9);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -256,24 +311,21 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.length).toBeGreaterThan(100);
   });
 
-  test("scripts/ci-checks.ts GROUPS/COVERS-only diff + test/build/ci-commands.test.ts selects only those checks", async () => {
+  test("scripts/ci-checks.ts GROUPS and manifest diff + test/build/ci-commands.test.ts selects only those checks", async () => {
     const synthetic = "zz-fixture-only:check";
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     expect(baseSource).not.toContain(synthetic);
-    let headSource = replaceExact(
+    const headSource = replaceExact(
       baseSource,
       'checks: ["scaffold:check",',
       `checks: ["scaffold:check", "${synthetic}",`,
     );
-    headSource = replaceExact(
-      headSource,
-      '"scaffold:check": ["scaffold"],',
-      `"scaffold:check": ["scaffold"],\n  "${synthetic}": ["scaffold"],`,
-    );
-    const ciDiff = diffCiChecks(baseSource, headSource);
+    const baseManifests = allManifests();
+    const headScaffold = JSON.stringify({ checks: [...(JSON.parse(baseManifests.scaffold!) as { checks: string[] }).checks, synthetic].sort() }, null, 2) + "\n";
+    const ciDiff = diffCiChecks(baseSource, headSource, { base: baseManifests, head: { ...baseManifests, scaffold: headScaffold } });
     expect(ciDiff).toEqual({ entriesOnly: true, checks: [synthetic] });
     const selected = selectGuardChecks({
-      files: ["scripts/ci-checks.ts", "test/build/ci-commands.test.ts"],
+      files: ["scripts/ci-checks.ts", "scripts/ci-checks/scaffold.json", "test/build/ci-commands.test.ts"],
       components,
       scripts,
       imports,
@@ -281,15 +333,45 @@ describe("scripts/guard-checks.ts", () => {
       ciChecksDiff: ciDiff,
     });
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
-    expect(map.get(synthetic)).toContain(`scripts/ci-checks.ts ${synthetic} added/changed`);
+    expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(8);
+    expect(selected.length).toBe(9);
   });
 
-  test("scripts/ci-checks.ts NO_CHECK_OF_ITS_OWN change stays shared and selects everything", async () => {
+  test("removing one component from a check in its manifest selects that check", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = replaceExact(baseSource, '"badge",', '"badge",\n  "divider",');
+    const baseManifests = allManifests();
+    const baseCard = JSON.parse(baseManifests.card!) as { checks: string[] };
+    const headCard = JSON.stringify({ ...baseCard, checks: baseCard.checks.filter((check) => check !== "md2:check") }, null, 2) + "\n";
+    const ciDiff = diffCiChecks(baseSource, baseSource, { base: baseManifests, head: { ...baseManifests, card: headCard } });
+    expect(ciDiff).toEqual({ entriesOnly: true, checks: ["md2:check"] });
+  });
+
+  test("a noCheckOfItsOwn change in a manifest stays shared and selects everything", async () => {
+    const source = await Bun.file("scripts/ci-checks.ts").text();
+    const baseManifests = allManifests();
+    const headBadge = JSON.stringify({ checks: ["divider:check"] }, null, 2) + "\n";
+    const badgeDiff = diffCiChecks(source, source, { base: baseManifests, head: { ...baseManifests, badge: headBadge } });
+    expect(badgeDiff.entriesOnly).toBe(false);
+    const selected = selectGuardChecks({
+      files: ["scripts/ci-checks/badge.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      ciChecksDiff: badgeDiff,
+    });
+    expect(selected.length).toBeGreaterThan(100);
+
+    const headDivider = JSON.stringify({ checks: [], noCheckOfItsOwn: true }, null, 2) + "\n";
+    const dividerDiff = diffCiChecks(source, source, { base: baseManifests, head: { ...baseManifests, divider: headDivider } });
+    expect(dividerDiff.entriesOnly).toBe(false);
+  });
+
+  test("an edit to the COVERS initializer stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, "= mergedManifests.covers;", "= {};");
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
     const selected = selectGuardChecks({
@@ -300,7 +382,15 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: ciDiff,
     });
+    expect(selected.map((e) => e.check)).toContain("carousel:check");
     expect(selected.length).toBeGreaterThan(100);
+  });
+
+  test("an edit to the manifest loader call stays shared and selects everything", async () => {
+    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
+    const headSource = replaceExact(baseSource, 'readCheckManifests(resolve(import.meta.dir, ".."))', 'readCheckManifests("/")');
+    const ciDiff = diffCiChecks(baseSource, headSource);
+    expect(ciDiff.entriesOnly).toBe(false);
   });
 
   test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
@@ -365,13 +455,15 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.length).toBeGreaterThan(100);
   });
 
-  test("scripts/ci-checks.ts COVERS check removal fails wide and selects the full matrix", async () => {
-    const baseSource = await Bun.file("scripts/ci-checks.ts").text();
-    const headSource = replaceExact(baseSource, '  "scaffold:check": ["scaffold"],\n', "");
-    const ciDiff = diffCiChecks(baseSource, headSource);
+  test("removing a check from the manifests fails wide and selects the full matrix", async () => {
+    const source = await Bun.file("scripts/ci-checks.ts").text();
+    const baseManifests = allManifests();
+    const baseManifest = JSON.parse(baseManifests.scaffold!) as { checks: string[] };
+    const headScaffold = JSON.stringify({ ...baseManifest, checks: baseManifest.checks.filter((check) => check !== "scaffold:check") }, null, 2) + "\n";
+    const ciDiff = diffCiChecks(source, source, { base: baseManifests, head: { ...baseManifests, scaffold: headScaffold } });
     expect(ciDiff.entriesOnly).toBe(false);
     const selected = selectGuardChecks({
-      files: ["scripts/ci-checks.ts"],
+      files: ["scripts/ci-checks/scaffold.json"],
       components,
       scripts,
       imports,
@@ -391,10 +483,11 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
       "heap-budgets:check",
     ]);
-    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual(["scripts/check-heap-budgets.ts"]);
+    expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
   });
 
   test("scripts/check-review-current.ts uses the always-run reporter fixtures", () => {
@@ -406,6 +499,7 @@ describe("scripts/guard-checks.ts", () => {
       "tooling:check",
       "ids:check",
       "public-names:check",
+      "changelog:check",
       "bun test test/build",
     ]);
     expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
@@ -429,11 +523,11 @@ describe("scripts/guard-checks.ts", () => {
     }
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
-      "scripts/check-heap-budgets.ts",
+      "scripts/check-release-sync.ts",
       "scripts/check-review-current.ts",
-      "scripts/check-select-check-dense.ts",
     ]);
-    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(true);
+    expect(outside.has("scripts/check-heap-budgets.ts")).toBe(false);
+    expect(outside.has("scripts/check-select-check-dense.ts")).toBe(false);
     expect(outside.has("scripts/check-review-current.ts")).toBe(false);
     for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
@@ -442,6 +536,7 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-catalogue-identity.ts",
       "scripts/check-class-names.ts",
       "scripts/check-combined-stylesheet-pins.ts",
+      "scripts/check-commit-messages.ts",
       "scripts/check-comparators.ts",
       "scripts/check-declaration-docs.ts",
       "scripts/check-declaration-exports.ts",

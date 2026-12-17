@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "modal-focus-trap:check",
+    "navigation-rail-pressed-state:check",
+    "navigation-rail:check",
+    "ripple-zoom:check",
+    "scaffold-nav-swap:check",
+    "spring-tokens:check",
+    "upgrade-focus:check"
+  ]
+}

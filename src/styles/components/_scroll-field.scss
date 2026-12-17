@@ -1,0 +1,279 @@
+// src/styles/components/_scroll-field.scss
+// Material 3 Scroll Field component styles.
+// Spec: https://m3.material.io/components/scroll-fields/specs
+@use '../abstract/base';
+@use '../abstract/variables' as v;
+@use '../abstract/mixins' as m;
+@use '../abstract/theme' as t;
+
+$component: '#{base.$prefix}-scroll-field';
+
+.#{$component} {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  vertical-align: top;
+
+  &--fill {
+    display: flex;
+    width: 100%;
+  }
+
+  &__field-label {
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    // The label aligns to the inline start by default; start/end follow the
+    // reading direction (m3.material.io/components/text-fields/guidelines,
+    // read 2026-12-17: adjacent labels align to the leading edge).
+    text-align: start;
+    color: t.color('on-surface-variant');
+  }
+
+  &--label-center &__field-label {
+    text-align: center;
+  }
+
+  &--label-end &__field-label {
+    text-align: end;
+  }
+
+  &__container {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    // Measurements: scroll fields hug their contents by default, down to a
+    // minimum width and height per size (minimum height 120dp). The 120px
+    // default hugs to that minimum and crops the neighbouring rows at the
+    // edges, as the M3 figures and Guidelines -> Adaptive design show.
+    // https://m3.material.io/components/scroll-fields/specs read 2026-12-16.
+    // https://m3.material.io/components/scroll-fields/guidelines read 2026-12-16.
+    width: max-content;
+    height: var(--#{base.$prefix}-scroll-field-height, 120px);
+    min-height: 120px;
+    min-width: var(--#{base.$prefix}-scroll-field-min-width, 100px);
+    padding-inline: var(--#{base.$prefix}-scroll-field-padding-inline, 16px);
+    border-radius: v.shape('large');
+    background-color: t.color('surface-container-lowest');
+    overflow: visible;
+    cursor: pointer;
+    user-select: none;
+    touch-action: pan-x pinch-zoom;
+
+    &:hover {
+      @include m.state-layer(t.color('on-surface'), 'hover');
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible,
+    &[data-keyboard-focus] {
+      outline: 3px solid t.color('secondary');
+      outline-offset: 2px;
+      @include m.state-layer(t.color('on-surface'), 'focus');
+    }
+  }
+
+  // Three M3 recommended sizes (specs/tables.json):
+  // small (1-2 digits): 100dp, 16dp padding
+  // medium (3 digits): 120dp, 16dp padding
+  // large (4 digits): 186dp, 24dp padding
+  &--small &__container {
+    min-width: var(--#{base.$prefix}-scroll-field-min-width, 100px);
+    padding-inline: 16px;
+  }
+
+  &--medium &__container {
+    min-width: var(--#{base.$prefix}-scroll-field-min-width, 120px);
+    padding-inline: 16px;
+  }
+
+  &--large &__container {
+    min-width: var(--#{base.$prefix}-scroll-field-min-width, 186px);
+    padding-inline: 24px;
+  }
+
+  &--fill &__container {
+    width: 100%;
+  }
+
+  &--fixed &__container {
+    width: var(--#{base.$prefix}-scroll-field-width, 120px);
+  }
+
+  // One cell holds the hidden width sizers, the scrolling list and the input.
+  // The value sizer lists every formatted value on its own line; a pre block's
+  // max-content width is its widest line, without measuring in script. The
+  // input sizer adds the live input text while input mode is active.
+  &__list,
+  &__sizer {
+    grid-area: 1 / 1;
+  }
+
+  &__sizer {
+    display: block;
+    visibility: hidden;
+    pointer-events: none;
+    height: 0;
+    overflow: hidden;
+    white-space: pre;
+    font-family: inherit;
+    font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
+    line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
+    font-weight: 500;
+    letter-spacing: -0.25px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  &__sizer--input {
+    display: none;
+  }
+
+  &--active &__sizer--input {
+    display: block;
+  }
+
+  &__list {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: clip;
+    border-radius: inherit;
+    touch-action: pan-x pinch-zoom;
+  }
+
+  &__item {
+    position: absolute;
+    inset-inline: 0;
+    height: calc(var(--#{base.$prefix}-scroll-field-item-height, 52px) + var(--#{base.$prefix}-scroll-field-items-gap, 16px));
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform;
+  }
+
+  &__label {
+    font-family: inherit;
+    font-size: var(--#{base.$prefix}-scroll-field-inactive-font-size, 45px);
+    line-height: var(--#{base.$prefix}-scroll-field-inactive-line-height, 52px);
+    font-weight: 400;
+    letter-spacing: normal;
+    color: t.color('outline');
+    white-space: nowrap;
+    transition: color 120ms ease, font-size 120ms ease;
+
+    @include m.reduced-motion {
+      transition: none;
+    }
+
+    // md.sys.typescale.emphasized.display-large: 57px / 64px, weight 500,
+    // tracking -0.25px (#1388).
+    [data-selected] > & {
+      font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
+      line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
+      font-weight: 500;
+      letter-spacing: -0.25px;
+      color: t.color('on-surface');
+    }
+
+    [data-disabled] > & {
+      color: t.alpha('on-surface', 0.38);
+    }
+  }
+
+  // Direct text-input mode (active state: 2dp Primary outline, Primary text & caret)
+  &__input {
+    display: none;
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    padding-inline: inherit;
+    background: transparent;
+    text-align: center;
+    font-family: inherit;
+    font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
+    line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
+    font-weight: 500;
+    letter-spacing: -0.25px;
+    color: t.color('primary');
+    caret-color: t.color('primary');
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &--active &__container {
+    box-shadow: inset 0 0 0 2px t.color('primary');
+    cursor: text;
+  }
+
+  &--active &__list {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  &--active &__input {
+    display: block;
+  }
+
+  // Error state
+  &--error &__container {
+    box-shadow: inset 0 0 0 2px t.color('error');
+  }
+
+  &--error [data-selected] > &__label {
+    color: t.color('error');
+  }
+
+  &--error &__input {
+    color: t.color('error');
+    caret-color: t.color('error');
+  }
+
+  &__error-text {
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 16px;
+    color: t.color('error');
+    text-align: start;
+  }
+
+  // Disabled state (0.38 on-surface)
+  &--disabled &__container {
+    cursor: default;
+    opacity: 0.38;
+    pointer-events: none;
+    touch-action: auto;
+  }
+
+  @media (forced-colors: active) {
+    &__container {
+      border: 1px solid CanvasText;
+    }
+
+    &--active &__container {
+      border: 2px solid Highlight;
+    }
+  }
+}

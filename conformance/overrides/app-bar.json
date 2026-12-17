@@ -1,0 +1,22 @@
+{
+ "app-bar/leading-icon-size/small": {
+  "reason": "The website sizes the glyph. Compose takes the navigation icon as a slot.",
+  "compose": {
+   "value": null,
+   "file": null,
+   "symbol": null,
+   "line": null,
+   "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+  }
+ },
+ "app-bar/leading-inset/small": {
+  "reason": "The leading edge measurement starts at the navigation target.",
+  "compose": {
+   "value": "4dp",
+   "file": "AppBar.kt",
+   "symbol": "TopAppBarHorizontalPadding",
+   "line": 3610,
+   "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3610"
+  }
+ }
+}

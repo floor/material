@@ -8,7 +8,7 @@
  * They provide a primary action that's prominently displayed and easily accessible.
  * 
  * Features:
- * - Multiple variants (primary, secondary, tertiary, surface)
+ * - Multiple variants (primary, secondary, tertiary, surface, branded)
  * - Icon and text label combination
  * - Configurable positioning
  * - Collapsible behavior on scroll

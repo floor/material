@@ -1,4 +1,5 @@
-import type { Aspect, Probe, RowSpec } from "./matrix-types";
+import type { Aspect, Probe, RowSpec, SpecReference } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 type TextFieldRow = [
   key: string, property: string, aspect: Aspect, state: string,
@@ -165,7 +166,197 @@ const bind = (variant: "filled" | "outlined", componentTokens: string, rows: Tex
     token ? `${componentTokens}.${token}` : undefined, variant,
   ]);
 
-export const textFieldCoverageSpecs = [
+const specsPage = "https://m3.material.io/components/text-fields/specs";
+const catalogueRead = "2026-12-06";
+const citation = (token: string, value: string): SpecReference => ({
+  value,
+  url: specsPage,
+  section: `Tokens & specs · ${token}`,
+  read: catalogueRead,
+});
+const m3Key = (token: string) => `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`;
+
+// The catalogue font value is the family. Size, weight, line-height, and
+// tracking already match Body Large or Body Small on the existing typography
+// rows. This row records the computed family, which the library paints as Roboto.
+const fontFamilyRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant =>
+  (["text-field", "autocomplete"] as const).flatMap(family =>
+    ([
+      ["input-text", "input", "Input text font family"],
+      ["label-text", "label", "Label text font family"],
+      ["supporting-text", "helper", "Supporting text font family"],
+    ] as const).map(([slot, partName, property]): RowSpec => {
+      const token = family === "text-field"
+        ? `md.comp.${variant}-text-field.${slot}.font`
+        : `md.comp.${variant}-autocomplete.text-field.${slot}.font`;
+      return [
+        m3Key(token), property, "other", `${variant}/light/rest`, css(partName, "fontFamily"),
+        undefined, variant, token, citation(token, "Google Sans Text"),
+      ];
+    }),
+  ),
+);
+
+// Both filled and outlined floated labels scale by 0.75. The probe part carries
+// the painted size and line height; light/rest keeps the unscaled resting label.
+const populatedLabelRows: RowSpec[] = (["filled", "outlined"] as const).flatMap(variant =>
+  (["text-field", "autocomplete"] as const).flatMap(family =>
+    ([
+      ["size", "fontSize", "12sp", "Populated label size"],
+      ["line-height", "lineHeight", "16.0sp", "Populated label line height"],
+    ] as const).map(([metric, style, value, property]): RowSpec => {
+      const token = family === "text-field"
+        ? `md.comp.${variant}-text-field.label-text.populated.${metric}`
+        : `md.comp.${variant}-autocomplete.text-field.label-text.populated.${metric}`;
+      return [
+        m3Key(token), property, "typography", `${variant}/coverage/populated-label`, css("paintedLabel", style),
+        undefined, variant, token, citation(token, value),
+      ];
+    }),
+  ),
+);
+
+const filledHoverStateLayerSpecs: RowSpec[] = (["filled-text-field", "filled-autocomplete.text-field"] as const).flatMap(prefix =>
+  (["hover", "error.hover"] as const).flatMap(state => {
+    const fixture = state === "hover" ? "filled/coverage/hover" : "filled/coverage/error-hover";
+    return (["color", "opacity"] as const).map((metric): RowSpec => {
+      const token = `md.comp.${prefix}.${state}.state-layer.${metric}`;
+      const spec: SpecReference = {
+        value: metric === "color" ? "OnSurface" : "0.08",
+        url: "https://m3.material.io/components/text-fields/specs",
+        section: `Tokens & specs · ${token}`,
+        read: "2026-12-06",
+      };
+      const probe: Probe = metric === "color"
+        ? { part: "input", style: "backgroundImage", gradientLayer: true }
+        : { part: "input", read: "opacity", paint: "backgroundImage" };
+      return [
+        `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+        metric === "color" ? "Hover state layer colour" : "Hover state layer opacity",
+        "colour",
+        fixture,
+        probe,
+        undefined,
+        "filled",
+        token,
+        spec,
+      ];
+    });
+  }),
+);
+
+const citeTextField = (token: string): SpecReference => {
+  const reference = generatedTokenSpec("text-field", token);
+  if (!reference?.value) throw new Error(`No resolved text-field token ${token}`);
+  return reference;
+};
+
+// The 49 newly published M3 Expressive `md.comp.text-fields.*` tokens (the 50th,
+// `md.comp.text-fields.filled.container.color`, is auto-generated from the table).
+// Measured against the library's filled/outlined TextField fixtures so every token
+// has real Chromium + WebKit evidence; Expressive-only divergences are confirmed
+// separately rather than silently skipped.
+const m3TextFieldsSpecs: ReadonlyArray<readonly [suffix: string, property: string, aspect: Aspect, fixture: string, probe: Probe, variant?: string]> = [
+  ["caret.color", "Caret colour", "colour", "filled/coverage/focus", css("input", "caretColor")],
+  ["container.min-height", "Container minimum height", "size", "filled/coverage/rest", { part: "field", box: "height" }],
+  ["container.shape", "Container shape", "shape", "filled/coverage/rest", css("input", "borderTopLeftRadius")],
+  ["disabled.active-indicator.opacity", "Disabled active indicator opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "borderBottomColor" }],
+  ["disabled.container.opacity", "Disabled container opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "backgroundColor" }],
+  ["disabled.input-text.opacity", "Disabled input text opacity", "colour", "filled/coverage/disabled", { part: "input", read: "opacity", paint: "webkitTextFillColor" }],
+  ["disabled.label-text.opacity", "Disabled label text opacity", "colour", "filled/coverage/disabled", { part: "label", read: "opacity", paint: "color" }],
+  ["disabled.leading-icon.opacity", "Disabled leading icon opacity", "colour", "filled/coverage/disabled", { part: "leading", read: "opacity", paint: "color" }],
+  ["disabled.supporting-text.opacity", "Disabled supporting text opacity", "colour", "filled/coverage/disabled", { part: "helper", read: "opacity", paint: "color", opacityAncestor: "support" }],
+  ["disabled.trailing-icon.opacity", "Disabled trailing icon opacity", "colour", "filled/coverage/disabled", { part: "trailing", read: "opacity", paint: "color" }],
+  ["error.caret.color", "Error caret colour", "colour", "filled/coverage/error-focus", css("input", "caretColor")],
+  ["error.container.color", "Error container colour", "colour", "filled/coverage/error-rest", css("input", "backgroundColor")],
+  ["error.container.outline", "Error container outline colour", "colour", "outlined/coverage/error-rest", css("outline", "borderTopColor")],
+  ["error.input-text.color", "Error input text colour", "colour", "filled/coverage/error-rest", css("input", "color")],
+  ["error.input-text.placeholder.color", "Error placeholder colour", "colour", "filled/light/error-focus", css("placeholder", "color")],
+  ["error.label-text.color", "Error label text colour", "colour", "filled/coverage/error-rest", css("label", "color")],
+  ["error.leading-icon.color", "Error leading icon colour", "colour", "filled/coverage/error-rest", css("leading", "color")],
+  ["error.state-layer.color", "Error state layer colour", "colour", "filled/coverage/error-hover", { part: "input", style: "backgroundImage", gradientLayer: true }],
+  ["error.supporting-text.color", "Error supporting text colour", "colour", "filled/coverage/error-rest", css("helper", "color")],
+  ["error.trailing-icon.color", "Error trailing icon colour", "colour", "filled/coverage/error-rest", css("trailing", "color")],
+  ["focused.indicator.color", "Focused indicator colour", "colour", "outlined/coverage/focus", css("outline", "borderTopColor")],
+  ["focused.indicator.outline.offset", "Focused indicator outline offset", "focus", "outlined/coverage/focus", css("focusOffset", "outlineOffset")],
+  ["focused.indicator.thickness", "Focused indicator thickness", "size", "outlined/coverage/focus", css("outline", "borderTopWidth")],
+  ["focused.state-layer.opacity", "Focused state layer opacity", "colour", "filled/coverage/focus", { part: "input", read: "opacity", paint: "backgroundImage" }],
+  ["gap.container-supporting-text", "Container to supporting text gap", "spacing", "filled/coverage/rest", css("support", "paddingTop")],
+  ["gap.horizontal", "Icon to input text horizontal gap", "spacing", "filled/coverage/with-icons", { part: "input", contentInset: "left", relativeTo: "leadingIcon" }],
+  ["hovered.state-layer.opacity", "Hovered state layer opacity", "colour", "filled/coverage/hover", { part: "input", read: "opacity", paint: "backgroundImage" }],
+  ["input-text.color", "Input text colour", "colour", "filled/coverage/rest", css("input", "color")],
+  ["input-text.placeholder.color", "Placeholder colour", "colour", "filled/light/focus", css("placeholder", "color")],
+  ["input-text.prefix.color", "Prefix text colour", "colour", "filled/coverage/rest", css("prefix", "color")],
+  ["input-text.suffix.color", "Suffix text colour", "colour", "filled/coverage/rest", css("suffix", "color")],
+  ["input-text.type", "Input text typography", "typography", "filled/coverage/rest", css("input", "fontSize")],
+  ["label-text.color", "Label text colour", "colour", "filled/coverage/rest", css("label", "color")],
+  // Measure the floated label on the populated fixture with its scaled size,
+  // line height and tracking plus the actual label's weight, keeping the empty
+  // resting label separate on filled/light/rest.
+  ["label-text.type", "Populated label text typography", "typography", "filled/coverage/populated-label", css("paintedLabel", "fontSize")],
+  ["label-text.without-placeholder.type", "Resting label text typography", "typography", "filled/light/rest", css("label", "fontSize")],
+  ["leading-icon.color", "Leading icon colour", "colour", "filled/coverage/rest", css("leading", "color")],
+  ["leading-icon.size", "Leading icon size", "size", "filled/coverage/rest", width("leadingIcon")],
+  ["outline.color", "Outline colour", "colour", "outlined/coverage/rest", css("outline", "borderTopColor")],
+  ["outline.width", "Outline width", "size", "outlined/coverage/rest", css("outline", "borderTopWidth")],
+  ["padding.horizontal", "Horizontal padding", "spacing", "filled/coverage/no-icons", css("input", "paddingLeft")],
+  ["padding.vertical", "Vertical padding", "spacing", "filled/coverage/with-icons", { part: "label", inset: "top", relativeTo: "field" }],
+  ["state-layer.color", "State layer colour", "colour", "filled/coverage/hover", { part: "input", style: "backgroundImage", gradientLayer: true }],
+  ["supporting-text.color", "Supporting text colour", "colour", "filled/coverage/rest", css("helper", "color")],
+  ["supporting-text.gap.horizontal", "Supporting text to counter gap", "spacing", "filled/coverage/rest", css("support", "columnGap")],
+  ["supporting-text.padding.horizontal", "Supporting text horizontal padding", "spacing", "filled/coverage/rest", css("support", "paddingLeft")],
+  ["supporting-text.type", "Supporting text typography", "typography", "filled/coverage/rest", css("helper", "fontSize")],
+  ["trailing-icon.color", "Trailing icon colour", "colour", "filled/coverage/rest", css("trailing", "color")],
+  ["trailing-icon.size", "Trailing icon size", "size", "filled/coverage/rest", width("trailingIcon")],
+  ["with-input-text.padding.vertical", "Populated vertical padding", "spacing", "outlined/coverage/no-icons", { part: "input", contentInset: "bottom", relativeTo: "field" }],
+];
+
+const labelSmallResolved = { size: "11pt", weight: "500", lineHeight: "16pt", tracking: "0.5pt" } as const;
+
+const m3TextFieldsRows: RowSpec[] = m3TextFieldsSpecs.map(([suffix, property, aspect, fixture, probe, variant]) => {
+  const token = `md.comp.text-fields.${suffix}`;
+  const spec = citeTextField(token);
+  const reference: SpecReference = suffix === "label-text.type" && spec.value === "LabelSmall"
+    ? { ...spec, resolved: labelSmallResolved }
+    : spec;
+  return [m3Key(token), property, aspect, fixture, probe, undefined, variant, token, reference];
+});
+
+// Inspect the open menu and its active descendant, in both field variants.
+const suggestionSpecs: [string, string, Aspect, Probe][] = [
+  ["container.color", "Menu surface", "colour", css("suggestions", "backgroundColor")],
+  ["container.elevation", "Menu elevation", "elevation", { part: "suggestions", read: "elevation" }],
+  ["container.shadow-color", "Menu shadow", "colour", { part: "suggestions", style: "boxShadow", shadowColour: true }],
+  ["container.shape", "Menu corners", "shape", css("suggestions", "borderTopLeftRadius")],
+  ["list-item.container.height", "Suggestion height", "size", { part: "verifiedState", box: "height" }],
+  ["list-item.label-text.color", "Suggestion colour", "colour", css("verifiedState", "color")],
+  ["list-item.label-text.font", "Suggestion font", "typography", css("verifiedState", "fontFamily")],
+  ["list-item.label-text.line-height", "Suggestion line height", "typography", css("verifiedState", "lineHeight")],
+  ["list-item.label-text.size", "Suggestion size", "typography", css("verifiedState", "fontSize")],
+  ["list-item.label-text.tracking", "Suggestion tracking", "typography", css("verifiedState", "letterSpacing")],
+  ["list-item.label-text.type", "Suggestion typography", "typography", css("verifiedState", "fontSize")],
+  ["list-item.label-text.weight", "Suggestion weight", "typography", css("verifiedState", "fontWeight")],
+  ["list-item.selected.container.color", "Highlighted suggestion", "colour", css("verifiedState", "backgroundColor")],
+];
+
+const suggestions = (["filled", "outlined"] as const).flatMap(variant =>
+  suggestionSpecs.map(([suffix, property, aspect, probe]): RowSpec => {
+    const token = `md.comp.${variant}-autocomplete.menu.${suffix}`;
+    // Keep the composite token's null value. Its five properties have separate probes.
+    const reference = suffix === "list-item.label-text.type"
+      ? generatedTokenSpec("text-field", token)
+      : citeTextField(token);
+    if (!reference) throw new Error(`Missing suggestion token ${token}`);
+    return [m3Key(token), property, aspect, `${variant}/suggestions`, probe, undefined, variant, token, reference];
+  }),
+);
+
+export const textFieldCoverageSpecs: RowSpec[] = [
   ...bind("filled", "FilledTextFieldTokens", filled),
   ...bind("outlined", "OutlinedTextFieldTokens", outlined),
+  ...fontFamilyRows,
+  ...populatedLabelRows,
+  ...filledHoverStateLayerSpecs,
+  ...m3TextFieldsRows,
+  ...suggestions,
 ];

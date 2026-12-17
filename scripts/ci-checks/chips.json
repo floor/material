@@ -1,0 +1,11 @@
+{
+  "checks": [
+    "chip-avatar-shape:check",
+    "chip-expressive:check",
+    "chip-hit-target:check",
+    "input-chip-selection:check",
+    "material-compat:check",
+    "ripple-zoom:check",
+    "spring-tokens:check"
+  ]
+}

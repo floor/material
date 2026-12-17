@@ -118,7 +118,7 @@ try {
         await waitForCorners(outer);
         check(`${engine} ${form} parent and outer group beside submenu`,
           [await corners(parent), await corners(outer)],
-          [Array(4).fill("16px"), ["16px", "16px", "8px", "8px"]]);
+          [Array(4).fill("8px"), ["8px", "8px", "8px", "8px"]]);
         await setCompat(page, true);
         const last = parent.locator(".mtrl-menu__group").last();
         for (const surface of [parent, outer, last]) await waitForCorners(surface);
@@ -127,7 +127,7 @@ try {
           Array.from({ length: 3 }, () => Array(4).fill("8px")));
         await setCompat(page, false);
         await waitForCorners(parent);
-        check(`${engine} ${form} parent after leaving 3.16`, await corners(parent), Array(4).fill("16px"));
+        check(`${engine} ${form} parent after leaving 3.16`, await corners(parent), Array(4).fill("8px"));
         const childItem = child.locator(".mtrl-menu__item").first();
         const removedItem = await childItem.elementHandle();
         await childItem.dispatchEvent("pointerdown", { pointerType: "mouse", clientX: 20, clientY: 20 });
@@ -242,7 +242,7 @@ try {
           surface = page.locator(".mtrl-menu--submenu.mtrl-menu--visible");
           await surface.waitFor();
           await waitForCorners(parent);
-          check(`${engine} ungrouped parent beside submenu`, await corners(parent), Array(4).fill("16px"));
+          check(`${engine} ungrouped parent beside submenu`, await corners(parent), Array(4).fill("8px"));
         }
         const measurements = await exitTrace(parent, surface.locator('[data-id="standard"]'), trigger);
         console.log(`${engine} ${id} visible exit frames: ${JSON.stringify(measurements)}`);

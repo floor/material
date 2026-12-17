@@ -302,15 +302,21 @@ const withSubmenu =
       "menu"
     )} ${component.getClass("menu--submenu")}`;
 
-    // A submenu carries its parent's variant and colour, so the two match
-    for (const variantClass of ["menu--vertical", "menu--vibrant", "menu--dense"]) {
+    // A submenu stays vertical while inheriting its parent's expressive variant, colour and density
+    if (
+      component.element.classList.contains(component.getClass("menu--vertical")) ||
+      component.element.classList.contains(component.getClass("menu--horizontal"))
+    ) {
+      submenuElement.classList.add(component.getClass("menu--vertical"));
+    }
+    for (const variantClass of ["menu--vibrant", "menu--dense"]) {
       const name = component.getClass(variantClass);
       if (component.element.classList.contains(name)) {
         submenuElement.classList.add(name);
       }
     }
     submenuElement.setAttribute("role", "menu");
-    if (item.text) submenuElement.setAttribute("aria-label", item.text);
+    submenuElement.setAttribute("aria-label", item.text || "Menu");
     submenuElement.setAttribute("tabindex", "-1");
     submenuElement.setAttribute("data-level", currentLevel.toString());
     submenuElement.setAttribute("data-parent-item", item.id);
@@ -347,6 +353,7 @@ const withSubmenu =
       level: currentLevel,
       onItemCreated: (itemElement: HTMLElement) => {
         if (
+          itemElement.classList.contains(`${component.getClass("menu__item")}`) &&
           !itemElement.classList.contains(
             `${component.getClass("menu__item--disabled")}`
           )

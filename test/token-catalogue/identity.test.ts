@@ -12,10 +12,10 @@ import { tmpdir } from "node:os";
 import { filledSmallRoundCss } from "../../scripts/button-style-profile";
 import { profileStyleModule } from "../../scripts/optional-style-profiles";
 import {
-  catalogueInputReceipt, createCatalogueGraph, recordCatalogueSourceOutput,
+  catalogueInputReceipt, createCatalogueGraph, recordCatalogueInputs, recordCatalogueSourceOutput,
   type CatalogueInputReceipt,
 } from "../../scripts/catalogue-input-graph";
-import { optInElementStyleModule } from "../../scripts/build-styles";
+import { optInElementStyleModule, recordPreupgradeIndexOutput } from "../../scripts/build-styles";
 
 const script = join(import.meta.dir, "..", "..", "scripts", "check-catalogue-identity.ts");
 
@@ -33,13 +33,40 @@ const pack = (root: string, name: string, files: Record<string, string | Buffer>
 };
 
 /** The gate's verdict on one tarball pair: exit code and combined output. */
-const runGate = (branch: string, base: string, scope?: { cwd: string; revision: string; graph?: string; baseGraph?: string }): { code: number; out: string } => {
-  const args = scope ? ["--base-revision", scope.revision] : [];
+// #1867. One gate spawn measures about 0.6 s green — the slowest test runs
+// 4.893 s over roughly eight spawns, and a bare `bun run` startup alone is
+// about 0.35 s — but under repetition load a healthy gate was observed past
+// 2500 ms, so the bound is 4000 ms: several times the worst green spawn,
+// with room for load, and still below the runner's 5000 ms per-test default
+// so a stuck or killed gate is named here instead of surfacing as a bare
+// null in an assertion diff.
+const GATE_TIMEOUT_MS = 4000;
+
+const runGate = (branch: string, base: string, scope?: { cwd?: string; revision?: string; graph?: string; baseGraph?: string; release?: boolean }): { code: number; out: string } => {
+  const args: string[] = [];
+  if (scope?.revision) args.push("--base-revision", scope.revision);
   if (scope?.graph) args.push("--input-graph", scope.graph);
   if (scope?.baseGraph) args.push("--base-input-graph", scope.baseGraph);
-  const proc = Bun.spawnSync(["bun", "run", script, branch, base, ...args], { cwd: scope?.cwd });
+  const proc = Bun.spawnSync(["bun", "run", script, branch, base, ...args], {
+    cwd: scope?.cwd,
+    env: scope?.release ? { ...process.env, MTRL_CATALOGUE_RELEASE_PR: "1" } : process.env,
+    timeout: GATE_TIMEOUT_MS,
+  });
   const text = (bytes: Uint8Array | undefined): string => (bytes ?? new Uint8Array()).toString();
-  return { code: proc.exitCode, out: text(proc.stdout) + text(proc.stderr) };
+  const out = text(proc.stdout) + text(proc.stderr);
+  // A gate that never finished used to reach the assertions as a bare null
+  // ("Expected: 1, Received: null"), which says nothing about why. Name the
+  // cause and the invocation instead; every assertion below is unchanged.
+  if (proc.exitCode === null) {
+    const why = proc.exitedDueToTimeout
+      ? `did not finish within ${GATE_TIMEOUT_MS} ms`
+      : `was killed by signal ${proc.signalCode ?? "unknown"} before exiting`;
+    throw new Error(
+      `the catalogue identity gate ${why}: bun run ${script} ${branch} ${base}${args.length ? ` ${args.join(" ")}` : ""}\n` +
+      `gate output before it stopped:\n${out.slice(-2000) || "(none)"}`,
+    );
+  }
+  return { code: proc.exitCode, out };
 };
 
 const git = (cwd: string, ...args: string[]): string =>
@@ -486,6 +513,44 @@ describe("catalogue identity gate", () => {
     }
   });
 
+  // #1867: this case measures 4.893 s green (4.76 s in an isolated rerun)
+  // against the runner's 5000 ms default, so ordinary load tips it over the
+  // deadline — four of twenty back-to-back repetitions timed out at the
+  // runner's limit while the whole suite stayed green. 15000 ms is about
+  // three times the measured green case: room for load, still a bound. Every
+  // assertion is unchanged.
+  test("a release pull request may rewrite its marked README size table and nothing else", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const withSizes = (size: string, row = "createButton", prose = "Docs.", extra = "") => [
+        "# Fixture", "", prose, "",
+        "<!-- sizes -->", "| Import | gzip |", "|--------|-----:|", `| \`${row}\` | ${size} kB |`, extra, "<!-- /sizes -->", "",
+      ].join("\n");
+      const base = pack(root, "base", { ...defaults, "README.md": withSizes("8.7") });
+      const released = pack(root, "released", { ...defaults, "README.md": withSizes("8.8") });
+      const addedOutside = pack(root, "added-outside", { ...defaults, "README.md": withSizes("8.8") + "A new line outside the table.\n" });
+      const nonNumber = pack(root, "non-number", { ...defaults, "README.md": withSizes("...") });
+      const malformed = pack(root, "malformed", { ...defaults, "README.md": withSizes("8.9.9") });
+      const extraRow = pack(root, "extra-row", { ...defaults, "README.md": withSizes("8.8", "createButton", "Docs.", "| `extra` | 1.0 kB |") });
+      const secondBlock = pack(root, "second-block", { ...defaults, "README.md": withSizes("8.8") + "\n<!-- sizes -->\n<!-- /sizes -->\n" });
+      const proseEdited = pack(root, "prose", { ...defaults, "README.md": withSizes("8.8", "createButton", "Documentation.") });
+      const rowEdited = pack(root, "row", { ...defaults, "README.md": withSizes("8.8", "createIconButton") });
+      const tableRemoved = pack(root, "table-removed", { ...defaults, "README.md": readMe });
+      const defaultChanged = pack(root, "default-changed", { ...defaults, "README.md": withSizes("8.8"), "dist/module.js": "export const changed = true;\n" });
+      expect(runGate(released, base, { release: true }).code).toBe(0);
+      expect(runGate(addedOutside, base, { release: true }).code).toBe(0);
+      expect(runGate(released, base).code).toBe(1);
+      for (const bad of [nonNumber, malformed, extraRow, secondBlock, proseEdited, rowEdited, tableRemoved]) {
+        expect(runGate(bad, base, { release: true }).code).toBe(1);
+      }
+      const changed = runGate(defaultChanged, base, { release: true });
+      expect(changed.code).toBe(1);
+      expect(changed.out).toContain("changed member dist/module.js");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 15000);
+
   test("catalogue and text-field source changes may move only text-field members", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -662,6 +727,42 @@ describe("catalogue identity gate", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
+  test("a legacy base receipt without the output entry proves a source only by a changed member", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      const source = "src/styles/abstract/_variables.scss";
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, { [source]: "$x: 1;" });
+      commit(cwd, { [source]: "// comment only\n$x: 1;" });
+      const baseGraph = receipt(root, "base-inputs", {});
+      const graph = receipt(root, "inputs", { [source]: ".field{width:10px}" }, {
+        "dist/output.css": [source],
+        "dist/unrelated.css": [source],
+      });
+      const before = { ...defaults, "dist/output.css": ".field{width:10px}", "dist/unrelated.css": "base" };
+      const base = pack(root, "base", before);
+
+      // The output the head receipt fingerprints is byte-identical in both
+      // tarballs, so it is no evidence that the changed source moved anything.
+      const identical = runGate(pack(root, "identical", { ...before, "dist/unrelated.css": "changed" }),
+        base, { cwd, revision, graph, baseGraph });
+      expect(identical.code).toBe(1);
+      expect(identical.out).toContain("changed member dist/unrelated.css");
+
+      // A genuinely changed output member is the compiler evidence for the
+      // source, and the members that load it follow.
+      const changed = runGate(pack(root, "changed", {
+        ...before,
+        "dist/output.css": ".field{width:11px}",
+        "dist/unrelated.css": "changed",
+      }), base, { cwd, revision, graph, baseGraph });
+      expect(changed.code).toBe(0);
+      expect(changed.out).toMatch(/changed dist\/unrelated\.css .* from src\/styles\/abstract\/_variables\.scss/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   test("equivalent compiler output from a touched source grants no scope", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -819,6 +920,55 @@ describe("catalogue identity gate", () => {
     }
   });
 
+  test("a new browser check needs its exact command, a tracked file and CI registration", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const check = (name: string) => `bun run scripts/check-${name}.ts`;
+      const scripts = { "core:check": check("core") };
+      const base = pack(root, "base", defaults);
+      const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
+      commit(root, { "scripts/check-unregistered.ts": "" });
+      writeFileSync(join(root, "scripts/check-core.ts"), "");
+      expect(runGate(added, base, { cwd: root }).out).toContain("new script core:check");
+      commit(root, { "scripts/check-core.ts": "" });
+      const invalid = pack(root, "invalid", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": check("core") + " && echo extra",
+        "unregistered:check": check("unregistered"),
+      } }) });
+      const denied = runGate(invalid, base, { cwd: root });
+      expect(denied.out).toContain("new script core:check");
+      expect(denied.out).toContain("new script unregistered:check");
+      expect(runGate(added, base, { cwd: root }).code).toBe(0);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("browser check registration cannot bypass lifecycle, special entry or existing script rules", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      git(root, "init", "-q");
+      const names = ["preupgrade", "postbuild", "button-profile", "material-compat", "listbox", "scaffold-server", "scaffold-adapters", "md2"];
+      commit(root, Object.fromEntries([...names, "core"].map(name => [`scripts/check-${name}.ts`, ""])));
+      const base = pack(root, "base", { ...defaults, "package.json": manifest({ scripts: {
+        "core:check": "bun run original.ts", "carousel:check": "bun run scripts/check-carousel.ts",
+      } }) });
+      const scripts = Object.fromEntries([...names, "core"].map(name => [`${name}:check`, `bun run scripts/check-${name}.ts`]));
+      for (const hook of ["prepare", "prepublishOnly", "postinstall"]) scripts[hook] = scripts["core:check"]!;
+      const branch = pack(root, "branch", { ...defaults, "package.json": manifest({ scripts }) });
+      const denied = runGate(branch, base, { cwd: root });
+      expect(denied.code).toBe(1);
+      expect(denied.out).toContain("script core:check changed");
+      expect(denied.out).toContain("script carousel:check was removed");
+      for (const key of Object.keys(scripts)) {
+        if (key !== "core:check") expect(denied.out).toContain(`new script ${key} outside the catalogue gate allowlist`);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   test("scripts: catalogue gates may be added, nothing else may move", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
@@ -835,6 +985,60 @@ describe("catalogue identity gate", () => {
       expect(runGate(changed, base).out).toContain("script build changed");
       expect(runGate(removed, base).out).toContain("script build was removed");
       expect(runGate(foreign, base).out).toContain("new script lint outside the catalogue gate allowlist");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the pre-upgrade index output does not explain an unrelated partial's change", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const cwd = join(root, "checkout");
+      mkdirSync(cwd);
+      git(cwd, "init", "-q");
+      const revision = commit(cwd, {
+        "src/styles/elements/_index.scss": "base index",
+        "src/styles/elements/_other.scss": "base other",
+      });
+      commit(cwd, {
+        "src/styles/elements/_index.scss": "new index",
+        "src/styles/elements/_other.scss": "base other // comment",
+      });
+      const before = {
+        ...defaults,
+        "src/styles/elements/_index.scss": "base index",
+        "src/styles/elements/_other.scss": "base other",
+        "dist/elements/preupgrade.css": "base combined",
+        "dist/elements/preupgrade/other.css": "other css",
+      };
+      const after = {
+        ...before,
+        "src/styles/elements/_index.scss": "new index",
+        "src/styles/elements/_other.scss": "base other // comment",
+        "dist/elements/preupgrade.css": "new combined",
+      };
+      const graphFor = (name: string, combined: string) => {
+        const graph = createCatalogueGraph();
+        recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", combined);
+        recordCatalogueSourceOutput(graph, "elements/preupgrade/other.css", "src/styles/elements/_other.scss", ".other{color:red}");
+        recordCatalogueInputs(graph.members, "src/styles/elements/_other.scss", ["src/styles/elements/_other.scss"]);
+        recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css",
+          ["src/styles/elements/_index.scss", "src/styles/elements/_other.scss"]);
+        const receipt = catalogueInputReceipt(graph);
+        expect(Object.keys(receipt.sourceOutputs["src/styles/elements/_other.scss"] ?? {})).toEqual(["elements/preupgrade/other.css"]);
+        expect(Object.keys(receipt.sourceOutputs["src/styles/elements/_index.scss"] ?? {})).toEqual(["elements/preupgrade.css"]);
+        const path = join(root, `${name}.json`);
+        writeFileSync(path, JSON.stringify(receipt));
+        return path;
+      };
+      const baseGraph = graphFor("base-inputs", ".combined{width:1px}");
+      const graph = graphFor("inputs", ".combined{width:2px}");
+      const verdict = runGate(pack(root, "changed", after), pack(root, "base", before), { cwd, revision, graph, baseGraph });
+      expect(verdict.code).toBe(1);
+      expect(verdict.out).toContain("changed member src/styles/elements/_other.scss");
+      expect(verdict.out).toContain("no recorded input with changed compiler output");
+      expect(verdict.out).toContain("from src/styles/elements/_index.scss");
+      expect(verdict.out).not.toContain("changed member src/styles/elements/_index.scss");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

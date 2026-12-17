@@ -1,0 +1,81 @@
+import type { FixtureBinding } from "./matrix-types";
+
+// #1793 inventories the legacy citations whose references conflict with the
+// default Expressive paint. Keep their IDs and measure the published opt-in.
+const baselineRows: Readonly<Record<string, readonly string[]>> = {
+  "filled/coverage/disabled": [
+    "container-opacity/filled/disabled",
+    "m3/filled-autocomplete/text-field/disabled/container/opacity"
+  ],
+  "filled/coverage/error-hover": [
+    "m3/filled-text-field/error/hover/state-layer/color",
+    "m3/filled-autocomplete/text-field/error/hover/state-layer/color"
+  ],
+  "filled/coverage/focus": [
+    "m3/filled-text-field/focus/active-indicator/thickness"
+  ],
+  "filled/coverage/populated-label": [
+    "m3/filled-text-field/label-text/populated/size",
+    "m3/filled-autocomplete/text-field/label-text/populated/size"
+  ],
+  "filled/coverage/rest": [
+    "container-colour/filled/rest",
+    "container-shape/filled/rest",
+    "prefix-colour/filled/rest",
+    "suffix-colour/filled/rest",
+    "supporting-typography/filled/rest",
+    "supporting-top-padding/filled/rest",
+    "m3/filled-autocomplete/text-field/container/color",
+    "m3/filled-autocomplete/text-field/supporting-text/size",
+    "m3/filled-autocomplete/text-field/supporting-text/tracking",
+    "m3/filled-autocomplete/text-field/supporting-text/weight",
+    "m3/filled-text-field/supporting-text/size",
+    "m3/filled-text-field/supporting-text/tracking",
+    "m3/filled-text-field/supporting-text/weight"
+  ],
+  "outlined/coverage/populated-label": [
+    "m3/outlined-text-field/label-text/populated/size",
+    "m3/outlined-autocomplete/text-field/label-text/populated/size"
+  ],
+  "outlined/coverage/rest": [
+    "prefix-colour/outlined/rest",
+    "suffix-colour/outlined/rest",
+    "outline-colour/outlined/rest",
+    "supporting-typography/outlined/rest",
+    "supporting-top-padding/outlined/rest",
+    "m3/outlined-autocomplete/text-field/outline/color",
+    "m3/outlined-autocomplete/text-field/supporting-text/size",
+    "m3/outlined-autocomplete/text-field/supporting-text/tracking",
+    "m3/outlined-autocomplete/text-field/supporting-text/weight",
+    "m3/outlined-text-field/supporting-text/size",
+    "m3/outlined-text-field/supporting-text/tracking",
+    "m3/outlined-text-field/supporting-text/weight"
+  ],
+  "outlined/light/rest": [
+    "corner/outlined"
+  ]
+};
+
+export const textFieldBaselineCases = Object.keys(baselineRows);
+export const textFieldBaselineSuffix = "/baseline-3.16";
+
+export function withTextFieldBaseline(binding: FixtureBinding): FixtureBinding {
+  const casesByRow = new Map(
+    Object.entries(baselineRows).flatMap(([fixtureCase, keys]) =>
+      keys.map(key => [key, fixtureCase] as const),
+    ),
+  );
+  const rows = binding.rows.map(row => {
+    const fixtureCase = casesByRow.get(row.key);
+    if (!fixtureCase) return row;
+    if (fixtureCase !== row.case) throw new Error(`Text Field Baseline fixture changed for ${row.key}: ${row.case}`);
+    casesByRow.delete(row.key);
+    return {
+      ...row,
+      case: fixtureCase + textFieldBaselineSuffix,
+      variant: [row.variant, "Baseline 3.16 opt-in"].filter(Boolean).join(" · "),
+    };
+  });
+  if (casesByRow.size) throw new Error(`Text Field Baseline rows missing: ${[...casesByRow.keys()].join(", ")}`);
+  return { ...binding, rows };
+}

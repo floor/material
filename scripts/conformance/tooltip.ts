@@ -36,34 +36,64 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     target.click();
     host.dataset.clicked = "true";
   }
-  else if (config.state === "rest") tooltip.show(true);
+  else if (config.state === "rest" || config.state === "pressed") tooltip.show(true);
 };
 
 const target = "#tooltip-target";
 const tooltip = ".mtrl-tooltip--visible";
 const properties = [...fieldProperties,
-  "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
+  "maxHeight", "textAlign", "position", "pointerEvents", "transitionDuration", "transitionTimingFunction", "borderTopWidth",
 ];
 const parts = [
-  part("target", target), part("surface", tooltip),
+  part("target", target), part("surface", tooltip), part("container", tooltip),
   // Tooltip text is a text node. The visible surface owns its typography and paint.
   part("supporting-text", tooltip), part("arrow", `${tooltip} .mtrl-tooltip__arrow`),
   part("customCaret", `${tooltip} .mtrl-tooltip__arrow[data-shape="circle"]`),
   part("subhead", `${tooltip} h1,${tooltip} h2,${tooltip} h3,${tooltip} [role='heading']`),
   part("action", `${tooltip} button,${tooltip} a[href]`),
+  part("action-label-text", `${tooltip} button,${tooltip} a[href]`),
 ];
 const cases: Case[] = [];
 for (const variant of ["plain","rich"] as const) {
   const config: Config = { variant, position: "bottom", direction: "ltr", state: "rest" };
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0) => {
     // The trigger reaches hover or focus before the tooltip's show timer fires.
-    const visibleState = interaction("verifiedState", target, options.state).map(witness => ({
-      ...witness, selector: `:root:has(${witness.selector}) ${tooltip}`,
-    }));
+    // For pressed, press the visible tooltip surface itself so mousedown on the
+    // trigger does not dismiss it.
+    const visibleState = options.state === "pressed"
+      ? [part("verifiedState", `${tooltip}:active`)]
+      : interaction("verifiedState", target, options.state).map(witness => ({
+        ...witness, selector: `:root:has(${witness.selector}) ${tooltip}`,
+      }));
     cases.push({
       id: `${variant}/${id}`, mount, config: options, scheme, density, properties,
       state: options.state, focusTarget: options.state === "focus" ? target : undefined,
+      ...(options.state === "pressed" ? { stateProbe: { target: { selector: tooltip, document: true } } } : {}),
       parts: [...parts, ...visibleState],
+      ...(variant === "rich" ? {
+        declaredGaps: [
+          {
+            part: "surface-tint-layer",
+            reason: "The rich tooltip paints surface-container directly without a separate surface tint layer (#1160).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "subhead",
+            reason: "Rich tooltip structured subhead slot is an untracked API gap (#1158).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "action",
+            reason: "Rich tooltip structured action slot is an untracked API gap (#1159).",
+            disposition: "literal" as const,
+          },
+          {
+            part: "action.state-layer",
+            reason: "Rich tooltip structured action state layer depends on the action slot API gap (#1159).",
+            disposition: "literal" as const,
+          },
+        ],
+      } : {}),
     });
   };
   for (const scheme of ["light","dark"] as const) {
@@ -74,7 +104,7 @@ for (const variant of ["plain","rich"] as const) {
   add("empty", { ...config, text: "" });
   add("long", { ...config, text: "Extra help about how this option affects your choices. ".repeat(6) });
   add("rtl", { ...config, direction: "rtl" });
-  for (const state of ["hover","focus"] as const) add(state, { ...config, state });
+  for (const state of ["hover","focus","pressed"] as const) add(state, { ...config, state });
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   if (variant === "rich") {
     add("html-looking-text", { ...config, text: "<h3>Hint</h3><button>Learn more</button>" });
@@ -82,6 +112,42 @@ for (const variant of ["plain","rich"] as const) {
     add("persistent", { ...config, persistent: true });
   }
 }
+
+// The rich tooltip writes its text as a text node on the surface. It mounts no
+// subhead and no action, and a press on the anchor dismisses the surface, so
+// the pressed reading is the anchor alone.
+const subheadGap = {
+  part: "subhead",
+  reason: "The rich tooltip paints its text on the surface and mounts no subhead.",
+  disposition: "literal" as const,
+};
+const actionGap = {
+  part: "action",
+  reason: "The rich tooltip mounts no action.",
+  disposition: "literal" as const,
+};
+const actionLayerGap = {
+  part: "action.state-layer",
+  reason: "The rich tooltip mounts no action, so it paints no action state layer.",
+  disposition: "literal" as const,
+};
+const richProbe: Config = { variant: "rich", position: "bottom", direction: "ltr", state: "rest" };
+const probe = (id: string, state: ReadState, declaredGaps: Case["declaredGaps"]) => {
+  const options = { ...richProbe, state };
+  const witness = interaction("verifiedState", target, state).map(entry => (
+    state === "pressed" ? entry : { ...entry, selector: `:root:has(${entry.selector}) ${tooltip}` }
+  ));
+  cases.push({
+    id, mount, config: options, scheme: "light", properties,
+    state, focusTarget: state === "focus" ? target : undefined,
+    parts: [...parts, ...witness],
+    declaredGaps,
+  });
+};
+probe("probe/rich/rest", "rest", [subheadGap, actionGap]);
+probe("probe/rich/hover", "hover", [actionGap, actionLayerGap]);
+probe("probe/rich/focus", "focus", [actionGap, actionLayerGap]);
+probe("probe/rich/pressed", "pressed", [actionGap, actionLayerGap]);
 
 async function measureTooltipBehavior() {
   const engine = fixtureEngine();
@@ -126,21 +192,68 @@ async function measureTooltipBehavior() {
       const t = document.querySelector(".first-tooltip")!.getBoundingClientRect();
       return t.top >= a.bottom ? { side: "below", gap: t.top - a.bottom } : { side: "above", gap: a.top - t.bottom };
     });
-    const hide = page.evaluate(() => new Promise<number>(resolve => {
+    // Return the promise inside a handle so setup finishes before the mouse moves.
+    // The hide delay is the timer the tooltip schedules on pointer exit. Its
+    // firing time also contains the browser's timer scheduling lag (WebKit can
+    // fire a 1500 ms timeout one 25 ms bucket late under load), so read the
+    // delay from the timer whose callback removes the visible class and fall
+    // back to the elapsed state-change time only when no timer did it.
+    const hide = await page.evaluateHandle(() => ({ delay: new Promise<number>((resolve, reject) => {
       const tip = document.querySelector(".first-tooltip")!;
       const anchor = document.querySelector("#first-anchor")!;
-      anchor.addEventListener("mouseleave", () => {
-        const start = performance.now();
-        const observer = new MutationObserver(() => {
+      const nativeSetTimeout = window.setTimeout.bind(window);
+      const originalSetTimeout = window.setTimeout;
+      let observer: MutationObserver | undefined;
+      let bound = 0;
+      let start = 0;
+      let settled = false;
+      let hideDelayValue: number | undefined;
+      function restore() {
+        window.setTimeout = originalSetTimeout;
+        window.clearTimeout(bound);
+        observer?.disconnect();
+        anchor.removeEventListener("mouseleave", onLeave);
+      }
+      function settle(value: number | Error) {
+        if (settled) return;
+        settled = true;
+        restore();
+        if (value instanceof Error) reject(value);
+        else resolve(value);
+      }
+      function onLeave() {
+        start = performance.now();
+        observer = new MutationObserver(() => {
           if (tip.classList.contains("mtrl-tooltip--visible")) return;
-          observer.disconnect();
-          resolve(performance.now() - start);
+          settle(hideDelayValue ?? performance.now() - start);
         });
         observer.observe(tip, { attributes: true, attributeFilter: ["class"] });
-      }, { once: true });
-    }));
-    await page.mouse.move(0, 0);
-    const hideDelay = await hide;
+      }
+      window.setTimeout = (function (handler: TimerHandler, delay?: number, ...args: unknown[]) {
+        if (typeof handler !== "function") return nativeSetTimeout(handler, delay, ...args);
+        const scheduledAt = performance.now();
+        const scheduledDelay = Number(delay) || 0;
+        const wrapped = function (this: unknown, ...callbackArgs: unknown[]) {
+          const wasVisible = tip.classList.contains("mtrl-tooltip--visible");
+          try {
+            return handler.apply(this, callbackArgs);
+          } finally {
+            if (wasVisible && !tip.classList.contains("mtrl-tooltip--visible")) {
+              hideDelayValue = Math.max(0, scheduledAt - start) + scheduledDelay;
+            }
+          }
+        };
+        return nativeSetTimeout(wrapped, delay, ...args);
+      }) as unknown as typeof window.setTimeout;
+      bound = nativeSetTimeout(() => {
+        settle(new Error("Timed out waiting for tooltip to hide after mouseleave"));
+      }, 5000);
+      anchor.addEventListener("mouseleave", onLeave, { once: true });
+    }) }));
+    const [hideDelay] = await Promise.all([
+      hide.evaluate(({ delay }) => delay),
+      page.mouse.move(0, 0),
+    ]).finally(() => hide.dispose());
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
     await page.waitForSelector(selector);
     await page.locator("#second-anchor").hover();
@@ -153,7 +266,7 @@ async function measureTooltipBehavior() {
     assert.deepEqual(errors, []);
     const behavior = { mounted, placement, hideDelay, visibleAfterOtherHover, focusAfterEscape };
     if (process.argv.includes("--matrix-behavior")) {
-      // A timer can be a few milliseconds late on a shared CI runner.
+      // The scheduled delay is quantised to the nearest 25 ms.
       const style = { hideDelay: `${Math.round(hideDelay / 25) * 25}ms`, visibleAfterOtherHover: String(visibleAfterOtherHover) };
       const rect = { x: 0, y: 0, width: 0, height: 0 };
       const rows = [{ id: "behavior", state: "rest", density: 0, zoom: 1, parts: { behavior: { rect, style } } }];
@@ -167,4 +280,4 @@ async function measureTooltipBehavior() {
 }
 
 if (process.argv.includes("--behavior") || process.argv.includes("--matrix-behavior")) await measureTooltipBehavior();
-else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" ? ["target"] : ["target", "surface", "supporting-text"]);
+else await runFieldFixture("tooltip", cases, id => id === "rich/persistent" || id === "probe/rich/pressed" ? ["target"] : ["target", "surface", "supporting-text"]);

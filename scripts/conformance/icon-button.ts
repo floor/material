@@ -156,7 +156,8 @@ for (const size of SIZES) {
 for (const state of ["hover", "focus", "pressed"] as const) {
   cases.push({
     id: `filled/m/${state}`, state, mount, config: { variant: "filled", size: "m" },
-    parts: [...parts, statePart(state)], properties,
+    parts: state === "pressed" ? [...parts, { name: "ripple wave", selector: ".mtrl-icon-button .mtrl-ripple-wave" }, statePart(state)] : [...parts, statePart(state)],
+    properties,
   });
 }
 cases.push({

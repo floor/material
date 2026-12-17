@@ -67,13 +67,16 @@ const tables: ComponentTables = {
     { match: { variant: "expanded", scope: "modal" }, fixtureCase: "modal/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "minimum" }, fixtureCase: "minimum/light/ltr/selected/rest/0" },
     { match: { variant: "expanded", group: "maximum" }, fixtureCase: "maximum/light/ltr/selected/rest/0" },
+    { match: { variant: "collapsed", group: "narrow" }, fixtureCase: "narrow/light/ltr/selected/rest/0" },
+    { match: { group: "item", partGroup: "active-indicator" }, properties: ["active-indicator.trailing-space"], fixtureCase: "content-width/light/ltr/selected/rest/0" },
   ],
   approved,
-  manual: [
-    { suffix: "collapsed.narrow.container.width", reason: "The public rail does not expose the 80 dp collapsed configuration." },
-    { suffix: "expanded.vertical.trailing-space", reason: "The published token gives a value without identifying the two geometry edges." },
-    { suffix: "item.active-indicator.trailing-space", reason: "The supplied expanded indicator spans its available width. The content-width indicator is unavailable." },
+  declared: [
+    // The reference states no complete value for either, so no number is comparable.
+    { suffix: "expanded.vertical.trailing-space", reason: "The published token gives 20 dp without identifying the two geometry edges it measures." },
+    { suffix: "expanded.between-item-space", reason: "The pinned export gives this token only a unit (DIPS) and no value, so the measured gap has no number to compare." },
   ],
+  manual: [],
 };
 
 export default tables;

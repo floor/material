@@ -3,6 +3,10 @@
 // The keyline engine against the Material 3 carousel rules (Compose
 // CarouselDefaults, Keylines.kt, Arrangement.kt, Strategy.kt).
 import { describe, test, expect } from 'bun:test';
+import { JSDOM } from 'jsdom';
+import { installGlobals } from '../../dom-globals';
+import { createSlides } from '../../../src/components/carousel/engine/slides';
+import type { Layout } from '../../../src/components/carousel/engine/geometry';
 import {
   KeylineRules,
   multiBrowseKeylines,
@@ -19,6 +23,7 @@ import {
   placeItem,
   placeItemInto,
 } from '../../../src/components/carousel/strategy';
+import { createLayout, type Placement } from '../../../src/components/carousel/engine/geometry';
 
 const rules: KeylineRules = { minSmallSize: 40, maxSmallSize: 56, anchorSize: 10, mediumLargeThreshold: 0.85 };
 
@@ -40,6 +45,22 @@ describe('carousel keylines', () => {
     expect(Math.round(large + medium + small + 2 * 8)).toBe(360);
     // the large item starts at the leading edge
     expect(items[0]!.offset - items[0]!.size / 2).toBeCloseTo(0, 5);
+  });
+
+  test('multi-browse at a 682px host shows a large, a medium and a small item', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // page: "shows at least one large, medium, and small carousel item".
+    // The host is 682px. 16px on both sides leaves a 650px content box.
+    const items = nonAnchors(multiBrowseKeylines(682 - 32, 280, 8, 10, rules));
+    const large = items.filter((k) => k.isFocal);
+    const rest = items.filter((k) => !k.isFocal);
+    const small = rest.filter((k) => k.size <= rules.maxSmallSize);
+    const medium = rest.filter((k) => k.size > rules.maxSmallSize);
+    expect(large.length).toBeGreaterThan(0);
+    expect(medium.length).toBe(1);
+    expect(small.length).toBe(1);
+    expect(large[0]!.size).toBeGreaterThan(medium[0]!.size);
+    expect(medium[0]!.size).toBeGreaterThan(small[0]!.size);
   });
 
   test('multi-browse adds large items as the container grows', () => {
@@ -159,6 +180,28 @@ describe('carousel strategy', () => {
     }
   });
 
+  test('contained layouts sit flush in the content box, and uncontained still leads by 16', () => {
+    // Specs read 2026-12-11: https://m3.material.io/components/carousel/specs
+    // 16dp on both sides of the container is outside this box. The strip itself is flush,
+    // at rest and at the end, so the inset does not depend on the scroll.
+    const place = (layout: NonNullable<ReturnType<typeof createLayout>>, position: number, index: number): Placement => {
+      const out: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      layout.place(position)(index, out);
+      return out;
+    };
+    for (const variant of ['multi-browse', 'hero', 'hero-center'] as const) {
+      const size = 682;
+      const layout = createLayout({ config: {}, variant, gap: 8, padding: 16, size, count: 6, reduced: false })!;
+      const first = place(layout, 0, 0);
+      expect(first.start + first.inset).toBeCloseTo(0, 0);
+      const end = layout.stops.bounds?.[1] ?? 0;
+      const last = place(layout, end, 5);
+      expect(size - (last.start + layout.itemSize - last.inset)).toBeCloseTo(0, 0);
+    }
+    const open = createLayout({ config: {}, variant: 'uncontained', gap: 8, padding: 16, size: 682, count: 6, reduced: false })!;
+    expect(place(open, 0, 0).start).toBeCloseTo(16, 0);
+  });
+
   test('an invalid strategy snaps at zero', () => {
     const empty = createStrategy([], 0, 8, 16, 16);
     expect(empty.valid).toBe(false);
@@ -235,4 +278,156 @@ describe('carousel placement without allocation', () => {
       }
     });
   }
+});
+
+// start + inset is the visible edge. A later placement can keep that sum and
+// still change the inset, which changes the painted span.
+describe('carousel slide span', () => {
+  test('the same visible edge with a different inset rewrites the width', () => {
+    const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
+    const restore = installGlobals({
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+    }, () => dom.window.close());
+    try {
+      const host = dom.window.document.createElement('div');
+      dom.window.document.body.append(host);
+      const slides = createSlides(
+        { element: host, getClass: (name) => `mtrl-${name}` },
+        { config: { prefix: 'mtrl', slides: [{ title: 'One' }] }, vertical: false, corner: '0', onChange: () => {} },
+      );
+      let start = 40;
+      let inset = 0;
+      const layout = {
+        itemSize: 200,
+        stops: { bounds: [0, 1] },
+        range: () => [0, 0],
+        place: () => (_occurrence: number, out: Placement) => {
+          out.start = start;
+          out.inset = inset;
+          out.fade = 1;
+          out.offscreen = false;
+        },
+      } as unknown as Layout;
+      slides.draw(layout, 0, 1, []);
+      const element = slides.records[0]!.element!;
+      expect(element.style.width).toBe('200px');
+      // 20 + 20 is the same edge as 40 + 0. The span is the item minus both insets.
+      start = 20;
+      inset = 20;
+      slides.draw(layout, 0, 1, []);
+      expect(element.style.width).toBe('160px');
+    } finally {
+      restore();
+    }
+  });
+
+  test('clips a wrapped previous slide out of the leading band at rest in LTR and RTL, and clears the clip while moving', () => {
+    const dom = new JSDOM('<!doctype html><html><body></body></html>');
+    const restore = installGlobals({
+      window: dom.window,
+      document: dom.window.document,
+      HTMLElement: dom.window.HTMLElement,
+      Element: dom.window.Element,
+      Node: dom.window.Node,
+    }, () => dom.window.close());
+    try {
+      const host = dom.window.document.createElement('div');
+      dom.window.document.body.append(host);
+      const slides = createSlides(
+        { element: host, getClass: (name) => `mtrl-${name}` },
+        {
+          config: {
+            prefix: 'mtrl',
+            variant: 'uncontained',
+            loop: true,
+            snap: true,
+            slides: Array.from({ length: 5 }, (_, i) => ({ title: `Slide ${i + 1}` })),
+          },
+          vertical: false,
+          corner: '28px',
+          onChange: () => {},
+        },
+      );
+      const endless = createLayout({
+        config: { prefix: 'mtrl' },
+        variant: 'uncontained',
+        gap: 8,
+        padding: 16,
+        size: 640,
+        count: 5,
+        reduced: false,
+        loop: true,
+      })!;
+      expect(endless.stops.bounds).toBeNull();
+
+      const finite = createLayout({
+        config: { prefix: 'mtrl' },
+        variant: 'uncontained',
+        gap: 8,
+        padding: 16,
+        size: 640,
+        count: 5,
+        reduced: false,
+        loop: false,
+      })!;
+      expect(finite.stops.bounds).not.toBeNull();
+
+      // At stop 0 in LTR, slide 4 wraps to occurrence -1 (start = -272, width = 280 -> end = 8)
+      slides.draw(endless, 0, 1, [], undefined, 16);
+      const wrapped = slides.records[4]!.element!;
+      const parked = slides.records[0]!.element!;
+      expect(wrapped.style.clipPath).toBe('inset(0 8px 0 0)');
+      expect(parked.style.clipPath).toBe('');
+
+      // While moving (leadingBand = 0), the clip clears so the item bleeds.
+      slides.draw(endless, 0, 1, [], undefined, 0);
+      expect(wrapped.style.clipPath).toBe('');
+
+      // In RTL (sign = -1), the physical clip flips to the left edge.
+      slides.invalidate();
+      slides.draw(endless, 0, -1, [], undefined, 16);
+      expect(wrapped.style.clipPath).toBe('inset(0 0 0 8px)');
+      expect(parked.style.clipPath).toBe('');
+    } finally {
+      restore();
+    }
+  });
+
+  test('reduced-motion hero and hero-center keep all items the same size with the next item partially shown (#1573)', () => {
+    for (const variant of ['hero', 'hero-center'] as const) {
+      const layout = createLayout({
+        config: { prefix: 'mtrl' },
+        variant,
+        gap: 8,
+        padding: 16,
+        size: 650,
+        count: 4,
+        reduced: true,
+      })!;
+      expect(layout.itemSize).toBe(602);
+      const at0 = layout.place(0);
+      const p0: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      const p1: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      const p2: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      at0(0, p0);
+      at0(1, p1);
+      at0(2, p2);
+      expect(p0).toEqual({ start: 0, inset: 0, fade: 1, offscreen: false });
+      expect(p1).toEqual({ start: 610, inset: 0, fade: 1, offscreen: false });
+      expect(p2.offscreen).toBe(true);
+
+      // At scroll end, last item ends flush with the content box (16px trailing pad on scroller).
+      const end = layout.stops.bounds![1];
+      const atEnd = layout.place(end);
+      const pLast: Placement = { start: 0, inset: 0, fade: 1, offscreen: false };
+      atEnd(3, pLast);
+      expect(pLast.start + layout.itemSize).toBe(650);
+      expect(pLast.inset).toBe(0);
+      expect(pLast.offscreen).toBe(false);
+    }
+  });
 });

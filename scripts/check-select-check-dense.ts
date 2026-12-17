@@ -14,6 +14,7 @@ type Fixture = {
 
 type Reading = {
   heights: number[];
+  pitch: number;
   mark: { width: number; height: number; leading: boolean; painted: boolean; idle: boolean };
   labelsAligned: boolean;
   selected: string;
@@ -54,7 +55,7 @@ try {
         const popup = page.locator(".mtrl-select__menu");
         await popup.waitFor({ state: "visible" });
         await settle(page, { target: ".mtrl-select__menu" });
-        const role = variant === "baseline" ? "secondary-container" : "tertiary-container";
+        const role = variant === "baseline" ? "surface-container-highest" : "tertiary-container";
         const reading = await page.evaluate((role): Reading => {
           const menu = document.querySelector(".mtrl-select__menu") as HTMLElement;
           const items = Array.from(menu.querySelectorAll<HTMLElement>(":scope > .mtrl-menu__list > .mtrl-menu__item"));
@@ -79,6 +80,7 @@ try {
           };
           return {
             heights: items.map((item) => Math.round(item.getBoundingClientRect().height)),
+            pitch: Math.round(items[1].getBoundingClientRect().top - items[0].getBoundingClientRect().top),
             mark: {
               width: Math.round(markBox.width),
               height: Math.round(markBox.height),
@@ -95,7 +97,9 @@ try {
         const height = expectHeight(density);
         const box = variant === "baseline" ? 24 : 20;
         const trailingHidden = reading.trailing === "none" || reading.trailing === "normal";
+        const pitch = height + (variant === "vertical" ? 2 : 0);
         const pass = reading.heights.every((row) => row === height)
+          && reading.pitch === pitch
           && reading.mark.width === box
           && reading.mark.height === box
           && reading.mark.leading
@@ -106,7 +110,7 @@ try {
           && trailingHidden;
         const name = `${engine} ${dir} ${variant} density ${density}`;
         if (!pass) {
-          failures.push(`${name}: heights ${reading.heights.join(",")} want ${height}; mark ${reading.mark.width}x${reading.mark.height} want ${box}; leading ${reading.mark.leading}; painted ${reading.mark.painted}; idle ${reading.mark.idle}; labels ${reading.labelsAligned}; colour ${reading.selected} want ${reading.expected}; trailing ${reading.trailing}`);
+          failures.push(`${name}: heights ${reading.heights.join(",")} want ${height}; pitch ${reading.pitch} want ${pitch}; mark ${reading.mark.width}x${reading.mark.height} want ${box}; leading ${reading.mark.leading}; painted ${reading.mark.painted}; idle ${reading.mark.idle}; labels ${reading.labelsAligned}; colour ${reading.selected} want ${reading.expected}; trailing ${reading.trailing}`);
         }
       }
     }

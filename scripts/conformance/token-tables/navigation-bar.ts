@@ -55,9 +55,6 @@ const tables: ComponentTables = {
       { match: { group: "item", orientation: variant, state, toggle: "unselected" as const }, fixtureCase: `${variant}/light/ltr/unselected/${fixtureState}/0` },
     ])),
   ],
-  manual: [
-    { suffix: "container.shadow-color", reason: "The navigation bar at rest has no elevation shadow paint." },
-  ],
 };
 
 export default tables;

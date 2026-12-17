@@ -44,8 +44,8 @@ test("the server DOM has no browser-only APIs", () => {
   expect(view.HTMLElement.prototype.attachInternals).toBeUndefined();
 });
 
-test("default fixtures cover all 39 registered elements", () => {
-  expect(Object.keys(elements)).toHaveLength(39);
+test("default fixtures cover all 40 registered elements", () => {
+  expect(Object.keys(elements)).toHaveLength(40);
   expect(cases.filter(({ variant }) => variant === "default").map(({ element }) => element).sort())
     .toEqual(Object.values(elements).map(({ spec }) => spec.name).sort());
 });

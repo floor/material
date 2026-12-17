@@ -19,11 +19,15 @@ type LargeDialogSize = 'large';
 export type DialogSize = 'small' | 'medium' | LargeDialogSize | 'fullwidth' | 'fullscreen';
 
 /**
- * Dialog animation types - controls how the dialog appears and disappears
- * 
+ * Dialog animation types - controls how a basic dialog appears and disappears
+ *
+ * When `animation` is omitted, basic dialogs use the default M3 enter/exit
+ * motion (a vertical expand from the top edge with fade). Full-screen dialogs
+ * always use their own bottom slide-up transition.
+ *
  * @category Components
  * @remarks
- * - scale: Scale up/down animation from center (default)
+ * - scale: Opt-in uniform scale up/down from center (ignored on fullscreen dialogs)
  * - slide-up: Slide in from bottom, slide out to bottom
  * - slide-down: Slide in from top, slide out to top
  * - fade: Simple fade in/out animation
@@ -88,7 +92,18 @@ export interface DialogConfig {
    */
   subtitle?: string;
   
-  /** 
+  /**
+   * Basic dialog hero icon: an element or HTML string placed above the
+   * headline. Painted in the dialog's secondary icon colour at 24dp with 16dp
+   * between icon and headline (md.comp.dialog.with-icon.icon.color and
+   * .icon.size, DialogTokens.kt:52,65 at pin 08ec699d). With an icon the header
+   * and supporting text are center-aligned; without one they stay
+   * start-aligned. Absent by default. Full-screen dialogs keep their close
+   * affordance and ignore it.
+   */
+  icon?: HTMLElement | string;
+
+  /**
    * Dialog content (text or HTML)
    * Can include rich content like forms, images, etc.
    * @example "This action cannot be undone."
@@ -127,10 +142,10 @@ export interface DialogConfig {
    */
   size?: DialogSize | string;
   
-  /** 
-   * Dialog animation variant
-   * Controls how the dialog appears and disappears
-   * @default "scale"
+  /**
+   * Optional dialog animation variant.
+   * When omitted, basic dialogs use the default M3 enter/exit vertical expand
+   * with fade. Ignored on `size: "fullscreen"` dialogs.
    */
   animation?: DialogAnimation | string;
   
@@ -376,6 +391,8 @@ export interface DialogStructure {
   /** The <hr> elements between the sections, only while shown */
   headerDivider: HTMLElement | null;
   footerDivider: HTMLElement | null;
+  /** Basic dialog hero icon wrapper; detached while the size is fullscreen, null without an icon */
+  icon: HTMLElement | null;
   container: HTMLElement;
 }
 

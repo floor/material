@@ -16,9 +16,9 @@ export interface Switch {
   proof: Array<{ names: string[]; by: "positions" | "refused" | "captured" | "rests"; with?: string[] }>;
 }
 
-const input = /carousel\/engine\/input\.ts$/;
+const input = /core\/scroll\/viewport\.ts$/;
 const shared = /core\/scroll\/input\.ts$/;
-const core = /carousel\/engine\/core\.ts$/;
+const core = /core\/scroll\/motion\.ts$/;
 const wiring = /carousel\/engine\/windowed\.ts$/;
 const lateEnds = ["moved on 400 px, 240 ms after", "moved on 7 px, 105 ms after", "moved on 400 px, 240 ms after, the capture lost first"];
 const flicks = [1000, 2500, 8000].flatMap((speed) => [60, 75].map((angle) => `mouse at ${angle} degrees, ${speed}`));
@@ -27,7 +27,7 @@ const unseen = [...lateEnds, ...each("a move with no button, then the lift"), ..
 
 export const switches: Switch[] = [
   { name: "landing", row: 10, product: "A: whole pages from the stop behind", other: "B: the stop nearest to where the throw would end", proof: [],
-    edits: [[/carousel\/engine\/landing\.ts$/, "export const ahead: Ahead = wholePages;", "export const ahead: Ahead = nearestToEnd;"]] },
+    edits: [[/core\/scroll\/landing\.ts$/, "export const ahead: Ahead = wholePages;", "export const ahead: Ahead = nearestToEnd;"]] },
   { name: "captureAtPress", row: 1, product: "the pointer is captured at the first move past the slop", other: "at the press", proof: [{ names: ["pointer capture"], by: "captured" }],
     edits: [[shared, "  const doc = target.ownerDocument;", "  try { target.setPointerCapture(pointerId); } catch {}\n  const doc = target.ownerDocument;"]] },
   { name: "underSlop", row: 2, product: "a press under the slop is a click", other: "it throws at the hand's speed", proof: [{ names: ["5 px in 10 ms"], by: "positions" }], edits: [] },
@@ -48,7 +48,7 @@ export const switches: Switch[] = [
     ] },
   { name: "anyButton", row: 7, product: "the first finger or the primary button", other: "any", proof: [{ names: ["the right button", "a second finger"], by: "positions" }],
     edits: [
-      [input, "    if (!e.isPrimary) return;\n", ""],
+      [input, "    if (!e.isPrimary || options.enabled?.() === false) return;\n", ""],
       [input, "const primary = e.button === 0 && !(e.ctrlKey && e.pointerType === \"mouse\");", "const primary = true;"],
       [shared, "(event.buttons & 1) !== 0", "(event.buttons) !== 0"],
     ] },
@@ -65,13 +65,17 @@ export const switches: Switch[] = [
   { name: "softEnds", row: 13, product: "no position is past an end", other: "a spring can swing past one and back", proof: [{ names: ["outward at the first slide"], by: "positions" }],
     edits: [
       [core, "      position = clamp(at);\n", "      position = at;\n"],
-      [wiring, "    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));\n",
-        "    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));\n    if (speed && stop === position) { pending = true; throwTo(stop, speed); select(indexAt(stop)); return; }\n"],
+      [/core\/scroll\/engine\.ts$/, "    if (gap) {", "    if (gap || speed) {"],
     ] },
   { name: "wheelAnyAxis", row: 14, product: "a wheel mostly across is the page's", other: "any deltaX is the strip's", proof: [{ names: ["a wheel mostly across"], by: "positions", with: ["wheelStays"] }, { names: ["a wheel mostly across"], by: "refused" }],
     edits: [[input, "if (Math.abs(delta) < Math.abs(cross)) {", "if (!delta) {"]] },
   { name: "wheelStays", row: 14, product: "fine wheel deltas come to rest on a stop", other: "they stay where they end", proof: [{ names: ["fine wheel deltas, then silence"], by: "positions" }],
-    edits: [[input, "        else options.onRelease(0);", "        else void options;"]] },
+    // The prototype followed pixels immediately and left them there. Bypass
+    // both projected turns and the free strip's end-of-gesture release.
+    edits: [
+      [input, "if (options.onWheelTurn && !mapped?.notched) {", "if (false) {"],
+      [input, "        options.onRelease(0, true);", "        void options;"],
+    ] },
 ];
 
 /** What the base has and a switch cannot give it: each stays the engine's. */

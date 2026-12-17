@@ -1,0 +1,18 @@
+{
+  "checks": [
+    "carousel-iframe-drag:check",
+    "forced-colors-edges:check",
+    "form-reconnect:check",
+    "material-compat:check",
+    "modal-focus-trap:check",
+    "spring-tokens:check",
+    "timepicker-dial-targets:check",
+    "timepicker-dialog-targets:check",
+    "timepicker-element-motion:check",
+    "timepicker-focus-ring:check",
+    "timepicker-inline-targets:check",
+    "timepicker-input-focus-border:check",
+    "timepicker-keyboard:check",
+    "timepicker-scroll:check"
+  ]
+}

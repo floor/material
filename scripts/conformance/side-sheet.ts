@@ -12,6 +12,8 @@ type Config = {
   noClose?: boolean;
   detached?: boolean;
   action?: boolean;
+  /** The probe context the detached tokens name; not a component option. */
+  scope?: string;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
@@ -58,11 +60,12 @@ const properties = [...fieldProperties,
 const cases: Case[] = [];
 for (const variant of ["standard", "modal"] as const) {
   const config: Config = { variant, position: "end", direction: "ltr" };
+  const divider = variant === "standard" ? [part("divider", `${prefix}divider`)] : [];
   const add = (id: string, options: Config, scheme: "light" | "dark" = "light", density = 0, state: ReadState = "rest") => {
     cases.push({
       id: `${variant}/${id}`, mount, config: options, properties, scheme, density, state,
       before: 480, focusTarget: state === "focus" ? close : undefined,
-      parts: [part("stateTarget", close), ...parts, ...interaction("verifiedState", close, state)],
+      parts: [part("stateTarget", close), ...parts, ...divider, ...interaction("verifiedState", close, state)],
     });
   };
   for (const scheme of ["light", "dark"] as const) {
@@ -74,16 +77,17 @@ for (const variant of ["standard", "modal"] as const) {
   }
   for (const density of [-1,-2,-3]) add(`density/${density}`, config, "light", density);
   add("max-width", { ...config, width: 600 });
-  if (variant === "modal") add("detached", { ...config, detached: true });
+  // The detached case carries the scope the detached tokens name.
+  if (variant === "modal") add("detached", { ...config, detached: true, scope: "detached" });
   add("no-close", { ...config, noClose: true });
   if (variant !== "standard") continue;
   cases.push({
     id: "standard/probe/headline", mount, config, properties, before: 480,
-    parts: [...parts, part("label-text", `${prefix}title`)],
+    parts: [...parts, ...divider, part("label-text", `${prefix}title`)],
     declaredGaps: [{
       part: "surface-tint-layer",
       reason: "The docked sheet paints its surface directly without a separate tint layer.",
-      disposition: "fixture-gap",
+      disposition: "literal",
     }],
   });
   for (const state of ["hover", "focus", "pressed"] as const) {
@@ -91,7 +95,7 @@ for (const variant of ["standard", "modal"] as const) {
       id: `standard/probe/action/${state}`, mount, config: { ...config, action: true },
       properties, state, before: 480,
       parts: [
-        part("stateTarget", action), ...parts, part("action", `${action} .mtrl-button__text`),
+        part("stateTarget", action), ...parts, ...divider, part("action", `${action} .mtrl-button__text`),
         state === "pressed" ? part("action.state-layer", actionRipple) : part("action.state-layer", action, "::before"),
         ...interaction("verifiedState", action, state),
       ],
@@ -105,6 +109,7 @@ for (const variant of ["standard", "modal"] as const) {
 
 await runFieldFixture("side-sheet", cases, id => [
   "viewport", "surface", "header", "title", "content",
+  ...(id.startsWith("standard/") ? ["divider"] : []),
   ...(id.endsWith("no-close") ? [] : ["close", "icon"]),
   ...(id.includes("/probe/action/") ? ["action", "action.state-layer"] : []),
   ...(id.startsWith("modal/") ? [id.includes("/top/") ? "backdrop" : "scrim"] : []),

@@ -99,8 +99,19 @@ destinationCases.push({
   declaredGaps: [{
     part: "surface-tint-layer",
     reason: "The drawer sheet paints its own surface fill. The modal scrim paints outside the sheet and there is no separate surface tint layer.",
-    disposition: "fixture-gap",
+    disposition: "literal",
   }],
+});
+
+const surface = ".mtrl-drawer--modal.mtrl-drawer--open .mtrl-drawer__sheet";
+destinationCases.push({
+  id: "literal/modal-surface/rest",
+  mount,
+  // The driver parks the pointer at the start edge before proving rest.
+  config: { ...destination, variant: "modal", position: "end", selected: true, state: "rest" },
+  properties: destinationProperties,
+  parts: [{ name: "interactionTarget", selector: surface }, ...parts],
+  stateProbe: { target: { selector: surface } },
 });
 
 await measureNavigation({
@@ -111,5 +122,6 @@ await measureNavigation({
     modal: { config: { variant: "modal" }, parts },
     dense: { config: { variant: "standard", dense: true }, parts, geometryOnly: true },
     "modal-end": { config: { variant: "modal", position: "end" }, parts, geometryOnly: true },
+    "modal-bottom": { config: { variant: "modal", position: "bottom" }, parts, geometryOnly: true },
   },
 });

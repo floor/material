@@ -2,16 +2,18 @@ import assert from "node:assert/strict";
 import { CONFORMANCE_PROPERTIES, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Part } from "./measure";
 import type { CardComponent, CardConfig } from "../../src/components/card/types";
 
-type CardCase = { variant: CardConfig["variant"]; dragged?: boolean; disabled?: boolean };
+type CardCase = { variant: CardConfig["variant"]; dragged?: boolean; disabled?: boolean; icon?: boolean };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { variant, dragged, disabled } = data as CardCase;
+  const { variant, dragged, disabled, icon } = data as CardCase;
   const create = mtrl.createCard as unknown as (config: CardConfig) => CardComponent;
+  const iconHtml = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>';
   const card = create({
     variant,
     clickable: !disabled,
     draggable: !!dragged,
     class: disabled ? "mtrl-card--state-disabled" : undefined,
+    ...(icon ? { header: { title: "Card title", icon: iconHtml } } : {}),
   });
   const content = document.createElement("div");
   content.className = "mtrl-card__content";
@@ -41,17 +43,32 @@ const cases: Case[] = variants.flatMap(variant =>
     parts: [...parts, ...(state === "hover" || state === "pressed" || state === "focus"
       ? [{ name: "activeState", selector: `.mtrl-card:${state === "pressed" ? "active" : state === "focus" ? "focus-visible" : "hover"}` }]
       : [])],
-    // The card paints its container fill directly, and keyboard focus draws an
-    // outline ring: neither has a separately painted layer to read.
+    ...(state === "disabled"
+      ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--state-disabled" } } }
+      : state === "dragged"
+        ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--dragging" }, drag: { x: 40, y: 40 } } }
+        : {}),
+    // The card paints its container fill directly. Keyboard focus paints the
+    // outline ring on the card and leaves the state-layer pseudo unpainted.
     ...(state === "rest"
       ? { declaredGaps: [{ part: "surface-tint-layer", reason: "The card paints its container fill directly and has no separately painted surface tint layer.", disposition: "literal" as const }] }
       : state === "focus"
-        ? { declaredGaps: [{ part: "state-layer", reason: "Keyboard focus draws the card's outline ring without a separate painted state layer.", disposition: "literal" as const }] }
+        ? { declaredGaps: [{ part: "state-layer", reason: "Keyboard focus paints the outline ring on the card and does not paint the state-layer pseudo.", disposition: "literal" as const }] }
         : {}),
   }))),
 );
 
-const chosen = selectFixtureCases(cases);
+const iconCases: Case[] = variants.flatMap(variant =>
+  (["light", "dark"] as const).map(scheme => ({
+    id: `${variant}/${scheme}/icon`,
+    mount, scheme, settleTransitions: true, properties: [...CONFORMANCE_PROPERTIES],
+    state: "rest" as const,
+    config: { variant, icon: true },
+    parts: [...parts, { name: "icon", selector: ".mtrl-card__header-icon" }],
+  })),
+);
+
+const chosen = selectFixtureCases([...cases, ...iconCases]);
 const engine = fixtureEngine();
 const harness = await createConformanceHarness({ component: "card", engine });
 try {

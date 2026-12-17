@@ -52,11 +52,20 @@ for (const engine of ["chromium", "webkit"] as const) {
             }
           });
         }
+        // Reduced motion can leave no animations, so the dialog wait can finish
+        // in a microtask before the first frame delivers ResizeObserver.
+        await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
         const metrics = await page.evaluate(() => {
-          const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")!;
-          const selected = field.querySelector<HTMLElement>(".mtrl-time-picker__scroll-item[data-selected]")!;
+          const field = document.querySelector<HTMLElement>(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours .mtrl-scroll-field__container")!;
+          const selected = field.querySelector<HTMLElement>(".mtrl-scroll-field__item[data-selected]")!;
+          const rows = [...field.querySelectorAll<HTMLElement>(".mtrl-scroll-field__item")];
+          const index = rows.indexOf(selected);
+          const neighbour = (rows[index + 1] ?? rows[index - 1])!.getBoundingClientRect();
           const fRect = field.getBoundingClientRect();
           const sRect = selected.getBoundingClientRect();
+          // The pitch is the distance between two values' centres: the row box
+          // is shorter than the pitch by md.comp.scroll-field.items.gap.
+          const pitch = Math.abs((neighbour.top + neighbour.height / 2) - (sRect.top + sRect.height / 2));
           const cx = fRect.left + fRect.width / 2;
           const hitsField = (y: number): boolean => {
             const hit = document.elementFromPoint(cx, y);
@@ -77,7 +86,7 @@ for (const engine of ["chromium", "webkit"] as const) {
             fieldTop: fRect.top,
             fieldBottom: fRect.bottom,
             fieldHeight: Math.round(fRect.height * 100) / 100,
-            pitch: Math.round(sRect.height * 100) / 100,
+            pitch: Math.round(pitch * 100) / 100,
             upper,
             lower,
           };
@@ -102,14 +111,14 @@ for (const engine of ["chromium", "webkit"] as const) {
         const ext = mode === "dialog" ? 12 : 8;
         await page.mouse.click(metrics.cx, metrics.fieldTop - ext);
         const afterUp = await page.evaluate(() =>
-          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")?.getAttribute("aria-valuenow"),
+          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours [role=spinbutton]")?.getAttribute("aria-valuenow"),
         );
         if (afterUp !== "7") {
           failures.push(`${label}: tap at fieldTop-${ext}px gave hour=${afterUp}, expected 7`);
         }
         await page.mouse.click(metrics.cx, metrics.fieldBottom + ext);
         const afterDown = await page.evaluate(() =>
-          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours")?.getAttribute("aria-valuenow"),
+          document.querySelector(".mtrl-time-picker__scroll-field.mtrl-time-picker__hours [role=spinbutton]")?.getAttribute("aria-valuenow"),
         );
         if (afterDown !== "8") {
           failures.push(`${label}: tap at fieldBottom+${ext}px gave hour=${afterDown}, expected 8`);

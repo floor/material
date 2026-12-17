@@ -326,31 +326,41 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       return;
     }
 
+    const isHorizontal = !isSubmenu && menuElement.classList.contains(`${component.getClass("menu--horizontal")}`);
+    const moveFocus = (delta: 1 | -1): void => {
+      if (focusedItemIndex < 0) {
+        focusItem(delta > 0 ? 0 : items.length - 1);
+      } else {
+        focusItem((focusedItemIndex + delta + items.length) % items.length);
+      }
+    };
+    const isRtl = isHorizontal && typeof getComputedStyle === "function" && getComputedStyle(menuElement).direction === "rtl";
+
     switch (e.key) {
       case "ArrowDown":
       case "Down":
         e.preventDefault();
         e.stopPropagation();
-        if (focusedItemIndex < 0) {
-          focusItem(0);
-        } else if (focusedItemIndex < items.length - 1) {
-          focusItem(focusedItemIndex + 1);
-        } else {
-          focusItem(0); // Wrap to first
+        if (isHorizontal) {
+          if (
+            focusedItemIndex >= 0 &&
+            items[focusedItemIndex].classList.contains(`${component.getClass("menu__item--submenu")}`) &&
+            !items[focusedItemIndex].classList.contains(`${component.getClass("menu__item--disabled")}`)
+          ) {
+            const itemElement = items[focusedItemIndex];
+            const itemIndex = parseInt(itemElement.getAttribute("data-index") ?? "0", 10);
+            actions.handleSubmenuClick?.(state.items[itemIndex] as MenuItem, itemIndex, itemElement);
+          }
+          break;
         }
+        moveFocus(1);
         break;
 
       case "ArrowUp":
       case "Up":
         e.preventDefault();
         e.stopPropagation();
-        if (focusedItemIndex < 0) {
-          focusItem(items.length - 1);
-        } else if (focusedItemIndex > 0) {
-          focusItem(focusedItemIndex - 1);
-        } else {
-          focusItem(items.length - 1); // Wrap to last
-        }
+        if (!isHorizontal) moveFocus(-1);
         break;
 
       case "Home":
@@ -379,12 +389,20 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       case "Right":
         e.preventDefault();
         e.stopPropagation();
+        if (isHorizontal) {
+          moveFocus(isRtl ? -1 : 1);
+          break;
+        }
         if (isSubmenu) {
           // In a submenu, right arrow opens nested submenus
           if (
             focusedItemIndex >= 0 &&
             items[focusedItemIndex].classList.contains(
               `${component.getClass("menu__item--submenu")}`,
+            ) &&
+            // A disabled item does not open its submenu, as a click does not
+            !items[focusedItemIndex].classList.contains(
+              `${component.getClass("menu__item--disabled")}`,
             )
           ) {
             const itemElement = items[focusedItemIndex];
@@ -409,6 +427,10 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
             focusedItemIndex >= 0 &&
             items[focusedItemIndex].classList.contains(
               `${component.getClass("menu__item--submenu")}`,
+            ) &&
+            // A disabled item does not open its submenu, as a click does not
+            !items[focusedItemIndex].classList.contains(
+              `${component.getClass("menu__item--disabled")}`,
             )
           ) {
             // Get the correct menu item data
@@ -429,6 +451,10 @@ export const createKeyboardNavigation = (component: MenuFeatureHost) => {
       case "Left":
         e.preventDefault();
         e.stopPropagation();
+        if (isHorizontal) {
+          moveFocus(isRtl ? 1 : -1);
+          break;
+        }
         if (isSubmenu) {
           // In a submenu, left arrow returns to the parent menu
           {

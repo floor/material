@@ -119,7 +119,7 @@ export const ENTRIES: ChangeEntry[] = [
   },
   {
     id: "contributing-workflow-name",
-    file: ".github/CONTRIBUTING.md",
+    file: "CONTRIBUTING.md",
     find: "`.github/workflows/%S`",
     replace: "`.github/workflows/%T`",
     reason: "CONTRIBUTING names the release workflow; npm's trusted publisher for `material` is bound to its file name",

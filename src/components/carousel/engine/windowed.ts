@@ -12,29 +12,101 @@ import { getCleanup } from "../../../core/compose/cleanup";
 import { withLifecycle } from "../../../core/compose/features/lifecycle";
 import { isTextEditable } from "../../../core/dom/roving";
 import { createAnnouncer } from "./announce";
-import { WHEEL_NOTCH, createCore } from "./core";
+import { attachScrollInput, createScrollEngine } from "../../../core/scroll/engine";
+import { REST_DISTANCE } from "../../../core/scroll/release";
+import { carouselPreset, trackFor } from "./scroll";
 import { tabNeighbor } from "./focus";
+import { keepsArrows } from "./input";
 import { type Layout, createLayout } from "./geometry";
-import { WHEEL_QUIET, createInput, keepsArrows } from "./input";
-import { ahead as landingAhead } from "./landing";
-import { FLING_SPEED, flingDistance, release } from "./release";
 import { type SlideRecord, createSlides } from "./slides";
 
-/** A fresh turn of the wheel lands on a stop it has passed by less than this (px). */
-const WHEEL_REACH = 1;
-/** One notch alone, from rest on a stop, lands on one it has passed by less than this (px), the smallest of them: it always goes on. */
-const NOTCH_REACH = WHEEL_NOTCH;
-/** How long (s) a wheel's notch takes from where it put the strip to a stop */
-const NOTCH_GLIDE = 0.3;
-/** The spring of the `wheel` option, as in native scrolling (rad/s) */
-const WHEEL_RATE = 12;
-
-export type InitialCarouselRender = { authoredSize?: number } & (
+export type InitialCarouselRender =
   | { size: number; elements?: never; style?: never }
-  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never }
-);
+  | { elements: readonly HTMLElement[]; style?: HTMLStyleElement; size?: never };
 
 const SERVER_WINDOW = 18;
+
+type LayoutObserverEntry = {
+  read: () => { nextSize: number; nextRtl: boolean } | null;
+  apply: (nextSize: number, nextRtl: boolean) => void;
+};
+
+const resizePools = new WeakMap<typeof ResizeObserver, {
+  observer: ResizeObserver;
+  targets: Map<Element, LayoutObserverEntry>;
+}>();
+
+const observeResize = (scroller: HTMLElement, entry: LayoutObserverEntry): (() => void) | null => {
+  if (typeof ResizeObserver !== "function") return null;
+  const Ctor = ResizeObserver;
+  let pool = resizePools.get(Ctor);
+  if (!pool) {
+    const targets = new Map<Element, LayoutObserverEntry>();
+    const observer = new Ctor((entries) => {
+      // Read all resized carousels before any DOM write so multiple instances
+      // mounted in the same frame do not interleave reads and writes (#1103).
+      const list = Array.isArray(entries) && entries.length > 0
+        ? entries.map((observed) => targets.get(observed.target)).filter((t): t is LayoutObserverEntry => t !== undefined)
+        : [...targets.values()];
+      const pending: Array<{ entry: LayoutObserverEntry; nextSize: number; nextRtl: boolean }> = [];
+      for (const target of list) {
+        const delta = target.read();
+        if (delta) pending.push({ entry: target, ...delta });
+      }
+      for (const item of pending) {
+        item.entry.apply(item.nextSize, item.nextRtl);
+      }
+    });
+    pool = { observer, targets };
+    resizePools.set(Ctor, pool);
+  }
+  pool.targets.set(scroller, entry);
+  pool.observer.observe(scroller);
+  const activePool = pool;
+  return () => {
+    activePool.targets.delete(scroller);
+    activePool.observer.unobserve?.(scroller);
+    if (activePool.targets.size === 0) {
+      activePool.observer.disconnect();
+      if (resizePools.get(Ctor) === activePool) resizePools.delete(Ctor);
+    }
+  };
+};
+
+const directionPools = new WeakMap<Document, {
+  observer: MutationObserver;
+  targets: Set<LayoutObserverEntry>;
+}>();
+
+const observeDirection = (doc: Document, entry: LayoutObserverEntry): (() => void) | null => {
+  if (typeof MutationObserver !== "function" || !doc.documentElement) return null;
+  let pool = directionPools.get(doc);
+  if (!pool) {
+    const targets = new Set<LayoutObserverEntry>();
+    const observer = new MutationObserver(() => {
+      const pending: Array<{ entry: LayoutObserverEntry; nextSize: number; nextRtl: boolean }> = [];
+      for (const target of targets) {
+        const delta = target.read();
+        if (delta) pending.push({ entry: target, ...delta });
+      }
+      for (const item of pending) {
+        item.entry.apply(item.nextSize, item.nextRtl);
+      }
+    });
+    observer.observe(doc.documentElement, { attributeFilter: ["dir"], subtree: true });
+    pool = { observer, targets };
+    directionPools.set(doc, pool);
+  }
+  pool.targets.add(entry);
+  const activePool = pool;
+  return () => {
+    activePool.targets.delete(entry);
+    if (activePool.targets.size === 0) {
+      activePool.observer.disconnect();
+      if (directionPools.get(doc) === activePool) directionPools.delete(doc);
+    }
+  };
+};
 
 /** Moves a carousel's slides itself, with only those near the position in the page. */
 export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender): ReturnType<CarouselEngine> => (host) => {
@@ -43,6 +115,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const vertical = variant === CAROUSEL_VARIANTS.FULL_SCREEN;
   // Hero and full-screen show one slide at a time: a throw goes one stop.
   const single = variant !== CAROUSEL_VARIANTS.MULTI_BROWSE && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  // Full-screen keeps the 28dp extra-large corner by default (owner decision
+  // 2026-12-13, #1620; restoring v3.18.0). An authored cornerRadius, 0 included, wins.
   const cornerRadius = config.cornerRadius ?? CAROUSEL_DEFAULTS.CORNER_RADIUS;
   const corner = cornerRadius === CAROUSEL_DEFAULTS.CORNER_RADIUS
     ? cornerToken("extra-large", cornerRadius, config.prefix)
@@ -58,9 +132,29 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   if (previewStyle) element.append(previewStyle);
   element.classList.toggle(`${prefix}--snap`, snap);
   element.style.setProperty(`--${config.prefix}-carousel-corner`, corner);
-  // Clipped, not hidden: the browser has nothing to scroll when a slide takes focus.
-  scroller.style.overflow = "hidden";
-  scroller.style.overflow = "clip";
+  // Both sides of a contained strip. The layout then sees the content box.
+  const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
+  if (padsInline) element.style.setProperty(`--${config.prefix}-carousel-padding`, `${padding}px`);
+  // The scroller is the padded strip. 16dp sits on this element, on both sides.
+  // Its clientWidth includes that padding, so the content box is clientWidth
+  // minus the scroller's own padding, once. The inner track is not measured:
+  // its width is already inside the padding.
+  // https://m3.material.io/components/carousel/specs
+  const contentBox = (): number => {
+    if (previewSize !== undefined) return previewSize;
+    const raw = vertical ? scroller.clientHeight : scroller.clientWidth;
+    // A server DOM has no computed style, and a missing measurement is not a width.
+    if (!padsInline || !(raw > 0)) return raw;
+    const view = scroller.ownerDocument.defaultView;
+    if (typeof view?.getComputedStyle !== "function") return raw;
+    const style = view.getComputedStyle(scroller);
+    const boxPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    return Math.max(0, raw - boxPadding);
+  };
+  // Clipped along the scroll axis only so the 3dp outward focus ring (+2dp
+  // offset = 5dp) paints unclipped inside the container's 8dp block padding.
+  scroller.style.overflowX = vertical ? "visible" : "clip";
+  scroller.style.overflowY = vertical ? "clip" : "visible";
   scroller.style.touchAction = vertical ? "pan-x pinch-zoom" : "pan-y pinch-zoom";
   Object.assign(layer.style, { position: "relative", width: "100%", height: "100%" });
 
@@ -95,6 +189,18 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const indexAt = (stop: number): number => layout!.stops.indexAt(stop, index);
 
+  const leadingBand = (): number =>
+    layout && variant === CAROUSEL_VARIANTS.UNCONTAINED && !layout.stops.bounds && snap && padding > 0 ? padding : 0;
+  const restClip = (): number => {
+    const band = leadingBand();
+    if (!band) return 0;
+    if (previewSize === undefined) {
+      if (core.moving() || core.tracking() || core.wheeling()) return 0;
+      const position = core.position();
+      if (Math.abs(position - layout!.stops.nearest(position)) > REST_DISTANCE) return 0;
+    }
+    return band;
+  };
   const draw = (): void => {
     if (!layout) return;
     // The focused slide stays in the page, with one on each side for Tab to go to.
@@ -104,8 +210,9 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (!focused) return undefined;
       return records[layout!.stops.bounds ? focused.index + way : (focused.index + way + records.length) % records.length];
     };
-    const changed = slides.draw(layout, core.position(), sign(), [focused, beside(-1), beside(1), keyTarget],
-      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index });
+    const pins = focused || keyTarget ? [focused, beside(-1), beside(1), keyTarget] : [];
+    const changed = slides.draw(layout, core.position(), sign(), pins,
+      previewSize === undefined ? undefined : { limit: SERVER_WINDOW, index }, restClip(), size);
     // Not under a keyboard's focus: the slide it goes to must be read at once.
     if (changed && !focused?.element!.matches(":focus-visible") && (core.moving() || core.tracking())) layer.setAttribute("aria-busy", "true");
   };
@@ -118,9 +225,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const target = selected?.element;
     if (!layout || !focused || !target || focused === selected) return false;
     draw();
-    // A pixel of it in the strip is enough.
+    // A pixel of it in the strip is enough. told[0] and told[1] are the painted
+    // keyline inside the box, so full-screen's clip is counted as it paints.
     const at = focused.told;
-    if (at && !at[3] && Math.min(at[0] + layout.itemSize - at[1], size) - Math.max(at[0] + at[1], 0) >= 1) return false;
+    if (at && !at[3] && Number.isFinite(at[1]) && Math.min(at[0] + at[1], size) - Math.max(at[0], 0) >= 1) return false;
     const previous = keyTarget;
     keyTarget = selected;
     ignorePointerFocus = false;
@@ -136,6 +244,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const settled = (): void => {
     pending = false;
     layer.removeAttribute("aria-busy");
+    if (leadingBand()) draw();
     // Where a catch comes to rest, and there alone: anyone else's focus stays.
     if (caught) {
       caught = false;
@@ -148,8 +257,17 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       if (selected) announce(slides.nameOf(selected));
     });
   };
-  const core = createCore({
-    bounds: () => layout ? layout.stops.bounds : [0, 0],
+  const core = createScrollEngine({
+    axis: vertical ? "y" : "x",
+    track: trackFor(null),
+    ...carouselPreset(() => layout, single, snap),
+    onTarget: (target, cause) => {
+      // API navigation already knows the exact slide, including shared stops.
+      if (!layout || cause === "api") return;
+      pending = core.moving();
+      if (cause === "wheel") told = false;
+      select(indexAt(target));
+    },
     reducedMotion: reduced,
     connected: () => scroller.isConnected,
     onFrame: () => {
@@ -176,26 +294,44 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (record) anchor = { record, share: (position - stop) / ((stops.next(stop, 1) ?? Infinity) - stop) };
   };
 
-  const rebuild = (): void => {
+  /** Widths of an uncontained carousel whose items do not share one. Absent otherwise, so the shared layout is left as it is. */
+  const itemWidths = (): number[] | undefined => {
+    const { records } = slides;
+    for (let i = 0; i < records.length; i++) {
+      const width = records[i]!.slide.itemWidth;
+      if (width == null || !(width > 0)) continue;
+      const fallback = config.itemWidth ?? CAROUSEL_DEFAULTS.ITEM_WIDTH;
+      return records.map((record) => {
+        const item = record.slide.itemWidth;
+        return item != null && item > 0 ? item : fallback;
+      });
+    }
+    return undefined;
+  };
+
+  const rebuild = (measuredSize?: number, measuredRtl?: boolean): void => {
     hold();
     const moving = core.moving();
-    const releaseSpeed = core.releaseSpeed();
     const prevRtl = rtl;
-    rtl = readRtl();
+    rtl = measuredRtl ?? readRtl();
     if (previewStyle && !vertical) slides.anchor(rtl);
-    size = previewSize ?? (vertical ? scroller.clientHeight : scroller.clientWidth);
+    // measuredSize is already the scroller's content box. Reading it again
+    // would take the padding off a second time.
+    size = measuredSize ?? contentBox();
     const { records } = slides;
     const count = records.length;
-    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(),
-      allowReducedPreviewCap: !initial || initial.authoredSize === size, loop: config.loop });
+    layout = createLayout({ config, variant, gap, padding, size, count, reduced: reduced(), loop: config.loop, widths: itemWidths() });
     rows = records.slice();
     // A slide stays selected wherever it moves.
     const before = index;
     index = selected && selected.index >= 0 ? selected.index : Math.min(index, Math.max(0, count - 1));
     selected = records[index] ?? null;
     slides.invalidate(!previewStyle && rtl !== prevRtl);
+    const track = trackFor(layout);
     if (!count) slides.clear();
-    if (layout) {
+    if (!layout) {
+      core.rebase(track, 0, "jump");
+    } else {
       const { stops } = layout;
       const held = anchor && anchor.record.index >= 0 ? anchor : null;
       const at = stops.of(held ? held.record.index : index, 0);
@@ -203,13 +339,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       const landing = pending ? stops.of(index, position) : null;
       if (core.tracking() || (moving && position !== landing)) {
         // What moves it goes on from there, at its speed, to its slide's stop.
-        core.rebase(position);
-        draw();
-        if (moving && releaseSpeed === null) core.moveTo(landing ?? core.destination());
-        else if (moving && landing !== null) throwTo(landing, releaseSpeed!);
+        core.rebase(track, position, landing);
       } else {
         pending = true;
-        core.jump(position);
+        core.rebase(track, position, "jump");
       }
     }
     if (layout && previewStyle) {
@@ -218,54 +351,27 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     }
     if (index !== before) host.emit(CAROUSEL_EVENTS.CHANGE, { value: index });
   };
+  const layoutObserverEntry: LayoutObserverEntry = {
+    read: () => {
+      const nextSize = contentBox();
+      const nextRtl = readRtl();
+      return nextSize !== size || nextRtl !== rtl ? { nextSize, nextRtl } : null;
+    },
+    apply: (nextSize, nextRtl) => {
+      rebuild(nextSize, nextRtl);
+    },
+  };
   const resize = (): void => {
-    if ((vertical ? scroller.clientHeight : scroller.clientWidth) !== size || readRtl() !== rtl) rebuild();
+    const delta = layoutObserverEntry.read();
+    if (delta) layoutObserverEntry.apply(delta.nextSize, delta.nextRtl);
   };
 
   // ── Movement ────────────────────────────────────────────────
 
-  /** Goes to a stop on a spring, and reports it once. */
-  const travel = (stop: number, rate?: number): void => {
-    pending = true;
-    core.moveTo(stop, rate);
-  };
-  const travelTo = (stop: number, rate?: number): void => {
-    travel(stop, rate);
-    select(indexAt(stop));
-  };
-  /** A page ahead or more, at a speed or by a distance; one in hero and full-screen. */
-  const ahead = (from: number, way: number, distance: number): number =>
-    landingAhead(layout!.stops, from, way, single ? 0 : distance);
-
-  /** Throws the strip to a stop, or to where its speed takes it. */
-  const throwTo = (landing: number | null, velocity: number): void => {
-    const [start, end] = layout!.stops.bounds ?? [-Infinity, Infinity];
-    core.letGo(release({ position: core.position(), velocity, landing, start, end }), landing);
-  };
-
-  /** Lets the strip go at a speed. */
-  const letGo = (speed: number): void => {
-    if (!layout) return;
-    const position = core.position();
-    if (!snap) {
-      pending = false;
-      if (speed) throwTo(null, speed);
-      else settled();
-      return;
-    }
-    const stop = Math.abs(speed) < FLING_SPEED ? layout.stops.nearest(position) : ahead(position, speed, flingDistance(speed));
-    pending = true;
-    if (stop !== position) throwTo(stop, speed);
-    select(indexAt(stop));
-    if (stop === position) settled();
-  };
-
-  /** Goes to a slide, or the next one in a direction, round a strip without ends. */
-  const go = (to: number, way = 0): void => {
+  /** Goes to a slide, or moves a signed number of stops from it. */
+  const go = (to: number, way = 0, tap = false): void => {
     epoch++;
-    turn.time = -Infinity;
-    // It takes the strip from a hand that is dragging it.
-    input?.end();
+    core.endInput();
     const count = slides.records.length;
     if (!count) return;
     resize();
@@ -274,7 +380,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     if (layout) {
       const { stops } = layout;
       const near = core.destination();
-      travel(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near));
+      pending = true;
+      core.scrollTo(endless && way ? stops.next(stops.of(to, near), way)! : stops.of(target, near), tap ? "tap" : "animate");
     } else anchor = null;
     select(target);
   };
@@ -295,7 +402,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   let ignorePointerFocus = false;
 
   /** Focuses a slide, in the page or not, and returns whether it went there. */
-  const focusOn = (record: SlideRecord, way = 0, from = record.index): void => {
+  const focusOn = (record: SlideRecord, steps = 0, from = record.index): void => {
     const previousFocus = activeElement();
     const previousTarget = keyTarget;
     const before = epoch;
@@ -318,7 +425,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         (!slide || slide.contains(focused) || (!received && focused === previousFocus))) {
       // The focus tells of it.
       told = true;
-      if (way) go(from, way);
+      if (steps) go(from, steps);
       else go(record.index);
     }
     draw();
@@ -351,11 +458,33 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const { records } = slides;
     const count = records.length;
     const way = e.key === forward ? 1 : e.key === backward ? -1 : 0;
-    const at = way ? from.index + way : e.key === "Home" ? 0 : e.key === "End" ? count - 1 : -1;
-    const record = records[way && layout && !layout.stops.bounds ? (at + count) % count : at];
-    if (!record) return;
+    const wraps = Boolean(way && layout && !layout.stops.bounds);
+    let record: SlideRecord | undefined;
+    let steps = 0;
+    if (way) {
+      for (let step = 1; step <= count; step++) {
+        const raw = from.index + way * step;
+        if (!wraps && (raw < 0 || raw >= count)) break;
+        const candidate = records[wraps ? ((raw % count) + count) % count : raw];
+        if (candidate && !candidate.slide.disabled) {
+          record = candidate;
+          steps = way * step;
+          break;
+        }
+      }
+    } else if (e.key === "Home") {
+      record = records.find(r => !r.slide.disabled);
+    } else if (e.key === "End") {
+      for (let i = count - 1; i >= 0; i--) {
+        if (!records[i]!.slide.disabled) {
+          record = records[i];
+          break;
+        }
+      }
+    }
+    if (!record || record === from) return;
     e.preventDefault();
-    focusOn(record, way, from.index);
+    focusOn(record, steps, from.index);
   };
   const handleFocusIn = (e: FocusEvent): void => {
     const record = slides.recordOf(e.target);
@@ -378,54 +507,13 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   };
   const handleClick = (e: MouseEvent): void => {
     const record = slides.recordOf(e.target);
-    if (record && record.index !== index) go(record.index);
+    if (record && record.index !== index) go(record.index, 0, true);
   };
 
   // ── Hand and wheel ──────────────────────────────────────────
 
   let wheel = !!config.wheel;
-  /** A turn of the vertical wheel: where it started, how far it has come, where it is going */
-  let turn = { time: -Infinity, way: 0, start: 0, delta: 0, target: 0 };
-
-  /** The `wheel` option: the deltas of a gesture add up, and go to the stop they reach. */
-  const turnWheel = (e: WheelEvent): void => {
-    if (!wheel || vertical || !layout || !e.deltaY) return;
-    resize();
-    const { stops } = layout;
-    const position = core.position();
-    const way = Math.sign(e.deltaY);
-    // At either end the page scrolls.
-    if (stops.bounds && (way < 0 ? position <= stops.bounds[0] + 1 : position >= stops.bounds[1] - 1)) return;
-    e.preventDefault();
-    input?.end();
-    const fresh = e.timeStamp - turn.time >= WHEEL_QUIET || way !== turn.way;
-    if (way !== turn.way) core.cancel();
-    if (fresh) turn = { time: 0, way, start: position, delta: 0, target: position };
-    turn.time = e.timeStamp;
-    const unit = e.deltaMode === 1
-      ? parseFloat(window.getComputedStyle(scroller).lineHeight) || 16
-      : e.deltaMode === 2 ? size : 1;
-    turn.delta += e.deltaY * unit;
-    const wanted = turn.start + turn.delta;
-    const destination = stops.bounds ? Math.max(stops.bounds[0], Math.min(stops.bounds[1], wanted)) : wanted;
-    const reach = fresh ? WHEEL_REACH : 0;
-    let stop = stops.before(turn.start);
-    while (way * (stop - destination) < -reach || way * (stop - turn.start) <= 0) {
-      const next = stops.next(stop, way);
-      if (next === undefined) break;
-      stop = next;
-    }
-    if (way * (stop - turn.target) > 0) {
-      turn.target = stop;
-      told = false;
-      travelTo(stop, WHEEL_RATE);
-    }
-  };
-
-  const input = previewSize === undefined ? createInput({
-    viewport: scroller,
-    core,
-    axis: vertical ? "y" : "x",
+  const detach = previewSize === undefined ? attachScrollInput(core, scroller, {
     sign,
     // A control that is moved or typed in keeps its gesture.
     takes: (target) => !!layout && !isTextEditable(target) && !keepsArrows(target),
@@ -433,7 +521,6 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       // The focus another button gives does not move the strip.
       ignorePointerFocus = !primary;
       if (!primary) return;
-      turn.time = -Infinity;
       pending = false;
       resize();
     },
@@ -446,48 +533,50 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
         told = false;
       }
     },
+    onTap: (event, retarget) => {
+      if (!retarget) return false;
+      // The window sees a shadow host as the target. Find the slide in this
+      // strip, including when a nested control received the release.
+      const path = event.composedPath();
+      if (!path.includes(scroller)) return false;
+      const item = path.find(node => (node as Node).parentNode === layer);
+      const record = slides.recordOf(item);
+      caught = false;
+      ignorePointerFocus = false;
+      if (!record) {
+        pending = true;
+        return "resume";
+      }
+      go(record.index, 0, true);
+      return;
+    },
     onDrag: (dragging) => {
       if (dragging) {
         element.dataset.dragging = "true";
         told = false;
+        if (leadingBand()) draw();
       } else {
         delete element.dataset.dragging;
         ignorePointerFocus = true;
       }
     },
-    onRelease: letGo,
     onWheel: () => {
-      if (!layout) return false;
       resize();
-      turn.time = -Infinity;
-      pending = false;
-      told = false;
+      if (!layout) return false;
+      // A snapping turn reports its target through onTarget. A tail below
+      // threshold must leave the pending selection and announcement alone.
+      if (!snap) {
+        pending = false;
+        told = false;
+      }
       return true;
     },
-    fine: !snap,
-    onTurn: (travelled) => {
-      // A strip about to rest on a stop is on it, or a click would go to where it already goes.
-      if (snap) travelTo(ahead(core.position() + Math.sign(travelled) * WHEEL_REACH, travelled, Math.abs(travelled)));
-      else core.moveTo(core.destination() + travelled);
+    crossWheel: () => {
+      if (!wheel || vertical || !layout) return false;
+      resize();
+      return !!layout;
     },
-    onClicks: (way) => {
-      if (!layout) return;
-      const { stops } = layout;
-      const position = core.position();
-      const lone = core.lone();
-      const reach = lone !== null && Math.abs(stops.nearest(lone) - lone) < WHEEL_REACH ? NOTCH_REACH : WHEEL_REACH;
-      let stop = stops.before(position);
-      // The last one passed, this way.
-      if (way < 0 && stop < position) stop = stops.next(stop, 1) ?? stop;
-      for (let next: number | undefined = stop; next !== undefined && way * (position - stop) >= reach; next = stops.next(stop, way)) stop = next;
-      const gap = stop - position;
-      pending = true;
-      // From where the notches put it, losing speed all the way.
-      if (gap) throwTo(stop, Math.sign(gap) * Math.max(FLING_SPEED, (3 * Math.abs(gap)) / NOTCH_GLIDE));
-      select(indexAt(stop));
-      if (!gap) settled();
-    },
-    onCross: turnWheel,
+    extent: () => size,
   }) : undefined;
 
   // ── Wiring ──────────────────────────────────────────────────
@@ -496,7 +585,7 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const resources = getCleanup(component);
   const clickOptions = { capture: true };
   const keyOptions = { capture: true };
-  if (input) {
+  if (detach) {
     scroller.addEventListener("keydown", handleKeyDown);
     scroller.addEventListener("focusin", handleFocusIn);
     scroller.addEventListener("focusout", handleFocusOut);
@@ -507,7 +596,8 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const resetPointerFocus = (): void => { ignorePointerFocus = false; };
     keyboardWindow.addEventListener("keydown", resetPointerFocus, keyOptions);
     const motionTarget = reduceMotion?.addEventListener ? reduceMotion : null;
-    motionTarget?.addEventListener("change", rebuild);
+    const onMotionChange = (): void => rebuild();
+    motionTarget?.addEventListener("change", onMotionChange);
 
     resources.add(() => {
       scroller.removeEventListener("keydown", handleKeyDown);
@@ -515,33 +605,33 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
       scroller.removeEventListener("focusout", handleFocusOut);
       scroller.removeEventListener("click", handleClick, clickOptions);
       keyboardWindow.removeEventListener("keydown", resetPointerFocus, keyOptions);
-      motionTarget?.removeEventListener("change", rebuild);
+      motionTarget?.removeEventListener("change", onMotionChange);
     });
 
-    const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
-    resizeObserver?.observe(scroller);
-    const directionObserver = typeof MutationObserver === "function" ? new MutationObserver(resize) : null;
-    directionObserver?.observe(document.documentElement, { attributeFilter: ["dir"], subtree: true });
+    const unobserveResize = observeResize(scroller, layoutObserverEntry);
+    const unobserveDirection = observeDirection(scroller.ownerDocument ?? document, layoutObserverEntry);
     resources.add(() => {
-      resizeObserver?.disconnect();
-      directionObserver?.disconnect();
-      input.destroy();
-      core.cancel();
+      unobserveResize?.();
+      unobserveDirection?.();
+      detach();
     });
   }
 
+  resources.add(() => {
+    core.destroy();
+    slides.destroy();
+  });
   rebuild();
   if (previewSize !== undefined && layout) {
     // The detached server host cannot see the direction of the eventual document.
     // The preview stylesheet is server-only, installed on the SSR bridge.
     const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
       : createLayout({ config, variant, gap, padding, size: previewSize,
-        count: slides.records.length, reduced: true, allowReducedPreviewCap: initial?.authoredSize === previewSize, loop: config.loop });
+        count: slides.records.length, reduced: true, loop: config.loop, widths: itemWidths() });
     const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
       alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
-      authoredSize: number | undefined,
     ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
-      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix, initial?.authoredSize);
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix);
     if (preview) element.append(preview);
   }
 

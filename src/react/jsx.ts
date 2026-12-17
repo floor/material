@@ -75,6 +75,7 @@ declare module "react" {
       "m-datepicker": Tag<import("../elements/datepicker").DatepickerSpec, import("../elements/datepicker").DatepickerElement>;
       "m-timepicker": Tag<import("../elements/timepicker").TimepickerSpec, import("../elements/timepicker").TimepickerElement>;
       "m-search": Tag<import("../elements/search").SearchSpec, import("../elements/search").SearchElement>;
+      "m-scroll-field": Tag<import("../elements/scroll-field").ScrollFieldSpec, import("../elements/scroll-field").ScrollFieldElement>;
       "m-tab": Tag<typeof import("../elements/tabs").tabDeclaration, HTMLElement>;
       "m-radio": Tag<typeof import("../elements/radios").radioDeclaration, HTMLElement>;
       "m-navigation-bar-item": Tag<typeof import("../elements/navigation-bar").navigationBarItemDeclaration, HTMLElement>;

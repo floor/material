@@ -3,13 +3,51 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import pins from "../../conformance/reference-pins.json";
+import { rules as appBarRules } from "./reference-resolver/app-bar";
+import { rules as badgeRules } from "./reference-resolver/badge";
+import { rules as bottomAppBarRules } from "./reference-resolver/bottom-app-bar";
+import { rules as bottomSheetRules } from "./reference-resolver/bottom-sheet";
+import { rules as buttonRules } from "./reference-resolver/button";
+import { rules as buttonGroupRules } from "./reference-resolver/button-group";
+import { rules as cardRules } from "./reference-resolver/card";
+import { rules as carouselRules } from "./reference-resolver/carousel";
+import { rules as checkboxRules } from "./reference-resolver/checkbox";
+import { rules as chipsRules } from "./reference-resolver/chips";
+import { rules as datepickerRules } from "./reference-resolver/datepicker";
+import { rules as dialogRules } from "./reference-resolver/dialog";
+import { rules as dividerRules } from "./reference-resolver/divider";
+import { rules as extendedFabRules } from "./reference-resolver/extended-fab";
+import { rules as fabRules } from "./reference-resolver/fab";
+import { rules as fabMenuRules } from "./reference-resolver/fab-menu";
+import { rules as iconButtonRules } from "./reference-resolver/icon-button";
+import { rules as listRules } from "./reference-resolver/list";
+import { rules as loadingIndicatorRules } from "./reference-resolver/loading-indicator";
+import { rules as menuRules } from "./reference-resolver/menu";
+import { rules as navigationBarRules } from "./reference-resolver/navigation-bar";
+import { rules as navigationDrawerRules } from "./reference-resolver/navigation-drawer";
+import { rules as navigationRailRules } from "./reference-resolver/navigation-rail";
+import { rules as progressRules } from "./reference-resolver/progress";
+import { rules as radiosRules } from "./reference-resolver/radios";
+import { rules as searchRules } from "./reference-resolver/search";
+import { rules as segmentedButtonRules } from "./reference-resolver/segmented-button";
+import { rules as selectRules } from "./reference-resolver/select";
+import { rules as sideSheetRules } from "./reference-resolver/side-sheet";
+import { rules as sliderRules } from "./reference-resolver/slider";
+import { rules as snackbarRules } from "./reference-resolver/snackbar";
+import { rules as splitButtonRules } from "./reference-resolver/split-button";
+import { rules as switchRules } from "./reference-resolver/switch";
+import { rules as tabsRules } from "./reference-resolver/tabs";
+import { rules as textFieldRules } from "./reference-resolver/text-field";
+import { rules as timepickerRules } from "./reference-resolver/timepicker";
+import { rules as toolbarRules } from "./reference-resolver/toolbar";
+import { rules as tooltipRules } from "./reference-resolver/tooltip";
 
 const root = join(import.meta.dir, "../..");
 
-export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented";
-type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour" | "no-separate-tint-paint";
+export type ResolutionState = "measured" | "not-yet-measured" | "not-measurable" | "not-applicable" | "not-implemented" | "accepted-deviation" | "no-value";
+type NotMeasurableReason = "motion" | "haptics" | "android-only" | "behaviour";
 export type ResolutionReason = NotMeasurableReason | "missing-measurement" | "unknown-token" |
-  "deprecated" | "superseded" | "unimplemented-variant";
+  "deprecated" | "superseded" | "not-applicable" | "unimplemented-variant" | "accepted-deviation" | "no-value";
 export type ValueSource =
   | { kind: "m3"; snapshot: string; date: string; sha256: string; carbon?: string }
   | { kind: "compose"; version: string; commit: string };
@@ -42,6 +80,115 @@ export type ResolutionContext = {
   measured?: ReadonlySet<string>;
 };
 
+/** Tokens M3 itself marks deprecated but the pinned snapshot does not flag; each names its
+ * replacement and the page it was read on. They leave the denominator like not-applicable. */
+export type DeprecatedTokenRule = { token: string; replacement: string; url: string; read: string };
+export type SupersededRule = { prefix: string; replacement: string };
+/** Tokens inherited from a shared M3 token module that M3's own page prose excludes for a specific component. */
+export type NotApplicableRule = { cataloguePage: string; pattern: RegExp; reason: string };
+/** M3 spec spelling typos that duplicate a correctly spelled catalogue token. Each is counted
+ * once through the correctly spelled token's row, so it leaves the denominator like not-applicable
+ * and names the duplicate as its replacement. */
+export type SpecTypoRule = { pattern: RegExp; replacementFor: (token: string) => string; reason: string };
+/** Rows the accepted-deviation ruling covers: kept in the denominator, outside measured, with the reason.
+ * M3 replaced the surface-tint overlay with the surface-container roles, which this library paints
+ * directly, so no separate tint layer is painted. */
+export type AcceptedDeviationRule = { pattern: RegExp; key: string; issue?: number; reason: string };
+export type MissingVariantRule = { pattern: RegExp; key: string; issue: number; reason?: string };
+export type NotMeasurableRule = { pattern: RegExp; reason: string; reasonCode?: NotMeasurableReason };
+/** Catalogue entries whose composite typography value does not resolve when the pinned value is null. */
+export type NoValueRule = { pattern: RegExp; reason: string; whenNull?: boolean };
+
+/** Rules owned by one component: `scripts/conformance/reference-resolver/<component>.ts`.
+ * A component file holds only rules that match tokens of that one component; rules that span
+ * components (the surface-tint deviation), or name a component with no matrix page
+ * (scroll-field), stay in `sharedResolverRules` so every page hashes them. */
+export type ComponentRules = {
+  deprecatedTokens?: readonly DeprecatedTokenRule[];
+  superseded?: readonly SupersededRule[];
+  notApplicableByPage?: readonly NotApplicableRule[];
+  specSpellingTypos?: readonly SpecTypoRule[];
+  acceptedDeviations?: readonly AcceptedDeviationRule[];
+  missingVariants?: readonly MissingVariantRule[];
+  notMeasurable?: readonly NotMeasurableRule[];
+  noValue?: readonly NoValueRule[];
+};
+
+export { resolverRuleDirectory, resolverRulePath } from "./resolver-rule-path";
+
+/** Rules that match tokens of more than one component or of a component with no matrix page. */
+export const sharedResolverRules: ComponentRules = {
+  acceptedDeviations: [
+    {
+      pattern: /\.surface-tint-layer\.color$/,
+      key: "surface-tint-layer",
+      issue: 1239,
+      reason: "Accepted deviation: M3 replaced the surface-tint overlay with the surface-container roles, which the library paints directly, so no separate tint layer is painted.",
+    },
+  ],
+  missingVariants: [
+    {
+      pattern: /^md\.comp\.scroll-field\.container-(?:3|4)-digits\.min-width$/,
+      key: "scroll-field/multi-digit-widths",
+      issue: 1354,
+    },
+  ],
+};
+
+const componentRuleFiles: readonly (readonly [string, ComponentRules])[] = [
+  ["app-bar", appBarRules],
+  ["badge", badgeRules],
+  ["bottom-app-bar", bottomAppBarRules],
+  ["bottom-sheet", bottomSheetRules],
+  ["button", buttonRules],
+  ["button-group", buttonGroupRules],
+  ["card", cardRules],
+  ["carousel", carouselRules],
+  ["checkbox", checkboxRules],
+  ["chips", chipsRules],
+  ["datepicker", datepickerRules],
+  ["dialog", dialogRules],
+  ["divider", dividerRules],
+  ["extended-fab", extendedFabRules],
+  ["fab", fabRules],
+  ["fab-menu", fabMenuRules],
+  ["icon-button", iconButtonRules],
+  ["list", listRules],
+  ["loading-indicator", loadingIndicatorRules],
+  ["menu", menuRules],
+  ["navigation-bar", navigationBarRules],
+  ["navigation-drawer", navigationDrawerRules],
+  ["navigation-rail", navigationRailRules],
+  ["progress", progressRules],
+  ["radios", radiosRules],
+  ["search", searchRules],
+  ["segmented-button", segmentedButtonRules],
+  ["select", selectRules],
+  ["side-sheet", sideSheetRules],
+  ["slider", sliderRules],
+  ["snackbar", snackbarRules],
+  ["split-button", splitButtonRules],
+  ["switch", switchRules],
+  ["tabs", tabsRules],
+  ["text-field", textFieldRules],
+  ["timepicker", timepickerRules],
+  ["toolbar", toolbarRules],
+  ["tooltip", tooltipRules],
+];
+
+const allRules: readonly ComponentRules[] = [sharedResolverRules, ...componentRuleFiles.map(([, rules]) => rules)];
+const mergedRules = {
+  deprecatedTokens: allRules.flatMap(rules => rules.deprecatedTokens ?? []),
+  superseded: allRules.flatMap(rules => rules.superseded ?? []),
+  notApplicableByPage: allRules.flatMap(rules => rules.notApplicableByPage ?? []),
+  specSpellingTypos: allRules.flatMap(rules => rules.specSpellingTypos ?? []),
+  acceptedDeviations: allRules.flatMap(rules => rules.acceptedDeviations ?? []),
+  missingVariants: allRules.flatMap(rules => rules.missingVariants ?? []),
+  notMeasurable: allRules.flatMap(rules => rules.notMeasurable ?? []),
+  noValue: allRules.flatMap(rules => rules.noValue ?? []),
+};
+const { superseded, notApplicableByPage, specSpellingTypos, acceptedDeviations, missingVariants, notMeasurable, noValue } = mergedRules;
+
 type Pin = { file: string; sha256: string; read: string; carbon?: string };
 type TokenEntry = {
   token: string;
@@ -63,6 +210,10 @@ const systemPin = pins.pins.m3SystemValues;
 let systemValues: SystemValues["values"] | undefined;
 let entries: CatalogueEntry[] | undefined;
 let byToken: Map<string, CatalogueEntry[]> | undefined;
+
+const deprecatedTokens = new Map<string, { replacement: string; url: string; read: string }>(
+  mergedRules.deprecatedTokens.map(rule => [rule.token, rule]),
+);
 
 function readPin<T>({ file, sha256 }: Pin): T {
   const data = readFileSync(join(root, file));
@@ -94,99 +245,6 @@ export function m3Snapshot(): Pin {
   const { file, sha256, read, carbon } = m3Pin as Pin;
   return { file, sha256, read, ...(carbon ? { carbon } : {}) };
 }
-
-const superseded: ReadonlyArray<{ prefix: string; replacement: string }> = [
-  { prefix: "md.comp.navigation-rail.", replacement: "md.comp.nav-rail" },
-  { prefix: "md.comp.navigation-bar.", replacement: "md.comp.nav-bar" },
-];
-const missingVariants = [
-  { pattern: /^md\.comp\.fab\.branded\./, key: "fab/branded", issue: 1125 },
-  { pattern: /^md\.comp\.extended-fab\.branded\./, key: "extended-fab/branded", issue: 1126 },
-  { pattern: /^md\.comp\.full-screen-dialog\.header\.action\./, key: "dialog/fullscreen-header-action", issue: 981 },
-  {
-    pattern: /^md\.comp\.menus\.horizontal\./,
-    key: "menu/horizontal",
-    issue: 1134,
-  },
-  {
-    pattern: /^md\.comp\.menus\.(?:[\w-]+\.)*icon-button\./,
-    key: "menu/owned-icon-button",
-    issue: 1135,
-  },
-  {
-    pattern: /^(?:md\.comp\.menus\.(?:[\w-]+\.)*menu-item\.(?:[\w-]+\.)*trailing-icon\.|md\.comp\.menu\.list-item\.with-trailing-icon\.)/,
-    key: "menu/trailing-icon-slot",
-    issue: 1136,
-  },
-  {
-    pattern: /^md\.comp\.carousel-item\.container\.surface-tint-layer\.color$/,
-    key: "carousel/item-surface-tint",
-    issue: 1145,
-  },
-  {
-    pattern: /^md\.comp\.carousel-item\.(?:hover|focus|pressed)\.state-layer\.(?:color|opacity)$/,
-    key: "carousel/item-state-layer",
-    issue: 1146,
-  },
-  {
-    pattern: /^md\.comp\.carousel-item\.disabled\.container\.(?:color|elevation|opacity)$/,
-    key: "carousel/disabled-item",
-    issue: 1147,
-  },
-  {
-    pattern: /^md\.comp\.carousel-item\.with-outline\.(?:(?:disabled\.)?outline\.opacity|(?:(?:disabled|pressed|focus|hover)\.)?outline\.color|outline\.width)$/,
-    key: "carousel/outlined-item",
-    issue: 1148,
-  },
-  {
-    pattern: /^md\.comp\.bottom-app-bar\.container\.surface-tint-layer\.color$/,
-    key: "bottom-app-bar/surface-tint",
-    issue: 1149,
-  },
-  {
-    pattern: /^md\.comp\.loading-indicator\.container\.color$/,
-    key: "loading-indicator/default-container-paint",
-    issue: 1150,
-  },
-  {
-    pattern: /^md\.comp\.sheet\.bottom\.docked\.container\.surface-tint-layer\.color$/,
-    key: "bottom-sheet/docked-surface-tint",
-    issue: 1151,
-  },
-  {
-    pattern: /^md\.comp\.list\.list-item\.(?:selected\.dragged\.(?:state-layer\.opacity|container\.expressive\.shape|(?:leading-icon|trailing-icon|state-layer|label-text)\.color)|dragged\.(?:state-layer\.opacity|container\.(?:elevation|expressive\.shape)|(?:leading-icon\.icon|trailing-icon\.icon|state-layer|label-text)\.color))$/,
-    key: "list/drag",
-    issue: 1141,
-  },
-  {
-    pattern: /^md\.comp\.list\.reorder\.list-item\.(?:shape|(?:container|label-text|overline|supporting-text|trailing-supporting-text|leading-icon|trailing-icon|state-layer|drop-zone)\.color|shadow-color|state-layer\.opacity)$/,
-    key: "list/reorder",
-    issue: 1142,
-  },
-  {
-    pattern: /^md\.comp\.list\.reveal\.list-item\.(?:container\.(?:shape|color)|segmented\.container\.shape|icon-button\.(?:icon\.color|(?:pressed|focused|hovered)\.state-layer\.color|(?:action\.)?container\.shape|container\.color)|action\.icon-button\.(?:icon\.color|container\.color|(?:pressed|focused|hovered)\.state-layer\.color))$/,
-    key: "list/reveal",
-    issue: 1143,
-  },
-  { pattern: /^md\.comp\.list\.expand\.(?:container\.shape|trailing-icon\.shape|expanded\.list-item\.(?:segmented\.container\.color|container\.color)|(?:expanded|collapsed)\.list-item\.trailing-icon\.(?:container|icon)\.color)$/, key: "list/expand", issue: 1144 },
-  { pattern: /^md\.comp\.navigation-drawer\.bottom\.container\.shape$/, key: "navigation-drawer/bottom", issue: 1161 },
-  { pattern: /^md\.comp\.nav-rail\.collapsed\.narrow\.container\.width$/, key: "navigation-rail/narrow", issue: 1162 },
-  { pattern: /^md\.comp\.nav-rail\.item\.active-indicator\.trailing-space$/, key: "navigation-rail/content-width-indicator", issue: 1163 },
-  { pattern: /^md\.comp\.list\.list-item\.disabled\.state-layer\.opacity$/, key: "list/disabled-state-layer", issue: 1164 },
-  {
-    pattern: /^md\.comp\.slider\.(?:disabled\.)?(?:stop-indicator\.color-selected|active\.stop-indicator\.container\.(?:color|opacity))$/,
-    key: "slider/active-stop-indicator",
-    issue: 1166,
-  },
-  {
-    pattern: /^md\.comp\.slider\.with-overlap\.handle\.outline\.(?:width|color)$/,
-    key: "slider/overlap-handle-outline",
-    issue: 1167,
-  },  { pattern: /^md\.comp\.fab\.surface\./, key: "fab/surface", issue: 1154 },
-  { pattern: /^md\.comp\.(?:elevated|filled|outlined)-card\.icon\.color$/, key: "card/icon", issue: 1155 },
-  { pattern: /^md\.comp\.(?:outlined|filled)-select\.text-field\.(?:error\.)?(?:hover\.|focus\.|disabled\.)?leading-icon\.(?:color|opacity|size)$/, key: "select/leading-icon", issue: 1168 },
-
-] as const;
 
 export function supersededBy(token: string): string | undefined {
   return superseded.find(entry => token.startsWith(entry.prefix))?.replacement;
@@ -273,15 +331,13 @@ export function resolveReference(raw: string | null): ExpectedValue {
 }
 
 const measurementLimits: Record<NotMeasurableReason, string> = {
-  motion: "The token describes motion, outside the static matrix measurement.",
+  motion: "Spring physics: no CSS property can carry it; the token is measured through the runtime motion tokens after #1176.",
   haptics: "A browser style measurement cannot establish haptic feedback.",
   "android-only": "The token describes an Android-only feature.",
   behaviour: "The token describes behaviour, outside the style measurement.",
-  "no-separate-tint-paint": "The baseline Menu paints its surface directly without a separate tint layer.",
 };
 
 function cannotMeasure(entry: TokenEntry): NotMeasurableReason | undefined {
-  if (entry.token === "md.comp.menu.container.surface-tint-layer.color") return "no-separate-tint-paint";
   const parts = entry.token.split(".");
   if (parts.some(part => /^(?:motion|duration|easing|spring|damping|dampening|stiffness)$/.test(part)) ||
     entry.value?.startsWith("md.sys.motion.")) return "motion";
@@ -296,21 +352,68 @@ function resolveEntry(entry: CatalogueEntry, measured: boolean): Resolution {
   const value = resolveReference(entry.value ?? null);
   const base = { ...value, token, cataloguePage, set, ...(entry.set && { setLabel: entry.set }), url: page, inDenominator: true };
   const replacement = supersededBy(token);
-  if (entry.deprecated || replacement) return {
+  const declared = deprecatedTokens.get(token);
+  if (entry.deprecated || replacement || declared) return {
     ...base, state: "not-applicable", inDenominator: false,
-    reasonCode: replacement ? "superseded" : "deprecated",
-    reason: replacement ? `Superseded by ${replacement}` : "Deprecated in the M3 catalogue",
-    ...(replacement && { replacement }),
+    reasonCode: replacement || declared?.replacement ? "superseded" : "deprecated",
+    reason: replacement ? `Superseded by ${replacement}`
+      : declared ? `Deprecated in M3 in favour of ${declared.replacement} (${declared.url}, read ${declared.read})`
+      : "Deprecated in the M3 catalogue",
+    ...((replacement ?? declared?.replacement) && { replacement: replacement ?? declared!.replacement }),
   };
+  const pageNotApplicable = notApplicableByPage.find(
+    rule => rule.cataloguePage === cataloguePage && rule.pattern.test(token),
+  );
+  if (pageNotApplicable) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: pageNotApplicable.reason,
+  };
+  const typo = specSpellingTypos.find(rule => rule.pattern.test(token));
+  if (typo) return {
+    ...base, state: "not-applicable", inDenominator: false,
+    reasonCode: "not-applicable",
+    reason: typo.reason,
+    replacement: typo.replacementFor(token),
+  };
+  const deviation = acceptedDeviations.find(candidate => candidate.pattern.test(token));
+  if (deviation) return {
+    ...base, state: "accepted-deviation", reasonCode: "accepted-deviation",
+    reason: deviation.reason, issueKey: deviation.key,
+    ...(deviation.issue !== undefined && { issue: deviation.issue }),
+  };
+  const noValueRule = noValue.find(rule => (!rule.whenNull || value.value === null) && rule.pattern.test(token));
+  if (noValueRule) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: noValueRule.reason,
+    };
+  }
   const variant = missingVariants.find(gap => gap.pattern.test(token));
   if (variant) return {
     ...base, state: "not-implemented", reasonCode: "unimplemented-variant",
-    reason: "The current M3 variant is missing from the library", issue: variant.issue, issueKey: variant.key,
+    reason: variant.reason ?? "The current M3 variant is missing from the library",
+    ...(variant.issue !== undefined && { issue: variant.issue }),
+    issueKey: variant.key,
   };
+  const declaredNotMeasurable = notMeasurable.find(rule => rule.pattern.test(token));
+  if (declaredNotMeasurable) {
+    return {
+      ...base, state: "not-measurable",
+      reasonCode: declaredNotMeasurable.reasonCode ?? "behaviour",
+      reason: declaredNotMeasurable.reason,
+    };
+  }
   const reasonCode = cannotMeasure(entry);
   if (reasonCode) return { ...base, state: "not-measurable", reasonCode, reason: measurementLimits[reasonCode] };
-  return measured ? { ...base, state: "measured" }
-    : { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
+  if (measured) return { ...base, state: "measured" };
+  if (entry.value === null) {
+    return {
+      ...base, state: "no-value", inDenominator: false, reasonCode: "no-value",
+      reason: "Committed M3 catalogue carries no resolved value for this token (a null reference value yields no-value).",
+    };
+  }
+  return { ...base, state: "not-yet-measured", reasonCode: "missing-measurement" };
 }
 
 export function resolveToken(token: string, { cataloguePage, measured }: ResolutionContext = {}): Resolution {

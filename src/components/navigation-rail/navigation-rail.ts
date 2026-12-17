@@ -6,9 +6,10 @@ import { createElementConfig } from '../../core/config/component';
 import { createEmitter } from '../../core/state/emitter';
 import { mountRailRipple } from '../../core/navigation/ripple';
 import { createBaseConfig } from './config';
+import { NAVIGATION_RAIL_DEFAULTS } from './constants';
 import type { NavigationRailConfig, NavigationRailComponent, NavigationRailItemConfig } from './types';
 import { setHTML } from "../../core/dom/html";
-import { activeElementOf } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap } from "../../core/dom/focus";
 import { copyDestinations, createDestination, moveDestinationFocus, updateBadge as updateDestinationBadge, updateSelection as updateDestinations } from '../../core/navigation/destinations';
 const copyItems = (items: NavigationRailItemConfig[]): NavigationRailItemConfig[] => copyDestinations(items, 'NavigationRail');
 /**
@@ -42,10 +43,13 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     };
     let connectionObserver: MutationObserver | null = null;
     const dialog = options.layout === 'modal' ? root as HTMLDialogElement : null;
+    const focusTrap = dialog ? createFocusTrap(dialog, { initialFocus: false }) : null;
     if (dialog)
         root.classList.add(cls('--modal'));
     if (options.hideWhenCollapsed)
         root.classList.add(cls('--hide-collapsed'));
+    if (options.indicatorWidth === 'content-width')
+        root.classList.add(cls('--content-width-indicator'));
     const nodes = new Map<string, HTMLElement>();
     const destinations = document.createElement('div');
     destinations.className = cls('__items');
@@ -63,6 +67,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     if (header.childElementCount)
         root.append(header);
     root.append(destinations);
+    root.style.setProperty(`--${PREFIX}-navigation-rail-collapsed-width`, `${options.collapsedWidth}px`);
+    root.style.setProperty(`--${PREFIX}-navigation-rail-collapsed-shift`, `${(NAVIGATION_RAIL_DEFAULTS.COLLAPSED_WIDTH - options.collapsedWidth!) / 2}px`);
     root.style.setProperty(`--${PREFIX}-navigation-rail-expanded-width`, `${options.expandedWidth}px`);
     const updateBadge = (item: NavigationRailItemConfig, element: HTMLElement): void => updateDestinationBadge(item, element, cls);
     const updateSelection = (): void => updateDestinations(items, nodes, cls);
@@ -88,8 +94,11 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         if (root.isConnected) {
             connectionObserver?.disconnect();
             connectionObserver = null;
-            if (!dialog.open)
+            if (!dialog.open) {
+                focusTrap?.capture();
                 dialog.showModal();
+            }
+            focusTrap?.activate();
         }
         else if (!connectionObserver) {
             connectionObserver = new MutationObserver(showModal);
@@ -113,6 +122,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
                 connectionObserver = null;
                 if (dialog.open)
                     dialog.close();
+                focusTrap?.deactivate(true);
             }
         }
         else if (options.hideWhenCollapsed) {
@@ -161,25 +171,6 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     const handleKeydown = (event: KeyboardEvent): void => {
         moveDestinationFocus(event, nodes, destinations, { next: 'ArrowDown', previous: 'ArrowUp' });
     };
-    const modalTab = (event: KeyboardEvent): void => {
-        if (event.key !== 'Tab' || event.defaultPrevented)
-            return;
-        const focusable = [...root.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')].filter(element => element.tabIndex >= 0 && !element.matches(':disabled, [aria-disabled="true"]') && element.getClientRects().length > 0);
-        const first = focusable[0], last = focusable.at(-1), focused = activeElementOf(root);
-        if (!first) {
-            event.preventDefault();
-            root.focus();
-        }
-        else if (event.shiftKey && (focused === first || focused === root)) {
-            event.preventDefault();
-            last!.focus();
-        }
-        else if (!event.shiftKey && (focused === last || focused === root)) {
-            event.preventDefault();
-            first.focus();
-        }
-    };
-    dialog?.addEventListener('keydown', modalTab);
     const dismiss = (event: Event): void => { event.preventDefault(); api.collapse(); };
     dialog?.addEventListener('cancel', dismiss);
     const closed = (): void => { if (!dialog?.open)
@@ -196,7 +187,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         endSwitch();
         connectionObserver?.disconnect();
         connectionObserver = null;
-        dialog?.removeEventListener('keydown', modalTab);
+        focusTrap?.destroy();
         dialog?.removeEventListener('cancel', dismiss);
         dialog?.removeEventListener('close', closed);
         if (dialog?.open)

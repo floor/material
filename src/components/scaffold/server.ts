@@ -152,6 +152,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
     handleLabel: values.get("handle-label"),
     margins: values.get("margins"),
     safeAreas: values.has("safe-areas"),
+    reflow: values.has("reflow"),
     alignPaneBars: values.has("align-pane-bars"),
     paneBars: declaredPaneBars(values.get(PANE_BARS)),
     extraOpen: values.has("extra-open"),

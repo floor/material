@@ -9,6 +9,7 @@
 // extracted from the YAML, under bash against stubbed `npm` and `curl`, on a
 // throwaway tarball.
 import { describe, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
 import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -55,31 +56,35 @@ interface Answers {
 /** Up: the step's text under the shell GitHub runs it with, against a fresh tarball and empty logs. */
 const runStep = async (answers: Answers = {}): Promise<{ code: number; stdout: string; log: string; summary: string }> => {
   const directory = await mkdtemp(join(tmpdir(), "publish-dist-tag-"));
-  const version = answers.version ?? "3.3.0";
-  await mkdir(join(directory, "package"));
-  await Bun.write(join(directory, "package", "package.json"), JSON.stringify({ name: "material", version }));
-  const tar = Bun.spawnSync(["tar", "-czf", join(directory, "material-1.tgz"), "package"], { cwd: directory });
-  if (tar.exitCode !== 0) throw new Error(`tar failed: ${new Response(tar.stderr).text()}`);
-  const log = join(directory, "calls.log");
-  const summary = join(directory, "summary.md");
-  await Bun.write(log, "");
-  await Bun.write(summary, "");
-  await Bun.write(join(directory, "step.sh"), `${PRELUDE}\n${step!.run!}`);
-  const child = Bun.spawn(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", join(directory, "step.sh")], {
-    cwd: directory,
-    env: {
-      ...process.env,
-      STUB_LOG: log,
-      GITHUB_STEP_SUMMARY: summary,
-      CURL_TAGS: answers.tags ?? '{"legacy":"1.0.4","latest":"3.3.0"}',
-      CURL_EXIT: String(answers.curlExit ?? 0),
-      NPM_ADD_EXIT: String(answers.addExit ?? 0),
-    },
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const [code, stdout] = await Promise.all([child.exited, new Response(child.stdout).text()]);
-  return { code, stdout, log: await Bun.file(log).text(), summary: await Bun.file(summary).text() };
+  try {
+    const version = answers.version ?? "3.3.0";
+    await mkdir(join(directory, "package"));
+    await Bun.write(join(directory, "package", "package.json"), JSON.stringify({ name: "material", version }));
+    const tar = Bun.spawnSync(["tar", "-czf", join(directory, "material-1.tgz"), "package"], { cwd: directory });
+    if (tar.exitCode !== 0) throw new Error(`tar failed: ${new Response(tar.stderr).text()}`);
+    const log = join(directory, "calls.log");
+    const summary = join(directory, "summary.md");
+    await Bun.write(log, "");
+    await Bun.write(summary, "");
+    await Bun.write(join(directory, "step.sh"), `${PRELUDE}\n${step!.run!}`);
+    const child = Bun.spawn(["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", join(directory, "step.sh")], {
+      cwd: directory,
+      env: {
+        ...process.env,
+        STUB_LOG: log,
+        GITHUB_STEP_SUMMARY: summary,
+        CURL_TAGS: answers.tags ?? '{"legacy":"1.0.4","latest":"3.3.0"}',
+        CURL_EXIT: String(answers.curlExit ?? 0),
+        NPM_ADD_EXIT: String(answers.addExit ?? 0),
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [code, stdout] = await Promise.all([child.exited, new Response(child.stdout).text()]);
+    return { code, stdout, log: await Bun.file(log).text(), summary: await Bun.file(summary).text() };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 };
 
 describe("publish.yml's next dist-tag move", () => {

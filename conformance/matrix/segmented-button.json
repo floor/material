@@ -67,6 +67,9 @@
         "id": "segmented-button/container-height",
         "property": "Container height",
         "aspect": "size",
+        "m3Token": "md.comp.outlined-segmented-button.container.height",
+        "case": "single/rest",
+        "element": "root",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.container.height"
         ],
@@ -75,8 +78,8 @@
         "spec": {
           "value": "40dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button container height",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.container.height",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "40.0dp",
@@ -100,14 +103,20 @@
         "id": "segmented-button/corner",
         "property": "Container corner radius",
         "aspect": "shape",
+        "m3Token": "md.comp.outlined-segmented-button.shape",
+        "case": "single/one segment",
+        "element": "first paint",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.shape"
+        ],
         "variant": "one segment",
         "state": "rest",
         "density": 0,
         "spec": {
           "value": "CornerFull",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button shape",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.shape",
+          "read": "2026-12-06",
           "resolved": {
             "radius": "circle (CornerFull)"
           }
@@ -260,6 +269,9 @@
         "id": "segmented-button/icon-size",
         "property": "Icon size",
         "aspect": "size",
+        "m3Token": "md.comp.outlined-segmented-button.with-icon.icon.size",
+        "case": "single/icons",
+        "element": "icon",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.with-icon.icon.size"
         ],
@@ -268,8 +280,8 @@
         "spec": {
           "value": "18dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button icon size",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.with-icon.icon.size",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "18.0dp",
@@ -285,6 +297,48 @@
         "status": {
           "spec": "match",
           "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/label-font",
+        "property": "Label font",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.font",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.font",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
         },
         "note": "",
         "issue": null
@@ -539,7 +593,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.color",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "Secondary",
@@ -582,7 +636,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.outline.offset",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "2dp",
@@ -615,7 +669,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.indicator.thickness",
         "case": "single/focus (selected)",
         "element": "segment",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "3dp",
@@ -648,7 +702,7 @@
         "m3Token": "md.comp.outlined-segmented-button.focus.state-layer.opacity",
         "case": "single/focus (selected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "0.1",
@@ -708,6 +762,162 @@
         "issue": null
       },
       {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/line-height",
+        "property": "Label text line height",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.line-height",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "20.0sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.line-height",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "20px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/size",
+        "property": "Label text size",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.size",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "14sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.size",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "14px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/tracking",
+        "property": "Label text tracking",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.tracking",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "0.1sp",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.tracking",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1px",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
+        "id": "segmented-button/m3/outlined-segmented-button/label-text/weight",
+        "property": "Label text weight",
+        "aspect": "typography",
+        "m3Token": "md.comp.outlined-segmented-button.label-text.weight",
+        "case": "single/rest",
+        "element": "selected label",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "500",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.label-text.weight",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "500",
+          "engines": null,
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
+      },
+      {
         "id": "segmented-button/m3/outlined-segmented-button/pressed/state-layer/opacity",
         "property": "State layer opacity",
         "aspect": "colour",
@@ -748,7 +958,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.icon.color",
         "case": "single/focus (selected)",
         "element": "icon",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -796,7 +1006,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.label-text.color",
         "case": "single/focus (selected)",
         "element": "label",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -844,7 +1054,7 @@
         "m3Token": "md.comp.outlined-segmented-button.selected.focus.state-layer.color",
         "case": "single/focus (selected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSecondaryContainer",
@@ -1165,7 +1375,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.icon.color",
         "case": "single/focus (unselected)",
         "element": "icon",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -1213,7 +1423,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.label-text.color",
         "case": "single/focus (unselected)",
         "element": "label",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -1261,7 +1471,7 @@
         "m3Token": "md.comp.outlined-segmented-button.unselected.focus.state-layer.color",
         "case": "single/focus (unselected)",
         "element": "state layer",
-        "state": "focus",
+        "state": "rest",
         "density": 0,
         "spec": {
           "value": "OnSurface",
@@ -1627,6 +1837,9 @@
         "id": "segmented-button/outline-colour",
         "property": "Outline tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.outline.color",
+        "case": "single/rest",
+        "element": "middle paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.outline.color"
         ],
@@ -1635,8 +1848,8 @@
         "spec": {
           "value": "Outline",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#79747E",
             "dark": "#938F99",
@@ -1675,6 +1888,9 @@
         "id": "segmented-button/outline-width",
         "property": "Outline width",
         "aspect": "shape",
+        "m3Token": "md.comp.outlined-segmented-button.outline.width",
+        "case": "single/rest",
+        "element": "middle paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.outline.width"
         ],
@@ -1683,8 +1899,8 @@
         "spec": {
           "value": "1dp",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button outline width",
-          "read": "2026-12-03"
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.outline.width",
+          "read": "2026-12-06"
         },
         "compose": {
           "value": "1.0dp",
@@ -1784,6 +2000,9 @@
         "id": "segmented-button/selected-container-colour/single",
         "property": "Selected container tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.container.color",
+        "case": "single/rest",
+        "element": "first paint",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.selected.container.color"
         ],
@@ -1793,8 +2012,8 @@
         "spec": {
           "value": "SecondaryContainer",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected container color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.container.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#E8DEF8",
             "dark": "#4A4458",
@@ -1830,9 +2049,63 @@
         "issue": null
       },
       {
+        "id": "segmented-button/selected-icon-colour",
+        "property": "Selected icon tone",
+        "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.with-icon.icon.color",
+        "case": "single/rest",
+        "element": "checkmark",
+        "m3Tokens": [
+          "md.comp.outlined-segmented-button.selected.with-icon.icon.color"
+        ],
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "OnSecondaryContainer",
+          "url": "https://m3.material.io/components/segmented-buttons/specs",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.with-icon.icon.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "compose": {
+          "value": "OnSecondaryContainer",
+          "file": "OutlinedSegmentedButtonTokens.kt",
+          "symbol": "SelectedIconColor",
+          "line": 73,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedSegmentedButtonTokens.kt#L73",
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "material": {
+          "value": "OnSecondaryContainer",
+          "engines": null,
+          "resolved": {
+            "light": "#1D192B",
+            "dark": "#E8DEF8",
+            "seed": "#354B40"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "match"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "segmented-button/selected-label-colour",
         "property": "Selected label tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.selected.label-text.color",
+        "case": "single/rest",
+        "element": "selected label",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.selected.label-text.color"
         ],
@@ -1841,8 +2114,8 @@
         "spec": {
           "value": "OnSecondaryContainer",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button selected label text color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.selected.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D192B",
             "dark": "#E8DEF8",
@@ -1881,6 +2154,9 @@
         "id": "segmented-button/unselected-label-colour",
         "property": "Unselected label tone",
         "aspect": "colour",
+        "m3Token": "md.comp.outlined-segmented-button.unselected.label-text.color",
+        "case": "single/rest",
+        "element": "label",
         "m3Tokens": [
           "md.comp.outlined-segmented-button.unselected.label-text.color"
         ],
@@ -1889,8 +2165,8 @@
         "spec": {
           "value": "OnSurface",
           "url": "https://m3.material.io/components/segmented-buttons/specs",
-          "section": "Tokens & specs · Segmented button - Outlined · Outlined segmented button unselected label text color",
-          "read": "2026-12-03",
+          "section": "Tokens & specs · md.comp.outlined-segmented-button.unselected.label-text.color",
+          "read": "2026-12-06",
           "resolved": {
             "light": "#1D1B20",
             "dark": "#E6E0E9",
@@ -1928,7 +2204,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "57cbe538f4498073da9b0b0c0f01cdcf7599e55290965f6b55d6a21f962ee4ac",
-    "measurementHash": "95a32a22c09478c475f392f281f6ddad424003138ffbd6722482652a3d44f0fc"
+    "inputHash": "cf13e8c7e35c8c024d428c4b77f0be233d5696cbd902fe43308516c677015d19",
+    "measurementHash": "b6d914e2b90e527742ad891720383a56040ea90d889906641d800ca2641114ec"
   }
 }

@@ -4,6 +4,7 @@
  * (segmented-button.ts) and the check that measures them under both
  * stylesheet loadings (check-segmented-button-loadings.ts).
  */
+import { fixtureEngine } from "./measure";
 import type { Case, Part } from "./measure";
 
 /**
@@ -71,6 +72,7 @@ export const cases: Case[] = [
     mount,
     config: { variant: "outlined", count: 1 },
     parts: [...parts.slice(0, 2), parts[4]!,
+      { name: "container", selector: ".mtrl-segmented-button__segment:nth-child(1)", pseudo: "::before" as const },
       { name: "label", selector: ".mtrl-segmented-button__segment .mtrl-segmented-button__text" },
     ],
   },
@@ -112,6 +114,9 @@ for (const density of [-1, -2, -3]) {
 // The shared fixture supplies real icons and starts with its first segment selected.
 const icons = cases.find(row => row.id === "single/icons")!;
 const stateSelectors = { hover: ":hover", focus: ":focus-visible", pressed: ":active" } as const;
+// One tab stop sits on the first enabled segment, so a keyboard case reaches
+// later segments from inside the row: Tab enters, then Right moves the stop.
+const tabKey = fixtureEngine() === "webkit" ? "Alt+Tab" : "Tab";
 for (const selection of ["selected", "unselected"] as const) {
   const selector = `.mtrl-segmented-button__segment:nth-child(${selection === "selected" ? 1 : 2})`;
   const parts: Part[] = [
@@ -126,8 +131,9 @@ for (const selection of ["selected", "unselected"] as const) {
       id: `single/${state} (${selection})`,
       mount: icons.mount,
       config: icons.config,
-      state,
-      focusTarget: selector,
+      state: state === "focus" ? "rest" : state,
+      keys: state === "focus" ? [tabKey, ...(selection === "unselected" ? ["ArrowRight"] : [])] : undefined,
+      focusTarget: state === "focus" ? undefined : selector,
       parts: [
         ...parts,
         { name: "verifiedState", selector: selector + stateSelectors[state] },

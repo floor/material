@@ -3,10 +3,12 @@
  * `<m-extended-fab>`: the extended floating action button as a custom
  * element. Children are the label.
  *
- * `variant`, `size`, `width`, `icon-position`, `position`,
+ * `variant`, `size` (`small`, `medium`, `large`, or `baseline` — baseline,
+ * not recommended in Expressive), `width`, `icon-position`, `position`,
  * `collapse-on-scroll` and `aria-label` have no setter on the extended FAB:
- * changing one recreates it. `type="submit"` and `type="reset"` act on the
- * host's form.
+ * changing one recreates it. `variant="surface"` is the baseline Surface
+ * color style (surface-container-high fill, primary foreground).
+ * `type="submit"` and `type="reset"` act on the host's form.
  *
  * `placement` takes `none` (default), `top-start`, `top-end`, `bottom-start`
  * or `bottom-end`. Corners are fixed to the viewport with 16px margins and

@@ -268,6 +268,71 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
     }
 
     // ========================================================================
+    // POSITION: BOTTOM
+    // ========================================================================
+    // Bottom drawer: a bottom-sheet-style surface docked to the bottom edge.
+    // NavigationDrawerTokens bottom.container.shape = CornerLargeTop: the two
+    // top corners are large (16dp) and the bottom edge meets the screen square.
+    &--bottom {
+        .#{$component}__sheet {
+            top: auto;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            max-width: none;
+            height: auto;
+            max-height: 100%;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: translateY(100%);
+        }
+
+        &.#{$component}--open .#{$component}__sheet {
+            transform: translateY(0);
+        }
+    }
+
+    &.#{$component}--modal.#{$component}--bottom .#{$component}__sheet {
+        // Cover the gap the spring's overshoot opens at the bottom edge
+        box-shadow: 0 m.$sheet-overshoot-guard 0 0 t.color("surface-container-low"), f.get-elevation(1);
+    }
+
+    // A standard bottom drawer stays in the page: full width, content height,
+    // hidden while closed.
+    &.#{$component}--standard.#{$component}--bottom {
+        width: 100%;
+        height: auto;
+        max-height: 100%;
+        transition: none;
+
+        .#{$component}__sheet {
+            position: relative;
+            width: 100%;
+            max-width: none;
+            min-width: 100%;
+            height: auto;
+            max-height: 100%;
+            border-top-left-radius: v.shape('large');
+            border-top-right-radius: v.shape('large');
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            transform: none;
+        }
+
+        &:not(.#{$component}--open) .#{$component}__sheet {
+            display: none;
+        }
+
+        &.#{$component}--open {
+            width: 100%;
+            transition: none;
+        }
+    }
+
+    // ========================================================================
     // SHEET (inner panel)
     // ========================================================================
 
@@ -298,7 +363,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         left: 0;
         right: 0;
         bottom: 0;
-        background-color: t.alpha("scrim", 0.32);
+        // md.comp.navigation-drawer.scrim.opacity. The generic scrim is 0.32.
+        background-color: t.alpha("scrim", 0.4);
         opacity: 0;
         pointer-events: none;
         z-index: -1;
@@ -419,8 +485,9 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
                         v.motion("spring-default-effects-easing");
             }
 
-            // State layer for hover, focus and press, drawn above the pill in
-            // the item's current content colour.
+            // State layer for hover and focus, drawn above the pill in the
+            // item's current content colour. An inactive press paints
+            // on-secondary-container instead of that content colour.
             &::after {
                 content: "";
                 position: absolute;
@@ -461,6 +528,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__active-indicator::after {
                 opacity: v.state("hover-state-layer-opacity");
             }
+
+            // Keep the 8% coverage outside the expanding wave. Where the
+            // wave paints, source-over compositing raises it to 10%.
+            > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                $hover: v.state("hover-state-layer-opacity");
+                $pressed: v.state("pressed-state-layer-opacity");
+                opacity: calc(($pressed - $hover) / (1 - $hover));
+            }
         }
 
         &:focus-visible {
@@ -474,10 +549,24 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__active-indicator::after {
                 opacity: v.state("focus-state-layer-opacity");
             }
+
+            &:hover > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out) {
+                opacity: 0;
+            }
         }
 
         &:active:not(:is([disabled], [aria-disabled="true"])):not(:where(&--header:has(> .#{$component}__item-toggle:is(:hover, :active)))) {
             color: t.color("on-surface");
+
+            // Inactive press: md.comp.navigation-drawer.inactive.pressed.state-layer.color
+            // is on-secondary-container. The label stays on-surface. A selected
+            // destination already paints that role through its content colour.
+            &:not(.#{$component}__item--active) {
+                .#{$component}__active-indicator::after,
+                > .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave {
+                    background-color: t.color("on-secondary-container");
+                }
+            }
 
             // A rippled item leaves the press to its ripple.
             &:not(:has(> .#{base.$prefix}-ripple))
@@ -486,9 +575,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
         }
 
-        // Give the held ripple sole ownership of the pressed state layer as
-        // soon as the wave starts, so the hover layer does not paint beneath it.
-        &:has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
+        // Without hover, the wave paints the whole pressed state layer.
+        &:not(:hover):has(> .#{base.$prefix}-ripple > .#{base.$prefix}-ripple-wave.active:not(.fade-out))
             .#{$component}__active-indicator::after {
             opacity: 0;
             transition: none;
@@ -517,7 +605,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             }
 
             .#{$component}__item-label {
-                font-weight: var(--#{$component}-selected-label-weight, inherit);
+                // M3 md.comp.navigation-drawer.active.label-text.weight = LabelLargeProminent (700; Compose: 500)
+                font-weight: var(--#{$component}-selected-label-weight, 700);
             }
         }
 
@@ -898,7 +987,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         height: 1px;
         margin: 16px 28px;
         border: none;
-        background-color: t.color("outline-variant");
+        // M3 navigation drawer specs: md.comp.navigation-drawer.divider.color is outline.
+        background-color: t.color("outline");
     }
 
     // ========================================================================
@@ -1043,7 +1133,8 @@ dialog.#{$component} {
     transition: overlay m.spring-duration(fast-effects) allow-discrete;
 
     &::backdrop {
-        background-color: t.alpha("scrim", 0.32);
+        // Same drawer scrim token as the in-page overlay. The generic scrim is 0.32.
+        background-color: t.alpha("scrim", 0.4);
         opacity: 0;
         transition: m.spring(opacity, fast-effects);
     }

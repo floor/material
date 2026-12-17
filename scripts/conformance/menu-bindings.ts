@@ -1,7 +1,23 @@
-import type { Probe, RowSpec } from "./matrix-types";
+import type { Probe, RowSpec, SpecReference } from "./matrix-types";
+import { generatedTokenSpec } from "./token-generator";
 
 const css = (part: string, style: string): Probe => ({ part, style });
 const itemBackground: Probe = { part: "item", style: "backgroundColor", backgroundUnder: "root" };
+const activeLayerOpacity: Probe = { part: "submenuLayer", read: "opacity", paint: "backgroundColor" };
+
+const cite = (token: string): SpecReference => {
+  const spec = generatedTokenSpec("menu", token);
+  if (!spec?.value) throw new Error(`menu citation missing for ${token}`);
+  return spec;
+};
+
+/** A row the generator leaves manual, cited from the pinned menu token. */
+const cited = (
+  token: string, property: string, aspect: RowSpec[2], fixtureCase: string, probe: Probe, variant?: string,
+): RowSpec => [
+  `m3/${token.slice("md.comp.".length).replaceAll(".", "/")}`,
+  property, aspect, fixtureCase, probe, undefined, variant, token, cite(token),
+];
 
 export const menuCoverageSpecs: RowSpec[] = [
   // Baseline
@@ -17,12 +33,21 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-icon-gap/baseline/rest", "Padding between icon and label", "spacing", "baseline/light/unselected/rest", css("icon", "marginInlineEnd"), undefined, "baseline"],
   ["item-height/baseline/rest", "One-line item height", "size", "baseline/light/unselected/rest", { part: "item", box: "height" }, undefined, "baseline"],
   ["divider-height/baseline/rest", "Divider height", "size", "baseline/light/unselected/rest", { part: "divider", box: "height" }, undefined, "baseline"],
+  ["m3/menu/divider/color", "Divider color", "colour", "baseline/light/unselected/rest", css("divider", "backgroundColor"), undefined, undefined, "md.comp.menu.divider.color", {
+    value: "SurfaceVariant",
+    url: "https://m3.material.io/components/menus/specs",
+    section: "Tokens & specs · md.comp.menu.divider.color",
+    read: "2026-12-06",
+  }],
   ["leading-icon-size/baseline/rest", "Leading icon width", "size", "baseline/light/unselected/rest", { part: "iconSvg", box: "width" }, undefined, "baseline"],
   // Segmented
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],
   ["container-elevation/segmented/rest", "Group surface elevation", "elevation", "segmented/light/unselected/rest", { part: "group", read: "elevation" }, "SegmentedMenuTokens.ContainerElevation", "segmented"],
   ["group-container-colour/segmented/rest", "Standard group surface colour", "colour", "segmented/light/unselected/rest", css("group", "backgroundColor"), "SegmentedMenuTokens.GroupContainerColor", "segmented"],
-  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", css("group", "paddingTop"), "SegmentedMenuTokens.GroupPadding", "segmented"],
+  // The group's own padding, read at the list it wraps: the item's painted
+  // inset additionally carries the item's target-slot margin, which is not
+  // what the token describes (#1778).
+  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "groupList", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
   ["group-inner-corner/segmented/rest", "Group inner corner radius", "shape", "segmented/light/unselected/rest", css("group", "borderBottomLeftRadius"), "SegmentedMenuTokens.GroupShape", "segmented"],
   ["inactive-container-radius/segmented/inactive", "Inactive opener menu corner radius", "shape", "standard/submenu-active", css("root", "borderTopLeftRadius"), "SegmentedMenuTokens.InactiveContainerShape", "segmented"],
   ["item-height/segmented/rest", "One-line item height", "size", "segmented/light/unselected/rest", { part: "item", box: "height" }, "SegmentedMenuTokens.Item", "segmented"],
@@ -31,7 +56,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-first-inner-corner/segmented/rest", "First item inner corner radius", "shape", "segmented/light/unselected/rest", css("item", "borderBottomLeftRadius"), "SegmentedMenuTokens.ItemFirstChildInnerCornerCornerSize", "segmented"],
   ["item-first-outer-corner/segmented/rest", "First item outer corner radius", "shape", "segmented/light/unselected/rest", css("item", "borderTopLeftRadius"), "SegmentedMenuTokens.ItemFirstChildShape", "segmented"],
   ["focus-ring-colour/segmented/focus", "Item focus indicator colour", "colour", "segmented/light/unselected/focus", css("item", "outlineColor"), "SegmentedMenuTokens.ItemFocusIndicatorColor", "segmented"],
-  ["label-typography/segmented/rest", "Label typography", "typography", "segmented/light/unselected/rest", css("label", "fontSize"), "SegmentedMenuTokens.ItemLabelTextFont", "segmented"],
+  ["label-typography/segmented/rest", "Label typography", "typography", "segmented/light/unselected/rest", css("label", "fontWeight"), "SegmentedMenuTokens.ItemLabelTextFont", "segmented"],
   ["item-last-inner-corner/segmented/rest", "Last item inner corner radius", "shape", "segmented/light/unselected/rest", css("last", "borderTopLeftRadius"), "SegmentedMenuTokens.ItemLastChildInnerCornerCornerSize", "segmented"],
   ["item-last-outer-corner/segmented/rest", "Last item outer corner radius", "shape", "segmented/light/unselected/rest", css("last", "borderBottomLeftRadius"), "SegmentedMenuTokens.ItemLastChildShape", "segmented"],
   ["leading-icon-size/segmented/rest", "Leading icon width", "size", "segmented/light/unselected/rest", { part: "iconSvg", box: "width" }, "SegmentedMenuTokens.ItemLeadingIconSize", "segmented"],
@@ -41,8 +66,8 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["supporting-typography/segmented/rest", "Supporting text typography", "typography", "segmented/light/unselected/rest", css("support", "fontSize"), "SegmentedMenuTokens.ItemSupportingTextFont", "segmented"],
   ["item-top-space/segmented/rest", "Item top padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingTop"), "SegmentedMenuTokens.ItemTopSpace", "segmented"],
   ["item-trailing-space/segmented/rest", "Item end padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingRight"), "SegmentedMenuTokens.ItemTrailingSpace", "segmented"],
-  ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontSize"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
-  ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", css("groupList", "rowGap"), "SegmentedMenuTokens.SegmentedGap", "segmented"],
+  ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontWeight"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
+  ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", { part: "item", gap: "vertical", relativeTo: "second" }, "SegmentedMenuTokens.SegmentedGap", "segmented"],
   // Standard
   ["container-colour/standard/rest", "Item container colour", "colour", "standard/coverage/unselected/rest", itemBackground, "StandardMenuTokens.ItemContainerColor", "standard"],
   ["label-text-colour/standard/disabled", "Label colour", "colour", "standard/coverage/unselected/disabled", css("label", "color"), "StandardMenuTokens.ItemDisabledLabelTextColor", "standard"],
@@ -126,4 +151,96 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["trailing-supporting-text-colour/vibrant/selected-rest", "Trailing supporting text colour", "colour", "vibrant/coverage/selected/rest", css("shortcut", "color"), "VibrantMenuTokens.ItemSelectedTrailingSupportingTextColor", "vibrant"],
   ["supporting-text-colour/vibrant/rest", "Supporting text colour", "colour", "vibrant/coverage/unselected/rest", css("itemSupport", "color"), "VibrantMenuTokens.ItemSupportingTextColor", "vibrant"],
   ["trailing-supporting-text-colour/vibrant/rest", "Trailing supporting text colour", "colour", "vibrant/coverage/unselected/rest", css("shortcut", "color"), "VibrantMenuTokens.ItemTrailingSupportingTextColor", "vibrant"],
+  // The item paints label-large. The citation is the pinned family.
+  cited("md.comp.menu.list-item.label-text.font", "List item label font", "typography", "baseline/light/unselected/rest", css("label", "fontFamily"), "baseline"),
+  // The active layer is the paint on the trigger whose submenu is open.
+  cited("md.comp.menus.standard.menu-item.active.state-layer.color", "Active state layer colour", "colour", "standard/submenu-active", css("submenuLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "standard/submenu-active", activeLayerOpacity, "standard"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.color", "Active state layer colour", "colour", "vibrant/submenu-active", css("submenuLayer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.active.state-layer.opacity", "Active state layer opacity", "other", "vibrant/submenu-active", activeLayerOpacity, "vibrant"),
+  // The citation is the family. The coverage item paints the label, supporting text and shortcut.
+  cited("md.comp.menus.menu-item.label-text.font", "Menu item label font", "typography", "standard/coverage/unselected/rest", css("label", "fontFamily"), "standard"),
+  cited("md.comp.menus.menu-item.supporting-text.font", "Menu item supporting text font", "typography", "standard/coverage/unselected/rest", css("itemSupport", "fontFamily"), "standard"),
+  cited("md.comp.menus.menu-item.trailing-supporting-text.font", "Menu item trailing supporting text font", "typography", "standard/coverage/unselected/rest", css("shortcut", "fontFamily"), "standard"),
+  // Owned icon-button opener (#1135): 17 issue targets + 4 container-colour catalogue tokens.
+  cited("md.comp.menus.standard.icon-button.container.color", "Owned icon-button container colour", "colour", "owned-icon-button/standard/unselected/rest", css("openerButton", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.icon.color", "Owned icon-button icon colour", "colour", "owned-icon-button/standard/unselected/rest", css("openerIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.icon-button.hovered.state-layer.color", "Owned icon-button hover state-layer colour", "colour", "owned-icon-button/standard/unselected/hover", css("openerLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.focused.state-layer.color", "Owned icon-button focus state-layer colour", "colour", "owned-icon-button/standard/unselected/focus", css("openerLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.pressed.state-layer.color", "Owned icon-button pressed state-layer colour", "colour", "owned-icon-button/standard/unselected/pressed", css("openerLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.disabled.icon-button.icon.color", "Owned icon-button disabled icon colour", "colour", "owned-icon-button/standard/unselected/disabled", css("openerIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.icon-button.selected.container.color", "Owned icon-button selected container colour", "colour", "owned-icon-button/standard/selected/rest", css("openerButton", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.selected.icon.color", "Owned icon-button selected icon colour", "colour", "owned-icon-button/standard/selected/rest", css("openerIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.icon-button.selected.hovered.state-layer.color", "Owned icon-button selected hover state-layer colour", "colour", "owned-icon-button/standard/selected/hover", css("openerLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.selected.focused.state-layer.color", "Owned icon-button selected focus state-layer colour", "colour", "owned-icon-button/standard/selected/focus", css("openerLayer", "backgroundColor"), "standard"),
+  cited("md.comp.menus.standard.icon-button.selected.pressed.state-layer.color", "Owned icon-button selected pressed state-layer colour", "colour", "owned-icon-button/standard/selected/pressed", css("openerLayer", "backgroundColor"), "standard"),
+  // DSDB marks both standard disabled tokens toggle:none; on-tertiary-container aligns with the selected foreground.
+  cited("md.comp.menus.standard.icon-button.disabled.icon.color", "Owned icon-button selected-disabled icon colour", "colour", "owned-icon-button/standard/selected/disabled", css("openerIcon", "color"), "standard"),
+  cited("md.comp.menus.vibrant.icon-button.container.color", "Owned icon-button vibrant container colour", "colour", "owned-icon-button/vibrant/unselected/rest", css("openerButton", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.icon.color", "Owned icon-button vibrant icon colour", "colour", "owned-icon-button/vibrant/unselected/rest", css("openerIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.hovered.state-layer.color", "Owned icon-button vibrant hover state-layer colour", "colour", "owned-icon-button/vibrant/unselected/hover", css("openerLayer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.focused.state-layer.color", "Owned icon-button vibrant focus state-layer colour", "colour", "owned-icon-button/vibrant/unselected/focus", css("openerLayer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.pressed.state-layer.color", "Owned icon-button vibrant pressed state-layer colour", "colour", "owned-icon-button/vibrant/unselected/pressed", css("openerLayer", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.disabled.icon.color", "Owned icon-button vibrant disabled icon colour", "colour", "owned-icon-button/vibrant/unselected/disabled", css("openerIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.selected.container.color", "Owned icon-button vibrant selected container colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerButton", "backgroundColor"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.selected.icon.color", "Owned icon-button vibrant selected icon colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.icon-button.selected.disabled.icon.color", "Owned icon-button vibrant selected disabled icon colour", "colour", "owned-icon-button/vibrant/selected/disabled", css("openerIcon", "color"), "vibrant"),
+  // Section label colours (#1383).
+  cited("md.comp.menus.standard.section-label-text.color", "Standard section-label colour", "colour", "section-label/standard/rest", css("sectionLabel", "color"), "standard"),
+  cited("md.comp.menus.vibrant.section-label-text.color", "Vibrant section-label colour", "colour", "section-label/vibrant/rest", css("sectionLabel", "color"), "vibrant"),
+  // Horizontal menu (#1134): 20 container, item, and icon-only tokens.
+  cited("md.comp.menus.horizontal.container.top-space", "Horizontal container top space", "spacing", "horizontal/unselected/rest", css("root", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.container.bottom-space", "Horizontal container bottom space", "spacing", "horizontal/unselected/rest", css("root", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.container.shape", "Horizontal container shape", "shape", "horizontal/unselected/rest", { part: "root", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.top-space", "Horizontal item top space", "spacing", "horizontal/unselected/rest", css("item", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.bottom-space", "Horizontal item bottom space", "spacing", "horizontal/unselected/rest", css("item", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.leading-space", "Horizontal item leading space", "spacing", "horizontal/unselected/rest", css("item", "paddingLeft"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.trailing-space", "Horizontal item trailing space", "spacing", "horizontal/unselected/rest", css("item", "paddingRight"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.between-space", "Horizontal item between space", "spacing", "horizontal/unselected/rest", css("icon", "marginInlineEnd"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.hovered.shape", "Horizontal item hover shape", "shape", "horizontal/unselected/hover", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.focused.shape", "Horizontal item focus shape", "shape", "horizontal/unselected/focus", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.pressed.shape", "Horizontal item pressed shape", "shape", "horizontal/unselected/pressed", css("item", "borderTopLeftRadius"), "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.hovered.shape", "Horizontal selected item hover shape", "shape", "horizontal/selected/hover", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.focused.shape", "Horizontal selected item focus shape", "shape", "horizontal/selected/focus", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.menu-item.selected.pressed.shape", "Horizontal selected item pressed shape", "shape", "horizontal/selected/pressed", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.gap", "Horizontal icon-only gap", "spacing", "horizontal-icon-only/unselected/rest", { part: "item", gap: "right", relativeTo: "second" }, "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.top-space", "Horizontal icon-only item top space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingTop"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.bottom-space", "Horizontal icon-only item bottom space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingBottom"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.leading-space", "Horizontal icon-only item leading space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingLeft"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.trailing-space", "Horizontal icon-only item trailing space", "spacing", "horizontal-icon-only/unselected/rest", css("item", "paddingRight"), "horizontal"),
+  cited("md.comp.menus.horizontal.icon-only.menu-item.selected.shape", "Horizontal icon-only selected item shape", "shape", "horizontal-icon-only/selected/rest", { part: "item", style: "borderTopLeftRadius", pill: true }, "horizontal"),
+  // The dedicated trailing icon slot (#1136): 21 issue targets plus the
+  // resolver's size and opacity keys. The unselected-disabled and
+  // selected-disabled contexts read separate cases -- the pin gives the
+  // standard mapping on-surface and on-tertiary-container there, the vibrant
+  // one on-tertiary-container -- and no value is inferred for a state the
+  // pin does not carry (vibrant selected-disabled has an opacity only).
+  cited("md.comp.menus.standard.menu-item.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/rest", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.hovered.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/hover", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.focused.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/focus", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.pressed.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/pressed", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/standard/unselected/disabled", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/standard/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/rest", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.hovered.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/hover", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.focused.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/focus", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.pressed.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/standard/selected/pressed", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.color", "Selected disabled trailing icon colour", "colour", "trailing-icon/standard/selected/disabled", css("trailingIcon", "color"), "standard"),
+  cited("md.comp.menus.standard.menu-item.selected.disabled.trailing-icon.opacity", "Selected disabled trailing icon opacity", "other", "trailing-icon/standard/selected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "standard"),
+  cited("md.comp.menus.vibrant.menu-item.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/rest", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.hovered.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/hover", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.focused.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/focus", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.pressed.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/pressed", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/vibrant/unselected/disabled", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/vibrant/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.selected.trailing-icon.color", "Selected trailing icon colour", "colour", "trailing-icon/vibrant/selected/rest", css("trailingIcon", "color"), "vibrant"),
+  cited("md.comp.menus.vibrant.menu-item.selected.disabled.trailing-icon.opacity", "Selected disabled trailing icon opacity", "other", "trailing-icon/vibrant/selected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "vibrant"),
+  cited("md.comp.menus.menu-item.trailing-icon.size", "Trailing icon width", "size", "trailing-icon/standard/unselected/rest", { part: "trailingIconSvg", box: "width" }, "standard"),
+  cited("md.comp.menu.list-item.with-trailing-icon.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/rest", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", "Trailing icon width", "size", "trailing-icon/baseline/unselected/rest", { part: "trailingIconSvg", box: "width" }, "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.hover.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/hover", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.focus.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/focus", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.pressed.icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/pressed", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.color", "Trailing icon colour", "colour", "trailing-icon/baseline/unselected/disabled", css("trailingIcon", "color"), "baseline"),
+  cited("md.comp.menu.list-item.with-trailing-icon.disabled.trailing-icon.opacity", "Trailing icon opacity", "other", "trailing-icon/baseline/unselected/disabled", { part: "trailingIcon", read: "opacity", paint: "color" }, "baseline"),
 ];

@@ -1,15 +1,17 @@
 // test/scripts/reference-resolver.test.ts
 //
-// Pinned values for the one reference resolver (conformance mechanism v2, section 1).
-// Each value here was settled by hand during the 2026-12-07 hand checks; the
-// snapshot-drift gate fails when the M3 snapshot moves without a re-read.
+// Generic mechanics and global catalogue invariants for the one reference
+// resolver (conformance mechanism v2, section 1). Component-specific
+// disposition and issue assertions live under test/scripts/reference-resolver/,
+// together with each component's missing rows in <component>.missing.json.
 import { describe, expect, test } from "bun:test";
 import pins from "../../conformance/reference-pins.json";
 import compose from "../../conformance/compose-tokens-1.5.0.json";
 import {
-  catalogueEntry, composeTypescaleValue, librarySetFor, m3Snapshot,
+  composeTypescaleValue, librarySetFor, m3Snapshot,
   resolveCatalogue, resolveReference, resolveToken, supersededBy,
 } from "../../scripts/conformance/reference-resolver";
+import { checkMissingFixtures, loadMissingFixtures } from "./reference-resolver/missing-fixtures";
 
 describe("the reference resolver keeps M3 first and labels Compose falls back", () => {
   test("an M3 colour resolves from the dated snapshot", () => {
@@ -79,24 +81,6 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(librarySetFor("button")).toBeUndefined();
   });
 
-  test("search bar and view elevation pin Level3 in both references, with no tonal or shadow flag", () => {
-    for (const token of ["md.comp.search-bar.container.elevation", "md.comp.search-view.container.elevation"]) {
-      expect(catalogueEntry(token)?.value).toBe("md.sys.elevation.level3");
-      const resolved = resolveToken(token);
-      expect(resolved.value).toBe("Level3");
-      expect(resolved.source.kind).toBe("m3");
-    }
-    const tokens = compose.files["SearchBarTokens.kt"] as unknown as Record<string, { value?: string }>;
-    const view = compose.files["SearchViewTokens.kt"] as unknown as Record<string, { value?: string }>;
-    expect(tokens.ContainerElevation?.value).toBe("Level3");
-    expect(view.ContainerElevation?.value).toBe("Level3");
-    // SearchBarDefaults' TonalElevation/ShadowElevation are UI code, not tokens; the
-    // pinned artifact carries no such symbol.
-    const symbols = Object.keys(compose.files).flatMap(name =>
-      (/SearchBarDefaults/.test(name) ? Object.keys((compose.files as Record<string, object>)[name]!) : []));
-    expect(symbols.some(symbol => /TonalElevation|ShadowElevation/.test(symbol))).toBe(false);
-  });
-
   test("the snapshot the resolver reads is the pinned one (snapshot-drift gate)", () => {
     const snapshot = m3Snapshot();
     expect(snapshot.file).toBe(pins.pins.m3AllComponents.file);
@@ -120,70 +104,108 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       group.push(row);
       counts.set(row.issue, group);
     }
-    expect(rows).toHaveLength(4722);
-    expect(rows.filter(row => row.inDenominator)).toHaveLength(4599);
-    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(123);
-    expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant")).toBe(true);
-    expect([...counts].map(([issue, tokens]) => [issue, tokens.length]).sort()).toEqual([
-      [1125, 24], [1126, 33], [1134, 20], [1135, 21], [1136, 28],
-      [1141, 13], [1142, 12], [1143, 15], [1144, 8],
-      [1145, 1], [1146, 6], [1147, 3], [1148, 7], [1149, 1], [1150, 1], [1151, 1],
-      [1154, 28], [1155, 3], [1161, 1], [1162, 1], [1163, 1], [1164, 1], [1166, 5], [1167, 2], [1168, 18], [981, 16],
-    ]);
-    for (const tokens of counts.values()) expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
+    expect(rows).toHaveLength(4933);
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4616);
+    expect(rows.filter(row => row.state === "not-applicable")).toHaveLength(242);
+    expect(rows.filter(row => row.state === "no-value")).toHaveLength(75);
+    // An unbound token whose committed M3 value is null yields no-value (outside denominator);
+    // once measured (bound), it stays measured in the denominator.
+    expect(resolveToken("md.comp.dialog.headline.type")).toMatchObject({
+      state: "no-value", inDenominator: false, reasonCode: "no-value",
+    });
+    expect(resolveToken("md.comp.dialog.headline.type", { measured: new Set(["md.comp.dialog.headline.type"]) })).toMatchObject({
+      state: "measured", inDenominator: true,
+    });
+    for (const token of [
+      "md.comp.rich-tooltip.supporting-text.type",
+      "md.comp.rich-tooltip.subhead.type",
+      "md.comp.rich-tooltip.action.label-text.type",
+    ]) {
+      expect(resolveToken(token)).toMatchObject({
+        state: "no-value", inDenominator: false, reasonCode: "no-value",
+      });
+    }
+    for (const variant of ["filled", "outlined"]) {
+      const token = `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`;
+      expect(resolveToken(token)).toMatchObject({ state: "no-value", inDenominator: false });
+      expect(resolveToken(token, { measured: new Set([token]) })).toMatchObject({
+        state: "measured", inDenominator: true,
+      });
+    }
+    // Non-null palette references stay in the denominator, not no-value.
+    expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true,
+    });
+    expect(missing.every(row => row.inDenominator && row.reasonCode === "unimplemented-variant"
+      && typeof row.issue === "number" && typeof row.issueKey === "string")).toBe(true);
+    // The expected missing rows live in per-component fixtures
+    // (test/scripts/reference-resolver/<prefix>.missing.json). Each file is
+    // named after the issueKey prefix it owns and holds only rows under that
+    // prefix; the global total is their sum.
+    const fixtures = loadMissingFixtures();
+    const declared = fixtures.flatMap(fixture => fixture.rows);
+    const actual = missing.map(row => ({ token: row.token, issue: row.issue!, issueKey: row.issueKey! }));
+    expect(missing).toHaveLength(declared.length);
+    expect(checkMissingFixtures(actual, fixtures)).toEqual([]);
+    // The per-issue counts are derived from the fixtures too.
+    const issueCounts = (list: { issue: number }[]): [number, number][] => {
+      const counts = new Map<number, number>();
+      for (const row of list) counts.set(row.issue, (counts.get(row.issue) ?? 0) + 1);
+      return [...counts].sort((a, b) => a[0] - b[0]);
+    };
+    expect(issueCounts(actual)).toEqual(issueCounts(declared));
+    expect(resolveToken("md.comp.fab.small.container.height")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true,
+    });
+    expect(resolveToken("md.comp.fab.small.container.height").issue).toBeUndefined();
+    expect(resolveToken("md.comp.fab.surface.container.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerHigh",
+    });
+    expect(resolveToken("md.comp.extended-fab.surface.container.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerHigh",
+    });
+    expect(resolveToken("md.comp.extended-fab.surface.lowered.container.color")).toMatchObject({
+      state: "not-yet-measured", inDenominator: true, value: "SurfaceContainerLow",
+    });
+    // The null label-text.type value yields no-value, outside the denominator.
+    expect(resolveToken("md.comp.extended-fab.surface.label-text.type")).toMatchObject({
+      state: "no-value", inDenominator: false, reasonCode: "no-value",
+    });
+    // One issue per gap; #1238's dialog/with-icon gap is measured now, so its
+    // remaining full-screen-dialog/on-scroll rows share the one key.
+    for (const [issue, tokens] of counts) {
+      expect(new Set(tokens.map(row => row.issueKey)).size).toBe(1);
+    }
     const available = resolveToken("md.comp.fab.primary.container.color");
     expect(available.state).toBe("not-yet-measured");
     expect(available.issue).toBeUndefined();
   });
 
-  test("Menu API gaps, tint and grammar-review tokens keep their distinct dispositions", () => {
-    const menu = (token: string) => resolveToken(token, { cataloguePage: "menus" });
-    expect(menu("md.comp.menus.horizontal.container.shape")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1134,
+  test("the accepted deviations stay in the denominator and never measure", () => {
+    const rows = resolveCatalogue();
+    const tints = rows.filter(row => /\.surface-tint-layer\.color$/.test(row.token));
+    const deviations = rows.filter(row => row.state === "accepted-deviation");
+    expect(tints).toHaveLength(31);
+    expect(deviations).toHaveLength(34);
+    expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
+    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074) and the two state-free Switch handle rows (#1780).
+    expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set(["surface-tint-layer", "datepicker/modal-height", "datepicker/range-band", "switch/handle-size-legacy"]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780]));
+    const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
+    expect(sample.reason).toContain("surface-container roles");
+    expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({
+      state: "accepted-deviation", inDenominator: true, issue: 1069, issueKey: "datepicker/modal-height",
     });
-    expect(menu("md.comp.menus.standard.disabled.icon-button.icon.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1135,
+    expect(resolveToken("md.comp.date-picker.modal.range-selection.active-indicator.container.shape")).toMatchObject({
+      state: "accepted-deviation", inDenominator: true, issue: 1074, issueKey: "datepicker/range-band",
     });
-    expect(menu("md.comp.menu.list-item.with-trailing-icon.hover.icon.color")).toMatchObject({
-      state: "not-implemented", inDenominator: true, issue: 1136,
-    });
-    expect(menu("md.comp.menu.container.surface-tint-layer.color")).toMatchObject({
-      state: "not-measurable", inDenominator: true, reasonCode: "no-separate-tint-paint",
-    });
-    for (const [token, issue] of [
-      ["md.comp.menus.horizontal.icon-only.menu-item.selected.shape", 1134],
-      ["md.comp.menus.standard.icon-button.container.color", 1135],
-      ["md.comp.menu.list-item.with-trailing-icon.trailing-icon.size", 1136],
-    ] as const) {
-      expect(menu(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
-    }
-    const selectedMark = menu("md.comp.menu.list-item.selected.with-leading-icon.trailing-icon.color");
-    expect(selectedMark).toMatchObject({ state: "not-yet-measured", inDenominator: true });
-    expect(selectedMark.issue).toBeUndefined();
+    // The superseded baseline set leaves the denominator under its own rule.
+    const legacy = resolveToken("md.comp.navigation-bar.container.surface-tint-layer.color");
+    expect(legacy).toMatchObject({ state: "not-applicable", inDenominator: false, reasonCode: "superseded" });
+    expect(rows.filter(row => row.inDenominator)).toHaveLength(4616);
   });
 
-  test("List behaviour gaps keep their own issues without masking available parts", () => {
-    const list = (token: string) => resolveToken(`md.comp.list.${token}`, { cataloguePage: "lists" });
-    for (const [token, issue] of [
-      ["list-item.selected.dragged.container.expressive.shape", 1141],
-      ["reorder.list-item.trailing-supporting-text.color", 1142],
-      ["reveal.list-item.icon-button.focused.state-layer.color", 1143],
-      ["expand.container.shape", 1144],
-    ] as const) {
-      expect(list(token)).toMatchObject({ state: "not-implemented", inDenominator: true, issue });
-    }
-    for (const token of ["list-item.overline.weight", "list-item.disabled.state-layer.color",
-      "list-item.container.expressive.shape"]) {
-      expect(list(token)).toMatchObject({ state: "not-yet-measured", inDenominator: true });
-    }
-  });
-
-  test("measurement evidence stays with its page when Button and Split button share a token", () => {
-    const token = "md.comp.button.filled.container.color";
-    const rows = resolveCatalogue(new Map([["buttons", new Set([token])]])).filter(row => row.token === token);
-    expect(rows.map(row => [row.cataloguePage, row.state])).toEqual([
-      ["buttons", "measured"], ["split-button", "not-yet-measured"],
-    ]);
+  test("motion tokens and unknown tokens stay outside the denominator", () => {
     expect(resolveToken("md.comp.scroll-field.selection.transition").reasonCode).toBe("motion");
     expect(resolveToken("md.comp.unknown.example").inDenominator).toBe(false);
   });

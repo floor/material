@@ -43,6 +43,19 @@ test('expansion keeps destination nodes and focus and emits only on changes', ()
     rail.collapse();
     expect(rail.isExpanded()).toBe(false);
 });
+test('expandLabel and collapseLabel name the toggle button with defaults when omitted', () => {
+    const custom = make({ expandLabel: 'Open rail', collapseLabel: 'Close rail' });
+    const customToggle = custom.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(customToggle.getAttribute('aria-label')).toBe('Open rail');
+    custom.expand();
+    expect(customToggle.getAttribute('aria-label')).toBe('Close rail');
+
+    const defaulted = make();
+    const defaultToggle = defaulted.element.querySelector<HTMLElement>('.mtrl-navigation-rail__toggle')!;
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Expand navigation');
+    defaulted.expand();
+    expect(defaultToggle.getAttribute('aria-label')).toBe('Collapse navigation');
+});
 test('keyboard moves focus past disabled items without changing selection', () => {
     const rail = make({ items: [{ id: 'a', label: 'A', icon: 'A', active: true }, { id: 'b', label: 'B', icon: 'B', disabled: true }, { id: 'c', label: 'C', icon: 'C' }] });
     const a = rail.element.querySelector<HTMLElement>('[data-id="a"]')!;
@@ -100,6 +113,23 @@ test('replacing items normalizes selection and moves focus away from a newly dis
     expect(rail.getActive()).toBe('next');
     expect((document.activeElement as HTMLElement).dataset.id).toBe('next');
     expect(rail.element.querySelectorAll('[aria-current="page"]').length).toBe(1);
+});
+test('collapsedWidth selects the narrow collapsed rail and clamps to 80–96', () => {
+    const variable = '--mtrl-navigation-rail-collapsed-width';
+    const shift = '--mtrl-navigation-rail-collapsed-shift';
+    expect(make().element.style.getPropertyValue(variable)).toBe('96px');
+    expect(make().element.style.getPropertyValue(shift)).toBe('0px');
+    expect(make({ collapsedWidth: 80 }).element.style.getPropertyValue(variable)).toBe('80px');
+    expect(make({ collapsedWidth: 80 }).element.style.getPropertyValue(shift)).toBe('8px');
+    expect(make({ collapsedWidth: 10 }).element.style.getPropertyValue(variable)).toBe('80px');
+    expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(variable)).toBe('96px');
+    expect(make({ collapsedWidth: 500 }).element.style.getPropertyValue(shift)).toBe('0px');
+});
+test('indicatorWidth content-width adds the modifier and defaults to full-width', () => {
+    const modifier = 'mtrl-navigation-rail--content-width-indicator';
+    expect(make({ indicatorWidth: 'content-width' }).element.classList.contains(modifier)).toBe(true);
+    expect(make().element.classList.contains(modifier)).toBe(false);
+    expect(make({ indicatorWidth: 'other' as never }).element.classList.contains(modifier)).toBe(false);
 });
 test('hidden collapsed rails are inert and show their optional header on expansion', () => {
     const header = document.createElement('button');
@@ -235,4 +265,46 @@ test('a rail reads the registry when it is created, not when it draws', () => {
     created.collapse();
     expect(toggleOf(created).innerHTML).toBe(MENU_GLYPH);
     expect(toggleOf(make()).innerHTML).toBe('<i>later</i>');
+});
+
+test('modal rail traps Tab across shadow-hosted controls and restores opener focus on collapse', () => {
+    const opener = document.createElement('button');
+    opener.textContent = 'Open';
+    document.body.append(opener);
+
+    const headerHost = document.createElement('div');
+    const headerShadow = headerHost.attachShadow({ mode: 'open' });
+    const headerBtn = document.createElement('button');
+    headerBtn.textContent = 'Compose';
+    headerShadow.append(headerBtn);
+
+    const footerHost = document.createElement('div');
+    const footerShadow = footerHost.attachShadow({ mode: 'open' });
+    const footerBtn = document.createElement('button');
+    footerBtn.textContent = 'Settings';
+    footerShadow.append(footerBtn);
+
+    const rail = make({ layout: 'modal', showToggle: false, header: headerHost });
+    rail.element.append(footerHost);
+    const dialog = rail.element as HTMLDialogElement;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    for (const el of [headerBtn, footerBtn, ...rail.element.querySelectorAll<HTMLElement>('button, a')]) {
+        Object.defineProperty(el, 'offsetWidth', { configurable: true, value: 48 });
+    }
+
+    opener.focus();
+    rail.expand();
+    expect(dialog.open).toBe(true);
+
+    footerBtn.focus();
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    expect(headerShadow.activeElement).toBe(headerBtn);
+
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+    expect(footerShadow.activeElement).toBe(footerBtn);
+
+    rail.collapse();
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(opener);
 });

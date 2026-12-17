@@ -8,44 +8,7 @@ const pointerStates = [
   ["hover", "hover"], ["focus-visible", "focus"], ["pressed", "pressed"],
 ] as const;
 
-const buttonToggleReason =
-  "Shared Button toggle paint needs applicability review. Split selection opens only the trailing menu and paints a layer over the unchanged fill.";
-const selectedStateReason =
-  "Shared Button toggle paint needs applicability review. The trailing menu fixture proves selected rest without a simultaneous pointer, focus or disabled state.";
 const manual: ComponentTables["manual"] = [
-  ...[
-    "selected.container.color",
-    "selected.icon.color",
-    "selected.label-text.color",
-    "unselected.container.color",
-    "unselected.disabled.outline.color",
-    "unselected.focused.icon.color",
-    "unselected.focused.label-text.color",
-    "unselected.focused.outline.color",
-    "unselected.focused.state-layer.color",
-    "unselected.hovered.icon.color",
-    "unselected.hovered.label-text.color",
-    "unselected.hovered.outline.color",
-    "unselected.hovered.state-layer.color",
-    "unselected.icon.color",
-    "unselected.label-text.color",
-    "unselected.pressed.icon.color",
-    "unselected.pressed.label-text.color",
-    "unselected.pressed.outline.color",
-    "unselected.pressed.state-layer.color",
-  ].map(suffix => ({ suffix, reason: buttonToggleReason })),
-  ...[
-    "selected.disabled.container.color",
-    "selected.focused.icon.color",
-    "selected.focused.label-text.color",
-    "selected.focused.state-layer.color",
-    "selected.hovered.icon.color",
-    "selected.hovered.label-text.color",
-    "selected.hovered.state-layer.color",
-    "selected.pressed.icon.color",
-    "selected.pressed.label-text.color",
-    "selected.pressed.state-layer.color",
-  ].map(suffix => ({ suffix, reason: selectedStateReason })),
   {
     suffix: "container.shape",
     reason: "The whole split shape spans two half boxes and needs a probe of both outer edges.",
@@ -54,10 +17,10 @@ const manual: ComponentTables["manual"] = [
     suffix: "pressed.state-layer.opacity",
     reason: "The held ripple and hover layer paint simultaneously. The wave opacity alone does not establish a composite opacity.",
   },
-  {
-    suffix: "container.shadow-color",
-    reason: "The elevation probe decodes the shadow geometry. Shadow paint needs its own probe.",
-  },
+  ...["filled.container.shadow-color", "tonal.container.shadow-color"].map(suffix => ({
+    suffix,
+    reason: "Filled and tonal split buttons paint no outer shadow at rest or on hover. The elevated variant has a painted shadow.",
+  })),
 ];
 
 const geometry = "md.comp.split-button.";
@@ -67,6 +30,7 @@ const tables: ComponentTables = {
     "container.color": "leading",
     "container.opacity": "leading",
     "container.elevation": "leading",
+    "container.shadow-color": "leading",
     "container.height": "root",
     "outline.color": "leading",
     "between-space": "root",
@@ -90,6 +54,8 @@ const tables: ComponentTables = {
         match: { size, state }, fixtureCase: `filled/${size}/${fixtureState} (leading icon)`,
       })),
     ]),
+    // Elevated paints Level1 at rest; filled and tonal split buttons paint no shadow.
+    { match: { variant: "elevated" }, fixtureCase: "elevated/m/icon rest", properties: ["container.shadow-color"] },
     ...variants.flatMap((variant): CaseRule[] => [
       { match: { variant }, fixtureCase: `${variant}/m/icon rest` },
       { match: { variant, state: "disabled" }, fixtureCase: `${variant}/m/disabled (icon)` },

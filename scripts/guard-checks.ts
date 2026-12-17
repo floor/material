@@ -3,19 +3,22 @@
 // Selects the checks a merge guard must run for a git diff (`<base> <head>` or
 // `<base>..<head>`), one per line with its reason. Builds from what the
 // repository already knows:
-// - scripts/ci-checks.ts (COVERS, GROUPS and the components-built-on rule);
+// - scripts/ci-checks.ts (GROUPS and the components-built-on rule) and the per-component
+//   check manifests scripts/ci-checks/<component>.json (COVERS, NO_CHECK_OF_ITS_OWN);
 // - shared pre-upgrade inputs -> every `*-server:check` and `*-adapters:check`;
 // - scripts/conformance/matrix-inputs.ts -> `matrix:provenance` and `matrix:check`;
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   and `combined-stylesheet-pins:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
-//   `ids:check`, `public-names:check`, and `bun test test/build`;
+//   `ids:check`, `public-names:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
+import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
@@ -54,6 +57,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "tooling:check", reason: "always" },
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
+  { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
 ];
 
@@ -75,8 +79,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
-  "scripts/check-heap-budgets.ts": ["heap-budgets:check"],
-  "scripts/check-select-check-dense.ts": ["select-check-dense:check"],
+  "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
 };
 
@@ -104,10 +107,13 @@ export async function collectMatrixInputPaths(root: string): Promise<Set<string>
   const paths = new Set<string>([
     "package.json",
     "conformance/reference.json",
-    "conformance/overrides.json",
     "conformance/spec-values.json",
     "scripts/conformance/matrix-bindings.ts",
   ]);
+  const overridesDir = join(root, "conformance/overrides");
+  if (existsSync(overridesDir)) {
+    for (const name of readdirSync(overridesDir)) paths.add(`conformance/overrides/${name}`);
+  }
   for (const file of await sourceFiles(root)) paths.add(file);
   const build = await matrixBuildInputs(async (path) => {
     const file = Bun.file(join(root, path));
@@ -214,45 +220,31 @@ const parseGroupsLiteral = (node: ts.Expression): ParsedGroup[] | null => {
   return groups;
 };
 
-const parseCoversLiteral = (node: ts.Expression): Record<string, string[]> | null => {
-  if (!ts.isObjectLiteralExpression(node)) return null;
-  const covers: Record<string, string[]> = {};
-  for (const prop of node.properties) {
-    if (!ts.isPropertyAssignment(prop)) return null;
-    const key = ts.isIdentifier(prop.name) ? prop.name.text : parseStringLiteral(prop.name as ts.Expression);
-    const val = parseStringArray(prop.initializer);
-    if (key === null || val === null) return null;
-    covers[key] = val;
-  }
-  return covers;
-};
-
 function parseCiChecksFile(source: string): {
   skeleton: string[];
   groups: ParsedGroup[];
-  covers: Record<string, string[]>;
 } | null {
   const sf = ts.createSourceFile("ci-checks.ts", source, ts.ScriptTarget.Latest, true);
   let groupsInit: ts.Expression | null = null;
-  let coversInit: ts.Expression | null = null;
 
   for (const stmt of sf.statements) {
     if (!ts.isVariableStatement(stmt)) continue;
     for (const decl of stmt.declarationList.declarations) {
       if (!ts.isIdentifier(decl.name) || !decl.initializer) continue;
       if (decl.name.text === "GROUPS") groupsInit = decl.initializer;
-      else if (decl.name.text === "COVERS") coversInit = decl.initializer;
     }
   }
-  if (!groupsInit || !coversInit) return null;
+  if (!groupsInit) return null;
   const groups = parseGroupsLiteral(groupsInit);
-  const covers = parseCoversLiteral(coversInit);
-  if (!groups || !covers) return null;
+  if (!groups) return null;
 
+  // Only GROUPS is masked. Every other line of ci-checks.ts, the COVERS
+  // initializer and the manifest loader call included, stays in the skeleton,
+  // so an edit there fails wide instead of narrowing to no checks.
   const skeleton: string[] = [];
   const walk = (node: ts.Node): void => {
-    if (node === groupsInit || node === coversInit) {
-      skeleton.push(node === groupsInit ? "<GROUPS>" : "<COVERS>");
+    if (node === groupsInit) {
+      skeleton.push("<GROUPS>");
       return;
     }
     skeleton.push(String(node.kind));
@@ -271,10 +263,29 @@ function parseCiChecksFile(source: string): {
     ts.forEachChild(node, walk);
   };
   for (const stmt of sf.statements) walk(stmt);
-  return { skeleton, groups, covers };
+  return { skeleton, groups };
 }
 
-export function diffCiChecks(baseSource: string, headSource: string): CiChecksDiff {
+export interface CiChecksManifestDiff {
+  /** Manifest texts at the base, keyed by component, for the manifests that changed. */
+  base?: Readonly<Record<string, string>>;
+  /** Manifest texts at the head, keyed by component, for the manifests that changed. */
+  head?: Readonly<Record<string, string>>;
+}
+
+const parseManifests = (texts: Readonly<Record<string, string>>): Map<string, CheckManifest> | null => {
+  const manifests = new Map<string, CheckManifest>();
+  try {
+    for (const [component, text] of Object.entries(texts)) {
+      manifests.set(component, parseCheckManifest(`scripts/ci-checks/${component}.json`, JSON.parse(text) as unknown));
+    }
+  } catch {
+    return null;
+  }
+  return manifests;
+};
+
+export function diffCiChecks(baseSource: string, headSource: string, manifestDiff: CiChecksManifestDiff = {}): CiChecksDiff {
   const base = parseCiChecksFile(baseSource);
   const head = parseCiChecksFile(headSource);
   if (!base || !head) return { entriesOnly: false, checks: [] };
@@ -307,11 +318,26 @@ export function diffCiChecks(baseSource: string, headSource: string): CiChecksDi
     }
   }
 
-  for (const check of Object.keys(base.covers)) {
-    if (!(check in head.covers)) return { entriesOnly: false, checks: [] };
+  const baseManifests = parseManifests(manifestDiff.base ?? {});
+  const headManifests = parseManifests(manifestDiff.head ?? {});
+  if (!baseManifests || !headManifests) return { entriesOnly: false, checks: [] };
+  for (const [component, manifest] of baseManifests) {
+    const next = headManifests.get(component);
+    if (!next) return { entriesOnly: false, checks: [] };
+    if (Boolean(manifest.noCheckOfItsOwn) !== Boolean(next.noCheckOfItsOwn)) return { entriesOnly: false, checks: [] };
   }
-  for (const [check, comps] of Object.entries(head.covers)) {
-    if (!(check in base.covers) || canonicalJson(base.covers[check]) !== canonicalJson(comps)) {
+  for (const [component, manifest] of headManifests) {
+    if (baseManifests.has(component)) continue;
+    if (manifest.noCheckOfItsOwn) return { entriesOnly: false, checks: [] };
+    for (const check of manifest.checks) changed.add(check);
+  }
+  const baseCovers = mergeCheckManifests(baseManifests).covers;
+  const headCovers = mergeCheckManifests(headManifests).covers;
+  for (const check of Object.keys(baseCovers)) {
+    if (!(check in headCovers)) return { entriesOnly: false, checks: [] };
+  }
+  for (const [check, comps] of Object.entries(headCovers)) {
+    if (!(check in baseCovers) || canonicalJson(baseCovers[check]) !== canonicalJson(comps)) {
       changed.add(check);
     }
   }
@@ -337,7 +363,8 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   const narrowPackageJson = files.includes("package.json") &&
     packageJsonDiff?.scriptsOnly === true &&
     packageJsonDiff.removed.length === 0;
-  const narrowCiChecks = files.includes("scripts/ci-checks.ts") && ciChecksDiff?.entriesOnly === true;
+  const manifestFiles = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
+  const narrowCiChecks = (files.includes("scripts/ci-checks.ts") || manifestFiles.length > 0) && ciChecksDiff?.entriesOnly === true;
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
@@ -355,7 +382,7 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   }
   if (narrowCiChecks && ciChecksDiff) {
     for (const check of ciChecksDiff.checks) {
-      add(check, `scripts/ci-checks.ts ${check} added/changed`);
+      add(check, `scripts/ci-checks ${check} added/changed`);
     }
   }
   for (const file of files) {
@@ -366,7 +393,7 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   const effectiveFiles = files.filter((file) => {
     if (file in STANDALONE_CHECK_SCRIPTS) return false;
     if (narrowPackageJson && (file === "package.json" || coveredCheckScripts.has(file))) return false;
-    if (narrowCiChecks && file === "scripts/ci-checks.ts") return false;
+    if (narrowCiChecks && (file === "scripts/ci-checks.ts" || manifestFiles.includes(file))) return false;
     return true;
   });
 
@@ -407,8 +434,39 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   return ordered;
 }
 
-export const formatGuardChecks = (checks: readonly GuardCheck[]): string =>
-  checks.map(({ check, reasons }) => `${check}  # ${reasons.join("; ")}`).join("\n");
+interface ChangelogComparison {
+  base: string;
+  branch: string;
+  head: string;
+}
+
+export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): string =>
+  checks.map(({ check, reasons }) => {
+    const command = check === "changelog:check" && changelog
+      ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
+      : check;
+    return `${command}  # ${reasons.join("; ")}`;
+  }).join("\n");
+
+function revParse(ref: string, ...options: string[]): string {
+  const child = Bun.spawnSync(["git", "rev-parse", ...options, "--verify", "--end-of-options", ref], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return child.exitCode === 0 ? child.stdout.toString().trim() : "";
+}
+
+function changelogBaseBranch(ref: string, commit: string): string {
+  const branchRefs = ["refs/heads/", "refs/remotes/origin/"];
+  const branches = ["main", "next"];
+  const symbolicRef = revParse(ref, "--symbolic-full-name");
+  const named = branches.find(branch => branchRefs.some(prefix => symbolicRef === prefix + branch));
+  if (named) return named;
+  // A commit alone carries no destination branch. Infer it only from a
+  // unique matching tip; ancestry cannot distinguish main from next.
+  const matching = branches.filter(branch => branchRefs.some(prefix => revParse(prefix + branch) === commit));
+  return matching.length === 1 ? matching[0]! : "";
+}
 
 function changedFilesFromGit(range: string): string[] {
   const child = Bun.spawnSync(["git", "diff", "--name-only", range], { stdout: "pipe", stderr: "pipe" });
@@ -424,6 +482,19 @@ function readTextAtGitRef(ref: string, path: string): string | null {
   return child.exitCode === 0 ? child.stdout.toString() : null;
 }
 
+function readManifestsAtGitRef(ref: string): Record<string, string> {
+  const listing = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", ref, "--", "scripts/ci-checks"], { stdout: "pipe", stderr: "pipe" });
+  const manifests: Record<string, string> = {};
+  if (listing.exitCode !== 0) return manifests;
+  for (const path of listing.stdout.toString().split("\n")) {
+    const match = /^scripts\/ci-checks\/([a-z0-9-]+)\.json$/.exec(path.trim());
+    if (!match) continue;
+    const text = readTextAtGitRef(ref, path.trim());
+    if (text !== null) manifests[match[1]!] = text;
+  }
+  return manifests;
+}
+
 function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | null {
   const text = readTextAtGitRef(ref, path);
   if (text === null) return null;
@@ -435,22 +506,23 @@ function readJsonAtGitRef(ref: string, path: string): Record<string, unknown> | 
   }
 }
 
-function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: string; headRef: string } {
+function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: string; headRef: string; requestedBase: string } {
   if (args.length === 2) {
-    return { range: `${args[0]}..${args[1]}`, baseRef: args[0]!, headRef: args[1]! };
+    const [baseRef, headRef] = args as readonly [string, string];
+    return { range: `${baseRef}..${headRef}`, baseRef, headRef, requestedBase: baseRef };
   }
   const arg = args[0]!;
   if (arg.includes("...")) {
     const [left = "HEAD", right = "HEAD"] = arg.split("...");
     const mb = Bun.spawnSync(["git", "merge-base", left || "HEAD", right || "HEAD"], { stdout: "pipe", stderr: "pipe" });
     const baseRef = mb.exitCode === 0 ? mb.stdout.toString().trim() : (left || "HEAD");
-    return { range: arg, baseRef, headRef: right || "HEAD" };
+    return { range: arg, baseRef, headRef: right || "HEAD", requestedBase: left || "HEAD" };
   }
   if (arg.includes("..")) {
     const [left = "HEAD", right = "HEAD"] = arg.split("..");
-    return { range: arg, baseRef: left || "HEAD", headRef: right || "HEAD" };
+    return { range: arg, baseRef: left || "HEAD", headRef: right || "HEAD", requestedBase: left || "HEAD" };
   }
-  return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD" };
+  return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD", requestedBase: arg };
 }
 
 if (import.meta.main) {
@@ -459,8 +531,16 @@ if (import.meta.main) {
     console.error("Usage: bun scripts/guard-checks.ts <base> <head> | <base>..<head>");
     process.exit(1);
   }
-  const { range, baseRef, headRef } = resolveRangeRefs(args);
+  const { range, baseRef, headRef, requestedBase } = resolveRangeRefs(args);
   const files = changedFilesFromGit(range);
+  const baseCommit = revParse(`${baseRef}^{commit}`);
+  const headCommit = revParse(`${headRef}^{commit}`);
+  if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
+  const changelog = {
+    base: baseCommit,
+    branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
+    head: headCommit,
+  };
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
   if (files.includes("package.json")) {
@@ -472,10 +552,19 @@ if (import.meta.main) {
     }
   }
   let ciChecksDiff: CiChecksDiff | undefined;
-  if (files.includes("scripts/ci-checks.ts")) {
+  const manifestPaths = files.filter((file) => /^scripts\/ci-checks\/[a-z0-9-]+\.json$/.test(file));
+  if (files.includes("scripts/ci-checks.ts") || manifestPaths.length > 0) {
     const baseCi = readTextAtGitRef(baseRef, "scripts/ci-checks.ts");
     const headCi = readTextAtGitRef(headRef, "scripts/ci-checks.ts");
-    if (baseCi !== null && headCi !== null) ciChecksDiff = diffCiChecks(baseCi, headCi);
+    if (baseCi !== null && headCi !== null) {
+      let base: Record<string, string> = {};
+      let head: Record<string, string> = {};
+      if (manifestPaths.length > 0) {
+        base = readManifestsAtGitRef(baseRef);
+        head = readManifestsAtGitRef(headRef);
+      }
+      ciChecksDiff = diffCiChecks(baseCi, headCi, { base, head });
+    }
   }
   const root = process.cwd();
   const [localPkg, components, matrixInputs] = await Promise.all([
@@ -486,5 +575,5 @@ if (import.meta.main) {
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff });
-  console.log(formatGuardChecks(checks));
+  console.log(formatGuardChecks(checks, changelog));
 }

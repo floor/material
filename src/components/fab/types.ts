@@ -13,7 +13,11 @@ import type { ForwardedEventPayload } from "../../core/dom/create";
  * @remarks
  * - primary-container, secondary-container, tertiary-container: container styles
  * - primary, secondary, tertiary: tone styles
- * - surface: deprecated; use a container or tone style instead
+ * - surface: baseline Surface color style — surface-container-high fill with
+ *   primary foreground and state layers; lowered uses surface-container-low
+ * - branded: the brand style — a Surface Container High container with a 36px
+ *   icon and primary state layers; the icon artwork keeps its own colours,
+ *   because the branded set specifies no icon colour token
  * Default: primary-container.
  */
 export type FabVariant =
@@ -22,7 +26,9 @@ export type FabVariant =
   | "tertiary-container"
   | "primary"
   | "secondary"
-  | "tertiary";
+  | "tertiary"
+  | "surface"
+  | "branded";
 
 /**
  * FAB size variants
@@ -32,11 +38,12 @@ export type FabVariant =
  *
  * @category Components
  * @remarks
- * - default: 56px diameter, for standard primary actions (default)
+ * - small: 40px container, 12px corner (`CornerMedium`), 24px icon — baseline, not recommended in Expressive
+ * - default: 56px container, 24px icon, for standard primary actions (default)
  * - medium: 80px container, 28px icon
- * - large: 96px container, 32px icon
+ * - large: 96px container, 36px icon
  */
-export type FabSize = "default" | "medium" | "large";
+export type FabSize = "small" | "default" | "medium" | "large";
 
 /**
  * FAB position options

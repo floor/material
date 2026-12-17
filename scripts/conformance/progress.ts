@@ -182,6 +182,10 @@ for(const variant of ["linear","circular"] as const)for(const shape of ["flat","
   }
   // The Measurements diagrams pair 8px strokes with 44px flat and 52px
   // wavy circular containers. Linear samples derive their height from stroke and wave.
+  // The thick circular size token is 52dp, so it has its own flat case.
+  if (variant === "circular" && shape === "flat") {
+    add("thick-size", { thickness: "thick", size: 52, probe: "strokes" });
+  }
   add("thick-example", {
     thickness:8,
     size:variant === "circular" ? (shape === "flat" ? 44 : 52) : undefined,

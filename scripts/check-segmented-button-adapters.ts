@@ -65,11 +65,12 @@ const svelteApp = `
 <script>
   import { flushSync } from "svelte";
   import SegmentedButton from "material/svelte/segmented-button";
+  import Segment from "material/svelte/segment";
   let value = $state("week");
   window.setValue = (next) => flushSync(() => { value = next; });
 </script>
 <SegmentedButton id="host" {value} onchange={(event) => window.changes.push(event.detail.value)}>
-  <m-segment value="day">Day</m-segment><m-segment value="week">Week</m-segment><m-segment value="month">Month</m-segment>
+  <Segment value="day">Day</Segment><Segment value="week">Week</Segment><Segment value="month">Month</Segment>
 </SegmentedButton>
 `;
 
