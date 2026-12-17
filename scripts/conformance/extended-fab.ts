@@ -243,6 +243,28 @@ for (const state of ["rest", "hover", "focus", "pressed"] as const) {
   });
 }
 
+// Branded style (#1126): Surface Container High rest / Surface Container Low
+// lowered, 36px icon, LabelLarge label, on-surface label at rest with primary
+// label and state layers on interaction.
+const branded = { variant: "branded", size: "small" };
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/small/${state}`, mount, config: branded, state, properties,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
+  });
+}
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `branded/small/lowered/${state}`, mount, config: { ...branded, emphasis: "lowered" }, state, properties,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts,
+    stateProbe: {
+      ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+      marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+    },
+  });
+}
+
 for (const testCase of cases) {
   if (testCase.id.includes("/baseline")) testCase.styles = baselineRoleCss;
 }
