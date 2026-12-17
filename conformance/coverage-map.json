@@ -1091,7 +1091,6 @@
       "unmeasured": [
         "ContainerBetweenSpace",
         "ContainerExternalPadding",
-        "ContainerShape",
         "ContainerTrailingSpace",
         "VibrantButtonSelectedContainerColor",
         "VibrantButtonSelectedIconColor",

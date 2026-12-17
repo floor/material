@@ -9285,6 +9285,15 @@
   "section": "Tokens & specs · Toolbar - Color - Vibrant · Toolbar standard container color",
   "read": "2026-11-26"
  },
+ "toolbar/floating/shape": {
+  "value": "CornerFull",
+  "url": "https://m3.material.io/components/toolbars/specs",
+  "section": "Tokens & specs · md.comp.toolbar.floating.container.shape",
+  "read": "2026-12-06",
+  "resolved": {
+   "radius": "circle (CornerFull)"
+  }
+ },
  "tooltip/body-tracking/rich": {
   "value": "BodyMedium",
   "url": "https://m3.material.io/components/tooltips/specs",

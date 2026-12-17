@@ -1233,6 +1233,7 @@ export const bindings: FixtureBinding[] = [
     ["floating/standard-colour", "Floating standard tone", "colour", "floating/standard/base/light", colour("bar"), "FloatingToolbarTokens.StandardContainerColor"],
     ["floating/vibrant-colour", "Floating vibrant tone", "colour", "floating/vibrant/base/light", colour("bar"), "FloatingToolbarTokens.VibrantContainerColor"],
     ["floating/start-padding", "Floating start padding", "spacing", "floating/standard/base/light", css("bar", "paddingLeft"), "FloatingToolbarTokens.ContainerLeadingSpace"],
+    ["floating/shape", "Floating container shape", "shape", "floating/standard/base/light", corner("bar"), "FloatingToolbarTokens.ContainerShape"],
     ["docked/height", "Docked container height", "size", "docked/standard/base/light", height("bar"), "DockedToolbarTokens.ContainerHeight"],
     ...toolbarCoverageSpecs,
   ]),
