@@ -100,6 +100,24 @@ const itemSlot = (child: Element, position: "leading" | "trailing"): ListSlot | 
   return { type: "image", content: image };
 };
 
+/**
+ * The item's own text, excluding the slotted trailing control: its light text
+ * is not part of the headline the row is named by. Element nodes carrying
+ * `slot="trailing"` are skipped, so the implicit headline keeps the authored
+ * wording on both the first build (before the control moves into the row) and
+ * the server render.
+ */
+const declaredHeadline = (child: Element): string => {
+  const attribute = child.getAttribute("headline");
+  if (attribute !== null) return attribute;
+  let text = "";
+  for (const node of child.childNodes) {
+    if (node.nodeType === 1 && (node as Element).getAttribute("slot") === "trailing") continue;
+    text += node.textContent ?? "";
+  }
+  return text.trim();
+};
+
 const declaredItems = (host: HTMLElement): ListItem[] => {
   const itemTag = `${host.localName}-item`;
   const disabled = host.hasAttribute("disabled");
@@ -107,7 +125,7 @@ const declaredItems = (host: HTMLElement): ListItem[] => {
   const values = new Set<string>();
   for (const child of Array.from(host.children)) {
     if (child.localName !== itemTag) continue;
-    const headline = child.getAttribute("headline") ?? (child.textContent ?? "").trim();
+    const headline = declaredHeadline(child);
     const kind = child.getAttribute("kind");
     if (kind === "divider" || kind === "subheader") {
       items.push({ kind, headline, inset: child.hasAttribute("inset") });
