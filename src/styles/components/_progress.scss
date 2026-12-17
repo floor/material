@@ -48,6 +48,21 @@ $component: "#{base.$prefix}-progress";
     mask-position-x: right;
   }
 
+  // Hebrew is the one RTL language whose linear progress stays left-to-right
+  // (m3.material.io/foundations/layout/bidirectionality-rtl): pin the first
+  // frame to LTR under Hebrew and use the unmirrored wave tile.
+  [data-mtrl-first-frame]:lang(he),
+  [data-mtrl-first-frame]:lang(iw) {
+    direction: ltr;
+
+    [data-mtrl-first-frame-wave] {
+      -webkit-mask-image: var(--#{base.$prefix}-first-frame-wave-ltr);
+      mask-image: var(--#{base.$prefix}-first-frame-wave-ltr);
+      -webkit-mask-position-x: left;
+      mask-position-x: left;
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // Linear: spans its container, inset 4dp from each edge
   // ---------------------------------------------------------------------------

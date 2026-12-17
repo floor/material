@@ -847,6 +847,7 @@
     "progress:check": "bun run scripts/check-progress-dpr.ts && bun run scripts/check-progress-buffer.ts && bun run scripts/check-progress-wave-ramp.ts && bun run scripts/check-progress-page-values.ts",
     "progress-updates:check": "bun run scripts/check-progress-updates.ts",
     "progress-context-retry:check": "bun run scripts/check-progress-context-retry.ts",
+    "progress-hebrew-rtl:check": "bun run scripts/check-progress-hebrew-rtl.ts",
     "ssr-progress-first-frame:check": "bun run scripts/check-ssr-progress-first-frame.ts",
     "theme-documents:check": "bun run scripts/check-theme-documents.ts",
     "dialog-afteropen:check": "bun run scripts/check-dialog-afteropen.ts && bun run scripts/check-a11y-name-role-d.ts && bun run scripts/check-icon-registry-close.ts",
