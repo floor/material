@@ -410,22 +410,34 @@ $component: '#{base.$prefix}-slider';
     }
 
     .#{$component}__value {
-      min-width: 28px;
-      height: 28px;
-      padding-inline: 6px;
+      $value-height: 28px;
+      min-width: $value-height;
+      height: $value-height;
+      padding: 0 4px;
+      border-radius: v.shape('full');
       background-color: t.color('primary');
       color: t.color('inverse-on-surface');
       @include m.typography('label-medium');
 
+      &::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: calc(#{-$value-height} / 10);
+        width: calc(#{$value-height} / 2);
+        height: calc(#{$value-height} / 2);
+        background: inherit;
+        transform: translateX(-50%) rotate(45deg);
+        z-index: -2;
+      }
+
       &::after {
         content: '';
         position: absolute;
-        left: calc(50% - 7px);
-        bottom: -6px;
-        width: 14px;
-        height: 9px;
+        inset: 0;
+        border-radius: inherit;
         background: inherit;
-        clip-path: polygon(0 0, 100% 0, 50% 100%);
+        z-index: -1;
       }
     }
   }

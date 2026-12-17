@@ -192,7 +192,7 @@ describe("eager vs late shadow-tree equality matrix", () => {
       }
     }
 
-    for (const variant of ["primary", "secondary", "tertiary", "surface"] as const) {
+    for (const variant of ["primary", "secondary", "tertiary", "surface", "branded"] as const) {
       test(`m-extended-fab: icon=${mode} variant=${variant}`, async () => {
         const setupAttrs = (el: HTMLElement) => {
           el.setAttribute("variant", variant);
