@@ -128,12 +128,10 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
   const prefix = host.getClass("carousel");
   // Both sides of a contained strip. The layout then sees the content box.
   const padsInline = !vertical && variant !== CAROUSEL_VARIANTS.UNCONTAINED;
-  // Reduced-motion hero keeps its uniform item boxes extending past the
-  // content edge, as the native reference and opening preview do.
-  const heroReduced = (): boolean => reduced() &&
-    (variant === CAROUSEL_VARIANTS.HERO || variant === CAROUSEL_VARIANTS.HERO_CENTER);
+  // Reduced-motion layouts keep their item boxes extending past the content
+  // edge, as the native reference and opening preview do.
   const slides = createSlides(host, {
-    config, vertical, corner, clipContent: () => padsInline && !heroReduced(), onChange: () => rebuild(),
+    config, vertical, corner, clipContent: () => padsInline && !reduced(), onChange: () => rebuild(),
   }, initial?.elements);
   const { scroller, layer } = slides;
   let previewStyle = initial?.style;
