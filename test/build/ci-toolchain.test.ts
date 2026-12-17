@@ -28,6 +28,8 @@ describe("the CI toolchain is pinned", () => {
   test("the workflows and the composite actions are read", () => {
     expect(Object.keys(files).sort()).toEqual([
       ".github/actions/browsers/action.yml",
+      ".github/workflows/backport-label.yml",
+      ".github/workflows/backport.yml",
       ".github/workflows/cache.yml",
       ".github/workflows/ci.yml",
       ".github/workflows/combined-stylesheet-pins.yml",
@@ -41,6 +43,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/outside-pr-state.yml",
       ".github/workflows/publish.yml",
       ".github/workflows/review-current.yml",
+      ".github/workflows/weekly-minor.yml",
     ]);
   });
 
