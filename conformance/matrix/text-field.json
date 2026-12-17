@@ -6961,21 +6961,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/size",
@@ -7946,21 +7947,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-text-field/supporting-text/size",
@@ -11406,21 +11408,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/size",
@@ -11733,16 +11736,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/outlined-text-field/input-text/font",
@@ -12279,21 +12281,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-text-field/supporting-text/size",
@@ -13298,16 +13301,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "-2px",
+          "value": "-3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/focused/indicator/thickness",
@@ -13332,16 +13334,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/focused/state-layer/opacity",
@@ -14206,20 +14207,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -14706,14 +14707,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TextFieldDefaults.kt#L910"
         },
         "material": {
-          "value": "2px",
+          "value": "3px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "match"
+          "spec": "match",
+          "compose": "drift"
         },
-        "note": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
+        "note": "Material 3 and Compose Material 3 1.6.0-alpha02 specify a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). Expressive follows the page and alpha02 at 3 dp.",
         "issue": null
       },
       {
@@ -17321,7 +17322,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "472f9ca48b48351fd1f582aeb91227dcec7395854c5e1a2ac98e420096a80c99",
-    "measurementHash": "fcc50790a64c615e7dd51099b76e257b3f8595776eb5e651a07062b6eab1d8d0"
+    "inputHash": "45d51376145f3913420ebdeeec3039521ad4abbca9bf586ee8429d1fd23c8d37",
+    "measurementHash": "15ad67c8805be55c9a21c3325b6de78fca64afc40a7d39d639aaef3c8da2ff18"
   }
 }
