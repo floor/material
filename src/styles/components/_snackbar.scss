@@ -8,6 +8,7 @@
 // between the text and the action, 8dp after the action, none after the
 // close icon, and 14dp above and below the text. The action moves below the
 // text when it is wider than 128dp (Android `maxActionInlineWidth`).
+@use 'sass:math';
 @use '../../styles/abstract/base' as base;
 @use '../../styles/abstract/variables' as v;
 @use '../../styles/abstract/functions' as f;
@@ -22,6 +23,12 @@ $icon-button: '#{base.$prefix}-icon-button';
 // Distance from the edges of the window. Neither source makes it a token:
 // the Android snackbar keeps 8dp, the Compose host 12dp.
 $margin: 16px;
+
+// The default close: a 48dp target (SnackbarTokens) around the 40dp round
+// container of the small icon button (IconButtonSmallTokens, CornerFull).
+$close-target: 48px;
+$close-container: 40px;
+$close-container-radius: math.div($close-container, 2);
 
 .#{$component} {
   // An alert: the density scale stops at the snackbar, so a page-wide value
@@ -161,8 +168,24 @@ $margin: 16px;
 
   // Twelve pixels on each side of the 24 px glyph.
   .#{$icon-button}.#{$component}__close:not(.#{$component}__close--compact) {
-    width: 48px;
-    height: 48px;
+    width: $close-target;
+    height: $close-target;
+
+    // The 48dp is the touch target around the small icon button's 40dp round
+    // container (Compose IconButton keeps the minimum interactive size outside
+    // the clipped container; IconButtonSmallTokens: 40dp, CornerFull). The
+    // state layer and the ripple are that container, centred, so they stay
+    // 4dp inside the snackbar's top, bottom and end edges rather than being
+    // cut flat by them. The focus ring stays on the 48dp target.
+    &::before {
+      inset: math.div($close-target - $close-container, 2);
+      border-radius: $close-container-radius;
+    }
+
+    // A clip, not an inset: the ripple places its wave from the button's box.
+    > .#{base.$prefix}-ripple {
+      clip-path: circle($close-container-radius);
+    }
   }
 
   // ---------------------------------------------------------------------------
