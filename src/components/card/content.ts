@@ -349,6 +349,7 @@ export const createCardMedia = (config: CardMediaConfig = {}): HTMLElement => {
 
     // If custom element is provided, use it
     if (config.element instanceof HTMLElement) {
+      media.element.classList.add(`${PREFIX}-card__media--custom`);
       media.element.appendChild(config.element);
     }
     // Otherwise create an image if src is provided

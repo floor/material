@@ -339,6 +339,19 @@ const withController =
     return dividerElement;
   };
 
+  const createSectionLabel = (
+    item: { text: string; id?: string },
+    index: number,
+  ): HTMLElement => {
+    const labelEl = document.createElement("li");
+    labelEl.className = `${component.getClass("menu__section-label")}`;
+    labelEl.setAttribute("role", "presentation");
+    labelEl.setAttribute("data-index", index.toString());
+    if (item.id) labelEl.id = item.id;
+    labelEl.textContent = item.text;
+    return labelEl;
+  };
+
   /**
    * Renders the menu items
    */
@@ -383,6 +396,8 @@ const withController =
         startGroup();
       } else if ("type" in item && item.type === "divider") {
         target.appendChild(createDivider(item, index));
+      } else if ("type" in item && item.type === "section-label") {
+        target.appendChild(createSectionLabel(item, index));
       } else {
         target.appendChild(createMenuItem(item as MenuItem, index));
       }
@@ -917,6 +932,8 @@ const withController =
         element.setAttribute("role", "none");
       } else if ("type" in item && item.type === "divider") {
         element = createDivider(item, index);
+      } else if ("type" in item && item.type === "section-label") {
+        element = createSectionLabel(item, index);
       } else {
         // A submenu's items are commands under the selection's own level: they
         // stay menuitem and never carry its check, and use their own menu's orientation.
