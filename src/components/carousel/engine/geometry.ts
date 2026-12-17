@@ -137,16 +137,24 @@ const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOp
   const stopNext = (stop: number, way: number): number | undefined => {
     if (way === 0) return stop;
     let best: number | undefined;
+    let occurrence = 0;
     for (let i = 0; i < count; i++) {
       const base = offsets[i]!;
       const turn = Math.floor((stop - base) / period);
       for (let step = -1; step <= 2; step++) {
-        const candidate = (turn + step) * period + base;
-        if (way > 0 && candidate > stop + 1e-6 && (best === undefined || candidate < best)) best = candidate;
-        if (way < 0 && candidate < stop - 1e-6 && (best === undefined || candidate > best)) best = candidate;
+        const lap = turn + step;
+        const candidate = lap * period + base;
+        if (way > 0
+          ? candidate > stop + 1e-6 && (best === undefined || candidate < best)
+          : candidate < stop - 1e-6 && (best === undefined || candidate > best)) {
+          best = candidate;
+          occurrence = lap * count + i;
+        }
       }
     }
-    return best;
+    // The nearest candidate accounts for the first step. Use its occurrence
+    // for the remaining steps so a wrap follows the signed direction.
+    return best === undefined ? undefined : originOf(occurrence + way - Math.sign(way));
   };
   const finite = (): Stops => finiteStops(
     Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(offsets[i]!, end)),

@@ -7,6 +7,7 @@ const knownSchedules = new Map([
   ["combined-stylesheet-pins.yml", [{ cron: "19 3 * * *" }]], // Check published stylesheet pins.
   ["heap-budgets.yml", [{ cron: "37 3 * * *" }]], // Monitor overnight heap budgets.
   ["m3-spec-change.yml", [{ cron: "17 4 * * *" }]], // Detect upstream M3 DSDB token changes.
+  ["publish.yml", [{ cron: "0 18 * * *" }]], // Attempt a verified npm next preview.
   ["outside-pr-state.yml", [{ cron: "7,37 * * * *" }]], // Flag overdue outside PRs and recover missed events every 30 minutes.
 ]);
 

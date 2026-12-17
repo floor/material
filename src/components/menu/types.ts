@@ -154,12 +154,29 @@ export interface MenuGap {
   id?: string;
 }
 
+export interface MenuSectionLabel {
+  /**
+   * Type must be 'section-label' to differentiate from regular menu items
+   */
+  type: "section-label";
+
+  /**
+   * Label text rendered for the section
+   */
+  text: string;
+
+  /**
+   * Optional ID for the section label
+   */
+  id?: string;
+}
+
 /**
- * Combined type for menu content items (regular items, dividers or gaps)
+ * Combined type for menu content items (regular items, dividers, gaps, or section labels)
  *
  * @category Components
  */
-export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuGap;
+export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuGap | MenuSectionLabel;
 
 /**
  * Configuration interface for the Menu component

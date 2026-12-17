@@ -24,6 +24,26 @@ test("scroll-field SSR uses the CSS row pitch for every size", () => {
   }
 });
 
+test("card SSR keeps its main link separate from slotted actions", () => {
+  const host = parsed(renderElement("m-card", {
+    href: "/trip?day=1&night=2", target: "_blank", rel: "noopener", clickable: true,
+  }, '<h3 slot="headline">Rome</h3><button slot="actions">Share</button>'));
+  const root = host.querySelector("template")!.content.querySelector('[part="card"]')!;
+  const link = root.querySelector("a")!;
+  expect(link.getAttribute("href")).toBe("/trip?day=1&night=2");
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(link.getAttribute("rel")).toBe("noopener");
+  expect(link.getAttribute("aria-labelledby")).toBe(root.querySelector(".mtrl-card__header-title")!.id);
+  expect(root.querySelector("h3")).toBeNull();
+  expect(host.querySelector('h3[slot="headline"]')?.textContent).toBe("Rome");
+  expect(root.hasAttribute("role")).toBe(false);
+  expect(root.hasAttribute("tabindex")).toBe(false);
+  expect(link.querySelector("slot")).toBeNull();
+  expect(host.querySelector('button[slot="actions"]')?.textContent).toBe("Share");
+
+  const disabled = parsed(renderElement("m-card", { href: "/trip", disabled: true }, "Rome"));
+  expect(disabled.querySelector("template")!.content.querySelector("a")?.hasAttribute("href")).toBe(false);
+});
 test("initial loading renders busy and disabled without starting late progress work", async () => {
   const errors: unknown[] = [];
   const onError = (error: unknown) => errors.push(error);

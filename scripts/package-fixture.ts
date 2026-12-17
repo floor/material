@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { stagePackage } from "./package-stage";
 
 export async function run(command: string[], cwd = process.cwd()) {
@@ -52,6 +52,19 @@ export async function createPackageFixture({ forSize = false } = {}) {
   const directory = await realpath(await mkdtemp(join(tmpdir(), "mtrl-consumer-")));
   const cleanup = () => rm(directory, { recursive: true, force: true });
   try {
+    const verifiedTarball = process.env.MTRL_PACKAGE_TARBALL;
+    if (verifiedTarball) {
+      assert(!forSize, "Size measurements must use their normalized staging copy");
+      const archive = resolve(verifiedTarball);
+      const installed = join(directory, "node_modules/material");
+      const entries = (await run(["tar", "-tzf", archive])).trim().split("\n");
+      const files = entries.filter(path => path.startsWith("package/") && !path.endsWith("/"))
+        .map(path => ({ path: path.slice("package/".length) }));
+      await mkdir(installed, { recursive: true });
+      await run(["tar", "-xzf", archive, "-C", installed, "--strip-components=1"]);
+      await writeFile(join(directory, "package.json"), '{"type":"module"}');
+      return { directory, installed, pack: { files }, cleanup };
+    }
     const stage = join(directory, "stage");
     await stagePackage(stage);
     const catalogue = Bun.file(join(stage, "dist/tokens/catalogue.json"));

@@ -23,13 +23,17 @@
  * the wave in a compatibility zone. `promote-child-actions` opts a
  * clickable card that holds child actions into an article container.
  *
- * Parts: `card`, `content`.
+ * `href` gives the main region a native link. `target` and `rel` go on
+ * that link. Actions and custom media keep their own activation.
+ *
+ * Parts: `card`, `content`, `link`.
  *
  * @module elements
  */
 
 import { keepingSingleControl } from "./keep";
 import createCard from "../components/card";
+import { cardLink, setCardLinkDisabled, syncCardLinkFallback } from "../components/card/link";
 import { syncCardHeadline } from "../components/card/api";
 import { createCardActions, createCardContent, createCardHeader, createCardMedia } from "../components/card/content";
 import type { CardActionsConfig, CardComponent, CardConfig, CardHeaderConfig } from "../components/card/types";
@@ -46,6 +50,7 @@ interface CardElementConfig extends CardConfig {
   headingLevel?: CardHeaderConfig["headingLevel"];
   ariaLabel?: string;
   actionsAlign?: CardActionsConfig["align"];
+  authoredHeading?: boolean;
 }
 
 /** The regions a card was built with, to tell when a child change needs another. */
@@ -63,9 +68,18 @@ const regionsOf = (host: HTMLElement): Region[] =>
     return Array.from(host.children).some((child) => child.getAttribute("slot") === region);
   });
 
-const readCard = (host: HTMLElement): Config =>
+const hasAuthoredHeading = (host: HTMLElement): boolean =>
+  host.hasAttribute("href") && Array.from(host.children).some(child =>
+    child.getAttribute("slot") === "headline" && /^h[1-6]$/.test(child.localName));
+
+const layoutOf = (regions: Region[], authoredHeading: boolean): string => `${regions.join(" ")}|${authoredHeading}`;
+
+const readCard = (host: HTMLElement): Config => ({
+  regions: regionsOf(host),
+  authoredHeading: hasAuthoredHeading(host),
   // The shorthand takes precedence when both attributes appear.
-  ({ regions: regionsOf(host), ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}) }) satisfies CardElementConfig;
+  ...(host.hasAttribute("no-ripple") ? { ripple: false } : {}),
+}) satisfies CardElementConfig;
 
 const slot = (name?: string, fallback?: string): HTMLSlotElement => {
   const element = document.createElement("slot");
@@ -95,18 +109,29 @@ const header = (config: CardElementConfig, regions: Region[]): HTMLElement => {
     icon: has("header-icon") ? slot("header-icon") : undefined,
     action: has("header-action") ? action : undefined,
   });
-  element.querySelector(`.${PREFIX}-card__header-title`)?.replaceChildren(slot("headline", config.headline));
+  const title = element.querySelector(`.${PREFIX}-card__header-title`);
+  if (title && config.authoredHeading) {
+    // The light-DOM heading supplies its own level. Keep the shadow label
+    // target without creating a second heading around it.
+    const label = document.createElement("div");
+    label.className = title.className;
+    label.id = title.id;
+    label.append(slot("headline", config.headline));
+    title.replaceWith(label);
+  } else {
+    title?.replaceChildren(slot("headline", config.headline));
+  }
   element.querySelector(`.${PREFIX}-card__header-subtitle`)?.replaceChildren(slot("subhead", config.subhead));
   return element;
 };
 
 const create = (config: CardElementConfig): CardComponent => {
-  const { regions = [], headline, subhead, headingLevel, ariaLabel, actionsAlign = "end", ...rest } = config;
+  const { regions = [], headline, subhead, headingLevel, ariaLabel, actionsAlign = "end", authoredHeading = false, ...rest } = config;
   const card = createCard({ ...rest, aria: ariaLabel?.trim() ? { label: ariaLabel } : undefined });
   const has = (region: Region): boolean => regions.includes(region);
   if (has("media")) card.addMedia(createCardMedia({ element: slot("media") }));
   if (has("avatar") || has("header-icon") || has("headline") || has("subhead") || has("header-action")) {
-    card.setHeader(header({ headline, subhead, headingLevel }, regions));
+    card.setHeader(header({ headline, subhead, headingLevel, authoredHeading }, regions));
   }
   if (has("content")) card.addContent(createCardContent({ children: [slot()] }));
   if (has("actions")) {
@@ -115,21 +140,32 @@ const create = (config: CardElementConfig): CardComponent => {
     actions.append(slot("actions"));
     card.setActions(actions);
   }
-  builtRegions.set(card, regions.join(" "));
+  builtRegions.set(card, layoutOf(regions, authoredHeading));
   return card;
 };
 
-const syncHeadline = (component: CardComponent): void => {
+const syncHeadline = (host: HTMLElement, component: CardComponent): void => {
   const title = component.element.querySelector(`.${component.getClass("card")}__header-title`);
   const slot = title?.querySelector("slot");
-  const hasHeadline = slot?.assignedNodes({ flatten: true }).some(node => node.textContent?.trim());
+  if (component.config.href === undefined) {
+    syncCardHeadline(component, title, slot?.assignedNodes({ flatten: true }).some(node => node.textContent?.trim()));
+    return;
+  }
+  // The host also supplies the text when SSR has no assigned slot nodes.
+  const headlines = Array.from(host.children).filter(child => child.getAttribute("slot") === "headline");
+  const hasHeadline = headlines.length
+    ? headlines.some(child => child.textContent?.trim())
+    : Boolean(slot?.textContent?.trim());
   syncCardHeadline(component, title, hasHeadline);
+  const body = Array.from(host.childNodes).filter(node => node.nodeType === 3 ||
+    (node.nodeType === 1 && !(node as Element).hasAttribute("slot")));
+  syncCardLinkFallback(component.element, body.map(node => node.textContent).join(" "), component.config.href);
 };
 
 /** A change to the regions needs a rebuild. Changes within a headline can update its name in place. */
 const updateCard = (host: HTMLElement, component: CardComponent): boolean => {
-  if (regionsOf(host).join(" ") !== builtRegions.get(component)) return false;
-  syncHeadline(component);
+  if (layoutOf(regionsOf(host), hasAuthoredHeading(host)) !== builtRegions.get(component)) return false;
+  syncHeadline(host, component);
   return true;
 };
 
@@ -143,7 +179,10 @@ const setDisabled = (component: CardComponent, disabled: boolean): void => {
   element.classList.toggle(`${component.getClass("card")}--state-disabled`, disabled);
   if (disabled) element.setAttribute("aria-disabled", "true");
   else element.removeAttribute("aria-disabled");
-  if (component.config.clickable || component.config.interactive) {
+  const link = cardLink(element);
+  if (link && component.config.href !== undefined) {
+    setCardLinkDisabled(link, component.config.href, disabled);
+  } else if (component.config.clickable || component.config.interactive) {
     if (disabled) element.removeAttribute("tabindex");
     else if (!(component.config.promoteChildActions && element.getAttribute("role") === "article")) {
       element.setAttribute("tabindex", "0");
@@ -152,16 +191,16 @@ const setDisabled = (component: CardComponent, disabled: boolean): void => {
 };
 
 /** An `aria-label` replaces the name the headline gives the card, and its removal gives it back. */
-const setAriaLabel = (component: CardComponent, label: string | null): void => {
-  const { element } = component;
+const setAriaLabel = (host: HTMLElement, component: CardComponent, label: string | null): void => {
+  const element = cardLink(component.element) ?? component.element;
   if (label?.trim()) element.setAttribute("aria-label", label);
   else element.removeAttribute("aria-label");
-  syncHeadline(component);
+  syncHeadline(host, component);
 };
 
 const cardSpec = {
   name: "card",
-  keep: keepingSingleControl(`.${PREFIX}-card[role="button"]`),
+  keep: keepingSingleControl(`.${PREFIX}-card[role="button"], .${PREFIX}-card__link[href]`),
   slots: ["avatar", "header-action", "header-icon", "headline", "subhead", "media", "actions"] as const,
   create: (config) => create(config as CardElementConfig),
   styles: ["card"],
@@ -169,6 +208,9 @@ const cardSpec = {
   attributes: {
     variant: { type: "string", config: "variant" },
     clickable: { type: "boolean", config: "clickable" },
+    href: { type: "string", config: "href" },
+    target: { type: "string", config: "target" },
+    rel: { type: "string", config: "rel" },
     ripple: { type: "boolean-value", config: "ripple", default: true },
     "no-ripple": { type: "boolean" },
     "promote-child-actions": { type: "boolean", config: "promoteChildActions" },
@@ -182,11 +224,11 @@ const cardSpec = {
     "heading-level": { type: "number", config: "headingLevel" },
     "actions-align": { type: "string", config: "actionsAlign" },
     disabled: { type: "boolean", update: (c, v) => setDisabled(c, !!v) },
-    "aria-label": { type: "string", config: "ariaLabel", update: (c, v) => setAriaLabel(c, v === null ? null : String(v)) },
+    "aria-label": { type: "string", config: "ariaLabel", update: (c, v, host) => setAriaLabel(host, c, v === null ? null : String(v)) },
   },
   config: readCard,
   setup: (host, c) => {
-    syncHeadline(c);
+    syncHeadline(host, c);
     setDisabled(c, host.hasAttribute("disabled"));
   },
   observeChildren: updateCard,
