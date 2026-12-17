@@ -65,7 +65,7 @@ export const componentStyles: Record<
   "loading-indicator": { source: "components/loading-indicator", dependencies: [] },
   "split-button": { source: "components/split-button", dependencies: ["menu", "button"] },
   radios: { source: "components/radios", dependencies: [] },
-  "scroll-field": { source: "components/scroll-field", dependencies: [], optIn: true, shadow: true },
+  "scroll-field": { source: "components/scroll-field", dependencies: [], optIn: true },
   datepicker: { source: "components/datepicker", dependencies: ["button", "icon-button"] },
   timepicker: { source: "components/timepicker", dependencies: ["button", "icon-button"], embedded: ["scroll-field"] },
   search: { source: "components/search", dependencies: [] },

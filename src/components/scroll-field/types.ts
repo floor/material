@@ -24,6 +24,10 @@ export type ScrollFieldMode = "scroll" | "input";
 
 export type ScrollFieldInputMode = "numeric" | "decimal" | "text";
 
+export type ScrollFieldLabelPosition = "top" | "bottom";
+
+export type ScrollFieldLabelAlign = "start" | "center" | "end";
+
 export interface ScrollFieldEvent {
   value: ScrollFieldValue;
   index: number;
@@ -53,6 +57,10 @@ export interface ScrollFieldConfig {
   inputMode?: ScrollFieldInputMode;
   /** Visible label rendered above the field (also used as accessible name if ariaLabel omitted). */
   label?: string;
+  /** Where the label sits relative to the field: above (top) or below (bottom). Default: "top". */
+  labelPosition?: ScrollFieldLabelPosition;
+  /** Label alignment on the inline axis: start, center, or end. Start and end follow the reading direction. Default: "start". */
+  labelAlign?: ScrollFieldLabelAlign;
   /** Accessible name for the spinbutton / text input. */
   ariaLabel?: string;
   /** Disables scrolling, clicking, keyboard navigation, and text input. */
@@ -114,6 +122,10 @@ export interface ScrollFieldComponent {
   setDisabled: (disabled: boolean) => ScrollFieldComponent;
   /** Sets or clears the error state/message. */
   setError: (error: boolean | string) => ScrollFieldComponent;
+  /** Moves the visible label above (top) or below (bottom) the field. */
+  setLabelPosition: (position: ScrollFieldLabelPosition) => ScrollFieldComponent;
+  /** Aligns the visible label on the inline axis (start, center, end; start/end follow direction). */
+  setLabelAlign: (align: ScrollFieldLabelAlign) => ScrollFieldComponent;
   /** Returns whether the field is currently being dragged, wheeled, or animating. */
   isMoving: () => boolean;
   /** Stops any active motion. When finish is true, lands and emits final change. */

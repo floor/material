@@ -111,6 +111,12 @@ export interface FormSpec<C> {
   acceptsState?: (host: HTMLElement, component: C | null) => boolean;
   restore?: (component: C, state: string) => void;
   disable?: (component: C, disabled: boolean) => void;
+  /**
+   * Puts the host back to its reset state before the rebuild from attributes:
+   * for a control whose default is an attribute the component changes as the
+   * user moves it.
+   */
+  reset?: (component: C, host: HTMLElement) => void;
 }
 
 /** What a spec's `setup` sees of the element. */
@@ -603,6 +609,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // Attributes are the defaults: rebuilding from them is the reset.
       this.#dirty = false;
       this.#pending = null;
+      if (this.component) this.#quietly(() => spec.form?.reset?.(this.component as C, this));
       this.#rebuild(false);
     }
 

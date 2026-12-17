@@ -240,6 +240,7 @@ export const cases: PreupgradeCase[] = [
   c("timepicker", "default", `<m-timepicker label="Alarm" value="07:30"></m-timepicker>`),
   c("search", "default", `<m-search placeholder="Search" aria-label="Search"><m-search-suggestion value="apple">Apple</m-search-suggestion></m-search>`),
   c("search", "value", `<m-search placeholder="Search" value="apple" aria-label="Search"></m-search>`),
+  c("scroll-field", "default", `<m-scroll-field values="1,2,3" label="Hours"></m-scroll-field>`),
 ];
 
 

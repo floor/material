@@ -1,0 +1,45 @@
+// src/styles/elements/_scroll-field.scss
+// <m-scroll-field> before upgrade: the label line and gap over the field's
+// 120px container, at the minimum width of the size preset or the field's own
+// width when fixed.
+@use '../abstract/base';
+@use 'config' as c;
+
+$field: '#{base.$prefix}-scroll-field';
+$container-height: 120px;
+$label-line: 16px;
+$gap: 8px;
+
+@include c.host('scroll-field') {
+  display: inline-flex;
+  vertical-align: top;
+  box-sizing: border-box;
+  flex: none;
+  width: 100px;
+  height: $container-height;
+
+  // A non-empty label builds the 12px/16px line and the root's 8px gap.
+  &[label]:not([label='']) {
+    height: $container-height + $label-line + $gap;
+  }
+
+  &[size='medium' i] {
+    width: 120px;
+  }
+
+  &[size='large' i] {
+    width: 186px;
+  }
+
+  &[sizing='fill'] {
+    width: 100%;
+  }
+
+  &[sizing='fixed'] {
+    width: var(--#{$field}-width, 120px);
+  }
+
+  > * {
+    display: none;
+  }
+}

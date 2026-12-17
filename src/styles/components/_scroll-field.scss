@@ -24,7 +24,19 @@ $component: '#{base.$prefix}-scroll-field';
     font-size: 12px;
     line-height: 16px;
     font-weight: 500;
+    // The label aligns to the inline start by default; start/end follow the
+    // reading direction (m3.material.io/components/text-fields/guidelines,
+    // read 2026-12-17: adjacent labels align to the leading edge).
+    text-align: start;
     color: t.color('on-surface-variant');
+  }
+
+  &--label-center &__field-label {
+    text-align: center;
+  }
+
+  &--label-end &__field-label {
+    text-align: end;
   }
 
   &__container {
@@ -163,6 +175,10 @@ $component: '#{base.$prefix}-scroll-field';
     color: t.color('outline');
     white-space: nowrap;
     transition: color 120ms ease, font-size 120ms ease;
+
+    @include m.reduced-motion {
+      transition: none;
+    }
 
     // md.sys.typescale.emphasized.display-large: 57px / 64px, weight 500,
     // tracking -0.25px (#1388).
