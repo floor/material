@@ -119,6 +119,28 @@ export const readIdleCeilingRuns = (text: string): IdleCeilingRuns[] => {
   });
 };
 
+export interface IdleCeilingEdit {
+  readonly id: string;
+  readonly kind: "factory" | "element";
+  readonly ceiling: number;
+}
+
+/**
+ * The source to store after a clean gate. A failing run writes nothing:
+ * one bad row must not leave a partial ceiling edit on disk.
+ */
+export const applyIdleCeilingEdits = (
+  source: string,
+  failures: readonly string[],
+  edits: readonly IdleCeilingEdit[],
+): string | undefined => {
+  if (failures.length !== 0 || edits.length === 0) return undefined;
+  return edits.reduce(
+    (text, edit) => replaceIdleCeiling(text, edit.id, edit.kind, edit.ceiling),
+    source,
+  );
+};
+
 /** Rewrite one idle ceiling in the check source. The id keeps the match inside that row. */
 export const replaceIdleCeiling = (
   source: string,
