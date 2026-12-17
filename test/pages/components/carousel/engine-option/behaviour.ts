@@ -83,8 +83,12 @@ const bands = () => {
   const box = strip.getBoundingClientRect();
   return Object.fromEntries([...strip.querySelectorAll(".mtrl-carousel__item")].filter((item) => item.style.visibility !== "hidden").map((item) => {
     const rect = item.getBoundingClientRect();
-    const cut = parseFloat(/^inset\\(0(?:px)? ([\\d.]+)px/.exec(item.style.clipPath)?.[1] ?? "0") * (rect.width / item.offsetWidth);
-    return [item.dataset.index, [rect.left - box.left + cut, rect.right - box.left - cut]];
+    const scale = rect.width / item.offsetWidth;
+    const raw = /^inset\\(([^)]+)\\)/.exec(item.style.clipPath)?.[1]?.split(/\\s+round\\s+/)[0]?.trim().split(/\\s+/) ?? [];
+    const sides = raw.map((value) => (value.endsWith("%") ? 0 : parseFloat(value) || 0));
+    const right = (sides.length === 1 ? sides[0] : sides[1] ?? 0) * scale;
+    const left = (sides.length >= 4 ? sides[3] : sides.length === 1 ? sides[0] : sides[1] ?? 0) * scale;
+    return [item.dataset.index, [rect.left - box.left + left, rect.right - box.left - right]];
   }));
 };
 const place = () => [...strip.querySelectorAll(".mtrl-carousel__item")].map((item) => item.dataset.index + item.style.transform + item.style.clipPath).join();
