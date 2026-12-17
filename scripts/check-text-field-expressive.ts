@@ -49,10 +49,6 @@ const STATES = ["rest", "hover", "focus", "error", "disabled"] as const;
 type Variant = "filled" | "outlined" | "baseline";
 type State = (typeof STATES)[number];
 
-const approx = (actual: number, expected: number, tolerance: number, message: string): void => {
-  assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected}`);
-};
-
 type Reading = {
   roles: Record<string, string>;
   radius: [string, string, string, string];
@@ -166,6 +162,9 @@ async function run(browser: Browser | BrowserContext, engine: string): Promise<s
   const failures: string[] = [];
   const check = (ok: boolean, message: string): void => {
     if (!ok) failures.push(`${engine}: ${message}`);
+  };
+  const approx = (actual: number, expected: number, tolerance: number, message: string): void => {
+    check(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected}`);
   };
   const page = await browser.newPage();
   await page.setViewportSize({ width: 800, height: 600 });
@@ -351,5 +350,6 @@ try {
   if (wk) await wk.close();
 }
 
+if (failures.length) console.error(failures.join("\n"));
 assert.deepEqual(failures, [], `${failures.length} text field Expressive assertions failed`);
 console.log("Text field Expressive variants (filled, outlined, baseline), states and the 3.16 opt-in passed in Chromium and WebKit.");
