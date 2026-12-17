@@ -703,6 +703,7 @@
     "tabs-scrollable:check": "bun run scripts/check-tabs-scrollable.ts",
     "timepicker-scroll:check": "bun run scripts/check-timepicker-scroll.ts && bun run scripts/check-timepicker-throw.ts && bun run scripts/check-timepicker-capture-loss.ts && bun run scripts/check-timepicker-scroll-bounds.ts && bun run scripts/check-drift-822.ts",
     "scroll-field:check": "bun run scripts/check-scroll-field.ts && bun run scripts/check-scroll-field-repeat.ts",
+    "scroll-field-border:check": "bun run scripts/check-scroll-field-border.ts",
     "scroll-field-element:check": "bun run scripts/check-scroll-field-element.ts",
     "scroll-field-sizing:check": "bun run scripts/check-scroll-field-sizing.ts",
     "tabs-fixed-row:check": "bun run scripts/check-tabs-fixed-row.ts",
