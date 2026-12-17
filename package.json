@@ -706,7 +706,7 @@
     "scroll-field-sizing:check": "bun run scripts/check-scroll-field-sizing.ts",
     "tabs-fixed-row:check": "bun run scripts/check-tabs-fixed-row.ts",
     "tabs-divider-hit-target:check": "bun run scripts/check-tabs-divider-hit-target.ts",
-    "slider:check": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts && bun run scripts/check-slider-value-typography.ts && bun run scripts/check-slider-baseline.ts",
+    "slider:check": "bun run scripts/check-slider.ts && bun run scripts/check-slider.ts --webkit && bun run scripts/check-slider-ticks.ts && bun run scripts/check-slider-ticks.ts --webkit && bun run scripts/check-slider-click-sync.ts && bun run scripts/check-slider-pressed-gap.ts && bun run scripts/check-slider-value-indicator.ts && bun run scripts/check-slider-value-typography.ts && bun run scripts/check-slider-baseline.ts && bun run scripts/check-slider-baseline-teardrop.ts",
     "slider-overlap:check": "bun run scripts/check-slider-overlap.ts",
     "tooltip:check": "bun run scripts/check-tooltip.ts && bun run scripts/check-tooltip-badge-conformance.ts && bun run scripts/check-tooltip-caret.ts && bun run scripts/check-tooltip-caret.ts --webkit && bun run scripts/check-tooltip-conformance.ts && bun run scripts/check-tooltip-stacking.ts",
     "tooltip-menu:check": "bun run scripts/check-tooltip-menu.ts",

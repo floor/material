@@ -2045,6 +2045,7 @@
     ".mtrl-slider--baseline .mtrl-slider__ticks:not(.mtrl-slider__ticks--active)",
     ".mtrl-slider--baseline .mtrl-slider__value",
     ".mtrl-slider--baseline .mtrl-slider__value::after",
+    ".mtrl-slider--baseline .mtrl-slider__value::before",
     ".mtrl-slider--baseline.mtrl-slider--disabled",
     ".mtrl-slider--baseline.mtrl-slider--disabled .mtrl-slider__handle::before",
     ".mtrl-slider--baseline.mtrl-slider--disabled .mtrl-slider__ticks:not(.mtrl-slider__ticks--active)",
