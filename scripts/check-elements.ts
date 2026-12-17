@@ -2385,9 +2385,10 @@ try {
       const light = (document.getElementById("nb") as HTMLElement).firstElementChild as HTMLElement;
       return { element: measure(shadow("na")), factory: measure(light), empty: measure(shadow("nc")), rtl: measure(shadow("nd")) };
     });
-    // Pixels on the top edge: in the notch's cutout padding, beside the
-    // label, the card shows through; along the trailing segment the outline
-    // is drawn.
+    // Pixels on the top edge: the Expressive outlined field draws one
+    // continuous ring, so the top edge is drawn across the label's span, and
+    // the label floats inside over the transparent container: the card shows
+    // through beside it.
     const png = (await page.screenshot()).toString("base64");
     const edge = (n: typeof notches.element, x: number): [number, number] => [x, Math.round(n.root.top)];
     const points = [
@@ -2395,6 +2396,7 @@ try {
       edge(notches.factory, notches.factory.label.left - 2), edge(notches.factory, notches.factory.root.right - 30),
       edge(notches.rtl, notches.rtl.label.right + 2), edge(notches.rtl, notches.rtl.root.left + 30),
       edge(notches.empty, notches.empty.label.left),
+      [Math.round(notches.element.label.right + 8), Math.round(notches.element.root.top + 12)],
     ];
     const pixels = await page.evaluate(async ({ png, points }) => {
       const image = new Image();
@@ -2411,25 +2413,22 @@ try {
     const TRANSPARENT = "rgba(0, 0, 0, 0)";
     for (const [name, n] of [["element", notches.element], ["factory", notches.factory], ["rtl", notches.rtl]] as const) {
       assert.equal(n.labelBackground, TRANSPARENT, `${name}: nothing is painted behind the label`);
-      assert.equal(n.notchTop, TRANSPARENT, `${name}: the notch is open`);
-      assert.notEqual(n.leadingTop, TRANSPARENT, `${name}: the leading corner is drawn`);
-      assert.notEqual(n.trailingTop, TRANSPARENT, `${name}: the trailing edge is drawn`);
-      assert.notEqual(n.notchBottom, TRANSPARENT, `${name}: the bottom edge runs under the notch`);
-      assert(n.notch.width >= n.label.width, `${name}: the notch (${n.notch.width}) is as wide as the label (${n.label.width})`);
-      assert(n.notch.left <= n.label.left && n.notch.right >= n.label.right, `${name}: the notch spans the label`);
-      assert(n.label.top < n.root.top && n.label.bottom > n.root.top, `${name}: the label sits on the top edge`);
+      assert.notEqual(n.notchTop, TRANSPARENT, `${name}: the continuous top edge is drawn`);
+      assert.notEqual(n.notchBottom, TRANSPARENT, `${name}: the bottom edge is drawn`);
+      // Expressive draws the ring on the notch segment, inset 0 over the field.
+      assert(Math.abs(n.notch.left - n.root.left) < 1 && Math.abs(n.notch.right - n.root.right) < 1, `${name}: the ring spans the field`);
+      assert(n.label.top > n.root.top && n.label.bottom < n.root.bottom, `${name}: the label floats inside the container`);
     }
-    // M3: the label starts 16dp in and the cutout adds 4dp on each side
-    assert(Math.abs(notches.element.notch.left - notches.element.root.left - 12) < 0.5, "the notch starts 12dp in");
-    assert(Math.abs(notches.element.label.left - notches.element.notch.left - 4) < 1, "4dp cutout before the label");
-    assert(Math.abs(notches.element.notch.right - notches.element.label.right - 4) < 1, "4dp cutout after the label");
+    // M3 Expressive: the label sits 16dp in, inside the container
+    assert(Math.abs(notches.element.label.left - notches.element.root.left - 16) < 1, "the label starts 16dp in");
     assert(notches.rtl.label.left > notches.rtl.root.left + notches.rtl.root.width / 2, "rtl: the label is on the right");
-    assert(Math.abs(notches.rtl.root.right - notches.rtl.notch.right - 12) < 0.5, "rtl: the notch starts 12dp from the right");
-    assert.notEqual(notches.empty.notchTop, TRANSPARENT, "empty and unfocused: the notch is closed");
+    assert(Math.abs(notches.rtl.root.right - notches.rtl.label.right - 16) < 1, "rtl: the label ends 16dp in from the right");
+    assert.notEqual(notches.empty.notchTop, TRANSPARENT, "empty and unfocused: the top edge is drawn");
     assert.equal(notches.empty.notchTop, notches.empty.trailingTop, "empty and unfocused: the top edge is one colour");
-    assert.deepEqual(pixels.slice(0, 6).map((p) => p === CARD), [true, false, true, false, true, false], `top-edge pixels ${pixels}`);
-    assert.notEqual(pixels[6], CARD, "empty and unfocused: the top edge is drawn where the label would float");
-    check("text field: outlined leaves a notch for the floated label on a coloured card, in shadow DOM, light DOM and rtl, closed at rest");
+    assert(pixels.slice(0, 6).every((p) => p !== CARD), `top-edge pixels are drawn across the label ${pixels}`);
+    assert.notEqual(pixels[6], CARD, "empty and unfocused: the top edge is drawn where the label rests");
+    assert.equal(pixels[7], CARD, `the transparent container shows the card beside the inside label (${pixels[7]})`);
+    check("text field: outlined draws a continuous ring with the label inside on a coloured card, in shadow DOM, light DOM and rtl");
 
     const focusNotch = await page.evaluate(async () => {
       const c = document.getElementById("nc") as HTMLElement;
@@ -2443,11 +2442,12 @@ try {
       await new Promise((r) => setTimeout(r, 400));
       return { focused, blurred: getComputedStyle(notch).borderTopColor };
     });
-    assert.equal(focusNotch.focused.top, TRANSPARENT, "focus opens the notch");
-    assert(focusNotch.focused.width >= focusNotch.focused.label, "the notch fits the focused label");
-    assert.notEqual(focusNotch.blurred, TRANSPARENT, "blur on an empty field closes it");
+    assert.notEqual(focusNotch.focused.top, TRANSPARENT, "focus keeps the continuous ring drawn");
+    assert.notEqual(focusNotch.focused.top, focusNotch.blurred, "focus recolours the ring to primary");
+    assert(focusNotch.focused.width >= focusNotch.focused.label, "the ring spans the focused label");
+    assert.notEqual(focusNotch.blurred, TRANSPARENT, "blur on an empty field draws the rest ring");
     await page.evaluate(() => ((document.getElementById("factory") as HTMLElement).innerHTML = ""));
-    check("text field: focus opens the notch of an empty outlined field and blur closes it");
+    check("text field: focus recolours the continuous ring of an empty outlined field and blur restores it");
 
     // Forced colours repaints a declared-`transparent` border in the
     // line's own colour, so with the notch open the top line was drawn through
@@ -2593,16 +2593,13 @@ try {
         return {
           name,
           line: field.line,
-          onLabel: field.label.top < field.root.top && field.label.bottom > field.root.top,
+          inside: field.label.top > field.root.top && field.label.bottom < field.root.bottom,
           longest,
           width: Math.floor(field.label.right) - Math.ceil(field.label.left) + 1,
           drawn: {
-            "the leading segment's top edge": drawn(field.edges.leading.top, field.edges.leading.topWidth),
-            "the trailing segment's top edge": drawn(field.edges.trailing.top, field.edges.trailing.topWidth),
             "the left edge": near(px(left, middle), leftColour),
             "the right edge": near(px(right - 1, middle), rightColour),
-            "the bottom edge": [field.edges.leading, field.edges.notch, field.edges.trailing]
-              .every((edge) => drawn(edge.bottom, edge.bottomWidth)),
+            "the bottom edge": drawn(field.edges.notch.bottom, field.edges.notch.bottomWidth),
           },
         };
       });
@@ -2611,13 +2608,13 @@ try {
     for (const field of forced) {
       const edges = Object.entries(field.drawn);
       const missing = edges.filter(([, isDrawn]) => !isDrawn).map(([edge]) => edge);
-      console.log(`  forced colours ${field.name}: the outline's colour runs ${field.longest}px of ${field.width}px across the label; ${edges.length - missing.length}/${edges.length} edges drawn`);
-      if (!field.onLabel) forcedFailures.push(`${field.name}: the label is not floated onto the top edge`);
-      if (field.longest >= 8) forcedFailures.push(`${field.name}: the outline crosses the floated label (${field.longest}px of ${field.width}px in ${field.line})`);
+      console.log(`  forced colours ${field.name}: the top edge runs ${field.longest}px of ${field.width}px across the inside label; ${edges.length - missing.length}/${edges.length} edges drawn`);
+      if (!field.inside) forcedFailures.push(`${field.name}: the label is not inside the container`);
+      if (field.longest < field.width - 2) forcedFailures.push(`${field.name}: the continuous top edge is not drawn across the label (${field.longest}px of ${field.width}px in ${field.line})`);
       if (missing.length > 0) forcedFailures.push(`${field.name}: the outline is not drawn on ${missing.join(", ")}`);
     }
     for (const line of forcedFailures) console.log(`  FAIL ${line}`);
-    assert.deepEqual(forcedFailures, [], "forced colours: the notch leaves the floated label clear and the outline drawn");
+    assert.deepEqual(forcedFailures, [], "forced colours: the continuous ring is drawn above the inside label");
     await forcedContext.close();
     // :autofill and :-webkit-autofill cannot be produced from a page: the
     // browser fills a field, not a script (Playwright does not autofill). The
@@ -2625,16 +2622,14 @@ try {
     // each opens the notch with no top edge. `border-top-style:none` on the
     // input-state selectors exists only inside the media query, so the exact
     // rule is what is looked for — factory sheet and element sheet alike.
-    const inputStateRule = [
-      ".mtrl-text-field__input:not(:placeholder-shown)~.mtrl-text-field__outline .mtrl-text-field__outline-notch",
-      ".mtrl-text-field__input:-webkit-autofill~.mtrl-text-field__outline .mtrl-text-field__outline-notch",
-      ".mtrl-text-field__input:autofill~.mtrl-text-field__outline .mtrl-text-field__outline-notch",
-    ].join(",") + "{border-top-style:none}";
+    // Expressive keeps the continuous ring's top edge painted in the mode;
+    // the 3.16 opt-in opens the legacy notch through the same custom property.
+    const forcedOpen = "border-top-style:var(--mtrl-text-field-outline-open-style, solid)";
     for (const file of ["dist/styles.css", "dist/elements/css/text-field.css"]) {
       const sheet = await Bun.file(file).text();
-      assert(sheet.includes(inputStateRule), `forced colours: ${file} opens the input-state notch with no top edge`);
+      assert(sheet.includes(forcedOpen), `forced colours: ${file} keeps the ring top edge solid by default`);
     }
-    check("text field: in forced colours the notch leaves the floated label clear and the outline is still drawn");
+    check("text field: in forced colours the continuous ring is drawn above the inside label");
 
     // A [dir='rtl'] ancestor outside a shadow root is invisible to the
     // stylesheet inside it, so the mirroring must follow the --rtl class

@@ -10,10 +10,14 @@
 @use '../abstract/theme' as t;
 
 $field: "#{base.$prefix}-text-field";
-$supporting-row: calc(var(--#{$field}-support-line-height, 16px) + var(--#{$field}-support-gap, 2px));
-$filled-corner: var(--#{$field}-container-corner, #{f.get-shape('medium')});
-$outlined-corner: var(--#{$field}-container-corner, #{f.get-shape('extra-small')});
-$outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
+$supporting-row: calc(var(--#{$field}-support-line-height, 12px) + var(--#{$field}-support-gap, 2px));
+// Expressive: 16dp on every corner (m3.material.io text fields: corner radius
+// 16dp). The baseline variant and the 3.16 opt-in set the 4dp top-only corner
+// through the token custom properties.
+$filled-corner: var(--#{$field}-container-corner, #{f.get-shape('large')});
+$filled-corner-bottom: var(--#{$field}-container-corner-bottom, var(--#{$field}-container-corner, #{f.get-shape('large')}));
+$outlined-corner: var(--#{$field}-container-corner, #{f.get-shape('large')});
+$outline: var(--#{$field}-rest-outline, #{t.color('outline')});
 
 @include c.host('text-field') {
   display: inline-block;
@@ -32,8 +36,7 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     width: 100%;
     height: f.density(v.text-field('height'), 40px);
     padding: f.density(24.5px, 12.5px, 3px) v.text-field('padding-horizontal') 0;
-    border-radius: $filled-corner $filled-corner 0 0;
-    border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
+    border-radius: $filled-corner $filled-corner $filled-corner-bottom $filled-corner-bottom;
     background-color: var(--#{$field}-filled-color, #{t.color('surface-container')});
     color: t.color('on-surface');
     white-space: pre;
@@ -48,11 +51,33 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     padding-top: f.density(16.5px, 8.5px, 2px);
   }
 
+  // Outlined expressive: 16dp corner, the label floats inside at the filled
+  // placement, so the text starts 24dp down (1px border + 23.5px padding)
+  // under a label and 16dp down without one.
   &[variant='outlined']::before {
-    padding-top: f.density(15.5px, 7.5px, 2px);
+    padding-top: f.density(23.5px, 11.5px, 3px);
     border: v.text-field('border-width') solid $outline;
     border-radius: $outlined-corner;
     background: none;
+  }
+
+  &[variant='outlined']:not([label])::before {
+    padding-top: f.density(15.5px, 7.5px, 2px);
+  }
+
+  // Baseline filled: M3 baseline's 4dp top-only corner, surface-container-highest
+  // container, 12dp horizontal padding, 16dp supporting text and 1dp active
+  // indicator along the bottom edge. Written out: the pre-upgrade layer
+  // declares no custom property.
+  &[variant='baseline']::before {
+    padding-inline: 12px;
+    border-radius: #{f.get-shape('extra-small')} #{f.get-shape('extra-small')} 0 0;
+    border-bottom: v.text-field('border-width') solid t.color('on-surface-variant');
+    background-color: t.color('surface-container-highest');
+  }
+
+  &[variant='baseline'][label]::after {
+    inset-inline-start: 12px;
   }
 
   // The option is the scale's fourth step. The pre-upgrade layer declares no
@@ -67,17 +92,28 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
       height: calc(#{f.density(v.text-field('height'), 40px)} + #{$supporting-row});
       border-bottom: $supporting-row solid transparent;
       background-clip: padding-box;
+    }
+
+    // Baseline filled keeps its 1dp active indicator at the bottom of the
+    // field (the last pixel of the padding box, above the reserved row).
+    &[variant='baseline']::before {
+      height: calc(#{f.density(v.text-field('height'), 40px)} + 16px + 4px);
+      border-bottom-width: calc(16px + 4px);
       background-image: linear-gradient(to top, #{t.color('on-surface-variant')} v.text-field('border-width'), transparent v.text-field('border-width'));
     }
 
     &[variant='outlined']::before {
-      padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
+      padding-top: calc(#{f.density(23.5px, 11.5px, 3px)} + #{v.text-field('border-width')});
       padding-inline-start: calc(#{v.text-field('padding-horizontal')} + #{v.text-field('border-width')});
       border-width: 0 0 $supporting-row;
       border-radius: $outlined-corner / $outlined-corner $outlined-corner
         calc(#{$outlined-corner} + #{$supporting-row}) calc(#{$outlined-corner} + #{$supporting-row});
       background-image: none;
       box-shadow: inset 0 0 0 v.text-field('border-width') $outline;
+    }
+
+    &[variant='outlined']:not([label])::before {
+      padding-top: calc(#{f.density(15.5px, 7.5px, 2px)} + #{v.text-field('border-width')});
     }
   }
 
@@ -100,12 +136,11 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     letter-spacing: calc(var(--#{$field}-populated-label-tracking, calc(#{m.typography-value('label-small', 'letter-spacing', 0.5px)} / 0.75)) * 0.75);
   }
 
-  // Centred on the field's top edge, which does not move: the field grows
-  // down from it.
-  &[variant='outlined'][label][value]:not([value=''])::after {
-    top: -8px;
-    padding: 0 4px;
-    inset-inline-start: 12px;
+  // Baseline populated label keeps Body Large, as the upgraded baseline field.
+  &[variant='baseline'][label][value]:not([value=''])::after {
+    font-size: calc(#{m.typography-value('body-large', 'font-size', 16px)} * 0.75);
+    font-weight: m.typography-value('body-large', 'font-weight', 400);
+    letter-spacing: calc(#{m.typography-value('body-large', 'letter-spacing', 0.5px)} * 0.75);
   }
 
   // Multiline reserves the textarea's box and first line. Compact multiline
@@ -130,6 +165,13 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
       padding-top: calc(#{f.density(v.text-field('padding-top-multiline'), 8px, 2px)} - #{v.text-field('border-width')});
     }
 
+    // Expressive outlined floats its label inside, so its first line sits
+    // under the label like filled (24dp, compact 12dp); the 1px border is the
+    // rest.
+    &[variant='outlined'][label]::before {
+      padding-top: f.density(23px, 11px, 3px);
+    }
+
     &[supporting-text]:not([supporting-text='']),
     &[maxlength] {
       &::before {
@@ -138,6 +180,14 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
       &[variant='outlined']::before {
         padding-top: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+      }
+
+      &[variant='outlined'][label]::before {
+        padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
+      }
+
+      &[variant='baseline']::before {
+        height: calc(84px + 16px + 4px);
       }
     }
   }
@@ -179,6 +229,10 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     }
 
     &[variant='outlined']::before {
+      padding-top: 11.5px;
+    }
+
+    &[variant='outlined']:not([label])::before {
       padding-top: 7.5px;
     }
 
@@ -189,6 +243,10 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
       }
 
       &[variant='outlined']::before {
+        padding-top: 12.5px;
+      }
+
+      &[variant='outlined']:not([label])::before {
         padding-top: calc(7.5px + #{v.text-field('border-width')});
       }
     }
@@ -199,11 +257,6 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
     &[label][value]:not([value=''])::after {
       top: 0;
-    }
-
-    // Outlined floats its label on the field's top edge, which does not move.
-    &[variant='outlined'][label][value]:not([value=''])::after {
-      top: -8px;
     }
 
     &[type='multiline'] {
@@ -220,6 +273,10 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
         padding-top: calc(8px - #{v.text-field('border-width')});
       }
 
+      &[variant='outlined'][label]::before {
+        padding-top: 11px;
+      }
+
       &[supporting-text]:not([supporting-text='']),
       &[maxlength] {
         &::before {
@@ -228,6 +285,10 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
         &[variant='outlined']::before {
           padding-top: 8px;
+        }
+
+        &[variant='outlined'][label]::before {
+          padding-top: 12px;
         }
       }
     }

@@ -73,10 +73,14 @@ type Snapshot = {
   notchLeft: number;
   notchRight: number;
   expectedWidth: number;
+  fieldWidth: number;
+  labelTop: number;
+  labelCentre: number;
 };
 
 const CASES: Array<{
   name: string;
+  kind: "field" | "select";
   floated: boolean;
   dirMode: DirectionMode;
   markup: string;
@@ -84,20 +88,22 @@ const CASES: Array<{
 
 for (const dirMode of ["ltr", "dir-rtl", "css-rtl"] as const) {
   CASES.push(
-    { name: `text-field resting ${dirMode}`, floated: false, dirMode, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }) },
-    { name: `text-field floated ${dirMode}`, floated: true, dirMode, markup: renderElement("m-text-field", { variant: "outlined", label: "Name", value: "Ada" }) },
-    { name: `select resting ${dirMode}`, floated: false, dirMode, markup: renderElement("m-select", { variant: "outlined", label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>') },
-    { name: `select floated ${dirMode}`, floated: true, dirMode, markup: renderElement("m-select", { variant: "outlined", label: "Country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>') },
+    { name: `text-field resting ${dirMode}`, kind: "field", floated: false, dirMode, markup: renderElement("m-text-field", { variant: "outlined", label: "Name" }) },
+    { name: `text-field floated ${dirMode}`, kind: "field", floated: true, dirMode, markup: renderElement("m-text-field", { variant: "outlined", label: "Name", value: "Ada" }) },
+    { name: `select resting ${dirMode}`, kind: "select", floated: false, dirMode, markup: renderElement("m-select", { variant: "outlined", label: "Country" }, '<m-select-option value="a">Alpha</m-select-option>') },
+    { name: `select floated ${dirMode}`, kind: "select", floated: true, dirMode, markup: renderElement("m-select", { variant: "outlined", label: "Country", value: "a" }, '<m-select-option value="a">Alpha</m-select-option>') },
   );
 }
 
 const readSnapshot = (): Snapshot => {
   const host = document.querySelector("#subject > *")!;
   const root = host.shadowRoot!;
+  const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
   const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
   const notch = root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch")!;
   const nb = notch.getBoundingClientRect();
   const lb = label.getBoundingClientRect();
+  const fb = field.getBoundingClientRect();
   const lStyle = getComputedStyle(label);
   const untransformed = lStyle.width.endsWith("px") ? parseFloat(lStyle.width) : label.offsetWidth;
   return {
@@ -108,6 +114,9 @@ const readSnapshot = (): Snapshot => {
     notchLeft: nb.left,
     notchRight: nb.right,
     expectedWidth: untransformed * 0.75 + 8,
+    fieldWidth: fb.width,
+    labelTop: lb.top - fb.top,
+    labelCentre: lb.top + lb.height / 2 - fb.top,
   };
 };
 
@@ -136,10 +145,12 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<string[]> => {
           return new Promise<Snapshot>((done) => requestAnimationFrame(() => {
             const host = document.querySelector("#subject > *")!;
             const root = host.shadowRoot!;
+            const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
             const label = root.querySelector<HTMLElement>(".mtrl-text-field__label")!;
             const notch = root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch")!;
             const nb = notch.getBoundingClientRect();
             const lb = label.getBoundingClientRect();
+            const fb = field.getBoundingClientRect();
             const lStyle = getComputedStyle(label);
             const untransformed = lStyle.width.endsWith("px") ? parseFloat(lStyle.width) : label.offsetWidth;
             done({
@@ -150,28 +161,49 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<string[]> => {
               notchLeft: nb.left,
               notchRight: nb.right,
               expectedWidth: untransformed * 0.75 + 8,
+              fieldWidth: fb.width,
+              labelTop: lb.top - fb.top,
+              labelCentre: lb.top + lb.height / 2 - fb.top,
             });
           }));
         });
         await page.waitForTimeout(120);
         const settled = await page.evaluate(readSnapshot);
         const isTransparent = (color: string) => color === "rgba(0, 0, 0, 0)" || color === "transparent";
-        const gapOk = item.floated
-          ? isTransparent(before.borderTopColor) && isTransparent(first.borderTopColor) && isTransparent(settled.borderTopColor)
-          : !isTransparent(before.borderTopColor) && !isTransparent(first.borderTopColor) && !isTransparent(settled.borderTopColor);
         const d1 = Math.abs(before.notchWidth - first.notchWidth);
         const d2 = Math.abs(before.notchWidth - settled.notchWidth);
-        const parity = Math.abs(settled.notchWidth - settled.expectedWidth);
-        // Floated label fits inside the notch with >= 3px clearance on both sides
-        // (CSS-inherited RTL floated label pivot is tracked separately in #980).
-        const fitOk = !item.floated || item.dirMode === "css-rtl"
-          ? true
-          : (before.labelLeft >= before.notchLeft + 3 && before.labelRight <= before.notchRight - 3 &&
-             settled.labelLeft >= settled.notchLeft + 3 && settled.labelRight <= settled.notchRight - 3);
-        const ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && parity <= LIMIT && gapOk && fitOk;
-        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(28)}  notch=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} (exp ${settled.expectedWidth.toFixed(2)}) gap=${gapOk} fit=${fitOk}`);
+        const phases = [before, first, settled];
+        const expressive = item.kind === "field";
+        let ok: boolean;
+        let detail: string;
+        if (expressive) {
+          // Expressive outlined: one continuous rounded outline with no notch
+          // gap; the ring fills the field, stays painted when a label floats,
+          // and the floated label sits inside at the top (8px, centre 16px).
+          const widthOk = phases.every(s => Math.abs(s.notchWidth - s.fieldWidth) <= LIMIT);
+          const painted = phases.every(s => !isTransparent(s.borderTopColor));
+          const labelOk = !item.floated || phases.every(s => Math.abs(s.labelTop - 8) <= 1 && Math.abs(s.labelCentre - 16) <= 1);
+          const insideOk = phases.every(s => s.labelLeft >= s.notchLeft - 0.5 && s.labelRight <= s.notchRight + 0.5);
+          ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && widthOk && painted && labelOk && insideOk;
+          detail = `ring=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} field=${settled.fieldWidth.toFixed(2)} painted=${painted} inside=${insideOk} label=${settled.labelTop.toFixed(2)}@${settled.labelCentre.toFixed(2)}`;
+        } else {
+          // Baseline outlined select keeps the notched outline and its gap.
+          const gapOk = item.floated
+            ? isTransparent(before.borderTopColor) && isTransparent(first.borderTopColor) && isTransparent(settled.borderTopColor)
+            : !isTransparent(before.borderTopColor) && !isTransparent(first.borderTopColor) && !isTransparent(settled.borderTopColor);
+          const parity = Math.abs(settled.notchWidth - settled.expectedWidth);
+          // Floated label fits inside the notch with >= 3px clearance on both sides
+          // (CSS-inherited RTL floated label pivot is tracked separately in #980).
+          const fitOk = !item.floated || item.dirMode === "css-rtl"
+            ? true
+            : (before.labelLeft >= before.notchLeft + 3 && before.labelRight <= before.notchRight - 3 &&
+               settled.labelLeft >= settled.notchLeft + 3 && settled.labelRight <= settled.notchRight - 3);
+          ok = before.notchWidth > 0 && d1 <= LIMIT && d2 <= LIMIT && parity <= LIMIT && gapOk && fitOk;
+          detail = `notch=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} (exp ${settled.expectedWidth.toFixed(2)}) gap=${gapOk} fit=${fitOk}`;
+        }
+        console.log(`${ok ? "ok  " : "FAIL"}  ${engine.padEnd(8)}  ${item.name.padEnd(28)}  ${detail}`);
         if (!ok) {
-          failures.push(`${engine} ${item.name}: notch=${before.notchWidth.toFixed(2)}->${first.notchWidth.toFixed(2)}->${settled.notchWidth.toFixed(2)} exp=${settled.expectedWidth.toFixed(2)} gapOk=${gapOk} fitOk=${fitOk}`);
+          failures.push(`${engine} ${item.name}: ${detail}`);
         }
       } finally {
         await page.close();
@@ -189,4 +221,4 @@ const failures = [
   ...await runEngine("webkit"),
 ];
 assert.equal(failures.length, 0, failures.join("\n"));
-console.log("Outlined text-field and select SSR notch check passed in Chromium and WebKit.");
+console.log("Outlined text-field (continuous Expressive ring) and select (baseline notch) SSR check passed in Chromium and WebKit.");

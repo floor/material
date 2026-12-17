@@ -102,10 +102,16 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       const compat = await readLabel(variant, true, true);
       assert(near(compat.paintedFontSize, 12), `${engine} ${variant} 3.16 label keeps 12px`);
       if (variant === "outlined") {
-        // Outlined floated label remains centered on the top outline edge (within 1px)
+        // Expressive outlined floats the label inside like filled: its 16px
+        // line sits 8px down, centre 16px from the top. The 3.16 opt-in keeps
+        // it centred on the top outline edge.
         assert(
-          Math.abs(pop.labelCenterOffsetFromTop) <= 1,
-          `${engine} outlined populated label center offset=${pop.labelCenterOffsetFromTop.toFixed(2)}px, expected ~0px`,
+          Math.abs(pop.labelCenterOffsetFromTop - 16) <= 1,
+          `${engine} outlined populated label center offset=${pop.labelCenterOffsetFromTop.toFixed(2)}px, expected ~16px`,
+        );
+        assert(
+          Math.abs(compat.labelCenterOffsetFromTop) <= 1,
+          `${engine} outlined 3.16 label center offset=${compat.labelCenterOffsetFromTop.toFixed(2)}px, expected ~0px`,
         );
       }
     }

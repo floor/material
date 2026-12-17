@@ -863,6 +863,7 @@ async function installBrowserHelpers(page: Page): Promise<void> {
       borderBottomColor: string;
       boxShadow: string;
       backgroundColor: string;
+      backgroundImage: string;
       height: number;
       opacity: number;
       top: number;
@@ -899,8 +900,10 @@ async function installBrowserHelpers(page: Page): Promise<void> {
         if (field) {
           list.push({ key: "text-field-field::before", node: field, pseudo: "::before" });
         }
+        // Expressive outlined draws one continuous ring on the notch segment;
+        // the legacy three-segment outline uses the leading segment.
         const outlineStart = textField.querySelector(
-          ".mtrl-text-field__outline-leading, .mtrl-text-field__outline-start"
+          ".mtrl-text-field__outline-leading, .mtrl-text-field__outline-start, .mtrl-text-field__outline-notch"
         );
         if (outlineStart) {
           list.push({ key: "text-field-outline-start", node: outlineStart });
@@ -941,6 +944,7 @@ async function installBrowserHelpers(page: Page): Promise<void> {
         borderBottomColor: cs.borderBottomColor,
         boxShadow: pseudoAbsent ? "none" : cs.boxShadow,
         backgroundColor: pseudoAbsent ? "rgba(0, 0, 0, 0)" : cs.backgroundColor,
+        backgroundImage: pseudoAbsent ? "none" : cs.backgroundImage,
         height: pseudoAbsent ? 0 : parseFloat(cs.height) || 0,
         opacity: pseudoAbsent ? 0 : parseFloat(cs.opacity) ?? 1,
         top: parseFloat(cs.top) || 0,
@@ -1211,6 +1215,25 @@ async function installBrowserHelpers(page: Page): Promise<void> {
               bestContrast = Math.max(bestContrast, ratio);
               reason = `filled indicator bar ${barThickness}px (${ratio.toFixed(2)}:1)`;
             }
+          }
+        }
+
+        // 5. Expressive filled TextField: M3 Expressive removes the active
+        // indicator in every state and shows focus with the on-surface state
+        // layer on the container (m3.material.io/components/text-fields/
+        // overview, read 2026-12-17). Accept that layer's gradient for the
+        // expressive filled field only — never the baseline variant, the 3.16
+        // opt-in, or the select, whose pinned baseline keeps its indicator.
+        if (item.key === "self" && mode !== "forced-colors" &&
+            after.backgroundImage !== before.backgroundImage &&
+            after.backgroundImage.includes("gradient")) {
+          const tf = el.closest(".mtrl-text-field");
+          const expressiveFilled = tf?.classList.contains("mtrl-text-field--filled") &&
+            !tf.classList.contains("mtrl-text-field--baseline") &&
+            !tf.classList.contains("mtrl-select");
+          if (expressiveFilled) {
+            visible = true;
+            reason = "expressive filled focus state layer";
           }
         }
       }

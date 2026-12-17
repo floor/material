@@ -85,7 +85,8 @@ export const withAPI =
         // Remove existing variant classes
         classes.remove(
           variantClass("filled"),
-          variantClass("outlined")
+          variantClass("outlined"),
+          variantClass("baseline")
         );
 
         // Add the new variant class
@@ -103,6 +104,12 @@ export const withAPI =
           classes.contains(variantClass("outlined"))
         ) {
           return "outlined";
+        }
+
+        if (
+          classes.contains(variantClass("baseline"))
+        ) {
+          return "baseline";
         }
 
         return "filled"; // Default to filled if no class found

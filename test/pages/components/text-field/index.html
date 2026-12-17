@@ -2,7 +2,7 @@
 <html lang="en" data-theme="baseline" data-theme-mode="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Text field label geometry</title>
+<title>Text field variants and label geometry</title>
 <link rel="stylesheet" href="../../../../dist/styles.css">
 <style>
   body {
@@ -36,8 +36,8 @@
   }
 </style>
 <main>
-  <h1>Text field label geometry</h1>
-  <p>Focus an empty field to float its label. While floated, the filled label starts 8 px from the top, and the outlined notch leaves 4 px on each side.</p>
+  <h1>Text field variants and label geometry</h1>
+  <p>Focus an empty field to float its label. Filled and outlined use the M3 Expressive style: 16 px rounded shape, no active indicator, and the label floats inside the field 8 px from the top (outlined has no notch). Baseline keeps the M3 baseline filled field: 4 px top corners and the 1 px rest / 2 px focus active indicator.</p>
   <p><a href="./pressed-state.html">Try the trailing action’s pressed state</a></p>
   <div id="directions">
     <section id="ltr" aria-labelledby="ltr-heading">
@@ -158,8 +158,10 @@
   const samples = [
     { variant: "filled", label: "Email address", value: "ada@example.com" },
     { variant: "filled", label: "Email address" },
-    { variant: "outlined", label: "Backup email for account recovery", value: "ada@example.com", fractional: true },
+    { variant: "outlined", label: "Backup email for account recovery", value: "ada@example.com" },
     { variant: "outlined", label: "Email address" },
+    { variant: "baseline", label: "Baseline email", value: "ada@example.com" },
+    { variant: "baseline", label: "Baseline email" },
   ];
   const measurements = [];
   const px = value => `${value.toFixed(2)} px`;
@@ -169,13 +171,11 @@
 
   function update() {
     frame = undefined;
-    const readings = measurements.map(({ field, label, notch, fractional }) => {
+    const readings = measurements.map(({ field, label, fractional }) => {
       const box = label.getBoundingClientRect();
-      if (!notch) return `Label top ${px(box.top - field.field.getBoundingClientRect().top)}`;
-      if (!notch.parentElement.classList.contains("mtrl-text-field__outline--notched")) return "Notch closed";
-      const gap = notch.getBoundingClientRect();
+      const top = box.top - field.field.getBoundingClientRect().top;
       const width = fractional ? ` · Label width ${getComputedStyle(label).width.replace("px", " px")}` : "";
-      return `Notch left ${px(box.left - gap.left)} · Right ${px(gap.right - box.right)}${width}`;
+      return `Label top ${px(top)}${width}`;
     });
     for (const [index, { output }] of measurements.entries()) {
       if (output.textContent !== readings[index]) output.textContent = readings[index];
@@ -190,7 +190,8 @@
       sample.className = "sample";
       sample.dir = direction;
       const title = document.createElement("h3");
-      title.textContent = `${variant === "filled" ? "Filled" : "Outlined"} · ${value ? "populated" : "empty"}`;
+      const name = variant === "filled" ? "Filled (expressive)" : variant === "outlined" ? "Outlined (expressive)" : "Baseline filled";
+      title.textContent = `${name} · ${value ? "populated" : "empty"}`;
       const field = createTextField({ variant, label: text, value });
       const label = field.element.querySelector(".mtrl-text-field__label");
       const notch = field.element.querySelector(".mtrl-text-field__outline-notch");

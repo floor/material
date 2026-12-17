@@ -21,7 +21,7 @@ export async function checkTextFieldNames(page: Page): Promise<void> {
     { name: "control-only-hints", config: { ariaLabel: "Code", controlLabelOnly: true, inputMode: "numeric", enterKeyHint: "done", value: "1234" }, expected: "Code" },
     { name: "empty-aria", config: { ariaLabel: "", label: "Email" }, expected: "Email", renamed: "Updated email" },
   ];
-  for (const variant of ["filled", "outlined"]) for (const type of ["text", "multiline"]) {
+  for (const variant of ["filled", "outlined", "baseline"]) for (const type of ["text", "multiline"]) {
     for (const scenario of scenarios) {
       const dom = await page.evaluate(config => {
         const state = window as unknown as NameWindow;

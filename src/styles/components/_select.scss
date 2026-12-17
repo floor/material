@@ -12,8 +12,13 @@ $field: "#{base.$prefix}-text-field";
 $menu: "#{base.$prefix}-menu";
 
 .#{$component} {
-    // Select has its own baseline text-field token set.
+    // Select has its own baseline text-field token set (M3 Text fields
+    // specs, Text field - Select filled/outlined tokens: 1dp/2dp active
+    // indicator, CornerExtraSmallTop / CornerExtraSmall, SurfaceContainerHighest
+    // outlined field, 3dp focused outline).
     @include text-field-baseline.appearance;
+    --#{$field}-focus-underline-height: 2px;
+    --#{$field}-outline-focus-width: 3px;
 
     // Base styles - building on text field base. No width of its own: unsized,
     // a select is the text field's 280px, as <m-select> is; it took 100% of
