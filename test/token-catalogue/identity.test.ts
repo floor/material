@@ -1020,7 +1020,7 @@ describe("catalogue identity gate", () => {
       const graphFor = (name: string, combined: string) => {
         const graph = createCatalogueGraph();
         recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", combined);
-        recordCatalogueSourceOutput(graph, "elements/preupgrade/other.css", "src/styles/elements/_other.scss", "other css");
+        recordCatalogueSourceOutput(graph, "elements/preupgrade/other.css", "src/styles/elements/_other.scss", ".other{color:red}");
         recordCatalogueInputs(graph.members, "src/styles/elements/_other.scss", ["src/styles/elements/_other.scss"]);
         recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css",
           ["src/styles/elements/_index.scss", "src/styles/elements/_other.scss"]);
@@ -1031,8 +1031,8 @@ describe("catalogue identity gate", () => {
         writeFileSync(path, JSON.stringify(receipt));
         return path;
       };
-      const baseGraph = graphFor("base-inputs", "base combined");
-      const graph = graphFor("inputs", "new combined");
+      const baseGraph = graphFor("base-inputs", ".combined{width:1px}");
+      const graph = graphFor("inputs", ".combined{width:2px}");
       const verdict = runGate(pack(root, "changed", after), pack(root, "base", before), { cwd, revision, graph, baseGraph });
       expect(verdict.code).toBe(1);
       expect(verdict.out).toContain("changed member src/styles/elements/_other.scss");
