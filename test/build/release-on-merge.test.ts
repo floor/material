@@ -219,7 +219,7 @@ describe("publish.yml release-on-merge, tag guards, and rollback wiring", () => 
       jobs: Record<string, { if?: string; permissions?: Record<string, string>; outputs?: Record<string, string>; steps: Array<{ name?: string; uses?: string; env?: Record<string, string>; run?: string }> }>;
     };
     expect(workflow.on.push.branches).toEqual(["main", "next"]);
-    expect(workflow.on.workflow_dispatch?.inputs?.version?.required).toBe(true);
+    expect(workflow.on.workflow_dispatch?.inputs?.version?.required).toBe(false);
 
     for (const tagJob of ["verify", "publish", "dist-tags", "github-release"]) {
       expect(workflow.jobs[tagJob]!.if).toBe("github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted");
