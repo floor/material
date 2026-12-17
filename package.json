@@ -731,6 +731,7 @@
     "side-sheet-detached:check": "bun run scripts/check-side-sheet-detached.ts",
     "bottom-sheet-top-inset:check": "bun run scripts/check-bottom-sheet-top-inset.ts",
     "rtl:check": "bun run scripts/check-rtl.ts",
+    "touch-selection:check": "bun run scripts/check-touch-selection.ts",
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
     "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
     "switch-transition:check": "bun run scripts/check-switch-transition.ts && bun run scripts/check-switch-disabled-track.ts && bun run scripts/check-switch-icon-and-shadow.ts",

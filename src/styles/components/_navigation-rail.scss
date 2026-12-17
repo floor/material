@@ -109,7 +109,7 @@ $snap: 0s linear $midpoint;
     color: inherit;
     text-decoration: none;
     cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control;
     transition: block-size $spatial, color $effects;
 
     &[aria-disabled='true'] { opacity: 0.38; cursor: default; }

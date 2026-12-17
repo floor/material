@@ -396,8 +396,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     color: t.color('on-surface');
     touch-action: none;
     cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control($touch-action: null);
     transition: var(--#{$component}-dial-transition, --#{$component}-angle #{$_standard-default-spatial});
     transition-property: --#{$component}-angle, --#{$component}-radius;
 

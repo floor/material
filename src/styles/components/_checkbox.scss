@@ -21,7 +21,7 @@ $component: '#{base.$prefix}-checkbox';
   // Without the base reset: the 4px padding must stay inside the 48px target.
   box-sizing: border-box;
   padding: 4px 0;
-  user-select: none;
+  @include m.touch-control;
 
   // With no label the root is its own 48px target, so the box belongs in its
   // centre: M3 "Icon alignment Center-aligned", (48 - 18) / 2 = 15px a side,

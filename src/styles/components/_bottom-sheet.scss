@@ -129,6 +129,7 @@ $component: "#{base.$prefix}-bottom-sheet";
         background: none;
         cursor: grab;
         touch-action: none; // the sheet handles the gesture, not the browser
+        @include m.touch-control($touch-action: null);
 
         &::before {
             content: "";
