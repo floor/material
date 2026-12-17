@@ -1,6 +1,10 @@
 import type { SearchComponent, SearchConfig, SearchVariant } from "../../src/components/search/types";
-import type { Case } from "./measure";
-import { fieldProperties,interaction,part,runFieldFixture,type ReadState } from "./field-fixture";
+import assert from "node:assert/strict";
+import { settle } from "../browser-settle";
+import { fieldProperties,interaction,part,type ReadState } from "./field-fixture";
+import { createConformanceHarness, fixtureEngine, selectFixtureCases, type Case, type Harness, type CaseResult } from "./measure";
+import { colourThemes, matrixSeed } from "./matrix-colours";
+import { driveState } from "./state-driver";
 
 type Data={searchVariant:SearchVariant; variant:"bar"|"view"; scope?:"avatar"|"fullscreen"; view:"bar"|"docked"|"fullscreen"; direction:"ltr"|"rtl"; state:ReadState; avatar?:boolean; clickable?:boolean; empty?:boolean; noActions?:boolean; intrinsic?:boolean; dockedContent?:"short"|"tall"; blurOnRest?:boolean; trailingPair?:boolean};
 
@@ -205,4 +209,82 @@ probe("probe/bar/trailing-pair", {
 }, [part("trailingNext", ".mtrl-search__trailing > :nth-child(2)")], [surfaceTintGap, supportingTextGap]);
 probe("probe/view/rest", viewProbe, [], [surfaceTintGap, supportingTextGap]);
 probe("probe/view/empty", { ...viewProbe, empty: true }, [], [surfaceTintGap, supportingTextGap]);
-await runFieldFixture("search",cases,id=>["root","header","input","surface","leading","leadingGlyph",...(id.includes("/docked/")||id.includes("/fullscreen/")?["results","suggestion","suggestionText"]:[])]);
+// At a half-channel sRGB blend, CSSOM decimal serialization can round to
+// either side of the midpoint even when the displayed pixel is identical.
+async function readBarBackground(harness: Harness, testCase: Case, row: CaseResult): Promise<void> {
+  const page = harness.page;
+  const themes = row.themes;
+  if (!themes) return;
+  for (const theme of colourThemes) {
+    await page.goto(harness.url);
+    await page.waitForFunction(() => Object.hasOwn(window, "mtrl"));
+    if (theme === "seed") {
+      await page.evaluate(async (seed) => {
+        const path = "/__theme.js";
+        const { applyScheme, createScheme } = await import(path);
+        applyScheme(createScheme(seed), document.documentElement);
+      }, matrixSeed);
+    }
+    await harness.measure([{
+      ...testCase, id: `paint/${testCase.id}`, state: "rest", scheme: theme === "dark" ? "dark" : "light",
+      parts: testCase.parts.filter(({ name }) => name !== "verifiedState"),
+    }]);
+    const measured = themes[theme].container!;
+    measured.style.paintedBackgroundColor = await driveState(page, {
+      id: testCase.id, state: row.state, probe: { target: { selector: input } },
+    }, async () => {
+      const container = page.locator(bar);
+      await settle(page, { read: () => container.evaluate(element => getComputedStyle(element).backgroundColor) });
+      assert.equal(await container.evaluate(element => getComputedStyle(element).backgroundColor),
+        measured.style.backgroundColor, `${testCase.id} (${theme}): captured paint state changed`);
+      const box = await container.boundingBox();
+      assert.ok(box && box.width > 24 && box.height > 24, `${testCase.id}: missing surface to sample`);
+      // The top centre of the bar is inside the background above its text and
+      // between the leading and trailing controls.
+      const png = await page.screenshot({
+        scale: "css", clip: { x: Math.floor(box.x + box.width / 2), y: Math.floor(box.y) + 4, width: 3, height: 3 },
+      });
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 3;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(0, 0, 3, 3).data;
+        const [r, g, b, a] = pixels;
+        if (a !== 255 || pixels.some((channel, index) => channel !== pixels[index % 4])) {
+          throw new Error("The sampled Search bar background is not a single opaque paint");
+        }
+        return `rgb(${r}, ${g}, ${b})`;
+      }, png.toString("base64"));
+    });
+  }
+}
+
+const engine = fixtureEngine();
+const picked = selectFixtureCases(cases);
+const widthOption = process.argv.find(arg => arg.startsWith("--viewport-width="));
+const width = widthOption ? Number(widthOption.slice("--viewport-width=".length)) : undefined;
+assert.ok(width === undefined || (Number.isInteger(width) && width > 0), "Viewport width must be a positive integer");
+const harness = await createConformanceHarness({ component: "search", engine, viewport: width ? { width, height: 600 } : undefined });
+harness.page.setDefaultTimeout(6500);
+const errors: string[] = [];
+harness.page.on("pageerror", error => errors.push(error.message));
+try {
+  if (process.argv.includes("--reduced-motion")) await harness.page.emulateMedia({ reducedMotion: "reduce" });
+  const rows = await harness.measure(picked);
+  for (const [index, row] of rows.entries()) {
+    const required = ["root", "header", "input", "surface", "leading", "leadingGlyph"];
+    if (row.id.includes("/docked/") || row.id.includes("/fullscreen/")) required.push("results", "suggestion", "suggestionText");
+    for (const name of required) {
+      const item = row.parts[name];
+      assert.ok(item && item.rect.width > 0 && item.rect.height > 0, `${row.id}: missing ${name} box`);
+    }
+    if (Object.hasOwn(row.parts, "verifiedState")) assert.ok(row.parts.verifiedState, `${row.id}: interaction did not land`);
+    if (row.id === "probe/bar/rest" || row.id === "probe/bar/pressed") await readBarBackground(harness, picked[index]!, row);
+  }
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ source: harness.source, engine, rows }, null, 2));
+} finally { await harness.close(); }

@@ -25,9 +25,11 @@
  * @module elements
  */
 
+import { bindSuggestions } from "../components/text-field/features/suggestions";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
+import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
 
@@ -102,6 +104,10 @@ const submitOnEnter = (form: HTMLFormElement): void => {
   }
   HTMLFormElement.prototype.requestSubmit.call(form);
 };
+
+// Suggestions are configuration, so reset and reconnection must retain them.
+const choices = new WeakMap<Element, TextFieldConfig["suggestions"]>();
+const owner = (c: TextFieldComponent) => shadowHost(c.input.getRootNode())!;
 
 const textFieldSpec = {
   name: "text-field",
@@ -188,7 +194,16 @@ const textFieldSpec = {
     enterkeyhint: { type: "string", config: "enterKeyHint", update: inputAttribute("enterkeyhint") },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
+  config: host => choices.has(host) ? { suggestions: choices.get(host) } : {},
   properties: {
+    suggestions: {
+      get: c => choices.get(owner(c)),
+      set: (c, value) => {
+        const suggestions = Array.isArray(value) ? value : undefined;
+        choices.set(owner(c), suggestions);
+        bindSuggestions(c, { suggestions });
+      },
+    },
     value: { get: (c) => c.getValue(), set: (c, v) => void c.setValue(String(v ?? "")) },
   },
   methods: ["select", "setError"] as const,

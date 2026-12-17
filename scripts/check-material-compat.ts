@@ -209,7 +209,8 @@ try {
     assert.equal(selected.focusVisible, true, `${id}: keyboard focus is on the chip or its action`);
     assert.equal(selected.ring !== null, variant === "filter", `${id}: focus ring path`);
     assert.deepEqual([selected.selected, resting.selected, reselected.selected], [true, false, true], id);
-    assert.deepEqual(resting.corners, [8, 8, 8, 8], `${id}: deselected corners`);
+    const restingCorner = includeCompat && zone === "previous" ? 8 : 12;
+    assert.deepEqual(resting.corners, Array(4).fill(restingCorner), `${id}: deselected corners`);
     const selectedOutline = includeCompat && zone === "previous" ? "1px" : "0px";
     const actual = [selected.outline, resting.outline, reselected.outline].join("/");
     const expected = `${selectedOutline}/1px/${selectedOutline}`;

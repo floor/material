@@ -11,8 +11,18 @@
  * Compose is the other column: `COMPOSE_TOKENS_DIR=.compose-tokens-41.1.19
  * bun run scripts/conformance/compose-tokens.ts --only=ExtendedFabSmallTokens,…`.
  */
+import { compileString } from "sass";
+import { sassOptions } from "../build-styles";
 import { assertFixture, createConformanceHarness, fixtureEngine, selectFixtureCases, type Case } from "./measure";
 import type { StateProbe } from "./state-driver";
+
+// The shipped component sheets keep literal type values; the opt-in
+// typescale-token profile is where the LabelLarge role declaration is visible
+// (components may not read --mtrl-sys-typescale-* in the default sheet).
+const baselineRoleCss = compileString(
+  '@use "config" with ($typescale-tokens: true);\n@use "components/extended-fab";',
+  sassOptions(),
+).css;
 
 const SIZES = ["small", "medium", "large"] as const;
 const VARIANTS = ["primary-container", "secondary-container", "tertiary-container", "primary", "secondary", "tertiary"] as const;
@@ -20,7 +30,7 @@ const VARIANTS = ["primary-container", "secondary-container", "tertiary-containe
 const parts = [
   { name: "root", selector: ".mtrl-extended-fab" },
   { name: "icon", selector: ".mtrl-extended-fab__icon" },
-  { name: "text", selector: ".mtrl-extended-fab__text" },
+  { name: "text", selector: ".mtrl-extended-fab__text", roleDeclarations: true },
   { name: "state layer", selector: ".mtrl-extended-fab", pseudo: "::before" as const },
 ];
 const rippleWave = { name: "ripple wave", selector: ".mtrl-ripple-wave" };
@@ -169,7 +179,7 @@ cases.push({
   parts: [
     { name: "root", selector: ".mtrl-extended-fab" },
     { name: "icon", selector: ".mtrl-extended-fab__icon" },
-    { name: "text", selector: ".mtrl-extended-fab__text" },
+    { name: "text", selector: ".mtrl-extended-fab__text", roleDeclarations: true },
     rippleWave,
   ],
   properties: ["opacity", "backgroundColor", "width", "height"],
@@ -190,8 +200,8 @@ for (const size of ["medium", "large"] as const) {
   cases.push({ id: `primary-container/${size}/hover`, state: "hover", mount, config: { variant: "primary-container", size }, parts, properties });
 }
 
-// The public string option still accepts "surface". Measure the rendered
-// fallback without introducing a surface colour or changing the product.
+// Surface color style with the expressive small size: size and variant stay
+// independently configurable (#1154).
 const surfaceParts = [...parts, { name: "label-text", selector: ".mtrl-extended-fab__text" }];
 const surface = { variant: "surface", size: "small" };
 for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
@@ -212,6 +222,30 @@ for (const state of ["rest", "hover", "focus-visible", "pressed"] as const) {
   });
 }
 
+// Baseline Surface color style (#1154): the surface tokens name the baseline
+// extended FAB geometry and LabelLarge typography, witnessed at size: "baseline".
+const surfaceBaseline = { variant: "surface", size: "baseline" };
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `surface/baseline/${state}`, mount, config: surfaceBaseline, state,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
+    stateProbe: state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe,
+  });
+}
+for (const state of ["rest", "hover", "focus", "pressed"] as const) {
+  cases.push({
+    id: `surface/baseline/lowered/${state}`, mount, config: { ...surfaceBaseline, emphasis: "lowered" }, state,
+    parts: state === "pressed" ? [...parts, rippleWave] : parts, properties,
+    stateProbe: {
+      ...(state === "pressed" ? pressedProbe : state === "rest" ? restProbe : stateProbe),
+      marker: state === "pressed" ? pressedProbe.marker : { selector: ".mtrl-extended-fab--lowered" },
+    },
+  });
+}
+
+for (const testCase of cases) {
+  if (testCase.id.includes("/baseline")) testCase.styles = baselineRoleCss;
+}
 const chosen = selectFixtureCases(cases);
 const engine = fixtureEngine();
 

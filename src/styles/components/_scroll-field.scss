@@ -30,10 +30,19 @@ $component: '#{base.$prefix}-scroll-field';
   &__container {
     position: relative;
     box-sizing: border-box;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     align-items: center;
-    justify-content: center;
-    height: var(--#{base.$prefix}-scroll-field-height, 200px);
+    justify-items: center;
+    // Measurements: scroll fields hug their contents by default, down to a
+    // minimum width and height per size (minimum height 120dp). The 120px
+    // default hugs to that minimum and crops the neighbouring rows at the
+    // edges, as the M3 figures and Guidelines -> Adaptive design show.
+    // https://m3.material.io/components/scroll-fields/specs read 2026-12-16.
+    // https://m3.material.io/components/scroll-fields/guidelines read 2026-12-16.
+    width: max-content;
+    height: var(--#{base.$prefix}-scroll-field-height, 120px);
     min-height: 120px;
     min-width: var(--#{base.$prefix}-scroll-field-min-width, 100px);
     padding-inline: var(--#{base.$prefix}-scroll-field-padding-inline, 16px);
@@ -87,8 +96,43 @@ $component: '#{base.$prefix}-scroll-field';
     width: var(--#{base.$prefix}-scroll-field-width, 120px);
   }
 
+  // One cell holds the hidden width sizers, the scrolling list and the input.
+  // The value sizer lists every formatted value on its own line; a pre block's
+  // max-content width is its widest line, without measuring in script. The
+  // input sizer adds the live input text while input mode is active.
+  &__list,
+  &__sizer {
+    grid-area: 1 / 1;
+  }
+
+  &__sizer {
+    display: block;
+    visibility: hidden;
+    pointer-events: none;
+    height: 0;
+    overflow: hidden;
+    white-space: pre;
+    font-family: inherit;
+    font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
+    line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
+    font-weight: 500;
+    letter-spacing: -0.25px;
+    text-align: center;
+    min-width: 0;
+  }
+
+  &__sizer--input {
+    display: none;
+  }
+
+  &--active &__sizer--input {
+    display: block;
+  }
+
   &__list {
     position: relative;
+    min-width: 0;
+    min-height: 0;
     width: 100%;
     height: 100%;
     display: flex;
@@ -120,10 +164,13 @@ $component: '#{base.$prefix}-scroll-field';
     white-space: nowrap;
     transition: color 120ms ease, font-size 120ms ease;
 
+    // md.sys.typescale.emphasized.display-large: 57px / 64px, weight 500,
+    // tracking -0.25px (#1388).
     [data-selected] > & {
       font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
       line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
       font-weight: 500;
+      letter-spacing: -0.25px;
       color: t.color('on-surface');
     }
 
@@ -148,9 +195,10 @@ $component: '#{base.$prefix}-scroll-field';
     background: transparent;
     text-align: center;
     font-family: inherit;
-    font-size: 57px;
-    line-height: 64px;
+    font-size: var(--#{base.$prefix}-scroll-field-active-font-size, 57px);
+    line-height: var(--#{base.$prefix}-scroll-field-active-line-height, 64px);
     font-weight: 500;
+    letter-spacing: -0.25px;
     color: t.color('primary');
     caret-color: t.color('primary');
 

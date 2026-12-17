@@ -6,6 +6,7 @@ export { default as createTextField } from "./text-field";
 // Export types
 export type {
   TextFieldConfig,
+  TextFieldSuggestion,
   TextFieldVariant,
   TextFieldComponent,
   TextFieldDensity,

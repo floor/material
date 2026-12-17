@@ -66,6 +66,17 @@ export interface MenuItem<TData = unknown> {
   icon?: string;
 
   /**
+   * Optional icon to display after the text, before the shortcut.
+   * The trailing slot the M3 menus anatomy places between the label and the
+   * trailing text; a selected item's check and a submenu's arrow keep their
+   * own place at the item's end. Decorative beside a text: it does not change
+   * the item's accessible name, click target or keyboard semantics.
+   * Markup (HTML). Not sanitized by default: see Markup and sanitizing.
+   * Accepts an HTML string (typically SVG).
+   */
+  trailingIcon?: string;
+
+  /**
    * Optional keyboard shortcut hint to display
    * Shown at the end of the menu item
    */
@@ -143,12 +154,29 @@ export interface MenuGap {
   id?: string;
 }
 
+export interface MenuSectionLabel {
+  /**
+   * Type must be 'section-label' to differentiate from regular menu items
+   */
+  type: "section-label";
+
+  /**
+   * Label text rendered for the section
+   */
+  text: string;
+
+  /**
+   * Optional ID for the section label
+   */
+  id?: string;
+}
+
 /**
- * Combined type for menu content items (regular items, dividers or gaps)
+ * Combined type for menu content items (regular items, dividers, gaps, or section labels)
  *
  * @category Components
  */
-export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuGap;
+export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuGap | MenuSectionLabel;
 
 /**
  * Configuration interface for the Menu component
@@ -156,7 +184,7 @@ export type MenuContent<TData = unknown> = MenuItem<TData> | MenuDivider | MenuG
  * @category Components
  */
 /** Menu variants */
-export type MenuVariant = "baseline" | "vertical";
+export type MenuVariant = "baseline" | "vertical" | "horizontal";
 
 /** Colour mappings for the vertical menu */
 export type MenuColor = "standard" | "vibrant";
@@ -214,17 +242,18 @@ export interface MenuConfig {
   items: MenuContent[];
 
   /**
-   * Menu variant. `'vertical'` is the M3 expressive menu: a rounded
+   * Menu variant. `'vertical'` is the M3 expressive vertical menu: a rounded
    * container holding items that sit apart and change shape as they are
-   * hovered, focused, pressed or selected. `'baseline'` restores the
-   * squared 4dp container and 48dp items.
+   * hovered, focused, pressed or selected. `'horizontal'` arranges items in a
+   * pill-shaped row. `'baseline'` restores the squared 4dp container and
+   * 48dp items.
    * @default 'vertical'
    */
   variant?: MenuVariant;
 
   /**
-   * Colour mapping for the vertical variant. `'vibrant'` is tertiary-based
-   * and more prominent, so it should be used sparingly.
+   * Colour mapping for the expressive (`'vertical'` / `'horizontal'`) variants.
+   * `'vibrant'` is tertiary-based and more prominent, so it should be used sparingly.
    */
   color?: MenuColor;
 

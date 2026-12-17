@@ -720,9 +720,7 @@ try {
 
   const widthAttrs = ' two-pane-min-width="780" fixed-pane-width="340"';
   await runRow("handwritten-custom-width-recipe", async () => {
-    const guide = await Bun.file(resolve(root, "guides/scaffold.md")).text();
-    const recipe = guide.match(/```css\n([\s\S]+?)\n```/)?.[1];
-    assert(recipe, "The scaffold guide contains the literal CSS recipe");
+    const recipe = await Bun.file(resolve(root, "scripts/fixtures/scaffold-custom-widths-recipe.css")).text();
     const dist = (path: string) => Bun.file(resolve(root, "dist", path)).text();
     const preupgrade = await dist("elements/preupgrade.css");
     const scaffold = await dist("styles/scaffold.css");

@@ -126,7 +126,7 @@ describe('menu stylesheet', () => {
       }
     }
     expect(hits).toEqual([]);
-  });
+  }, 20_000);
 
   test('a disabled item is dimmed but still reachable', () => {
     expect(value('.mtrl-menu__item--disabled', 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');

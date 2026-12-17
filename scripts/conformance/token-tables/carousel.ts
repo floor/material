@@ -8,16 +8,19 @@ import type { ComponentTables } from "../token-tables";
 const tables: ComponentTables = {
   parts: {
     container: "first",
+    "state-layer": "firstLayer",
+    "pressed.state-layer": "firstLayer",
     "focus-visible.indicator.color": "focusRing",
   },
   cases: [
     { match: { state: "hover" }, fixtureCase: "multi-browse/hover" },
     { match: { state: "focus-visible" }, fixtureCase: "multi-browse/focus" },
     { match: { state: "pressed" }, fixtureCase: "multi-browse/pressed" },
+    { match: { state: "disabled" }, fixtureCase: "multi-browse/disabled" },
     { match: { state: "rest" }, fixtureCase: "multi-browse/base/light" },
   ],
-  manual: [
-    { suffix: "carousel-item.container.shadow-color", reason: "The carousel item at rest has no elevation shadow paint." },
+  declared: [
+    { suffix: "carousel-item.container.shadow-color", reason: "The carousel item at rest has no elevation shadow paint (Level0)." },
   ],
 };
 

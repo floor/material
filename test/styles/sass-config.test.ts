@@ -38,6 +38,7 @@ describe("public configure-once Sass", () => {
   // scrim in components/_dialog.scss.
   // The inline time picker reservation and wrapped labels in
   // elements/_timepicker.scss refresh the pre-upgrade pins.
+  // Text Field Expressive first-paint styles move the elements digest (#1791).
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
   // The segmented button logical corner radii in
@@ -50,16 +51,22 @@ describe("public configure-once Sass", () => {
   // The app bar pre-upgrade rules move the elements entry.
   // The surface tint alias in themes/_base-theme.scss also moves the main entry.
   // The XS connected inner/outer corner split in components/_button-group.scss moves main.
+  // The held navigation drawer ripple coverage in components/_drawer.scss moves main.
   // The select-owned menu cap in components/_select.scss moves the main digest.
+  // Link hit regions and focus states in components/_card.scss move the main digest.
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
   // The time picker period alignment in components/_timepicker.scss moves main.
+  // The menu item trailing icon slot in components/_menu.scss moves main.
   // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   // The disabled List action state layer in components/_list.scss moves main.
   // The baseline slider styles in components/_slider.scss move main.
   // The small inactive menu corner in components/_menu.scss moves main (#1778).
   // Baseline small FAB and baseline extended FAB pre-upgrade rules in
   // elements/_fab.scss and elements/_extended-fab.scss move elements.
+  // The branded FAB variant in components/_fab.scss (#1125) moves main.
+  // The baseline Surface color style in components/_fab.scss and
+  // components/_extended-fab.scss moves main.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);
