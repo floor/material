@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, previewIsCurrent, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags } from "../../scripts/next-preview";
+import { nextVersion, previewIsCurrent, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
 import { run } from "../../scripts/package-fixture";
 
@@ -148,6 +148,123 @@ test("verifies the next tag and rejects any latest change", () => {
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.18.6")).toThrow();
 });
 
+function fakeClock() {
+  let time = 0;
+  const sleeps: number[] = [];
+  return {
+    now: () => time,
+    sleep: async (ms: number) => { sleeps.push(ms); time += ms; },
+    sleeps,
+    get time() { return time; },
+  };
+}
+
+test("polls npm dist-tags through a transient stale next tag past 50 seconds", async () => {
+  const clock = fakeClock();
+  const reads = [
+    { latest: "3.19.0", next: "3.20.0-next.8" },
+    { latest: "3.19.0", next: "3.20.0-next.8" },
+    { latest: "3.19.0", next: "3.20.0-next.8" },
+    { latest: "3.19.0", next: "3.20.0-next.8" },
+    { latest: "3.19.0", next: "3.20.0-next.9" },
+  ];
+  let index = 0;
+  const result = await pollPreviewTags({
+    version: "3.20.0-next.9",
+    latest: "3.19.0",
+    fetchTags: async () => reads[Math.min(index++, reads.length - 1)]!,
+    sleep: clock.sleep,
+    now: clock.now,
+  });
+  expect(result).toEqual({ latest: "3.19.0", next: "3.20.0-next.9" });
+  expect(clock.time).toBe(60_000);
+  expect(clock.sleeps).toEqual([5_000, 10_000, 15_000, 30_000]);
+});
+
+test("fails at the ~10 minute bound quoting the last next and latest values", async () => {
+  const clock = fakeClock();
+  const stale = { latest: "3.19.0", next: "3.20.0-next.8" };
+  let calls = 0;
+  let error: Error | undefined;
+  try {
+    await pollPreviewTags({
+      version: "3.20.0-next.9",
+      latest: "3.19.0",
+      fetchTags: async () => { calls += 1; return stale; },
+      sleep: clock.sleep,
+      now: clock.now,
+    });
+  } catch (caught) {
+    error = caught as Error;
+  }
+  expect(error).toBeDefined();
+  expect(error!.message).toContain("600");
+  expect(error!.message).toContain("next=3.20.0-next.8");
+  expect(error!.message).toContain("latest=3.19.0");
+  expect(clock.time).toBe(600_000);
+  expect(calls).toBeGreaterThan(10);
+});
+
+test("fails immediately when npm latest drifts from PRIOR_LATEST", async () => {
+  const clock = fakeClock();
+  let calls = 0;
+  let error: Error | undefined;
+  try {
+    await pollPreviewTags({
+      version: "3.20.0-next.9",
+      latest: "3.19.0",
+      fetchTags: async () => { calls += 1; return { latest: "3.20.0", next: "3.20.0-next.8" }; },
+      sleep: clock.sleep,
+      now: clock.now,
+    });
+  } catch (caught) {
+    error = caught as Error;
+  }
+  expect(error).toBeDefined();
+  expect(error!.message).toContain("latest");
+  expect(error!.message).toContain("3.20.0");
+  expect(calls).toBe(1);
+  expect(clock.sleeps).toEqual([]);
+});
+
+test("retries HTTP errors and quotes the last error at the poll bound", async () => {
+  const clock = fakeClock();
+  let calls = 0;
+  let error: Error | undefined;
+  try {
+    await pollPreviewTags({
+      version: "3.20.0-next.9",
+      latest: "3.19.0",
+      fetchTags: async () => { calls += 1; throw new Error("npm dist-tags request failed: HTTP 503"); },
+      sleep: clock.sleep,
+      now: clock.now,
+    });
+  } catch (caught) {
+    error = caught as Error;
+  }
+  expect(error).toBeDefined();
+  expect(error!.message).toContain("HTTP 503");
+  expect(clock.time).toBe(600_000);
+  expect(calls).toBeGreaterThan(10);
+});
+
+test("reads dist-tags with Cache-Control no-cache and reports HTTP failures", async () => {
+  let seenUrl = "";
+  let seenHeaders: HeadersInit | undefined;
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    seenUrl = String(url);
+    seenHeaders = init?.headers;
+    return new Response(JSON.stringify({ latest: "3.19.0", next: "3.20.0-next.9" }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const read = await readPreviewTags("https://example.test/dist-tags", fakeFetch);
+  expect(read).toEqual({ latest: "3.19.0", next: "3.20.0-next.9" });
+  expect(seenUrl).toBe("https://example.test/dist-tags");
+  const headers = seenHeaders as Record<string, string> | Headers;
+  expect(headers instanceof Headers ? headers.get("Cache-Control") : headers["Cache-Control"]).toBe("no-cache");
+  const failing = (async () => new Response("unavailable", { status: 503 })) as unknown as typeof fetch;
+  await expect(readPreviewTags("https://example.test/dist-tags", failing)).rejects.toThrow("HTTP 503");
+});
+
 test("the scheduled verifier is separate from the trusted publisher", async () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
   const workflow = YAML.parse(await Bun.file(".github/workflows/publish.yml").text()) as {
@@ -173,6 +290,10 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
   expect(commands).toMatch(/npm publish .*--provenance.*--tag next/);
   expect(commands).not.toContain("--tag latest");
   expect(commands).toContain("tags.latest !== process.env.PRIOR_LATEST");
-  expect(workflow.jobs["preview-dist-tags"]!.steps.map(step => step.run).join("\n")).toContain("next-preview.ts tags");
+  const distTagsSteps = workflow.jobs["preview-dist-tags"]!.steps.map(step => step.run).join("\n");
+  expect(distTagsSteps).toContain("next-preview.ts poll-tags");
+  expect(distTagsSteps).toContain('poll-tags "$VERSION" "$PRIOR_LATEST"');
+  expect(distTagsSteps).not.toContain("for delay in 1 2 4 8 16");
+  expect(distTagsSteps).not.toContain('sleep "$delay"');
   expect(verify.steps.map(step => step.run).join("\n")).not.toMatch(/git push|npm publish/);
 });
