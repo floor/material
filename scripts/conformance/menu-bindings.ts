@@ -44,7 +44,10 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],
   ["container-elevation/segmented/rest", "Group surface elevation", "elevation", "segmented/light/unselected/rest", { part: "group", read: "elevation" }, "SegmentedMenuTokens.ContainerElevation", "segmented"],
   ["group-container-colour/segmented/rest", "Standard group surface colour", "colour", "segmented/light/unselected/rest", css("group", "backgroundColor"), "SegmentedMenuTokens.GroupContainerColor", "segmented"],
-  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "item", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
+  // The group's own padding, read at the list it wraps: the item's painted
+  // inset additionally carries the item's target-slot margin, which is not
+  // what the token describes (#1778).
+  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "groupList", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
   ["group-inner-corner/segmented/rest", "Group inner corner radius", "shape", "segmented/light/unselected/rest", css("group", "borderBottomLeftRadius"), "SegmentedMenuTokens.GroupShape", "segmented"],
   ["inactive-container-radius/segmented/inactive", "Inactive opener menu corner radius", "shape", "standard/submenu-active", css("root", "borderTopLeftRadius"), "SegmentedMenuTokens.InactiveContainerShape", "segmented"],
   ["item-height/segmented/rest", "One-line item height", "size", "segmented/light/unselected/rest", { part: "item", box: "height" }, "SegmentedMenuTokens.Item", "segmented"],
