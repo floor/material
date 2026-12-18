@@ -2554,6 +2554,7 @@
   "TextFieldVariant": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
     ]

@@ -281,6 +281,7 @@ dialog.#{$component} {
         border: none;
         border-radius: 50%;
         cursor: pointer;
+        @include m.touch-control;
         color: t.color("on-surface-variant");
         transition: background-color v.motion("duration-short2")
             v.motion("easing-standard");

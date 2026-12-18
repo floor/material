@@ -72,7 +72,7 @@
   "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/m3/outlined-text-field/focus/indicator/outline/color": {
-  "reason": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary."
+  "reason": "The baseline token set pins md.comp.outlined-text-field.focus.outline.color Primary (and md.comp.outlined-text-field.focus.indicator.outline.color Secondary) in the same focused token set; the Expressive style keeps the focused outline in outline-variant at the rest 1px width (m3.material.io text-fields state image; alpha02 tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant, TextFieldDefaults.kt:1642). This row measures the 3.16 Baseline opt-in, whose focused outline keeps the baseline Primary; the Expressive default is covered by text-field-expressive:check."
  },
  "text-field/m3/outlined-text-field/input-text/font": {
   "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
@@ -87,7 +87,7 @@
   "reason": "Computed font-family. The default stack follows #1332. Each typography metric retains its own measurement."
  },
  "text-field/outline-width/outlined-focus": {
-  "reason": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
+  "reason": "This row measures the 3.16 Baseline opt-in, which keeps the baseline 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). The Expressive default keeps the rest 1px outline-variant line on focus, as the m3.material.io text-fields state image shows and alpha02 tonalOutlinedTextFieldColors sets (TextFieldDefaults.kt:1642), covered by text-field-expressive:check. Select keeps 3dp through its token set.",
   "compose": {
    "value": "2dp",
    "file": "TextFieldDefaults.kt",
@@ -201,6 +201,9 @@
    "section": "Filled text field measurements · Target size",
    "read": "2026-12-01"
   }
+ },
+ "text-field/m3/text-fields/focused/state-layer/opacity": {
+  "reason": "The m3.material.io Expressive text fields state image shows the filled focused container equal to enabled (no focus state layer), and alpha02 tonalTextFieldColors sets focusedContainerColor = SurfaceContainer (TextFieldDefaults.kt:763) with no focus state layer. The legacy md.comp.text-fields.focused.state-layer.opacity 0.1 token is not painted by the Expressive filled field; the 3.16 opt-in also sets --focus-layer: none. The Expressive default keeps the container surface-container on focus."
  },
  "text-field/trailing-action-focus-ring/filled/focus": {
   "reason": "The website's visible ring stays. WCAG 2.4.7 Focus Visible: \"Any keyboard operable user interface has a mode of operation where the keyboard focus indicator is visible.\" WCAG 1.4.11 Non-text Contrast: \"The visual presentation of the following have a contrast ratio of at least 3:1 against adjacent color(s):\" User Interface Components: \"Visual information required to identify user interface components and states, except for inactive components or where the appearance of the component is determined by the user agent and not modified by the author.\" Measured: the 3 px Secondary ring at a 2 px offset (3 px at -3 px on the sheet handle and the list row) is 6.13:1 against Surface in light, 10.91:1 in dark and 6.18:1 in the seed theme; for illustration, Secondary at 10% over Surface composites to 1.15:1, 1.21:1 and 1.15:1; the pinned Ripple.kt uses each component's LocalContentColor, so a component's own layer contrast is not computed here. Resolved by the accessibility clause; no component change.",

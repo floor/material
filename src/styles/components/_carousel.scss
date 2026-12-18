@@ -79,7 +79,7 @@ $component: '#{base.$prefix}-carousel';
     // https://m3.material.io/components/carousel/specs
     background-color: t.color('surface');
     will-change: transform, clip-path;
-    user-select: none;
+    @include m.touch-control;
 
     // An off-screen item stays in the accessibility tree, so its paint is
     // clipped away instead of its visibility. The engine sets that clip inline,

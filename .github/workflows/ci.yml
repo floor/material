@@ -48,6 +48,9 @@ on:
   merge_group:
   schedule:
     - cron: "17 3 * * *"
+  # Manual dispatch: release automation dispatches CI on release branches and
+  # the daily preview runs after a dispatched CI run on next.
+  workflow_dispatch:
 
 permissions:
   contents: read

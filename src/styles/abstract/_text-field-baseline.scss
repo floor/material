@@ -5,8 +5,18 @@
 
 $field: "#{base.$prefix}-text-field";
 
+// The M3 baseline field tokens, from Compose FilledTextFieldTokens.kt and
+// OutlinedTextFieldTokens.kt at 08ec699d (conformance/compose-tokens-1.5.0.json,
+// FilledTextFieldTokens.kt at line 3327, OutlinedTextFieldTokens.kt at line 6347).
+// Shared by the `baseline` variant, the 3.16 compatibility opt-in and Select
+// (whose own M3 token set stays baseline). Each custom property is read by the
+// component stylesheet, so a custom element's shadow tree receives the same
+// appearance through inheritance without a second rule set.
 @mixin appearance {
+  // FilledTextFieldTokens.ContainerShape is CornerExtraSmallTop: 4dp on the top
+  // two corners only; the bottom corners stay square.
   --#{$field}-container-corner: #{f.get-shape("extra-small")};
+  --#{$field}-container-corner-bottom: 0px;
   --#{$field}-affix-color: #{t.color("on-surface-variant")};
   --#{$field}-support-size: #{m.typography-value("body-small", "font-size", 12px)};
   --#{$field}-support-line-height: #{m.typography-value("body-small", "line-height", 16px)};
@@ -18,8 +28,36 @@ $field: "#{base.$prefix}-text-field";
   --#{$field}-error-hover-layer: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
   --#{$field}-disabled-fill: #{t.alpha("on-surface", 0.04)};
   --#{$field}-rest-outline: #{t.color("outline")};
+  // Baseline outlined states: hover on-surface, focus primary at 3dp
+  // (OutlinedTextFieldTokens.HoverOutlineColor / FocusOutlineColor /
+  // FocusOutlineWidth in material3 1.6.0-alpha02, and the DSDB baseline set).
+  --#{$field}-outline-hover-color: #{t.color("on-surface")};
+  --#{$field}-outline-focus-color: #{t.color("primary")};
+  --#{$field}-outline-focus-width: 3px;
+  --#{$field}-outlined-hover-layer: none;
   --#{$field}-focus-layer: none;
   --#{$field}-populated-label-size: #{m.typography-value("body-large", "font-size", 16px)};
   --#{$field}-populated-label-weight: #{m.typography-value("body-large", "font-weight", 400)};
   --#{$field}-populated-label-tracking: #{m.typography-value("body-large", "letter-spacing", 0.5px)};
+  // ActiveIndicatorHeight 1dp rest, FocusActiveIndicatorHeight 2dp;
+  // ActiveIndicatorColor OnSurfaceVariant, HoverActiveIndicatorColor OnSurface.
+  --#{$field}-indicator-width: 1px;
+  --#{$field}-indicator-rest: #{t.color("on-surface-variant")};
+  --#{$field}-indicator-hover: #{t.color("on-surface")};
+  --#{$field}-focus-underline-height: 2px;
+  // FocusLabelColor Primary (LabelColor OnSurfaceVariant is the default).
+  --#{$field}-focus-label-color: #{t.color("primary")};
+  // Baseline outlined: label centred on the top edge in a notched outline.
+  // 1 switches the outlined rules to the baseline geometry and motion.
+  --#{$field}-outlined-legacy: 1;
+  --#{$field}-outlined-floated-start: 16px;
+  --#{$field}-outlined-hover-label-color: #{t.color("on-surface")};
+  --#{$field}-outline-segment-display: block;
+  --#{$field}-outline-notch-flex: 0 0 auto;
+  --#{$field}-outline-notch-width: 0px;
+  --#{$field}-outline-notch-max-width: calc(100% - 24px);
+  --#{$field}-outline-notch-inline-width: 0px;
+  --#{$field}-outline-notch-radius: 0px;
+  --#{$field}-outline-open-color: transparent;
+  --#{$field}-outline-open-style: none;
 }

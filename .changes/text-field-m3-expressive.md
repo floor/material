@@ -1,3 +1,3 @@
-Section: Fixed
+Section: Changed
 
-**Text field**: Uses Expressive styles with a 2 px focus underline. Outlined corners stay 4 px in M3 and MD2. The 3.16 opt-in keeps the earlier style. (#1791)
+**Text field**: Filled and outlined use M3 Expressive: 16px corners, no indicator, outlined label inside without a notch. 3.16 opt-in keeps old style. (#1791)

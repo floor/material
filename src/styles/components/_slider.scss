@@ -31,7 +31,7 @@ $component: '#{base.$prefix}-slider';
   width: 100%;
   display: flex;
   flex-direction: column;
-  user-select: none;
+  @include m.touch-control($touch-action: null);
   touch-action: none;
 
   // Decoration inherits theme colours directly, without JavaScript subscriptions.

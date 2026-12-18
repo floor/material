@@ -150,9 +150,16 @@ const measure = (page: Page, last: number, vertical: boolean, atEnd: boolean, {
       return Array.from(scroller.querySelectorAll<HTMLElement>(".mtrl-carousel__item"), element => {
         const node = element.getBoundingClientRect();
         const style = getComputedStyle(element);
-        const inset = Number((vertical ? /^inset\(([\d.]+)px 0(?:px)?/ : /^inset\(0(?:px)? ([\d.]+)px/).exec(style.clipPath)?.[1] ?? 0);
-        const start = (vertical ? node.top - bounds.top : rtl ? bounds.right - node.right : node.left - bounds.left) + inset;
-        const end = (vertical ? node.bottom - bounds.top : rtl ? bounds.right - node.left : node.right - bounds.left) - inset;
+        const raw = /^inset\(([^)]+)\)/.exec(style.clipPath)?.[1]?.split(/\s+round\s+/)[0]?.trim().split(/\s+/) ?? [];
+        const sides = raw.map(value => (value.endsWith("%") ? 0 : parseFloat(value) || 0));
+        const topInset = sides[0] ?? 0;
+        const rightInset = sides.length <= 1 ? topInset : sides[1] ?? 0;
+        const bottomInset = sides.length >= 3 ? sides[2] ?? topInset : topInset;
+        const leftInset = sides.length >= 4 ? sides[3] ?? rightInset : rightInset;
+        const startInset = vertical ? topInset : rtl ? rightInset : leftInset;
+        const endInset = vertical ? bottomInset : rtl ? leftInset : rightInset;
+        const start = (vertical ? node.top - bounds.top : rtl ? bounds.right - node.right : node.left - bounds.left) + startInset;
+        const end = (vertical ? node.bottom - bounds.top : rtl ? bounds.right - node.left : node.right - bounds.left) - endInset;
         return {
           index: Number(element.dataset.index), start, end,
           visible: style.visibility === "visible" && style.display !== "none" && !element.hasAttribute("data-offscreen"),

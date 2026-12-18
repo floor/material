@@ -592,8 +592,13 @@ describe("windowedEngine", () => {
     const painted = (el: HTMLElement): number => {
       if (el.style.visibility === "hidden") return 0;
       const start = Number(/translate3d\((-?[\d.]+)px/.exec(el.style.transform)?.[1]);
-      const inset = Number(/inset\(0(?:px)? ([\d.]+)px/.exec(el.style.clipPath)?.[1] ?? 0);
-      return Math.max(0, Math.min(start + parseFloat(el.style.width) - inset, width) - Math.max(start + inset, 0));
+      const clip = el.style.clipPath;
+      if (/inset\(\s*50%\s*\)/.test(clip)) return 0;
+      const parts = /inset\(([^)]+)\)/.exec(clip)?.[1]?.split(/\s+round\s+/)[0]?.trim().split(/\s+/) ?? [];
+      const px = (s: string | undefined) => (s && s.endsWith("px") ? parseFloat(s) : 0);
+      const right = parts.length >= 2 ? px(parts[1]) : px(parts[0]);
+      const left = parts.length >= 4 ? px(parts[3]) : right;
+      return Math.max(0, Math.min(start + parseFloat(el.style.width) - right, width) - Math.max(start + left, 0));
     };
     const name = (i: number) => `Slide ${i + 1}, ${i + 1} of 200`;
     /** The slide the focus is on, by its index: elements are not compared, their diff is the whole page */

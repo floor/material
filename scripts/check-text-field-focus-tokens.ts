@@ -61,7 +61,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       { tfUrl: tfDataUrl, selUrl: selDataUrl },
     );
 
-    const mountField = async (variant: "filled" | "outlined", error = false) => {
+    const mountField = async (variant: "filled" | "outlined" | "baseline", error = false) => {
       await page.evaluate(
         ({ variant, error }) => {
           const w = window as unknown as FieldWindow;
@@ -78,42 +78,74 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         },
         { variant, error },
       );
+      // Park the pointer outside the field so a remounted field at the clicked
+      // input's coordinates is measured at rest, not hovered.
+      await page.mouse.move(0, 0);
     };
 
-    // Outlined text field: rest 1px, focused (pointer click & programmatic focus) 3px
+    // Outlined text field (Expressive): rest 1px, focused 1px in the same
+    // outline-variant line (m3.material.io text fields state image; alpha02
+    // tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant,
+    // TextFieldDefaults.kt:1642). The baseline 3px FocusOutlineWidth stays
+    // with the 3.16 opt-in and Select.
     for (const error of [false, true]) {
       await mountField("outlined", error);
       await settle(page, { target: ".mtrl-text-field" });
-      const restWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-leading")!).borderTopWidth);
-      assert.equal(restWidth, "1px", `${engine} outlined ${error ? "error " : ""}rest outline width=${restWidth}, expected 1px`);
+      const rest = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!);
+        return { width: style.borderTopWidth, color: style.borderTopColor };
+      });
+      assert.equal(rest.width, "1px", `${engine} outlined ${error ? "error " : ""}rest outline width=${rest.width}, expected 1px`);
 
-      // Pointer focus (click) must activate the 3px focused outline
       await page.locator(".mtrl-text-field__input").click();
       await settle(page, { target: ".mtrl-text-field" });
-      const focusWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-leading")!).borderTopWidth);
+      const focus = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!);
+        return { width: style.borderTopWidth, color: style.borderTopColor };
+      });
       assert.equal(
-        focusWidth,
-        "3px",
-        `${engine} outlined ${error ? "error " : ""}focused outline width=${focusWidth}, expected 3px`,
+        focus.width,
+        "1px",
+        `${engine} outlined ${error ? "error " : ""}focused outline width=${focus.width}, expected 1px`,
+      );
+      assert.equal(
+        focus.color,
+        rest.color,
+        `${engine} outlined ${error ? "error " : ""}focus keeps the rest outline colour (${rest.color}), got ${focus.color}`,
       );
     }
 
-    // Filled text field: focused active indicator height 2px on pointer click
+    // Expressive filled has no active indicator in any state.
     for (const error of [false, true]) {
       await mountField("filled", error);
       await page.locator(".mtrl-text-field__input").click();
       await settle(page, { target: ".mtrl-text-field" });
       const indicator = await page.evaluate(() => {
+        const input = document.querySelector(".mtrl-text-field__input")!;
         const s = getComputedStyle(document.querySelector(".mtrl-text-field__field")!, "::before");
-        return { height: s.height, opacity: s.opacity };
+        return { inputBorder: getComputedStyle(input).borderBottomWidth, height: s.height, opacity: s.opacity };
       });
-      assert.equal(
-        indicator.height,
-        "2px",
-        `${engine} filled ${error ? "error " : ""}focused active indicator height=${indicator.height}, expected 2px`,
-      );
-      assert.equal(indicator.opacity, "1", `${engine} filled focused active indicator opacity=${indicator.opacity}, expected 1`);
+      assert.equal(indicator.inputBorder, "0px", `${engine} filled ${error ? "error " : ""}active indicator border=${indicator.inputBorder}, expected 0px`);
+      assert.equal(indicator.height, "0px", `${engine} filled ${error ? "error " : ""}focused indicator pseudo height=${indicator.height}, expected 0px`);
     }
+
+    // Baseline variant: 1px rest border, 2px focused indicator (Compose
+    // FilledTextFieldTokens ActiveIndicatorHeight / FocusActiveIndicatorHeight).
+    await mountField("baseline");
+    await settle(page, { target: ".mtrl-text-field" });
+    const baselineRest = await page.evaluate(() => {
+      const input = getComputedStyle(document.querySelector(".mtrl-text-field__input")!);
+      return { width: input.borderBottomWidth, color: input.borderBottomColor };
+    });
+    assert.equal(baselineRest.width, "1px", `${engine} baseline rest indicator width=${baselineRest.width}, expected 1px`);
+    await page.locator(".mtrl-text-field__input").click();
+    await settle(page, { target: ".mtrl-text-field" });
+    const baselineFocus = await page.evaluate(() => {
+      const s = getComputedStyle(document.querySelector(".mtrl-text-field__field")!, "::before");
+      return { height: s.height, opacity: s.opacity, color: s.backgroundColor };
+    });
+    assert.equal(baselineFocus.height, "2px", `${engine} baseline focused indicator height=${baselineFocus.height}, expected 2px`);
+    assert.equal(baselineFocus.opacity, "1", `${engine} baseline focused indicator opacity=${baselineFocus.opacity}, expected 1`);
 
     await page.evaluate(() => document.body.setAttribute("data-material-compat", "3.16"));
     await mountField("filled");
@@ -122,6 +154,11 @@ async function run(browser: Browser | BrowserContext, engine: string) {
     const compatHeight = await page.locator(".mtrl-text-field__field")
       .evaluate(field => getComputedStyle(field, "::before").height);
     assert.equal(compatHeight, "3px", `${engine} 3.16 opt-in keeps the previous underline height`);
+    await mountField("outlined");
+    await page.locator(".mtrl-text-field__input").click();
+    await settle(page, { target: ".mtrl-text-field" });
+    const compatOutlineWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-leading")!).borderTopWidth);
+    assert.equal(compatOutlineWidth, "3px", `${engine} 3.16 opt-in keeps the previous outlined focus width, got ${compatOutlineWidth}`);
     await page.evaluate(() => document.body.removeAttribute("data-material-compat"));
 
     // Filled select keeps 2px focused active indicator (md.comp.filled-select.text-field.focus.active-indicator.height = 2dp)

@@ -264,17 +264,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -310,17 +310,17 @@
           }
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -346,12 +346,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L42"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -377,12 +377,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L130"
         },
         "material": {
-          "value": "2px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "Material 3 pins both md.comp.filled-text-field.focus.active-indicator.thickness (3dp, md.sys.state.focus-indicator.thickness) and md.comp.filled-text-field.focus.active-indicator.height (2dp, matching Compose 1.5.0) in the same focused token set. The default underline follows the 2dp height token and Compose. The 3.16 compatibility stylesheet retains the previous 3px underline (#1791).",
         "issue": null
@@ -408,12 +408,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L151"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -439,12 +439,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledTextFieldTokens.kt#L27"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -1951,17 +1951,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2273,17 +2273,17 @@
           }
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -2319,17 +2319,17 @@
           }
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "",
         "issue": null
@@ -3927,20 +3927,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/active-indicator/height",
@@ -3966,15 +3967,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/caret/color",
@@ -4166,15 +4168,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/disabled/active-indicator/opacity",
@@ -5715,20 +5718,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/focus/leading-icon/color",
@@ -5891,20 +5895,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "transparent",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#00000000",
+            "dark": "#00000000",
+            "seed": "#00000000"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/hover/active-indicator/height",
@@ -5930,15 +5935,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "1px",
+          "value": "0px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/hover/input-text/color",
@@ -6955,21 +6961,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-autocomplete/text-field/supporting-text/size",
@@ -7940,21 +7947,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/filled-text-field/supporting-text/size",
@@ -8706,18 +8714,19 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerExtraSmall",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "4px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/disabled/input-text/color",
@@ -10130,20 +10139,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OnSurfaceVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#49454F",
+            "dark": "#CAC4D0",
+            "seed": "#404943"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/leading-icon/color",
@@ -10218,20 +10228,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/supporting-text/color",
@@ -10438,20 +10449,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/hover/outline/width",
@@ -11398,21 +11410,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/supporting-text/size",
@@ -11661,9 +11674,9 @@
         "property": "Indicator outline color",
         "aspect": "colour",
         "m3Token": "md.comp.outlined-text-field.focus.indicator.outline.color",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -11697,7 +11710,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary.",
+        "note": "The baseline token set pins md.comp.outlined-text-field.focus.outline.color Primary (and md.comp.outlined-text-field.focus.indicator.outline.color Secondary) in the same focused token set; the Expressive style keeps the focused outline in outline-variant at the rest 1px width (m3.material.io text-fields state image; alpha02 tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant, TextFieldDefaults.kt:1642). This row measures the 3.16 Baseline opt-in, whose focused outline keeps the baseline Primary; the Expressive default is covered by text-field-expressive:check.",
         "issue": null,
         "candidate": true
       },
@@ -11706,9 +11719,9 @@
         "property": "Indicator outline thickness",
         "aspect": "size",
         "m3Token": "md.comp.outlined-text-field.focus.indicator.outline.thickness",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -12270,21 +12283,22 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "12px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-text-field/supporting-text/size",
@@ -12505,18 +12519,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "CornerMedium",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "12px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/disabled/active-indicator/opacity",
@@ -13228,8 +13242,9 @@
         "property": "Focused indicator colour",
         "aspect": "colour",
         "m3Token": "md.comp.text-fields.focused.indicator.color",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13271,8 +13286,9 @@
         "property": "Focused indicator outline offset",
         "aspect": "focus",
         "m3Token": "md.comp.text-fields.focused.indicator.outline.offset",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "focusOffset",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13304,8 +13320,9 @@
         "property": "Focused indicator thickness",
         "aspect": "size",
         "m3Token": "md.comp.text-fields.focused.indicator.thickness",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13355,15 +13372,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.1",
+          "value": "0",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "The m3.material.io Expressive text fields state image shows the filled focused container equal to enabled (no focus state layer), and alpha02 tonalTextFieldColors sets focusedContainerColor = SurfaceContainer (TextFieldDefaults.kt:763) with no focus state layer. The legacy md.comp.text-fields.focused.state-layer.opacity 0.1 token is not painted by the Expressive filled field; the 3.16 opt-in also sets --focus-layer: none. The Expressive default keeps the container surface-container on focus.",
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/gap/container-supporting-text",
@@ -14195,20 +14212,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "LabelSmall",
+          "value": "11px",
           "engines": null,
           "resolved": {
             "size": "11px",
             "weight": "500",
-            "lineHeight": "16px",
+            "lineHeight": "12px",
             "tracking": "0.5px"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "no-value",
           "compose": "no-value"
         },
-        "note": "",
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
         "issue": null
       },
       {
@@ -14310,15 +14327,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "16px",
+          "value": "8px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/outline-colour/outlined/disabled",
@@ -14508,7 +14526,7 @@
         "id": "text-field/outline-colour/outlined/focus",
         "property": "Outline colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -14554,7 +14572,7 @@
         "id": "text-field/outline-colour/outlined/hover",
         "property": "Outline colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -14677,7 +14695,7 @@
         "id": "text-field/outline-width/outlined-focus",
         "property": "Focus outline width",
         "aspect": "focus",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -14701,7 +14719,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "Material 3 specifies a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width); Compose Material 3 1.5.0 keeps 2 dp (TextFieldDefaults.FocusedBorderThickness).",
+        "note": "This row measures the 3.16 Baseline opt-in, which keeps the baseline 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). The Expressive default keeps the rest 1px outline-variant line on focus, as the m3.material.io text-fields state image shows and alpha02 tonalOutlinedTextFieldColors sets (TextFieldDefaults.kt:1642), covered by text-field-expressive:check. Select keeps 3dp through its token set.",
         "issue": null
       },
       {
@@ -15189,12 +15207,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/OutlinedTextField.kt#L593-L594"
         },
         "material": {
-          "value": "4px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "match",
-          "compose": "match"
+          "spec": "drift",
+          "compose": "drift"
         },
         "note": "The pinned outline cutout subtracts OutlinedTextFieldInnerPadding from the left edge of the populated label.",
         "issue": null
@@ -15220,11 +15238,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "4px",
+          "value": "173.53px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
@@ -17309,7 +17327,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "753bdea845b64dcb8ccbb35a1b841c3d89e80a21872cf14af93d203476ccd881",
-    "measurementHash": "d59dc866959584b8a9d4fe9987d743b8f99c53a9727affed374a1210127dfa13"
+    "inputHash": "a2fdb59a595c71d20ce6e9d264fd87279fc4f311bd447427b748895aed3aba1d",
+    "measurementHash": "132045b653ed9b2f3e07cc37639f909fab44a233d1bb93dfa1d04e4d6b30b013"
   }
 }

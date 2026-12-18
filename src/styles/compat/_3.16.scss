@@ -40,6 +40,7 @@ $mode: --#{$p}-compat-316;
 
   @include text-field-baseline.appearance;
   --#{$p}-text-field-focus-underline-height: 3px;
+  --#{$p}-text-field-outline-focus-width: 3px;
 
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$p}-compat-app-bar-trailing-gap: 4px;

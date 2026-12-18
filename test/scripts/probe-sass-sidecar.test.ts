@@ -24,7 +24,11 @@ describe("Sass paint sidecar", () => {
     expect(button[".mtrl-button--elevated"]?.["box-shadow"]?.[0]?.role).toBe("md.sys.elevation.level1");
     expect(button[".mtrl-button"]?.["letter-spacing"]?.[0]?.role).toBe("md.sys.typescale.label-large.tracking");
     const input = sheets["text-field"]![".mtrl-text-field__input"]!;
-    expect(input["border-top-left-radius"]?.[0]?.role).toBe("md.sys.shape.corner.extra-small");
+    // The Expressive filled container radius overrides through the
+    // --mtrl-text-field-container-corner custom property, so the shape helper
+    // role is pinned on the suggestions menu of the same sheet.
+    expect(sheets["text-field"]![".mtrl-text-field__suggestions"]?.["border-top-left-radius"]?.[0]?.role)
+      .toBe("md.sys.shape.corner.extra-small");
     expect(input.color?.[0]).toEqual({ role: "md.sys.color.on-surface", channel: "rgb", part: "input-text" });
     expect(sheets.select![".mtrl-menu.mtrl-select__menu--baseline-surface"]?.["background-color"]?.[0]?.role)
       .toBe("md.sys.color.surface-container");
@@ -181,7 +185,7 @@ describe("Sass paint sidecar", () => {
       await Bun.write(join(directory, "styles.css"), `
         .mtrl-text-field__field { position: relative; }
         ${indicator} { background-color: var(--mtrl-sys-color-primary); }
-        ${outline} { border: var(--mtrl-text-field-outline-width, 1px) solid var(--mtrl-text-field-outline-color, var(--mtrl-sys-color-outline)); }
+        ${outline} { border: var(--mtrl-text-field-outline-width, 1px) solid var(--mtrl-text-field-outline-color, var(--mtrl-sys-color-outline-variant)); }
         .mtrl-ripple-wave { background-color: currentColor; }
         ${ripple} { opacity: .1; }
         .unknown { background-color: currentColor; }

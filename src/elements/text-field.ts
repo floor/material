@@ -122,7 +122,7 @@ const textFieldSpec = {
     variant: {
       type: "string",
       config: "variant",
-      update: (c, v) => void c.setVariant(v === "outlined" ? "outlined" : "filled"),
+      update: (c, v) => void c.setVariant(v === "outlined" ? "outlined" : v === "baseline" ? "baseline" : "filled"),
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     label: { type: "string", config: "label" },

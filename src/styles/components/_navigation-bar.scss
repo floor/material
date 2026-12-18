@@ -130,7 +130,7 @@ $spatial: v.motion('spring-default-spatial-duration') v.motion('spring-default-s
     font: inherit;
     text-decoration: none;
     cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control;
 
     &[aria-disabled='true'] { opacity: 0.38; cursor: default; }
     &:focus-visible { outline: none; z-index: 1; }
