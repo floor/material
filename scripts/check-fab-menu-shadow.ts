@@ -175,6 +175,8 @@ try {
           const widestItem = items.reduce((a, b) => (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
           const wr = widestItem.getBoundingClientRect();
           const br = bottomItem.getBoundingClientRect();
+          const r0 = items[0]!.getBoundingClientRect();
+          const r1 = items[1]!.getBoundingClientRect();
           const clipping: string[] = [];
           let cur: Element | null = list;
           while (cur && cur !== document.documentElement) {
@@ -189,6 +191,7 @@ try {
             hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
             widest: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
             bottom: { l: Math.round(br.left), r: Math.round(br.right), t: Math.round(br.top), b: Math.round(br.bottom) },
+            itemGap: { x: Math.round((r0.left + r0.right) / 2), y: (r0.bottom + r1.top) / 2, size: r1.top - r0.bottom },
           };
         }, { api });
 
@@ -228,8 +231,21 @@ try {
         check(isShadowed(focusBottom), `${eng}/${api} focus-visible bottom shadow clipped: rgb=${focusBottom.join(",")}`);
         check(isShadowed(focusRight), `${eng}/${api} focus-visible right shadow clipped: rgb=${focusRight.join(",")}`);
 
+        // Fit list: a press in the 4px gap between items must not close the menu.
+        check(fitGeom.itemGap.size >= 2, `${eng}/${api} fit: expected >=2px item gap, got ${fitGeom.itemGap.size}`);
+        await page.mouse.click(fitGeom.itemGap.x, fitGeom.itemGap.y);
+        await page.waitForTimeout(300);
+        const fitGapOpen = await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          return rootEl.classList.contains("mtrl-fab-menu--open");
+        }, { api });
+        check(fitGapOpen, `${eng}/${api} fit: pressing the 4px item gap closed the fit menu`);
+
         console.log(
-          `${eng}/${api} fit: clipping=${fitGeom.clipping.length} hover(L=${hoverLeft.join(",")},R=${hoverRight.join(",")},B=${hoverBottom.join(",")}) ` +
+          `${eng}/${api} fit: clipping=${fitGeom.clipping.length} gapOpen=${fitGapOpen} hover(L=${hoverLeft.join(",")},R=${hoverRight.join(",")},B=${hoverBottom.join(",")}) ` +
             `focus(R=${focusRight.join(",")},B=${focusBottom.join(",")})`,
         );
 
@@ -285,6 +301,9 @@ try {
             overflowY: cs.overflowY,
             scrollH: list.scrollHeight,
             clientH: list.clientHeight,
+            clientLeft: list.clientLeft,
+            clientWidth: list.clientWidth,
+            rect: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom, w: lr.width, h: lr.height },
             leftClear: Math.round(wr.left - lr.left),
             rightClear: Math.round(lr.right - wr.right),
             target: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
@@ -410,10 +429,122 @@ try {
           check(JSON.stringify(gutter.click) === JSON.stringify(outsideClick.click), `${eng}/${api} short: ${name} gutter click reached ${JSON.stringify(gutter.click)}, outside click ${JSON.stringify(outsideClick.click)}`);
         }
 
+        // Scrollbar press (LTR): pressing the native scrollbar strip must leave
+        // the menu open so native scrollbar dragging/track clicks work.
+        await openAgain();
+        const ltrSbWidth = scrollGeom.rect.w - scrollGeom.clientLeft - scrollGeom.clientWidth;
+        check(ltrSbWidth > 0, `${eng}/${api} short LTR: expected non-zero scrollbar strip, got ${ltrSbWidth}`);
+        const ltrSbX = scrollGeom.rect.l + scrollGeom.clientLeft + scrollGeom.clientWidth + ltrSbWidth / 2;
+        const ltrSbY = scrollGeom.rect.t + scrollGeom.rect.h * 0.75;
+        await page.mouse.click(ltrSbX, ltrSbY);
+        await page.waitForTimeout(300);
+        const ltrSbState = await readClickState();
+        const ltrSbScroll = await scrollOf();
+        check(ltrSbState.open, `${eng}/${api} short LTR: pressing the native scrollbar closed the menu`);
+
+        // Scrollbar press (RTL): the vertical scrollbar sits on the left
+        // (clientLeft > 0); pressing it must also leave the menu open.
+        await page.evaluate(() => { document.documentElement.dir = "rtl"; });
+        await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          (rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement).click();
+        }, { api });
+        await settle(page);
+        await openAgain();
+        const rtlGeom = await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+          const r = list.getBoundingClientRect();
+          return { clientLeft: list.clientLeft, clientWidth: list.clientWidth, l: r.left, t: r.top, w: r.width, h: r.height };
+        }, { api });
+        check(rtlGeom.clientLeft > 0, `${eng}/${api} short RTL: expected clientLeft > 0 for left scrollbar, got ${rtlGeom.clientLeft}`);
+        const rtlSbX = rtlGeom.l + rtlGeom.clientLeft / 2;
+        const rtlSbY = rtlGeom.t + rtlGeom.h * 0.75;
+        await page.mouse.click(rtlSbX, rtlSbY);
+        await page.waitForTimeout(300);
+        const rtlSbState = await readClickState();
+        check(rtlSbState.open, `${eng}/${api} short RTL: pressing the left native scrollbar closed the menu`);
+        await page.evaluate(() => { document.documentElement.dir = "ltr"; });
+        // Close if open so openAgain() opens cleanly in LTR.
+        if (rtlSbState.open) {
+          await page.mouse.click(80, 80);
+          await page.waitForTimeout(350);
+        }
+
+        // Touch pan starting in the gutter must NOT close the menu (and scrolls
+        // in Chromium via real touch input).
+        await openAgain();
+        let gutterPanScroll: number | null = null;
+        if (eng === "chromium") {
+          const session = await ctx.newCDPSession(page);
+          const gx = scrollGeom.gutterLeft.x;
+          const gy = scrollGeom.gutterLeft.y + 20;
+          await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: gx, y: gy, id: 2 }] });
+          for (let i = 1; i <= 5; i++) {
+            await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: gx, y: gy - i * 14, id: 2 }] });
+            await page.waitForTimeout(30);
+          }
+          await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await page.waitForTimeout(300);
+          gutterPanScroll = await scrollOf();
+          check((gutterPanScroll ?? 0) > 0, `${eng}/${api} short: touch pan starting in gutter did not scroll (scrollTop ${gutterPanScroll})`);
+        } else {
+          await page.evaluate(({ api, pt }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+            list.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, pointerId: 11, pointerType: "touch", clientX: pt.x, clientY: pt.y }));
+            list.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, composed: true, pointerId: 11, pointerType: "touch", clientX: pt.x, clientY: pt.y - 40 }));
+            list.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true, pointerId: 11, pointerType: "touch", clientX: pt.x, clientY: pt.y - 40 }));
+          }, { api, pt: scrollGeom.gutterLeft });
+          await page.waitForTimeout(300);
+        }
+        const gutterPanState = await readClickState();
+        check(gutterPanState.open, `${eng}/${api} short: touch pan starting in gutter closed the menu`);
+        if (gutterPanState.open) {
+          await page.mouse.click(80, 80);
+          await page.waitForTimeout(350);
+        }
+
+        // Touch tap in the gutter (no pan) MUST close the menu.
+        await openAgain();
+        if (eng === "chromium") {
+          const session = await ctx.newCDPSession(page);
+          const gx = scrollGeom.gutterLeft.x;
+          const gy = scrollGeom.gutterLeft.y;
+          await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: gx, y: gy, id: 3 }] });
+          await page.waitForTimeout(30);
+          await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await page.waitForTimeout(350);
+        } else {
+          await page.evaluate(({ api, pt }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+            list.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, composed: true, pointerId: 12, pointerType: "touch", clientX: pt.x, clientY: pt.y }));
+            list.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, composed: true, pointerId: 12, pointerType: "touch", clientX: pt.x, clientY: pt.y }));
+          }, { api, pt: scrollGeom.gutterLeft });
+          await page.waitForTimeout(350);
+        }
+        const gutterTapState = await readClickState();
+        check(!gutterTapState.open, `${eng}/${api} short: touch tap in gutter did not close the menu`);
+
         console.log(
           `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY} ` +
             `clear=(${scrollGeom.leftClear}px,${scrollGeom.rightClear}px) hover(L=${scrollLeftPx.join(",")},R=${scrollRightPx.join(",")}) ` +
-            `wheel=${wheeled} touch=${touchScroll ?? "n/a"} outside=${JSON.stringify(outsideClick)} gutters=${JSON.stringify(gutterClicks)}`,
+            `wheel=${wheeled} touch=${touchScroll ?? "n/a"} ltrSbOpen=${ltrSbState.open}(scroll=${ltrSbScroll}) rtlSbOpen=${rtlSbState.open} ` +
+            `gutterPanOpen=${gutterPanState.open}(scroll=${gutterPanScroll ?? "n/a"}) gutterTapOpen=${gutterTapState.open} ` +
+            `outside=${JSON.stringify(outsideClick)} gutters=${JSON.stringify(gutterClicks)}`,
         );
       }
       await page.close();
