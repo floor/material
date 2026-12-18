@@ -17,6 +17,7 @@ import {
   withSuffixText,
   withPlacement,
   withDensity,
+  withRows,
   withError,
   withField,
   withCounter,
@@ -73,6 +74,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withField(baseConfig), // The container the features below draw into
       withTextInput(baseConfig), // Add input element
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
+      withRows(baseConfig), // Multiline rows/maxRows: fixed visible rows or a growth cap
       withTextLabel(baseConfig), // Add text label
       withRequired(baseConfig), // The required asterisk on the label
       withLeadingIcon(baseConfig), // Add leading icon (if specified)

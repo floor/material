@@ -12,6 +12,7 @@ export { withError } from "./error";
 export { withField } from "./field";
 export { withCounter } from "./counter";
 export { withRequired } from "./required";
+export { withRows, updateTextFieldRows } from "./rows";
 
 // Export interfaces
 export type { LeadingIconComponent, LeadingIconConfig } from "./leading-icon";

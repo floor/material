@@ -905,6 +905,22 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             background-origin: border-box;
         }
 
+        // rows and maxRows (multiline only). A body-large line is 24px; every
+        // variant, labelled or not, default or compact, sums its top inset
+        // (border-top) and bottom padding and border to twice the no-label
+        // inset (32px default, 16px compact). So rows: 1 is the single-line
+        // height and each further row adds one line; maxRows caps the
+        // auto-growing textarea at the same height, which then scrolls inside.
+        // An explicit height on the root, field or host still wins: the flex
+        // column stretches or shrinks the textarea inside it.
+        &.#{$component}--rows .#{$component}__input {
+            height: calc(var(--#{$component}-rows, 1) * #{m.typography-value("body-large", "line-height", 24px)} + 2 * #{f.density(16px, 8px, 2px)});
+        }
+
+        &.#{$component}--max-rows:not(.#{$component}--rows) .#{$component}__input {
+            max-height: calc(var(--#{$component}-max-rows, 1) * #{m.typography-value("body-large", "line-height", 24px)} + 2 * #{f.density(16px, 8px, 2px)});
+        }
+
         // Under the floated label: 8dp, then its 16dp line
         // (TextFieldWithLabelVerticalPadding, MinFocusedLabelLineHeight)
         &.#{$component}--filled:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input,
