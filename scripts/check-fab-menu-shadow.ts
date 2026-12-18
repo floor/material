@@ -267,14 +267,46 @@ try {
             (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
           const wr = target.getBoundingClientRect();
           const cs = getComputedStyle(list);
+          const deepAt = (x: number, y: number): string => {
+            let el = document.elementFromPoint(x, y) as Element | null;
+            while (el && (el as HTMLElement).shadowRoot) {
+              const inner = (el as HTMLElement).shadowRoot!.elementFromPoint(x, y);
+              if (!inner || inner === el) break;
+              el = inner;
+            }
+            if (!el) return "none";
+            if (el.id === "stage") return "stage";
+            if (el === document.body) return "body";
+            if (el === document.documentElement) return "html";
+            if (el.classList.contains("mtrl-fab-menu__list")) return "list";
+            if (el.classList.contains("mtrl-fab-menu__item")) return "item";
+            return `${el.tagName.toLowerCase()}.${el.className}`;
+          };
+          list.scrollTop = 0;
+          const first = items[0]!.getBoundingClientRect();
+          const cx = (wr.left + wr.right) / 2;
+          const cy = (wr.top + wr.bottom) / 2;
+          const gutters = {
+            left: deepAt(wr.left - 8, cy),
+            right: deepAt(wr.right + 8, cy),
+            top: deepAt(cx, first.top - 4),
+          };
+          list.scrollTop = list.scrollHeight;
+          const last = items[items.length - 1]!.getBoundingClientRect();
+          const bottomY = Math.min(last.bottom + 8, lr.bottom - 4);
+          gutters.bottom = deepAt(last.left + 8, bottomY);
+          list.scrollTop = 0;
           return {
             hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
             overflowY: cs.overflowY,
             scrollH: list.scrollHeight,
             clientH: list.clientHeight,
+            scrollbarW: list.offsetWidth - list.clientWidth,
             leftClear: Math.round(wr.left - lr.left),
             rightClear: Math.round(lr.right - wr.right),
             target: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
+            list: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom },
+            gutters,
           };
         }, { api });
 
@@ -293,9 +325,80 @@ try {
         check(isShadowed(scrollLeftPx), `${eng}/${api} short hover left shadow clipped: rgb=${scrollLeftPx.join(",")}`);
         check(isShadowed(scrollRightPx), `${eng}/${api} short hover right shadow clipped: rgb=${scrollRightPx.join(",")}`);
 
+        // The padding that leaves room for the shadows must not take pointer
+        // hits from the page in the gutters: a point in each gutter belongs to
+        // the page (#stage), not the list, an item or the FAB.
+        for (const [gutter, hit] of Object.entries(scrollGeom.gutters)) {
+          check(
+            hit === "stage" || hit === "body" || hit === "html",
+            `${eng}/${api} short: ${gutter} gutter hits ${hit}, expected the page`,
+          );
+        }
+
+        // Wheel scrolling over an item still scrolls the scrolling list.
+        const scrollOf = (): Promise<number> =>
+          page.evaluate(({ api }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            return (rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement).scrollTop;
+          }, { api });
+        await page.mouse.move((scrollGeom.target.l + scrollGeom.target.r) / 2, (scrollGeom.target.t + scrollGeom.target.b) / 2);
+        await page.mouse.wheel(0, 90);
+        await page.waitForTimeout(350);
+        const wheeled = await scrollOf();
+        check(wheeled > 0, `${eng}/${api} short: wheel over an item did not scroll the list (scrollTop ${wheeled})`);
+
+        // Touch scrolling (Chromium through the input protocol): a swipe over
+        // an item scrolls the list.
+        let touchScroll: number | null = null;
+        if (eng === "chromium") {
+          await page.evaluate(({ api }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            (rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement).scrollTop = 0;
+          }, { api });
+          const session = await ctx.newCDPSession(page);
+          const tx = (scrollGeom.target.l + scrollGeom.target.r) / 2;
+          const ty = (scrollGeom.target.t + scrollGeom.target.b) / 2 + 20;
+          await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tx, y: ty, id: 1 }] });
+          for (let i = 1; i <= 5; i++) {
+            await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tx, y: ty - i * 14, id: 1 }] });
+            await page.waitForTimeout(30);
+          }
+          await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+          await page.waitForTimeout(300);
+          touchScroll = await scrollOf();
+          check((touchScroll ?? 0) > 0, `${eng}/${api} short: touch swipe over an item did not scroll the list (scrollTop ${touchScroll})`);
+        }
+
+        // Scrollbar drag when the engine paints a classic scrollbar.
+        let scrollbarDrag: number | null = null;
+        if (scrollGeom.scrollbarW > 0) {
+          await page.evaluate(({ api }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            (rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement).scrollTop = 0;
+          }, { api });
+          const sx = scrollGeom.list.r - scrollGeom.scrollbarW / 2;
+          await page.mouse.move(sx, scrollGeom.list.t + 16);
+          await page.mouse.down();
+          await page.mouse.move(sx, scrollGeom.list.b - 16, { steps: 4 });
+          await page.mouse.up();
+          await page.waitForTimeout(200);
+          scrollbarDrag = await scrollOf();
+          check(scrollbarDrag > 0, `${eng}/${api} short: dragging the scrollbar did not scroll the list (scrollTop ${scrollbarDrag})`);
+        }
+
         console.log(
           `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY} ` +
-            `clear=(${scrollGeom.leftClear}px,${scrollGeom.rightClear}px) hover(L=${scrollLeftPx.join(",")},R=${scrollRightPx.join(",")})`,
+            `clear=(${scrollGeom.leftClear}px,${scrollGeom.rightClear}px) hover(L=${scrollLeftPx.join(",")},R=${scrollRightPx.join(",")}) ` +
+            `gutters=${JSON.stringify(scrollGeom.gutters)} wheel=${wheeled} touch=${touchScroll ?? "n/a"} sbw=${scrollGeom.scrollbarW} sbDrag=${scrollbarDrag ?? "n/a"}`,
         );
       }
       await page.close();
