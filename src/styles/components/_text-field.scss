@@ -924,6 +924,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border-top-width: calc(24px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px));
         }
 
+        // Without a label every variant centres the first line 16dp down
+        // (compact 8dp), the border taking that inset. The variant rules set
+        // padding-top for single-line fields; override them here.
+        &:not(:has(> .#{$component}__field > .#{$component}__label)) .#{$component}__input {
+            padding-top: 0;
+            border-top-width: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+        }
+
         // The baseline outlined affix keeps its multiline line (28dp, compact
         // 20dp); the expressive one is on the text's line under the label.
         &.#{$component}--outlined:has(> .#{$component}__field > .#{$component}__label) {
