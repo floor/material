@@ -34,6 +34,9 @@ const pageHtml = `<!doctype html><html lang="en" data-theme="baseline"><head><me
   html, body { margin: 0; padding: 0; background: #fff; width: 100%; height: 100%; }
   #stage { position: relative; width: 100vw; height: 100vh; background: #fff; }
   #anchor { position: absolute; right: 64px; bottom: 64px; }
+  /* A classic scrollbar, so the short list's scrollbar can be dragged in both engines. */
+  .mtrl-fab-menu__list::-webkit-scrollbar { width: 12px; height: 12px; background: #eee; }
+  .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }
 </style>
 </head><body>
 <div id="stage"><div id="anchor"></div></div>
@@ -115,7 +118,7 @@ try {
   for (const eng of ["chromium", "webkit"] as const) {
     let wb: Browser | undefined;
     const ctx = eng === "chromium"
-      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" })
+      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce", ignoreDefaultArgs: ["--hide-scrollbars"] })
       : await (wb = await webkit.launch()).newContext({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" });
     try {
       const page = await ctx.newPage();
@@ -240,11 +243,14 @@ try {
             anchor.append(fm.element);
             fm.open();
           } else {
-            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void };
+            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void; shadowRoot: ShadowRoot | null };
             el.setAttribute("aria-label", "Actions");
             el.setAttribute("presentation", "list");
             el.innerHTML = six.map((text, i) => `<m-fab-menu-item value="i${i}" text="${text}"></m-fab-menu-item>`).join("");
             anchor.append(el);
+            const style = document.createElement("style");
+            style.textContent = ".mtrl-fab-menu__list::-webkit-scrollbar { width: 12px; height: 12px; background: #eee; } .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }";
+            el.shadowRoot?.append(style);
             el.show();
           }
         }, { api });
