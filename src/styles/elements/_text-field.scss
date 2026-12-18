@@ -321,6 +321,47 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
           padding-bottom: 4px;
         }
       }
+
+      // The compact rows and max-rows box is written out at the fourth step
+      // (16px doubled inset, 40px floor), as the other compact lengths are.
+      &[rows]::before {
+        height: max(calc(attr(rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 16px), 40px);
+      }
+
+      &[rows][supporting-text]:not([supporting-text='']),
+      &[rows][maxlength] {
+        &::before {
+          height: max(calc(attr(rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 16px + #{$supporting-row}), 40px);
+        }
+      }
+
+      &:not([rows])[max-rows]::before {
+        max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 16px), 40px);
+      }
+    }
+  }
+
+  // rows and max-rows reserve the textarea's box before upgrade: rows fixes
+  // the line count and max-rows caps the auto-growing value, both at the same
+  // body-large line plus doubled inset as the upgraded stylesheet. The
+  // attribute feeds the calc through typed attr(), so the pre-upgrade layer
+  // declares no custom property; a non-integer value leaves the declaration
+  // invalid at computed-value time and the box keeps its auto height, as after
+  // upgrade. A non-positive integer clamps to the single-line floor.
+  &[type='multiline'] {
+    &[rows]::before {
+      height: max(calc(attr(rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 2 * #{f.density(16px, 8px, 2px)}), #{f.density(v.text-field('height'), 40px)});
+    }
+
+    &[rows][supporting-text]:not([supporting-text='']),
+    &[rows][maxlength] {
+      &::before {
+        height: max(calc(attr(rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 2 * #{f.density(16px, 8px, 2px)} + #{$supporting-row}), #{f.density(v.text-field('height'), 40px)});
+      }
+    }
+
+    &:not([rows])[max-rows]::before {
+      max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 2 * #{f.density(16px, 8px, 2px)}), #{f.density(v.text-field('height'), 40px)});
     }
   }
 
