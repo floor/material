@@ -200,6 +200,14 @@ export const cases: PreupgradeCase[] = [
   c("text-field", "type=multiline compact outlined", `<m-text-field density="compact" variant="outlined" label="Name" type="multiline"></m-text-field>`),
   c("text-field", "type=multiline compact supporting-text", `<m-text-field density="compact" label="Name" type="multiline" supporting-text="Help"></m-text-field>`),
   c("text-field", "type=multiline compact outlined supporting-text", `<m-text-field density="compact" variant="outlined" label="Name" type="multiline" supporting-text="Help"></m-text-field>`),
+  // rows and max-rows reserve the same box before upgrade: a fixed line count
+  // for rows and the auto-grow cap for max-rows
+  c("text-field", "type=multiline rows=3", `<m-text-field label="Name" type="multiline" rows="3"></m-text-field>`),
+  c("text-field", "type=multiline rows=3 value", `<m-text-field label="Name" type="multiline" rows="3" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>`),
+  c("text-field", "type=multiline rows=2 compact outlined", `<m-text-field density="compact" variant="outlined" label="Name" type="multiline" rows="2"></m-text-field>`),
+  c("text-field", "type=multiline rows=3 supporting-text", `<m-text-field label="Name" type="multiline" rows="3" supporting-text="As on your passport"></m-text-field>`),
+  c("text-field", "type=multiline max-rows=3 value five lines", `<m-text-field label="Name" type="multiline" max-rows="3" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>`),
+  c("text-field", "type=multiline max-rows=3 value two lines", `<m-text-field label="Name" type="multiline" max-rows="3" value="Ada\nLovelace"></m-text-field>`),
   c("radios", "default", `<m-radios value="a" aria-label="Size"><m-radio value="a">Small</m-radio><m-radio value="b">Medium</m-radio><m-radio value="c">Large</m-radio></m-radios>`),
   c("radios", "direction=horizontal", `<m-radios direction="horizontal" value="a" aria-label="Size"><m-radio value="a">Small</m-radio><m-radio value="b">Medium</m-radio><m-radio value="c">Large</m-radio></m-radios>`),
   c("navigation-bar", "default", `<m-navigation-bar value="home" aria-label="Main"><m-navigation-bar-item value="home" icon="${ICON}">Home</m-navigation-bar-item><m-navigation-bar-item value="search" icon="${ICON}">Search</m-navigation-bar-item><m-navigation-bar-item value="library" icon="${ICON}" badge="3">Library</m-navigation-bar-item></m-navigation-bar>`),
