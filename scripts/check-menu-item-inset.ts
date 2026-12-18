@@ -335,11 +335,11 @@ async function verify(browser: { newPage: (options?: { viewport?: { width: numbe
         return menuWidth;
       };
       const fixed = await widthOf("First", null, "240px");
-      near(fixed, 240, "explicit width", `${engine} factory explicit width`);
+      assert.equal(round(fixed), 240, `${engine} factory explicit width 240px expected exactly 240, got ${round(fixed)}`);
       const short = await widthOf("Hi", null);
-      assert.ok(short >= 112 - 0.6 && short <= 280 + 0.6, `${engine} factory short auto width ${round(short)} inside 112..280`);
+      assert.equal(round(short), 112, `${engine} factory short auto width expected exactly 112px, got ${round(short)}`);
       const long = await widthOf("A very long menu item label that is wider than the 280px maximum width of a menu", null);
-      assert.ok(long <= 280 + 0.6 && long >= 112 - 0.6, `${engine} factory long auto width ${round(long)} inside 112..280`);
+      assert.equal(round(long), 280, `${engine} factory long auto width expected exactly 280px, got ${round(long)}`);
       lines.push(`${engine} factory widths: explicit 240px ${round(fixed)}px, short auto ${round(short)}px, long auto ${round(long)}px`);
     }
   } finally {
