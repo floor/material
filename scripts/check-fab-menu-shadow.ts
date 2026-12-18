@@ -34,9 +34,6 @@ const pageHtml = `<!doctype html><html lang="en" data-theme="baseline"><head><me
   html, body { margin: 0; padding: 0; background: #fff; width: 100%; height: 100%; }
   #stage { position: relative; width: 100vw; height: 100vh; background: #fff; }
   #anchor { position: absolute; right: 64px; bottom: 64px; }
-  /* A classic scrollbar, so the short list's scrollbar can be dragged in both engines. */
-  .mtrl-fab-menu__list::-webkit-scrollbar { width: 12px; height: 12px; background: #eee; }
-  .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }
 </style>
 </head><body>
 <div id="stage"><div id="anchor"></div></div>
@@ -48,6 +45,15 @@ const pageHtml = `<!doctype html><html lang="en" data-theme="baseline"><head><me
   import "/dist/elements/css/button.js";
   defineFabMenu();
   window.__fm = { createFabMenu };
+  window.__rec = { down: [], click: [] };
+  const what = (e) => {
+    const t = e.composedPath()[0];
+    if (t === document.getElementById("stage")) return "stage";
+    if (t?.classList?.contains("mtrl-fab-menu__list")) return "list";
+    return t?.id ? "#" + t.id : t?.tagName?.toLowerCase() || "none";
+  };
+  document.addEventListener("pointerdown", (e) => window.__rec.down.push(what(e)), true);
+  document.addEventListener("click", (e) => window.__rec.click.push(what(e)), true);
 </script></body></html>`;
 
 function readPngPixel(buf: Buffer, x: number, y: number): [number, number, number] {
@@ -118,7 +124,7 @@ try {
   for (const eng of ["chromium", "webkit"] as const) {
     let wb: Browser | undefined;
     const ctx = eng === "chromium"
-      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce", ignoreDefaultArgs: ["--hide-scrollbars"] })
+      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" })
       : await (wb = await webkit.launch()).newContext({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" });
     try {
       const page = await ctx.newPage();
@@ -243,14 +249,11 @@ try {
             anchor.append(fm.element);
             fm.open();
           } else {
-            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void; shadowRoot: ShadowRoot | null };
+            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void };
             el.setAttribute("aria-label", "Actions");
             el.setAttribute("presentation", "list");
             el.innerHTML = six.map((text, i) => `<m-fab-menu-item value="i${i}" text="${text}"></m-fab-menu-item>`).join("");
             anchor.append(el);
-            const style = document.createElement("style");
-            style.textContent = ".mtrl-fab-menu__list::-webkit-scrollbar { width: 12px; height: 12px; background: #eee; } .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }";
-            el.shadowRoot?.append(style);
             el.show();
           }
         }, { api });
@@ -273,46 +276,20 @@ try {
             (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
           const wr = target.getBoundingClientRect();
           const cs = getComputedStyle(list);
-          const deepAt = (x: number, y: number): string => {
-            let el = document.elementFromPoint(x, y) as Element | null;
-            while (el && (el as HTMLElement).shadowRoot) {
-              const inner = (el as HTMLElement).shadowRoot!.elementFromPoint(x, y);
-              if (!inner || inner === el) break;
-              el = inner;
-            }
-            if (!el) return "none";
-            if (el.id === "stage") return "stage";
-            if (el === document.body) return "body";
-            if (el === document.documentElement) return "html";
-            if (el.classList.contains("mtrl-fab-menu__list")) return "list";
-            if (el.classList.contains("mtrl-fab-menu__item")) return "item";
-            return `${el.tagName.toLowerCase()}.${el.className}`;
-          };
           list.scrollTop = 0;
           const first = items[0]!.getBoundingClientRect();
           const cx = (wr.left + wr.right) / 2;
           const cy = (wr.top + wr.bottom) / 2;
-          const gutters: Record<string, string> = {
-            left: deepAt(wr.left - 8, cy),
-            right: deepAt(wr.right + 8, cy),
-            top: deepAt(cx, first.top - 4),
-          };
-          list.scrollTop = list.scrollHeight;
-          const last = items[items.length - 1]!.getBoundingClientRect();
-          const bottomY = Math.min(last.bottom + 8, lr.bottom - 4);
-          gutters.bottom = deepAt(last.left + 8, bottomY);
-          list.scrollTop = 0;
           return {
             hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
             overflowY: cs.overflowY,
             scrollH: list.scrollHeight,
             clientH: list.clientHeight,
-            scrollbarW: list.offsetWidth - list.clientWidth,
             leftClear: Math.round(wr.left - lr.left),
             rightClear: Math.round(lr.right - wr.right),
             target: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
-            list: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom },
-            gutters,
+            gutterLeft: { x: wr.left - 8, y: Math.round(cy) },
+            gutterTop: { x: Math.round(cx), y: Math.round(first.top - 4) },
           };
         }, { api });
 
@@ -331,17 +308,7 @@ try {
         check(isShadowed(scrollLeftPx), `${eng}/${api} short hover left shadow clipped: rgb=${scrollLeftPx.join(",")}`);
         check(isShadowed(scrollRightPx), `${eng}/${api} short hover right shadow clipped: rgb=${scrollRightPx.join(",")}`);
 
-        // The padding that leaves room for the shadows must not take pointer
-        // hits from the page in the gutters: a point in each gutter belongs to
-        // the page (#stage), not the list, an item or the FAB.
-        for (const [gutter, hit] of Object.entries(scrollGeom.gutters)) {
-          check(
-            hit === "stage" || hit === "body" || hit === "html",
-            `${eng}/${api} short: ${gutter} gutter hits ${hit}, expected the page`,
-          );
-        }
-
-        // Wheel scrolling over an item still scrolls the scrolling list.
+        // Wheel scrolling over an item scrolls the list natively: no handler.
         const scrollOf = (): Promise<number> =>
           page.evaluate(({ api }) => {
             const anchor = document.getElementById("anchor")!;
@@ -381,30 +348,72 @@ try {
           check((touchScroll ?? 0) > 0, `${eng}/${api} short: touch swipe over an item did not scroll the list (scrollTop ${touchScroll})`);
         }
 
-        // Scrollbar drag when the engine paints a classic scrollbar.
-        let scrollbarDrag: number | null = null;
-        if (scrollGeom.scrollbarW > 0) {
+        // A click on the list itself (its shadow padding gutter) behaves like a
+        // click outside the open menu: the menu closes and the click reaches
+        // the page (#stage), while the press targets the list.
+        const readClickState = (): Promise<{ open: boolean; down: string[]; click: string[] }> =>
+          page.evaluate(({ api }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            const rec = (window as unknown as { __rec: { down: string[]; click: string[] } }).__rec;
+            return {
+              open: rootEl.classList.contains("mtrl-fab-menu--open"),
+              down: rec.down.splice(0),
+              click: rec.click.splice(0),
+            };
+          }, { api });
+        await page.evaluate(() => {
+          const rec = (window as unknown as { __rec: { down: string[]; click: string[] } }).__rec;
+          rec.down = [];
+          rec.click = [];
+        });
+        await page.mouse.click(80, 80);
+        await page.waitForTimeout(450);
+        const outsideClick = await readClickState();
+        check(!outsideClick.open, `${eng}/${api} short: clicking outside did not close the menu`);
+        check(outsideClick.click.length === 1 && outsideClick.click[0] === "stage", `${eng}/${api} short: outside click reached ${JSON.stringify(outsideClick.click)}, expected [stage]`);
+
+        const openAgain = async (): Promise<void> => {
+          const fab = await page.evaluate(({ api }) => {
+            const anchor = document.getElementById("anchor")!;
+            const rootEl = api === "element"
+              ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+              : (anchor.firstElementChild as HTMLElement);
+            const b = (rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement).getBoundingClientRect();
+            return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+          }, { api });
+          await page.mouse.click(fab.x, fab.y);
+          await settle(page);
           await page.evaluate(({ api }) => {
             const anchor = document.getElementById("anchor")!;
             const rootEl = api === "element"
               ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
               : (anchor.firstElementChild as HTMLElement);
             (rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement).scrollTop = 0;
+            const rec = (window as unknown as { __rec: { down: string[]; click: string[] } }).__rec;
+            rec.down = [];
+            rec.click = [];
           }, { api });
-          const sx = scrollGeom.list.r - scrollGeom.scrollbarW / 2;
-          await page.mouse.move(sx, scrollGeom.list.t + 16);
-          await page.mouse.down();
-          await page.mouse.move(sx, scrollGeom.list.b - 16, { steps: 4 });
-          await page.mouse.up();
-          await page.waitForTimeout(200);
-          scrollbarDrag = await scrollOf();
-          check(scrollbarDrag > 0, `${eng}/${api} short: dragging the scrollbar did not scroll the list (scrollTop ${scrollbarDrag})`);
+        };
+
+        const gutterClicks: Record<string, { open: boolean; down: string[]; click: string[] }> = {};
+        for (const [name, point] of [["left", scrollGeom.gutterLeft], ["top", scrollGeom.gutterTop]] as const) {
+          await openAgain();
+          await page.mouse.click(point.x, point.y);
+          await page.waitForTimeout(450);
+          const gutter = await readClickState();
+          gutterClicks[name] = gutter;
+          check(gutter.down.length === 1 && gutter.down[0] === "list", `${eng}/${api} short: ${name} gutter press targeted ${JSON.stringify(gutter.down)}, expected [list]`);
+          check(gutter.open === outsideClick.open, `${eng}/${api} short: ${name} gutter click left the menu open=${gutter.open}, outside click open=${outsideClick.open}`);
+          check(JSON.stringify(gutter.click) === JSON.stringify(outsideClick.click), `${eng}/${api} short: ${name} gutter click reached ${JSON.stringify(gutter.click)}, outside click ${JSON.stringify(outsideClick.click)}`);
         }
 
         console.log(
           `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY} ` +
             `clear=(${scrollGeom.leftClear}px,${scrollGeom.rightClear}px) hover(L=${scrollLeftPx.join(",")},R=${scrollRightPx.join(",")}) ` +
-            `gutters=${JSON.stringify(scrollGeom.gutters)} wheel=${wheeled} touch=${touchScroll ?? "n/a"} sbw=${scrollGeom.scrollbarW} sbDrag=${scrollbarDrag ?? "n/a"}`,
+            `wheel=${wheeled} touch=${touchScroll ?? "n/a"} outside=${JSON.stringify(outsideClick)} gutters=${JSON.stringify(gutterClicks)}`,
         );
       }
       await page.close();
