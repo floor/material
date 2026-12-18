@@ -44,6 +44,10 @@ async function createFixtureRepo() {
   const work = join(root, "work");
   await git(root, "init", "--bare", remote);
   await git(root, "clone", remote, work);
+  // The release workflows configure a repo-local identity before running the
+  // scripts; CI runners have no global user.name/user.email to fall back on.
+  await git(work, "config", "user.name", "Test");
+  await git(work, "config", "user.email", "test@example.com");
   await git(work, "checkout", "-b", "main");
   await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.20.0" }, null, 2) + "\n");
   await writeFile(join(work, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n## [3.20.0] - 2026-12-18\n\n### Added\n- **Button**: initial 3.20.0 (#1)\n");
