@@ -158,10 +158,10 @@ describe("the floors", () => {
     expect(css).toContain(`min-height: max(36px, 56px + 4px * var(${PROPERTY}, 0));`);
   });
 
-  test("a field stops at 40px and its multiline box at 84px", () => {
+  test("a field stops at 40px and its multiline box starts at the same height", () => {
     const css = compile("components/text-field");
     expect(css).toContain(`height: max(40px, 56px + 4px * var(${PROPERTY}, 0));`);
-    expect(css).toContain(`min-height: max(84px, 100px + 4px * var(${PROPERTY}, 0));`);
+    expect(css).toContain(`min-height: max(40px, 56px + 4px * var(${PROPERTY}, 0));`);
   });
 
   test("a button group scales its height and derives the radius from it", () => {
