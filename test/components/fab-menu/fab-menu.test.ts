@@ -237,12 +237,21 @@ describe("fab menu list: opening and focus", () => {
     const outside = document.createElement("button");
     document.body.appendChild(outside);
     m.open();
-    m.list.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    items(m)[0].dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
     expect(m.isOpen()).toBe(true);
     outside.focus();
     outside.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
     expect(m.isOpen()).toBe(false);
     expect(document.activeElement).toBe(outside);
+  });
+
+  test("a press on the list itself (its shadow-padding gutter) closes like an outside press", () => {
+    const m = make();
+    m.open();
+    // An item target keeps the menu open (above); the list itself is the
+    // transparent padding the scrolling list draws around its items.
+    m.list.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    expect(m.isOpen()).toBe(false);
   });
 
   test("a click on the close button closes it", () => {
