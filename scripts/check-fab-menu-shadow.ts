@@ -124,7 +124,7 @@ try {
   for (const eng of ["chromium", "webkit"] as const) {
     let wb: Browser | undefined;
     const ctx = eng === "chromium"
-      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" })
+      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce", ignoreDefaultArgs: ["--hide-scrollbars"] })
       : await (wb = await webkit.launch()).newContext({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" });
     try {
       const page = await ctx.newPage();
@@ -429,27 +429,31 @@ try {
           check(JSON.stringify(gutter.click) === JSON.stringify(outsideClick.click), `${eng}/${api} short: ${name} gutter click reached ${JSON.stringify(gutter.click)}, outside click ${JSON.stringify(outsideClick.click)}`);
         }
 
-        // Scrollbar press (LTR and RTL): headless Linux uses overlay scrollbars
-        // by default, so inject a classic 14px ::-webkit-scrollbar during this
-        // sub-test to exercise a real non-zero scrollbar strip in both engines.
+        // Scrollbar press (LTR and RTL): Chromium renders classic scrollbars
+        // when --hide-scrollbars is omitted (right in LTR, left via clientLeft
+        // in RTL); WebKit headless uses overlay scrollbars by default, so inject
+        // a 14px ::-webkit-scrollbar during this sub-test to exercise a real
+        // non-zero scrollbar strip there too.
         const setClassicScrollbar = (enabled: boolean): Promise<void> =>
-          page.evaluate(({ api, enabled }) => {
-            const id = "classic-sb-test";
-            const target: ParentNode = api === "element"
-              ? document.getElementById("anchor")!.firstElementChild!.shadowRoot!
-              : document.head;
-            const existing = target.querySelector(`#${id}`);
-            if (!enabled) {
-              existing?.remove();
-              return;
-            }
-            if (!existing) {
-              const s = document.createElement("style");
-              s.id = id;
-              s.textContent = ".mtrl-fab-menu__list::-webkit-scrollbar { width: 14px; } .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }";
-              target.appendChild(s);
-            }
-          }, { api, enabled });
+          eng === "chromium"
+            ? Promise.resolve()
+            : page.evaluate(({ api, enabled }) => {
+                const id = "classic-sb-test";
+                const target: ParentNode = api === "element"
+                  ? document.getElementById("anchor")!.firstElementChild!.shadowRoot!
+                  : document.head;
+                const existing = target.querySelector(`#${id}`);
+                if (!enabled) {
+                  existing?.remove();
+                  return;
+                }
+                if (!existing) {
+                  const s = document.createElement("style");
+                  s.id = id;
+                  s.textContent = ".mtrl-fab-menu__list::-webkit-scrollbar { width: 14px; } .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }";
+                  target.appendChild(s);
+                }
+              }, { api, enabled });
 
         await setClassicScrollbar(true);
         await openAgain();
@@ -471,9 +475,11 @@ try {
         const ltrSbState = await readClickState();
         const ltrSbScroll = await scrollOf();
         check(ltrSbState.open, `${eng}/${api} short LTR: pressing the native scrollbar closed the menu`);
+        check(ltrSbScroll > 0, `${eng}/${api} short LTR: pressing the native scrollbar track did not scroll (${ltrSbScroll})`);
 
-        // Scrollbar press (RTL): the vertical scrollbar sits on the left
-        // (clientLeft > 0); pressing it must also leave the menu open.
+        // Scrollbar press (RTL): Chromium places the vertical scrollbar on the
+        // left (clientLeft >= 10); WebKit GTK keeps it on the right. Pressing
+        // whichever side holds the scrollbar strip must leave the menu open.
         await page.evaluate(() => { document.documentElement.dir = "rtl"; });
         if (ltrSbState.open) {
           await page.mouse.click(80, 80);
@@ -489,13 +495,22 @@ try {
           const r = list.getBoundingClientRect();
           return { clientLeft: list.clientLeft, clientWidth: list.clientWidth, l: r.left, t: r.top, w: r.width, h: r.height };
         }, { api });
-        check(rtlGeom.clientLeft >= 10, `${eng}/${api} short RTL: expected clientLeft >=10px for left scrollbar, got ${rtlGeom.clientLeft}`);
-        const rtlSbX = rtlGeom.l + rtlGeom.clientLeft / 2;
+        const rtlRightSb = rtlGeom.w - rtlGeom.clientLeft - rtlGeom.clientWidth;
+        if (eng === "chromium") {
+          check(rtlGeom.clientLeft >= 10, `${eng}/${api} short RTL: expected clientLeft >=10px for left scrollbar, got ${rtlGeom.clientLeft}`);
+        } else {
+          check(rtlGeom.clientLeft >= 10 || rtlRightSb >= 10, `${eng}/${api} short RTL: expected scrollbar strip >=10px, got L=${rtlGeom.clientLeft} R=${rtlRightSb}`);
+        }
+        const rtlSbX = rtlGeom.clientLeft >= 10
+          ? rtlGeom.l + rtlGeom.clientLeft / 2
+          : rtlGeom.l + rtlGeom.clientLeft + rtlGeom.clientWidth + rtlRightSb / 2;
         const rtlSbY = rtlGeom.t + rtlGeom.h * 0.75;
         await page.mouse.click(rtlSbX, rtlSbY);
         await page.waitForTimeout(300);
         const rtlSbState = await readClickState();
-        check(rtlSbState.open, `${eng}/${api} short RTL: pressing the left native scrollbar closed the menu`);
+        const rtlSbScroll = await scrollOf();
+        check(rtlSbState.open, `${eng}/${api} short RTL: pressing the native scrollbar closed the menu`);
+        check(rtlSbScroll > 0, `${eng}/${api} short RTL: pressing the native scrollbar track did not scroll (${rtlSbScroll})`);
         await page.evaluate(() => { document.documentElement.dir = "ltr"; });
         await setClassicScrollbar(false);
         if (rtlSbState.open) {
