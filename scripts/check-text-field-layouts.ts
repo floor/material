@@ -97,8 +97,6 @@ type Reading = {
   borderTopWidth: string;
 };
 
-const round = (value: number): number => Math.round(value * 100) / 100;
-
 async function readLayout(page: Page): Promise<Reading> {
   return page.evaluate(() => {
     const host = document.getElementById("subject") as HTMLElement;
