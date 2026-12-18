@@ -231,7 +231,11 @@ async function run(browser: Browser | BrowserContext, engine: string, failures: 
           for (const [name, value] of [["field", before.fieldHeight], ["input", before.inputHeight], ["host", before.hostHeight]] as const) {
             if (!near(value, 160)) fail(`${id} fixed-height ${name} height ${value} expected 160`);
           }
-          await typeLines(page, ["First line", "Second line", "Third line", "Fourth line", "Fifth line", "Sixth line", "Seventh line", "Eighth line"]);
+          await typeLines(page, ["First line"]);
+          const one = await readLayout(page);
+          firstLineLabelTop = one.labelTop;
+          await page.keyboard.press("Enter");
+          await typeLines(page, ["Second line", "Third line", "Fourth line", "Fifth line", "Sixth line", "Seventh line", "Eighth line"]);
           after = await readLayout(page);
           if (!near(after.fieldHeight, 160)) fail(`${id} fixed-height field grew with typing: ${after.fieldHeight}`);
           if (!near(after.inputHeight, 160)) fail(`${id} fixed-height textarea height ${after.inputHeight} expected 160`);
@@ -239,7 +243,7 @@ async function run(browser: Browser | BrowserContext, engine: string, failures: 
           if (!(after.inputScrollHeight > after.inputClientHeight)) fail(`${id} fixed-height did not scroll inside (${after.inputScrollHeight} <= ${after.inputClientHeight})`);
           if (!(after.inputScrollTop > 0)) fail(`${id} fixed-height scrollTop=${after.inputScrollTop} expected > 0 after typing`);
           scrollPos = { top: after.inputScrollTop, left: 0 };
-          if (before.labelTop !== null && after.labelTop !== null && !near(before.labelTop, after.labelTop)) fail(`${id} fixed-height label moved with typing (${before.labelTop} -> ${after.labelTop})`);
+          if (firstLineLabelTop !== null && after.labelTop !== null && !near(firstLineLabelTop, after.labelTop)) fail(`${id} fixed-height label moved while the field scrolled (${firstLineLabelTop} -> ${after.labelTop})`);
         }
         if (layout !== "single-line" && after.labelBottom !== null && after.scrollportTop < after.labelBottom - 0.5) {
           fail(`${id} ${layout} text can scroll behind the label: scrollport top ${after.scrollportTop} is above the floated label bottom ${after.labelBottom} (padding-top ${after.paddingTop}, border-top ${after.borderTopWidth})`);
