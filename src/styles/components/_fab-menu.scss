@@ -193,19 +193,6 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     overflow-y: auto;
     padding: 8px 16px 20px;
     margin: -8px -16px -20px;
-    // The padded border box is shadow room in the page's gutters: only the
-    // items take pointer events there, so a click in the gutter reaches the
-    // page. While the pointer is over the list's native scrollbar,
-    // fab-menu.ts adds --scrollbar so the thumb can be dragged.
-    pointer-events: none;
-  }
-
-  &--list-scroll .#{$component}__list > .#{$component}__item {
-    pointer-events: auto;
-  }
-
-  &--list-scroll .#{$component}__list--scrollbar {
-    pointer-events: auto;
   }
 
   // The placement class and the direction marker are the same element here:

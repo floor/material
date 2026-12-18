@@ -137,35 +137,14 @@ export const composeFabMenu = (
   list.setAttribute("role", "menu");
   list.setAttribute("aria-labelledby", button.id);
   list.setAttribute("inert", "");
-  const scrollbarClass = `${block}__list--scrollbar`;
-  // The scrolling list's padded box is shadow room over the page's gutters;
-  // it takes no pointer events except on its items and, while the pointer is
-  // over its native scrollbar (when it has layout width), on the scrollbar.
-  const onScrollbarPointerMove = (event: PointerEvent): void => {
-    if (!root.classList.contains(`${block}--list-scroll`)) {
-      list.classList.remove(scrollbarClass);
-      return;
-    }
-    const width = list.offsetWidth - list.clientWidth;
-    const rect = list.getBoundingClientRect();
-    const rtl = getComputedStyle(list).direction === "rtl";
-    const inY = event.clientY >= rect.top && event.clientY <= rect.bottom;
-    const inX = width > 0 && (rtl
-      ? event.clientX >= rect.left && event.clientX <= rect.left + width
-      : event.clientX >= rect.right - width && event.clientX <= rect.right);
-    list.classList.toggle(scrollbarClass, inY && inX);
+  // The scrolling list's padded box is shadow room drawn over the page, not a
+  // surface: a press on the list itself (not on an item) is an outside press,
+  // so it closes the list like onOutside does.
+  const onListPointerDown = (event: PointerEvent): void => {
+    if (event.composedPath()[0] === list) closeList(false);
   };
-  // WebKit does not wheel-scroll a scroll container with pointer-events: none
-  // from an item over it; scroll it here (and keep the page still under the
-  // pointer) when the list is in its scrolling state.
-  const onListWheel = (event: WheelEvent): void => {
-    if (!root.classList.contains(`${block}--list-scroll`) || event.ctrlKey) return;
-    if (list.scrollHeight <= list.clientHeight) return;
-    event.preventDefault();
-    list.scrollTop += event.deltaY;
-  };
-  list.addEventListener("wheel", onListWheel, { passive: false });
-  resources.add(() => list.removeEventListener("wheel", onListWheel));
+  list.addEventListener("pointerdown", onListPointerDown);
+  resources.add(() => list.removeEventListener("pointerdown", onListPointerDown));
   const entries = items.map((item) => {
     // The list item is a button, so it takes the button's ripple and state
     // layers. The pill, the content and the item class stay the item's.
@@ -421,7 +400,6 @@ export const composeFabMenu = (
     list.removeAttribute("inert");
     if (!initial) root.classList.add(`${block}--open`);
     document.addEventListener("pointerdown", onOutside, true);
-    document.addEventListener("pointermove", onScrollbarPointerMove, true);
     setOpened(true);
   };
 
@@ -436,16 +414,10 @@ export const composeFabMenu = (
     list.setAttribute("inert", "");
     root.classList.remove(`${block}--open`);
     document.removeEventListener("pointerdown", onOutside, true);
-    document.removeEventListener("pointermove", onScrollbarPointerMove, true);
-    list.classList.remove(scrollbarClass);
     if (restoreFocus || hadFocus) button.focus();
     setOpened(false);
   }
-  resources.add(() => {
-    document.removeEventListener("pointerdown", onOutside, true);
-    document.removeEventListener("pointermove", onScrollbarPointerMove, true);
-    list.classList.remove(scrollbarClass);
-  });
+  resources.add(() => document.removeEventListener("pointerdown", onOutside, true));
 
   const focusItem = (index: number) => {
     const count = entries.length;
