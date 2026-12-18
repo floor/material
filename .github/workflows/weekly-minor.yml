@@ -1,0 +1,55 @@
+# Weekly minor release cut (`release/X.Y.0` from `next`, PR into `next`).
+#
+# Runs every Thursday at 16:23 UTC (or via workflow_dispatch). Skips cleanly
+# when `next` has no `.changes/*.md` fragments or when a `release/X.Y.0` PR is
+# already open.
+name: Weekly Minor Release
+
+on:
+  schedule:
+    - cron: "23 16 * * 4"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify the minor cut without pushing or opening a PR"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: material-weekly-minor
+  cancel-in-progress: false
+
+jobs:
+  weekly-minor:
+    if: github.repository == 'floor/material'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+
+      - run: bun install --frozen-lockfile
+
+      - name: Cut weekly minor release branch and open PR into next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main next --tags
+          bun scripts/release/weekly-minor.ts

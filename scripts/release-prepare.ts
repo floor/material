@@ -88,6 +88,20 @@ const run = async (command: string[], cwd: string, env: Record<string, string> =
   if (code !== 0) throw new Error(`${command.join(" ")} failed with exit code ${code}`);
 };
 
+/** The release commit subject release:prepare writes (and backport reuse strips). */
+export const releaseCommitSubject = (version: string): string => `release: bump material to ${version}`;
+
+/** Stages the prepared release files and commits them with the release subject and trailer. */
+export async function commitPreparedRelease(
+  root: string,
+  staged: readonly string[],
+  version: string,
+  trailer: string,
+): Promise<void> {
+  await run(["git", "add", "--", ...staged], root);
+  await run(["git", "commit", "-m", releaseCommitSubject(version), "-m", trailer], root);
+}
+
 /** The fragments of `root`, parsed, in the assembler's order. */
 const readFragments = async (root: string): Promise<Fragment[]> => {
   const directory = join(root, FRAGMENT_DIR);
@@ -255,8 +269,7 @@ async function main(): Promise<void> {
   staged.push(...Object.keys(heapReports));
   if (pinsChanged) staged.push(stylesheetBaseline);
   if (changelog.json !== undefined) staged.push(CHANGELOG_JSON);
-  await run(["git", "add", "--", ...staged], options.root);
-  await run(["git", "commit", "-m", `release: bump material to ${options.version}`, "-m", options.trailer!], options.root);
+  await commitPreparedRelease(options.root, staged, options.version, options.trailer!);
   const head = (await new Command("git", ["log", "-1", "--oneline"], options.root).text()).trim();
   console.log(`\nrelease:prepare wrote ${head}`);
 }
