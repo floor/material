@@ -123,6 +123,21 @@ export interface TextFieldConfig {
   /** Maximum input length */
   maxLength?: number;
 
+  /**
+   * Multiline fields only: the fixed visible line count. The field is this many
+   * body-large lines tall plus the variant's top inset and bottom padding and
+   * border (rows: 1 is the single-line height), and scrolls inside beyond that.
+   * Wins over maxRows with a development warning.
+   */
+  rows?: number;
+
+  /**
+   * Multiline fields only: the most lines the field auto-grows to before it
+   * stays at that height and scrolls inside like a fixed-height field. Ignored
+   * when rows is set.
+   */
+  maxRows?: number;
+
   /** Input pattern for validation */
   pattern?: string;
 
