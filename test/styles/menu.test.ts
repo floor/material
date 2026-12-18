@@ -159,8 +159,11 @@ describe('menu stylesheet', () => {
   describe('the expressive vertical menu', () => {
     test('a 16dp container on surface-container-low, items 2dp apart', () => {
       expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
-      // md.comp.menus.group.padding: 2dp (Compose GroupPadding uses 4dp).
-      expect(value('.mtrl-menu--vertical', 'padding')).toBe('2px');
+      // GroupPadding: Compose 1.6.0-alpha02 SegmentedMenuTokens.GroupPadding
+      // is 4dp, and m3.material.io menus specs, Vertical menu padding and size
+      // measurements (read 2026-12-18): 4dp at the sides; 2dp container plus
+      // the item's 2dp slot margin at the top and bottom.
+      expect(value('.mtrl-menu--vertical', 'padding')).toBe('2px 4px');
       expect(value('.mtrl-menu--vertical', 'background-color')).toBe('var(--mtrl-menu-container)');
       expect(value('.mtrl-menu--vertical', '--mtrl-menu-container')).toBe('var(--mtrl-sys-color-surface-container-low)');
       expect(value('.mtrl-menu--vertical .mtrl-menu__list', 'gap')).toBe('2px');
@@ -221,10 +224,11 @@ describe('menu stylesheet', () => {
       expect(value(`${group}:last-child`, 'border-end-end-radius')).toBe(corner(16));
     });
 
-    test('the separator is 2dp, and a group hugs its items at 2dp', () => {
-      // md.comp.menus.group.padding = 2dp (Compose GroupPadding uses 4dp).
+    test('the separator is 2dp, and a group keeps 4dp at the sides and ends of its items', () => {
+      // GroupPadding: Compose 1.6.0-alpha02 SegmentedMenuTokens.GroupPadding
+      // is 4dp; 2dp block padding plus the item's 2dp slot margin is 4dp too.
       const gapped = '.mtrl-menu--vertical:has(.mtrl-menu__group)';
-      expect(value(`${gapped} .mtrl-menu__group`, 'padding')).toBe('2px');
+      expect(value(`${gapped} .mtrl-menu__group`, 'padding')).toBe('2px 4px');
       expect(value(`${gapped} .mtrl-menu__list`, 'gap')).toBe('2px');
       expect(value(`${gapped} .mtrl-menu__group > ul`, 'gap')).toBe('2px');
     });

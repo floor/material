@@ -487,11 +487,20 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
         border-radius: v.shape("large");
         background-color: var(--#{$prefix}-menu-container);
         color: var(--#{$prefix}-menu-label);
-        // GroupPadding (md.comp.menus.group.padding = 2dp; Compose uses 4dp).
-        // The vertical menu has no container spacing token of its own: it is
-        // made of groups, and a menu with no gaps is one group, so the
-        // container's inset is the group's.
-        padding: 2px;
+        // GroupPadding: the two published sources differ. The m3.material.io
+        // menus specs token table resolves md.comp.menus.group.padding to
+        // 2dp; the same page's Vertical menu padding and size measurements
+        // figure (read 2026-12-18) shows 4dp at the left and right of the
+        // item highlight, and 2dp container padding at the top and bottom
+        // plus the 2dp inside each 48dp slot (44dp item); Compose material3
+        // 1.6.0-alpha02 SegmentedMenuTokens.GroupPadding is 4.0dp. This
+        // follows the figure and Compose, so the highlight reads 4dp on
+        // every side: the 2dp token is the container padding that made the
+        // sides 2px against the 4px top and bottom its margin-block
+        // supplies. The vertical menu has no container spacing token of its
+        // own: it is made of groups, and a menu with no gaps is one group,
+        // so the container's inset is the group's.
+        padding: 2px 4px;
 
         // Vibrant: tertiary-based, more prominent, to be used sparingly
         &.#{$component}--vibrant {
@@ -867,7 +876,12 @@ $menu-check-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 
         .#{$component}__group {
             background-color: var(--#{$prefix}-menu-container);
-            padding: 2px; // md.comp.menus.group.padding (Compose GroupPadding: 4dp)
+            // Block 2dp plus the item's 2dp slot margin is the 4dp top and
+            // bottom; inline 4dp follows the Vertical menu padding and size
+            // measurements figure (m3.material.io menus specs, read
+            // 2026-12-18) and Compose 1.6.0-alpha02 SegmentedMenuTokens.
+            // GroupPadding = 4dp, not the page's 2dp group.padding token.
+            padding: 2px 4px;
             @include m.elevation(2);
             transition: border-radius v.motion("spring-fast-spatial-duration")
                 v.motion("spring-fast-spatial-easing");
