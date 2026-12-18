@@ -2443,11 +2443,11 @@ try {
       return { focused, blurred: getComputedStyle(notch).borderTopColor };
     });
     assert.notEqual(focusNotch.focused.top, TRANSPARENT, "focus keeps the continuous ring drawn");
-    assert.notEqual(focusNotch.focused.top, focusNotch.blurred, "focus recolours the ring to primary");
+    assert.equal(focusNotch.focused.top, focusNotch.blurred, "focus keeps the outline-variant ring colour");
     assert(focusNotch.focused.width >= focusNotch.focused.label, "the ring spans the focused label");
     assert.notEqual(focusNotch.blurred, TRANSPARENT, "blur on an empty field draws the rest ring");
     await page.evaluate(() => ((document.getElementById("factory") as HTMLElement).innerHTML = ""));
-    check("text field: focus recolours the continuous ring of an empty outlined field and blur restores it");
+    check("text field: focus keeps the continuous outline-variant ring of an empty outlined field and blur keeps it");
 
     // Forced colours repaints a declared-`transparent` border in the
     // line's own colour, so with the notch open the top line was drawn through

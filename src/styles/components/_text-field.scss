@@ -549,9 +549,11 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
 
         &.#{$component}--focused {
+            // Expressive has no focused state layer: the container stays
+            // surface-container, as the specs state image shows. The baseline
+            // variant and the 3.16 opt-in keep their --focus-layer: none.
             .#{$component}__input:not(:disabled) {
-                background-image: var(--#{$component}-focus-layer,
-                    linear-gradient(#{t.alpha("on-surface", 0.1)}, #{t.alpha("on-surface", 0.1)}));
+                background-image: var(--#{$component}-focus-layer, none);
             }
 
             .#{$component}__field::before {
@@ -569,10 +571,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             border-bottom-color: var(--#{$component}-indicator-hover, transparent);
         }
 
-        // Error: the baseline keeps the error indicator and container fill.
+        // Error: Expressive fills the container with error-container (the
+        // m3.material.io state image and alpha02 tonalTextFieldColors
+        // errorContainerColor, TextFieldDefaults.kt:805). The baseline variant
+        // and the 3.16 opt-in set --error-fill: surface-container-highest and
+        // keep their error indicator.
         &.#{$component}--error {
             .#{$component}__input {
-                background-color: var(--#{$component}-error-fill, var(--#{$component}-filled-color, #{t.color("surface-container")}));
+                background-color: var(--#{$component}-error-fill, #{t.color("error-container")});
                 border-bottom-color: t.color("error");
             }
 
@@ -638,7 +644,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         &-notch,
         &-trailing {
             border-style: solid;
-            border-color: var(--#{$component}-outline-color, #{t.color("outline")});
+            border-color: var(--#{$component}-outline-color, #{t.color("outline-variant")});
             @include m.motion-transition(border-color);
         }
 
@@ -649,7 +655,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             display: var(--#{$component}-outline-segment-display, none);
             flex: 0 0 12px;
             border: var(--#{$component}-outline-width, 1px) solid
-                var(--#{$component}-outline-color, #{t.color("outline")});
+                var(--#{$component}-outline-color, #{t.color("outline-variant")});
             border-inline-end-width: 0;
             border-start-start-radius: $outlined-corner;
             border-end-start-radius: $outlined-corner;
@@ -699,7 +705,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // open color, so its top border stays painted.
         &--notched .#{$component}__outline-notch {
             border-top-color: var(--#{$component}-outline-open-color,
-                var(--#{$component}-outline-color, #{t.color("outline")}));
+                var(--#{$component}-outline-color, #{t.color("outline-variant")}));
         }
 
         // Forced colours paints a declared-`transparent` border in the
@@ -721,7 +727,7 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 
     &--outlined {
-        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline")});
+        --#{$component}-outline-color: var(--#{$component}-rest-outline, #{t.color("outline-variant")});
         --#{$component}-outline-width: 1px;
         border-radius: $outlined-corner;
 
@@ -741,11 +747,14 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             ~ .#{$component}__outline
             .#{$component}__outline-notch {
             border-top-color: var(--#{$component}-outline-open-color,
-                var(--#{$component}-outline-color, #{t.color("outline")}));
+                var(--#{$component}-outline-color, #{t.color("outline-variant")}));
         }
 
         .#{$component}__input {
             background-color: transparent;
+            // The hover state layer paints on the input under the continuous
+            // ring; the radius keeps it inside the outlined container.
+            border-radius: $outlined-corner;
             // Expressive (no legacy): 24dp down for the text under the floated
             // label (1px border + 23px padding + the 24px line = 56px box), 7px
             // below. Baseline (legacy): 16dp all round (1px border + 15px),
@@ -806,23 +815,35 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
                 var(--#{$component}-start, 16px));
         }
 
-        // Hover state: the outline in on-surface; Expressive keeps the label
-        // on-surface-variant, baseline uses on-surface (HoverLabelColor).
+        // Hover state: Expressive keeps the outline in outline-variant and
+        // adds the 8% on-surface state layer over the field (the state image
+        // and tonalOutlinedTextFieldColors, TextFieldDefaults.kt:1614-1697).
+        // The baseline variant, 3.16 and Select keep the on-surface outline
+        // (HoverOutlineColor) with no layer.
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
+            background-image: var(--#{$component}-outlined-hover-layer,
+                linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
+        }
+
         &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) {
-            --#{$component}-outline-color: #{t.color("on-surface")};
+            --#{$component}-outline-color: var(--#{$component}-outline-hover-color,
+                var(--#{$component}-rest-outline, #{t.color("outline-variant")}));
 
             .#{$component}__label {
                 color: var(--#{$component}-outlined-hover-label-color, #{t.color("on-surface-variant")});
             }
         }
 
-        // Focus state: 3dp primary outline (Compose OutlinedTextFieldTokens
-        // FocusOutlineWidth = 3.0.dp in material3 1.6.0-alpha02,
-        // OutlinedTextFieldTokens.kt:188-189); Select and the 3.16 opt-in
-        // keep 3px through --outline-focus-width.
+        // Focus state: Expressive keeps the 1px outline-variant line, as the
+        // specs state image shows and alpha02 tonalOutlinedTextFieldColors
+        // sets focusedIndicatorColor = OutlineVariant (TextFieldDefaults.kt:1642).
+        // The baseline variant, 3.16 and Select take --outline-focus-color
+        // primary at --outline-focus-width 3px (OutlinedTextFieldTokens
+        // FocusOutlineColor / FocusOutlineWidth, material3 1.6.0-alpha02).
         &.#{$component}--focused {
-            --#{$component}-outline-color: #{t.color("primary")};
-            --#{$component}-outline-width: var(--#{$component}-outline-focus-width, 3px);
+            --#{$component}-outline-color: var(--#{$component}-outline-focus-color,
+                var(--#{$component}-rest-outline, #{t.color("outline-variant")}));
+            --#{$component}-outline-width: var(--#{$component}-outline-focus-width, 1px);
 
             .#{$component}__label {
                 color: var(--#{$component}-focus-label-color, #{t.color("on-surface-variant")});

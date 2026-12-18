@@ -185,7 +185,7 @@ describe("Sass paint sidecar", () => {
       await Bun.write(join(directory, "styles.css"), `
         .mtrl-text-field__field { position: relative; }
         ${indicator} { background-color: var(--mtrl-sys-color-primary); }
-        ${outline} { border: var(--mtrl-text-field-outline-width, 1px) solid var(--mtrl-text-field-outline-color, var(--mtrl-sys-color-outline)); }
+        ${outline} { border: var(--mtrl-text-field-outline-width, 1px) solid var(--mtrl-text-field-outline-color, var(--mtrl-sys-color-outline-variant)); }
         .mtrl-ripple-wave { background-color: currentColor; }
         ${ripple} { opacity: .1; }
         .unknown { background-color: currentColor; }

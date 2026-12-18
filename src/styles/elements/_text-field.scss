@@ -17,7 +17,7 @@ $supporting-row: calc(var(--#{$field}-support-line-height, 12px) + var(--#{$fiel
 $filled-corner: var(--#{$field}-container-corner, #{f.get-shape('large')});
 $filled-corner-bottom: var(--#{$field}-container-corner-bottom, var(--#{$field}-container-corner, #{f.get-shape('large')}));
 $outlined-corner: var(--#{$field}-container-corner, #{f.get-shape('large')});
-$outline: var(--#{$field}-rest-outline, #{t.color('outline')});
+$outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
 @include c.host('text-field') {
   display: inline-block;

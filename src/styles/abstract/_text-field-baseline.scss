@@ -28,6 +28,13 @@ $field: "#{base.$prefix}-text-field";
   --#{$field}-error-hover-layer: linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)});
   --#{$field}-disabled-fill: #{t.alpha("on-surface", 0.04)};
   --#{$field}-rest-outline: #{t.color("outline")};
+  // Baseline outlined states: hover on-surface, focus primary at 3dp
+  // (OutlinedTextFieldTokens.HoverOutlineColor / FocusOutlineColor /
+  // FocusOutlineWidth in material3 1.6.0-alpha02, and the DSDB baseline set).
+  --#{$field}-outline-hover-color: #{t.color("on-surface")};
+  --#{$field}-outline-focus-color: #{t.color("primary")};
+  --#{$field}-outline-focus-width: 3px;
+  --#{$field}-outlined-hover-layer: none;
   --#{$field}-focus-layer: none;
   --#{$field}-populated-label-size: #{m.typography-value("body-large", "font-size", 16px)};
   --#{$field}-populated-label-weight: #{m.typography-value("body-large", "font-weight", 400)};
