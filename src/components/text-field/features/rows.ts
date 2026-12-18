@@ -7,12 +7,10 @@
 // validates the options, warns in development, and sets the class and custom
 // property the stylesheet reads.
 import { warnDev } from "../../../core/utils/warn";
+import type { TextFieldConfig } from "../types";
 
-export interface RowsConfig {
-  rows?: unknown;
-  maxRows?: unknown;
+export interface RowsConfig extends TextFieldConfig {
   multiline?: boolean;
-  type?: string;
   prefix?: string;
   componentName?: string;
 }
@@ -77,8 +75,7 @@ export const resolveRowsState = (
 };
 
 export const withRows =
-  // `& object` lets a component config that shares no key with RowsConfig through.
-  <T extends RowsConfig & object>(config: T) =>
+  (config: RowsConfig) =>
   <C extends RowsComponent>(component: C): C => {
     const PREFIX = config.prefix || "mtrl";
     const COMPONENT = config.componentName || "text-field";

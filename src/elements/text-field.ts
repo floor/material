@@ -208,13 +208,13 @@ const textFieldSpec = {
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
   config: host => {
-    const config: TextFieldConfig = choices.has(host) ? { suggestions: choices.get(host) } : {};
+    const config: Record<string, unknown> = choices.has(host) ? { suggestions: choices.get(host) } : {};
     // read() drops a non-numeric rows/max-rows attribute; keep its raw text so
     // the rows feature still warns that the invalid value is ignored.
     const rows = host.getAttribute("rows");
-    if (rows !== null && Number.isNaN(Number(rows))) config.rows = rows as unknown as number;
+    if (rows !== null && Number.isNaN(Number(rows))) config.rows = rows;
     const maxRows = host.getAttribute("max-rows");
-    if (maxRows !== null && Number.isNaN(Number(maxRows))) config.maxRows = maxRows as unknown as number;
+    if (maxRows !== null && Number.isNaN(Number(maxRows))) config.maxRows = maxRows;
     return config;
   },
   properties: {
