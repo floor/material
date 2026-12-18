@@ -14,7 +14,7 @@
 // - shared pre-upgrade inputs -> every `*-server:check` and `*-adapters:check`;
 // - scripts/conformance/matrix-inputs.ts -> `matrix:provenance` and `matrix:check`;
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
-//   and `combined-stylesheet-pins:check`;
+//   `combined-stylesheet-pins:check`, and `forced-colors-edges:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
 //   `ids:check`, `public-names:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
@@ -173,6 +173,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
   "bun test test/styles",
   "styles-package:check",
   "combined-stylesheet-pins:check",
+  "forced-colors-edges:check",
 ];
 
 /**

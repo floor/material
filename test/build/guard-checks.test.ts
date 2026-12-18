@@ -531,18 +531,28 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).not.toContain("carousel:check");
   });
 
-  test("slow-check rule: matrix:variants:check moves to nightly/RC; forced-colors-edges:check runs only on stylesheet diffs", () => {
-    const tsOnly = namesOf(["src/components/button/button.ts"]);
+  test("slow-check rule: matrix:variants:check moves to nightly/RC; forced-colors-edges:check runs on any stylesheet diff only", () => {
+    // TS-only diff on a component whose manifest lists forced-colors-edges:check still drops it.
+    const tsOnly = namesOf(["src/components/card/card.ts"]);
     expect(tsOnly).toContain("matrix:check");
     expect(tsOnly).toContain("core:check");
     expect(tsOnly).not.toContain("matrix:variants:check");
     expect(tsOnly).not.toContain("forced-colors-edges:check");
 
-    const styleDiff = namesOf(["src/styles/components/_button.scss"]);
-    expect(styleDiff).toContain("matrix:check");
-    expect(styleDiff).toContain("core:check");
-    expect(styleDiff).not.toContain("matrix:variants:check");
-    expect(styleDiff).toContain("forced-colors-edges:check");
+    // Any stylesheet diff adds forced-colors-edges:check directly, even when no manifest lists it.
+    for (const sheet of [
+      "src/styles/themes/baseline.scss",
+      "src/styles/base/_tokens.scss",
+      "src/styles/utilities/_colors.scss",
+      "src/styles/abstract/_text-field-baseline.scss",
+      "src/styles/components/_button.scss",
+    ]) {
+      const styleDiff = namesOf([sheet]);
+      expect(styleDiff).toContain("matrix:check");
+      expect(styleDiff).toContain("core:check");
+      expect(styleDiff).not.toContain("matrix:variants:check");
+      expect(styleDiff).toContain("forced-colors-edges:check");
+    }
 
     // Explicit edit to the slow check's own script still runs it.
     expect(namesOf(["scripts/check-forced-colors-edges.ts"])).toContain("forced-colors-edges:check");
