@@ -348,12 +348,6 @@ describe("the fast tier", () => {
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["preupgrade:check"]);
   });
-
-  test("changing the menu dense padding helper runs its caller's browser check", () => {
-    const result = pick(["scripts/check-menu-dense-padding.ts"]);
-    expect(result.full).toBe(false);
-    expect(result.checks).toEqual(["menu-dense-padding:check"]);
-  });
 });
 
 describe("what runs the full matrix", () => {

@@ -388,12 +388,6 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   }
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
-  // Check helpers a package command runs through check-elements.ts: the
-  // package command does not spell the file, so map it to the check it runs.
-  const helperChecks: Readonly<Record<string, string>> = {
-    "scripts/check-menu-dense-padding.ts": "menu-dense-padding:check",
-  };
-  if (file in helperChecks) return { kind: "checks", checks: [helperChecks[file]!] };
   const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
   if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript)) {
     const checks = checksOfScript(checkScript, scripts);
