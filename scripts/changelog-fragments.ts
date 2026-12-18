@@ -547,17 +547,18 @@ async function verifySourceImports(common: string, base: string, head: string, m
 }
 
 async function verifyConsumedFragments(
-  common: string, base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[],
+  base: string, main: string, changes: readonly Change[], imported: readonly ChangelogBlock[],
 ): Promise<Set<string>> {
   const consumed = new Set<string>();
   const deleted = changes.filter(change => change.status.startsWith("D") && isFragment(change.path));
   if (!imported.length || !deleted.length) return consumed;
 
-  const [commonEntries, mainEntries] = await Promise.all([
-    treeEntries(common, FRAGMENT_DIR),
-    treeEntries(main, FRAGMENT_DIR),
-  ]);
-  const candidates = deleted.filter(({ path }) => commonEntries.has(path) && !mainEntries.has(path));
+  const mainEntries = await treeEntries(main, FRAGMENT_DIR);
+  // A patch release cherry-picks fixes from next onto a release branch cut
+  // from main (after the merge-base), so consumed fragments may exist on next
+  // without existing in common. Require that main no longer carries the
+  // fragment and that its exact rendered entry shipped in the imported release.
+  const candidates = deleted.filter(({ path }) => !mainEntries.has(path));
   // The changelog verifier works in Latin-1 for byte-exact comparisons. Decode
   // the approved blocks here to compare them with the assembler's UTF-8 output.
   const releasedEntries = new Set<string>();
@@ -603,7 +604,7 @@ async function verifyMainSync(
   }
   const common = (await git(["merge-base", base, mainParent])).trim();
   const [consumedFragments, sourceImports] = await Promise.all([
-    verifyConsumedFragments(common, base, mainParent, changes, imported ?? []),
+    verifyConsumedFragments(base, mainParent, changes, imported ?? []),
     verifySourceImports(common, base, head, mainParent, touched, declarations),
   ]);
   return { allowChangelog: imported !== undefined, consumedFragments, ...sourceImports };
