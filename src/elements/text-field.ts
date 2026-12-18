@@ -117,7 +117,7 @@ const textFieldSpec = {
   // field is not rendered at all, as a `hidden` host is not: it takes no space
   // before upgrade (the pre-upgrade rule) and none after, and its value still
   // submits with the form.
-  hostStyles: ":host>*{width:100%}:host([type='hidden' i]){display:none}",
+  hostStyles: ":host>*{width:100%}:host([type='multiline' i])>*{height:100%}:host([type='hidden' i]){display:none}",
   attributes: {
     variant: {
       type: "string",

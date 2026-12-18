@@ -143,26 +143,35 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     letter-spacing: calc(#{m.typography-value('body-large', 'letter-spacing', 0.5px)} * 0.75);
   }
 
-  // Multiline reserves the textarea's box and first line. Compact multiline
-  // keeps the compact single-line height, as the upgraded input does. The
-  // value may hold line breaks: an inline-block's baseline is its last line,
-  // so each deeper line would push the page's baseline down and grow the
-  // host past the reserved box. An inline-flex container's baseline is its
-  // first item's, so the box and the first line stay put and the deeper
-  // lines stay clipped (#522).
+  // Multiline starts at the single-line height and grows with its content,
+  // as the upgraded textarea does (f.text-field layout). The value may hold
+  // line breaks: an inline-block's baseline is its last line, so each deeper
+  // line would push the page's baseline down; an inline-flex container's
+  // baseline is its first item's, so the first line stays put (#522). The
+  // bottom padding mirrors the upgraded input's, so each deeper line adds the
+  // same 24px line box before and after the upgrade.
   &[type='multiline'] {
     &::before {
       display: inline-flex;
-      height: f.density(v.text-field('height-multiline'), 84px);
+      height: auto;
+      min-height: f.density(v.text-field('height'), 40px);
       padding-top: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+      padding-bottom: f.density(16px, 8px, 2px);
     }
 
     &[label]::before {
       padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
+      padding-bottom: f.density(8px, 4px, 1px);
+    }
+
+    &[variant='baseline'][label]::before {
+      // The 1px active indicator sits in the bottom inset.
+      padding-bottom: f.density(7px, 3px, 1px);
     }
 
     &[variant='outlined']::before {
       padding-top: calc(#{f.density(v.text-field('padding-top-multiline'), 8px, 2px)} - #{v.text-field('border-width')});
+      padding-bottom: calc(#{f.density(16px, 8px, 2px)} - #{v.text-field('border-width')});
     }
 
     // Expressive outlined floats its label inside, so its first line sits
@@ -170,24 +179,29 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
     // rest.
     &[variant='outlined'][label]::before {
       padding-top: f.density(23px, 11px, 3px);
+      padding-bottom: f.density(7px, 3px, 1px);
     }
 
     &[supporting-text]:not([supporting-text='']),
     &[maxlength] {
       &::before {
-        height: calc(#{f.density(v.text-field('height-multiline'), 84px)} + #{$supporting-row});
+        height: auto;
+        min-height: f.density(v.text-field('height'), 40px);
+        padding-bottom: f.density(16px, 8px, 2px);
+      }
+
+      &[label]::before {
+        padding-bottom: f.density(8px, 4px, 1px);
       }
 
       &[variant='outlined']::before {
         padding-top: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+        padding-bottom: f.density(16px, 8px, 2px);
       }
 
       &[variant='outlined'][label]::before {
         padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
-      }
-
-      &[variant='baseline']::before {
-        height: calc(84px + 16px + 4px);
+        padding-bottom: f.density(8px, 4px, 1px);
       }
     }
   }
@@ -261,34 +275,50 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
     &[type='multiline'] {
       &::before {
-        height: 84px;
+        height: auto;
+        min-height: 40px;
         padding-top: 8px;
+        padding-bottom: 8px;
       }
 
       &[label]::before {
         padding-top: 12px;
+        padding-bottom: 4px;
+      }
+
+      &[variant='baseline'][label]::before {
+        padding-bottom: 3px;
       }
 
       &[variant='outlined']::before {
         padding-top: calc(8px - #{v.text-field('border-width')});
+        padding-bottom: calc(8px - #{v.text-field('border-width')});
       }
 
       &[variant='outlined'][label]::before {
         padding-top: 11px;
+        padding-bottom: 3px;
       }
 
       &[supporting-text]:not([supporting-text='']),
       &[maxlength] {
         &::before {
-          height: calc(84px + #{$supporting-row});
+          height: auto;
+          min-height: 40px;
+        }
+
+        &[label]::before {
+          padding-bottom: 4px;
         }
 
         &[variant='outlined']::before {
           padding-top: 8px;
+          padding-bottom: 8px;
         }
 
         &[variant='outlined'][label]::before {
           padding-top: 12px;
+          padding-bottom: 4px;
         }
       }
     }
