@@ -338,7 +338,7 @@
     "components/text-field/features/placement.js": "4c7ff81f51a8f2454edf51849e167b85fff08bf35d7c9a4334883cdda425452b",
     "components/text-field/features/prefix-text.js": "9e074ac3914bc2e11c6c18eba58484a0a6b3748a2faaf00af356f8f4cb529c3a",
     "components/text-field/features/required.js": "fa1febf0b94f8338aae182ad0397554dca6d816b3285cd742cfd9f2e8992e640",
-    "components/text-field/features/rows.js": "68fb1ddfa4170c0def7708e6fb086a2564bbce20c2c7f70c1258a2b2854cab6f",
+    "components/text-field/features/rows.js": "6adfb8a221b421d4cbc8485fc2e5accfd0af24eaed9cfba91333abf5e1fde5b7",
     "components/text-field/features/suffix-text.js": "9f05c35f84a7c4d545086ff52b3fc390b999f28847db4d16052c9dd045f12255",
     "components/text-field/features/suggestion-menu.js": "ea348580e7525abe2d02e2c60215a33bb98ac539f4d4d019725852bace709afc",
     "components/text-field/features/suggestions.js": "b8188c3a1110102a4d97578e7e03cb9782c2eda2507f1186501cdcd9580c7404",
