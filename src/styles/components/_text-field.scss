@@ -818,9 +818,10 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // Hover state: Expressive keeps the outline in outline-variant and
         // adds the 8% on-surface state layer over the field (the state image
         // and tonalOutlinedTextFieldColors, TextFieldDefaults.kt:1614-1697).
-        // The baseline variant, 3.16 and Select keep the on-surface outline
-        // (HoverOutlineColor) with no layer.
-        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
+        // The baseline variant and the 3.16 opt-in keep the on-surface outline
+        // (HoverOutlineColor) with no layer; Select keeps its own outlined
+        // 0.08 on-surface hover layer rule in _select.scss.
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)):not(.#{base.$prefix}-select) .#{$component}__input:not(:disabled) {
             background-image: var(--#{$component}-outlined-hover-layer,
                 linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
         }
