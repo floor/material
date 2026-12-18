@@ -14,7 +14,8 @@
  *      and open an issue labelled `backport` + `bug`.
  */
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
@@ -22,9 +23,10 @@ import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
 const MATRIX_COMPONENT_PATTERN = /^conformance\/matrix\/(?!index\.json$)([^/]+)\.json$/;
+const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
 const STYLESHEET_SNAPSHOT_PATH = "test/styles/full-stylesheet.snapshot.json";
 const GENERATED_BACKPORT_FILES = new Set([
-  "scripts/fixtures/sass-config-baseline.json",
+  SASS_BASELINE_PATH,
   STYLESHEET_SNAPSHOT_PATH,
 ]);
 
@@ -76,6 +78,40 @@ export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
   }
   const snapshot = { selectors: [...new Set(selectors)].sort(), properties };
   await writeFile(join(cwd, STYLESHEET_SNAPSHOT_PATH), `${JSON.stringify(snapshot, null, 2)}\n`);
+}
+
+/**
+ * Recompute every non-`main` `sources.*` digest in `sass-config-baseline.json`
+ * (`elements`, `themes/*`) using the same expanded Sass compile that
+ * `test/styles/sass-config.test.ts` checks. `sources.main` is owned by
+ * `pins:update --combined`.
+ */
+export async function regenerateSassSourceDigests(cwd: string): Promise<boolean> {
+  const baselinePath = join(cwd, SASS_BASELINE_PATH);
+  const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as {
+    sources?: Record<string, string>;
+    [key: string]: unknown;
+  };
+  if (!baseline.sources) return false;
+  const sass = await import("sass");
+  let changed = false;
+  for (const [entry, digest] of Object.entries(baseline.sources)) {
+    if (entry === "main") continue;
+    const css = sass.compileString(`@use "${entry}";`, {
+      loadPaths: [join(cwd, "src/styles")],
+      style: "expanded",
+      logger: sass.Logger.silent,
+    }).css;
+    const measured = createHash("sha256").update(css).digest("hex");
+    if (measured !== digest) {
+      baseline.sources[entry] = measured;
+      changed = true;
+    }
+  }
+  if (changed) {
+    await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
+  }
+  return changed;
 }
 
 export interface PatchTarget {
@@ -235,6 +271,30 @@ export function formatConflictIssue(
   };
 }
 
+export function formatPrepareFailureIssue(
+  prNumber: number,
+  prTitle: string,
+  version: string,
+  branch: string,
+  detail: string,
+): ConflictIssuePayload {
+  return {
+    title: `Backport prepare failed: #${prNumber} (${prTitle}) -> ${branch}`,
+    body: [
+      `Automatic backport of #${prNumber} (\`${prTitle}\`) cherry-picked onto \`${branch}\` for release \`${version}\`, but regenerating artifacts, \`release:prepare\`, or post-prepare verification failed. No commits were pushed.`,
+      "",
+      "### Details",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      "### Next step",
+      `Inspect the failure above, fix the failing check or run \`release:prepare --version ${version}\` on \`${branch}\` manually.`,
+    ].join("\n"),
+    labels: ["backport", "bug"],
+  };
+}
+
 async function execGit(
   cwd: string,
   args: readonly string[],
@@ -369,7 +429,7 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       pushed: false,
       detail,
       comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-      issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+      issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
     };
   }
 
@@ -421,6 +481,9 @@ async function regenerateBackportArtifacts(
   await execCommand(cwd, ["bun", "run", "build"]);
   await execCommand(cwd, ["bun", "run", "pins:update"]);
   await execCommand(cwd, ["bun", "run", "pins:update", "--combined"]);
+  if (await Bun.file(join(cwd, SASS_BASELINE_PATH)).exists()) {
+    await regenerateSassSourceDigests(cwd);
+  }
   if (await Bun.file(join(cwd, STYLESHEET_SNAPSHOT_PATH)).exists()) {
     await regenerateStylesheetSnapshot(cwd);
   }
@@ -465,6 +528,7 @@ async function regenerateBackportArtifacts(
 async function verifyBackportRelease(cwd: string): Promise<void> {
   await execCommand(cwd, ["bun", "run", "pins:check"]);
   await execCommand(cwd, ["bun", "run", "combined-stylesheet-pins:check"]);
+  await execCommand(cwd, ["bun", "test", "test/styles/sass-config.test.ts"]);
   await execCommand(cwd, ["bun", "test", "test/styles/typography-stylesheet.test.ts"]);
   await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
 }
