@@ -442,6 +442,14 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         overflow: visible;
         isolation: isolate;
         @include m.touch-control;
+        // The section header row is a disclosure surface whose label stays
+        // selectable text (scripts/check-drawer-header.ts drags across it and
+        // expects a selection); only the chevron button keeps user-select:
+        // none. The rest of touch-control stays on the row.
+        &--header {
+            -webkit-user-select: text;
+            user-select: text;
+        }
         @include m.typography("label-large");
         transition: color v.motion("spring-default-effects-duration")
             v.motion("spring-default-effects-easing");
