@@ -163,9 +163,11 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     }
   }
 
-  // The list: above the close button, end-aligned, scrolling behind it when
-  // the window is short. The runtime shifts it by --#{$component}-shift when
-  // neither alignment keeps it inside the window (fab-menu.ts); 0px is the
+  // The list: above the close button, end-aligned. Overflow stays visible when
+  // the list fits so hovered/focused item elevation shadows draw unclipped;
+  // &--list-scroll enables vertical scrolling only when neither side of the
+  // window holds the whole list. The runtime shifts it by --#{$component}-shift
+  // when neither alignment keeps it inside the window (fab-menu.ts); 0px is the
   // unshifted alignment.
   &__list {
     position: absolute;
@@ -176,11 +178,15 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     flex-direction: column;
     align-items: flex-end;
     gap: 4px;
-    overflow-y: auto;
     visibility: hidden;
     // Hidden once the last item has left
     transition: visibility 0s linear var(--#{$component}-exit, 0ms);
+  }
 
+  // Only when neither side of the window holds the whole list: enable vertical
+  // scrolling inside the runtime max-height ceiling.
+  &--list-scroll .#{$component}__list {
+    overflow-y: auto;
   }
 
   // The placement class and the direction marker are the same element here:

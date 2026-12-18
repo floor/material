@@ -31,6 +31,13 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.20.1] - 2026-12-18
+
+### Fixed
+
+- **FAB menu**: hovered and focused item elevation shadows draw unclipped when the menu fits, scrolling vertically only in short viewports. (#1928)
+- **Menu**: The vertical menu's highlighted item keeps the same 4px inset on all four sides of the container. (#1929)
+
 ## [3.20.0] - 2026-12-18
 
 ### Added
@@ -554,7 +561,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.20.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.20.1...HEAD
+[3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
 [3.20.0]: https://github.com/floor/material/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/floor/material/compare/v3.18.7...v3.19.0
 [3.18.7]: https://github.com/floor/material/compare/v3.18.6...v3.18.7
