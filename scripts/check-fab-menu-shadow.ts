@@ -292,7 +292,7 @@ try {
           const first = items[0]!.getBoundingClientRect();
           const cx = (wr.left + wr.right) / 2;
           const cy = (wr.top + wr.bottom) / 2;
-          const gutters = {
+          const gutters: Record<string, string> = {
             left: deepAt(wr.left - 8, cy),
             right: deepAt(wr.right + 8, cy),
             top: deepAt(cx, first.top - 4),
