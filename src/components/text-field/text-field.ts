@@ -65,29 +65,32 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
   try {
     // Build text field through functional composition
     // Each function in the pipe adds specific capabilities
-    const textField = pipe(
-      createBase, // Base component structure
-      withEvents(), // Event handling system
-      withElement(getElementConfig(baseConfig)), // Create DOM element
-      withLifecycle(), // Features register cleanup on the shared lifecycle
-      withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
-      withField(baseConfig), // The container the features below draw into
-      withTextInput(baseConfig), // Add input element
-      withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
-      withRows(baseConfig), // Multiline rows/maxRows: fixed visible rows or a growth cap
-      withTextLabel(baseConfig), // Add text label
-      withRequired(baseConfig), // The required asterisk on the label
-      withLeadingIcon(baseConfig), // Add leading icon (if specified)
-      withTrailingIcon(baseConfig), // Add trailing icon (if specified)
-      withPrefixText(baseConfig), // Add prefix text (if specified)
-      withSuffixText(baseConfig), // Add suffix text (if specified)
-      withSupportingText(baseConfig), // Add supporting/helper text (if specified)
-      withError(baseConfig), // Add error state management
-      withCounter(baseConfig), // The character counter, while the input has a maxlength
-      withDisabled(baseConfig), // Add disabled state management
-      withPlacement(), // Add dynamic positioning for elements
-      (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
-    )(baseConfig) as TextFieldComponent;
+    // Multiline rows/maxRows: fixed visible rows or a growth cap on the
+    // finished component (the compose pipe's overloads stop at 20 steps).
+    const textField = withRows(baseConfig)(
+      pipe(
+        createBase, // Base component structure
+        withEvents(), // Event handling system
+        withElement(getElementConfig(baseConfig)), // Create DOM element
+        withLifecycle(), // Features register cleanup on the shared lifecycle
+        withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
+        withField(baseConfig), // The container the features below draw into
+        withTextInput(baseConfig), // Add input element
+        withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
+        withTextLabel(baseConfig), // Add text label
+        withRequired(baseConfig), // The required asterisk on the label
+        withLeadingIcon(baseConfig), // Add leading icon (if specified)
+        withTrailingIcon(baseConfig), // Add trailing icon (if specified)
+        withPrefixText(baseConfig), // Add prefix text (if specified)
+        withSuffixText(baseConfig), // Add suffix text (if specified)
+        withSupportingText(baseConfig), // Add supporting/helper text (if specified)
+        withError(baseConfig), // Add error state management
+        withCounter(baseConfig), // The character counter, while the input has a maxlength
+        withDisabled(baseConfig), // Add disabled state management
+        withPlacement(), // Add dynamic positioning for elements
+        (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
+      )(baseConfig) as TextFieldComponent
+    );
 
     // A config option is the listener registered at creation, ahead of any
     // listener the caller adds afterwards.
