@@ -26,7 +26,7 @@
  */
 
 import { bindSuggestions } from "../components/text-field/features/suggestions";
-import { updateTextFieldRows } from "../components/text-field/features/rows";
+import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
@@ -189,12 +189,12 @@ const textFieldSpec = {
     rows: {
       type: "number",
       config: "rows",
-      update: (c, _v, host) => updateTextFieldRows(c.element, host.getAttribute("rows"), host.getAttribute("max-rows")),
+      update: (c, _v, host) => applyTextFieldRows(c.element, c.input, host.getAttribute("rows"), host.getAttribute("max-rows")),
     },
     "max-rows": {
       type: "number",
       config: "maxRows",
-      update: (c, _v, host) => updateTextFieldRows(c.element, host.getAttribute("rows"), host.getAttribute("max-rows")),
+      update: (c, _v, host) => applyTextFieldRows(c.element, c.input, host.getAttribute("rows"), host.getAttribute("max-rows")),
     },
     pattern: { type: "string", config: "pattern", update: inputAttribute("pattern") },
     // The input's required and the label's asterisk together

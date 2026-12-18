@@ -3,39 +3,16 @@
 // Multiline rows/maxRows for the text field: rows fixes the visible line count
 // (a fixed-height layout that scrolls inside), maxRows caps auto-grow at that
 // line count. Both apply only to multiline fields; rows wins over maxRows; an
-// invalid value is ignored. The geometry lives in the stylesheet; this feature
+// invalid value is ignored. The geometry lives in the stylesheet; this module
 // validates the options, warns in development, and sets the class and custom
-// property the stylesheet reads.
+// property the stylesheet reads. It allocates nothing for a field that uses
+// neither option, so the default field's idle heap stays where it was.
 import { warnDev } from "../../../core/utils/warn";
-import type { TextFieldConfig } from "../types";
-
-export interface RowsConfig extends TextFieldConfig {
-  multiline?: boolean;
-  prefix?: string;
-  componentName?: string;
-}
-
-interface RowsComponent {
-  element: HTMLElement;
-  input?: HTMLInputElement | HTMLTextAreaElement;
-}
 
 export interface TextFieldRowsState {
   rows?: number;
   maxRows?: number;
 }
-
-export interface TextFieldRowsController {
-  update: (rows: unknown, maxRows: unknown) => void;
-}
-
-/** One controller per field root; the element host updates attributes through it. */
-const controllers = new WeakMap<HTMLElement, TextFieldRowsController>();
-
-/** Live update for a field root, called by the element host's attribute updates. */
-export const updateTextFieldRows = (element: HTMLElement, rows: unknown, maxRows: unknown): void => {
-  controllers.get(element)?.update(rows, maxRows);
-};
 
 const normalizeRows = (name: "rows" | "maxRows", value: unknown): number | undefined => {
   if (value === undefined || value === null) return undefined;
@@ -74,28 +51,34 @@ export const resolveRowsState = (
   return {};
 };
 
-export const withRows =
-  (config: RowsConfig) =>
-  <C extends RowsComponent>(component: C): C => {
-    const PREFIX = config.prefix || "mtrl";
-    const COMPONENT = config.componentName || "text-field";
-    const rowsClass = `${PREFIX}-${COMPONENT}--rows`;
-    const maxRowsClass = `${PREFIX}-${COMPONENT}--max-rows`;
-    const rowsVar = `--${PREFIX}-${COMPONENT}-rows`;
-    const maxRowsVar = `--${PREFIX}-${COMPONENT}-max-rows`;
-    const multiline = Boolean(config.multiline || config.type === "multiline");
+const baseClass = (input: HTMLInputElement | HTMLTextAreaElement | undefined): string => {
+  const first = input?.className?.trim().split(/\s+/)[0] ?? "";
+  return first.endsWith("__input") ? first.slice(0, -"__input".length) : "mtrl-text-field";
+};
 
-    const update = (rowsRaw: unknown, maxRowsRaw: unknown): void => {
-      const state = resolveRowsState(rowsRaw, maxRowsRaw, multiline);
-      component.element.classList.toggle(rowsClass, state.rows !== undefined);
-      component.element.classList.toggle(maxRowsClass, state.maxRows !== undefined);
-      if (state.rows !== undefined) component.element.style.setProperty(rowsVar, String(state.rows));
-      else component.element.style.removeProperty(rowsVar);
-      if (state.maxRows !== undefined) component.element.style.setProperty(maxRowsVar, String(state.maxRows));
-      else component.element.style.removeProperty(maxRowsVar);
-    };
-
-    controllers.set(component.element, { update });
-    update(config.rows, config.maxRows);
-    return component;
-  };
+/**
+ * Applies rows/maxRows to a field root and its input: classes plus the two
+ * custom properties the stylesheet reads. Called once at creation by the
+ * factory and on each element attribute change; the element host's update
+ * handlers pass the raw attribute text so invalid and removed values are seen.
+ */
+export const applyTextFieldRows = (
+  element: HTMLElement,
+  input: HTMLInputElement | HTMLTextAreaElement | undefined,
+  rowsRaw: unknown,
+  maxRowsRaw: unknown,
+): void => {
+  if (rowsRaw === undefined && maxRowsRaw === undefined) return;
+  const base = baseClass(input);
+  const rowsClass = `${base}--rows`;
+  const maxRowsClass = `${base}--max-rows`;
+  const rowsVar = `--${base}-rows`;
+  const maxRowsVar = `--${base}-max-rows`;
+  const state = resolveRowsState(rowsRaw, maxRowsRaw, (input?.localName || input?.tagName || "").toLowerCase() === "textarea");
+  element.classList.toggle(rowsClass, state.rows !== undefined);
+  element.classList.toggle(maxRowsClass, state.maxRows !== undefined);
+  if (state.rows !== undefined) element.style.setProperty(rowsVar, String(state.rows));
+  else element.style.removeProperty(rowsVar);
+  if (state.maxRows !== undefined) element.style.setProperty(maxRowsVar, String(state.maxRows));
+  else element.style.removeProperty(maxRowsVar);
+};
