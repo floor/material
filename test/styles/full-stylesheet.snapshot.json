@@ -903,8 +903,6 @@
     ".mtrl-fab-menu--large",
     ".mtrl-fab-menu--list-down .mtrl-fab-menu__list",
     ".mtrl-fab-menu--list-scroll .mtrl-fab-menu__list",
-    ".mtrl-fab-menu--list-scroll .mtrl-fab-menu__list--scrollbar",
-    ".mtrl-fab-menu--list-scroll .mtrl-fab-menu__list>.mtrl-fab-menu__item",
     ".mtrl-fab-menu--list-start .mtrl-fab-menu__item",
     ".mtrl-fab-menu--list-start .mtrl-fab-menu__list",
     ".mtrl-fab-menu--list.mtrl-fab-menu--open .mtrl-fab-menu__fab",
