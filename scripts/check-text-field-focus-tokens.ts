@@ -78,6 +78,9 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         },
         { variant, error },
       );
+      // Park the pointer outside the field so a remounted field at the clicked
+      // input's coordinates is measured at rest, not hovered.
+      await page.mouse.move(0, 0);
     };
 
     // Outlined text field (Expressive): rest 1px, focused 1px in the same
