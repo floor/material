@@ -1,16 +1,21 @@
 import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as sass from "sass";
 import { assemble, parseFragment } from "../../scripts/changelog-fragments";
 import { evaluateBackportLabel, isFixTitle } from "../../scripts/release/backport-label";
 import {
   formatConflictComment,
   formatConflictIssue,
+  formatPrepareFailureIssue,
   formatReleasePrBody,
   isRegenerableGeneratedFile,
   nextPatchVersion,
   parseStaleMatrixComponents,
+  regenerateSassSourceDigests,
+  regenerateStylesheetSnapshot,
   runBackportInRepo,
 } from "../../scripts/release/backport";
 import { runForwardMergeInRepo } from "../../scripts/release/forward-merge";
@@ -142,6 +147,68 @@ describe("backport version and body helpers", () => {
       "select",
     ]);
     expect(parseStaleMatrixComponents("matrix index has no material version")).toEqual([]);
+
+    const prepIssue = formatPrepareFailureIssue(1930, "fix(menu): gap", "3.20.1", "release/3.20.1", "pins:check failed");
+    expect(prepIssue.title).toBe("Backport prepare failed: #1930 (fix(menu): gap) -> release/3.20.1");
+    expect(prepIssue.body).toContain("release:prepare --version 3.20.1");
+    expect(prepIssue.labels).toEqual(["backport", "bug"]);
+  });
+
+  test("real regeneration helpers rebuild full-stylesheet.snapshot.json and non-main sass-config sources.* digests", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "mtrl-backport-regen-"));
+    try {
+      await mkdir(join(dir, "src/styles/themes"), { recursive: true });
+      await mkdir(join(dir, "scripts/fixtures"), { recursive: true });
+      await mkdir(join(dir, "test/styles"), { recursive: true });
+
+      await writeFile(
+        join(dir, "src/styles/main.scss"),
+        "/* comment */\n.mtrl-b { --mtrl-z: 1px; }\n.mtrl-a { --mtrl-a: 2px; .nested { color: red; } }\n",
+      );
+      await writeFile(join(dir, "src/styles/elements.scss"), "m-button:not(:defined) { display: inline-flex; }\n");
+      await writeFile(join(dir, "src/styles/themes/baseline.scss"), ":root { --mtrl-sys-color-primary: #6750a4; }\n");
+      await writeFile(
+        join(dir, "scripts/fixtures/sass-config-baseline.json"),
+        JSON.stringify({
+          sources: {
+            main: "keep-main-owned-by-combined-pins",
+            elements: "stale-elements-digest",
+            "themes/baseline": "stale-theme-digest",
+          },
+          payloads: {},
+        }, null, 2) + "\n",
+      );
+
+      await regenerateStylesheetSnapshot(dir);
+      const snapshot = JSON.parse(await readFile(join(dir, "test/styles/full-stylesheet.snapshot.json"), "utf8")) as {
+        selectors: string[];
+        properties: string[];
+      };
+      expect(snapshot).toEqual({
+        selectors: [".mtrl-a", ".mtrl-a .nested", ".mtrl-b"],
+        properties: ["--mtrl-a", "--mtrl-z"],
+      });
+
+      const changedFirst = await regenerateSassSourceDigests(dir);
+      expect(changedFirst).toBe(true);
+      const updated = JSON.parse(await readFile(join(dir, "scripts/fixtures/sass-config-baseline.json"), "utf8")) as {
+        sources: Record<string, string>;
+      };
+      const expectedElements = createHash("sha256")
+        .update(sass.compileString('@use "elements";', { loadPaths: [join(dir, "src/styles")], style: "expanded" }).css)
+        .digest("hex");
+      const expectedTheme = createHash("sha256")
+        .update(sass.compileString('@use "themes/baseline";', { loadPaths: [join(dir, "src/styles")], style: "expanded" }).css)
+        .digest("hex");
+      expect(updated.sources.main).toBe("keep-main-owned-by-combined-pins");
+      expect(updated.sources.elements).toBe(expectedElements);
+      expect(updated.sources["themes/baseline"]).toBe(expectedTheme);
+
+      // Second run is a no-op once digests match.
+      expect(await regenerateSassSourceDigests(dir)).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -510,6 +577,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(resVerifyFail.kind).toBe("prepare-failed");
       expect(resVerifyFail.pushed).toBe(false);
       expect(resVerifyFail.detail).toContain("pins:check failed");
+      expect(resVerifyFail.issue.title).toContain("Backport prepare failed:");
       expect(await git(work, "rev-parse", "origin/release/3.20.1")).toBe(beforeHead);
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
@@ -615,7 +683,7 @@ describe("release automation workflow files", () => {
       expect(wf.concurrency?.group).toBeTruthy();
       for (const [jobName, job] of Object.entries(wf.jobs)) {
         for (const step of job.steps ?? []) {
-          if (step.uses) expect(step.uses).toMatch(pinnedSha);
+          if (step.uses && !step.uses.startsWith("./")) expect(step.uses).toMatch(pinnedSha);
         }
         if (file !== ".github/workflows/publish.yml" || jobName === "release-forward-merge" || jobName === "preview-verify" || jobName === "preview-publish") {
           expect(typeof job["timeout-minutes"]).toBe("number");
@@ -672,15 +740,18 @@ describe("release automation workflow files", () => {
     // Forward-merge never force-pushes.
     const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();
     expect(fmSrc).not.toContain("--force");
-    // Backport workflow installs Node + Chromium and runs real release:prepare (no --skip-measure).
+    // Backport workflow installs Node + Chromium/WebKit via ./.github/actions/browsers
+    // and runs real release:prepare (no --skip-measure) plus post-prepare verification.
     const backportWfText = await Bun.file(".github/workflows/backport.yml").text();
     expect(backportWfText).toContain("actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38");
     expect(backportWfText).toContain('node-version: "22.23.3"');
-    expect(backportWfText).toContain("bunx playwright install chromium");
+    expect(backportWfText).toContain("uses: ./.github/actions/browsers");
+    expect(backportWfText).toContain("browsers: chromium webkit");
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
     expect(backportSrc).not.toContain("--skip-measure");
     expect(backportSrc).toContain('"pins:check"');
     expect(backportSrc).toContain('"combined-stylesheet-pins:check"');
+    expect(backportSrc).toContain('"test/styles/sass-config.test.ts"');
     expect(backportSrc).toContain('"test/styles/typography-stylesheet.test.ts"');
     expect(backportSrc).toContain('"matrix:provenance"');
     const dispatchSrc = await Bun.file("scripts/release/dispatch-ci.ts").text();
