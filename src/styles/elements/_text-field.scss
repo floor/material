@@ -338,6 +338,15 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
       &:not([rows])[max-rows]::before {
         max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 16px), 40px);
       }
+
+      // The supporting text or counter adds its reserved row inside the
+      // border-box cap.
+      &:not([rows])[max-rows][supporting-text]:not([supporting-text='']),
+      &:not([rows])[max-rows][maxlength] {
+        &::before {
+          max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 16px + #{$supporting-row}), calc(40px + #{$supporting-row}));
+        }
+      }
     }
   }
 
@@ -362,6 +371,15 @@ $outline: var(--#{$field}-rest-outline, #{t.color('outline-variant')});
 
     &:not([rows])[max-rows]::before {
       max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 2 * #{f.density(16px, 8px, 2px)}), #{f.density(v.text-field('height'), 40px)});
+    }
+
+    // The supporting text or counter adds its reserved row inside the
+    // border-box cap.
+    &:not([rows])[max-rows][supporting-text]:not([supporting-text='']),
+    &:not([rows])[max-rows][maxlength] {
+      &::before {
+        max-height: max(calc(attr(max-rows type(#{'<integer>'})) * #{m.typography-value('body-large', 'line-height', 24px)} + 2 * #{f.density(16px, 8px, 2px)} + #{$supporting-row}), calc(#{f.density(v.text-field('height'), 40px)} + #{$supporting-row}));
+      }
     }
   }
 
