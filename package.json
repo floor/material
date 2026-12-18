@@ -809,6 +809,7 @@
     "fab-menu-ripple:check": "bun run scripts/check-fab-menu-ripple.ts",
     "fab-menu-position:check": "bun run scripts/check-fab-menu-position.ts",
     "fab-menu-items:check": "bun run scripts/check-fab-menu-items.ts",
+    "fab-menu-shadow:check": "bun run scripts/check-fab-menu-shadow.ts",
     "material-compat:check": "bun run scripts/check-material-compat.ts && bun run scripts/check-material-compat.ts --webkit && bun run scripts/check-material-compat.ts --core && bun run scripts/check-material-compat.ts --core --webkit",
     "fab-list-escape:check": "bun run scripts/check-fab-list-escape.ts",
     "app-bar-flexible:check": "bun run scripts/check-app-bar-flexible.ts",

@@ -4,6 +4,7 @@
     "fab-menu-items:check",
     "fab-menu-position:check",
     "fab-menu-ripple:check",
+    "fab-menu-shadow:check",
     "forced-colors-buttons:check",
     "forced-colors-edges:check",
     "menu-pending-keys:check",

@@ -321,13 +321,19 @@ export const composeFabMenu = (
     const above = fab.top - FAB_MENU_LIST_GAP - WINDOW_MARGIN;
     const below = window.innerHeight - fab.bottom - FAB_MENU_LIST_GAP - WINDOW_MARGIN;
     // The list's own height, measured while closed: the items are laid out
-    // at their full 56dp, only their width is held at 0.
+    // at their full 56dp, only their width is held at 0. Clear any prior scroll
+    // state so scrollHeight reflects the unpadded item stack.
+    root.classList.remove(`${block}--list-scroll`);
+    list.style.maxHeight = "";
     const fit = fitVertically({ preferred: "top", height: list.scrollHeight, above, below });
     const downward = fit.side === "bottom";
+    const scrolls = fit.maxHeight !== null;
     root.classList.toggle(`${block}--list-down`, downward);
+    root.classList.toggle(`${block}--list-scroll`, scrolls);
     placeHorizontally(fab);
     // Upward, the room above is the ceiling it has always had; downward, only
-    // when that side cannot hold it.
+    // when that side cannot hold it. Scrolling (--list-scroll) is enabled only
+    // when neither side holds the whole list.
     list.style.maxHeight = downward
       ? fit.maxHeight === null ? "" : `${fit.maxHeight}px`
       : above > 0 ? `${above}px` : "";
