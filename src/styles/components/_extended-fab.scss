@@ -27,7 +27,7 @@ $sizes: (
   justify-content: center;
   text-decoration: none;
   cursor: pointer;
-  user-select: none;
+  @include m.touch-control;
   vertical-align: middle;
   appearance: none;
   overflow: hidden;

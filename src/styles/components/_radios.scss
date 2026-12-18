@@ -48,6 +48,7 @@ $component: '#{base.$prefix}-radios';
     position: relative;
     display: inline-flex;
     align-items: center;
+    @include m.touch-control;
 
     &--disabled {
       cursor: not-allowed;

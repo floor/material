@@ -15,7 +15,7 @@ $component: '#{base.$prefix}-switch';
   position: relative;
   width: 100%;
   padding: 4px 0;
-  user-select: none;
+  @include m.touch-control;
 
   // Container for switch and label
   &__container {
