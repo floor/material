@@ -1,0 +1,232 @@
+#!/usr/bin/env bun
+/**
+ * Weekly minor release cut (`release/X.Y.0` from `next`, PR into `next`).
+ *
+ * Triggered on a weekly Thursday schedule or manual `workflow_dispatch`:
+ *   1. Derive `X.Y.0` from `next`'s `package.json` version.
+ *   2. Skip cleanly when `next` has no `.changes/*.md` fragments (empty week)
+ *      or when an open `release/X.Y.0` PR already exists (idempotent rerun).
+ *   3. Cut `release/X.Y.0` from `next`, run `release:prepare --version X.Y.0`,
+ *      push, and open the release PR into `next` labelled `release` + `full-ci`
+ *      with a release checklist in its body.
+ */
+import assert from "node:assert/strict";
+import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { readdir, readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-.+)?$/;
+
+export interface MinorTarget {
+  readonly version: string;
+  readonly branch: string;
+}
+
+export interface WeeklyMinorRepoOptions {
+  readonly cwd: string;
+  readonly remote: string;
+  readonly nextRef: string;
+  readonly openReleaseBranches: readonly string[];
+  readonly push: boolean;
+  readonly prepare: (cwd: string, version: string) => Promise<void>;
+}
+
+export type WeeklyMinorResult =
+  | {
+      readonly status: "skipped";
+      readonly ok: true;
+      readonly skipped: true;
+      readonly reason: string;
+      readonly version: string;
+      readonly branch: string;
+    }
+  | {
+      readonly status: "cut";
+      readonly ok: true;
+      readonly skipped: false;
+      readonly version: string;
+      readonly branch: string;
+      readonly pushed: boolean;
+      readonly headSha: string;
+      readonly prTitle: string;
+      readonly prBody: string;
+      readonly prLabels: readonly ["release", "full-ci"];
+    };
+
+const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+export function deriveMinorVersion(nextPackageVersion: string, existingTags: readonly string[] = []): MinorTarget {
+  const match = VERSION_PATTERN.exec(nextPackageVersion.trim());
+  assert(match, `Invalid package.json version on next: ${nextPackageVersion}`);
+  const major = Number(match[1]);
+  let minor = Number(match[2]);
+  const taggedMinors = new Set<number>();
+  for (const tag of existingTags) {
+    const t = STABLE_TAG_PATTERN.exec(tag.trim());
+    if (t && Number(t[1]) === major && Number(t[3]) === 0) {
+      taggedMinors.add(Number(t[2]));
+    }
+  }
+  while (taggedMinors.has(minor)) {
+    minor += 1;
+  }
+  const version = `${major}.${minor}.0`;
+  return { version, branch: `release/${version}` };
+}
+
+export function formatWeeklyMinorPrBody(version: string, fragments: readonly string[]): string {
+  const list = fragments.map((name) => `- \`.changes/${name}\``).join("\n");
+  return [
+    `## Weekly minor release ${version}`,
+    "",
+    `Cut from \`next\` (${fragments.length} changelog fragment${fragments.length === 1 ? "" : "s"}).`,
+    "",
+    "### Release checklist",
+    "- [ ] Full CI green at the exact PR head",
+    "- [ ] One cross-lab review approval at the exact PR head",
+    "- [ ] Merge into `next`, then open and merge the promotion PR `next` → `main` (which tags and publishes `latest`)",
+    "",
+    "### Included fragments",
+    list,
+    "",
+  ].join("\n");
+}
+
+async function execGit(cwd: string, args: readonly string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+  const proc = Bun.spawn(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { code, stdout: stdout.trim(), stderr: stderr.trim() };
+}
+
+async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
+  const res = await execGit(cwd, args);
+  if (res.code !== 0) {
+    throw new Error(`git ${args.join(" ")} failed (${res.code}): ${res.stderr || res.stdout}`);
+  }
+  return res.stdout;
+}
+
+export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Promise<WeeklyMinorResult> {
+  const { cwd, remote, nextRef, openReleaseBranches, push, prepare } = options;
+
+  await mustGit(cwd, ["checkout", "--detach", nextRef]);
+  const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version: string };
+  const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
+  const tags = tagOutput ? tagOutput.split("\n") : [];
+  const target = deriveMinorVersion(pkg.version, tags);
+
+  if (openReleaseBranches.includes(target.branch)) {
+    return {
+      status: "skipped",
+      ok: true,
+      skipped: true,
+      reason: `Release PR for ${target.branch} is already open; skipping duplicate weekly minor cut.`,
+      version: target.version,
+      branch: target.branch,
+    };
+  }
+
+  const entries = await readdir(join(cwd, ".changes")).catch(() => [] as string[]);
+  const fragments = entries.filter((name) => name.endsWith(".md")).sort();
+  if (fragments.length === 0) {
+    return {
+      status: "skipped",
+      ok: true,
+      skipped: true,
+      reason: `No .changes/*.md fragments on ${nextRef} since the last minor; skipping weekly minor cut for ${target.version}.`,
+      version: target.version,
+      branch: target.branch,
+    };
+  }
+
+  await mustGit(cwd, ["checkout", "-B", target.branch, nextRef]);
+  await prepare(cwd, target.version);
+  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  if (push) {
+    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${target.branch}`]);
+  }
+
+  return {
+    status: "cut",
+    ok: true,
+    skipped: false,
+    version: target.version,
+    branch: target.branch,
+    pushed: push,
+    headSha,
+    prTitle: `chore(release): ${target.version}`,
+    prBody: formatWeeklyMinorPrBody(target.version, fragments),
+    prLabels: ["release", "full-ci"],
+  };
+}
+
+async function execGh(args: readonly string[]): Promise<string> {
+  const proc = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  if (code !== 0) throw new Error(`gh ${args.join(" ")} failed (${code}): ${stderr || stdout}`);
+  return stdout.trim();
+}
+
+async function main(): Promise<void> {
+  const dryRun = process.env.DRY_RUN === "true";
+  const openPrs = JSON.parse(
+    await execGh(["pr", "list", "--base", "next", "--state", "open", "--json", "number,headRefName"]),
+  ) as { number: number; headRefName: string }[];
+  const openReleaseBranches = openPrs.map((pr) => pr.headRefName);
+
+  const result = await runWeeklyMinorInRepo({
+    cwd: process.cwd(),
+    remote: "origin",
+    nextRef: "origin/next",
+    openReleaseBranches,
+    push: !dryRun,
+    prepare: async (cwd, version) => {
+      const proc = Bun.spawn(
+        ["bun", "run", "release:prepare", "--version", version, "--skip-measure", "--trailer", "Agent: GitHub Actions · weekly-minor"],
+        { cwd, stdout: "pipe", stderr: "pipe" },
+      );
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      if (code !== 0) throw new Error(`release:prepare failed (${code}): ${stderr || stdout}`);
+    },
+  });
+
+  if (result.status === "skipped") {
+    console.log(result.reason);
+    return;
+  }
+  if (dryRun) {
+    console.log(`Dry run: would push ${result.branch} (${result.headSha}) and open PR ${result.prTitle}`);
+    return;
+  }
+  const url = await execGh([
+    "pr",
+    "create",
+    "--base",
+    "next",
+    "--head",
+    result.branch,
+    "--title",
+    result.prTitle,
+    "--body",
+    result.prBody,
+    "--label",
+    result.prLabels.join(","),
+  ]);
+  console.log(`Opened weekly minor release PR ${url} (${result.branch}) at ${result.headSha}`);
+  await dispatchCiForReleaseBranch(result.branch, prNumberFromUrl(url));
+  console.log(`Dispatched ci.yml on ${result.branch}`);
+}
+
+if (import.meta.main) await main();
