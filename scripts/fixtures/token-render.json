@@ -1614,7 +1614,7 @@
   ],
   [
    "input.mtrl-text-field__input",
-   "12px 12px 0px 0px",
+   "16px 16px 16px 16px",
    "\"Google Sans Text\", Roboto, sans-serif",
    true,
    true
