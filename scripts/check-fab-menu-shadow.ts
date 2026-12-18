@@ -429,13 +429,43 @@ try {
           check(JSON.stringify(gutter.click) === JSON.stringify(outsideClick.click), `${eng}/${api} short: ${name} gutter click reached ${JSON.stringify(gutter.click)}, outside click ${JSON.stringify(outsideClick.click)}`);
         }
 
-        // Scrollbar press (LTR): pressing the native scrollbar strip must leave
-        // the menu open so native scrollbar dragging/track clicks work.
+        // Scrollbar press (LTR and RTL): headless Linux uses overlay scrollbars
+        // by default, so inject a classic 14px ::-webkit-scrollbar during this
+        // sub-test to exercise a real non-zero scrollbar strip in both engines.
+        const setClassicScrollbar = (enabled: boolean): Promise<void> =>
+          page.evaluate(({ api, enabled }) => {
+            const id = "classic-sb-test";
+            const target: ParentNode = api === "element"
+              ? document.getElementById("anchor")!.firstElementChild!.shadowRoot!
+              : document.head;
+            const existing = target.querySelector(`#${id}`);
+            if (!enabled) {
+              existing?.remove();
+              return;
+            }
+            if (!existing) {
+              const s = document.createElement("style");
+              s.id = id;
+              s.textContent = ".mtrl-fab-menu__list::-webkit-scrollbar { width: 14px; } .mtrl-fab-menu__list::-webkit-scrollbar-thumb { background: #888; }";
+              target.appendChild(s);
+            }
+          }, { api, enabled });
+
+        await setClassicScrollbar(true);
         await openAgain();
-        const ltrSbWidth = scrollGeom.rect.w - scrollGeom.clientLeft - scrollGeom.clientWidth;
-        check(ltrSbWidth > 0, `${eng}/${api} short LTR: expected non-zero scrollbar strip, got ${ltrSbWidth}`);
-        const ltrSbX = scrollGeom.rect.l + scrollGeom.clientLeft + scrollGeom.clientWidth + ltrSbWidth / 2;
-        const ltrSbY = scrollGeom.rect.t + scrollGeom.rect.h * 0.75;
+        const ltrSbGeom = await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+          const r = list.getBoundingClientRect();
+          return { clientLeft: list.clientLeft, clientWidth: list.clientWidth, l: r.left, t: r.top, w: r.width, h: r.height };
+        }, { api });
+        const ltrSbWidth = ltrSbGeom.w - ltrSbGeom.clientLeft - ltrSbGeom.clientWidth;
+        check(ltrSbWidth >= 10, `${eng}/${api} short LTR: expected classic scrollbar strip >=10px, got ${ltrSbWidth}`);
+        const ltrSbX = ltrSbGeom.l + ltrSbGeom.clientLeft + ltrSbGeom.clientWidth + ltrSbWidth / 2;
+        const ltrSbY = ltrSbGeom.t + ltrSbGeom.h * 0.75;
         await page.mouse.click(ltrSbX, ltrSbY);
         await page.waitForTimeout(300);
         const ltrSbState = await readClickState();
@@ -445,14 +475,10 @@ try {
         // Scrollbar press (RTL): the vertical scrollbar sits on the left
         // (clientLeft > 0); pressing it must also leave the menu open.
         await page.evaluate(() => { document.documentElement.dir = "rtl"; });
-        await page.evaluate(({ api }) => {
-          const anchor = document.getElementById("anchor")!;
-          const rootEl = api === "element"
-            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
-            : (anchor.firstElementChild as HTMLElement);
-          (rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement).click();
-        }, { api });
-        await settle(page);
+        if (ltrSbState.open) {
+          await page.mouse.click(80, 80);
+          await page.waitForTimeout(350);
+        }
         await openAgain();
         const rtlGeom = await page.evaluate(({ api }) => {
           const anchor = document.getElementById("anchor")!;
@@ -463,7 +489,7 @@ try {
           const r = list.getBoundingClientRect();
           return { clientLeft: list.clientLeft, clientWidth: list.clientWidth, l: r.left, t: r.top, w: r.width, h: r.height };
         }, { api });
-        check(rtlGeom.clientLeft > 0, `${eng}/${api} short RTL: expected clientLeft > 0 for left scrollbar, got ${rtlGeom.clientLeft}`);
+        check(rtlGeom.clientLeft >= 10, `${eng}/${api} short RTL: expected clientLeft >=10px for left scrollbar, got ${rtlGeom.clientLeft}`);
         const rtlSbX = rtlGeom.l + rtlGeom.clientLeft / 2;
         const rtlSbY = rtlGeom.t + rtlGeom.h * 0.75;
         await page.mouse.click(rtlSbX, rtlSbY);
@@ -471,7 +497,7 @@ try {
         const rtlSbState = await readClickState();
         check(rtlSbState.open, `${eng}/${api} short RTL: pressing the left native scrollbar closed the menu`);
         await page.evaluate(() => { document.documentElement.dir = "ltr"; });
-        // Close if open so openAgain() opens cleanly in LTR.
+        await setClassicScrollbar(false);
         if (rtlSbState.open) {
           await page.mouse.click(80, 80);
           await page.waitForTimeout(350);

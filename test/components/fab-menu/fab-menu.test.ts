@@ -245,12 +245,54 @@ describe("fab menu list: opening and focus", () => {
     expect(document.activeElement).toBe(outside);
   });
 
-  test("a press on the list itself (its shadow-padding gutter) closes like an outside press", () => {
+  test("a press on the list closes only under --list-scroll, inside client area, and defers touch until tap", () => {
     const m = make();
     m.open();
-    // An item target keeps the menu open (above); the list itself is the
-    // transparent padding the scrolling list draws around its items.
-    m.list.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true }));
+    const firePointer = (type: string, init: Record<string, unknown> = {}) => {
+      const event = new dom.window.MouseEvent(type, { bubbles: true, composed: true, ...init });
+      Object.defineProperty(event, "pointerType", { value: init.pointerType ?? "mouse" });
+      Object.defineProperty(event, "pointerId", { value: init.pointerId ?? 1 });
+      m.list.dispatchEvent(event);
+    };
+
+    // Fit list (no --list-scroll): pressing the item gap on the list stays open.
+    firePointer("pointerdown", { clientX: 50, clientY: 50 });
+    expect(m.isOpen()).toBe(true);
+
+    // Scrolling list with LTR right scrollbar (rect 100..220, clientLeft 0, clientWidth 106).
+    m.element.classList.add("mtrl-fab-menu--list-scroll");
+    m.list.getBoundingClientRect = () => ({ left: 100, top: 100, right: 220, bottom: 260, width: 120, height: 160, x: 100, y: 100, toJSON: () => ({}) });
+    Object.defineProperty(m.list, "clientLeft", { configurable: true, value: 0 });
+    Object.defineProperty(m.list, "clientTop", { configurable: true, value: 0 });
+    Object.defineProperty(m.list, "clientWidth", { configurable: true, value: 106 });
+    Object.defineProperty(m.list, "clientHeight", { configurable: true, value: 160 });
+
+    // LTR scrollbar strip press (x = 212 >= 100 + 106): stays open.
+    firePointer("pointerdown", { clientX: 212, clientY: 180 });
+    expect(m.isOpen()).toBe(true);
+
+    // Mouse press inside client area gutter: closes immediately.
+    firePointer("pointerdown", { clientX: 108, clientY: 180, pointerType: "mouse" });
+    expect(m.isOpen()).toBe(false);
+
+    // RTL scrollbar on the left (clientLeft 14, clientWidth 106): pressing x = 107 (< 114) stays open.
+    m.open();
+    m.element.classList.add("mtrl-fab-menu--list-scroll");
+    Object.defineProperty(m.list, "clientLeft", { configurable: true, value: 14 });
+    firePointer("pointerdown", { clientX: 107, clientY: 180 });
+    expect(m.isOpen()).toBe(true);
+
+    // Touch pan starting in the gutter (>8px move): stays open through pointerup.
+    firePointer("pointerdown", { clientX: 120, clientY: 180, pointerType: "touch", pointerId: 7 });
+    expect(m.isOpen()).toBe(true);
+    firePointer("pointermove", { clientX: 120, clientY: 150, pointerType: "touch", pointerId: 7 });
+    firePointer("pointerup", { clientX: 120, clientY: 150, pointerType: "touch", pointerId: 7 });
+    expect(m.isOpen()).toBe(true);
+
+    // Touch tap in the gutter (no pan): closes on pointerup.
+    firePointer("pointerdown", { clientX: 120, clientY: 180, pointerType: "touch", pointerId: 8 });
+    expect(m.isOpen()).toBe(true);
+    firePointer("pointerup", { clientX: 120, clientY: 180, pointerType: "touch", pointerId: 8 });
     expect(m.isOpen()).toBe(false);
   });
 

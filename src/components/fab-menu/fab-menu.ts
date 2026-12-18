@@ -138,13 +138,68 @@ export const composeFabMenu = (
   list.setAttribute("aria-labelledby", button.id);
   list.setAttribute("inert", "");
   // The scrolling list's padded box is shadow room drawn over the page, not a
-  // surface: a press on the list itself (not on an item) is an outside press,
-  // so it closes the list like onOutside does.
+  // surface: under --list-scroll, a press on the list itself (inside its client
+  // area, never on the native scrollbar strip) behaves like an outside press.
+  // Mouse and pen close on pointerdown so the browser hit-tests the click onto
+  // the page; touch defers until pointerup so a pan starting in the gutter can
+  // scroll the list natively while a tap still closes it.
+  const GUTTER_TAP_SLOP = 8;
+  let gutterTouch: { id: number; x: number; y: number; scrollTop: number } | null = null;
+  const inListClientArea = (event: PointerEvent): boolean => {
+    const rect = list.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return true;
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    return x >= list.clientLeft
+      && x < list.clientLeft + list.clientWidth
+      && y >= list.clientTop
+      && y < list.clientTop + list.clientHeight;
+  };
   const onListPointerDown = (event: PointerEvent): void => {
-    if (event.composedPath()[0] === list) closeList(false);
+    if (!root.classList.contains(`${block}--list-scroll`)) return;
+    if (event.composedPath()[0] !== list || !inListClientArea(event)) return;
+    if (event.pointerType === "touch") {
+      gutterTouch = { id: event.pointerId, x: event.clientX, y: event.clientY, scrollTop: list.scrollTop };
+      return;
+    }
+    closeList(false);
+  };
+  const onListPointerMove = (event: PointerEvent): void => {
+    if (!gutterTouch || event.pointerId !== gutterTouch.id) return;
+    if (
+      Math.hypot(event.clientX - gutterTouch.x, event.clientY - gutterTouch.y) > GUTTER_TAP_SLOP
+      || list.scrollTop !== gutterTouch.scrollTop
+    ) {
+      gutterTouch = null;
+    }
+  };
+  const onListPointerUp = (event: PointerEvent): void => {
+    if (!gutterTouch || event.pointerId !== gutterTouch.id) return;
+    const start = gutterTouch;
+    gutterTouch = null;
+    if (!root.classList.contains(`${block}--list-scroll`)) return;
+    if (
+      list.scrollTop === start.scrollTop
+      && Math.hypot(event.clientX - start.x, event.clientY - start.y) <= GUTTER_TAP_SLOP
+      && inListClientArea(event)
+    ) {
+      closeList(false);
+    }
+  };
+  const onListPointerCancel = (event: PointerEvent): void => {
+    if (gutterTouch && event.pointerId === gutterTouch.id) gutterTouch = null;
   };
   list.addEventListener("pointerdown", onListPointerDown);
-  resources.add(() => list.removeEventListener("pointerdown", onListPointerDown));
+  list.addEventListener("pointermove", onListPointerMove);
+  list.addEventListener("pointerup", onListPointerUp);
+  list.addEventListener("pointercancel", onListPointerCancel);
+  resources.add(() => {
+    gutterTouch = null;
+    list.removeEventListener("pointerdown", onListPointerDown);
+    list.removeEventListener("pointermove", onListPointerMove);
+    list.removeEventListener("pointerup", onListPointerUp);
+    list.removeEventListener("pointercancel", onListPointerCancel);
+  });
   const entries = items.map((item) => {
     // The list item is a button, so it takes the button's ripple and state
     // layers. The pill, the content and the item class stay the item's.
@@ -405,6 +460,7 @@ export const composeFabMenu = (
 
   function closeList(restoreFocus: boolean) {
     if (!opened) return;
+    gutterTouch = null;
     // The farthest item leaves first, on the side this opening chose.
     const last = stagger(false, opensDownward);
     list.style.setProperty(`--${PREFIX}-fab-menu-exit`, `${last + FAB_MENU_ITEM_EXIT}ms`);
