@@ -450,7 +450,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "This measures the time from pointer exit to dismissal start, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
+        "note": "This measures the hide timer the tooltip schedules on pointer exit, confirmed by the visible class leaving in its callback, to the nearest 25 ms. Compose transient pointer exit schedules immediate dismissal.",
         "issue": null
       },
       {
@@ -592,8 +592,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodySmall",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "12px",
             "weight": "400",
@@ -602,12 +605,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/line-height",
@@ -740,10 +742,10 @@
         "state": "rest",
         "density": 0,
         "spec": {
-          "value": "TitleMedium",
+          "value": "BodySmall",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · md.comp.plain-tooltip.supporting-text.type",
-          "read": "2026-12-06"
+          "read": "2026-12-15"
         },
         "compose": {
           "value": null,
@@ -763,12 +765,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/plain-tooltip/supporting-text/weight",
@@ -1044,8 +1045,11 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "BodyMedium",
-          "engines": null,
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
           "resolved": {
             "size": "14px",
             "weight": "400",
@@ -1054,12 +1058,11 @@
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "tooltip/m3/rich-tooltip/supporting-text/line-height",
@@ -1481,7 +1484,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "9264da1b5a86c9c3dc4d239e5f87eb23b36817a473681b9efeefe2f19bee65fa",
-    "measurementHash": "75ff58e6f1ae445e2116b39637d0e98c68140bb2e99ce70e0b640ed5dc622e76"
+    "inputHash": "3087bff0797a8ce24bb3b7113dace6b542b36a8bb07d28986643392457f63a86",
+    "measurementHash": "85814fccde438b317c954fdb03f35a141e868e2c3c02b176c799f0e8fbec00db"
   }
 }

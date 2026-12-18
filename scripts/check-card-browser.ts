@@ -14,6 +14,7 @@ import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
 import type * as Card from "../src/components/card";
 import type createProgress from "../src/components/progress";
+import type { renderElement as renderServerElement } from "../src/ssr";
 import type createIconButton from "../src/components/icon-button";
 
 type CardCompositions = {
@@ -29,6 +30,10 @@ type CardCompositions = {
 type CardWindow = Window & {
   cardParts: typeof Card;
   cardCompositions: CardCompositions;
+  cardElement?: {
+    defineCard: () => string;
+    registerStyles?: (styles: Record<string, string>) => void;
+  };
   cards: ReturnType<typeof Card.default>[];
   finishLoadingCard: (text: string) => void;
 };
@@ -46,6 +51,8 @@ async function buildPublicEntryBundle(): Promise<string> {
         paths: {
           "material": [join(root, `index.${ext}`)],
           "material/components/*": [join(root, `components/*/index.${ext}`)],
+          "material/elements": [join(root, `elements/index.${ext}`)],
+          "material/elements/css/*": [join(root, `elements/css/*.js`)],
         },
       },
     }));
@@ -53,8 +60,11 @@ async function buildPublicEntryBundle(): Promise<string> {
     await writeFile(entry, `
       import { createCard, createCardHeader, createCardContent, createCardActions, createCardMedia, createProgress, createIconButton } from "material";
       import * as cardParts from "material/components/card";
+      import { defineCard, registerStyles } from "material/elements";
+      ${built ? 'import "material/elements/css/card";' : ""}
       window.cardCompositions = { createCard, createCardHeader, createCardContent, createCardActions, createCardMedia, createProgress, createIconButton };
       if (!window.cardParts) window.cardParts = cardParts;
+      window.cardElement = { defineCard, registerStyles };
     `);
     const result = await Bun.build({ entrypoints: [entry], target: "browser", format: "iife", minify: true });
     assert(result.success, String(result.logs));
@@ -66,7 +76,9 @@ async function buildPublicEntryBundle(): Promise<string> {
 }
 
 export async function checkCard(page: Page, artifacts: string): Promise<void> {
-  await page.addScriptTag({ content: await buildPublicEntryBundle() });
+  if (!(await page.evaluate(() => !!(window as unknown as CardWindow).cardCompositions))) {
+    await page.addScriptTag({ content: await buildPublicEntryBundle() });
+  }
   await page.setViewportSize({ width: 800, height: 1400 });
   await page.route("https://mtrl.test/card.svg", route => route.fulfill({
     contentType: "image/svg+xml",
@@ -86,7 +98,8 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
       card.element.style.cssText = "width:344px;margin-bottom:24px";
       card.addMedia(createCardMedia({ src: 'https://mtrl.test/card.svg', aspectRatio: "16:9", contain: true }));
       card.setHeader(createCardHeader({ title: "Old" }));
-      card.setHeader(createCardHeader({ title: "Trip", subtitle: "Paris", avatar: "<img alt='' src='https://mtrl.test/card.svg'>", action: "<button>More</button>" }));
+      const icon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg>';
+      card.setHeader(createCardHeader({ title: "Trip", subtitle: "Paris", icon, avatar: "<img alt='' src='https://mtrl.test/card.svg'>", action: "<button>More</button>" }));
       card.addContent(createCardContent({ text: "A weekend away" }));
       card.setActions(createCardActions());
       const action = document.createElement("button"); action.textContent = "Share";
@@ -113,6 +126,33 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
     };
   });
   assert.deepEqual(styles, { header: "flex", title: "22px", subtitle: "14px", avatar: "40px", padding: "16px", actions: "flex", alignment: "flex-end", image: "contain" });
+  // The card-owned header icon: primary at 24dp in all three variants, after
+  // the avatar and before the text.
+  const icon = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--mtrl-sys-color-primary)";
+    document.body.append(probe);
+    const primary = getComputedStyle(probe).color;
+    probe.remove();
+    const header = document.querySelector("#card-elevated .mtrl-card__header")!;
+    return {
+      primary,
+      children: [...header.children].map(child => child.classList[0]),
+      variants: ["elevated", "filled", "outlined"].map(variant => {
+        const part = document.querySelector(`#card-${variant} .mtrl-card__header-icon`) as HTMLElement | null;
+        if (!part) return `${variant}: missing`;
+        const style = getComputedStyle(part);
+        return `${variant}: ${style.color} ${style.width} ${style.height}`;
+      }),
+    };
+  });
+  assert.equal(icon.primary, "rgb(103, 80, 164)");
+  assert.deepEqual(icon.children, ["mtrl-card__header-avatar", "mtrl-card__header-icon", "mtrl-card__header-text", "mtrl-card__header-action"]);
+  assert.deepEqual(icon.variants, [
+    "elevated: rgb(103, 80, 164) 24px 24px",
+    "filled: rgb(103, 80, 164) 24px 24px",
+    "outlined: rgb(103, 80, 164) 24px 24px",
+  ]);
   const media = await root.locator(".mtrl-card__media").boundingBox();
   assert(media && Math.abs(media.width / media.height - 16 / 9) < 0.01);
   // A header with content and actions after it keeps the interior bottom pad.
@@ -131,6 +171,7 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
     document.body.append(card.element);
   });
   const only = page.locator("#card-header-only .mtrl-card__header");
+  assert.equal(await only.locator(".mtrl-card__header-icon").count(), 0);
   assert.equal(await only.evaluate(element => getComputedStyle(element).paddingTop), "16px");
   const headerOnly = await only.evaluate(element => {
     const card = element.parentElement!;
@@ -288,26 +329,264 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
   await page.evaluate(() => (window as unknown as CardWindow).cards.forEach(card => card.destroy()));
   assert.equal(await page.locator(".mtrl-card").count(), 0);
   await page.unroute("https://mtrl.test/card.svg");
+  await checkCardIconSlot(page);
   console.log("Passed packed Card: BEM builders, replacement selectors, media geometry, themes, actions, and loading/expandable compositions.");
+}
+
+/** The m-card header-icon slot: a viewBox-only, 16 and 48 SVG fill the 24dp box in both directions. */
+export async function checkCardIconSlot(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = window as unknown as CardWindow;
+    if (!state.cardElement) throw new Error("cardElement bundle missing");
+    if (!customElements.get("m-card")) state.cardElement.defineCard();
+    document.body.replaceChildren();
+    document.documentElement.setAttribute("data-theme", "baseline");
+    document.documentElement.setAttribute("data-theme-mode", "light");
+    const icons = [
+      ["viewBox", 'viewBox="0 0 24 24" fill="currentColor"'],
+      ["16", 'width="16" height="16" viewBox="0 0 24 24" fill="currentColor"'],
+      ["48", 'width="48" height="48" viewBox="0 0 24 24" fill="currentColor"'],
+    ] as const;
+    for (const dir of ["ltr", "rtl"] as const) {
+      const stage = document.createElement("div");
+      stage.dir = dir;
+      for (const [name, attrs] of icons) {
+        const host = document.createElement("m-card");
+        host.setAttribute("headline", "Title");
+        host.dataset.case = `${dir}-${name}`;
+        host.innerHTML = `<svg slot="header-icon" ${attrs}><circle cx="12" cy="12" r="12"/></svg>`;
+        stage.append(host);
+      }
+      document.body.append(stage);
+    }
+  });
+  await settle(page);
+  const rows = await page.evaluate(() => [...document.querySelectorAll("m-card")].map((host) => {
+    const wrapper = host.shadowRoot?.querySelector(".mtrl-card__header-icon") as HTMLElement | null;
+    const svg = host.querySelector('svg[slot="header-icon"]')!;
+    const box = (element: Element | null) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return [Math.round(rect.width), Math.round(rect.height)];
+    };
+    return {
+      name: host.dataset.case,
+      wrapper: box(wrapper),
+      svg: box(svg),
+      color: wrapper ? getComputedStyle(wrapper).color : null,
+    };
+  }));
+  assert.equal(rows.length, 6, "slotted icon cases mounted");
+  for (const row of rows) {
+    assert.deepEqual(row.wrapper, [24, 24], `${row.name}: header-icon wrapper`);
+    assert.deepEqual(row.svg, [24, 24], `${row.name}: assigned SVG fills the 24dp header-icon box`);
+    assert.equal(row.color, "rgb(103, 80, 164)", `${row.name}: wrapper colour is primary`);
+  }
+  await page.evaluate(() => document.body.replaceChildren());
+}
+
+export async function checkLinkCard(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const { createCard, createCardMedia } = (window as unknown as CardWindow).cardCompositions;
+    const factory = createCard({
+      href: "#factory", target: "_self", rel: "nofollow",
+      header: { title: "Factory card" },
+      content: { text: "Factory body" },
+    });
+    factory.element.id = "factory-card";
+    const media = document.createElement("button");
+    media.textContent = "Factory media";
+    factory.addMedia(createCardMedia({ element: media }));
+    document.body.replaceChildren(factory.element);
+    document.body.insertAdjacentHTML("beforeend", `
+      <m-card id="element-card" href="#element" target="_self" rel="nofollow">
+        <h3 slot="headline">Element card</h3>
+        <p>Element body</p>
+        <div slot="media"><button>Live demo</button></div>
+        <a slot="actions" href="#action">Child link</a>
+      </m-card>
+      <button id="after-cards">After cards</button>`);
+    (window as unknown as CardWindow).cardElement!.defineCard();
+    (window as unknown as CardWindow).cards = [factory];
+    document.addEventListener("click", event => {
+      if (!event.composedPath().includes(document.getElementById("element-card")!)) return;
+      const link = event.composedPath().find(node => node instanceof HTMLAnchorElement);
+      if (link instanceof HTMLAnchorElement) document.body.dataset.linkPath = link.getAttribute("href") ?? "";
+    });
+    const counts = { media: 0 };
+    for (const button of document.querySelectorAll("button")) {
+      button.addEventListener("click", () => { counts.media++; });
+    }
+    document.body.dataset.mediaClicks = "0";
+    document.body.addEventListener("click", () => {
+      document.body.dataset.mediaClicks = String(counts.media);
+    });
+  });
+  const factory = page.locator("#factory-card");
+  const element = page.locator("#element-card");
+  for (const [card, name, hash] of [[factory, "Factory card", "#factory"], [element, "Element card", "#element"]] as const) {
+    const link = card.getByRole("link", { name, exact: true });
+    assert.equal(await link.count(), 1, `${name}: one native link`);
+    assert.deepEqual(await link.evaluate(node => [
+      node.localName, node.getAttribute("href"), node.getAttribute("target"), node.getAttribute("rel"),
+    ]), ["a", hash, "_self", "nofollow"]);
+  }
+  const elementLink = element.getByRole("link", { name: "Element card", exact: true });
+  const factoryLink = factory.getByRole("link", { name: "Factory card", exact: true });
+  const focused = () => page.evaluate(() => {
+    const node = document.activeElement;
+    return (node?.shadowRoot?.activeElement ?? node)?.getAttribute("href");
+  });
+  assert.equal(await element.getByRole("heading", { name: "Element card", level: 3 }).count(), 1);
+  assert.equal(await element.evaluate(host => host.shadowRoot?.mode), "open");
+  await page.evaluate(() => (window as unknown as CardWindow).cards[0].focus());
+  assert.equal(await focused(), "#factory");
+  await page.locator("#after-cards").focus();
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await focused(), "#action");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Live demo");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await focused(), "#element");
+  assert.deepEqual(await elementLink.evaluate(node => {
+    const css = getComputedStyle(node);
+    return [css.outlineStyle, css.outlineWidth, css.outlineOffset];
+  }), ["solid", "3px", "-3px"]);
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/#element$/);
+  assert.equal(await page.locator("body").getAttribute("data-link-path"), "#element");
+
+  for (const [card, control] of [[factory, "Factory media"], [element, "Live demo"]] as const) {
+    const button = card.getByRole("button", { name: control });
+    await button.hover();
+    assert.equal(await card.locator(".mtrl-card").or(card.and(page.locator(".mtrl-card")))
+      .evaluate(node => getComputedStyle(node, "::before").content), "none", `${control}: no card hover`);
+    await page.mouse.down();
+    assert.equal(await card.locator(".mtrl-ripple-wave").count(), 0, control);
+    await page.mouse.up();
+    assert.match(page.url(), /#element$/, control);
+  }
+  assert.equal(await page.locator("body").getAttribute("data-media-clicks"), "2");
+  await element.getByRole("link", { name: "Child link" }).hover();
+  await page.mouse.down();
+  assert.equal(await element.locator(".mtrl-ripple-wave").count(), 0, "child link owns its press");
+  await page.mouse.up();
+  await page.waitForURL(/#action$/);
+  for (const [card, link, text, hash] of [[factory, factoryLink, "Factory body", "#factory"], [element, elementLink, "Element body", "#element"]] as const) {
+    const point = await card.getByRole("paragraph").filter({ hasText: text }).boundingBox();
+    assert(point);
+    await page.mouse.move(point.x + 5, point.y + 5);
+    await page.mouse.down();
+    const wave = card.locator(".mtrl-ripple-wave.active");
+    assert.equal(await wave.count(), 1, `${text}: card body press ripples`);
+    const center = await wave.evaluate(node => {
+      const bounds = node.getBoundingClientRect();
+      return [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2];
+    });
+    assert(Math.abs(center[0] - point.x - 5) <= 1 && Math.abs(center[1] - point.y - 5) <= 1, `${text}: wave starts at pointer`);
+    await page.mouse.up();
+    await page.waitForURL(new RegExp(hash + "$"));
+    assert.equal(await link.evaluate(node => node.matches(":hover")), true);
+  }
+
+  await element.evaluate(host => host.setAttribute("disabled", ""));
+  assert.equal(await element.locator(".mtrl-card__link").getAttribute("href"), null);
+  await element.evaluate(host => {
+    host.removeAttribute("disabled");
+    host.setAttribute("target", "_blank");
+  });
+  assert.equal(await elementLink.getAttribute("href"), "#element");
+  assert.equal(await elementLink.getAttribute("target"), "_blank");
+  await element.evaluate(host => host.setAttribute("href", "/card-destination"));
+  assert.equal(await elementLink.getAttribute("href"), "/card-destination");
+  const point = await element.getByRole("paragraph").filter({ hasText: "Element body" }).boundingBox();
+  assert(point);
+  await page.context().route("https://mtrl.test/card-destination", route =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Link destination</title>" }));
+  const popupPromise = page.context().waitForEvent("page", { timeout: 5000 });
+  await page.keyboard.down("Control");
+  try {
+    await page.mouse.click(point.x + 5, point.y + 5);
+  } finally {
+    await page.keyboard.up("Control");
+  }
+  const popup = await popupPromise;
+  await popup.waitForURL(/card-destination$/, { timeout: 5000 });
+  await popup.close();
+}
+
+async function checkServerLink(page: Page, bundle: string): Promise<void> {
+  const { renderElement } = await import(resolve("dist/ssr/index.js")) as { renderElement: typeof renderServerElement };
+  const path = "https://mtrl.test/card-server";
+  const card = renderElement("m-card", { href: "#server", rel: "nofollow" },
+    '<h3 slot="headline">Server card</h3><p>Server body</p><button slot="actions">Share</button>');
+  await page.route(path, route => route.fulfill({ contentType: "text/html", body: `<!doctype html>${card}` }));
+  await page.goto(path);
+  const link = page.getByRole("link", { name: "Server card" });
+  assert.equal(await link.count(), 1);
+  assert.equal(await link.getAttribute("rel"), "nofollow");
+  assert.equal(await page.evaluate(() => customElements.get("m-card")), undefined);
+  await link.press("Enter");
+  await page.waitForURL(/#server$/);
+  const measure = () => Promise.all([
+    page.locator("m-card"), link, page.getByRole("heading", { name: "Server card", level: 3 }),
+    page.getByRole("paragraph").filter({ hasText: "Server body" }), page.getByRole("button", { name: "Share" }),
+  ].map(node => node.boundingBox()));
+  const before = await measure();
+  assert(before.every(rect => rect && rect.width > 0 && rect.height > 0), "SSR link and regions have boxes");
+  await page.addScriptTag({ content: bundle });
+  await page.evaluate(() => (window as unknown as CardWindow).cardElement!.defineCard());
+  assert.deepEqual(await measure(), before, "SSR link and card regions keep their boxes on upgrade");
 }
 
 if (import.meta.main) {
   const artifacts = resolve("analysis/core");
   await mkdir(artifacts, { recursive: true });
+  const sass = await import("sass");
   let css: string;
   if (existsSync(resolve("dist/styles.css"))) {
     css = await readFile(resolve("dist/styles.css"), "utf8");
   } else {
-    const sass = await import("sass");
     css = sass.compile(resolve("src/styles/main.scss"), { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent }).css;
+  }
+  const cardCss = sass.compileString(`@use "components/card";`, { loadPaths: [resolve("src/styles")], style: "expanded", logger: sass.Logger.silent }).css;
+  const bundle = await buildPublicEntryBundle();
+  const { webkit } = await import("playwright");
+  const linkOnly = process.argv.includes("--link-only");
+  const failures: unknown[] = [];
+  const webkitBrowser = await webkit.launch({ headless: true });
+  try {
+    const page = await webkitBrowser.newPage();
+    await page.route("https://mtrl.test/card-check", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body></body></html>" }));
+    await page.goto("https://mtrl.test/card-check");
+    await page.addStyleTag({ content: css });
+    await page.addScriptTag({ content: bundle });
+    await page.evaluate((text) => (window as unknown as CardWindow).cardElement!.registerStyles!({ card: text }), cardCss);
+    if (!linkOnly) await checkCardIconSlot(page);
+    await checkLinkCard(page);
+    if (existsSync(resolve("dist/ssr/index.js"))) await checkServerLink(page, bundle);
+    console.log("Passed link card in WebKit.");
+  } catch (error) {
+    failures.push(new Error("WebKit card checks", { cause: error }));
+  } finally {
+    await webkitBrowser.close();
   }
   const browser = await launchChromium({ headless: true });
   try {
     const page = await browser.newPage();
-    await page.setContent("<!doctype html><html><body></body></html>");
+    await page.route("https://mtrl.test/card-check", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><html><body></body></html>" }));
+    await page.goto("https://mtrl.test/card-check");
     await page.addStyleTag({ content: css });
-    await checkCard(page, artifacts);
+    await page.addScriptTag({ content: bundle });
+    await page.evaluate((text) => (window as unknown as CardWindow).cardElement!.registerStyles!({ card: text }), cardCss);
+    if (!linkOnly) await checkCard(page, artifacts);
+    await checkLinkCard(page);
+    if (existsSync(resolve("dist/ssr/index.js"))) await checkServerLink(page, bundle);
+    console.log("Passed link card in Chromium.");
+  } catch (error) {
+    failures.push(new Error("Chromium card checks", { cause: error }));
   } finally {
     await browser.close();
   }
+  if (failures.length) throw new AggregateError(failures, "Card browser checks failed.");
 }

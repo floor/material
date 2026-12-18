@@ -167,7 +167,8 @@ export const createBaseConfig = (config: CardConfig = {}): CardComponentConfig =
  *
  */
 export const getElementConfig = (config: CardConfig) => {
-  const isInteractive = config.interactive || config.clickable;
+  const linked = config.href !== undefined;
+  const isInteractive = linked || config.interactive || config.clickable;
   // One boolean for the five forwards. The arrow wrappers only repeated it.
   const forward = !!isInteractive;
   // Prepare ARIA attributes
@@ -180,20 +181,22 @@ export const getElementConfig = (config: CardConfig) => {
         // not an aria-* attribute.
         const attrName =
           key === "role" || key.startsWith("aria-") ? key : `aria-${key}`;
-        ariaAttributes[attrName] = value;
+        if (!linked || !["role", "tabindex", "aria-label", "aria-labelledby", "aria-describedby"].includes(attrName)) {
+          ariaAttributes[attrName] = value;
+        }
       }
     });
   }
 
   if (!ariaAttributes.role) {
-    if (config.clickable) ariaAttributes.role = "button";
+    if (!linked && config.clickable) ariaAttributes.role = "button";
     else if (ariaAttributes["aria-label"]?.trim() || ariaAttributes["aria-labelledby"]?.trim()) {
       ariaAttributes.role = "article";
     } else delete ariaAttributes.role;
   }
 
   // A tab stop for a card that does something when activated
-  if (config.clickable && !ariaAttributes["tabindex"]) {
+  if (!linked && config.clickable && !ariaAttributes["tabindex"]) {
     ariaAttributes["tabindex"] = "0";
   }
 
@@ -203,12 +206,15 @@ export const getElementConfig = (config: CardConfig) => {
       config.class,
       config.fullWidth ? `${config.prefix}-card--full-width` : null,
       isInteractive ? `${config.prefix}-card--interactive` : null,
+      linked ? `${config.prefix}-card--link` : null,
     ],
     attributes: ariaAttributes,
     forwardEvents: {
       // Flag off: clickable is falsy, and the closest() walk is not reached.
       // Stop at the card root: `[role=button]` matches it, and that hit is not a child action.
-      click: (ctx, event) => (config.clickable && !(
+      click: (ctx, event) => linked
+        ? (event.target as Element).closest?.(`.${config.prefix}-card__link[href]`)?.parentElement === ctx.element
+        : (config.clickable && !(
         config.promoteChildActions &&
         ((event.target as Element).closest?.(NESTED_ACTION_SELECTOR) || ctx.element) !== ctx.element
       )) as boolean,
@@ -260,14 +266,14 @@ export const CARD_ELEVATION_LEVELS = CARD_ELEVATIONS;
  */
 export const withInteractiveBehavior = <C extends ElementComponent & EventComponent>(comp: C): C => {
   const config = comp.config;
-  const isInteractive = config.interactive || config.clickable;
+  const isInteractive = config.interactive || config.clickable || config.href !== undefined;
 
   // Implement MD3 elevation changes for interactive cards
   if (isInteractive) {
     // Keyboard interactions for accessibility
     comp.element.addEventListener("keydown", (e: KeyboardEvent) => {
       // Activate on Enter or Space
-      if ((e.key === "Enter" || e.key === " ") && config.clickable && !(config.promoteChildActions && e.target !== comp.element)) {
+      if ((e.key === "Enter" || e.key === " ") && config.href === undefined && config.clickable && !(config.promoteChildActions && e.target !== comp.element)) {
         e.preventDefault();
         comp.element.click();
       }

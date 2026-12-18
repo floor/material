@@ -206,6 +206,11 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(GROUPS.flatMap(group => group.checks).sort()).toEqual([...browserCommands].sort());
   });
 
+  test("runs the drawer press frames in Chromium and WebKit", () => {
+    const group = GROUPS.find(group => group.checks.includes("drawer-pressed-layer:check"));
+    expect(group?.browsers.split(" ")).toEqual(expect.arrayContaining(["chromium", "webkit"]));
+  });
+
   test("keeps the browser checks from before automatic discovery", async () => {
     // Frozen at the migration. Never append new checks here. This catches a
     // simultaneous deletion from package.json and GROUPS during the switch.

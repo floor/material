@@ -1,4 +1,5 @@
 // src/components/text-field/text-field.ts
+import { bindSuggestions } from "./features/suggestions";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -68,7 +69,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withEvents(), // Event handling system
       withElement(getElementConfig(baseConfig)), // Create DOM element
       withLifecycle(), // Features register cleanup on the shared lifecycle
-      withVariant(baseConfig), // Apply variant styling (filled/outlined)
+      withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
       withField(baseConfig), // The container the features below draw into
       withTextInput(baseConfig), // Add input element
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
@@ -90,6 +91,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
     // listener the caller adds afterwards.
     if (baseConfig.onTrailingClick) textField.on("trailing", baseConfig.onTrailingClick);
 
+    if (baseConfig.suggestions) bindSuggestions(textField, baseConfig);
     return textField;
   } catch (error) {
     console.error(

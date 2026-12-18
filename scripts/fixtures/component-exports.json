@@ -1181,6 +1181,11 @@
       "status": "public"
     },
     {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "fillRoundedRect",
       "kind": "value",
       "status": "public"
@@ -2246,6 +2251,11 @@
     }
   ],
   "core/icons": [
+    {
+      "name": "EXPAND_MORE_ICON",
+      "kind": "value",
+      "status": "public"
+    },
     {
       "name": "getIcon",
       "kind": "value",
@@ -3944,6 +3954,11 @@
       "status": "public"
     },
     {
+      "name": "renderListRow",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "SelectEvent",
       "kind": "type",
       "status": "public"
@@ -4175,6 +4190,11 @@
     },
     {
       "name": "MenuGap",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "MenuIconButtonOpener",
       "kind": "type",
       "status": "public"
     },
@@ -4862,6 +4882,16 @@
       "status": "public"
     },
     {
+      "name": "ScrollFieldLabelAlign",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldLabelPosition",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "ScrollFieldMode",
       "kind": "type",
       "status": "public"
@@ -4912,6 +4942,16 @@
     },
     {
       "name": "ScrollFieldElement",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "ScrollFieldElementEvents",
       "kind": "type",
       "status": "public"
     },
@@ -5954,6 +5994,11 @@
       "status": "public"
     },
     {
+      "name": "TextFieldSuggestion",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TextFieldTrailingPayload",
       "kind": "type",
       "status": "public"
@@ -6129,6 +6174,11 @@
     },
     {
       "name": "TimePickerValueEvent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TimePickerVariant",
       "kind": "type",
       "status": "public"
     },

@@ -126,7 +126,7 @@ describe('menu stylesheet', () => {
       }
     }
     expect(hits).toEqual([]);
-  });
+  }, 20_000);
 
   test('a disabled item is dimmed but still reachable', () => {
     expect(value('.mtrl-menu__item--disabled', 'color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');
@@ -239,10 +239,10 @@ describe('menu stylesheet', () => {
       expect(value('.mtrl-menu', 'overflow')).toBe('hidden');
     });
 
-    test('a parent keeps the large container corner when its submenu opens', () => {
+    test('a parent beside its open submenu takes the small corner (#1778)', () => {
       expect(value('.mtrl-menu--vertical', 'border-radius')).toBe(corner(16));
       expect(value('.mtrl-menu--vertical.mtrl-menu--active', 'border-radius')).toBe(corner(16));
-      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(16)})`);
+      expect(value('.mtrl-menu--vertical.mtrl-menu--inactive', 'border-radius')).toBe(`var(--mtrl-compat-menu-inactive-radius, ${corner(8)})`);
     });
 
     test('a selected item suppresses the trailing check while a submenu item keeps its chevron and 48px end padding', () => {

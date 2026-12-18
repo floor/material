@@ -342,6 +342,13 @@
       "string"
     ]
   },
+  "CardHeaderConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "CardHeadingLevel": {
     "kind": "union",
     "members": [
@@ -741,6 +748,13 @@
       "string"
     ]
   },
+  "DialogConfig.icon": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "string"
+    ]
+  },
   "DialogConfig.role": {
     "kind": "union",
     "members": [
@@ -880,6 +894,7 @@
   "DrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1023,10 +1038,12 @@
   "ExtendedFabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1176,10 +1193,12 @@
   "FabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
       "\"secondary-container\"",
+      "\"surface\"",
       "\"tertiary\"",
       "\"tertiary-container\""
     ]
@@ -1466,6 +1485,7 @@
     "kind": "union",
     "members": [
       "HTMLElement",
+      "MenuIconButtonOpener",
       "string",
       "{ element: HTMLElement }"
     ]
@@ -1475,7 +1495,8 @@
     "members": [
       "MenuDivider",
       "MenuGap",
-      "MenuItem<TData>"
+      "MenuItem<TData>",
+      "MenuSectionLabel"
     ]
   },
   "MenuPosition": {
@@ -1505,6 +1526,7 @@
     "kind": "union",
     "members": [
       "\"baseline\"",
+      "\"horizontal\"",
       "\"vertical\""
     ]
   },
@@ -1532,6 +1554,7 @@
   "NavigationDrawerPosition": {
     "kind": "union",
     "members": [
+      "\"bottom\"",
       "\"end\"",
       "\"start\""
     ]
@@ -1547,6 +1570,13 @@
     "kind": "extends",
     "bases": [
       "BaseComponentConfig"
+    ]
+  },
+  "NavigationRailConfig.indicatorWidth": {
+    "kind": "union",
+    "members": [
+      "'content-width'",
+      "'full-width'"
     ]
   },
   "NavigationRailConfig.layout": {
@@ -1883,6 +1913,12 @@
       "string"
     ]
   },
+  "ScrollFieldElementConfig": {
+    "kind": "extends",
+    "bases": [
+      "ScrollFieldConfig"
+    ]
+  },
   "ScrollFieldEventType": {
     "kind": "union",
     "members": [
@@ -1905,6 +1941,21 @@
       "ScrollFieldOption",
       "number",
       "string"
+    ]
+  },
+  "ScrollFieldLabelAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
+  "ScrollFieldLabelPosition": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
     ]
   },
   "ScrollFieldMode": {
@@ -2493,9 +2544,17 @@
       "\"default\""
     ]
   },
+  "TextFieldSuggestion": {
+    "kind": "union",
+    "members": [
+      "string",
+      "{ text: string; value?: string | undefined; disabled?: boolean | undefined; }"
+    ]
+  },
   "TextFieldVariant": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
     ]
@@ -2659,6 +2718,13 @@
       "TIME_PICKER_TYPE.DIAL",
       "TIME_PICKER_TYPE.INPUT",
       "TIME_PICKER_TYPE.SCROLL"
+    ]
+  },
+  "TimePickerVariant": {
+    "kind": "union",
+    "members": [
+      "\"baseline\"",
+      "\"expressive\""
     ]
   },
   "ToolbarArrangement": {

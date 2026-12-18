@@ -20,7 +20,9 @@ assert(built.success, String(built.logs));
 const entryDataUrl = `data:text/javascript;base64,${Buffer.from(await built.outputs[0].text()).toString("base64")}`;
 
 const css = sass.compileString(
-  [...baseStyles, componentStyles["text-field"].source].map(s => `@use "${s}";`).join("\n"),
+  [...baseStyles, componentStyles["text-field"].source].map(s => `@use "${s}";`)
+    .concat('@use "compat/3.16" as compatibility;')
+    .join("\n"),
   { loadPaths: [resolve("src/styles")], logger: sass.Logger.silent },
 ).css;
 
@@ -37,12 +39,14 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       (window as unknown as TextFieldWindow).core = { createTextField: (await import(entry)).default };
     }, entryDataUrl);
 
-    const readLabel = async (variant: "filled" | "outlined", populated: boolean) => {
+    const readLabel = async (variant: "filled" | "outlined", populated: boolean, compat = false) => {
       await page.evaluate(
-        ({ variant, populated }) => {
+        ({ variant, populated, compat }) => {
           const w = window as unknown as TextFieldWindow;
           w.field?.destroy();
           document.body.replaceChildren();
+          if (compat) document.body.setAttribute("data-material-compat", "3.16");
+          else document.body.removeAttribute("data-material-compat");
           w.field = w.core.createTextField({
             variant,
             label: "Email address",
@@ -51,7 +55,7 @@ async function run(browser: Browser | BrowserContext, engine: string) {
           });
           document.body.append(w.field.element);
         },
-        { variant, populated },
+        { variant, populated, compat },
       );
       await settle(page, { target: ".mtrl-text-field" });
       return page.evaluate(() => {
@@ -85,21 +89,29 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         `${engine} ${variant} resting label lineHeight=${rest.paintedLineHeight.toFixed(2)}px, expected 24px`,
       );
 
-      // Populated (floated): Body Small (12sp font-size, 16sp line-height)
+      // Populated (floated): Label Small (11sp font-size, 16sp line-height)
       const pop = await readLabel(variant, true);
       assert(
-        near(pop.paintedFontSize, 12),
-        `${engine} ${variant} populated label painted fontSize=${pop.paintedFontSize.toFixed(2)}px, expected 12px`,
+        near(pop.paintedFontSize, 11),
+        `${engine} ${variant} populated label painted fontSize=${pop.paintedFontSize.toFixed(2)}px, expected 11px`,
       );
       assert(
         near(pop.paintedLineHeight, 16),
         `${engine} ${variant} populated label painted lineHeight=${pop.paintedLineHeight.toFixed(2)}px, expected 16px`,
       );
+      const compat = await readLabel(variant, true, true);
+      assert(near(compat.paintedFontSize, 12), `${engine} ${variant} 3.16 label keeps 12px`);
       if (variant === "outlined") {
-        // Outlined floated label remains centered on the top outline edge (within 1px)
+        // Expressive outlined floats the label inside like filled: its 16px
+        // line sits 8px down, centre 16px from the top. The 3.16 opt-in keeps
+        // it centred on the top outline edge.
         assert(
-          Math.abs(pop.labelCenterOffsetFromTop) <= 1,
-          `${engine} outlined populated label center offset=${pop.labelCenterOffsetFromTop.toFixed(2)}px, expected ~0px`,
+          Math.abs(pop.labelCenterOffsetFromTop - 16) <= 1,
+          `${engine} outlined populated label center offset=${pop.labelCenterOffsetFromTop.toFixed(2)}px, expected ~16px`,
+        );
+        assert(
+          Math.abs(compat.labelCenterOffsetFromTop) <= 1,
+          `${engine} outlined 3.16 label center offset=${compat.labelCenterOffsetFromTop.toFixed(2)}px, expected ~0px`,
         );
       }
     }

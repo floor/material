@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { recordCatalogueInputs, recordCatalogueSourceOutput, type CatalogueInputGraph } from "./catalogue-input-graph";
+import { recordCatalogueInputs, recordCatalogueSourceOutput, recordCatalogueSourceOutputs, type CatalogueInputGraph } from "./catalogue-input-graph";
 import * as sass from "sass";
 import {
   componentStyles, fullOnlyStyles, themeStyles, standaloneThemes, baseStyles, baseElementsStyles, baseLiteStyles, typographyStyles, typographyDependencies, utilityStyles,
@@ -182,15 +182,30 @@ function compileTheme(sources: string[], emit: ContrastEmit): sass.CompileResult
 }
 
 function recordStyleInputs(
-  graph: CatalogueInputGraph, output: string, sources: string[], compiled: sass.CompileResult,
+  graph: CatalogueInputGraph, output: string, compiled: sass.CompileResult,
 ): void {
   const inputs = compiled.loadedUrls.filter(url => url.protocol === "file:").map(url => fileURLToPath(url));
   recordCatalogueInputs(graph.members, `dist/${output}`, inputs);
-  if (sources.length !== 1) return;
-  const partial = resolve("src/styles", sources[0]!.replace(/\/([^/]+)$/, "/_$1.scss"));
-  if (!inputs.includes(partial)) return;
-  recordCatalogueSourceOutput(graph, output, partial, compiled.css);
-  recordCatalogueInputs(graph.members, relative(process.cwd(), partial).split(sep).join("/"), [partial]);
+  // Shared Sass partials (_variables, _functions, any @use) change the compiled
+  // output of every sheet that loads them; fingerprint each loaded source
+  // against this output, not only the entry partial, and record the source's
+  // own member change.
+  recordCatalogueSourceOutputs(graph, output, inputs, compiled.css);
+  for (const input of inputs) {
+    recordCatalogueInputs(graph.members, relative(process.cwd(), input).split(sep).join("/"), [input]);
+  }
+}
+
+/**
+ * Record the shipped `material/src/styles/elements` index entry
+ * (src/styles/elements/_index.scss) against its own compiled output. Only the
+ * index source is fingerprinted here, not every partial it imports: each
+ * partial keeps its own per-element outputs, so an unrelated partial edit is
+ * not explained by the combined sheet changing.
+ */
+export function recordPreupgradeIndexOutput(graph: CatalogueInputGraph, source: string, css: string): void {
+  recordCatalogueInputs(graph.members, source, [source]);
+  recordCatalogueSourceOutput(graph, "elements/preupgrade.css", source, css);
 }
 
 const CONTRAST_MARKER = "// contrast roles: generated, do not edit";
@@ -280,7 +295,7 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   async function emit(path: string, sources: string[], dependencies: string[] = [], contrast: ContrastEmit = "all") {
     const compiled = compileTheme(sources, contrast);
     const { css } = compiled;
-    if (graph) recordStyleInputs(graph, `${path}.css`, sources, compiled);
+    if (graph) recordStyleInputs(graph, `${path}.css`, compiled);
     if (path.startsWith("styles/")) {
       if (graph) {
         // Sass determines which stylesheet pair exists. Its content does not
@@ -323,7 +338,14 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   }
   await mkdir(`${outdir}/styles`, { recursive: true });
   await mkdir(`${outdir}/themes`, { recursive: true });
-  if (graph) recordCatalogueInputs(graph.members, "dist/styles.css", components.map(path => resolve("src/styles", path)));
+  if (graph) {
+    const fullInputs = full.loadedUrls.filter(url => url.protocol === "file:").map(url => fileURLToPath(url));
+    recordCatalogueInputs(graph.members, "dist/styles.css", fullInputs);
+    recordCatalogueSourceOutputs(graph, "styles.css", fullInputs, full.css);
+    for (const input of fullInputs) {
+      recordCatalogueInputs(graph.members, relative(process.cwd(), input).split(sep).join("/"), [input]);
+    }
+  }
   await writeFile(`${outdir}/styles.css`, `${banner}\n${full.css}\n`);
   // `import 'material/styles'` resolves through the types condition under NodeNext,
   // as the per-component entries do
@@ -349,12 +371,25 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   }
   for (const [name, entry] of Object.entries(optionalStyleProfiles)) {
     const general = await readFile(`${outdir}/styles/${entry.parent}.css`, "utf8");
-    await writeFile(`${outdir}/styles/${name}.css`, filledSmallRoundCss(general));
+    const projected = filledSmallRoundCss(general);
+    await writeFile(`${outdir}/styles/${name}.css`, projected);
     await writeFile(`${outdir}/styles/${name}.js`, profileStyleModule(name, entry.dependencies));
+    if (graph) {
+      // A profile projects its parent sheet, so it carries every input and
+      // compiler fingerprint of that parent.
+      const inputs = graph.members.get(`dist/styles/${entry.parent}.css`) ?? [];
+      recordCatalogueInputs(graph.members, `dist/styles/${name}.css`, inputs);
+      recordCatalogueSourceOutputs(graph, `styles/${name}.css`, inputs, projected);
+    }
   }
   const compatibilityCss = bottomAppBarToolbarCss(await readFile(`${outdir}/styles/bottom-app-bar.css`, "utf8"));
   await writeFile(`${outdir}/styles/${bottomAppBarToolbarStyle}.css`, compatibilityCss);
   await writeFile(`${outdir}/styles/${bottomAppBarToolbarStyle}.js`, profileStyleModule(bottomAppBarToolbarStyle, bottomAppBarToolbarDependencies));
+  if (graph) {
+    const inputs = graph.members.get("dist/styles/bottom-app-bar.css") ?? [];
+    recordCatalogueInputs(graph.members, `dist/styles/${bottomAppBarToolbarStyle}.css`, inputs);
+    recordCatalogueSourceOutputs(graph, `styles/${bottomAppBarToolbarStyle}.css`, inputs, compatibilityCss);
+  }
   for (const name of [...themeStyles, ...standaloneThemes]) {
     await emit(`themes/${name}`, [`themes/${name}`], [], "preference");
     await emitExplicit(`themes/${name}-contrast`, name, false);
@@ -390,19 +425,28 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   const { hostStyleText } = definition;
   const recordPreupgrade = graph && ((name: string, compiled: sass.CompileResult) => {
     const output = `elements/preupgrade/${name}.css`;
-    recordStyleInputs(graph, output, [`elements/${name}`], compiled);
+    recordStyleInputs(graph, output, compiled);
     const inputs = graph.members.get(`dist/${output}`) ?? [];
     recordCatalogueInputs(graph.members, "dist/elements/preupgrade.css", inputs);
     recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
   });
   const preupgrade = await preupgradeStyles(Object.values(elements).map(element => element.spec.name), options, recordPreupgrade);
+  if (graph) {
+    // The shipped `material/src/styles/elements` entry (elements/_index.scss)
+    // gathers every pre-upgrade partial into the same rules as the combined
+    // sheet. Record only that index source against its own compiled output, so
+    // the identity gate sees it declared without fingerprinting every partial
+    // it imports against the combined sheet.
+    const index = sass.compileString('@use "elements";', options);
+    recordPreupgradeIndexOutput(graph, "src/styles/elements/_index.scss", index.css);
+  }
   const styleExports: string[] = [];
   const write = async (name: string, source: string, imports: string[]) => {
     const compiled = sass.compileString(`@use "${source}";`, options);
     const { css } = compiled;
     if (graph) {
       const output = `elements/css/${name}`;
-      recordStyleInputs(graph, `${output}.css`, [source], compiled);
+      recordStyleInputs(graph, `${output}.css`, compiled);
       const inputs = graph.members.get(`dist/${output}.css`) ?? [];
       recordCatalogueInputs(graph.addedMembers, `dist/${output}.js`, inputs);
       recordCatalogueInputs(graph.members, "dist/elements/styles.js", inputs);
@@ -435,7 +479,7 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     const source = entry.shadowSource ?? entry.source;
     const compiled = sass.compileString(`@use "${source}";`, options);
     if (graph) {
-      recordStyleInputs(graph, `elements/css/${name}.css`, [source], compiled);
+      recordStyleInputs(graph, `elements/css/${name}.css`, compiled);
       recordCatalogueInputs(graph.addedMembers, `dist/elements/css/${name}.js`, graph.members.get(`dist/elements/css/${name}.css`) ?? []);
     }
     await writeFile(`${dir}/${name}.js`, optInElementStyleModule(name, compiled.css));

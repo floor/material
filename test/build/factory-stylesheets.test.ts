@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { scrollFieldElement } from "../../src/components/scroll-field/element";
 import { segmentedButtonElement } from "../../src/components/segmented-button/element";
 import { elements } from "../../src/elements";
 
-const specs = [...Object.values(elements), scrollFieldElement, segmentedButtonElement].map(element => element.spec);
+const specs = [...Object.values(elements), segmentedButtonElement].map(element => element.spec);
 const reference = await Bun.file(new URL("../fixtures/readme-contracts.md", import.meta.url)).text();
 const table = reference.split("### Factory stylesheets\n")[1]?.split(/^#{1,3} /m)[0] ?? "";
 const rows = new Map<string, string[]>();

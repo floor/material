@@ -33,8 +33,9 @@ export const wrong: SwitchProps = { checked: "yes" };
 
 // Named slots are snippet props: each slot the element declares; a
 // text prop of the same name takes its text or a snippet.
-assert<Equals<ElementSlots<DialogSpec>, "headline" | "actions">>();
+assert<Equals<ElementSlots<DialogSpec>, "icon" | "headline" | "actions">>();
 assert<Equals<SvelteProps<DialogSpec>["actions"], Snippet | undefined>>();
+assert<Equals<SvelteProps<DialogSpec>["icon"], Snippet | undefined>>();
 assert<Equals<SvelteProps<DialogSpec>["headline"], string | Snippet | undefined>>();
 assert<Equals<SvelteProps<CardSpec>["headerAction"], Snippet | undefined>>();
 // A text prop without a slot of its name stays text.

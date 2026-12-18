@@ -94,12 +94,12 @@ describe('card role and ARIA', () => {
 describe('card header', () => {
   test('public part constants address the rendered header and content', () => {
     const card = createCard({
-      header: { title: 'Trip', subtitle: 'Paris', avatar: '<span>A</span>', action: '<button>More</button>' },
+      header: { title: 'Trip', subtitle: 'Paris', avatar: '<span>A</span>', icon: '<svg></svg>', action: '<button>More</button>' },
       content: { text: 'Body' },
       media: { src: 'https://example.com/a.png' },
       actions: { actions: [] },
     });
-    for (const key of ['HEADER', 'TITLE', 'SUBTITLE', 'AVATAR', 'HEADER_ACTION', 'CONTENT', 'MEDIA', 'ACTIONS'] as const) {
+    for (const key of ['HEADER', 'TITLE', 'SUBTITLE', 'AVATAR', 'HEADER_ICON', 'HEADER_ACTION', 'CONTENT', 'MEDIA', 'ACTIONS'] as const) {
       expect(card.element.querySelector(`.mtrl-${CARD_CLASSES[key]}`)).not.toBeNull();
     }
     card.destroy();
@@ -143,6 +143,24 @@ describe('card header', () => {
     const img = header.querySelector('img')!;
     expect(img.getAttribute('alt')).toBe('');
     expect(img.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  test('the card-owned icon renders between avatar and text, and is absent by default', () => {
+    const plain = createCardHeader({ title: 'T' });
+    expect(plain.querySelector('.mtrl-card__header-icon')).toBeNull();
+
+    const icon = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
+    const header = createCardHeader({ title: 'T', avatar: '<img src="a.png">', icon, action: '<button>More</button>' });
+    expect(Array.from(header.children).map((child) => child.classList[0])).toEqual([
+      'mtrl-card__header-avatar', 'mtrl-card__header-icon', 'mtrl-card__header-text', 'mtrl-card__header-action',
+    ]);
+    expect(header.querySelector('.mtrl-card__header-icon svg')).not.toBeNull();
+
+    const element = document.createElement('span');
+    element.className = 'author-icon';
+    const withElement = createCardHeader({ title: 'T', icon: element });
+    const wrapper = withElement.querySelector('.mtrl-card__header-icon')!;
+    expect(wrapper.children[0]).toBe(element);
   });
 
   test('setHeader ignores an element that is not a card header', () => {

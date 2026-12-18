@@ -17,6 +17,7 @@
     "carousel-layout-padding-webkit:check",
     "carousel-loop-inset:check",
     "carousel-offscreen-sliver:check",
+    "carousel-outlined:check",
     "carousel-reference:check",
     "carousel-size-stability:check",
     "carousel-uncontained-widths:check",

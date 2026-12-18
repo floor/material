@@ -29,8 +29,9 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
-import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import { webkit, type Browser, type BrowserContext } from "playwright";
 import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
 
 const root = resolve(import.meta.dir, "..");
 const compile = (source: string): string => compileString(source, {
@@ -126,11 +127,6 @@ const server = Bun.serve({
   },
 });
 
-const frames = (page: Page, n = 6) => page.evaluate((count) => new Promise<void>((done) => {
-  const step = () => (--count <= 0 ? done() : requestAnimationFrame(step));
-  requestAnimationFrame(step);
-}), n);
-
 type Item = {
   index: number; width: number; band: number; visibility: string; display: string;
   clipPath: string; offscreen: boolean; tabindex: string | null;
@@ -147,8 +143,8 @@ const check = async (engine: "chromium" | "webkit", width: number, reduced: bool
     const page = await ctx.newPage();
     await page.goto(server.url.href, { waitUntil: "load" });
     await page.evaluate((o) => (window as unknown as { mount: (o: { width: number; dir: string }) => void }).mount(o), { width, dir });
-    await frames(page);
     const read = (): Promise<Item[]> => page.evaluate(() => (window as unknown as { read: () => Item[] }).read());
+    await settle(page, { target: ".mtrl-carousel", read, readCapMs: 2_000 });
     const named = async (): Promise<number[]> => {
       const aria = await page.locator(".mtrl-carousel").ariaSnapshot();
       return [...aria.matchAll(/"([0-9]+) of 5"/g)].map((m) => Number(m[1])).sort((a, b) => a - b);
@@ -200,7 +196,18 @@ const check = async (engine: "chromium" | "webkit", width: number, reduced: bool
     // would. It is physical: the next slide lies left of an RTL one.
     await page.locator(`.mtrl-carousel__item[data-index="${target}"]`).focus();
     await page.keyboard.press(dir === "rtl" ? "ArrowLeft" : "ArrowRight");
-    await frames(page);
+    await settle(page, {
+      target: ".mtrl-carousel",
+      until: next !== undefined
+        ? () => page.evaluate(
+            (idx) => !document.querySelector(`.mtrl-carousel__item[data-index="${idx}"]`)?.hasAttribute("data-offscreen"),
+            next,
+          )
+        : undefined,
+      read,
+      untilCapMs: 2_000,
+      readCapMs: 2_000,
+    });
     const after = await assertState("after one arrow");
     if (next !== undefined) {
       const revealed = after.find((i) => i.index === next);

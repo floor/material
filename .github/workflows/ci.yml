@@ -48,6 +48,8 @@ on:
   merge_group:
   schedule:
     - cron: "17 3 * * *"
+  # Manual dispatch: release automation dispatches CI on release branches and
+  # the daily preview runs after a dispatched CI run on next.
   workflow_dispatch:
 
 permissions:
@@ -86,6 +88,7 @@ jobs:
       browser: ${{ steps.select.outputs.browser }}
       browser_matrix: ${{ steps.select.outputs.browser_matrix }}
       promotion_base: ${{ steps.promotion.outputs.sha }}
+      release_base: ${{ steps.release.outputs.sha }}
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
       - id: nightly_next
@@ -250,6 +253,44 @@ jobs:
                 ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA"; then
               exit 0
             fi
+          fi
+          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
+      # A direct release/* pull request into main is cut from next: its head is
+      # next plus the release:prepare commit. Compare its identity against next,
+      # the base it was cut from, not against the older main release.
+      - name: Identify a release pull request based on next
+        id: release
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # GitHub expressions compare strings case-insensitively; the branch
+          # names are exact, so check them here.
+          if [ "$BASE_REF" != "main" ]; then
+            exit 0
+          fi
+          case "$HEAD_REF" in
+            release/*) ;;
+            *) exit 0 ;;
+          esac
+          # next may be removed after a promotion. Other branches use their usual base.
+          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+            exit 0
+          fi
+          next="$(git rev-parse FETCH_HEAD)"
+          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
+            # The shallow merge checkout cannot prove ancestry of a distinct head.
+            git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null ||
+              git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null || exit 0
+          fi
+          if ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA" 2>/dev/null; then
+            exit 0
           fi
           printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
 
@@ -1001,15 +1042,20 @@ jobs:
       - name: Catalogue identity, when a catalogue input changed
         env:
           PROMOTION_BASE: ${{ needs.changes.outputs.promotion_base }}
+          RELEASE_BASE: ${{ needs.changes.outputs.release_base }}
         run: |
           base="$(git rev-parse HEAD)"
+          release=""
           if [ -n "$PROMOTION_BASE" ]; then
             base="$PROMOTION_BASE"
+          elif [ -n "$RELEASE_BASE" ]; then
+            base="$RELEASE_BASE"
+            release=1
           elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             base="$(git rev-parse HEAD^1)"
           fi
           changed="$(git diff --name-only "$base" HEAD -- scripts/token-catalogue scripts/generate-token-catalogue.ts scripts/check-token-catalogue.ts scripts/check-token-catalogue-browser.ts scripts/check-catalogue-identity.ts scripts/catalogue-scope.ts scripts/catalogue-input-graph.ts scripts/style-manifest.ts scripts/optional-style-profiles.ts scripts/button-style-profile.ts)"
-          if [ -z "$changed" ] && [ -z "$PROMOTION_BASE" ]; then
+          if [ -z "$changed" ] && [ -z "$PROMOTION_BASE" ] && [ -z "$RELEASE_BASE" ]; then
             echo "no catalogue input changed against main $base; the identity gate does not apply"
             exit 0
           fi
@@ -1020,7 +1066,12 @@ jobs:
             echo "style-manifest.ts changed only dependency edges against main $base; the identity gate does not apply"
             exit 0
           fi
-          echo "comparing packages against $base; proving existing-member identity and validated additions"
+          if [ -n "$release" ]; then
+            export MTRL_CATALOGUE_RELEASE_PR=1
+            echo "comparing release packages against next $base; proving existing-member identity with the release size table accounted for"
+          else
+            echo "comparing packages against $base; proving existing-member identity and validated additions"
+          fi
           npm pack --silent
           git worktree add ../material-base "$base"
           cd ../material-base

@@ -111,6 +111,7 @@ $divider-height: 1px;
     border: 0; border-radius: inherit;
     background: transparent;
     cursor: pointer;
+    @include m.touch-control;
     &::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: t.color("on-surface"); opacity: 0; }
     // Reach 48dp on open sides. A neighbouring row owns its painted box,
     // so the extension can reach only as far as the gap on that side.
@@ -143,6 +144,7 @@ $divider-height: 1px;
   // and the focus ring the action paints in a selectable list.
   &__item[role="option"] {
     cursor: pointer;
+    @include m.touch-control;
     &::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: t.color("on-surface"); opacity: 0; }
     &:hover:not(.#{$component}__item--disabled)::before { opacity: v.state("hover-state-layer-opacity"); }
     &:active:not(.#{$component}__item--disabled)::before { opacity: v.state("pressed-state-layer-opacity"); }
@@ -299,10 +301,12 @@ $divider-height: 1px;
     > .#{$component}__text > .#{$component}__supporting,
     > .#{$component}__leading,
     > .#{$component}__trailing { color: t.color("on-secondary-container"); }
-    // The row's own action layer: a list nested in the row keeps its own
-    // action's OnSurface layer.
-    > .#{$component}__action::before { background: t.color("on-secondary-container"); }
-    &[role="option"]::before { background: t.color("on-secondary-container"); }
+    // The row's own action layer paints OnSurface in the selected states too —
+    // md.comp.list.list-item.selected.{hover,focus,pressed}.state-layer.color,
+    // read 2026-12-15 — not the row's OnSecondaryContainer content colour. A
+    // list nested in the row keeps its own action's layer.
+    > .#{$component}__action::before { background: t.color("on-surface"); }
+    &[role="option"]::before { background: t.color("on-surface"); }
     // Selected rest stays on-secondary-container. Hover, focus and press take
     // this row's own icon slots to on-surface. A list nested in the row keeps
     // the rest colour, and only this row's own action counts as its focus

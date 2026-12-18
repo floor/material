@@ -618,3 +618,19 @@ $sheet-overshoot-guard: 32px;
       opacity v.motion("duration-medium1") v.motion("easing-emphasized");
   }
 }
+
+// Touch-control defaults for interactive controls: prevent text selection and
+// the iOS Safari long-press loupe/callout, suppress the WebKit tap highlight
+// (controls paint their own state layer), and disable double-tap zoom delay
+// while preserving pinch-zoom. Pass $touch-action: null on surfaces that own
+// their own touch-action (slider, bottom sheet, scaffold, scroll field, time
+// picker). Never apply to text fields, links, or selectable content.
+@mixin touch-control($touch-action: manipulation) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  @if $touch-action != null {
+    touch-action: $touch-action;
+  }
+}

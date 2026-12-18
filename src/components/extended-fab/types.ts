@@ -14,7 +14,11 @@ import type { ForwardedEventPayload } from "../../core/dom/create";
  * @remarks
  * - primary-container, secondary-container, tertiary-container: container styles
  * - primary, secondary, tertiary: tone styles
- * - surface: deprecated; use a container or tone style instead
+ * - surface: baseline Surface color style — surface-container-high fill with
+ *   primary foreground and state layers; lowered uses surface-container-low
+ * - branded: branded style — surface-container-high fill with an on-surface
+ *   label that turns primary on interaction, 36px icon, LabelLarge label and
+ *   primary state layers; lowered uses surface-container-low
  * Default: primary-container.
  */
 export type ExtendedFabVariant =
@@ -23,7 +27,9 @@ export type ExtendedFabVariant =
   | "tertiary-container"
   | "primary"
   | "secondary"
-  | "tertiary";
+  | "tertiary"
+  | "surface"
+  | "branded";
 
 /**
  * Extended FAB size: Expressive `small` (56dp, default), `medium` (80dp),

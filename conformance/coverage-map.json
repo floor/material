@@ -25,18 +25,10 @@
     }
   },
   "badge": {
-    "BadgeTokens.kt": {
-      "unmeasured": [
-        "LargeLabelTextFont"
-      ]
-    }
+    "BadgeTokens.kt": {}
   },
   "bottom-app-bar": {
-    "BottomAppBarTokens.kt": {
-      "unmeasured": [
-        "ContainerElevation"
-      ]
-    }
+    "BottomAppBarTokens.kt": {}
   },
   "bottom-sheet": {
     "DragHandleTokens.kt": {
@@ -242,7 +234,6 @@
       "unmeasured": [
         "DateLabelTextFont",
         "DateSelectedLabelTextColor",
-        "DateTodayContainerOutlineColor",
         "DateTodayLabelTextColor",
         "DateUnselectedLabelTextColor",
         "HeaderHeadlineColor",
@@ -273,7 +264,6 @@
         "HeadlineFont",
         "IconColor",
         "IconSize",
-        "SupportingTextColor",
         "SupportingTextFont"
       ]
     },
@@ -656,7 +646,6 @@
         "ActiveLabelTextColor",
         "ActivePressedIconColor",
         "ActivePressedLabelTextColor",
-        "BottomContainerShape",
         "ContainerHeightPercent",
         "ContainerShape",
         "FocusIndicatorColor",
@@ -755,7 +744,6 @@
   "segmented-button": {
     "OutlinedSegmentedButtonTokens.kt": {
       "unmeasured": [
-        "SelectedIconColor",
         "LabelTextFont"
       ],
       "unmeasuredNotes": {
@@ -1102,7 +1090,6 @@
       "unmeasured": [
         "ContainerBetweenSpace",
         "ContainerExternalPadding",
-        "ContainerShape",
         "ContainerTrailingSpace",
         "VibrantButtonSelectedContainerColor",
         "VibrantButtonSelectedIconColor",

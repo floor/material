@@ -5,9 +5,12 @@ import type { TextFieldTrailingPayload } from "./features/trailing-icon";
 export type { TextFieldTrailingPayload };
 
 /**
- * Available TextField variants
+ * Available TextField variants:
+ * - `filled`: M3 Expressive filled field (no active indicator, 16dp corners)
+ * - `outlined`: M3 Expressive outlined field (label inside, no notch, 16dp corners)
+ * - `baseline`: M3 baseline filled field (active indicator, 4dp top corners)
  */
-export type TextFieldVariant = "filled" | "outlined";
+export type TextFieldVariant = "filled" | "outlined" | "baseline";
 
 /**
  * TextField variant constants
@@ -15,6 +18,7 @@ export type TextFieldVariant = "filled" | "outlined";
 export const TEXT_FIELD_VARIANTS = {
   FILLED: "filled",
   OUTLINED: "outlined",
+  BASELINE: "baseline",
 } as const;
 
 /**
@@ -62,6 +66,9 @@ export const TEXT_FIELD_TYPES = {
   MULTILINE: "multiline",
 } as const;
 
+/** Suggestions are plain text. A distinct value is written when the row is chosen. */
+export type TextFieldSuggestion = string | { text: string; value?: string; disabled?: boolean };
+
 /**
  * Configuration interface for the TextField component
  */
@@ -69,7 +76,7 @@ export interface TextFieldConfig {
   /** Input type (text, password, email, etc.) */
   type?: TextFieldTypes | string;
 
-  /** Visual variant (filled, outlined) */
+  /** Visual variant (filled, outlined, baseline) */
   variant?: TextFieldVariant | string;
 
   /** Density level (default, compact) */
@@ -119,7 +126,13 @@ export interface TextFieldConfig {
   /** Input pattern for validation */
   pattern?: string;
 
-  /** Autocomplete attribute */
+  /** Local suggestions for single-line text. An omitted list leaves the native input alone. */
+  suggestions?: readonly TextFieldSuggestion[];
+
+  /** Replace the default case-insensitive substring match. */
+  filter?: (row: TextFieldSuggestion, query: string) => boolean;
+
+  /** Native HTML autocomplete attribute, independent of suggestions. */
   autocomplete?: string;
 
   /**
@@ -227,7 +240,7 @@ export interface TextFieldComponent {
   /** Removes an attribute from the input element */
   removeAttribute: (name: string) => TextFieldComponent;
 
-  /** Sets the text field's variant (filled or outlined) */
+  /** Sets the text field's variant (filled, outlined or baseline) */
   setVariant: (variant: TextFieldVariant) => TextFieldComponent;
 
   /** Gets the text field's current variant */

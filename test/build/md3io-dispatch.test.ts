@@ -39,7 +39,7 @@ const SAMPLE_BYTES = new TextEncoder().encode("synthetic-tarball-payload");
 const SAMPLE_INTEGRITY = computeTarballIntegrity(SAMPLE_BYTES);
 
 describe("notify-md3io dispatch payload and secret handling", () => {
-  test("builds the exact material-published dispatch payload for stable and preview publishes", () => {
+  test("builds the exact material-published dispatch payload for stable publishes", () => {
     const stable = buildDispatchPayload({
       version: "3.18.5",
       distTag: "latest",
@@ -57,27 +57,6 @@ describe("notify-md3io dispatch payload and secret handling", () => {
         runId: "123456789",
       },
     });
-    expect("heapReport" in stable.client_payload).toBe(false);
-
-    const preview = buildDispatchPayload({
-      version: "3.19.0-next.0",
-      distTag: "next",
-      integrity: SAMPLE_INTEGRITY.integrity,
-      commit: COMMIT,
-      runId: 987654321,
-      heapReport: "preview-heap-report",
-    });
-    expect(preview).toEqual({
-      event_type: "material-published",
-      client_payload: {
-        version: "3.19.0-next.0",
-        distTag: "next",
-        integrity: SAMPLE_INTEGRITY.integrity,
-        commit: COMMIT,
-        runId: "987654321",
-        heapReport: "preview-heap-report",
-      },
-    });
   });
 
   test("rejects malformed payload fields before any network call", () => {
@@ -89,7 +68,7 @@ describe("notify-md3io dispatch payload and secret handling", () => {
       runId: "100",
     };
     expect(() => buildDispatchPayload({ ...valid, version: "not-a-version" })).toThrow("invalid version");
-    expect(() => buildDispatchPayload({ ...valid, distTag: "beta" as "latest" })).toThrow("invalid distTag");
+    expect(() => buildDispatchPayload({ ...valid, distTag: "next" as unknown as "latest" })).toThrow("invalid distTag");
     expect(() => buildDispatchPayload({ ...valid, integrity: "md5-abc" })).toThrow("invalid SRI sha512 integrity");
     expect(() => buildDispatchPayload({ ...valid, commit: "abc123" })).toThrow("invalid 40-hex commit");
     expect(() => buildDispatchPayload({ ...valid, runId: "0" })).toThrow("invalid runId");
@@ -129,12 +108,11 @@ describe("notify-md3io dispatch payload and secret handling", () => {
     let seenInit: RequestInit | undefined;
     const result = await dispatchToMd3io(
       {
-        version: "3.19.0-next.2",
-        distTag: "next",
+        version: "3.18.5",
+        distTag: "latest",
         integrity: SAMPLE_INTEGRITY.integrity,
         commit: COMMIT,
         runId: "777",
-        heapReport: "preview-heap-report",
       },
       {
         token: secret,
@@ -155,6 +133,7 @@ describe("notify-md3io dispatch payload and secret handling", () => {
       expect(line).not.toContain(secret);
     }
   });
+
 });
 
 describe("workflow wiring: pack once, tarball integrity, preview heap, and notify-md3io", () => {

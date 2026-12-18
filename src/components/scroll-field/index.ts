@@ -11,6 +11,8 @@ export type {
   ScrollFieldInputMode,
   ScrollFieldEvent,
   ScrollFieldEventType,
+  ScrollFieldLabelPosition,
+  ScrollFieldLabelAlign,
   ScrollFieldConfig,
   ScrollFieldComponent,
 } from "./types";

@@ -15,7 +15,7 @@
  */
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { webkit, type Browser, type BrowserContext } from "playwright";
+import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { renderElement } from "../dist/ssr/index.js";
 
@@ -30,7 +30,7 @@ const mime: Record<string, string> = {
 
 const ssrMarkup = renderElement("m-scroll-field", {
   label: "Size",
-  values: "XS,S,M,L,XL",
+  values: "XS,S,M,L,XL,XXL",
   value: "L",
   size: "medium",
 });
@@ -85,6 +85,47 @@ const check = (cond: boolean, msg: string): void => {
   if (!cond) failures.push(msg);
 };
 
+const checkSsr = async (page: Page, engine: "chromium" | "webkit"): Promise<void> => {
+  await page.goto(`${baseUrl}/ssr.html`, { waitUntil: "networkidle" });
+  await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>).__defineScrollField === "function");
+  const ssrRes = await page.evaluate(async () => {
+    const host = document.querySelector("m-scroll-field") as HTMLElement & { value?: string };
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const rows = () => Array.from(host.shadowRoot!.querySelectorAll(".mtrl-scroll-field__item"), row => {
+      const { y, height } = row.getBoundingClientRect();
+      const translateY = new DOMMatrixReadOnly(getComputedStyle(row).transform).m42;
+      return { label: row.textContent?.trim(), y, height, translateY };
+    }).sort((a, b) => a.translateY - b.translateY);
+    await frame();
+    await frame();
+    const before = rows();
+    const preShadow = Boolean(host?.shadowRoot);
+    const preSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
+    (window as unknown as { __defineScrollField: () => void }).__defineScrollField();
+    await frame();
+    await frame();
+    const after = rows();
+    const postSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
+    const role = host?.shadowRoot?.querySelector(".mtrl-scroll-field__container")?.getAttribute("role") ?? "";
+    return { preShadow, preSelected, postSelected, before, after, value: host?.value, role };
+  });
+  const translations = (rows: typeof ssrRes.before) => rows.map(row => row.translateY);
+  const before = translations(ssrRes.before);
+  const after = translations(ssrRes.after);
+  const shift = Math.max(...ssrRes.before.map((row, i) => Math.abs(row.y - (ssrRes.after[i]?.y ?? Infinity))));
+  console.log(`${engine} SSR scroll-field: [${before}] -> [${after}], max row shift ${shift}px`);
+  check(after.join(",") === "-136,-68,0,68,136" && ssrRes.after.every(row => row.height === 68),
+    `${engine} SSR: upgraded rows must use the 68px CSS pitch`);
+  check(JSON.stringify(ssrRes.before) === JSON.stringify(ssrRes.after),
+    `${engine} SSR: expected 0px row shift, got ${shift}px`);
+  check(ssrRes.preShadow, `${engine} SSR: declarative shadowRoot missing before upgrade`);
+  check(ssrRes.preSelected === "L", `${engine} SSR: pre-upgrade selected=${JSON.stringify(ssrRes.preSelected)}, expected "L"`);
+  check(ssrRes.postSelected === "L", `${engine} SSR: post-upgrade selected=${JSON.stringify(ssrRes.postSelected)}, expected "L"`);
+  check(ssrRes.value === "L", `${engine} SSR: post-upgrade host.value=${JSON.stringify(ssrRes.value)}, expected "L"`);
+  check(ssrRes.role === "spinbutton", `${engine} SSR: post-upgrade role=${JSON.stringify(ssrRes.role)}, expected "spinbutton"`);
+
+};
+
 const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
   let browser: Browser | undefined;
   const makeContext = async (reducedMotion: "no-preference" | "reduce" = "no-preference"): Promise<BrowserContext> => {
@@ -94,6 +135,17 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     if (!browser) browser = await webkit.launch();
     return browser.newContext({ viewport: { width: 960, height: 720 }, reducedMotion });
   };
+
+  const ssrCtx = await makeContext("reduce");
+  try {
+    await checkSsr(await ssrCtx.newPage(), engine);
+  } finally {
+    await ssrCtx.close();
+  }
+  if (process.argv.includes("--ssr-only")) {
+    if (browser) await browser.close();
+    return;
+  }
 
   // 1. LTR: geometry, drag snap, wheel snap, loop wrap, text-input mode
   const ctx = await makeContext("no-preference");
@@ -119,7 +171,7 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
       const itemH = Math.round(small.element.querySelector(".mtrl-scroll-field__item")!.getBoundingClientRect().height);
 
       small.setMode("input");
-      const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!).boxShadow;
+      const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!, "::after").boxShadow;
 
       // Claim (1): mode='input' at start renders its formatted value immediately
       const startInput = createScrollField({ values: [0, 9, 15], value: 9, mode: "input", format: (v: unknown) => String(v).padStart(2, "0") });
@@ -364,6 +416,9 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
           el.setAttribute("loop", "");
           el.style.cssText = "scale:1.48571;transform-origin:top left";
         }
+        // This repeated-click motion case uses a fixed 85% point written
+        // against the former 200px default height.
+        el.style.setProperty("--mtrl-scroll-field-height", "200px");
         host.append(el);
       };
       field("Minute", Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")), "15");
@@ -409,24 +464,6 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
     });
     check(rtlRes.dir === "rtl", `${engine} RTL: direction=${rtlRes.dir}, expected "rtl"`);
     check(rtlRes.width === 120, `${engine} RTL: medium width=${rtlRes.width}, expected 120`);
-
-    // 3. SSR / pre-upgrade (<m-scroll-field>)
-    await page.goto(`${baseUrl}/ssr.html`, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => typeof (window as unknown as Record<string, unknown>).__defineScrollField === "function");
-    const ssrRes = await page.evaluate(() => {
-      const host = document.querySelector("m-scroll-field") as HTMLElement & { value?: string };
-      const preShadow = Boolean(host?.shadowRoot);
-      const preSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
-      (window as unknown as { __defineScrollField: () => void }).__defineScrollField();
-      const postSelected = host?.shadowRoot?.querySelector(".mtrl-scroll-field__item[data-selected]")?.textContent?.trim() ?? "";
-      const role = host?.shadowRoot?.querySelector(".mtrl-scroll-field__container")?.getAttribute("role") ?? "";
-      return { preShadow, preSelected, postSelected, value: host?.value, role };
-    });
-    check(ssrRes.preShadow, `${engine} SSR: declarative shadowRoot missing before upgrade`);
-    check(ssrRes.preSelected === "L", `${engine} SSR: pre-upgrade selected=${JSON.stringify(ssrRes.preSelected)}, expected "L"`);
-    check(ssrRes.postSelected === "L", `${engine} SSR: post-upgrade selected=${JSON.stringify(ssrRes.postSelected)}, expected "L"`);
-    check(ssrRes.value === "L", `${engine} SSR: post-upgrade host.value=${JSON.stringify(ssrRes.value)}, expected "L"`);
-    check(ssrRes.role === "spinbutton", `${engine} SSR: post-upgrade role=${JSON.stringify(ssrRes.role)}, expected "spinbutton"`);
 
     await page.close();
   } finally {

@@ -79,7 +79,7 @@ export async function checkChips(page: Page, artifacts: string): Promise<void> {
     if (index === 5 || index === 6 || index === 7) {
       assert.ok(Number.parseFloat(result.radius) >= result.height / 2, "Selected chips and avatar input chips have full caps");
     } else {
-      assert.equal(result.radius, "8px");
+      assert.equal(result.radius, index === 1 || index === 2 ? "12px" : "8px");
     }
   }
   // The 1dp stroke is an outline drawn inside the chip, so it takes no room and the

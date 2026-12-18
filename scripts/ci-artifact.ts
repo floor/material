@@ -55,9 +55,17 @@ export async function extractArtifact(bytes: Buffer, directory: string) {
   }
 }
 
+const ARTIFACT_HTTP_RETRY_BACKOFF_MS = 1_000;
+
 export function artifactTransportError(error: unknown): unknown {
   if (error instanceof Error && (error as NodeJS.ErrnoException).code === "ECONNRESET") {
     return new RetryableRunnerError("artifact ECONNRESET", error);
+  }
+  if (error instanceof Error) {
+    const status = /^Artifact request failed: HTTP (\d{3})$/.exec(error.message)?.[1];
+    if (status !== undefined && Number(status) >= 500 && Number(status) <= 599) {
+      return new RetryableRunnerError("artifact HTTP 5xx", error, ARTIFACT_HTTP_RETRY_BACKOFF_MS);
+    }
   }
   return error;
 }

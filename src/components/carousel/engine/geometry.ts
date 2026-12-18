@@ -137,16 +137,24 @@ const uncontainedWidths = ({ config, gap, padding, size, count, loop }: LayoutOp
   const stopNext = (stop: number, way: number): number | undefined => {
     if (way === 0) return stop;
     let best: number | undefined;
+    let occurrence = 0;
     for (let i = 0; i < count; i++) {
       const base = offsets[i]!;
       const turn = Math.floor((stop - base) / period);
       for (let step = -1; step <= 2; step++) {
-        const candidate = (turn + step) * period + base;
-        if (way > 0 && candidate > stop + 1e-6 && (best === undefined || candidate < best)) best = candidate;
-        if (way < 0 && candidate < stop - 1e-6 && (best === undefined || candidate > best)) best = candidate;
+        const lap = turn + step;
+        const candidate = lap * period + base;
+        if (way > 0
+          ? candidate > stop + 1e-6 && (best === undefined || candidate < best)
+          : candidate < stop - 1e-6 && (best === undefined || candidate > best)) {
+          best = candidate;
+          occurrence = lap * count + i;
+        }
       }
     }
-    return best;
+    // The nearest candidate accounts for the first step. Use its occurrence
+    // for the remaining steps so a wrap follows the signed direction.
+    return best === undefined ? undefined : originOf(occurrence + way - Math.sign(way));
   };
   const finite = (): Stops => finiteStops(
     Array.from({ length: count }, (_, i) => i === count - 1 ? end : Math.min(offsets[i]!, end)),
@@ -323,6 +331,8 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
   };
   const maxOffset = maxScrollOffset(strategy, count);
   const fadeRange = strategy.maxItemSize - strategy.minItemSize;
+  const minSmall = Math.min(options.config.minSmallItemWidth ?? CAROUSEL_DEFAULTS.MIN_SMALL_ITEM_WIDTH, itemSize);
+  const isContained = variant !== CAROUSEL_VARIANTS.UNCONTAINED && variant !== CAROUSEL_VARIANTS.FULL_SCREEN;
   const scratch: KeylineList = [];
   const keylinesAt = (offset: number): KeylineList =>
     endless ? defaultKeylines : keylinesForScrollOffset(strategy, offset, maxOffset, false, scratch);
@@ -343,20 +353,43 @@ const contained = (options: LayoutOptions, keylines: KeylineList): Layout | null
       const keylines = keylinesAt(offset);
       return (occurrence, placement) => {
         placeItemInto(strategy, keylines, occurrence, offset, out);
-        const visible = Math.max(0, Math.min(itemSize, out.size));
-        placement.start = out.center - itemSize / 2;
+        const keyline = Math.max(0, Math.min(itemSize, out.size));
+        let visible = keyline;
+        let center = out.center;
+        // Keep the minimum also while the band is wholly outside the content
+        // box: releasing it at the moment the band crosses the outer edge
+        // would jump the box back inward, a reversal on retargeted motion
+        // (check-carousel-click-retarget). The widened box then touches the
+        // content edge continuously as it leaves.
+        const outsideOrClipped = !(center - keyline / 2 >= 0 && center + keyline / 2 <= size);
+        if (!options.reduced && isContained && visible < minSmall && outsideOrClipped) {
+          // The anchor keyline narrows an edge item below the small-item
+          // minimum before it leaves the container. Keep the item at that
+          // minimum and move its box outward, away from the container's
+          // interior: the box slides past the clipped edge, so the part seen
+          // grows and shrinks continuously from zero (#1871).
+          // https://m3.material.io/components/carousel/guidelines
+          const grow = minSmall - visible;
+          center += center > size / 2 ? grow / 2 : -grow / 2;
+          visible = minSmall;
+        }
+        placement.start = center - itemSize / 2;
         placement.inset = Math.max(0, (itemSize - visible) / 2);
         placement.fade = fadeRange > 0 ? Math.min(1, Math.max(0, (visible - strategy.minItemSize) / fadeRange)) : 1;
-        const lead = out.center - visible / 2;
-        const trail = out.center + visible / 2;
-        // A slide whose visible band misses the content box sits in the 16dp
-        // padding (which scroller clips only at its outer border box). Hide it
-        // via visibility:hidden (when not focus-pinned) so no 10px anchor
-        // sliver paints inside the padding, while keeping keyboard focus intact.
+        const lead = center - visible / 2;
+        const trail = center + visible / 2;
+        // An item outside the content box sits in the 16dp padding (which the
+        // scroller clips only at its outer border box). Hide it while it stays
+        // in the accessibility tree so nothing paints inside the padding. A
+        // contained edge item is hidden only once its box no longer touches
+        // the content box: it is clipped by the container's edge, never
+        // hidden and shown while a pixel of it remains (#1871).
         // https://m3.material.io/components/carousel/specs
         placement.offscreen = variant === CAROUSEL_VARIANTS.FULL_SCREEN
           ? trail < -itemSize || lead > size + itemSize
-          : trail <= 0.5 || lead >= size - 0.5;
+          : isContained
+            ? trail <= 0 || lead >= size
+            : trail <= 0.5 || lead >= size - 0.5;
       };
     },
   };

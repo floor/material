@@ -194,6 +194,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     border-radius: f.get-shape('small');
     text-align: center;
     cursor: pointer;
+    @include m.touch-control;
     @include m.typography('display-large');
 
     // Input mode: TimeFieldContainerColor surface-container-highest with an
@@ -211,6 +212,15 @@ $_standard-default-spatial: 325ms v.spring-linear((
       background-color: t.color('surface-container-highest');
       color: t.color('on-surface');
       cursor: text;
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+
+      // md.comp.time-input.time-input-field.hover.state-layer.color = OnSurface,
+      // opacity 0.08, over the rest field.
+      &:hover {
+        background-color: color-mix(in srgb, t.color('on-surface') 8%, t.color('surface-container-highest'));
+      }
 
       &:focus {
         border: 2px solid t.color('primary');
@@ -290,6 +300,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      @include m.touch-control;
       @include m.typography('title-medium');
       // PeriodSelectorUnselectedLabelTextColor. It was inherited before, so an
       // unselected period took the dialog's on-surface.
@@ -307,6 +318,9 @@ $_standard-default-spatial: 325ms v.spring-linear((
 
       &:focus-visible {
         @include m.focus-ring($wrap: false);
+        // md.comp.time-picker.period-selector.focus.state-layer.opacity = 0.10
+        // (OnSurfaceVariant unselected, below OnTertiaryContainer selected).
+        background-color: t.alpha('on-surface-variant', 0.10);
         z-index: 1;
       }
 
@@ -347,6 +361,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
       &:hover {
         background-color: color-mix(in srgb, t.color('on-tertiary-container') 8%, t.color('tertiary-container'));
       }
+
+      &:focus-visible, &:active {
+        background-color: color-mix(in srgb, t.color('on-tertiary-container') 10%, t.color('tertiary-container'));
+      }
     }
   }
 
@@ -383,8 +401,7 @@ $_standard-default-spatial: 325ms v.spring-linear((
     color: t.color('on-surface');
     touch-action: none;
     cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
+    @include m.touch-control($touch-action: null);
     transition: var(--#{$component}-dial-transition, --#{$component}-angle #{$_standard-default-spatial});
     transition-property: --#{$component}-angle, --#{$component}-radius;
 
@@ -670,7 +687,8 @@ $_standard-default-spatial: 325ms v.spring-linear((
       border-radius: var(--#{$component}-period-corner);
       background-color: t.color('primary-container');
       color: t.color('on-primary-container');
-      font-weight: 700;
+      // md.sys.typescale.emphasized.title-medium: weight 600 (#1391).
+      font-weight: 600;
 
       &:hover { background-color: color-mix(in srgb, t.color('on-primary-container') 8%, t.color('primary-container')); }
       &:focus-visible, &:active { background-color: color-mix(in srgb, t.color('on-primary-container') 10%, t.color('primary-container')); }
@@ -760,7 +778,113 @@ $_standard-default-spatial: 325ms v.spring-linear((
     }
   }
   .#{$component}__toggle-type { min-width: 48px; min-height: 48px; padding: 12px; }
-  :is(.#{$component}__cancel, .#{$component}__confirm) { min-width: 48px; min-height: 48px; padding: 12px; }
+  // The 48dp action buttons keep the text button's round CornerFull shape
+  // (ButtonSmallTokens.ContainerShapeRound -> ShapeKeyTokens.CornerFull,
+  // ShapeTokens.CornerFull = CircleShape; androidx/androidx@919e948
+  // ButtonSmallTokens.kt:27-28, ShapeTokens.kt:46). The small button's 20px is
+  // half a 40px face, so at 48px the button shape takes the full token.
+  :is(.#{$component}__cancel, .#{$component}__confirm) {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 12px;
+    --#{base.$prefix}-button-shape: #{f.get-shape('full')};
+  }
+}
+
+// M3 Expressive dial (the default dial variant): md.comp.time-pickers.dial.*
+// on the expressive modal. Vertical puts the display above the 256dp dial,
+// fields 132dp wide (dial.vertical.scroll-field.container.width), 12dp apart
+// (dial.gap.vertical). Horizontal puts the display beside the dial, 52dp
+// apart, with 24dp padding, 24dp vertical rhythm, 100dp fields, 16dp gaps and
+// 100dp CornerMedium period buttons.
+// https://m3.material.io/components/time-pickers/specs read 2026-12-16.
+.#{$component}__dialog.#{$component}--expressive.#{$component}__dialog--dial {
+  // md.comp.time-pickers.dial.face.container.color = surface-container-lowest.
+  .#{$component}__dial-face { background-color: t.color('surface-container-lowest'); }
+
+  // Vibrant time selector fields: surface-container-lowest in every state,
+  // primary selected label (TimePickerDefaults.vibrantColors).
+  :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds):not([type="text"]) {
+    &[data-active="true"] {
+      --#{$component}-container: #{t.color('surface-container-lowest')};
+      --#{$component}-label: #{t.color('primary')};
+    }
+  }
+
+  // md.comp.time-pickers.dial.selector.selected.state-layer.color = OnPrimary:
+  // the selector handle's state layer while dragging.
+  .#{$component}__dial-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: t.color('on-primary');
+    opacity: 0;
+    pointer-events: none;
+  }
+  .#{$component}__dial-face--dragging .#{$component}__dial-handle::after { opacity: 0.10; }
+
+  &:not(.#{$component}__dialog--horizontal) {
+    // md.comp.time-pickers.dial.vertical.scroll-field.container.width = 132dp:
+    // the 24-hour vertical dial has no period selector, so its fields widen to
+    // 132dp (Compose VibrantTimeFieldWidthPortrait); the 12-hour 100dp fields
+    // with the 56dp period selector fill the same 280dp row.
+    &.#{$component}__dialog--24h :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 132px; }
+    // md.comp.time-pickers.dial.gap.vertical = 12dp between display and dial.
+    .#{$component}__content { row-gap: 12px; }
+    .#{$component}__input-container { margin: 0; }
+    .#{$component}__dial { margin: 0 auto; }
+  }
+
+  &.#{$component}__dialog--horizontal {
+    // md.comp.time-pickers.dial.horizontal.padding.* = 24dp,
+    // .gap.vertical = 24dp between the modal's stacked blocks.
+    padding: 24px;
+    row-gap: 24px;
+
+    .#{$component}__title { padding: 0; }
+    .#{$component}__content {
+      flex-direction: row;
+      align-items: center;
+      padding: 0;
+      overflow: visible;
+      column-gap: 52px; // dial.horizontal.gap.horizontal = 52dp
+    }
+    .#{$component}__input-container {
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      row-gap: 16px; // dial.horizontal.gap.fields-periods = 16dp
+    }
+    .#{$component}__dial { margin: 0; }
+    .#{$component}__actions { padding: 0; }
+
+    :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) { width: 100px; }
+
+    // md.comp.time-pickers.dial.horizontal.period-selector: width 100dp per
+    // option, gap 16dp, selected shape CornerMedium; unselected stays full.
+    .#{$component}__period {
+      flex-direction: row;
+      width: auto;
+      height: auto;
+      gap: 16px;
+      margin: 0;
+    }
+    :is(.#{$component}__period-am, .#{$component}__period-pm) {
+      width: 100px;
+      height: 40px;
+      border-radius: 20px;
+
+      &.#{$component}__period--selected { border-radius: f.get-shape('medium'); }
+    }
+  }
+
+  // Three fields at a compact width give way, not the content box.
+  @media (max-width: 487.98px) {
+    &:has(.#{$component}__seconds) :is(.#{$component}__hours, .#{$component}__minutes, .#{$component}__seconds) {
+      width: min(72px, calc((max(280px, 100vw - 48px) - 38px - #{$minimum-target}) / 3));
+    }
+  }
 }
 
 // Inline: no container, taller fields that share the width, and a separate
@@ -773,8 +897,10 @@ $_standard-default-spatial: 325ms v.spring-linear((
   // md.comp.time-pickers.inline.scroll-field.items.gap = 24dp; the 60px
   // pitch keeps the rows' centres where the engine puts them.
   --#{$component}-item-gap: 24px;
-  --#{$component}-period-size: #{$minimum-target};
-  --#{$component}-period-corner: calc(#{f.get-shape('medium')} + 4px);
+  // md.comp.time-pickers.inline.period-selector.width = 40dp and
+  // .selected.shape = CornerMedium; the 48dp target is the ::after box.
+  --#{$component}-period-size: 40px;
+  --#{$component}-period-corner: #{f.get-shape('medium')};
   color: t.color('on-surface');
 
   .#{$component}__title { padding: 0 0 8px; }
@@ -800,8 +926,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     margin-inline-start: 8px;
   }
 
+  // The 40dp visual buttons keep their 48dp slots: 4dp block padding, 8dp
+  // between them, 96dp in all, so the side column stays 152dp high.
   .#{$component}__period {
-    gap: 0;
+    box-sizing: border-box;
+    height: 96px;
+    padding-block: 4px;
+    gap: 8px;
     margin: 0 0 auto;
   }
 
@@ -809,10 +940,13 @@ $_standard-default-spatial: 325ms v.spring-linear((
     @include m.typography('label-large');
     box-sizing: border-box;
     // The 40dp visual sits inside its reserved 48dp target.
-    padding: 4px;
-    background-clip: content-box;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    padding: 0;
 
-    &::after { content: none; }
+    &::after { content: ''; position: absolute; inset: -4px; }
+    &.#{$component}__period--selected { border-radius: var(--#{$component}-period-corner); }
   }
 
   .#{$component}__toggle-type {

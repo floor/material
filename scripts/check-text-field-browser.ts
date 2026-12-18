@@ -50,11 +50,11 @@ export async function checkTextField(page: Page): Promise<void> {
     };
   });
   assert.equal(measured.stillEmpty, true, "the case needs a value the script did not see");
-  // Floated: the filled label rises into the container's top, the outlined one onto the outline.
+  // Floated: both Expressive variants float the label inside the container's top.
   assert.ok(Math.abs(measured.filledRose - 8) <= 0.5, `filled label should rise 8px, rose ${measured.filledRose}px`);
   assert.ok(Math.abs(measured.filledTop - 8) <= 0.5, `filled floated label top ${measured.filledTop}px`);
-  assert.ok(measured.outlinedRose > 16, `outlined label should float, rose ${measured.outlinedRose}px`);
-  assert.ok(measured.outlinedTop < 0, `outlined floated label sits on the outline, top ${measured.outlinedTop}px`);
+  assert.ok(Math.abs(measured.outlinedRose - 8) <= 0.5, `outlined label should rise 8px, rose ${measured.outlinedRose}px`);
+  assert.ok(Math.abs(measured.outlinedTop - 8) <= 0.5, `outlined floated label sits inside the top, top ${measured.outlinedTop}px`);
   assert.equal(measured.outlinedOpacity, "1");
   // Disabled on the input alone still dims its label.
   assert.equal(measured.disabledOpacity, "0.38");
@@ -90,14 +90,15 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const filledLabel = filled.element.querySelector("label")!.getBoundingClientRect();
       const filledTop = filledLabel.top - filled.field.getBoundingClientRect().top;
-      const notches = outlined.map(({ direction, width, field, label }) => {
-        const notch = field.element.querySelector(".mtrl-text-field__outline-notch")!.getBoundingClientRect();
+      const placed = outlined.map(({ direction, width, field, label }) => {
         const box = label.getBoundingClientRect();
+        const frame = field.field.getBoundingClientRect();
         return {
           direction,
           width,
           labelWidth: parseFloat(getComputedStyle(label).width),
-          padding: [box.left - notch.left, notch.right - box.right],
+          top: box.top - frame.top,
+          startInset: direction === "rtl" ? frame.right - box.right : box.left - frame.left,
         };
       });
       const animation = (() => {
@@ -116,7 +117,7 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
       return {
         filledTop,
         filledHeight: filledLabel.height,
-        notches,
+        placed,
         animation,
       };
     } finally {
@@ -128,9 +129,10 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
   });
   const failures = [];
   if (Math.abs(measured.filledTop - 8) > 0.5) failures.push("filled label top");
-  for (const { direction, width, labelWidth, padding } of measured.notches) {
-    assert.equal(labelWidth, width, "the outlined label width exercises subpixel notch sizing");
-    if (padding.some((px) => Math.abs(px - 4) > 0.01)) failures.push(`${direction} ${width}px outlined notch padding`);
+  for (const { direction, width, labelWidth, top, startInset } of measured.placed) {
+    assert.equal(labelWidth, width, "the outlined label width exercises subpixel float geometry");
+    if (Math.abs(top - 8) > 0.75) failures.push(`${direction} ${width}px outlined label top ${top}`);
+    if (Math.abs(startInset - 16) > 0.75) failures.push(`${direction} ${width}px outlined label start inset ${startInset}`);
   }
   if (measured.animation) {
     const { restingTop, startTop, midpointTop } = measured.animation;
@@ -144,7 +146,7 @@ export async function checkTextFieldLabelGeometry(page: Page): Promise<void> {
 type Probe = { element: HTMLElement; input: HTMLInputElement; setError: (e: boolean) => unknown; destroy: () => void };
 
 /**
- * The text field's colours and states against the Compose tokens, rendered
+ * The text field's colours, corners and states against Material 3, rendered
  * from the packed CSS. Each expected colour is the theme role
  * resolved in the same page, so the check follows the theme, not a hex.
  */
@@ -191,18 +193,30 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
   const hover = async (name: string) => page.locator(`.mtrl-text-field >> nth=${await page.evaluate((n) => [...document.querySelectorAll(".mtrl-text-field")].indexOf((window as unknown as { probes: Record<string, Probe> }).probes[n].element), name)}`).hover().then(() => settle(page)); // the colour transitions have ended
 
   const rest = await read(`return {
-    indicator: style("filled", "input").borderBottomColor === role("on-surface-variant"),
+    indicator: style("filled", "input").borderBottomWidth === "0px",
     caret: style("filled", "input").caretColor === role("primary"),
     placeholderUnderLabel: style("filled", "input", "::placeholder").color === "rgba(0, 0, 0, 0)",
     placeholderNoLabel: style("bare", "input", "::placeholder").color === role("on-surface-variant"),
     outlinedLabel: [style("outlined", "label").opacity, style("outlined", "label").color === role("on-surface-variant")],
     errorLeading: style("error", ".mtrl-text-field__leading-icon").color === role("on-surface-variant"),
     errorTrailing: style("error", ".mtrl-text-field__trailing-icon").color === role("error"),
-    errorPrefix: style("error", ".mtrl-text-field__prefix").color === role("on-surface-variant"),
+    errorPrefix: style("error", ".mtrl-text-field__prefix").color === role("on-surface"),
     errorCaret: style("error", "input").caretColor === role("error"),
-    errorIndicator: [style("error", "input").borderBottomColor === role("error"), getComputedStyle(q("error", ".mtrl-text-field__field"), "::before").opacity],
+    errorIndicator: [style("error", "input").borderBottomWidth === "0px", getComputedStyle(q("error", ".mtrl-text-field__field"), "::before").opacity],
     icons: [style("error", ".mtrl-text-field__leading-icon").opacity, style("error", ".mtrl-text-field__leading-icon svg").width],
-    disabledFill: [style("disabled", "input").opacity, style("disabled", "input").backgroundColor === role("on-surface", 0.04), style("disabled", "input").borderBottomColor === role("on-surface", 0.38)],
+    filledCorners: [
+      style("filled", "input").borderTopLeftRadius,
+      style("filled", "input").borderTopRightRadius,
+      style("filled", "input").borderBottomRightRadius,
+      style("filled", "input").borderBottomLeftRadius,
+    ],
+    outlinedCorners: [
+      style("outlined", ".mtrl-text-field__outline-notch").borderTopLeftRadius,
+      style("outlined", ".mtrl-text-field__outline-notch").borderTopRightRadius,
+      style("outlined", ".mtrl-text-field__outline-notch").borderBottomRightRadius,
+      style("outlined", ".mtrl-text-field__outline-notch").borderBottomLeftRadius,
+    ],
+    disabledFill: [style("disabled", "input").opacity, style("disabled", "input").backgroundColor === role("on-surface", 0.1), style("disabled", "input").borderBottomWidth === "0px"],
     disabledText: style("disabled", "input").color === role("on-surface", 0.38),
     disabledHelper: style("disabled", ".mtrl-text-field__supporting").opacity,
     outlinedDisabledFill: style("outlinedDisabled", "input").backgroundColor,
@@ -225,6 +239,8 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
     outlinedLabel: ["1", true],
     errorLeading: true, errorTrailing: true, errorPrefix: true, errorCaret: true, errorIndicator: [true, "0"],
     icons: ["1", "24px"],
+    filledCorners: ["16px", "16px", "16px", "16px"],
+    outlinedCorners: ["16px", "16px", "16px", "16px"],
     disabledFill: ["1", true, true], disabledText: true, disabledHelper: "0.38",
     outlinedDisabledFill: "rgba(0, 0, 0, 0)",
     errorNoted: true,
@@ -238,13 +254,13 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
   await page.locator(".mtrl-text-field__input").first().blur();
 
   await hover("filled");
-  const filledHover = await read(`return [style("filled", "input").borderBottomColor === role("on-surface"), style("filled", "input").backgroundImage.startsWith("linear-gradient"), style("filled", "label").color === role("on-surface-variant")];`);
-  assert.deepEqual(filledHover, [true, true, true], "filled hover: indicator on-surface, state layer, label unchanged");
+  const filledHover = await read(`return [style("filled", "input").borderBottomWidth === "0px", style("filled", "input").backgroundImage.startsWith("linear-gradient"), style("filled", "label").color === role("on-surface-variant")];`);
+  assert.deepEqual(filledHover, [true, true, true], "filled hover: no indicator, state layer, label unchanged");
   await hover("outlined");
-  const outlinedHover = await read(`return style("outlined", "label").color === role("on-surface");`);
-  assert.equal(outlinedHover, true, "outlined hover label is on-surface");
+  const outlinedHover = await read(`return [style("outlined", ".mtrl-text-field__outline-notch").borderTopColor === role("outline-variant"), style("outlined", "input").backgroundImage.startsWith("linear-gradient"), style("outlined", "label").color === role("on-surface-variant")];`);
+  assert.deepEqual(outlinedHover, [true, true, true], "outlined hover: outline stays outline-variant, on-surface hover layer, label stays on-surface-variant");
   await hover("error");
-  const errorHover = await read(`return [style("error", "input").borderBottomColor, style("error", "label").color, style("error", ".mtrl-text-field__trailing-icon").color].every(c => c === role("on-error-container"));`);
+  const errorHover = await read(`return [style("error", "label").color, style("error", ".mtrl-text-field__trailing-icon").color].every(c => c === role("on-error-container"));`);
   assert.equal(errorHover, true, "filled error hover is on-error-container");
   await hover("outlinedError");
   const outlinedErrorHover = await read(`return [style("outlinedError", "label").color, style("outlinedError", ".mtrl-text-field__trailing-icon").color].every(c => c === role("on-error-container"));`);
@@ -252,7 +268,7 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
   await page.mouse.move(0, 0);
 
   await page.evaluate(() => Object.values((window as unknown as { probes: Record<string, Probe> }).probes).forEach(field => field.destroy()));
-  console.log("Passed text field tokens: indicator, hover layer, caret, placeholder, outlined label, error roles, icons, disabled container and text.");
+  console.log("Passed text field tokens: indicator, hover layer, caret, placeholder, outlined label, error roles, icons, corners, disabled container and text.");
 }
 
 type AnatomyWindow = Window & {
@@ -264,12 +280,12 @@ type AnatomyWindow = Window & {
 
 /**
  * The field and its supporting text row: the field stays 56px and
- * lines up with a button; only the row adds height, 4dp plus its lines; a
- * long helper wraps and pushes what follows; a select's menu opens against
- * the field, not under its helper.
+ * lines up with a button. The helper adds a 2dp gap and its lines, or a 4dp
+ * gap with the 3.16 opt-in. A long helper wraps and pushes what follows.
+ * A select's menu opens against the field itself.
  */
-export async function checkTextFieldAnatomy(page: Page): Promise<void> {
-  const measured = await page.evaluate(async () => {
+export async function checkTextFieldAnatomy(page: Page, compatibilityCss: string): Promise<void> {
+  const measured = await page.evaluate(async (compatibilityCss) => {
     const w = window as unknown as AnatomyWindow;
     const stage = document.createElement("div");
     stage.style.cssText = "position:absolute;left:0;top:600px;width:600px";
@@ -306,29 +322,41 @@ export async function checkTextFieldAnatomy(page: Page): Promise<void> {
     select.open();
     await new Promise((resolve) => setTimeout(resolve, 400));
     const menu = document.querySelector(".mtrl-select__menu") as HTMLElement;
-    return {
+    const rowHeight = (el: HTMLElement) => box(el).height - box(field(el)).height;
+    const defaults = {
       plainHeight: box(plain.element).height,
       centred: Math.abs(centre(plain.element) - centre(button.element)) < 0.5,
       helpedField: box(field(helped.element)).height,
-      helpedRow: box(helped.element).height - box(field(helped.element)).height,
+      helpedRow: rowHeight(helped.element),
       counterAtEnd: Math.abs(box(helped.element.querySelector(".mtrl-text-field__counter")!).right - (box(helped.element).right - 16)) < 0.5,
-      wrappedRow: box(wrapped.element).height - 56,
+      wrappedRow: rowHeight(wrapped.element),
       afterBelow: box(after).top >= box(wrapped.element).bottom - 0.5,
       menuGap: box(menu).top - box(field(select.element)).bottom,
       menuBelowHelper: box(menu).top >= box(select.element).bottom - 0.5,
     };
-  });
+    const sheet = document.createElement("style");
+    sheet.textContent = compatibilityCss;
+    document.head.append(sheet);
+    stage.setAttribute("data-material-compat", "3.16");
+    const compatRows = [rowHeight(helped.element), rowHeight(wrapped.element)];
+    stage.removeAttribute("data-material-compat");
+    sheet.remove();
+    return { ...defaults, compatRows };
+  }, compatibilityCss);
   assert.equal(measured.plainHeight, 56, "a field without a helper is 56px");
   assert.equal(measured.centred, true, "it lines up with a button in a row");
   assert.equal(measured.helpedField, 56, "the helper row leaves the field at 56px");
-  assert.equal(measured.helpedRow, 20, "the row adds 4dp and its 16dp line");
+  // M3 measurements table: expressive supporting text height 12dp with the
+  // 2dp top padding; baseline (3.16 opt-in here) 16dp with 4dp.
+  assert.equal(measured.helpedRow, 14, "the row adds a 2dp gap and its 12dp line");
   assert.equal(measured.counterAtEnd, true, "the counter ends 16dp in from the field's end");
-  assert.equal(measured.wrappedRow, 36, "a helper that wraps adds its second line");
+  assert.equal(measured.wrappedRow, 26, "a helper that wraps adds its second line");
+  assert.deepEqual(measured.compatRows, [20, 36], "the 3.16 opt-in keeps the 4dp helper gap");
   assert.equal(measured.afterBelow, true, "what follows sits below the wrapped helper");
   assert.ok(Math.abs(measured.menuGap) < 1, `the select's menu opens against the field, gap ${measured.menuGap}px`);
   assert.equal(measured.menuBelowHelper, false, "the menu does not drop below the helper row");
   await page.evaluate(() => (window as unknown as AnatomyWindow).anatomy.forEach((part) => part.destroy()));
-  console.log("Passed text field anatomy: 56px field aligned with a button, the helper row adds only its lines and wraps, the counter at the end, the select's menu against the field.");
+  console.log("Passed text field anatomy: the 56px field aligns with a button, helpers wrap with a 2dp default or 4dp opt-in gap, and the select menu opens against the field.");
 }
 
 /**
@@ -680,7 +708,6 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
   const named = new Map(rows.map((row) => [row.name, row]));
   for (const row of rows) {
     const { name } = row;
-    const outlined = name.startsWith("outlined");
     const floated = name.endsWith("value");
     // 1. Icons: 12dp in from the edge ("Left/right padding with icons 12dp"),
     // then 16dp to what follows ("Padding between icons and text 16dp",
@@ -715,12 +742,12 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
     expect(near(row.textStart, text.start), `${name}: the text starts ${round(text.start)}dp in${row.prefix ? ", 2dp after the prefix" : ""} (${row.textStart})`);
     expect(near(row.textEnd, text.end), `${name}: the text ends ${round(text.end)}dp in${row.suffix ? ", 2dp before the suffix" : ""} (${row.textEnd})`);
     // The label starts where the content does, not after a prefix ("Prefix/suffix
-    // does not get applied to label"), resting and floated; the outlined one
-    // floats into the notch, 16dp in, whatever the icon (the outlined `endX`).
+    // does not get applied to label"), resting and floated, in both Expressive
+    // variants (outlined floats inside like filled, no notch).
     if (row.label) {
-      const label = floated && outlined ? 16 : content.start;
-      // WebKit's transformed filled RTL label rect can differ by about 0.05px.
-      const tolerance = webkit && row.rtl && !outlined && floated ? 0.1 : 0;
+      const label = content.start;
+      // WebKit's transformed RTL label rect can differ by about 0.05px.
+      const tolerance = webkit && row.rtl && floated ? 0.1 : 0;
       expect(Math.abs(row.label.start - label) <= tolerance, `${name}: the label starts ${label}dp in (${row.label.start})`);
     }
 
@@ -735,16 +762,15 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
     // starts 8dp down, not 10.
     const standard = name.includes("default");
     if (!name.includes("multiline")) {
-      const filled = !outlined;
-      if (standard && filled && row.label && floated) expect(row.textTop === 24, `${name}: under the label, the text starts 24dp down (${row.textTop})`);
-      if (standard && outlined) expect(row.textTop === 16, `${name}: the text starts 16dp down (${row.textTop})`);
+      if (standard && row.label) expect(row.textTop === 24, `${name}: under the label, the text starts 24dp down (${row.textTop})`);
       if (!row.label) expect(row.textTop === (standard ? 16 : 8), `${name}: without a label the text is centred, ${standard ? 16 : 8}dp down (${row.textTop})`);
     }
     if (row.label && floated) {
       const centre = round((row.label.top + row.label.bottom) / 2);
-      // The filled label's 16dp line is 8dp down: its centre 16dp down
-      if (standard && !outlined) expect(centre === 16, `${name}: the floated label's line is centred 16dp down (${centre})`);
-      if (outlined) expect(centre === 0, `${name}: the floated label is centred on the top edge (${centre})`);
+      // Both Expressive variants float the 16dp label line 8dp down in the
+      // default field: its centre 16dp down (compact 8dp down, centre 8dp).
+      if (standard) expect(centre === 16, `${name}: the floated label's line is centred 16dp down (${centre})`);
+      else expect(centre === 8, `${name}: the compact floated label's line is centred 8dp down (${centre})`);
     }
     // An affix is on the text's line (`placeRelativeWithLayer(…, yOffset + textPosition)`)
     if (!name.includes("multiline")) {
@@ -763,7 +789,7 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
       const single = named.get(`${group}, label${name.endsWith("value") ? ", value" : ""}`)!;
       const labelled = !name.includes("no label");
       if (name.includes("default")) {
-        const top = name.startsWith("filled") && labelled ? 24 : 16;
+        const top = labelled ? 24 : 16;
         expect(row.textTop === top, `${name}: the first line starts ${top}dp down (${row.textTop})`);
         if (labelled && !name.endsWith("value")) expect(row.label!.top === 16, `${name}: the resting label is on the first line, 16dp down (${row.label!.top})`);
       } else if (labelled) {
@@ -775,7 +801,7 @@ export async function checkTextFieldLayout(page: Page, api: "factory" | "element
       }
       if (labelled) {
         expect(row.label!.top === single.label!.top, `${name}: the label is where the single-line field's is (${row.label!.top} against ${single.label!.top})`);
-        if (name.endsWith("value") && name.startsWith("filled")) {
+        if (name.endsWith("value")) {
           const overlap = round(row.label!.bottom - row.textTop);
           const allowed = round(single.label!.bottom - single.textTop);
           expect(overlap <= Math.max(0, allowed), `${name}: the floated label's box ends ${overlap}px into the first line (a single-line field: ${allowed}px)`);

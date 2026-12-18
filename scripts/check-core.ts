@@ -15,7 +15,7 @@ import { checkFactoryFocusNames } from "./check-factory-focus-names";
 import { checkChips, checkChipSecondaryTargets } from "./check-chips-browser";
 import { checkChipCellNames } from "./check-chip-cell-names";
 import { checkComposeIconLabel } from "./check-compose-icon-browser";
-import { checkCard } from "./check-card-browser";
+import { checkCard, checkCardIconSlot } from "./check-card-browser";
 import { checkRippleIsThePress } from "./check-ripple-browser";
 import { checkButtonStateLayers } from "./check-button-browser";
 import { checkButtonIcon } from "./check-button-icon-browser";
@@ -43,6 +43,7 @@ try {
   const entry = join(fixture.directory, "core.ts");
   await writeFile(entry, `import { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker } from 'material'; window.core = { createButton, createAssistChip, createFilterChip, createInputChip, createSuggestionChip, createChips, createList, createDatePicker };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import * as cardParts from 'material/components/card'; window.cardParts = cardParts;`);
+  await writeFile(entry, `${await readFile(entry, "utf8")} import { defineCard } from 'material/elements'; import 'material/elements/css/card'; window.cardElement = { defineCard };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { createCheckbox, createSwitch, createTextField, createRadios } from 'material'; window.inputs = { createCheckbox, createSwitch, createTextField, createRadios };`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { createTimePicker } from 'material'; window.createTimePicker = createTimePicker;`);
   await writeFile(entry, `${await readFile(entry, "utf8")} import { createSearch } from 'material'; window.createSearch = createSearch;`);
@@ -128,7 +129,7 @@ try {
   await checkComposeIconLabel(page);
   await checkTextField(page);
   await checkTextFieldTokens(page);
-  await checkTextFieldAnatomy(page);
+  await checkTextFieldAnatomy(page, await readFile(join(fixture.installed, "dist/compat/3.16.css"), "utf8"));
   await checkTextFieldPlaceholder(page);
   await checkTextFieldA11y(page);
   await checkTextFieldLatePlacement(page);
@@ -156,6 +157,7 @@ try {
       await checkTextFieldLabelGeometry(webkitPage);
       await checkRadioFocusWithoutRipple(webkitPage);
       await checkButtonIcon(webkitPage);
+      await checkCardIconSlot(webkitPage);
     } finally {
       await webkitBrowser.close();
     }

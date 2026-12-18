@@ -863,9 +863,11 @@ async function installBrowserHelpers(page: Page): Promise<void> {
       borderBottomColor: string;
       boxShadow: string;
       backgroundColor: string;
+      backgroundImage: string;
       height: number;
       opacity: number;
       top: number;
+      transform: string;
     }
 
     function resolveCandidates(el: HTMLElement): Array<{ key: string; node: Element; pseudo?: string }> {
@@ -899,11 +901,17 @@ async function installBrowserHelpers(page: Page): Promise<void> {
         if (field) {
           list.push({ key: "text-field-field::before", node: field, pseudo: "::before" });
         }
+        // Expressive outlined draws one continuous ring on the notch segment;
+        // the legacy three-segment outline uses the leading segment.
         const outlineStart = textField.querySelector(
-          ".mtrl-text-field__outline-leading, .mtrl-text-field__outline-start"
+          ".mtrl-text-field__outline-leading, .mtrl-text-field__outline-start, .mtrl-text-field__outline-notch"
         );
         if (outlineStart) {
           list.push({ key: "text-field-outline-start", node: outlineStart });
+        }
+        const label = textField.querySelector(".mtrl-text-field__label");
+        if (label) {
+          list.push({ key: "text-field-label", node: label });
         }
       }
       const searchContainer = el.closest(".mtrl-search__container");
@@ -941,9 +949,11 @@ async function installBrowserHelpers(page: Page): Promise<void> {
         borderBottomColor: cs.borderBottomColor,
         boxShadow: pseudoAbsent ? "none" : cs.boxShadow,
         backgroundColor: pseudoAbsent ? "rgba(0, 0, 0, 0)" : cs.backgroundColor,
+        backgroundImage: pseudoAbsent ? "none" : cs.backgroundImage,
         height: pseudoAbsent ? 0 : parseFloat(cs.height) || 0,
         opacity: pseudoAbsent ? 0 : parseFloat(cs.opacity) ?? 1,
         top: parseFloat(cs.top) || 0,
+        transform: cs.transform,
       };
     }
 
@@ -1211,6 +1221,29 @@ async function installBrowserHelpers(page: Page): Promise<void> {
               bestContrast = Math.max(bestContrast, ratio);
               reason = `filled indicator bar ${barThickness}px (${ratio.toFixed(2)}:1)`;
             }
+          }
+        }
+
+        // 5. Expressive TextField (filled and outlined): M3 Expressive removes
+        // the filled active indicator and focused state layer, and keeps the
+        // outlined ring on its rest 1px outline-variant line (m3.material.io
+        // text-fields state image, read 2026-12-18; alpha02 tonalTextFieldColors
+        // focusedContainerColor = SurfaceContainer, TextFieldDefaults.kt:763,
+        // tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant,
+        // TextFieldDefaults.kt:1642). Focus shows through the label floating up
+        // and the caret; accept the label's transform change for the expressive
+        // field only — never the baseline variant, the 3.16 opt-in, or Select,
+        // whose pinned baseline keeps its indicator or outlined focus line.
+        if (item.key === "text-field-label" &&
+            after.transform !== before.transform) {
+          const tf = el.closest(".mtrl-text-field");
+          const expressive = Boolean(tf) &&
+            !tf!.classList.contains("mtrl-text-field--baseline") &&
+            !tf!.classList.contains("mtrl-select") &&
+            !tf!.closest('[data-material-compat="3.16"]');
+          if (expressive) {
+            visible = true;
+            reason = "expressive text field focus: label floats";
           }
         }
       }

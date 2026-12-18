@@ -6,7 +6,7 @@
 // slide that comes back soon has its picture decoded and its content alive.
 
 import type { CarouselConfig, CarouselSlide, SlidesAPI } from "../types";
-import { createSlideElement } from "../features/slides";
+import { createSlideElement, setInnerTabIndex } from "../features/slides";
 import { getHTMLPolicy } from "../../../core/dom/html";
 import { createWindow, type Slot } from "../../../core/scroll/window";
 import type { Layout, Placement } from "./geometry";
@@ -21,8 +21,8 @@ export interface SlideRecord {
   /** Where it stands in the strip: its index, or the same modulo the number of slides without ends */
   occurrence: number;
   element: HTMLElement | null;
-  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset, clip */
-  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number, clip: string | null] | null;
+  /** What the element was last told: visible edge, span, fade, hidden, leading-band clip, mask inset, clip, out-of-tab */
+  told: [edge: number, span: number, fade: number, hidden: number, leadClip: number, inset: number, clip: string | null, outOfTab: number] | null;
   /** Inline-start layout anchor preserved from an adopted server preview */
   origin?: number;
 }
@@ -44,6 +44,8 @@ export interface SlidesOptions {
   config: CarouselConfig;
   vertical: boolean;
   corner: string;
+  /** Contained horizontal layout: an item paints only inside the padded content box */
+  clipContent?: boolean | (() => boolean);
   /** The collection has changed */
   onChange: () => void;
 }
@@ -62,22 +64,6 @@ const check = (slide: CarouselSlide): CarouselSlide => {
   }
   return slide;
 };
-/** What a slide holds that can take focus: put it out of the tab order while the slide is off screen. */
-const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-const setInnerTabIndex = (root: HTMLElement, off: boolean): void => {
-  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-    if (off) {
-      if (el.dataset.axTab === undefined) el.dataset.axTab = el.getAttribute("tabindex") ?? "";
-      el.setAttribute("tabindex", "-1");
-    } else if (el.dataset.axTab !== undefined) {
-      const previous = el.dataset.axTab;
-      if (previous) el.setAttribute("tabindex", previous);
-      else el.removeAttribute("tabindex");
-      delete el.dataset.axTab;
-    }
-  }
-};
-
 const toRecord = (slide: CarouselSlide): SlideRecord => ({ slide: check(slide), index: 0, occurrence: 0, element: null, told: null });
 
 const slot = (key: SlideRecord): Slot<SlideRecord> => ({ key, index: key.index, occurrence: key.occurrence });
@@ -100,7 +86,12 @@ const sameContent = (server: Node, client: Node): boolean => {
 const sameChildren = (a: Node, b: Node): boolean =>
   a.childNodes.length === b.childNodes.length && Array.from(a.childNodes).every((node, i) => sameContent(node, b.childNodes[i]!));
 
-export const createSlides = (host: Host, { config, vertical, corner, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
+const setTabOrder = (element: HTMLElement, outOfTab: boolean): void => {
+  element.tabIndex = outOfTab ? -1 : 0;
+  setInnerTabIndex(element, outOfTab);
+};
+
+export const createSlides = (host: Host, { config, vertical, corner, clipContent, onChange }: SlidesOptions, adopted?: readonly HTMLElement[]) => {
   // The wrappers are the scroller, the track and the layer. A slide's markup
   // comes from one renderer; the index, the name and the image loading are
   // written again at mount.
@@ -153,7 +144,14 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     const { element, index } = record;
     if (!element) return;
     element.dataset.index = String(index);
+    element.classList.toggle(`${prefix}__item--outlined`, !!record.slide.outlined);
     element.setAttribute("aria-label", nameOf(record));
+    const disabled = Boolean(record.slide.disabled);
+    element.classList.toggle(`${host.getClass("carousel")}__item--disabled`, disabled);
+    if (disabled) {
+      element.setAttribute("aria-disabled", "true");
+      element.tabIndex = -1;
+    } else element.removeAttribute("aria-disabled");
     element.querySelector(`.${host.getClass("carousel")}__image`)?.setAttribute("loading", loadingOf(record));
   };
   const seed: [Slot<SlideRecord>, HTMLElement][] = [];
@@ -162,9 +160,9 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const index = Number(element.dataset.index);
       const record = records[index];
       if (!record || record.element || String(index) !== element.dataset.index
-        || element.localName !== "div" || element.className !== `${prefix}__item`
+        || element.localName !== "div" || !element.classList.contains(`${prefix}__item`)
         || element.getAttribute("role") !== "group" || element.getAttribute("aria-roledescription") !== "slide"
-        || element.tabIndex !== 0) continue;
+        || (!record.slide.disabled && element.tabIndex !== 0)) continue;
       const expected = make(record);
       // The declarations may have changed since serialization. Keep the
       // wrapper when it still describes this slot and refresh stale content.
@@ -201,11 +199,11 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     },
   }, seed);
 
-  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number): void => {
+  const placeOne = (record: SlideRecord, layout: Layout, sign: number, shown: boolean, leadingBand: number, viewport: number): void => {
     const element = record.element!;
     let { told } = record;
     if (!told) {
-      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN, null];
+      told = record.told = [NaN, NaN, NaN, NaN, NaN, NaN, null, NaN];
       element.style[vertical ? "width" : "height"] = "";
       const origin = vertical ? 0 : record.origin ?? 0;
       // The slides start at the inline-start edge, and the translation is negated.
@@ -214,6 +212,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     }
     const { start, inset, fade, offscreen } = placement;
     const hidden = offscreen && !shown ? 1 : 0;
+    const outOfTab = hidden || record.slide.disabled ? 1 : 0;
     if (told[3] !== hidden) {
       told[3] = hidden;
       // #1587: an off-screen slide stays in the accessibility tree — the reader
@@ -222,8 +221,10 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       // stays on what is on screen, and come back when it is drawn again.
       // https://m3.material.io/components/carousel/accessibility, read 2026-12-12.
       element.toggleAttribute("data-offscreen", hidden === 1);
-      element.setAttribute("tabindex", hidden ? "-1" : "0");
-      setInnerTabIndex(element, hidden === 1);
+    }
+    if (told[7] !== outOfTab) {
+      told[7] = outOfTab;
+      setTabOrder(element, outOfTab === 1);
     }
     // The box is the visible keyline, so the focus ring can sit 2px outside it.
     // told[0] is that edge and told[1] its span, which the clip leaves in
@@ -264,14 +265,26 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
     // while staying in the accessibility tree (#1587). Pinning keeps a slide
     // mounted and in the tab order (above), never painted off screen.
     // Otherwise full-screen's keyline clip or the leading band's clip stands.
-    // One source for the property, so hiding always wins.
+    // A contained horizontal item can keep the small-item minimum width while
+    // it slides past the container's edge; the content box clips whatever of
+    // its box lies past either edge (#1871). One source for the property, so
+    // hiding always wins.
+    let contentClip = "";
+    const clipsContent = typeof clipContent === "function" ? clipContent() : clipContent === true;
+    if (clipsContent && !vertical && viewport > 0 && (visual < -0.001 || visual + span > viewport + 0.001)) {
+      const low = Math.max(0, -visual);
+      const high = Math.max(0, visual + span - viewport);
+      const left = sign < 0 ? high : low;
+      const right = sign < 0 ? low : high;
+      contentClip = `inset(0 ${right}px 0 ${left}px)`;
+    }
     const clip = offscreen
       ? "inset(50%)"
       : vertical
         ? (inset > 0 ? `inset(${inset}px 0px round ${corner})` : "")
-        : leadClip > 0
+        : contentClip || (leadClip > 0
           ? (sign < 0 ? `inset(0 0 0 ${leadClip}px)` : `inset(0 ${leadClip}px 0 0)`)
-          : "";
+          : "");
     if (told[4] !== leadClip || told[6] !== clip) {
       told[4] = leadClip;
       told[6] = clip;
@@ -339,8 +352,14 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
       const next = check(slide);
       const resized = next.itemWidth !== record.slide.itemWidth;
       record.slide = next;
-      record.element?.replaceChildren(...make(record).childNodes);
-      label(record);
+      const element = record.element;
+      if (element) {
+        element.replaceChildren(...make(record).childNodes);
+        label(record);
+        const outOfTab = Boolean(next.disabled) || element.hasAttribute("data-offscreen");
+        setTabOrder(element, outOfTab);
+        if (record.told) record.told[7] = Number(outOfTab);
+      }
       if (resized) onChange();
       return api;
     },
@@ -380,7 +399,7 @@ export const createSlides = (host: Host, { config, vertical, corner, onChange }:
         // draw keeps the anchor: the cached style rewrites the transform and leaves
         // the old left in place, so clearing the anchor there would add the inset twice.
         if (!record.told && sign > 0 && record.origin && Math.abs(placement.start + placement.inset - record.origin) <= 0.5) record.origin = 0;
-        placeOne(record, layout, sign, pins.includes(record), leadingBand);
+        placeOne(record, layout, sign, pins.includes(record), leadingBand, extent);
       });
     },
     /** Preserves each adopted preview slide's inline-start layout anchor across upgrade. */
