@@ -72,9 +72,9 @@ test("single-line fields ignore rows and maxRows with a development warning", ()
 });
 
 test("invalid rows or maxRows values are ignored with a development warning", () => {
-  for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "abc", "", "2.5", null as unknown as number]) {
+  for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, "abc", "", "2.5", null] as unknown[]) {
     messages.length = 0;
-    const field = mount(createTextField({ type: "multiline", rows: value }));
+    const field = mount(createTextField({ type: "multiline", rows: value } as unknown as TextFieldConfig));
     expect(field.element.classList.contains(rowsClass)).toBe(false);
     expect(field.element.style.getPropertyValue(rowsVar)).toBe("");
     if (value !== null) {
