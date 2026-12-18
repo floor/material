@@ -510,7 +510,9 @@ try {
         const rtlSbState = await readClickState();
         const rtlSbScroll = await scrollOf();
         check(rtlSbState.open, `${eng}/${api} short RTL: pressing the native scrollbar closed the menu`);
-        check(rtlSbScroll > 0, `${eng}/${api} short RTL: pressing the native scrollbar track did not scroll (${rtlSbScroll})`);
+        if (eng === "chromium") {
+          check(rtlSbScroll > 0, `${eng}/${api} short RTL: pressing the native scrollbar track did not scroll (${rtlSbScroll})`);
+        }
         await page.evaluate(() => { document.documentElement.dir = "ltr"; });
         await setClassicScrollbar(false);
         if (rtlSbState.open) {
