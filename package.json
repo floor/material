@@ -767,6 +767,7 @@
     "split-button:check": "bun run scripts/check-split-button-on-demand.ts && bun run scripts/check-split-button-chevron.ts && bun run scripts/check-split-button-chevron-alignment.ts && bun run scripts/check-split-button-chevron-alignment.ts --webkit && bun run scripts/check-split-button-chevron-alignment.ts --firefox",
     "upgrade-control-focus:check": "bun run scripts/check-upgrade-control-focus.ts",
     "text-field-expressive:check": "bun run scripts/check-text-field-expressive.ts",
+    "text-field-layouts:check": "bun run scripts/check-text-field-layouts.ts",
     "text-field-pressed-state:check": "bun run scripts/check-text-field-pressed-state.ts && bun run scripts/check-text-field-focus-tokens.ts",
     "text-field-suggestions:check": "bun run scripts/check-text-field-suggestions.ts",
     "text-field-preupgrade:check": "bun run scripts/check-text-field-select-preupgrade.ts && bun run scripts/check-text-field-ssr-notch.ts && bun run scripts/check-text-field-label-typography.ts",
