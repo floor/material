@@ -78,24 +78,40 @@ async function run(browser: Browser | BrowserContext, engine: string) {
         },
         { variant, error },
       );
+      // Park the pointer outside the field so a remounted field at the clicked
+      // input's coordinates is measured at rest, not hovered.
+      await page.mouse.move(0, 0);
     };
 
-    // Outlined text field (Expressive): rest 1px, focused 3px
-    // (Compose OutlinedTextFieldTokens FocusOutlineWidth = 3.0.dp in
-    // material3 1.6.0-alpha02, OutlinedTextFieldTokens.kt:188-189).
+    // Outlined text field (Expressive): rest 1px, focused 1px in the same
+    // outline-variant line (m3.material.io text fields state image; alpha02
+    // tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant,
+    // TextFieldDefaults.kt:1642). The baseline 3px FocusOutlineWidth stays
+    // with the 3.16 opt-in and Select.
     for (const error of [false, true]) {
       await mountField("outlined", error);
       await settle(page, { target: ".mtrl-text-field" });
-      const restWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!).borderTopWidth);
-      assert.equal(restWidth, "1px", `${engine} outlined ${error ? "error " : ""}rest outline width=${restWidth}, expected 1px`);
+      const rest = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!);
+        return { width: style.borderTopWidth, color: style.borderTopColor };
+      });
+      assert.equal(rest.width, "1px", `${engine} outlined ${error ? "error " : ""}rest outline width=${rest.width}, expected 1px`);
 
       await page.locator(".mtrl-text-field__input").click();
       await settle(page, { target: ".mtrl-text-field" });
-      const focusWidth = await page.evaluate(() => getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!).borderTopWidth);
+      const focus = await page.evaluate(() => {
+        const style = getComputedStyle(document.querySelector(".mtrl-text-field__outline-notch")!);
+        return { width: style.borderTopWidth, color: style.borderTopColor };
+      });
       assert.equal(
-        focusWidth,
-        "3px",
-        `${engine} outlined ${error ? "error " : ""}focused outline width=${focusWidth}, expected 3px`,
+        focus.width,
+        "1px",
+        `${engine} outlined ${error ? "error " : ""}focused outline width=${focus.width}, expected 1px`,
+      );
+      assert.equal(
+        focus.color,
+        rest.color,
+        `${engine} outlined ${error ? "error " : ""}focus keeps the rest outline colour (${rest.color}), got ${focus.color}`,
       );
     }
 

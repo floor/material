@@ -257,8 +257,8 @@ export async function checkTextFieldTokens(page: Page): Promise<void> {
   const filledHover = await read(`return [style("filled", "input").borderBottomWidth === "0px", style("filled", "input").backgroundImage.startsWith("linear-gradient"), style("filled", "label").color === role("on-surface-variant")];`);
   assert.deepEqual(filledHover, [true, true, true], "filled hover: no indicator, state layer, label unchanged");
   await hover("outlined");
-  const outlinedHover = await read(`return [style("outlined", ".mtrl-text-field__outline-notch").borderTopColor === role("on-surface"), style("outlined", "label").color === role("on-surface-variant")];`);
-  assert.deepEqual(outlinedHover, [true, true], "outlined hover: outline on-surface, label stays on-surface-variant");
+  const outlinedHover = await read(`return [style("outlined", ".mtrl-text-field__outline-notch").borderTopColor === role("outline-variant"), style("outlined", "input").backgroundImage.startsWith("linear-gradient"), style("outlined", "label").color === role("on-surface-variant")];`);
+  assert.deepEqual(outlinedHover, [true, true, true], "outlined hover: outline stays outline-variant, on-surface hover layer, label stays on-surface-variant");
   await hover("error");
   const errorHover = await read(`return [style("error", "label").color, style("error", ".mtrl-text-field__trailing-icon").color].every(c => c === role("on-error-container"));`);
   assert.equal(errorHover, true, "filled error hover is on-error-container");

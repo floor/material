@@ -51,8 +51,22 @@ const baselineRows: Readonly<Record<string, readonly string[]>> = {
     "m3/outlined-text-field/supporting-text/tracking",
     "m3/outlined-text-field/supporting-text/weight"
   ],
+  "outlined/coverage/hover": [
+    "outline-colour/outlined/hover"
+  ],
+  "outlined/coverage/focus": [
+    "outline-colour/outlined/focus",
+    "m3/outlined-text-field/focus/indicator/outline/color",
+    "m3/outlined-text-field/focus/indicator/outline/thickness",
+    "m3/text-fields/focused/indicator/color",
+    "m3/text-fields/focused/indicator/outline/offset",
+    "m3/text-fields/focused/indicator/thickness"
+  ],
   "outlined/light/rest": [
     "corner/outlined"
+  ],
+  "outlined/light/focus": [
+    "outline-width/outlined-focus"
   ]
 };
 

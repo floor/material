@@ -8714,17 +8714,17 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "0px"
+            "radius": "16px"
           }
         },
         "status": {
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
+        "note": "",
         "issue": null,
         "candidate": true
       },
@@ -10228,20 +10228,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Primary",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#6750A4",
-            "dark": "#D0BCFF",
-            "seed": "#1F6A4E"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/focus/supporting-text/color",
@@ -10448,20 +10449,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "text-field/m3/outlined-autocomplete/text-field/hover/outline/width",
@@ -11672,9 +11674,9 @@
         "property": "Indicator outline color",
         "aspect": "colour",
         "m3Token": "md.comp.outlined-text-field.focus.indicator.outline.color",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -11708,7 +11710,7 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Material 3 pins both md.comp.outlined-text-field.focus.outline.color (Primary, matching M3 Text fields specs color diagram #6 and Compose FocusOutlineColor) and md.comp.outlined-text-field.focus.indicator.outline.color (Secondary, with no outer ring offset) in the same focused token set. The focused container outline keeps Primary.",
+        "note": "The baseline token set pins md.comp.outlined-text-field.focus.outline.color Primary (and md.comp.outlined-text-field.focus.indicator.outline.color Secondary) in the same focused token set; the Expressive style keeps the focused outline in outline-variant at the rest 1px width (m3.material.io text-fields state image; alpha02 tonalOutlinedTextFieldColors focusedIndicatorColor = OutlineVariant, TextFieldDefaults.kt:1642). This row measures the 3.16 Baseline opt-in, whose focused outline keeps the baseline Primary; the Expressive default is covered by text-field-expressive:check.",
         "issue": null,
         "candidate": true
       },
@@ -11717,9 +11719,9 @@
         "property": "Indicator outline thickness",
         "aspect": "size",
         "m3Token": "md.comp.outlined-text-field.focus.indicator.outline.thickness",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -12832,20 +12834,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "SurfaceContainer",
+          "value": "ErrorContainer",
           "engines": null,
           "resolved": {
-            "light": "#F3EDF7",
-            "dark": "#211F26",
-            "seed": "#EAEFEA"
+            "light": "#F9DEDC",
+            "dark": "#8C1D18",
+            "seed": "#FFDAD6"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/error/container/outline",
@@ -13240,8 +13242,9 @@
         "property": "Focused indicator colour",
         "aspect": "colour",
         "m3Token": "md.comp.text-fields.focused.indicator.color",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13283,8 +13286,9 @@
         "property": "Focused indicator outline offset",
         "aspect": "focus",
         "m3Token": "md.comp.text-fields.focused.indicator.outline.offset",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "focusOffset",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13316,8 +13320,9 @@
         "property": "Focused indicator thickness",
         "aspect": "size",
         "m3Token": "md.comp.text-fields.focused.indicator.thickness",
-        "case": "outlined/coverage/focus",
+        "case": "outlined/coverage/focus/baseline-3.16",
         "element": "outline",
+        "variant": "Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -13367,15 +13372,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0.1",
+          "value": "0",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null
+        "note": "The m3.material.io Expressive text fields state image shows the filled focused container equal to enabled (no focus state layer), and alpha02 tonalTextFieldColors sets focusedContainerColor = SurfaceContainer (TextFieldDefaults.kt:763) with no focus state layer. The legacy md.comp.text-fields.focused.state-layer.opacity 0.1 token is not painted by the Expressive filled field; the 3.16 opt-in also sets --focus-layer: none. The Expressive default keeps the container surface-container on focus.",
+        "issue": "https://github.com/floor/material/issues/1699"
       },
       {
         "id": "text-field/m3/text-fields/gap/container-supporting-text",
@@ -13918,20 +13923,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "Outline",
+          "value": "OutlineVariant",
           "engines": null,
           "resolved": {
-            "light": "#79747E",
-            "dark": "#938F99",
-            "seed": "#707973"
+            "light": "#CAC4D0",
+            "dark": "#49454F",
+            "seed": "#BFC9C2"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": "https://github.com/floor/material/issues/1699"
+        "issue": null
       },
       {
         "id": "text-field/m3/text-fields/outline/width",
@@ -14521,7 +14526,7 @@
         "id": "text-field/outline-colour/outlined/focus",
         "property": "Outline colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -14567,7 +14572,7 @@
         "id": "text-field/outline-colour/outlined/hover",
         "property": "Outline colour",
         "aspect": "colour",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "hover",
         "density": 0,
         "spec": {
@@ -14690,7 +14695,7 @@
         "id": "text-field/outline-width/outlined-focus",
         "property": "Focus outline width",
         "aspect": "focus",
-        "variant": "outlined",
+        "variant": "outlined · Baseline 3.16 opt-in",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -14714,7 +14719,7 @@
           "spec": "match",
           "compose": "drift"
         },
-        "note": "Material 3 and Compose Material 3 1.6.0-alpha02 specify a 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). Expressive follows the page and alpha02 at 3 dp.",
+        "note": "This row measures the 3.16 Baseline opt-in, which keeps the baseline 3 dp focused outline width (md.comp.outlined-text-field.focus.outline.width; OutlinedTextFieldTokens.kt:188-189 FocusOutlineWidth = 3.0.dp); the Compose 1.5.0 pin keeps 2 dp (TextFieldDefaults.FocusedBorderThickness). The Expressive default keeps the rest 1px outline-variant line on focus, as the m3.material.io text-fields state image shows and alpha02 tonalOutlinedTextFieldColors sets (TextFieldDefaults.kt:1642), covered by text-field-expressive:check. Select keeps 3dp through its token set.",
         "issue": null
       },
       {
@@ -17322,7 +17327,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "5685897aaf9d6ac52de32329d2899f7be29dd96fa3772ea265836f1788c53df0",
-    "measurementHash": "356d8fe13d2fe02d3bca3f6fa1a8887bcb414aa3407ca11ee44b41a6b54bcd75"
+    "inputHash": "a2fdb59a595c71d20ce6e9d264fd87279fc4f311bd447427b748895aed3aba1d",
+    "measurementHash": "132045b653ed9b2f3e07cc37639f909fab44a233d1bb93dfa1d04e4d6b30b013"
   }
 }

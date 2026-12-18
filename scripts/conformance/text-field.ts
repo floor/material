@@ -216,13 +216,11 @@ for (const variant of ["filled", "outlined"] as const) {
       id: `outlined/probe/hover-paint/${error ? "error" : "normal"}`, mount, state: "hover",
       config: { ...base, state: "hover", error },
       properties: paintProperties,
-      parts: [...namedFieldParts, part("fieldAfter", field, "::after"), ...interaction("verifiedState", input, "hover")],
+      // The Expressive outlined field paints the on-surface 8% hover layer
+      // on the input over the transparent container; the error-hover pair
+      // draws no normal hover layer.
+      parts: [...namedFieldParts, part("state-layer", input), ...interaction("verifiedState", input, "hover")],
       stateProbe: { target: { selector: input } },
-      declaredGaps: [{
-        part: "state-layer",
-        reason: "The outlined field keeps a transparent input and paints hover through outline and label colours. It draws no hover state layer.",
-        disposition: "literal",
-      }],
     });
   }
 }
