@@ -125,7 +125,10 @@ describe('fab menu stylesheet', () => {
     expect(value('.mtrl-fab-menu__list', 'gap')).toBe('4px');
     expect(value('.mtrl-fab-menu__list', 'align-items')).toBe('flex-end');
     expect(value('.mtrl-fab-menu__list', 'overflow-y')).toBeUndefined();
+    expect(value('.mtrl-fab-menu--list-scroll .mtrl-fab-menu__list', 'box-sizing')).toBe('content-box');
     expect(value('.mtrl-fab-menu--list-scroll .mtrl-fab-menu__list', 'overflow-y')).toBe('auto');
+    expect(value('.mtrl-fab-menu--list-scroll .mtrl-fab-menu__list', 'padding')).toBe('8px 16px 20px');
+    expect(value('.mtrl-fab-menu--list-scroll .mtrl-fab-menu__list', 'margin')).toBe('-8px -16px -20px');
     expect(value('.mtrl-fab-menu__list', 'inset-inline-end')).toBe('0');
     expect(value('.mtrl-fab-menu__list', 'right', arms)).toBe('0');
     expect(rtl('.mtrl-fab-menu__list', 'left')).toBe('0');

@@ -257,9 +257,15 @@ try {
             : (anchor.firstElementChild as HTMLElement);
           const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
           const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
-          const widest = items.reduce((a, b) => (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
           const lr = list.getBoundingClientRect();
-          const wr = widest.getBoundingClientRect();
+          // Pick a visible item inside the scrollport to hover and sample side shadows.
+          const visible = items.filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top >= lr.top && r.bottom <= lr.bottom;
+          });
+          const target = (visible.length ? visible : items).reduce((a, b) =>
+            (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
+          const wr = target.getBoundingClientRect();
           const cs = getComputedStyle(list);
           return {
             hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
@@ -268,16 +274,28 @@ try {
             clientH: list.clientHeight,
             leftClear: Math.round(wr.left - lr.left),
             rightClear: Math.round(lr.right - wr.right),
-            widest: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
+            target: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
           };
         }, { api });
 
         check(scrollGeom.hasScrollClass, `${eng}/${api} short: missing --list-scroll class`);
         check(scrollGeom.overflowY === "auto", `${eng}/${api} short: overflow-y is ${scrollGeom.overflowY}, expected auto`);
         check(scrollGeom.scrollH > scrollGeom.clientH, `${eng}/${api} short: list must scroll (${scrollGeom.scrollH} <= ${scrollGeom.clientH})`);
+        check(scrollGeom.leftClear >= 14, `${eng}/${api} short: left inline clearance ${scrollGeom.leftClear}px < 14px`);
+        check(scrollGeom.rightClear >= 14, `${eng}/${api} short: right inline clearance ${scrollGeom.rightClear}px < 14px`);
+
+        // Hover the visible item inside the scrolling list and verify side shadows paint.
+        await page.mouse.move((scrollGeom.target.l + scrollGeom.target.r) / 2, (scrollGeom.target.t + scrollGeom.target.b) / 2);
+        await settle(page);
+        const pngScrollHover = await page.screenshot();
+        const scrollLeftPx = readPngPixel(pngScrollHover, scrollGeom.target.l - 4, Math.round((scrollGeom.target.t + scrollGeom.target.b) / 2));
+        const scrollRightPx = readPngPixel(pngScrollHover, scrollGeom.target.r + 4, Math.round((scrollGeom.target.t + scrollGeom.target.b) / 2));
+        check(isShadowed(scrollLeftPx), `${eng}/${api} short hover left shadow clipped: rgb=${scrollLeftPx.join(",")}`);
+        check(isShadowed(scrollRightPx), `${eng}/${api} short hover right shadow clipped: rgb=${scrollRightPx.join(",")}`);
 
         console.log(
-          `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY}`,
+          `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY} ` +
+            `clear=(${scrollGeom.leftClear}px,${scrollGeom.rightClear}px) hover(L=${scrollLeftPx.join(",")},R=${scrollRightPx.join(",")})`,
         );
       }
       await page.close();

@@ -193,7 +193,18 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
     const selector = resolved === "menu" ? ".mtrl-menu--visible" : ".mtrl-fab-menu__list";
     const read = () => page.locator(`m-fab-menu ${selector}`).evaluate(element => {
       const { x, y, width, height } = element.getBoundingClientRect();
-      return { box: [x, y, width, height], maxHeight: getComputedStyle(element).maxHeight };
+      const cs = getComputedStyle(element);
+      // Compare the content box for the scrolling list, whose shadow-room
+      // padding is offset by matching negative margins so items do not move.
+      const isList = element.classList.contains("mtrl-fab-menu__list");
+      const pl = isList ? parseFloat(cs.paddingLeft) || 0 : 0;
+      const pr = isList ? parseFloat(cs.paddingRight) || 0 : 0;
+      const pt = isList ? parseFloat(cs.paddingTop) || 0 : 0;
+      const pb = isList ? parseFloat(cs.paddingBottom) || 0 : 0;
+      return {
+        box: [x + pl, y + pt, width - pl - pr, height - pt - pb],
+        maxHeight: cs.maxHeight,
+      };
     });
     const before = await read();
     await page.addScriptTag({ content: bundle });

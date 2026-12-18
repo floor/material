@@ -96,6 +96,7 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
     position: absolute;
     inset-block-start: 0;
     @include d.end(0);
+    z-index: 1;
     display: grid;
     place-items: center;
     transition:
@@ -184,9 +185,14 @@ $swap: v.spring-delay-scale('spring-fast-spatial-duration', 48ms);
   }
 
   // Only when neither side of the window holds the whole list: enable vertical
-  // scrolling inside the runtime max-height ceiling.
+  // scrolling inside the runtime max-height ceiling, with padding and matching
+  // negative margins sized to Level 4 elevation (14px inline, 8px above, 20px
+  // below) so item shadows stay unclipped while scrolling without moving items.
   &--list-scroll .#{$component}__list {
+    box-sizing: content-box;
     overflow-y: auto;
+    padding: 8px 16px 20px;
+    margin: -8px -16px -20px;
   }
 
   // The placement class and the direction marker are the same element here:
