@@ -81,6 +81,11 @@ const STYLESHEET_CHECKS: readonly string[] = [
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
+  // Run through check-elements.ts menu-dense-padding: an edit to the helper
+  // runs that check, not the whole matrix.
+  "scripts/check-menu-dense-padding.ts": ["menu-dense-padding:check"],
+  // Tooling for the picker itself: its tests cover it.
+  "scripts/guard-checks.ts": ["bun test test/build"],
 };
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
