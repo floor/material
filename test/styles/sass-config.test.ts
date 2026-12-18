@@ -41,6 +41,7 @@ describe("public configure-once Sass", () => {
   // Text Field Expressive first-paint styles move the elements digest (#1791).
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
+  // The grown multiline pre-upgrade box in elements/_text-field.scss moves the elements digest (#1916).
   // The segmented button logical corner radii in
   // components/_segmented-button.scss refresh the combined pins.
   // The logical RTL styles in components/_drawer.scss and
