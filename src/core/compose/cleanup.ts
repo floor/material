@@ -5,29 +5,37 @@ export interface CleanupScope {
   destroy(): void;
 }
 
-export const createCleanup = (): CleanupScope => {
-  let callbacks: (() => void)[] | undefined;
-  let destroyed = false;
-  return {
-    get destroyed() { return destroyed; },
-    add(cleanup) {
-      if (destroyed) cleanup();
-      else (callbacks ??= []).push(cleanup);
-    },
-    destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      const pending = callbacks;
-      callbacks = undefined;
-      let failure: unknown;
-      let failed = false;
-      for (const cleanup of pending ?? []) {
-        try { cleanup(); } catch (error) { if (!failed) failure = error; failed = true; }
-      }
-      if (failed) throw failure;
-    },
+const CALLBACKS = Symbol("callbacks");
+const DESTROYED = Symbol("destroyed");
+
+class Cleanup implements CleanupScope {
+  [CALLBACKS]: (() => void)[] | undefined;
+  [DESTROYED] = false;
+
+  get destroyed(): boolean {
+    return this[DESTROYED];
+  }
+
+  add = (cleanup: () => void): void => {
+    if (this[DESTROYED]) cleanup();
+    else (this[CALLBACKS] ??= []).push(cleanup);
   };
-};
+
+  destroy = (): void => {
+    if (this[DESTROYED]) return;
+    this[DESTROYED] = true;
+    const pending = this[CALLBACKS];
+    this[CALLBACKS] = undefined;
+    let failure: unknown;
+    let failed = false;
+    for (const cleanup of pending ?? []) {
+      try { cleanup(); } catch (error) { if (!failed) failure = error; failed = true; }
+    }
+    if (failed) throw failure;
+  };
+}
+
+export const createCleanup = (): CleanupScope => new Cleanup();
 
 /** Also support custom component bases that already provide a lifecycle. */
 export const getCleanup = (component: {
