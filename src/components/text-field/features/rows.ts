@@ -70,10 +70,13 @@ export const applyTextFieldRows = (
 ): void => {
   if (rowsRaw === undefined && maxRowsRaw === undefined) return;
   const base = baseClass(input);
+  const dash = base.indexOf("-");
+  const PREFIX = dash > 0 ? base.slice(0, dash) : base;
+  const component = dash > 0 ? base.slice(dash + 1) : "";
   const rowsClass = `${base}--rows`;
   const maxRowsClass = `${base}--max-rows`;
-  const rowsVar = `--${base}-rows`;
-  const maxRowsVar = `--${base}-max-rows`;
+  const rowsVar = `--${PREFIX}-${component}-rows`;
+  const maxRowsVar = `--${PREFIX}-${component}-max-rows`;
   const state = resolveRowsState(rowsRaw, maxRowsRaw, (input?.localName || input?.tagName || "").toLowerCase() === "textarea");
   element.classList.toggle(rowsClass, state.rows !== undefined);
   element.classList.toggle(maxRowsClass, state.maxRows !== undefined);
