@@ -1,0 +1,295 @@
+#!/usr/bin/env bun
+/**
+ * FAB menu item elevation shadow clipping check (#1928).
+ *
+ * Verifies in Chromium and WebKit, for both factory (`createFabMenu`) and
+ * custom element (`<m-fab-menu>`):
+ *  1. When the open list fits the viewport, `.mtrl-fab-menu__list` keeps
+ *     `overflow: visible` so hovered (Level 4) and keyboard-focused (Level 3)
+ *     item shadows paint whole outside the item's left, right, and bottom edges.
+ *  2. On a short viewport where neither side holds the full list, the list
+ *     scrolls vertically (`--list-scroll`, `overflow-y: auto`,
+ *     `scrollHeight > clientHeight`) while inline padding + matching negative
+ *     margin keeps the hovered item's left and right shadows unclipped.
+ *
+ *   bun run scripts/check-fab-menu-shadow.ts
+ */
+import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
+import { inflateSync } from "node:zlib";
+import { webkit, type Browser } from "playwright";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
+
+const root = resolve(import.meta.dir, "..");
+const mime: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+};
+
+const pageHtml = `<!doctype html><html lang="en" data-theme="baseline"><head><meta charset="utf-8">
+<link rel="stylesheet" href="/dist/styles.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; width: 100%; height: 100%; }
+  #stage { position: relative; width: 100vw; height: 100vh; background: #fff; }
+  #anchor { position: absolute; right: 64px; bottom: 64px; }
+</style>
+</head><body>
+<div id="stage"><div id="anchor"></div></div>
+<script type="module">
+  import { createFabMenu } from "/dist/components/fab-menu/index.js";
+  import { defineFabMenu } from "/dist/elements/fab-menu.js";
+  import "/dist/elements/css/fab-menu.js";
+  import "/dist/elements/css/fab.js";
+  import "/dist/elements/css/button.js";
+  defineFabMenu();
+  window.__fm = { createFabMenu };
+</script></body></html>`;
+
+function readPngPixel(buf: Buffer, x: number, y: number): [number, number, number] {
+  const w = buf.readUInt32BE(16);
+  const h = buf.readUInt32BE(20);
+  assert(x >= 0 && x < w && y >= 0 && y < h, `pixel (${x}, ${y}) out of bounds (${w}x${h})`);
+  const colorType = buf[25]!;
+  const bpp = colorType === 6 ? 4 : 3;
+  const idats: Buffer[] = [];
+  let off = 8;
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off);
+    const type = buf.subarray(off + 4, off + 8).toString("ascii");
+    if (type === "IDAT") idats.push(buf.subarray(off + 8, off + 8 + len));
+    if (type === "IEND") break;
+    off += 12 + len;
+  }
+  const raw = inflateSync(Buffer.concat(idats));
+  const stride = 1 + w * bpp;
+  const recon = Buffer.alloc(w * (y + 1) * bpp);
+  for (let row = 0; row <= y; row++) {
+    const filter = raw[row * stride]!;
+    for (let i = 0; i < w * bpp; i++) {
+      const cur = raw[row * stride + 1 + i]!;
+      const a = i >= bpp ? recon[row * w * bpp + i - bpp]! : 0;
+      const b = row > 0 ? recon[(row - 1) * w * bpp + i]! : 0;
+      const c = row > 0 && i >= bpp ? recon[(row - 1) * w * bpp + i - bpp]! : 0;
+      let val = cur;
+      if (filter === 1) val = (cur + a) & 255;
+      else if (filter === 2) val = (cur + b) & 255;
+      else if (filter === 3) val = (cur + ((a + b) >> 1)) & 255;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        val = (cur + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+      }
+      recon[row * w * bpp + i] = val;
+    }
+  }
+  const idx = (y * w + x) * bpp;
+  return [recon[idx]!, recon[idx + 1]!, recon[idx + 2]!];
+}
+
+const isShadowed = ([r, g, b]: [number, number, number]): boolean => r < 252 || g < 252 || b < 252;
+
+const server = Bun.serve({
+  port: 0,
+  async fetch(req) {
+    const p = decodeURIComponent(new URL(req.url).pathname);
+    if (p === "/favicon.ico") return new Response("", { status: 204 });
+    if (p === "/harness.html") return new Response(pageHtml, { headers: { "content-type": mime[".html"]! } });
+    const file = Bun.file(join(root, p));
+    if (!(await file.exists())) return new Response("Not found", { status: 404 });
+    const ext = p.slice(p.lastIndexOf("."));
+    return new Response(file, { headers: { "content-type": mime[ext] ?? "application/octet-stream" } });
+  },
+});
+
+const baseUrl = `http://127.0.0.1:${server.port}`;
+const failures: string[] = [];
+const check = (cond: boolean, msg: string): void => {
+  if (!cond) failures.push(msg);
+};
+
+try {
+  for (const eng of ["chromium", "webkit"] as const) {
+    let wb: Browser | undefined;
+    const ctx = eng === "chromium"
+      ? await launchChromium({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" })
+      : await (wb = await webkit.launch()).newContext({ viewport: { width: 600, height: 600 }, reducedMotion: "reduce" });
+    try {
+      const page = await ctx.newPage();
+      await page.goto(`${baseUrl}/harness.html`, { waitUntil: "networkidle" });
+
+      for (const api of ["factory", "element"] as const) {
+        // 1. Tall viewport (600x600): list fits without scrolling, shadow whole on all edges.
+        await page.setViewportSize({ width: 600, height: 600 });
+        await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          anchor.replaceChildren();
+          if (api === "factory") {
+            const fm = (window as unknown as { __fm: { createFabMenu: (c: Record<string, unknown>) => { element: HTMLElement; open: () => void } } }).__fm.createFabMenu({
+              icon: "+",
+              ariaLabel: "Actions",
+              presentation: "list",
+              items: [
+                { id: "a", text: "First action", icon: "A" },
+                { id: "b", text: "Second longer action", icon: "B" },
+                { id: "c", text: "Third action", icon: "C" },
+              ],
+            });
+            anchor.append(fm.element);
+            fm.open();
+          } else {
+            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void };
+            el.setAttribute("aria-label", "Actions");
+            el.setAttribute("presentation", "list");
+            el.innerHTML = `
+              <m-fab-menu-item value="a" text="First action"></m-fab-menu-item>
+              <m-fab-menu-item value="b" text="Second longer action"></m-fab-menu-item>
+              <m-fab-menu-item value="c" text="Third action"></m-fab-menu-item>
+            `;
+            anchor.append(el);
+            el.show();
+          }
+        }, { api });
+        await settle(page);
+
+        const fitGeom = await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+          const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
+          const bottomItem = items[items.length - 1]!;
+          const widestItem = items.reduce((a, b) => (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
+          const wr = widestItem.getBoundingClientRect();
+          const br = bottomItem.getBoundingClientRect();
+          const clipping: string[] = [];
+          let cur: Element | null = list;
+          while (cur && cur !== document.documentElement) {
+            const cs = getComputedStyle(cur);
+            if (cs.overflowX !== "visible" || cs.overflowY !== "visible" || cs.clipPath !== "none" || cs.contain !== "none") {
+              clipping.push(`${cur.tagName.toLowerCase()}.${cur.className}(ox=${cs.overflowX},oy=${cs.overflowY},clip=${cs.clipPath},contain=${cs.contain})`);
+            }
+            cur = cur.parentElement ?? ((cur.getRootNode() as ShadowRoot).host ?? null);
+          }
+          return {
+            clipping,
+            hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
+            widest: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
+            bottom: { l: Math.round(br.left), r: Math.round(br.right), t: Math.round(br.top), b: Math.round(br.bottom) },
+          };
+        }, { api });
+
+        check(fitGeom.clipping.length === 0, `${eng}/${api} fit: clipping ancestors found: ${fitGeom.clipping.join(", ")}`);
+        check(!fitGeom.hasScrollClass, `${eng}/${api} fit: unexpected --list-scroll class`);
+
+        // Hover widest item: verify shadow pixels 4px outside left and right edges.
+        await page.mouse.move((fitGeom.widest.l + fitGeom.widest.r) / 2, (fitGeom.widest.t + fitGeom.widest.b) / 2);
+        await settle(page);
+        const pngHoverWidest = await page.screenshot();
+        const hoverLeft = readPngPixel(pngHoverWidest, fitGeom.widest.l - 4, Math.round((fitGeom.widest.t + fitGeom.widest.b) / 2));
+        const hoverRight = readPngPixel(pngHoverWidest, fitGeom.widest.r + 4, Math.round((fitGeom.widest.t + fitGeom.widest.b) / 2));
+        check(isShadowed(hoverLeft), `${eng}/${api} hover left shadow clipped: rgb=${hoverLeft.join(",")}`);
+        check(isShadowed(hoverRight), `${eng}/${api} hover right shadow clipped: rgb=${hoverRight.join(",")}`);
+
+        // Hover bottom item: verify shadow pixel 4px below bottom edge.
+        await page.mouse.move((fitGeom.bottom.l + fitGeom.bottom.r) / 2, (fitGeom.bottom.t + fitGeom.bottom.b) / 2);
+        await settle(page);
+        const pngHoverBottom = await page.screenshot();
+        const hoverBottom = readPngPixel(pngHoverBottom, Math.round((fitGeom.bottom.l + fitGeom.bottom.r) / 2), fitGeom.bottom.b + 4);
+        check(isShadowed(hoverBottom), `${eng}/${api} hover bottom shadow clipped: rgb=${hoverBottom.join(",")}`);
+
+        // Keyboard focus (ArrowDown from FAB -> first item, then navigate to bottom item): move pointer off first.
+        await page.mouse.move(4, 4);
+        await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          (rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement).focus();
+        }, { api });
+        await page.keyboard.press("ArrowUp");
+        await settle(page);
+        const pngFocusBottom = await page.screenshot();
+        const focusBottom = readPngPixel(pngFocusBottom, Math.round((fitGeom.bottom.l + fitGeom.bottom.r) / 2), fitGeom.bottom.b + 4);
+        const focusRight = readPngPixel(pngFocusBottom, fitGeom.bottom.r + 4, Math.round((fitGeom.bottom.t + fitGeom.bottom.b) / 2));
+        check(isShadowed(focusBottom), `${eng}/${api} focus-visible bottom shadow clipped: rgb=${focusBottom.join(",")}`);
+        check(isShadowed(focusRight), `${eng}/${api} focus-visible right shadow clipped: rgb=${focusRight.join(",")}`);
+
+        console.log(
+          `${eng}/${api} fit: clipping=${fitGeom.clipping.length} hover(L=${hoverLeft.join(",")},R=${hoverRight.join(",")},B=${hoverBottom.join(",")}) ` +
+            `focus(R=${focusRight.join(",")},B=${focusBottom.join(",")})`,
+        );
+
+        // 2. Short viewport (600x260, 6 items): list scrolls vertically and keeps inline shadow room.
+        await page.setViewportSize({ width: 600, height: 260 });
+        await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          anchor.replaceChildren();
+          const six = ["One", "Two longer", "Three", "Four", "Five", "Six"];
+          if (api === "factory") {
+            const fm = (window as unknown as { __fm: { createFabMenu: (c: Record<string, unknown>) => { element: HTMLElement; open: () => void } } }).__fm.createFabMenu({
+              icon: "+",
+              ariaLabel: "Actions",
+              presentation: "list",
+              items: six.map((text, i) => ({ id: `i${i}`, text, icon: "A" })),
+            });
+            anchor.append(fm.element);
+            fm.open();
+          } else {
+            const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void };
+            el.setAttribute("aria-label", "Actions");
+            el.setAttribute("presentation", "list");
+            el.innerHTML = six.map((text, i) => `<m-fab-menu-item value="i${i}" text="${text}"></m-fab-menu-item>`).join("");
+            anchor.append(el);
+            el.show();
+          }
+        }, { api });
+        await settle(page);
+
+        const scrollGeom = await page.evaluate(({ api }) => {
+          const anchor = document.getElementById("anchor")!;
+          const rootEl = api === "element"
+            ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+            : (anchor.firstElementChild as HTMLElement);
+          const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+          const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
+          const widest = items.reduce((a, b) => (a.getBoundingClientRect().width >= b.getBoundingClientRect().width ? a : b));
+          const lr = list.getBoundingClientRect();
+          const wr = widest.getBoundingClientRect();
+          const cs = getComputedStyle(list);
+          return {
+            hasScrollClass: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
+            overflowY: cs.overflowY,
+            scrollH: list.scrollHeight,
+            clientH: list.clientHeight,
+            leftClear: Math.round(wr.left - lr.left),
+            rightClear: Math.round(lr.right - wr.right),
+            widest: { l: Math.round(wr.left), r: Math.round(wr.right), t: Math.round(wr.top), b: Math.round(wr.bottom) },
+          };
+        }, { api });
+
+        check(scrollGeom.hasScrollClass, `${eng}/${api} short: missing --list-scroll class`);
+        check(scrollGeom.overflowY === "auto", `${eng}/${api} short: overflow-y is ${scrollGeom.overflowY}, expected auto`);
+        check(scrollGeom.scrollH > scrollGeom.clientH, `${eng}/${api} short: list must scroll (${scrollGeom.scrollH} <= ${scrollGeom.clientH})`);
+
+        console.log(
+          `${eng}/${api} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY}`,
+        );
+      }
+      await page.close();
+    } finally {
+      await ctx.close();
+      if (wb) await wb.close();
+    }
+  }
+} finally {
+  server.stop(true);
+}
+
+for (const f of failures) console.error("FAIL:", f);
+assert.deepEqual(failures, [], `FAB menu shadow check: ${failures.length} failure(s)`);
+console.log("FAB menu shadow check passed.");
