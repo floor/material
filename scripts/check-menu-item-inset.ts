@@ -36,8 +36,9 @@ const baseCss = compile(...baseStyles);
 const sheets = {
   ripple: compile("utilities/ripple"),
   menu: compile(componentStyles.menu.source),
+  select: compile(componentStyles.select.source),
 };
-const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets.menu}`;
+const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets.menu}\n${sheets.select}`;
 
 const factoryBuilt = await Bun.build({
   entrypoints: [resolve(root, "src/components/menu/index.ts")],
@@ -87,25 +88,25 @@ const base = `http://127.0.0.1:${server.port}`;
 type Api = "factory" | "element";
 type State = "rest" | "hover" | "focus" | "pressed";
 type Item = { id: string; text: string } | { type: "divider" } | { type: "gap" };
-type Fixture = { name: string; items: Item[] };
+type Fixture = { name: string; items: Item[]; className?: string };
 
-const DIVIDER: Fixture = {
-  name: "divider",
-  items: [{ id: "a", text: "First" }, { id: "b", text: "Second" }, { type: "divider" }, { id: "c", text: "Third" }, { id: "d", text: "Last" }],
-};
-const GROUPED: Fixture = {
-  name: "grouped",
-  items: [{ id: "a", text: "First" }, { id: "b", text: "Second" }, { type: "gap" }, { id: "c", text: "Third" }, { id: "d", text: "Last" }],
-};
+const ITEMS: Item[] = [{ id: "a", text: "First" }, { id: "b", text: "Second" }, { type: "divider" }, { id: "c", text: "Third" }, { id: "d", text: "Last" }];
+const GROUP_ITEMS: Item[] = [{ id: "a", text: "First" }, { id: "b", text: "Second" }, { type: "gap" }, { id: "c", text: "Third" }, { id: "d", text: "Last" }];
+const DIVIDER: Fixture = { name: "divider", items: ITEMS };
+const GROUPED: Fixture = { name: "grouped", items: GROUP_ITEMS };
+// The select's vertical menu: the same menu with the select sheet and the
+// .mtrl-select__menu class, whose 48px options carry no slot margin.
+const SELECT_DIVIDER: Fixture = { name: "select", items: ITEMS, className: "mtrl-select__menu" };
+const SELECT_GROUPED: Fixture = { name: "select-grouped", items: GROUP_ITEMS, className: "mtrl-select__menu" };
 
 const mount = async (page: Page, api: Api, fixture: Fixture, width?: string): Promise<void> => {
   await page.goto(base, { waitUntil: "load" });
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true, undefined, { timeout: 5000 });
-  await page.evaluate(({ api, items, width }) => {
+  await page.evaluate(({ api, items, width, className }) => {
     const opener = document.getElementById("opener")!;
     if (api === "factory") {
       const lib = window as unknown as { menuLib: { createMenu: (config: unknown) => { open: () => void; close: () => void } }; menu?: unknown };
-      const menu = lib.menuLib.createMenu({ opener, variant: "vertical", items, ...(width ? { width } : {}) });
+      const menu = lib.menuLib.createMenu({ opener, variant: "vertical", items, ...(width ? { width } : {}), ...(className ? { class: className } : {}) });
       lib.menu = menu;
     } else {
       const host = document.getElementById("host")!;
@@ -125,7 +126,7 @@ const mount = async (page: Page, api: Api, fixture: Fixture, width?: string): Pr
       host.append(menu);
       (window as unknown as { menuElement?: { show: () => void } }).menuElement = menu;
     }
-  }, { api, items: fixture.items, width });
+  }, { api, items: fixture.items, width, className: fixture.className ?? "" });
 };
 
 const open = (page: Page, api: Api): Promise<void> =>
@@ -271,7 +272,10 @@ async function verify(browser: { newPage: (options?: { viewport?: { width: numbe
   page.on("console", (m) => { if (m.type() === "error") console.error(`${engine} ${api} console:`, m.text()); });
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
-    for (const fixture of [DIVIDER, GROUPED]) {
+    const fixtures = api === "factory" ? [DIVIDER, GROUPED, SELECT_DIVIDER, SELECT_GROUPED] : [DIVIDER, GROUPED];
+    for (const fixture of fixtures) {
+      const isSelect = fixture.className === "mtrl-select__menu";
+      const dividerSpace = isSelect ? 6 : 8;
       for (const id of ["a", "d"]) {
         for (const state of ["rest", "hover", "focus", "pressed"] as State[]) {
           const r = await readState(page, api, fixture, id, state);
@@ -285,7 +289,7 @@ async function verify(browser: { newPage: (options?: { viewport?: { width: numbe
           else near(g.bottom, 4, "bottom gap", where);
           near(g.left, 4, "left gap", where);
           near(g.right, 4, "right gap", where);
-          near(r.itemHeight, 44, "item height", where);
+          near(r.itemHeight, isSelect ? 48 : 44, "item height", where);
           if (state === "hover") assert.ok(r.hover, `${where}: item is hovered`);
           if (state === "focus") assert.ok(r.focusVisible, `${where}: item has focus-visible`);
           if (state === "pressed") {
@@ -296,21 +300,21 @@ async function verify(browser: { newPage: (options?: { viewport?: { width: numbe
             assert.notEqual(r.layer.content, "none", `${where}: state layer ::before exists`);
             assert.deepEqual(r.layer.inset, ["0px", "0px", "0px", "0px"], `${where}: state layer inset is 0 on the item`);
           }
-          if (fixture.name === "divider" && id === "a" && state === "rest") {
+          if (fixture.name.endsWith("divider") && id === "a" && state === "rest") {
             const d = r.divider;
             assert.ok(d, `${where}: divider exists`);
             near(d.height, 1, "divider height", where);
-            near(d.before, 8, "space above the divider", where);
-            near(d.after, 8, "space below the divider", where);
-            lines.push(`${engine} ${api} divider: height ${round(d.height)}px, above ${round(d.before)}px, below ${round(d.after)}px`);
+            near(d.before, dividerSpace, "space above the divider", where);
+            near(d.after, dividerSpace, "space below the divider", where);
+            lines.push(`${engine} ${api} ${fixture.name}: height ${round(d.height)}px, above ${round(d.before)}px, below ${round(d.after)}px`);
           }
-          if (fixture.name === "grouped" && state === "rest") {
+          if (fixture.name.endsWith("grouped") && state === "rest") {
             const gr = r.groups;
             assert.ok(gr, `${where}: two groups exist`);
             assert.equal(gr.count, 2, `${where}: two groups`);
             near(gr.gap, 2, "group gap", where);
             near(gr.across, 10, "item separation across the group gap", where);
-            if (id === "a") lines.push(`${engine} ${api} grouped: group gap ${round(gr.gap)}px, item separation ${round(gr.across)}px`);
+            if (id === "a") lines.push(`${engine} ${api} ${fixture.name}: group gap ${round(gr.gap)}px, item separation ${round(gr.across)}px`);
           }
         }
       }
