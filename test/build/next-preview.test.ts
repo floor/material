@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, previewIsCurrent, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
+import { nextVersion, previewIsCurrent, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
 import { run } from "../../scripts/package-fixture";
 
@@ -36,8 +36,20 @@ test("skips exactly the source revision already published", () => {
   expect(() => previewIsCurrent(sha, { gitHead: "garbled" })).toThrow();
 });
 
+test("enforces at most one preview per UTC day when todayUtc is supplied", () => {
+  const times = { "3.20.0-next.4": "2026-12-17T04:10:00.000Z", "3.20.0": "2026-12-17T03:00:00.000Z" };
+  expect(previewPublishedToday("3.20.0-next.4", times, "2026-12-17")).toBe(true);
+  expect(previewPublishedToday("3.20.0-next.4", times, "2026-12-18")).toBe(false);
+  expect(previewPublishedToday("3.20.0", times, "2026-12-17")).toBe(false);
+  expect(previewPublishedToday(undefined, times, "2026-12-17")).toBe(false);
+});
+
 test("accepts a green full push run on the exact next revision", () => {
   expect(fullNextPushGreen(sha, push, jobs)).toBe(true);
+});
+
+test("allows a newer next browser shard alongside every expected shard", () => {
+  expect(fullNextPushGreen(sha, push, [...jobs, { ...jobs[0]!, name: "browser (extra-next-group)" }])).toBe(true);
 });
 
 test("refuses other revisions and non-push or incomplete workflow runs", () => {
@@ -271,7 +283,7 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
     on: { schedule: { cron: string }[]; workflow_dispatch: { inputs: Record<string, unknown> } };
     jobs: Record<string, { if?: string; needs?: string; permissions: Record<string, string>; steps: { run?: string; uses?: string }[] }>;
   };
-  expect(workflow.on.schedule).toContainEqual({ cron: "0 18 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 18 * * *" });
   expect(workflow.on.workflow_dispatch.inputs.preview).toMatchObject({ type: "boolean", default: false });
   expect(workflow.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: "boolean", default: true });
   const verify = workflow.jobs["preview-verify"]!;
