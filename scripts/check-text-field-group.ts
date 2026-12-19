@@ -1,0 +1,390 @@
+// Connected (grouped) text fields check (#1915).
+//
+// Sources (m3.material.io/components/text-fields, carbon 2026-12-17_12-20-16, read 2026-12-18):
+// - Specs Figure 1 (block 26): outer corners 16dp, inner connected corners 4dp, gap 2dp.
+// - Guidelines (blocks 33-34): while a field shows its error it is disconnected from
+//   its neighbours, so the corners on both sides of the break return to 16dp, and
+//   return to 4dp when the error clears.
+//
+// Verifies factory (createTextFieldGroup) and element (<m-text-field-group>) in
+// Chromium and WebKit: horizontal and vertical layouts, filled and outlined
+// variants, 2px gap, 16px/4px corners, error disconnect and reconnect (via both
+// attribute and setError), RTL mirroring, and group ARIA semantics.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import * as sass from "sass";
+import { launchChromium } from "./browser-profile";
+import { settle } from "./browser-settle";
+import { baseStyles, componentStyles } from "./style-manifest";
+
+const root = resolve(import.meta.dir, "..");
+const compile = (...entries: string[]): string => sass.compileString(
+  entries.map((entry) => `@use "${entry}";`).join("\n"),
+  { loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent },
+).css;
+
+const baseCss = compile(...baseStyles);
+const sheets = {
+  ripple: compile("utilities/ripple"),
+  "text-field": compile(componentStyles["text-field"].source),
+};
+const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets["text-field"]}`;
+
+const componentBuilt = await Bun.build({
+  entrypoints: [resolve(root, "src/components/text-field/index.ts")],
+  target: "browser",
+  format: "esm",
+});
+assert(componentBuilt.success, String(componentBuilt.logs));
+const componentJs = await componentBuilt.outputs[0]!.text();
+
+const elementsBuilt = await Bun.build({
+  entrypoints: [resolve(root, "src/elements/index.ts")],
+  target: "browser",
+  format: "esm",
+});
+assert(elementsBuilt.success, String(elementsBuilt.logs));
+const elementsJs = await elementsBuilt.outputs[0]!.text();
+
+const pageHtml = `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${pageCss}
+  body { margin: 0; padding: 24px; }
+  #stage { width: 640px; }
+</style></head><body><div id="stage"></div><script type="module">
+  const tf = await import("/component.js");
+  const elements = await import("/elements.js");
+  elements.registerStyles(${JSON.stringify(sheets)});
+  if (typeof elements.defineTextField === "function") elements.defineTextField();
+  if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
+  window.tfGroup = {
+    createTextField: tf.createTextField ?? tf.default,
+    createTextFieldGroup: tf.createTextFieldGroup,
+    hasElement: typeof elements.defineTextFieldGroup === "function",
+  };
+  window.ready = true;
+</script></body></html>`;
+
+const server = Bun.serve({
+  hostname: "127.0.0.1",
+  port: 0,
+  fetch(request) {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/component.js") return new Response(componentJs, { headers: { "Content-Type": "text/javascript" } });
+    if (pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
+    if (pathname === "/") return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
+    return new Response(null, { status: 404 });
+  },
+});
+
+interface Corners {
+  tl: number;
+  tr: number;
+  br: number;
+  bl: number;
+}
+
+interface FieldMeasure {
+  corners: Corners;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+interface ScenarioResult {
+  role: string | null;
+  ariaLabel: string | null;
+  fields: FieldMeasure[];
+}
+
+const failures: string[] = [];
+const check = (cond: boolean, msg: string): void => {
+  if (!cond) failures.push(msg);
+};
+
+const assertCorners = (label: string, actual: Corners, expected: [number, number, number, number]): void => {
+  const [tl, tr, br, bl] = expected;
+  const ok =
+    Math.abs(actual.tl - tl) <= 0.5 &&
+    Math.abs(actual.tr - tr) <= 0.5 &&
+    Math.abs(actual.br - br) <= 0.5 &&
+    Math.abs(actual.bl - bl) <= 0.5;
+  check(ok, `${label}: corners [${actual.tl},${actual.tr},${actual.br},${actual.bl}] expected [${tl},${tr},${br},${bl}]`);
+};
+
+const assertGap = (label: string, actual: number, expected: number): void => {
+  check(Math.abs(actual - expected) <= 0.5, `${label}: gap ${actual.toFixed(2)}px expected ${expected}px`);
+};
+
+const runEngine = async (engine: "chromium" | "webkit", browser: Browser): Promise<void> => {
+  const context: BrowserContext = await browser.newContext({ viewport: { width: 900, height: 800 } });
+  const page: Page = await context.newPage();
+  try {
+    await page.goto(server.url.href, { waitUntil: "load" });
+    await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+
+    const apiPresent = await page.evaluate(() => {
+      const w = window as unknown as { tfGroup: { createTextFieldGroup?: unknown; hasElement: boolean } };
+      return {
+        factory: typeof w.tfGroup.createTextFieldGroup === "function",
+        element: w.tfGroup.hasElement,
+      };
+    });
+    check(apiPresent.factory, `${engine}: createTextFieldGroup is not exported`);
+    check(apiPresent.element, `${engine}: defineTextFieldGroup is not exported`);
+    if (!apiPresent.factory || !apiPresent.element) return;
+
+    const readCorners = async (
+      api: "factory" | "element",
+      variant: "filled" | "outlined",
+      orientation: "horizontal" | "vertical",
+      dir: "ltr" | "rtl",
+    ): Promise<{
+      initial: ScenarioResult;
+      midError: FieldMeasure[];
+      midCleared: FieldMeasure[];
+      firstError: FieldMeasure[];
+      firstCleared: FieldMeasure[];
+      methodError?: FieldMeasure[];
+      methodCleared?: FieldMeasure[];
+    }> => {
+      await page.evaluate(({ api, variant, orientation, dir }) => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = dir;
+        const w = window as unknown as {
+          tfGroup: {
+            createTextField: (cfg: Record<string, unknown>) => {
+              element: HTMLElement;
+              setError: (err: boolean, msg?: string) => void;
+            };
+            createTextFieldGroup: (cfg: Record<string, unknown>) => {
+              element: HTMLElement;
+            };
+          };
+          _fields?: Array<{ setError: (err: boolean, msg?: string) => void }>;
+          _els?: Array<HTMLElement & { setError?: (err: boolean, msg?: string) => void }>;
+          _group?: HTMLElement;
+        };
+
+        if (api === "factory") {
+          const f0 = w.tfGroup.createTextField({ label: "First", variant });
+          const f1 = w.tfGroup.createTextField({ label: "Second", variant });
+          const f2 = w.tfGroup.createTextField({ label: "Third", variant });
+          const group = w.tfGroup.createTextFieldGroup({
+            orientation,
+            fields: [f0, f1, f2],
+            ariaLabel: "Connected fields",
+          });
+          stage.appendChild(group.element);
+          w._fields = [f0, f1, f2];
+          w._group = group.element;
+        } else {
+          const group = document.createElement("m-text-field-group");
+          group.setAttribute("orientation", orientation);
+          group.setAttribute("aria-label", "Connected fields");
+          const els = ["First", "Second", "Third"].map((label) => {
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", label);
+            el.setAttribute("variant", variant);
+            group.appendChild(el);
+            return el;
+          });
+          stage.appendChild(group);
+          w._els = els;
+          w._group = group;
+        }
+      }, { api, variant, orientation, dir });
+
+      await settle(page);
+
+      const measure = async (): Promise<ScenarioResult> =>
+        page.evaluate(({ api, variant }) => {
+          const w = window as unknown as { _group: HTMLElement; _els?: HTMLElement[] };
+          const groupRoot = api === "element"
+            ? (w._group.shadowRoot?.querySelector("[role='group']") as HTMLElement | null)
+            : w._group;
+          const fieldRoots: HTMLElement[] = api === "factory"
+            ? Array.from(w._group.children) as HTMLElement[]
+            : (w._els ?? []).map((el) => el.shadowRoot?.querySelector(".mtrl-text-field") as HTMLElement);
+
+          const fields = fieldRoots.map((rootEl) => {
+            const painted = variant === "outlined"
+              ? (rootEl.querySelector(".mtrl-text-field__outline-notch") as HTMLElement ?? rootEl)
+              : (rootEl.querySelector(".mtrl-text-field__input") as HTMLElement ?? rootEl);
+            const cs = getComputedStyle(painted);
+            const rect = (rootEl.querySelector(".mtrl-text-field__field") ?? rootEl).getBoundingClientRect();
+            return {
+              corners: {
+                tl: parseFloat(cs.borderTopLeftRadius),
+                tr: parseFloat(cs.borderTopRightRadius),
+                br: parseFloat(cs.borderBottomRightRadius),
+                bl: parseFloat(cs.borderBottomLeftRadius),
+              },
+              left: rect.left,
+              right: rect.right,
+              top: rect.top,
+              bottom: rect.bottom,
+            };
+          });
+          return {
+            role: groupRoot?.getAttribute("role") ?? null,
+            ariaLabel: groupRoot?.getAttribute("aria-label") ?? null,
+            fields,
+          };
+        }, { api, variant });
+
+      const initial = await measure();
+
+      // Middle field error
+      await page.evaluate(({ api }) => {
+        const w = window as unknown as {
+          _fields?: Array<{ setError: (e: boolean, m?: string) => void }>;
+          _els?: HTMLElement[];
+        };
+        if (api === "factory") w._fields![1]!.setError(true, "Invalid");
+        else w._els![1]!.setAttribute("error", "");
+      }, { api });
+      await settle(page);
+      const midError = (await measure()).fields;
+
+      // Clear middle field error
+      await page.evaluate(({ api }) => {
+        const w = window as unknown as {
+          _fields?: Array<{ setError: (e: boolean, m?: string) => void }>;
+          _els?: HTMLElement[];
+        };
+        if (api === "factory") w._fields![1]!.setError(false);
+        else w._els![1]!.removeAttribute("error");
+      }, { api });
+      await settle(page);
+      const midCleared = (await measure()).fields;
+
+      // First field error
+      await page.evaluate(({ api }) => {
+        const w = window as unknown as {
+          _fields?: Array<{ setError: (e: boolean, m?: string) => void }>;
+          _els?: HTMLElement[];
+        };
+        if (api === "factory") w._fields![0]!.setError(true, "Required");
+        else w._els![0]!.setAttribute("error", "");
+      }, { api });
+      await settle(page);
+      const firstError = (await measure()).fields;
+
+      // Clear first field error
+      await page.evaluate(({ api }) => {
+        const w = window as unknown as {
+          _fields?: Array<{ setError: (e: boolean, m?: string) => void }>;
+          _els?: HTMLElement[];
+        };
+        if (api === "factory") w._fields![0]!.setError(false);
+        else w._els![0]!.removeAttribute("error");
+      }, { api });
+      await settle(page);
+      const firstCleared = (await measure()).fields;
+
+      let methodError: FieldMeasure[] | undefined;
+      let methodCleared: FieldMeasure[] | undefined;
+      if (api === "element") {
+        await page.evaluate(() => {
+          const w = window as unknown as { _els: Array<HTMLElement & { setError: (e: boolean, m?: string) => void }> };
+          w._els[1]!.setError(true, "Via method");
+        });
+        await settle(page);
+        methodError = (await measure()).fields;
+
+        await page.evaluate(() => {
+          const w = window as unknown as { _els: Array<HTMLElement & { setError: (e: boolean, m?: string) => void }> };
+          w._els[1]!.setError(false);
+        });
+        await settle(page);
+        methodCleared = (await measure()).fields;
+      }
+
+      return { initial, midError, midCleared, firstError, firstCleared, methodError, methodCleared };
+    };
+
+    for (const api of ["factory", "element"] as const) {
+      for (const variant of ["filled", "outlined"] as const) {
+        // Horizontal LTR
+        const h = await readCorners(api, variant, "horizontal", "ltr");
+        const tagH = `${engine} ${api} ${variant} horizontal`;
+        check(h.initial.role === "group", `${tagH}: role=${h.initial.role} expected group`);
+        check(h.initial.ariaLabel === "Connected fields", `${tagH}: aria-label=${h.initial.ariaLabel}`);
+        assertGap(`${tagH} gap 0-1`, h.initial.fields[1]!.left - h.initial.fields[0]!.right, 2);
+        assertGap(`${tagH} gap 1-2`, h.initial.fields[2]!.left - h.initial.fields[1]!.right, 2);
+        assertCorners(`${tagH} initial[0]`, h.initial.fields[0]!.corners, [16, 4, 4, 16]);
+        assertCorners(`${tagH} initial[1]`, h.initial.fields[1]!.corners, [4, 4, 4, 4]);
+        assertCorners(`${tagH} initial[2]`, h.initial.fields[2]!.corners, [4, 16, 16, 4]);
+
+        // Middle error disconnects all 3
+        assertCorners(`${tagH} midError[0]`, h.midError[0]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagH} midError[1]`, h.midError[1]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagH} midError[2]`, h.midError[2]!.corners, [16, 16, 16, 16]);
+        // Clearing reconnects
+        assertCorners(`${tagH} midCleared[0]`, h.midCleared[0]!.corners, [16, 4, 4, 16]);
+        assertCorners(`${tagH} midCleared[1]`, h.midCleared[1]!.corners, [4, 4, 4, 4]);
+        assertCorners(`${tagH} midCleared[2]`, h.midCleared[2]!.corners, [4, 16, 16, 4]);
+
+        // First error disconnects 0-1 while 1-2 stay connected
+        assertCorners(`${tagH} firstError[0]`, h.firstError[0]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagH} firstError[1]`, h.firstError[1]!.corners, [16, 4, 4, 16]);
+        assertCorners(`${tagH} firstError[2]`, h.firstError[2]!.corners, [4, 16, 16, 4]);
+        assertCorners(`${tagH} firstCleared[0]`, h.firstCleared[0]!.corners, [16, 4, 4, 16]);
+        assertCorners(`${tagH} firstCleared[1]`, h.firstCleared[1]!.corners, [4, 4, 4, 4]);
+
+        if (api === "element" && h.methodError && h.methodCleared) {
+          assertCorners(`${tagH} methodError[0]`, h.methodError[0]!.corners, [16, 16, 16, 16]);
+          assertCorners(`${tagH} methodError[1]`, h.methodError[1]!.corners, [16, 16, 16, 16]);
+          assertCorners(`${tagH} methodError[2]`, h.methodError[2]!.corners, [16, 16, 16, 16]);
+          assertCorners(`${tagH} methodCleared[0]`, h.methodCleared[0]!.corners, [16, 4, 4, 16]);
+          assertCorners(`${tagH} methodCleared[1]`, h.methodCleared[1]!.corners, [4, 4, 4, 4]);
+          assertCorners(`${tagH} methodCleared[2]`, h.methodCleared[2]!.corners, [4, 16, 16, 4]);
+        }
+
+        // Vertical LTR
+        const v = await readCorners(api, variant, "vertical", "ltr");
+        const tagV = `${engine} ${api} ${variant} vertical`;
+        assertGap(`${tagV} gap 0-1`, v.initial.fields[1]!.top - v.initial.fields[0]!.bottom, 2);
+        assertGap(`${tagV} gap 1-2`, v.initial.fields[2]!.top - v.initial.fields[1]!.bottom, 2);
+        assertCorners(`${tagV} initial[0]`, v.initial.fields[0]!.corners, [16, 16, 4, 4]);
+        assertCorners(`${tagV} initial[1]`, v.initial.fields[1]!.corners, [4, 4, 4, 4]);
+        assertCorners(`${tagV} initial[2]`, v.initial.fields[2]!.corners, [4, 4, 16, 16]);
+        assertCorners(`${tagV} midError[0]`, v.midError[0]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagV} midError[1]`, v.midError[1]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagV} midError[2]`, v.midError[2]!.corners, [16, 16, 16, 16]);
+        assertCorners(`${tagV} midCleared[0]`, v.midCleared[0]!.corners, [16, 16, 4, 4]);
+        assertCorners(`${tagV} midCleared[1]`, v.midCleared[1]!.corners, [4, 4, 4, 4]);
+        assertCorners(`${tagV} midCleared[2]`, v.midCleared[2]!.corners, [4, 4, 16, 16]);
+      }
+
+      // RTL horizontal (filled)
+      const rtl = await readCorners(api, "filled", "horizontal", "rtl");
+      const tagR = `${engine} ${api} filled horizontal rtl`;
+      assertGap(`${tagR} gap 0-1`, rtl.initial.fields[0]!.left - rtl.initial.fields[1]!.right, 2);
+      assertGap(`${tagR} gap 1-2`, rtl.initial.fields[1]!.left - rtl.initial.fields[2]!.right, 2);
+      assertCorners(`${tagR} initial[0]`, rtl.initial.fields[0]!.corners, [4, 16, 16, 4]);
+      assertCorners(`${tagR} initial[1]`, rtl.initial.fields[1]!.corners, [4, 4, 4, 4]);
+      assertCorners(`${tagR} initial[2]`, rtl.initial.fields[2]!.corners, [16, 4, 4, 16]);
+    }
+  } finally {
+    await context.close();
+  }
+};
+
+const chromium = await launchChromium();
+const wk = await webkit.launch();
+try {
+  await runEngine("chromium", chromium);
+  await runEngine("webkit", wk);
+} finally {
+  await Promise.all([chromium.close(), wk.close()]);
+  server.stop(true);
+}
+
+if (failures.length > 0) {
+  for (const f of failures) console.error(`FAIL: ${f}`);
+  process.exit(1);
+}
+console.log("text-field-group:check passed (chromium + webkit, factory + element, horizontal + vertical + rtl + error disconnect/reconnect)");
