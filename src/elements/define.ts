@@ -410,6 +410,7 @@ const isSpaceCode = (code: number): boolean =>
 const noop = (): void => {};
 const noEntries: ReadonlyArray<readonly [string, unknown]> = [];
 const noCleanup: ReadonlyArray<() => void> = [];
+const noOffs: ReadonlyArray<[Subscribable, string, (payload: never) => void]> = [];
 
 /**
  * The `part` value a class attribute names: its BEM classes without the
@@ -518,6 +519,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     #dirty = false;
     /** Teardown callbacks, allocated on the first one. */
     #cleanup: Array<() => void> | null = null;
+    /** Event subscriptions to undo at teardown, without a closure per event. */
+    #offs: Array<[Subscribable, string, (payload: never) => void]> | null = null;
     #unfollow: () => void = noop;
     #observer: MutationObserver | null = null;
     #parts: MutationObserver | null = null;
@@ -526,6 +529,77 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
     get dirty(): boolean {
       return this.#dirty;
     }
+
+    /** One dirty marker for every instance: the host is the listener's current target. */
+    static #userChanged(event: Event): void {
+      const host = event.currentTarget as MElement;
+      if (event.target === host) host.#dirty = true;
+    }
+
+    /**
+     * One children callback for every instance. A record's target is the
+     * mutated node — the host itself for root childList, a descendant for
+     * characterData and subtree records — so the host is resolved from the
+     * observer, which observes exactly this one host; a review asserts no
+     * second observe() call is ever added to this observer.
+     */
+    static #observerHosts = new WeakMap<MutationObserver, MElement>();
+    static #childrenChanged(records: MutationRecord[], observer: MutationObserver): void {
+      const host = MElement.#observerHosts.get(observer)!;
+      removeDeclarativeTemplates(host);
+      const observe = spec.observeChildren;
+      // Declarations changing is not the user: what the update makes the
+      // factory emit (a removed chip's `remove`) is not re-dispatched.
+      let updated = false;
+      const component = host.component;
+      if (typeof observe === "function" && component) {
+        host.#quietly(() => {
+          updated = observe(host, component);
+        });
+      }
+      if (updated) {
+        host.#syncForm(); // an in-place update can change the form value (a removed selection)
+        return;
+      }
+      if (observe) host.#rebuild(true);
+      else if (spec.slot && !host.#slot && hasContent(host)) {
+        if (!host.#placeSlot(host.getAttribute(spec.slot.attribute) ?? "")) host.#rebuild(true);
+      }
+      // A slot that already exists is not rebuilt. Light DOM added or
+      // removed still changes whether the icon is the control's only name.
+      else if (host.#slot) host.#syncIcon();
+    }
+
+    /** One parts walk for every instance: the host names the nodes it walks. */
+    static #nameAll(host: MElement, node: Element): void {
+      host.#namePart(node);
+      for (let child = node.firstElementChild; child; child = child.nextElementSibling) MElement.#nameAll(host, child);
+    }
+
+    /**
+     * One parts callback for every instance. A record's target is the parent
+     * the nodes were added to, not the observed root, so the host is resolved
+     * from the observer, which observes exactly this one shadow root; a
+     * review asserts no second observe() call is ever added to this observer.
+     */
+    static #partsHosts = new WeakMap<MutationObserver, MElement>();
+    static #partsChanged(records: MutationRecord[], observer: MutationObserver): void {
+      const host = MElement.#partsHosts.get(observer)!;
+      for (const record of records) {
+        const added = record.addedNodes;
+        for (let i = 0; i < added.length; i++) {
+          const node = added[i];
+          if (node && node.nodeType === 1) MElement.#nameAll(host, node as Element);
+        }
+      }
+    }
+
+    /** One activate listener for every instance: the host is the current target. */
+    static #activateClicked(event: MouseEvent): void {
+      const host = event.currentTarget as MElement;
+      if (event.composedPath()[0] === host) spec.form?.activate?.(host.component as C);
+    }
+
 
     constructor() {
       super();
@@ -541,9 +615,7 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // event reports one beside the model.
         for (const [event, eventSpec] of Object.entries(spec.events ?? {})) {
           if (eventSpec.state) continue;
-          this.addEventListener(event, (e) => {
-            if (e.target === this) this.#dirty = true;
-          });
+          this.addEventListener(event, MElement.#userChanged);
         }
       }
     }
@@ -781,13 +853,13 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         };
         if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") Object.assign(handler, { __h: this });
         events.on?.(event, handler);
-        (this.#cleanup ??= []).push(() => events.off?.(event, handler));
+        (this.#offs ??= []).push([events, event, handler]);
       }
       for (const event of spec.form?.events ?? []) {
         if (spec.events?.[event]) continue;
         const handler = (): void => this.#syncForm();
         events.on?.(event, handler);
-        (this.#cleanup ??= []).push(() => events.off?.(event, handler));
+        (this.#offs ??= []).push([events, event, handler]);
       }
 
       // Properties set before creation that did not go into the config.
@@ -807,11 +879,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
 
       if (spec.form?.activate) {
         // A click on the host itself (a <label for> pointing at it) activates the control.
-        const onClick = (event: MouseEvent): void => {
-          if (event.composedPath()[0] === this) spec.form?.activate?.(component);
-        };
-        this.addEventListener("click", onClick);
-        (this.#cleanup ??= []).push(() => this.removeEventListener("click", onClick));
+        this.addEventListener("click", MElement.#activateClicked);
+        (this.#cleanup ??= []).push(() => this.removeEventListener("click", MElement.#activateClicked));
       }
 
       const cleanup = spec.setup?.(this, component);
@@ -821,30 +890,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
         // A definition in <head> runs before the parser reaches the template.
         // Watch even elements with no slot, or with a slot already populated.
         // Content arriving later than creation needs a container the factory builds.
-        this.#observer = new MutationObserver(() => {
-          removeDeclarativeTemplates(this);
-          const observe = spec.observeChildren;
-          // Declarations changing is not the user: what the update makes the
-          // factory emit (a removed chip's `remove`) is not re-dispatched.
-          let updated = false;
-          const component = this.component;
-          if (typeof observe === "function" && component) {
-            this.#quietly(() => {
-              updated = observe(this, component);
-            });
-          }
-          if (updated) {
-            this.#syncForm(); // an in-place update can change the form value (a removed selection)
-            return;
-          }
-          if (observe) this.#rebuild(true);
-          else if (spec.slot && !this.#slot && hasContent(this)) {
-            if (!this.#placeSlot(this.getAttribute(spec.slot.attribute) ?? "")) this.#rebuild(true);
-          }
-          // A slot that already exists is not rebuilt. Light DOM added or
-          // removed still changes whether the icon is the control's only name.
-          else if (this.#slot) this.#syncIcon();
-        });
+        this.#observer = new MutationObserver(MElement.#childrenChanged);
+        MElement.#observerHosts.set(this.#observer, this);
         this.#observer.observe(this, {
           childList: true,
           subtree: !!(spec.observeChildren || spec.slot),
@@ -883,21 +930,10 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       // A depth-first walk over the element links themselves: reading
       // `children` allocates a live collection per node, and `#namePart`
       // writes attributes only, so the links stay valid.
-      const nameAll = (node: Element): void => {
-        this.#namePart(node);
-        for (let child = node.firstElementChild; child; child = child.nextElementSibling) nameAll(child);
-      };
-      for (let child = root.firstElementChild; child; child = child.nextElementSibling) nameAll(child);
+      for (let child = root.firstElementChild; child; child = child.nextElementSibling) MElement.#nameAll(this, child);
       if (staticServer && isServerMount(this)) return;
-      this.#parts ??= new MutationObserver((records) => {
-        for (const record of records) {
-          const added = record.addedNodes;
-          for (let i = 0; i < added.length; i++) {
-            const node = added[i];
-            if (node && node.nodeType === 1) nameAll(node as Element);
-          }
-        }
-      });
+      this.#parts ??= new MutationObserver(MElement.#partsChanged);
+      MElement.#partsHosts.set(this.#parts, this);
       this.#parts.observe(root, { childList: true, subtree: true });
     }
 
@@ -915,6 +951,8 @@ export const createElementClass = <C extends ElementComponent>(spec: ElementSpec
       attempt(() => observer?.disconnect());
       attempt(() => parts?.disconnect());
       attempt(this.#unfollow);
+      for (const [emitter, event, handler] of this.#offs?.splice(0) ?? noOffs) attempt(() => emitter.off?.(event, handler));
+      this.#offs = null;
       for (const cleanup of this.#cleanup?.splice(0) ?? noCleanup) attempt(cleanup);
       this.#cleanup = null;
       if (component) {
