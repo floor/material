@@ -57,7 +57,7 @@ export interface VersionFloorInput {
 }
 
 export type VersionFloorResult =
-  | { readonly ok: true }
+  | { readonly ok: true; readonly reason?: undefined }
   | { readonly ok: false; readonly reason: string };
 
 export function checkForwardMergeVersionFloor(input: VersionFloorInput): VersionFloorResult {
@@ -115,6 +115,7 @@ export type ForwardMergeResult =
       readonly status: "skipped";
       readonly ok: true;
       readonly skipped: true;
+      readonly pushed?: false;
       readonly reason: string;
     }
   | {
