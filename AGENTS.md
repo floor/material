@@ -291,7 +291,7 @@ fragments into `CHANGELOG.md`. The `docs/changelog-style` migration may edit the
 
 ## Size budgets and pins
 
-CI compares each pull request and push to `main` with the latest `v*` release tag reachable from its base. The package job reports the base-release size, the measured size and the delta for every row. Its growth thresholds are 2,048 B for the compressed tarball and 1,024 B for a component's gzip measurement. Only the owner changes the thresholds in `scripts/budgets.ts`.
+The package job compares each CI run for a pull request or a push to `main` with the latest `v*` release tag reachable from its base. It reports the base-release size, the measured size and the delta for every row. Its growth thresholds are 2,048 B for the compressed tarball and 1,024 B for a component's gzip measurement. Only the owner changes the thresholds in `scripts/budgets.ts`.
 
 When a row grows by more than its threshold, include a line beginning `Size:` in the PR body that explains the growth. The delta is cumulative since the release, so explain when earlier merged changes account for the increase.
 
@@ -339,31 +339,50 @@ that passes it; an ordinary pull request leaves the rows in `README.md` alone.
 
 ## The CI gate
 
-`.github/workflows/ci.yml` runs: `static` (types, lint, test naming, test types, internal ids,
-public names), `tests`, `build`, `package` (the size checks, the packed package, README and
-styles) and `browser`, a matrix of groups read from `scripts/ci-checks.ts`, each running a few
-`scripts/check-*.ts` files through the `package.json` scripts, plus `identity`, `comparators` and
-`ssr-worker`. Which browser groups and comparators run is selected by `scripts/ci-checks.ts` (see
-*CI tiers* below). `ci-ok` passes when every required job succeeds, accepts the jobs a run was
-meant to skip, and fails when a job the run was meant to run was skipped; the `check` job mirrors
-`ci-ok`. The workload test in `test/build/ci-commands.test.ts` checks the exact command counts.
+`.github/workflows/ci.yml` runs on fork pull requests, same-repository `release/*` pull requests,
+pull requests carrying the `full-ci` label, pushes to `main` and `next`, the nightly schedule on
+`next`, and manual dispatch; ordinary same-repository pull requests skip it. It runs: `static`
+(types, lint, test naming, test types, internal ids, public names), `tests`, `build`, `package`
+(the size checks, the packed package, README and styles) and `browser`, a matrix of groups read
+from `scripts/ci-checks.ts`, each running a few `scripts/check-*.ts` files through the
+`package.json` scripts, plus `identity`, `comparators` and `ssr-worker`. Which browser groups and
+comparators run is selected by `scripts/ci-checks.ts` (see *CI tiers* below). `ci-ok` passes when
+every required job succeeds, accepts the jobs a run was meant to skip, and fails when a job the
+run was meant to run was skipped; the `check` job mirrors `ci-ok`. The workload test in
+`test/build/ci-commands.test.ts` checks the exact command counts.
 
 ## CI tiers
 
-Ordinary same-repository pull requests skip CI and use local gates; fork pull requests, same-repository release pull requests (`release/*` head branch), and pull requests carrying the `full-ci` label run in CI. Every pull request that runs in CI runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`. With it, a pull request into `main` runs the fast tier: types, lint, the whole unit suite, the build and the package checks, and only the browser checks of the components its diff touches and of the components built on them. `scripts/ci-checks.ts` holds the browser matrix and the rules; the `changes` job prints what it selected and why. The full matrix, comparators included, then runs in the merge queue, on a push to `main`, nightly, on a `release/*` pull request, and on a pull request that carries the `full-ci` label.
+Maintainer pull requests merge after the selected checks run at the exact head, 0 behind the base,
+with a posted gate log and the lane's cross-lab approvals: one approval from a lab other than the
+author's for fast-lane pull requests, two approvals from labs other than the author's for
+core-lane pull requests (shared or core paths, build, workflows, manifests). Release pull requests also run full
+CI. The gate log lists each selected command and its result. Full CI also runs on pushes to `main`
+and nightly on `next`; a push to `next` runs the `host-*` browser groups with the static, test,
+build and package jobs. Fork pull requests run in CI and require green GitHub CI at the exact head
+and approvals from three labs other than the author's at the exact commit. A pull request carrying
+the `full-ci` label also runs in CI.
+
+Every CI pull request runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`.
+With it, a CI pull request into `main` runs the fast tier: types, lint, the whole unit suite, the
+build and the package checks, and only the browser checks of the components its diff touches and
+of the components built on them. `scripts/ci-checks.ts` holds the browser matrix and the rules;
+the `changes` job prints what it selected and why. The full matrix, comparators included, then
+runs on a `release/*` pull request, on a push to `main`, nightly on `next`, and on a pull request
+that carries the `full-ci` label.
 
 - A change to shared code (`src/core`, the element base, shared styles, the build, `package.json`, the lockfile, the workflow), to a component with no browser check of its own, to a component that one of those is built on, or to a path the rules do not know, runs the full matrix on the pull request too.
 - The components built on a changed one are read from the source: the imports between folders of `src/components`, and between the stylesheets of `src/styles/components`.
 - A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `GROUPS` of `scripts/ci-checks.ts`. `test/build/ci-checks.test.ts` fails otherwise.
 - Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
-- A pull request into any other branch runs the full matrix: only `main` has a merge queue to run it before a merge.
-- The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request's next run: a push, or an edit of its title or description.
+- In CI, a pull request into any branch other than `main` runs the full matrix.
+- The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request’s next run: a push, or an edit of its title or description.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
-- To pick every check a merge guard must run for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
+- To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
 
 ## Commit and pull request format
 
-- Branch from `main`; one topic per branch and per pull request.
+- Branch from `next`; a documentation-only change may target `main` and reaches `next` by a forward-merge. One topic per branch and per pull request.
 - Conventional commits, one idea per commit: `fix(scope): …`, `feat(scope): …`, `docs: …`.
 - Plain merge commits only; squash is never used.
 - A change under `src/` ships with a `.changes/<slug>.md` fragment; a documentation-only change
