@@ -5,6 +5,9 @@ import { withTrack as withTrackCore, type TrackComponent } from "../../core/comp
 import type { SupportingTextView, SwitchConfig } from "./types";
 import { PREFIX as DEFAULT_PREFIX } from "../../core/config";
 
+/** Container/content wrapper skeletons per document and class prefix. */
+const structureTemplates = new WeakMap<Document, Map<string, HTMLElement>>();
+
 /**
  * Configuration for supporting text feature
  */
@@ -86,25 +89,33 @@ const ensureSwitchStructure = (
     `.${PREFIX}-${COMPONENT}__container`
   );
   if (!existingContainer) {
-    const container = document.createElement("div");
-    container.className = `${PREFIX}-${COMPONENT}__container`;
+    let templates = structureTemplates.get(document);
+    if (!templates) {
+      templates = new Map();
+      structureTemplates.set(document, templates);
+    }
+    const templateKey = `${PREFIX}-${COMPONENT}`;
+    let template = templates.get(templateKey);
+    if (!template) {
+      template = document.createElement("div");
+      template.className = `${PREFIX}-${COMPONENT}__container`;
+      const templateContent = document.createElement("div");
+      templateContent.className = `${PREFIX}-${COMPONENT}__content`;
+      template.appendChild(templateContent);
+      templates.set(templateKey, template);
+    }
+    const container = template.cloneNode(true) as HTMLElement;
 
-    // Find input and track to move them to container
-    const input = component.element.querySelector(
-      `.${PREFIX}-${COMPONENT}__input`
-    );
-    const track = component.element.querySelector(
-      `.${PREFIX}-${COMPONENT}__track`
-    );
-
-    // Gather all elements except container
-    const elementsToMove: Element[] = [];
-    if (input) elementsToMove.push(input);
-    if (track) elementsToMove.push(track);
+    // Find input and track to move them to container; the features before this
+    // one already hold them, so the selectors are only a fallback for custom
+    // components.
+    const input = (component as { input?: HTMLElement }).input
+      ?? component.element.querySelector(`.${PREFIX}-${COMPONENT}__input`);
+    const track = (component as { track?: HTMLElement }).track
+      ?? component.element.querySelector(`.${PREFIX}-${COMPONENT}__track`);
 
     // Create content wrapper
-    const contentWrapper = document.createElement("div");
-    contentWrapper.className = `${PREFIX}-${COMPONENT}__content`;
+    const contentWrapper = container.firstChild as HTMLElement;
 
     // Find label and move to content
     const label = component.element.querySelector(
@@ -114,11 +125,9 @@ const ensureSwitchStructure = (
       contentWrapper.appendChild(label);
     }
 
-    // Add content wrapper to container first
-    container.appendChild(contentWrapper);
-
     // Add other elements to container
-    elementsToMove.forEach((el) => container.appendChild(el));
+    if (input) container.appendChild(input);
+    if (track) container.appendChild(track);
 
     // Add container to component
     component.element.appendChild(container);
@@ -174,12 +183,12 @@ export const withSupportingText =
     // The error state has one owner, setError, as the text field's
     // error state does: replacing or removing the supporting text used to end it.
     let errorState = !!config.error;
+    let helperElement: HTMLElement | null = null;
     const setError = (isError: boolean): void => {
       errorState = isError;
       component.element.classList.toggle(`${PREFIX}-${COMPONENT}--error`, isError);
       // A helper on screen takes the error colour with the switch
-      component.element.querySelector(`.${PREFIX}-${COMPONENT}__helper`)
-        ?.classList.toggle(`${PREFIX}-${COMPONENT}__helper--error`, isError);
+      helperElement?.classList.toggle(`${PREFIX}-${COMPONENT}__helper--error`, isError);
       if (isError) input?.setAttribute("aria-invalid", "true");
       else input?.removeAttribute("aria-invalid");
     };
@@ -209,6 +218,7 @@ export const withSupportingText =
 
       // Add supporting text to the content wrapper
       contentWrapper.appendChild(supportingElement);
+      helperElement = supportingElement;
       describe(supportingElement);
     }
     setError(!!config.error);
@@ -223,7 +233,10 @@ export const withSupportingText =
     ) {
       const originalDestroy = component.lifecycle.destroy as Function;
       component.lifecycle.destroy = () => {
-        if (supportingElement) supportingElement.remove();
+        if (supportingElement) {
+          supportingElement.remove();
+          helperElement = null;
+        }
         originalDestroy.call(component.lifecycle);
       };
     }
@@ -253,6 +266,7 @@ export const withSupportingText =
           view.supportingTextElement = this.supportingTextElement = supportingElement;
           describe(supportingElement);
         }
+        helperElement = supportingElement;
 
         supportingElement.textContent = text;
 
@@ -272,6 +286,7 @@ export const withSupportingText =
         ) {
           this.supportingTextElement.remove();
           view.supportingTextElement = this.supportingTextElement = null;
+          helperElement = null;
           describe(null);
         }
         return this;

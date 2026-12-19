@@ -274,15 +274,14 @@ export const withElement =
     }
 
     // Create element options from component options
+    const touchInteractive = !!options.interactive && hasTouchSupport();
     const elementOptions: CreateElementOptions = {
       tag: options.tag || "div",
       className: [
         base.getClass(
           options.componentName || base.componentName || "component",
         ),
-        hasTouchSupport() && options.interactive
-          ? base.getClass("interactive")
-          : null,
+        touchInteractive ? base.getClass("interactive") : null,
         ...(Array.isArray(options.className)
           ? options.className
           : [options.className]),
@@ -314,7 +313,7 @@ export const withElement =
     // The root carries the direction it resolved instead (core/dom/direction).
     const untrackDirection = trackFactoryDirection(element);
 
-    const cleanupTouch = hasTouchSupport() && options.interactive
+    const cleanupTouch = touchInteractive
       ? setupTouch(element, base, options)
       : undefined;
 
