@@ -405,7 +405,7 @@ $page-preview: true !default;
     justify-self: center;
     cursor: col-resize;
     touch-action: none;
-    user-select: none;
+    @include m.touch-control($touch-action: null);
     border-radius: 9999px;
     outline: none;
     z-index: 1;

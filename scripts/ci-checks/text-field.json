@@ -5,6 +5,8 @@
     "heap-budgets:check",
     "md2:check",
     "text-field-error-alert:check",
+    "text-field-expressive:check",
+    "text-field-layouts:check",
     "text-field-pressed-state:check",
     "text-field-preupgrade:check",
     "text-field-submit-invalid:check",

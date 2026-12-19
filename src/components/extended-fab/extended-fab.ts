@@ -21,7 +21,7 @@ import { createBaseConfig, getElementConfig, getApiConfig } from './config';
  * of the interface.
  * 
  * Extended FABs follow Material Design 3 guidelines with support for:
- * - Multiple color variants (primary, secondary, tertiary, surface)
+ * - Multiple color variants (primary, secondary, tertiary, surface, branded)
  * - Icon and text label configuration
  * - Fixed or fluid width
  * - Automatic collapse on scroll

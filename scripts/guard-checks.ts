@@ -3,21 +3,27 @@
 // Selects the checks a merge guard must run for a git diff (`<base> <head>` or
 // `<base>..<head>`), one per line with its reason. Builds from what the
 // repository already knows:
-// - scripts/ci-checks.ts (GROUPS and the components-built-on rule) and the per-component
-//   check manifests scripts/ci-checks/<component>.json (COVERS, NO_CHECK_OF_ITS_OWN);
+// - scripts/ci-checks.ts (GROUPS, hostGroups, SMOKE, and the components-built-on
+//   rule) and the per-component check manifests scripts/ci-checks/<component>.json;
+// - shared/wide changes -> the core set (hostGroups + SMOKE, 34 checks), plus
+//   for shared style partials the checks of components whose stylesheets import
+//   the changed partial;
+// - slow-check rule -> `matrix:variants:check` moves to nightly/RC;
+//   `forced-colors-edges:check` runs when a stylesheet changes (otherwise nightly);
+//   `matrix:check` (scoped) and `core:check` (smoke) stay;
 // - shared pre-upgrade inputs -> every `*-server:check` and `*-adapters:check`;
 // - scripts/conformance/matrix-inputs.ts -> `matrix:provenance` and `matrix:check`;
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
-//   and `combined-stylesheet-pins:check`;
+//   `combined-stylesheet-pins:check`, and `forced-colors-edges:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
 //   `ids:check`, `public-names:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
-import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, posix } from "node:path";
 import ts from "typescript";
-import { componentFolders, componentImports, QUEUED_BRANCH, select, type Imports } from "./ci-checks";
+import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
@@ -46,8 +52,110 @@ export interface GuardInput {
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
   matrixInputs: ReadonlySet<string>;
+  /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
+  styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
+}
+
+/**
+ * The gate's core set for shared/wide changes: the host browser groups plus
+ * the two smoke checks (34 checks). A full matrix runs on nightly and on
+ * release candidates, not on every shared PR.
+ */
+export function coreSetChecks(): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const group of hostGroups()) {
+    for (const check of group.checks) {
+      if (seen.has(check)) continue;
+      seen.add(check);
+      out.push(check);
+    }
+  }
+  for (const check of SMOKE) {
+    if (seen.has(check)) continue;
+    seen.add(check);
+    out.push(check);
+  }
+  return out;
+}
+
+/** Resolve a Sass `@use` / `@forward` specifier relative to `fromFile` or `src/styles`. */
+function resolveSassTarget(root: string, fromFile: string, spec: string): string | null {
+  if (!spec || spec.startsWith("sass:")) return null;
+  const bases = spec.startsWith(".")
+    ? [posix.normalize(posix.join(posix.dirname(fromFile), spec))]
+    : [
+        posix.normalize(posix.join(posix.dirname(fromFile), spec)),
+        posix.normalize(posix.join("src/styles", spec)),
+      ];
+  for (const base of bases) {
+    const dir = posix.dirname(base);
+    const name = posix.basename(base);
+    const candidates = name.endsWith(".scss")
+      ? [base, posix.join(dir, `_${name}`)]
+      : [
+          `${base}.scss`,
+          posix.join(dir, `_${name}.scss`),
+          posix.join(base, "index.scss"),
+          posix.join(base, "_index.scss"),
+        ];
+    for (const candidate of candidates) {
+      if (existsSync(join(root, candidate))) return candidate;
+    }
+  }
+  return null;
+}
+
+/**
+ * Maps each Sass partial under `src/styles/` to the components whose
+ * component or element stylesheet imports it (directly or transitively).
+ */
+export function collectStyleImporters(
+  root: string,
+  components: ReadonlySet<string>,
+): Map<string, Set<string>> {
+  const importers = new Map<string, Set<string>>();
+  const depsCache = new Map<string, string[]>();
+  const depsOf = (file: string): string[] => {
+    const cached = depsCache.get(file);
+    if (cached) return cached;
+    const found: string[] = [];
+    depsCache.set(file, found);
+    const full = join(root, file);
+    if (!existsSync(full)) return found;
+    const text = readFileSync(full, "utf8");
+    for (const match of text.matchAll(/@(?:use|forward)\s+["']([^"']+)["']/g)) {
+      const target = resolveSassTarget(root, file, match[1]!);
+      if (target) found.push(target);
+    }
+    return found;
+  };
+  for (const component of components) {
+    const seeds = [
+      `src/styles/components/_${component}.scss`,
+      `src/styles/elements/_${component}.scss`,
+    ].filter((file) => existsSync(join(root, file)));
+    const visited = new Set<string>(seeds);
+    const queue = [...seeds];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      for (const dep of depsOf(current)) {
+        if (!visited.has(dep)) {
+          visited.add(dep);
+          queue.push(dep);
+        }
+        let set = importers.get(dep);
+        if (!set) {
+          set = new Set<string>();
+          importers.set(dep, set);
+        }
+        set.add(component);
+      }
+    }
+  }
+  return importers;
 }
 
 const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
@@ -65,6 +173,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
   "bun test test/styles",
   "styles-package:check",
   "combined-stylesheet-pins:check",
+  "forced-colors-edges:check",
 ];
 
 /**
@@ -79,8 +188,14 @@ const STYLESHEET_CHECKS: readonly string[] = [
  * helper `scripts/review-current.ts` stays on the wide path.
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
+  "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
+  // Run through check-elements.ts menu-dense-padding: an edit to the helper
+  // runs that check, not the whole matrix.
+  "scripts/check-menu-dense-padding.ts": ["menu-dense-padding:check"],
+  // Tooling for the picker itself: its tests cover it.
+  "scripts/guard-checks.ts": ["bun test test/build"],
 };
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
@@ -345,7 +460,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -428,10 +543,51 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
       scripts,
       imports,
     });
-    for (const check of ci.checks) add(check, `ci-checks (${ci.reason})`);
+    if (ci.full) {
+      for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
+      // Shared style change: also run the checks of components whose
+      // stylesheets import the changed partial (directly or transitively).
+      if (stylesheetFiles.length > 0 && styleImporters) {
+        const affected = new Set<string>();
+        for (const file of stylesheetFiles) {
+          const users = styleImporters.get(file);
+          if (!users) continue;
+          for (const component of users) affected.add(component);
+        }
+        if (affected.size > 0) {
+          const reason = `shared style importer (${summarizeFiles(stylesheetFiles)})`;
+          for (const [check, covered] of Object.entries(COVERS)) {
+            if (covered.some((c) => affected.has(c))) add(check, reason);
+          }
+        }
+      }
+    } else {
+      for (const check of ci.checks) add(check, `ci-checks (${ci.reason})`);
+    }
   }
 
-  return ordered;
+  // Slow-check rule (merge-gate-workflow.md section 3):
+  // - `matrix:variants:check` has no component scope today -> nightly / RC only,
+  //   unless explicitly edited.
+  // - `forced-colors-edges:check` runs when the diff touches a stylesheet (or
+  //   its own script/registration was edited); otherwise nightly / RC only.
+  // - `matrix:check` (scoped) and `core:check` (smoke) stay.
+  const explicitlyNamed = new Set<string>();
+  for (const file of files) {
+    for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
+  }
+  if (narrowPackageJson && packageJsonDiff) {
+    for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) explicitlyNamed.add(name);
+  }
+  if (narrowCiChecks && ciChecksDiff) {
+    for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
+  }
+
+  return ordered.filter(({ check }) => {
+    if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
+    if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
+    return true;
+  });
 }
 
 interface ChangelogComparison {
@@ -574,6 +730,7 @@ if (import.meta.main) {
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff });
+  const styleImporters = collectStyleImporters(root, components);
+  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff });
   console.log(formatGuardChecks(checks, changelog));
 }

@@ -58,7 +58,7 @@ describe("comparator accounting and fixture contract", () => {
   });
   test("freezes accepted identities and the complete app denominator", () => {
     expect(contract.version).toBe(3);
-    expect(contract.toolchain.vite).toBe("8.2.4");
+    expect(contract.toolchain.vite).toBe("8.2.6");
     expect(contract.roles).toHaveLength(16);
     expect(contract.adapters.m3e.package).toBe("@m3e/web");
     expect(contract.adapters.m3e.version).toBe("2.12.0");

@@ -5,10 +5,12 @@
  * @category Components
  */
 const TEXT_FIELD_VARIANTS = {
-  /** Filled variant with background and animated label */
+  /** Filled M3 Expressive variant: surface container, animated label, no active indicator */
   FILLED: "filled",
-  /** Outlined variant with border and animated label */
+  /** Outlined M3 Expressive variant: border, label inside, no notch */
   OUTLINED: "outlined",
+  /** M3 baseline filled variant: active indicator, 4dp top corners */
+  BASELINE: "baseline",
 } as const;
 
 /**
@@ -121,6 +123,8 @@ const TEXT_FIELD_CLASSES = {
   FILLED: "text-field--filled",
   /** Outlined variant class */
   OUTLINED: "text-field--outlined",
+  /** Baseline filled variant class */
+  BASELINE: "text-field--baseline",
   /** Focused state class */
   FOCUSED: "text-field--focused",
   /** Disabled state class */

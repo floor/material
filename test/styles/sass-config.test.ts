@@ -41,6 +41,7 @@ describe("public configure-once Sass", () => {
   // Text Field Expressive first-paint styles move the elements digest (#1791).
   // The text field and select pre-upgrade styles in elements/_field.scss
   // and elements/_text-field.scss refresh the elements digest.
+  // The grown multiline pre-upgrade box in elements/_text-field.scss moves the elements digest (#1916).
   // The segmented button logical corner radii in
   // components/_segmented-button.scss refresh the combined pins.
   // The logical RTL styles in components/_drawer.scss and
@@ -52,7 +53,9 @@ describe("public configure-once Sass", () => {
   // The surface tint alias in themes/_base-theme.scss also moves the main entry.
   // The XS connected inner/outer corner split in components/_button-group.scss moves main.
   // The held navigation drawer ripple coverage in components/_drawer.scss moves main.
+  // The slotted trailing control in elements/list.ts moves the elements digest (#1879).
   // The select-owned menu cap in components/_select.scss moves the main digest.
+  // Link hit regions and focus states in components/_card.scss move the main digest.
   // The selected Small square uses the round token in components/_button.scss.
   // The held button ripple rule in components/_button.scss moves main.
   // The time picker period alignment in components/_timepicker.scss moves main.
@@ -60,6 +63,7 @@ describe("public configure-once Sass", () => {
   // Removing var() from pre-upgrade @container queries in components/_scaffold.scss moves main.
   // The disabled List action state layer in components/_list.scss moves main.
   // The baseline slider styles in components/_slider.scss move main.
+  // The small inactive menu corner in components/_menu.scss moves main (#1778).
   // The Google Sans Text default font stack in elements and abstract
   // (_typography, train 4d4 merge) moves elements.
   // Baseline small FAB and baseline extended FAB pre-upgrade rules in
@@ -67,6 +71,10 @@ describe("public configure-once Sass", () => {
   // The branded FAB variant in components/_fab.scss (#1125) moves main.
   // The baseline Surface color style in components/_fab.scss and
   // components/_extended-fab.scss moves main.
+  // The scroll-field label alignment selectors and pre-upgrade partial move
+  // elements.
+  // The text-field Expressive defaults and baseline variant in
+  // elements/_text-field.scss move elements.
   for (const [entry, digest] of Object.entries(baseline.sources)) {
     test(`${entry}: adding the gateway is neutral`, () => {
       const original = compile(`@use "${entry}";`);

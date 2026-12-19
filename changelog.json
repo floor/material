@@ -1,144 +1,18 @@
 {
-  "version": "3.19.0",
-  "date": "2026-12-14",
+  "version": "3.20.1",
+  "date": "2026-12-18",
   "entries": [
     {
-      "type": "Added",
-      "component": "FAB",
-      "summary": "add baseline `size: \"small\"` (40dp, #1662) and Extended FAB `size: \"baseline\"` (not recommended in Expressive)",
-      "pr": 1671
-    },
-    {
-      "type": "Added",
-      "component": "Scroll field",
-      "summary": "`createScrollField` and `<m-scroll-field>` support finite and looping lists, keyboard selection and text entry.",
-      "pr": 1505
-    },
-    {
-      "type": "Added",
-      "component": "Slider",
-      "summary": "Use `variant: \"baseline\"` or `<m-slider variant=\"baseline\">` for the circular thumb and thin track.",
-      "pr": 1680
-    },
-    {
-      "type": "Changed",
-      "component": "Components",
-      "summary": "the lifecycle emitter is made on first subscription; idle heap falls by 168-243 B per instance in the measured components.",
-      "pr": 1601
-    },
-    {
-      "type": "Changed",
-      "component": "Select",
-      "summary": "The popup now uses the expressive menu surface by default; `popupSurface: \"baseline\"` keeps the M3 select look.",
-      "pr": 1708
-    },
-    {
-      "type": "Changed",
-      "component": "Carousel",
-      "summary": "the carousel and time picker share a scroll engine. Carousel motion matched all 1,826 samples in 12 replays with 0 px difference.",
-      "pr": 1505
-    },
-    {
-      "type": "Changed",
-      "component": "Switch",
-      "summary": "The default thumb graphic is built once per document and cloned per switch; 1,000 create + attach -13.30 ms factory, -11.15 ms element.",
-      "pr": 1607
-    },
-    {
       "type": "Fixed",
-      "component": "Select",
-      "summary": "paint the `OnSurface` `0.08` hover state layer on outlined select (default and error hover), matching filled select.",
-      "pr": 1700
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "set `line-height: calc(16px / 0.75)` on outlined floated labels so the painted line height is `16px` instead of `18px`.",
-      "pr": 1673
-    },
-    {
-      "type": "Fixed",
-      "component": "Text field",
-      "summary": "paint a `3px` focused outlined border and `3px` filled active indicator, keeping `2px` on filled select.",
-      "pr": 1677
-    },
-    {
-      "type": "Fixed",
-      "component": "Button",
-      "summary": "Disabled outlined and text buttons now paint the Material 3 on-surface 10% container fill instead of transparent.",
-      "pr": 1682
-    },
-    {
-      "type": "Fixed",
-      "component": "Chips",
-      "summary": "Avatar input chips now paint the Material 3 full-pill container shape (`CornerFull`) when unselected (`8px` before, `9999px` after).",
-      "pr": 1674
-    },
-    {
-      "type": "Fixed",
-      "component": "Icon button",
-      "summary": "corner-radius transitions now use the Material 3 Expressive fast-spatial spring (`425ms` `linear()`) instead of `50ms` accelerate",
-      "pr": 1698
-    },
-    {
-      "type": "Fixed",
-      "component": "List",
-      "summary": "Disabled actions paint an OnSurface state layer at 10% opacity in both selection states.",
-      "pr": 1659
+      "component": "FAB menu",
+      "summary": "hovered and focused item elevation shadows draw unclipped when the menu fits, scrolling vertically only in short viewports.",
+      "pr": 1928
     },
     {
       "type": "Fixed",
       "component": "Menu",
-      "summary": "Closing a menu while focus is in a submenu returns focus to its anchor.",
-      "pr": 1443
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Vibrant hover, focus and open-submenu state layers use the intended color role.",
-      "pr": 1666
-    },
-    {
-      "type": "Fixed",
-      "component": "Menu",
-      "summary": "Default-density items reserve a 48 px touch target. Submenu cues follow the menu's reading direction.",
-      "pr": 1461
-    },
-    {
-      "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "keep width in input mode, exit on blur, wire `aria-labelledby`, numeric `inputmode`, and `setValues` sync/cancel.",
-      "pr": 1649
-    },
-    {
-      "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "Setting a value with `force: true` cancels a pending keyboard step so text editing opens on the requested value.",
-      "pr": 1650
-    },
-    {
-      "type": "Fixed",
-      "component": "Scroll field",
-      "summary": "Repeated clicks on a field row or carousel slide keep the motion smooth and select the last item clicked.",
-      "pr": 1646
-    },
-    {
-      "type": "Fixed",
-      "component": "Slider",
-      "summary": "align value indicator weight (`400`) and tracking (`0.5px`) to M3 tokens and classify pre-Expressive baseline slider tokens",
-      "pr": 1680
-    },
-    {
-      "type": "Fixed",
-      "component": "Switch",
-      "summary": "paint the selected thumb icon in `primary` and give the enabled handle Level 1 elevation shadow while keeping disabled handles flat",
-      "pr": 1393
-    },
-    {
-      "type": "Fixed",
-      "component": "Toolbar",
-      "summary": "The first scroll establishes the baseline for hiding or collapsing, and connecting a toolbar defers the initial scroll read.",
-      "pr": 1025
+      "summary": "The vertical menu's highlighted item keeps the same 4px inset on all four sides of the container.",
+      "pr": 1929
     }
   ]
 }

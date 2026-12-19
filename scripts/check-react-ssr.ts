@@ -9,6 +9,9 @@ import { launchChromium } from "./browser-profile";
 import type { BunPlugin } from "bun";
 import { clientAttributes, comparableAttributes, liveAttributes, readComponentHosts, type ComponentHost } from "./fixtures/component-hosts";
 import { assertGlobalHost, GLOBAL_HOST_DOM, readGlobalHost } from "./fixtures/ssr-global-host";
+import { assertScrollFieldShadow, SCROLL_FIELD_SSR_ATTRIBUTES } from "./fixtures/scroll-field-ssr";
+const { renderElement } = await import("material/ssr");
+const scrollFieldReference = renderElement("m-scroll-field", SCROLL_FIELD_SSR_ATTRIBUTES, "");
 declare global {
   interface Window {
     reactSSR: { ready: boolean; recoverable: string[] };
@@ -126,11 +129,12 @@ try {
     // bundles imported below install their own bridge before those cases run.
     const path = `${process.cwd()}/analysis/react-ssr/server-${version}.js`;
     await Bun.write(path, await bundle("scripts/fixtures/react-ssr-server.ts", "bun"));
-    const { render } = await import(path);
+    const { render, renderScrollField } = await import(path);
     const html: string = render();
     assertGlobalHost(html);
     assert.match(html, /<template shadowrootmode="open"/);
     assert.match(html, /<style>[\s\S]*?\.mtrl-button/);
+    assertScrollFieldShadow(renderScrollField(), scrollFieldReference, "m-scroll-field", `React ${version}`);
     const client = await bundle("scripts/fixtures/react-ssr-client.ts", "browser");
     assert.doesNotMatch(client, /linkedom|DOMParser|SSR element nesting/);
     const clientRender = await bundle("scripts/fixtures/react-ssr-client-render.ts", "browser");

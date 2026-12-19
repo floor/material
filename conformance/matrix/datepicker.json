@@ -6372,11 +6372,16 @@
           }
         },
         "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+          "value": "Primary",
+          "file": "DatePickerModalTokens.kt",
+          "symbol": "DateTodayContainerOutlineColor",
+          "line": 66,
+          "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt#L66",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
         },
         "material": {
           "value": "Primary",
@@ -6389,7 +6394,7 @@
         },
         "status": {
           "spec": "match",
-          "compose": "no-value"
+          "compose": "match"
         },
         "note": "",
         "issue": null
@@ -8753,7 +8758,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "38453f3319d40f893dc6f92d82eed12ae49c677f94f6eef21a306e643a8404bf",
-    "measurementHash": "e09a1c892324dd7778613fc4c2be4dea873eb5a9217988b05dbed4a4414e2332"
+    "inputHash": "4444c25091849cad9b4a2037179b5982d9e37928c95c6fa6172d86f0cc9d3011",
+    "measurementHash": "503f93bff7a1374d1d9c12dac95b395536a983ed1340ce6073c8dc228deef3dd"
   }
 }

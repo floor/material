@@ -63,11 +63,12 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     host.append(probe);
   }
   if (focusOffset) {
-    // Outlined focus draws its 3px indicator as an inward border on the outline
-    // segments rather than a CSS outline. Measure the signed distance from the
-    // field's outer top edge to the painted inner top edge of the straight
-    // trailing segment: a flush 3px inward border yields -3px, and shifting the
-    // segment moves the reading by the same signed amount.
+    // Outlined focus draws its indicator as an inward border on the outline
+    // rather than a CSS outline. Measure the signed distance from the field's
+    // outer top edge to the painted inner top edge of the straight top border:
+    // Expressive paints one continuous ring on the notch segment (2px focus),
+    // the 3.16 baseline routes the notched three-segment trailing border
+    // (3px focus). A flush inward border yields the negative border width.
     const probe = document.createElement("span");
     probe.dataset.focusOffset = "";
     probe.setAttribute("aria-hidden", "true");
@@ -76,8 +77,10 @@ const mount: Case["mount"] = (mtrl,host,data) => {
     const sync = () => {
       if (!field.element.isConnected) return;
       const fieldEl = field.element.querySelector<HTMLElement>(".mtrl-text-field__field");
-      const segment = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
-      if (!fieldEl || !segment) throw new Error("Missing field or outline trailing segment for focus offset");
+      const trailing = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-trailing");
+      const ring = field.element.querySelector<HTMLElement>(".mtrl-text-field__outline-notch");
+      const segment = trailing && getComputedStyle(trailing).display !== "none" ? trailing : ring;
+      if (!fieldEl || !segment) throw new Error("Missing field or outline ring segment for focus offset");
       const fieldRect = fieldEl.getBoundingClientRect();
       const segRect = segment.getBoundingClientRect();
       const borderTop = Number.parseFloat(getComputedStyle(segment).borderTopWidth);
@@ -96,10 +99,15 @@ const mount: Case["mount"] = (mtrl,host,data) => {
 
 const input=".mtrl-text-field__input";
 const field=".mtrl-text-field__field";
-const parts = [
+// The Expressive outlined field draws its container as one continuous ring on
+// the notch element; the legacy 3.16 opt-in and baseline routing keep the
+// three segments, with the leading segment as the outline part.
+const outlineSelector = (variant: "filled" | "outlined", legacy = false): string =>
+  variant === "outlined" && !legacy ? ".mtrl-text-field__outline-notch" : ".mtrl-text-field__outline-leading";
+const partsFor = (variant: "filled" | "outlined", legacy = false) => [
   part("input",input), part("field",field), part("root",".mtrl-text-field"),
   part("indicator",field,"::before"), part("label",".mtrl-text-field__label"),
-  part("placeholder",input,"::placeholder"),part("outline",".mtrl-text-field__outline-leading"),
+  part("placeholder",input,"::placeholder"),part("outline",outlineSelector(variant, legacy)),
   part("outlineEnd",".mtrl-text-field__outline-trailing"),part("notch",".mtrl-text-field__outline-notch"),
   part("helper",".mtrl-text-field__helper"),part("counter",".mtrl-text-field__counter"),part("support",".mtrl-text-field__supporting"),
   part("leading",".mtrl-text-field__leading-icon"),part("leadingIcon",".mtrl-text-field__leading-icon svg"),
@@ -109,6 +117,7 @@ const parts = [
 const cases: Case[] = [];
 for (const variant of ["filled","outlined"] as const) {
   const base:Data = {variant,direction:"ltr",state:"rest"};
+  const parts = partsFor(variant);
   const add = (id:string, config:Data, scheme:"light"|"dark"="light",density=0) => cases.push({
     id:`${variant}/${id}`,mount,config,scheme,density,state:config.state,
     focusTarget:config.state==="focus"?input:undefined,
@@ -179,10 +188,11 @@ for (const variant of ["filled","outlined"] as const) {
 const paintProperties = [...fieldProperties, "backgroundImage", "content"];
 for (const variant of ["filled", "outlined"] as const) {
   const base: Data = { variant, direction: "ltr", state: "rest" };
+  const parts = partsFor(variant);
   const namedFieldParts = [
     ...parts, part("supporting-text", ".mtrl-text-field__helper"),
     part("label-text", ".mtrl-text-field__label"),
-    part("container", variant === "filled" ? input : ".mtrl-text-field__outline-leading"),
+    part("container", variant === "filled" ? input : outlineSelector(variant)),
   ];
   cases.push({
     id: `${variant}/probe/field rest`, mount, config: base, properties: fieldProperties, parts: namedFieldParts,
@@ -206,13 +216,11 @@ for (const variant of ["filled", "outlined"] as const) {
       id: `outlined/probe/hover-paint/${error ? "error" : "normal"}`, mount, state: "hover",
       config: { ...base, state: "hover", error },
       properties: paintProperties,
-      parts: [...namedFieldParts, part("fieldAfter", field, "::after"), ...interaction("verifiedState", input, "hover")],
+      // The Expressive outlined field paints the on-surface 8% hover layer
+      // on the input over the transparent container; the error-hover pair
+      // draws no normal hover layer.
+      parts: [...namedFieldParts, part("state-layer", input), ...interaction("verifiedState", input, "hover")],
       stateProbe: { target: { selector: input } },
-      declaredGaps: [{
-        part: "state-layer",
-        reason: "The outlined field keeps a transparent input and paints hover through outline and label colours. It draws no hover state layer.",
-        disposition: "literal",
-      }],
     });
   }
 }
@@ -223,7 +231,14 @@ const defaultCases = new Map(cases.map(item => [item.id, item]));
 for (const id of textFieldBaselineCases) {
   const original = defaultCases.get(id);
   if (!original) throw new Error(`Missing Text Field Baseline source fixture: ${id}`);
-  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss } });
+  // The 3.16 opt-in keeps the legacy three-segment outline: measure its
+  // leading segment and container where the default expressive fixture
+  // measures the continuous ring.
+  const legacyParts = (original.parts ?? []).map(item =>
+    item.name === "outline" || (item.name === "container" && item.selector === ".mtrl-text-field__outline-notch")
+      ? { ...item, selector: ".mtrl-text-field__outline-leading" }
+      : item);
+  cases.push({ ...original, id: id + textFieldBaselineSuffix, config: { ...(original.config as Data), compatCss }, parts: legacyParts });
 }
 
 await runFieldFixture("text-field", cases, caseId => {

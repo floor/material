@@ -31,6 +31,73 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.20.1] - 2026-12-18
+
+### Fixed
+
+- **FAB menu**: hovered and focused item elevation shadows draw unclipped when the menu fits, scrolling vertically only in short viewports. (#1928)
+- **Menu**: The vertical menu's highlighted item keeps the same 4px inset on all four sides of the container. (#1929)
+
+## [3.20.0] - 2026-12-18
+
+### Added
+
+- **Top app bar**: the `subtitle` option renders below the headline in the small, medium and large app bars. (#1236)
+- **Card**: a header `icon` option paints a card-owned leading icon in primary at 24dp in the elevated, filled and outlined cards. (#1155)
+- **Card**: Use href, target, and rel on cards for native navigation with ripple feedback and independent child actions. (#1860)
+- **Carousel**: Add `disabled` to `CarouselSlide` and `<m-carousel-item disabled>` (`aria-disabled="true"` and disabled outline). (#1827)
+- **Carousel**: Add the optional `outlined` (`with-outline`) variant on `CarouselSlide` and `<m-carousel-item outlined>`. (#1822)
+- **Dialog**: a basic dialog `icon` option renders a 24dp secondary hero icon above the centered headline and supporting text. (#1238)
+- **Navigation drawer**: Export the built-in expand-more glyph as `EXPAND_MORE_ICON` so other components can reuse it. (#1799)
+- **Extended FAB**: `variant: 'branded'` paints Surface Container High, 36px icon, LabelLarge, primary state layers, lowered Surface Container Low. (#1126)
+- **FAB**: `variant: 'branded'` paints Surface Container High, a 36px icon, primary state layers and a Surface Container Low lowered colour. (#1125)
+- **FAB**: the `surface` variant for FAB and Extended FAB uses `surface-container-high`, `primary` foreground and lowered `surface-container-low`. (#1154)
+- **List**: `<m-list-item>` accepts a slotted trailing control (`slot="trailing"`), placed and named like the factory's. (#1879)
+- **List**: `renderListRow` renders an item, divider or subheader directly into a new or reusable row. (#1481)
+- **Menu**: Add the expressive horizontal menu variant (`variant: "horizontal"`, icon-only items, and horizontal keyboard navigation). (#1810)
+- **Menu**: Add an optional owned icon-button opener to `createMenu` and `<m-menu>`. (#1135)
+- **Menu**: Add `MenuSectionLabel` (`type: "section-label"`) and `<m-menu-item section-label>` for menu section labels. (#1813)
+- **Menu**: Add an optional decorative trailing icon to menu items (`trailingIcon` on the factory item, `trailing-icon` on `<m-menu-item>`). (#1136)
+- **Navigation drawer**: a `position: 'bottom'` option docks the drawer to the bottom edge with large top corners. (#1161)
+- **Navigation rail**: a `collapsedWidth` option (80–96 CSS px, default 96) selects the 80dp narrow collapsed rail. (#1162)
+- **Navigation rail**: `indicatorWidth: 'content-width'` hugs the expanded active indicator around its icon and label with 16dp trailing space. (#1163)
+- **Scroll field**: `<m-scroll-field>` joins the element registry with form association, label placement and a reduced-motion guard. (#1902)
+- **Side sheet**: the `detached` option insets a standard or modal sheet 16dp from the screen edges with large corners on all four sides. (#1237)
+- **Text field**: `variant: "baseline"` / `<m-text-field variant="baseline">` gives the M3 baseline filled field: 4px top corners, 1px/2px indicator. (#1791)
+- **Text field**: Offer local suggestions on filled and outlined fields while keeping free text and native autofill. (#1306)
+- **Time picker**: M3 Expressive dial by default (`variant: baseline` keeps the baseline look); inline layout tokens. (#1318)
+
+### Changed
+
+- **Chips**: Use M3 Expressive filter and input chip defaults. Enable the 3.16 compatibility stylesheet for the previous visual treatment. (#1790)
+- **Components**: the default stacks put `Google Sans` (brand) and `Google Sans Text` (plain) first, with `Roboto` fallback; no font is shipped. (#1332)
+- **Components**: parts, template cleanup and icon checks walk sibling links, output same; 1,000 create+attach: switch -11.90 ms, checkbox -5.10 ms. (#1804)
+- **Button**: pending values and teardown callbacks are allocated on first use; idle heap falls 73-103 B per element across five components. (#1608)
+- **Menu**: A menu beside its open submenu takes the 8dp CornerSmall, not 16dp; `--mtrl-compat-menu-inactive-radius` keeps the former corner. (#1778)
+- **Button**: shadow parts are named in one pass over the class attribute, cached by its text; 1,000 elements create + attach is 5.2-10.3 ms faster. (#1606)
+- **Text field**: Filled and outlined use M3 Expressive: 16px corners, no indicator, outlined label inside without a notch. 3.16 opt-in keeps old style. (#1791)
+- **Components**: the token catalogue schema's `$id` is now a fixed `urn:uuid`; the old URL never resolved. (#1748)
+
+### Fixed
+
+- **Carousel**: keep contained-layout edge items at or above the 40dp small-item minimum (#1882)
+- **Date picker**: the disabled docked month selector keeps its 18px dropdown icon in on-surface at 0.38 opacity. (#1312)
+- **Navigation drawer**: the section header label stays selectable text, so dragging across it selects instead of opening the section. (#1919)
+- **Navigation drawer**: Keep the item hover layer visible while the pressed ripple expands. (#1816)
+- **List**: a selected item's hover, focus and pressed state layers paint OnSurface, as the pinned tokens specify, not OnSecondaryContainer. (#1777)
+- **Progress**: the linear indicator stays left-to-right in Hebrew while following right-to-left layouts elsewhere; circular progress is unchanged (#1898)
+- **Scroll field**: Framework server adapters render the declarative shadow root instead of throwing Unknown renderable tag. (#1859)
+- **Scroll field**: Error and active borders paint above the scrolling list items and input so neighbouring values pass under the 2 px stroke. (#1907)
+- **Scroll field**: width hugs the widest value plus padding above the size minimum; the default 120 px height crops neighbouring rows. (#1878)
+- **Scroll field**: Server-rendered rows keep their position when the component upgrades. (#1814)
+- **Side sheet**: standard sheets paint their inner-edge divider in `outline` and expose it as a `side-sheet__divider` surface. (#1379)
+- **Slider**: the active stop indicator at the start of the active track paints `on-primary`, `inverse-on-surface` when disabled. (#1166)
+- **Slider**: render the baseline value label as a single smooth teardrop rather than a pill with a separate notch (#1866)
+- **Slider**: coincident range handles paint the 1px `on-primary` with-overlap outline. (#1167)
+- **Snackbar**: The close button's hover layer and ripple are a 40dp circle centred in its 48dp target, not cut flat by the edges. (#1862)
+- **Text field**: Expressive state colours: outline-variant 1px border at rest, focus and hover, on-surface hover layer, error-container fill. (#1917)
+- **Components**: interactive controls block iOS long-press selection, callout, tap highlight, and double-tap zoom; text fields and links stay copyable. (#1914)
+
 ## [3.19.0] - 2026-12-14
 
 ### Added
@@ -494,7 +561,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.19.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.20.1...HEAD
+[3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
+[3.20.0]: https://github.com/floor/material/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/floor/material/compare/v3.18.7...v3.19.0
 [3.18.7]: https://github.com/floor/material/compare/v3.18.6...v3.18.7
 [3.18.6]: https://github.com/floor/material/compare/v3.18.5...v3.18.6

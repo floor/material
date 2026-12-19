@@ -27,7 +27,7 @@ $sizes: (
   justify-content: center;
   text-decoration: none;
   cursor: pointer;
-  user-select: none;
+  @include m.touch-control;
   vertical-align: middle;
   appearance: none;
   overflow: hidden;
@@ -171,6 +171,35 @@ $sizes: (
   &--surface {
     background-color: t.color('surface-container-high');
     color: t.color('primary');
+
+    &.#{$component}--lowered {
+      background-color: t.color('surface-container-low');
+    }
+  }
+
+  // The branded set (#1126): Surface Container High at rest and Surface
+  // Container Low lowered, an on-surface label that turns primary on
+  // interaction, primary state layers, a 36px icon, CornerLarge and
+  // LabelLarge over the base elevation ladder. The set specifies no icon
+  // colour token, so the brand artwork keeps its own paint; the label and
+  // state layers name primary directly instead of riding the expressive
+  // container's foreground.
+  &--branded {
+    --#{base.$prefix}-extended-fab-height: 56px;
+    --#{base.$prefix}-extended-fab-icon-size: 36px;
+    --#{base.$prefix}-extended-fab-radius: #{f.get-shape('large')};
+    background-color: t.color('surface-container-high');
+    color: t.color('on-surface');
+
+    .#{$component}__text {
+      @include m.typography('label-large');
+    }
+
+    &:hover,
+    &:focus-visible,
+    &:active {
+      color: t.color('primary');
+    }
 
     &.#{$component}--lowered {
       background-color: t.color('surface-container-low');

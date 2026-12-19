@@ -165,14 +165,20 @@ describe('text-field', () => {
     expect(field.element.querySelector('label')?.textContent).toBe('Work email');
   });
 
-  test('filled by default, outlined by config or setVariant', () => {
+  test('filled by default, outlined or baseline by config or setVariant', () => {
     const field = mount({ label: 'x' });
     expect(field.getVariant()).toBe('filled');
     expect(field.element.classList.contains('mtrl-text-field--filled')).toBe(true);
     field.setVariant('outlined');
     expect(field.element.classList.contains('mtrl-text-field--outlined')).toBe(true);
     expect(field.element.classList.contains('mtrl-text-field--filled')).toBe(false);
+    field.setVariant('baseline');
+    expect(field.getVariant()).toBe('baseline');
+    expect(field.element.classList.contains('mtrl-text-field--baseline')).toBe(true);
+    expect(field.element.classList.contains('mtrl-text-field--outlined')).toBe(false);
+    expect(field.element.classList.contains('mtrl-text-field--filled')).toBe(false);
     expect(mount({ label: 'x', variant: 'outlined' }).getVariant()).toBe('outlined');
+    expect(mount({ label: 'x', variant: 'baseline' }).getVariant()).toBe('baseline');
     expect(field.getDensity()).toBe('default');
   });
 
@@ -190,6 +196,19 @@ describe('text-field', () => {
     expect(field.element.classList.contains('mtrl-text-field--filled')).toBe(true);
     expect(field.element.classList.contains('mtrl-text-field--outlined')).toBe(false);
     expect(field.element.classList.contains('mtrl-text-field--empty')).toBe(false);
+  });
+
+  test('the element variant attribute accepts baseline', () => {
+    const field = mount({ label: 'x' });
+    const update = (textFieldElement.spec.attributes.variant as unknown as { update: (c: never, v: unknown) => void }).update;
+    update(field as never, 'baseline');
+    expect(field.getVariant()).toBe('baseline');
+    expect(field.element.classList.contains('mtrl-text-field--baseline')).toBe(true);
+    update(field as never, 'outlined');
+    expect(field.getVariant()).toBe('outlined');
+    update(field as never, null);
+    expect(field.getVariant()).toBe('filled');
+    expect(field.element.classList.contains('mtrl-text-field--baseline')).toBe(false);
   });
 
   test('setAttribute, getAttribute and removeAttribute act on the input', () => {
@@ -469,6 +488,10 @@ describe('text field outline notch', () => {
     field.element.querySelector('.mtrl-text-field__outline') as HTMLElement | null;
   const notched = (field: { element: HTMLElement }) =>
     outline(field)?.classList.contains('mtrl-text-field__outline--notched');
+  // The baseline notched outline (3.16 compatibility opt-in and Select); the
+  // Expressive default uses the continuous ring without a notch gap.
+  const legacy = (field: { element: HTMLElement }) =>
+    field.element.style.setProperty('--mtrl-text-field-outlined-legacy', '1');
   // 10px per character, the label's untransformed width
   const measureLabel = (field: { element: HTMLElement }) => {
     const label = field.element.querySelector('label') as HTMLElement;
@@ -490,8 +513,26 @@ describe('text field outline notch', () => {
     field.destroy();
   });
 
-  test('the notch is the floated label width (0.75) plus 4px on each side', async () => {
+  test('expressive outlined keeps the notch segment as the continuous ring, never sized or opened', async () => {
+    const field = mount({ label: 'Name', variant: 'outlined' });
+    measureLabel(field);
+    Object.defineProperty(field.input, 'matches', { value: () => false });
+    await settle();
+    expect(part(field, 'notch')?.style.width).toBe('');
+    expect(notched(field)).toBe(false);
+    field.input.focus();
+    await settle();
+    expect(notched(field)).toBe(false);
+    field.setValue('Ada');
+    await settle();
+    expect(part(field, 'notch')?.style.width).toBe('');
+    expect(notched(field)).toBe(false);
+    field.destroy();
+  });
+
+  test('the baseline notch is the floated label width (0.75) plus 4px on each side', async () => {
     const field = mount({ label: 'Name', variant: 'outlined', value: 'Ada' });
+    legacy(field);
     measureLabel(field);
     await settle();
     expect(part(field, 'notch')?.style.width).toBe(`${40 * 0.75 + 8}px`);
@@ -501,8 +542,9 @@ describe('text field outline notch', () => {
     field.destroy();
   });
 
-  test('the notch opens while the label floats and closes at rest', async () => {
+  test('the baseline notch opens while the label floats and closes at rest', async () => {
     const field = mount({ label: 'Name', variant: 'outlined' });
+    legacy(field);
     measureLabel(field);
     // This JSDOM matches :-webkit-autofill, which the autofill check reads as
     // a value and clears the empty mark with
@@ -535,8 +577,9 @@ describe('text field outline notch', () => {
     field.destroy();
   });
 
-  test('a field switched to outlined gets the outline; switched back, it is left closed', async () => {
+  test('a baseline field switched to outlined gets the outline; switched back, it is left closed', async () => {
     const field = mount({ label: 'Name', value: 'Ada' });
+    legacy(field);
     measureLabel(field);
     field.setVariant('outlined');
     await settle();
@@ -550,6 +593,7 @@ describe('text field outline notch', () => {
 
   test('without a label the notch never opens', async () => {
     const field = mount({ variant: 'outlined', value: 'Ada' });
+    legacy(field);
     await settle();
     expect(notched(field)).toBe(false);
     expect(part(field, 'notch')?.style.width).toBe('');

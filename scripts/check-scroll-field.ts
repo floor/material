@@ -171,7 +171,7 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
       const itemH = Math.round(small.element.querySelector(".mtrl-scroll-field__item")!.getBoundingClientRect().height);
 
       small.setMode("input");
-      const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!).boxShadow;
+      const activeShadow = getComputedStyle(small.element.querySelector(".mtrl-scroll-field__container")!, "::after").boxShadow;
 
       // Claim (1): mode='input' at start renders its formatted value immediately
       const startInput = createScrollField({ values: [0, 9, 15], value: 9, mode: "input", format: (v: unknown) => String(v).padStart(2, "0") });
@@ -416,6 +416,9 @@ const runEngine = async (engine: "chromium" | "webkit"): Promise<void> => {
           el.setAttribute("loop", "");
           el.style.cssText = "scale:1.48571;transform-origin:top left";
         }
+        // This repeated-click motion case uses a fixed 85% point written
+        // against the former 200px default height.
+        el.style.setProperty("--mtrl-scroll-field-height", "200px");
         host.append(el);
       };
       field("Minute", Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0")), "15");

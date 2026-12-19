@@ -2724,7 +2724,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.line-height",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2764,7 +2764,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.size",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2804,7 +2804,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.tracking",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -2844,7 +2844,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.weight",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "rest",
         "density": 0,
@@ -9256,7 +9256,7 @@
         "aspect": "typography",
         "m3Token": "md.comp.time-input.time-input-field.label-text.font",
         "case": "input/base/light",
-        "element": "hours",
+        "element": "inputTypography",
         "variant": "input",
         "state": "field-font",
         "density": 0,
@@ -10405,15 +10405,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "200px",
+          "value": "120px",
           "engines": null
         },
         "status": {
-          "spec": "match",
+          "spec": "drift",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/container-min-height",
@@ -11688,7 +11689,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "55442d86464a69462563017fcc52505778a1ff0cdbc1b3552e52ae26a7c5730c",
-    "measurementHash": "337c2c83d24a5aaf1b7602c41eeae5eca7d5e6667a51b6656b72a359202dead2"
+    "inputHash": "ca72fc58385ca878dca89782913f642ea98507b9f3d435b4ce08cc6cbe1c55c2",
+    "measurementHash": "1154f5c99578746cff940ab511e312e466d383d363401ede09818296f547ca2f"
   }
 }

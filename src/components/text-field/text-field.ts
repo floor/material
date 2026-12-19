@@ -1,5 +1,6 @@
 // src/components/text-field/text-field.ts
 import { bindSuggestions } from "./features/suggestions";
+import { applyTextFieldRows } from "./features/rows";
 import { pipe } from "../../core/compose/pipe";
 import { createBase, withElement } from "../../core/compose/component";
 import { withEvents } from "../../core/compose/features/events";
@@ -69,7 +70,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withEvents(), // Event handling system
       withElement(getElementConfig(baseConfig)), // Create DOM element
       withLifecycle(), // Features register cleanup on the shared lifecycle
-      withVariant(baseConfig), // Apply variant styling (filled/outlined)
+      withVariant(baseConfig), // Apply variant styling (filled/outlined/baseline)
       withField(baseConfig), // The container the features below draw into
       withTextInput(baseConfig), // Add input element
       withDensity(baseConfig), // Apply density level, to the input too: it has to exist first
@@ -86,6 +87,11 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withPlacement(), // Add dynamic positioning for elements
       (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
     )(baseConfig) as TextFieldComponent;
+    // Multiline rows/maxRows: fixed visible rows or a growth cap. Applied to
+    // the finished component (the compose pipe's overloads stop at 20 steps)
+    // with no per-instance closure; the shared element host calls the same
+    // function on attribute changes.
+    applyTextFieldRows(textField.element, textField.input, baseConfig.rows, baseConfig.maxRows);
 
     // A config option is the listener registered at creation, ahead of any
     // listener the caller adds afterwards.

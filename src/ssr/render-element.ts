@@ -1,7 +1,6 @@
 // src/ssr/render-element.ts
 import { DOMParser } from "linkedom";
 import { elements } from "../elements";
-import { scrollFieldElement } from "../components/scroll-field/element";
 import { segmentedButtonElement } from "../components/segmented-button/element";
 import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
@@ -217,11 +216,8 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
   const resolve = (name: string): ElementSpec<ElementComponent> | undefined => {
     if (!name.startsWith(`${prefix}-`)) return undefined;
     const component = name.slice(prefix.length + 1);
-    // The general renderer supports the segmented button independently of
-    // the default client registry and the framework adapters.
-    if (!shadowOnly && component === scrollFieldElement.spec.name) {
-      return scrollFieldElement.spec as unknown as ElementSpec<ElementComponent>;
-    }
+    // Segmented-button adapters use their own server entry, so the shadow-only
+    // path still refuses that tag until its entry answers.
     return !shadowOnly && component === segmentedButtonElement.spec.name
       ? segmentedButtonElement.spec as unknown as ElementSpec<ElementComponent>
       : specs.get(component);

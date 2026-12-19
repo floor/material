@@ -37,7 +37,7 @@ export const timePickerCoverageSpecs: RowSpec[] = [
   ["probe/input/period-font", "Period label font", "typography", "input/base/light", css("selectedPeriod", "fontFamily"), undefined, "input", "md.comp.time-input.period-selector.label-text.font"],
   ["probe/dial/selector-font", "Time selector font", "typography", "dial/base/light", css("hours", "fontFamily"), undefined, "dial", "md.comp.time-picker.time-selector.label-text.font"],
   ["probe/dial/clock-label-font", "Dial number font", "typography", "dial/base/light", css("dialRest", "fontFamily"), undefined, "dial", "md.comp.time-picker.clock-dial.label-text.font"],
-  ["probe/input/field-font", "Time field font", "typography", "input/base/light", css("hours", "fontFamily"), undefined, "input", "md.comp.time-input.time-input-field.label-text.font"],
+  ["probe/input/field-font", "Time field font", "typography", "input/base/light", css("inputTypography", "fontFamily"), undefined, "input", "md.comp.time-input.time-input-field.label-text.font"],
   ["probe/input/supporting-font", "Supporting text font", "typography", "input/base/light", css("inputLabel", "fontFamily"), undefined, "input", "md.comp.time-input.time-input-field.supporting-text.font"],
   separator("dial", "md.comp.time-picker.time-selector.separator.font", "font", "fontFamily"),
   separator("dial", "md.comp.time-picker.time-selector.separator.weight", "weight", "fontWeight"),

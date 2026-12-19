@@ -7,10 +7,16 @@ const knownSchedules = new Map([
   ["combined-stylesheet-pins.yml", [{ cron: "19 3 * * *" }]], // Check published stylesheet pins.
   ["heap-budgets.yml", [{ cron: "37 3 * * *" }]], // Monitor overnight heap budgets.
   ["m3-spec-change.yml", [{ cron: "17 4 * * *" }]], // Detect upstream M3 DSDB token changes.
+  ["publish.yml", [{ cron: "17 18 * * *" }]], // Attempt a verified npm next preview.
+  ["weekly-minor.yml", [{ cron: "23 16 * * 4" }]], // Weekly Thursday minor release cut from next.
   ["outside-pr-state.yml", [{ cron: "7,37 * * * *" }]], // Flag overdue outside PRs and recover missed events every 30 minutes.
 ]);
 
-test("workflows use no pull_request_target or new schedules", async () => {
+// Only the read-only label gate uses pull_request_target (it checks out main
+// only and reads PR title/labels via env, never executing PR code).
+const allowedPullRequestTarget = new Set(["backport-label.yml"]);
+
+test("workflows use no unexpected pull_request_target or new schedules", async () => {
   const violations: string[] = [];
   const workflows = new Bun.Glob("*.y*ml");
   for await (const name of workflows.scan(".github/workflows")) {
@@ -18,7 +24,9 @@ test("workflows use no pull_request_target or new schedules", async () => {
     const triggers = typeof on === "string" ? [on]
       : Array.isArray(on) ? on
       : on && typeof on === "object" ? Object.keys(on) : [];
-    if (triggers.includes("pull_request_target")) violations.push(`${name}: pull_request_target`);
+    if (triggers.includes("pull_request_target") && !allowedPullRequestTarget.has(name)) {
+      violations.push(`${name}: pull_request_target`);
+    }
     if (triggers.includes("schedule")) {
       const schedule = (on as Record<string, unknown>).schedule;
       if (!knownSchedules.has(name) || !Bun.deepEquals(schedule, knownSchedules.get(name))) {

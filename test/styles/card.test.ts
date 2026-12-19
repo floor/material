@@ -18,6 +18,10 @@ const value = (selector: string, property: string): string | undefined =>
     .filter((v): v is string => v !== undefined)
     .pop();
 
+const hover = (variant: string): string =>
+  `.mtrl-card--${variant}:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))` +
+  ':where(:not(.mtrl-card--link), :has(> .mtrl-card__link[href]:hover))';
+
 const LEVEL = {
   0: undefined,
   1: '0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)',
@@ -61,16 +65,16 @@ describe('card stylesheet', () => {
     // HoverContainerElevation: 2 for elevated, 1 for filled and outlined.
     // Filled and outlined used to take a state layer and no elevation at all.
     // The hover yields to a drag, whose own elevation and layer replace it.
-    expect(value('.mtrl-card--elevated:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))', 'box-shadow')).toBe(LEVEL[2]);
-    expect(value('.mtrl-card--filled:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))', 'box-shadow')).toBe(LEVEL[1]);
-    expect(value('.mtrl-card--outlined:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))', 'box-shadow')).toBe(LEVEL[1]);
+    expect(value(hover('elevated'), 'box-shadow')).toBe(LEVEL[2]);
+    expect(value(hover('filled'), 'box-shadow')).toBe(LEVEL[1]);
+    expect(value(hover('outlined'), 'box-shadow')).toBe(LEVEL[1]);
   });
 
   test('every variant paints the hover layer, elevated included', () => {
     // md.sys.state.hover, 0.08, on the ::before layer; the elevated card used
     // to paint none.
     for (const variant of ['elevated', 'filled', 'outlined']) {
-      expect(value(`.mtrl-card--${variant}:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))::before`, 'opacity')).toBe('0.08');
+      expect(value(`${hover(variant)}::before`, 'opacity')).toBe('0.08');
     }
   });
 
@@ -94,9 +98,11 @@ describe('card stylesheet', () => {
     // OutlineColor is OutlineVariant; the darker `outline` role was wrong, and
     // lightening it on hover was the wrong direction as well
     expect(value('.mtrl-card--outlined', 'border')).toBe('1px solid var(--mtrl-sys-color-outline-variant)');
-    expect(value('.mtrl-card--outlined:hover.mtrl-card--interactive:where(:not(.mtrl-card--dragging))', 'border-color')).toBe('var(--mtrl-sys-color-outline-variant)');
+    expect(value(hover('outlined'), 'border-color')).toBe('var(--mtrl-sys-color-outline-variant)');
     // FocusOutlineColor
-    expect(value('.mtrl-card--outlined:focus-visible, .mtrl-card--outlined.mtrl-card--focused', 'border-color')).toBe('var(--mtrl-sys-color-on-surface)');
+    const focus = '.mtrl-card--outlined:focus-visible, .mtrl-card--outlined.mtrl-card--focused, ' +
+      '.mtrl-card--outlined:has(> :where(.mtrl-card__link:focus-visible))';
+    expect(value(focus, 'border-color')).toBe('var(--mtrl-sys-color-on-surface)');
   });
 
   test('the card header icon takes the icon colour and size tokens', () => {

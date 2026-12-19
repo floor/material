@@ -12,8 +12,13 @@ $field: "#{base.$prefix}-text-field";
 $menu: "#{base.$prefix}-menu";
 
 .#{$component} {
-    // Select has its own baseline text-field token set.
+    // Select has its own baseline text-field token set (M3 Text fields
+    // specs, Text field - Select filled/outlined tokens: 1dp/2dp active
+    // indicator, CornerExtraSmallTop / CornerExtraSmall, SurfaceContainerHighest
+    // outlined field, 3dp focused outline).
     @include text-field-baseline.appearance;
+    --#{$field}-focus-underline-height: 2px;
+    --#{$field}-outline-focus-width: 3px;
 
     // Base styles - building on text field base. No width of its own: unsized,
     // a select is the text field's 280px, as <m-select> is; it took 100% of
@@ -149,6 +154,20 @@ $menu: "#{base.$prefix}-menu";
 .#{base.$prefix}-menu.#{$component}__menu--baseline-surface {
     background-color: t.color("surface-container");
     @include m.shape("extra-small");
+}
+
+// The vertical select menu's 48px options carry no 2px slot margin (the menu
+// sheet excludes .mtrl-select__menu from that rule), so its container and
+// groups take the full 4dp GroupPadding themselves: the item highlight stays
+// 4px from every edge (Compose 1.6.0-alpha02 SegmentedMenuTokens.GroupPadding;
+// m3.material.io menus specs, Vertical menu padding and size measurements,
+// read 2026-12-18).
+.#{base.$prefix}-menu--vertical.#{$component}__menu:not(:has(.#{base.$prefix}-menu__group)) {
+    padding: 4px;
+}
+
+.#{base.$prefix}-menu--vertical:has(.#{base.$prefix}-menu__group).#{$component}__menu .#{base.$prefix}-menu__group {
+    padding: 4px;
 }
 
 // Baseline select menu selected option uses SurfaceContainerHighest (M3 Text field - Select,

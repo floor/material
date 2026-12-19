@@ -29,9 +29,20 @@ const tables: ComponentTables = {
       ),
     ),
   },
+  // The composite menu list-item .type values are null in the pinned M3
+  // catalogue and the Compose 1.5.0 pin declares no menu list-item label-text
+  // type token, so the reference side has no comparable value.
+  declared: [
+    ...variants.map(variant => ({
+      suffix: `md.comp.${variant}-autocomplete.menu.list-item.label-text.type`,
+      reason: "The measured pair is 14px, weight 500, line-height 20px, tracking 0.1px (LabelLarge). The pinned M3 catalogue carries a null composite .type value and the Compose 1.5.0 pin declares no menu list-item label-text type token (MenuTokens.kt, FilledAutocompleteTokens.kt, OutlinedAutocompleteTokens.kt), so the reference side has no comparable value; the individual font, size, weight, line-height and tracking tokens are measured separately.",
+    })),
+  ],
   // Filled hover draws the state layer as a gradient on the input. The colour
   // reader scores a solid background, so those tokens stay hand-measured or
-  // unbound. Outlined hover draws no layer; its rows are hand-measured.
+  // unbound. Outlined hover paints the on-surface 8% layer on the input in
+  // Expressive; outlined autocomplete hover is not implemented (#1306), so
+  // its rows are hand-measured.
   manual: [
     { suffix: "state-layer.color", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined autocomplete hover is not implemented (#1306)." },
     { suffix: "state-layer.opacity", reason: "Filled hover paints the state layer as a CSS gradient on the input. Outlined autocomplete hover is not implemented (#1306)." },
@@ -41,7 +52,7 @@ const tables: ComponentTables = {
     { suffix: "md.comp.filled-autocomplete.text-field.focus.active-indicator.height", reason: "Autocomplete variant not implemented (#1306)." },
     { suffix: "md.comp.outlined-autocomplete.text-field.container.color", reason: "Autocomplete variant not implemented (#1306); plain outlined text field container is transparent." },
     { suffix: "md.comp.outlined-autocomplete.text-field.hover.label-text.color", reason: "Autocomplete variant not implemented (#1306); plain outlined text field hover label is OnSurface." },
-    { suffix: "md.comp.outlined-autocomplete.text-field.focus.outline.width", reason: "Autocomplete variant not implemented (#1306); plain outlined text field focus outline is 3dp." },
+    { suffix: "md.comp.outlined-autocomplete.text-field.focus.outline.width", reason: "Autocomplete variant not implemented (#1306); the 3.16 opt-in keeps the baseline 3dp focus outline, while the Expressive default keeps the rest 1px outline-variant line." },
   ],
   cases: variants.flatMap(variant => [
     // Resting unpopulated label-text metrics come from light/rest; coverage/rest

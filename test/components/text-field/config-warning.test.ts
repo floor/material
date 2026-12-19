@@ -42,7 +42,7 @@ test("every supported key stays quiet, on the factory and the element path", () 
   const field = mount(createTextField({
     type: "text", variant: "outlined", density: "compact", name: "n", label: "l",
     value: "v", placeholder: "p", required: true, noAsterisk: true, disabled: false,
-    readonly: false, maxLength: 20, pattern: ".*", autocomplete: "off",
+    readonly: false, maxLength: 20, rows: 2, pattern: ".*", autocomplete: "off",
     inputMode: "numeric", enterKeyHint: "send", controlLabelOnly: true,
     leadingIcon: "<svg></svg>", trailingIcon: "<svg></svg>", trailingIconLabel: "Clear",
     onTrailingClick: () => {}, supportingText: "s", error: false, prefixText: "pre",

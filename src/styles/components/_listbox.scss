@@ -52,7 +52,7 @@ $component: "#{base.$prefix}-listbox";
         width: 100%;
         box-sizing: border-box;
         cursor: pointer;
-        user-select: none;
+        @include m.touch-control;
         color: t.color("on-surface");
         white-space: nowrap;
         text-overflow: ellipsis;

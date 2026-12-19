@@ -44,7 +44,10 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["active-container-radius/segmented/active", "Active submenu corner radius", "shape", "standard/submenu-active", css("childMenu", "borderTopLeftRadius"), "SegmentedMenuTokens.ActiveContainerShape", "segmented"],
   ["container-elevation/segmented/rest", "Group surface elevation", "elevation", "segmented/light/unselected/rest", { part: "group", read: "elevation" }, "SegmentedMenuTokens.ContainerElevation", "segmented"],
   ["group-container-colour/segmented/rest", "Standard group surface colour", "colour", "segmented/light/unselected/rest", css("group", "backgroundColor"), "SegmentedMenuTokens.GroupContainerColor", "segmented"],
-  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "item", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
+  // The group's own padding, read at the list it wraps: the item's painted
+  // inset additionally carries the item's target-slot margin, which is not
+  // what the token describes (#1778).
+  ["group-padding/segmented/rest", "Group padding", "spacing", "segmented/light/unselected/rest", { part: "groupList", inset: "top", relativeTo: "group" }, "SegmentedMenuTokens.GroupPadding", "segmented"],
   ["group-inner-corner/segmented/rest", "Group inner corner radius", "shape", "segmented/light/unselected/rest", css("group", "borderBottomLeftRadius"), "SegmentedMenuTokens.GroupShape", "segmented"],
   ["inactive-container-radius/segmented/inactive", "Inactive opener menu corner radius", "shape", "standard/submenu-active", css("root", "borderTopLeftRadius"), "SegmentedMenuTokens.InactiveContainerShape", "segmented"],
   ["item-height/segmented/rest", "One-line item height", "size", "segmented/light/unselected/rest", { part: "item", box: "height" }, "SegmentedMenuTokens.Item", "segmented"],
@@ -182,6 +185,9 @@ export const menuCoverageSpecs: RowSpec[] = [
   cited("md.comp.menus.vibrant.icon-button.selected.container.color", "Owned icon-button vibrant selected container colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerButton", "backgroundColor"), "vibrant"),
   cited("md.comp.menus.vibrant.icon-button.selected.icon.color", "Owned icon-button vibrant selected icon colour", "colour", "owned-icon-button/vibrant/selected/rest", css("openerIcon", "color"), "vibrant"),
   cited("md.comp.menus.vibrant.icon-button.selected.disabled.icon.color", "Owned icon-button vibrant selected disabled icon colour", "colour", "owned-icon-button/vibrant/selected/disabled", css("openerIcon", "color"), "vibrant"),
+  // Section label colours (#1383).
+  cited("md.comp.menus.standard.section-label-text.color", "Standard section-label colour", "colour", "section-label/standard/rest", css("sectionLabel", "color"), "standard"),
+  cited("md.comp.menus.vibrant.section-label-text.color", "Vibrant section-label colour", "colour", "section-label/vibrant/rest", css("sectionLabel", "color"), "vibrant"),
   // Horizontal menu (#1134): 20 container, item, and icon-only tokens.
   cited("md.comp.menus.horizontal.container.top-space", "Horizontal container top space", "spacing", "horizontal/unselected/rest", css("root", "paddingTop"), "horizontal"),
   cited("md.comp.menus.horizontal.container.bottom-space", "Horizontal container bottom space", "spacing", "horizontal/unselected/rest", css("root", "paddingBottom"), "horizontal"),

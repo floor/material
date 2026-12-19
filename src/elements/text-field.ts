@@ -26,6 +26,7 @@
  */
 
 import { bindSuggestions } from "../components/text-field/features/suggestions";
+import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
@@ -117,12 +118,12 @@ const textFieldSpec = {
   // field is not rendered at all, as a `hidden` host is not: it takes no space
   // before upgrade (the pre-upgrade rule) and none after, and its value still
   // submits with the form.
-  hostStyles: ":host>*{width:100%}:host([type='hidden' i]){display:none}",
+  hostStyles: ":host>*{width:100%}:host([type='multiline' i])>*{height:100%}:host([type='hidden' i]){display:none}",
   attributes: {
     variant: {
       type: "string",
       config: "variant",
-      update: (c, v) => void c.setVariant(v === "outlined" ? "outlined" : "filled"),
+      update: (c, v) => void c.setVariant(v === "outlined" ? "outlined" : v === "baseline" ? "baseline" : "filled"),
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     label: { type: "string", config: "label" },
@@ -183,6 +184,18 @@ const textFieldSpec = {
       },
     },
     maxlength: { type: "number", config: "maxLength", update: inputAttribute("maxlength") },
+    // Multiline only: rows fixes the visible line count, max-rows caps
+    // auto-grow. Both update live, and rows wins over max-rows.
+    rows: {
+      type: "number",
+      config: "rows",
+      update: (c, _v, host) => applyTextFieldRows(c.element, c.input, host.getAttribute("rows"), host.getAttribute("max-rows")),
+    },
+    "max-rows": {
+      type: "number",
+      config: "maxRows",
+      update: (c, _v, host) => applyTextFieldRows(c.element, c.input, host.getAttribute("rows"), host.getAttribute("max-rows")),
+    },
     pattern: { type: "string", config: "pattern", update: inputAttribute("pattern") },
     // The input's required and the label's asterisk together
     required: { type: "boolean", config: "required", update: (c, v) => void c.setRequired(!!v) },
@@ -194,7 +207,16 @@ const textFieldSpec = {
     enterkeyhint: { type: "string", config: "enterKeyHint", update: inputAttribute("enterkeyhint") },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
-  config: host => choices.has(host) ? { suggestions: choices.get(host) } : {},
+  config: host => {
+    const config: Record<string, unknown> = choices.has(host) ? { suggestions: choices.get(host) } : {};
+    // read() drops a non-numeric rows/max-rows attribute; keep its raw text so
+    // the rows feature still warns that the invalid value is ignored.
+    const rows = host.getAttribute("rows");
+    if (rows !== null && Number.isNaN(Number(rows))) config.rows = rows;
+    const maxRows = host.getAttribute("max-rows");
+    if (maxRows !== null && Number.isNaN(Number(maxRows))) config.maxRows = maxRows;
+    return config;
+  },
   properties: {
     suggestions: {
       get: c => choices.get(owner(c)),

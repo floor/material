@@ -47,6 +47,7 @@ interface Run {
   head_repository?: { id: number };
   repository: { id: number };
   updated_at: string;
+  run_attempt?: number;
 }
 
 export interface MergeProof {
@@ -130,30 +131,40 @@ const parentsMatch = (commit: Commit, before: string, head: string): boolean =>
  * inputs. A pull request's fast-tier run records no receipt (the workflow
  * writes one on a full run only), so it never counts.
  */
-export async function verifyMainCi(push: MainPush, evidence: Evidence) {
+export function verifyMainCi(push: MainPush, evidence: Evidence) {
+  return verifyBranchCi(push, evidence, "main");
+}
+
+export function verifyNextMergeCi(push: MainPush, evidence: Evidence) {
+  return verifyBranchCi(push, evidence, "next");
+}
+
+async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main" | "next") {
   try {
-    assert(push.ref === "refs/heads/main" && push.created === false && push.deleted === false && push.forced === false,
-      "this is not a regular push to main");
+    assert(push.ref === `refs/heads/${branch}` && push.created === false && push.deleted === false && push.forced === false,
+      `this is not a regular push to ${branch}`);
     assert(sha.test(push.before) && sha.test(push.after) && positiveId(push.repository.id), "push identity is missing");
     const root = `repos/${push.repository.full_name}`;
 
     // The merge queue tests the commit it then pushes: a green run of this
     // workflow on that very commit is the proof, with nothing to compare. It
     // is a full run by construction (every job runs on `merge_group`).
-    const queued = new URLSearchParams({ event: "merge_group", head_sha: push.after, per_page: "5" });
-    const { workflow_runs: queueRuns } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${queued}`);
-    const queueRun = queueRuns.find(run => positiveId(run.id) && run.event === "merge_group" &&
-      run.path === ".github/workflows/ci.yml" && run.repository.id === push.repository.id && run.head_sha === push.after &&
-      run.status === "completed" && run.conclusion === "success");
-    if (queueRun) {
-      const pushed = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
-      assert(pushed.sha === push.after && sha.test(pushed.tree.sha), "the pushed commit could not be read");
-      return { covered: true as const, run: queueRun.id, pull: 0, tree: pushed.tree.sha };
+    if (branch === "main") {
+      const queued = new URLSearchParams({ event: "merge_group", head_sha: push.after, per_page: "5" });
+      const { workflow_runs: queueRuns } = await evidence.api<{ workflow_runs: Run[] }>(`${root}/actions/workflows/ci.yml/runs?${queued}`);
+      const queueRun = queueRuns.find(run => positiveId(run.id) && run.event === "merge_group" &&
+        run.path === ".github/workflows/ci.yml" && run.repository.id === push.repository.id && run.head_sha === push.after &&
+        run.status === "completed" && run.conclusion === "success");
+      if (queueRun) {
+        const pushed = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
+        assert(pushed.sha === push.after && sha.test(pushed.tree.sha), "the pushed commit could not be read");
+        return { covered: true as const, run: queueRun.id, pull: 0, tree: pushed.tree.sha };
+      }
     }
 
     const pulls = await evidence.api<Pull[]>(`${root}/commits/${push.after}/pulls?per_page=100`);
     const candidates = pulls.filter(pull => pull.merge_commit_sha === push.after && pull.merged_at &&
-      pull.base.ref === "main" && pull.base.repo.id === push.repository.id);
+      pull.base.ref === branch && pull.base.repo.id === push.repository.id);
     assert(candidates.length === 1, "no unique merged pull request for the push");
     const [pull] = candidates;
     assert(positiveId(pull.number) && sha.test(pull.head.sha), "the final PR head is missing");
@@ -163,6 +174,12 @@ export async function verifyMainCi(push: MainPush, evidence: Evidence) {
     const commit = await evidence.api<Commit>(`${root}/git/commits/${push.after}`);
     assert(commit.sha === push.after && sha.test(commit.tree.sha) && parentsMatch(commit, push.before, pull.head.sha),
       "the push is not a single merge of the PR's final head");
+
+    if (branch === "next") {
+      const head = await evidence.api<Commit>(`${root}/git/commits/${pull.head.sha}`);
+      assert(head.sha === pull.head.sha && head.tree.sha === commit.tree.sha,
+        "the PR head tree does not match next");
+    }
 
     const query = new URLSearchParams({
       event: "pull_request", branch: pull.head.ref, head_sha: pull.head.sha,
@@ -179,11 +196,12 @@ export async function verifyMainCi(push: MainPush, evidence: Evidence) {
       "the size proof is not for this PR and run");
     const tested = await evidence.api<Commit>(`${root}/git/commits/${proof.merge}`);
     assert(tested.sha === proof.merge && parentsMatch(tested, push.before, pull.head.sha) && tested.tree.sha === commit.tree.sha,
-      "the tested PR merge tree does not match main");
+      `the tested PR merge tree does not match ${branch}`);
     const { tag, commit: sizeBase } = await evidence.sizeBase(push.before);
     assert(tag === proof.sizeTag && sha.test(sizeBase) && sizeBase === proof.sizeBase && proof.body === bodyHash(pull.body),
       "the size gate inputs have changed");
-    return { covered: true as const, run: run.id, pull: pull.number, tree: tested.tree.sha };
+    const result = { covered: true as const, run: run.id, pull: pull.number, tree: tested.tree.sha };
+    return branch === "next" ? { ...result, prHead: pull.head.sha, prAttempt: run.run_attempt } : result;
   } catch (error) {
     return { covered: false as const, reason: error instanceof Error ? error.message : "proof unavailable" };
   }
@@ -445,7 +463,7 @@ async function command(args: string[]): Promise<string> {
   return output.trim();
 }
 
-function ghEvidence(repository: string): PublishEvidence {
+export function ghEvidence(repository: string): PublishEvidence {
   return {
     async api<T>(path: string): Promise<T> {
       return JSON.parse(await command(["gh", "api", path])) as T;

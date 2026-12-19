@@ -1038,6 +1038,7 @@
   "ExtendedFabVariant": {
     "kind": "union",
     "members": [
+      "\"branded\"",
       "\"primary\"",
       "\"primary-container\"",
       "\"secondary\"",
@@ -1494,7 +1495,8 @@
     "members": [
       "MenuDivider",
       "MenuGap",
-      "MenuItem<TData>"
+      "MenuItem<TData>",
+      "MenuSectionLabel"
     ]
   },
   "MenuPosition": {
@@ -1911,6 +1913,12 @@
       "string"
     ]
   },
+  "ScrollFieldElementConfig": {
+    "kind": "extends",
+    "bases": [
+      "ScrollFieldConfig"
+    ]
+  },
   "ScrollFieldEventType": {
     "kind": "union",
     "members": [
@@ -1933,6 +1941,21 @@
       "ScrollFieldOption",
       "number",
       "string"
+    ]
+  },
+  "ScrollFieldLabelAlign": {
+    "kind": "union",
+    "members": [
+      "\"center\"",
+      "\"end\"",
+      "\"start\""
+    ]
+  },
+  "ScrollFieldLabelPosition": {
+    "kind": "union",
+    "members": [
+      "\"bottom\"",
+      "\"top\""
     ]
   },
   "ScrollFieldMode": {
@@ -2531,6 +2554,7 @@
   "TextFieldVariant": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
     ]

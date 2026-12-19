@@ -310,7 +310,7 @@ test("reflections, live control state, selector lists, inert canvas and CSS prop
   }); restored();
 });
 
-test("all 39 defaults repeatedly mount detached and leave no late work, listeners or observers", async () => {
+test("all 40 defaults repeatedly mount detached and leave no late work, listeners or observers", async () => {
   const failures: unknown[] = [];
   let callbacks = 0;
   const onError = (...args: unknown[]) => { failures.push(args); };
@@ -318,7 +318,7 @@ test("all 39 defaults repeatedly mount detached and leave no late work, listener
   console.error = onError;
   process.on("uncaughtException", onError); process.on("unhandledRejection", onError);
   try {
-    expect(Object.keys(elements)).toHaveLength(39);
+    expect(Object.keys(elements)).toHaveLength(40);
     for (let iteration = 0; iteration < 2; iteration++) {
       for (const { spec: definition } of Object.values(elements)) {
         let resources: ServerResources;
@@ -373,7 +373,9 @@ test("text field and select disposal reset the shared batch for a subsequent nor
     const label = field.element.querySelector(".mtrl-text-field__label")!;
     Object.defineProperty(label, "offsetWidth", { value: 100 });
     await new Promise((resolve) => nativeTimeout(resolve, 30));
-    expect((field.element.querySelector(".mtrl-text-field__outline-notch") as HTMLElement).style.width).toBe("83px");
+    // Expressive outlined draws one continuous ring: there is no notch to
+    // measure, so the normal DOM lifecycle settles without writing a width.
+    expect((field.element.querySelector(".mtrl-text-field__outline-notch") as HTMLElement).style.width).toBe("");
   } finally {
     field!?.destroy(); view.close();
     keys.forEach((key, index) => previous[index] ? Object.defineProperty(globalThis, key, previous[index]!) : Reflect.deleteProperty(globalThis, key));
