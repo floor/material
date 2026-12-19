@@ -11,6 +11,7 @@ import { MENU, type MenuOwner } from "../menu/inner";
 import { makeMenu } from "./features/menu";
 import type { OnDemandMenu } from "../menu/on-demand";
 import { SPLIT_BUTTON_CLASSES, SPLIT_BUTTON_EVENTS } from "./constants";
+import { PREFIX } from "../../core/config";
 
 interface ApiOptions {
   config: SplitButtonConfig;
@@ -26,7 +27,7 @@ export const withAPI =
   ({ config, lifecycle }: ApiOptions) =>
   (component: BaseComponent): SplitButtonComponent => {
     const element = component.element;
-    const prefix = config.prefix || "mtrl";
+    const prefix = config.prefix || PREFIX;
     const { leading, trailing } = component;
     let menu = component[MENU];
     const expandedClass = `${prefix}-${SPLIT_BUTTON_CLASSES.EXPANDED}`;

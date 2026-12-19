@@ -1,6 +1,7 @@
 // src/components/snackbar/position.ts
 import { BaseComponent, SnackbarPosition } from './types';
 import { SNACKBAR_POSITIONS } from './constants';
+import { PREFIX } from "../../core/config";
 
 /**
  * Position configuration for the withPosition function
@@ -21,7 +22,7 @@ const isPosition = (value: unknown): value is SnackbarPosition =>
  */
 export const withPosition = (config: PositionConfig) =>
   <C extends BaseComponent>(component: C): C & Required<Pick<BaseComponent, 'position'>> => {
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     let position: SnackbarPosition = isPosition(config.position) ? config.position : SNACKBAR_POSITIONS.CENTER;
 
     const className = (value: SnackbarPosition): string => `${prefix}-snackbar--${value}`;

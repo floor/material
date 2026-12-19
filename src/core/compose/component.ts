@@ -12,6 +12,7 @@ import {
   removeEventHandlers,
 } from "../dom/create";
 import { trackFactoryDirection } from "../dom/direction";
+import { markPrefixUsed, PREFIX } from "../config";
 import {
   normalizeEvent,
   hasTouchSupport,
@@ -141,7 +142,7 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
   // the hand-written pre-API interfaces could never match.
   config: config as BaseComponent["config"] & T,
   componentName: config.componentName,
-  ...withPrefix(config.prefix || "mtrl"),
+  ...withPrefix((markPrefixUsed(), config.prefix || PREFIX)),
 
   /**
    * Manages the touch interaction state for the component.

@@ -536,6 +536,15 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   // declaration follows the same rule as the compiler-emitted ones.
   await writeFile(`${outdir}/elements/preupgrade.d.ts`,
     `export declare const preupgradeStyles: (prefix?: string) => string;\n`);
+
+  // Opt-in `m-` prefix shadow stylesheets (#1950): registers the default
+  // element stylesheets and switches PREFIX to 'm'; `elements/styles.ts`
+  // derives each `m-` shadow sheet on first use (0 extra CSS shipped).
+  await writeFile(`${outdir}/elements/styles-m.js`,
+    `import { setPrefix } from "../core/config.js";\n` +
+    `import "./css/index.js";\n` +
+    `setPrefix("m");\n`);
+  await writeFile(`${outdir}/elements/styles-m.d.ts`, "export {};\n");
 }
 
 /** Partials in src/styles/elements that are shared, not an element's. */

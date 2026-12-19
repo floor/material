@@ -198,11 +198,18 @@ export const keepingControl = (keyOf: FocusKey, check?: FocusCheck): Keeping =>
   keepingFocus(undefined, keyOf, (root, node, key, before) =>
     enabled(root, node) && (!check || check(root, node, key, before)));
 
-export const keepingSingleControl = (selector: string, container?: string): Keeping => {
-  const find = (root: ShadowRoot) => uniqueMatch(root, selector, node => {
-    const owner = container ? node.closest(container) : node;
-    return owner?.parentNode === root;
-  });
+export const keepingSingleControl = (
+  selector: string | (() => string),
+  container?: string | (() => string),
+): Keeping => {
+  const find = (root: ShadowRoot) => {
+    const sel = typeof selector === "function" ? selector() : selector;
+    const cont = typeof container === "function" ? container() : container;
+    return uniqueMatch(root, sel, node => {
+      const owner = cont ? node.closest(cont) : node;
+      return owner?.parentNode === root;
+    });
+  };
   return {
     capture(root, expire) {
       const node = root.activeElement;
