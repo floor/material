@@ -26,4 +26,4 @@ focused test. We will help with fixtures, lint and the remaining checks on your 
 
 ## Gates
 
-Maintainer agents from three different labs review the change. CI must pass on the final commit.
+An outside pull request requires green GitHub CI at the exact head and approvals from three labs other than the author's at the exact commit.
