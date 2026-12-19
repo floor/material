@@ -97,10 +97,11 @@ export const COMPONENTS = [
 
 export type ComponentName = (typeof COMPONENTS)[number]["name"];
 
-// Static component imports. A marker from one of these may appear in the
-// bundle even though the consumer did not import that component.
-// Dynamic imports are not listed: progress must not be in button's entry
-// chunk, and button must not be in card's.
+// Static component imports. A marker from one of these may appear in a
+// scenario's initial graph even though the consumer did not import that
+// component. Dynamic imports are listed separately below: a leaked static
+// import must still fail, and a known lazy dependency is allowed only in
+// deferred chunks.
 export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
   "button-group": ["button", "icon-button"],
   dialog: ["button", "divider"],
@@ -113,6 +114,17 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
   "split-button": ["button"],
   toolbar: ["button", "icon-button"],
   "fab-menu": ["button", "fab"],
+};
+
+// Component code pulled only through a dynamic import from the named
+// component's own modules; allowed in deferred chunks, never in the initial
+// graph of a consumer that does not statically depend on it.
+export const KNOWN_DEFERRED_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
+  button: ["progress"],
+  card: ["button"],
+  "fab-menu": ["menu"],
+  "icon-button": ["tooltip"],
+  "split-button": ["menu"],
 };
 
 export const SCENARIO_DEFS = [
@@ -294,6 +306,23 @@ const allowed = (name: ComponentName): ReadonlySet<ComponentName> => {
   return names;
 };
 
+const allowedDeferred = (name: ComponentName): ReadonlySet<ComponentName> => {
+  const names = new Set<ComponentName>(allowed(name));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const component of [...names]) {
+      for (const dep of KNOWN_DEFERRED_DEPS[component] ?? []) {
+        if (!names.has(dep)) {
+          names.add(dep);
+          changed = true;
+        }
+      }
+    }
+  }
+  return names;
+};
+
 /** A scenario whose entry is a component's own module, not the package root. */
 const SCENARIO_COMPONENTS: Partial<Record<ScenarioName, ComponentName>> = {
   "datepicker-deferred": "datepicker",
@@ -320,11 +349,41 @@ export interface Result {
   deltaKB: number;
 }
 
-interface TreeShakeFailure {
+export interface TreeShakeFailure {
   scenario: string;
   leaked: string;
   marker: string;
 }
+
+/** Markers found in an initial or deferred chunk the scenario does not allow. */
+export const leakFailures = (
+  initialBundles: ReadonlyMap<string, string>,
+  deferredBundles: ReadonlyMap<string, string>,
+  markers: ReadonlyMap<ComponentName, readonly string[]>,
+  keepInitial: (scenario: string) => ReadonlySet<ComponentName>,
+  keepDeferred: (scenario: string) => ReadonlySet<ComponentName>,
+): TreeShakeFailure[] => {
+  const failures: TreeShakeFailure[] = [];
+  for (const scenario of initialBundles.keys()) {
+    if (scenario === "all") continue;
+    const initial = initialBundles.get(scenario) ?? "";
+    const deferred = deferredBundles.get(scenario) ?? "";
+    const allowedInitial = keepInitial(scenario);
+    const allowedLazy = keepDeferred(scenario);
+    for (const component of COMPONENTS) {
+      for (const marker of markers.get(component.name) ?? []) {
+        if (
+          (!allowedInitial.has(component.name) && quotes(initial, marker))
+          || (!allowedLazy.has(component.name) && quotes(deferred, marker))
+        ) {
+          failures.push({ scenario, leaked: component.name, marker });
+          break;
+        }
+      }
+    }
+  }
+  return failures;
+};
 
 interface BuiltChunk {
   readonly path: string;
@@ -450,6 +509,7 @@ export interface ScenarioBuild {
   readonly initialBytes: Uint8Array;
   readonly deferredBytes: Uint8Array;
   readonly texts: readonly string[];
+  readonly deferredTexts: readonly string[];
 }
 
 /**
@@ -503,7 +563,12 @@ export const buildScenario = async (
       const chunk = byPath.get(path);
       if (chunk) texts.push(await chunk.text());
     }
-    return { initialBytes, deferredBytes, texts };
+    const deferredTexts: string[] = [];
+    for (const path of graph.deferred) {
+      const chunk = byPath.get(path);
+      if (chunk) deferredTexts.push(await chunk.text());
+    }
+    return { initialBytes, deferredBytes, texts, deferredTexts };
   } finally {
     process.chdir(previousCwd);
   }
@@ -529,7 +594,9 @@ const main = async (): Promise<void> => {
   rmSync(scratch, { recursive: true, force: true });
   mkdirSync(scratch, { recursive: true });
   const results: Result[] = [];
-  const bundles = new Map<ScenarioName, string>();
+  const bundles = new Map<string, string>();
+  const initialBundles = new Map<string, string>();
+  const deferredBundles = new Map<string, string>();
   const buildFailures: ScenarioName[] = [];
   const scenarios: readonly Scenario[] = SCENARIO_DEFS;
 
@@ -541,12 +608,17 @@ const main = async (): Promise<void> => {
       continue;
     }
 
-    const { initialBytes, deferredBytes, texts } = built;
+    const { initialBytes, deferredBytes, texts, deferredTexts } = built;
     const gzBytes = gzipSync(initialBytes).byteLength;
     const brBytes = brotliBytes(initialBytes);
     const deferredGzBytes = deferredBytes.byteLength === 0 ? 0 : gzipSync(deferredBytes).byteLength;
 
-    bundles.set(scenario.name, texts.join("\n"));
+    // Markers may survive in a component's own deferred chunk. Leak checks
+    // read initial and deferred chunks separately so a known lazy dependency
+    // is allowed only where it is actually reached.
+    initialBundles.set(scenario.name, texts.join("\n"));
+    deferredBundles.set(scenario.name, deferredTexts.join("\n"));
+    bundles.set(scenario.name, [...texts, ...deferredTexts].join("\n"));
     results.push({
       name: scenario.name,
       minBytes: initialBytes.byteLength,
@@ -583,25 +655,21 @@ const main = async (): Promise<void> => {
     });
   }
 
-  for (const scenario of scenarios) {
-    if (scenario.name === "all") continue;
-    const bundle = bundles.get(scenario.name);
-    if (!bundle) continue;
-    // core and the shapes scenarios may carry no component at all
-    const keep =
-      scenario.name === "core" || scenario.name === "shapes" || scenario.name === "shape-heart"
-        ? new Set<ComponentName>()
-        : allowed(SCENARIO_COMPONENTS[scenario.name] ?? scenario.name as ComponentName);
-    for (const component of COMPONENTS) {
-      if (keep.has(component.name)) continue;
-      for (const marker of markers.get(component.name) ?? []) {
-        if (quotes(bundle, marker)) {
-          treeShakeFailures.push({ scenario: scenario.name, leaked: component.name, marker });
-          break;
-        }
-      }
+  // core and the shapes scenarios may carry no component at all
+  const keepFor = (scenario: string, deferred: boolean): ReadonlySet<ComponentName> => {
+    if (scenario === "core" || scenario === "shapes" || scenario === "shape-heart") {
+      return new Set<ComponentName>();
     }
-  }
+    const name = SCENARIO_COMPONENTS[scenario as ScenarioName] ?? scenario as ComponentName;
+    return deferred ? allowedDeferred(name) : allowed(name);
+  };
+  treeShakeFailures.push(...leakFailures(
+    initialBundles,
+    deferredBundles,
+    markers,
+    (scenario) => keepFor(scenario, false),
+    (scenario) => keepFor(scenario, true),
+  ));
 
   const coreGz = results.find((result) => result.name === "core")?.gzKB ?? 0;
   for (const result of results) result.deltaKB = result.gzKB - coreGz;
