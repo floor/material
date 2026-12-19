@@ -372,11 +372,12 @@ describe("release automation workflow files", () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): Record<string, unknown> } };
   const pinnedSha = /@[0-9a-f]{40}$/;
 
-  test("backport-label.yml, backport.yml, weekly-minor.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
+  test("backport-label.yml, backport.yml, weekly-minor.yml, preview-after-nightly.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
     for (const file of [
       ".github/workflows/backport-label.yml",
       ".github/workflows/backport.yml",
       ".github/workflows/weekly-minor.yml",
+      ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
     ]) {
       const wf = YAML.parse(await Bun.file(file).text()) as {
@@ -419,7 +420,14 @@ describe("release automation workflow files", () => {
     expect(minorWf.on.workflow_dispatch).toBeTruthy();
     expect(minorWf.jobs["weekly-minor"].permissions).toEqual({ actions: "write", contents: "write", "pull-requests": "write" });
 
-    expect(await Bun.file(".github/workflows/preview-after-nightly.yml").exists()).toBe(false);
+    const previewRelayWf = YAML.parse(await Bun.file(".github/workflows/preview-after-nightly.yml").text()) as {
+      on: { workflow_run: { workflows: string[]; types: string[] } };
+      concurrency: { group: string };
+      jobs: { "dispatch-preview": { permissions: Record<string, string> } };
+    };
+    expect(previewRelayWf.on.workflow_run).toEqual({ workflows: ["CI"], types: ["completed"] });
+    expect(previewRelayWf.concurrency.group).not.toBe("material-npm-publish");
+    expect(previewRelayWf.jobs["dispatch-preview"].permissions).toEqual({ actions: "write", contents: "read" });
 
     const publishText = await Bun.file(".github/workflows/publish.yml").text();
     const publishWf = YAML.parse(publishText) as {
