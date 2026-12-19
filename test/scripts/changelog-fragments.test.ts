@@ -495,9 +495,13 @@ describe("a main release import into next", () => {
       [neverShipped]: "Section: Fixed\n\nRemoved on main without a release entry.\n",
       [stillOnMain]: "Section: Fixed\n\nStill pending on both branches.\n",
     },
-    base: { [onNextOnly]: `Section: Fixed\n\n${dialog3172}\n` },
+    base: {
+      [onNextOnly]: `Section: Fixed\n\n${dialog3172}\n`,
+      ".changes/unreleased-on-next.md": "Section: Fixed\n\n**Button**: unreleased next-only fix (#999)\n",
+    },
     main: { "CHANGELOG.md": after3172, [progressPath]: null, [dialogPath]: null, [neverShipped]: null },
   };
+  const unreleasedOnNext = ".changes/unreleased-on-next.md";
   const sync3172 = { "CHANGELOG.md": after3172, [progressPath]: null, [dialogPath]: null };
 
   test("accepts the 3.17.2 sync with its Unreleased move and consumed fragments", () => {
@@ -519,7 +523,15 @@ describe("a main release import into next", () => {
     }, release3172);
   });
 
-  test.each([neverShipped, stillOnMain, onNextOnly])("rejects deleting %s in the 3.17.2 sync", path => {
+  test("accepts deleting a cherry-picked next-only fragment whose exact entry shipped in the imported release (#1942)", () => {
+    fixture(({ commit, check, base, main }) => {
+      const result = check(commit("3.17.2 sync with cherry-picked fragment", { ...sync3172, [onNextOnly]: null }, [base, main]));
+      expect(result.stderr.toString()).toBe("");
+      expect(result.exitCode).toBe(0);
+    }, release3172);
+  });
+
+  test.each([neverShipped, stillOnMain, unreleasedOnNext])("rejects deleting %s in the 3.17.2 sync", path => {
     fixture(({ commit, check, base, main }) => {
       const result = check(commit("unproved fragment deletion", { ...sync3172, [path]: null }, [base, main]));
       expect(result.exitCode).toBe(1);
