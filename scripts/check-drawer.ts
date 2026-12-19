@@ -222,6 +222,28 @@ try {
   await page.evaluate(() => window.mountDrawer({ variant: 'standard', open: true }));
   const selectedPill = await page.locator('[data-id="inbox"] .mtrl-drawer__active-indicator').boundingBox();
   assert.equal(selectedPill?.width, 336, 'the standard selected pill is 336dp including the border compensation');
+  // M3 standard navigation drawer: large end corners (0, 16, 16, 0), mirrored
+  // in RTL (m3.material.io/components/navigation-drawer/specs, read 2026-12-19).
+  const priorDirection = await page.evaluate(() => document.documentElement.dir);
+  const standardCorners = async (direction: "ltr" | "rtl", position: "start" | "end") => {
+    await page.evaluate(({ direction, position }) => {
+      document.documentElement.dir = direction;
+      window.mountDrawer({ variant: "standard", position, open: true });
+    }, { direction, position });
+    await settle(page);
+    return page.locator(".mtrl-drawer__sheet").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+    });
+  };
+  assert.deepEqual(await standardCorners("ltr", "start"), ["0px", "16px", "16px", "0px"], "standard start drawer corners");
+  assert.deepEqual(await standardCorners("ltr", "end"), ["16px", "0px", "0px", "16px"], "standard end drawer corners");
+  assert.deepEqual(await standardCorners("rtl", "start"), ["16px", "0px", "0px", "16px"], "RTL standard start drawer corners");
+  assert.deepEqual(await standardCorners("rtl", "end"), ["0px", "16px", "16px", "0px"], "RTL standard end drawer corners");
+  await page.evaluate((direction) => {
+    document.documentElement.dir = direction;
+    window.mountDrawer({ variant: "standard", open: true });
+  }, priorDirection);
   // Reduced motion stops movement and keeps fades: nothing that moves or resizes the drawer may transition
   const reduced = await page.locator('.mtrl-drawer').evaluate(el => getComputedStyle(el).transitionProperty);
   assert(!/transform|width|height|top|left|inset/.test(reduced), `Drawer still moves under reduced motion: ${reduced}`);

@@ -169,8 +169,8 @@ $component: '#{base.$prefix}-radios';
   }
 
   // Hover and focus use on-surface when unselected and primary when selected.
-  // Compose's radio ripple takes the content colour from its Surface, so
-  // both selection states press with on-surface on the default Surface.
+  // M3's unselected pressed state layer is primary; selected pressed stays
+  // on-surface.
   &__ripple {
     position: absolute;
     inset: 0;
@@ -190,7 +190,7 @@ $component: '#{base.$prefix}-radios';
 
     #{$input} ~ #{$label}:hover #{$ripple} { background-color: t.alpha('on-surface', v.state('hover-state-layer-opacity')); }
     #{$input}:focus-visible ~ #{$label} #{$ripple} { background-color: t.alpha('on-surface', v.state('focus-state-layer-opacity')); }
-    #{$input} ~ #{$label}:active #{$ripple} { background-color: t.alpha('on-surface', v.state('pressed-state-layer-opacity')); }
+    #{$input} ~ #{$label}:active #{$ripple} { background-color: t.alpha('primary', v.state('pressed-state-layer-opacity')); }
 
     #{$input}:checked ~ #{$label}:hover #{$ripple} { background-color: t.alpha('primary', v.state('hover-state-layer-opacity')); }
     #{$input}:checked:focus-visible ~ #{$label} #{$ripple} { background-color: t.alpha('primary', v.state('focus-state-layer-opacity')); }
