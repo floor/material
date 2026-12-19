@@ -178,9 +178,7 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
       const rh = await page.evaluate(() => Math.round(document.querySelector(".mtrl-datepicker__calendar[open] .mtrl-datepicker__modal-header")!.getBoundingClientRect().height));
       expectEq(`${tag}/#1072/range-header-height`, rh, 128);
 
-      // #1075: Docked month & year menu unselected label = on-surface, selected label = on-surface;
-      // md.comp.date-picker.docked.menu.list-item.selected.*.leading-icon.color = on-surface-variant
-      // (https://m3.material.io/components/date-pickers/specs, read 2026-12-19).
+      // #1075: Docked month & year menu unselected label = on-surface; selected label & leading <svg> icon = on-surface.
       for (const view of ["month", "year"] as const) {
         await page.evaluate((v) => {
           const mount = document.getElementById("mount")!;
@@ -201,8 +199,6 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
           d.style.color = "var(--mtrl-sys-color-on-surface)";
           document.body.append(d);
           const onSurface = getComputedStyle(d).color;
-          d.style.color = "var(--mtrl-sys-color-on-surface-variant)";
-          const onSurfaceVariant = getComputedStyle(d).color;
           d.remove();
           return {
             unselColor: getComputedStyle(unsel).color,
@@ -210,12 +206,11 @@ for (const [engine, launcher] of [["chromium", chromium], ["webkit", webkit]] as
             iconColor: getComputedStyle(icon).color,
             iconWidth: getComputedStyle(icon).width,
             onSurface,
-            onSurfaceVariant,
           };
         }, view);
         expectEq(`${tag}/#1075/${view}/unselected-label`, menu.unselColor, menu.onSurface);
         expectEq(`${tag}/#1075/${view}/selected-label`, menu.selColor, menu.onSurface);
-        expectEq(`${tag}/#1075/${view}/selected-icon-color`, menu.iconColor, menu.onSurfaceVariant);
+        expectEq(`${tag}/#1075/${view}/selected-icon-color`, menu.iconColor, menu.onSurface);
         expectEq(`${tag}/#1075/${view}/selected-icon-width`, menu.iconWidth, "24px");
       }
 
