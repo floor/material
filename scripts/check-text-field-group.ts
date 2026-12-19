@@ -485,6 +485,45 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
         snapshot.includes('group "Shipping name"'),
         `${engine} element aria-labelledby accessible name: expected 'group "Shipping name"' in ariaSnapshot, got:\n${snapshot}`,
       );
+
+      // Editing the referenced label text updates the accessible name live.
+      await page.evaluate(() => {
+        document.getElementById("group-heading")!.textContent = "Billing name";
+      });
+      await settle(page);
+      const edited = await page.locator("#labelled-group").ariaSnapshot();
+      check(
+        edited.includes('group "Billing name"'),
+        `${engine} element aria-labelledby follows label text edit: expected 'group "Billing name"' in ariaSnapshot, got:\n${edited}`,
+      );
+
+      // A label element inserted after upgrade names the group, taking precedence over aria-label.
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        const group = document.createElement("m-text-field-group");
+        group.id = "late-labelled-group";
+        group.setAttribute("aria-labelledby", "late-group-heading");
+        group.setAttribute("aria-label", "Fallback name");
+        stage.appendChild(group);
+      });
+      await settle(page);
+      const beforeLate = await page.locator("#late-labelled-group").ariaSnapshot();
+      check(
+        beforeLate.includes('group "Fallback name"'),
+        `${engine} element aria-labelledby fallback while the label is missing: expected 'group "Fallback name"' in ariaSnapshot, got:\n${beforeLate}`,
+      );
+      await page.evaluate(() => {
+        const late = document.createElement("h2");
+        late.id = "late-group-heading";
+        late.textContent = "Shipping address";
+        document.getElementById("stage")!.appendChild(late);
+      });
+      await settle(page);
+      const afterLate = await page.locator("#late-labelled-group").ariaSnapshot();
+      check(
+        afterLate.includes('group "Shipping address"'),
+        `${engine} element aria-labelledby follows a label inserted after upgrade: expected 'group "Shipping address"' in ariaSnapshot, got:\n${afterLate}`,
+      );
     }
   } finally {
     await page.close();

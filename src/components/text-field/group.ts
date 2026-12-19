@@ -10,6 +10,8 @@ import type {
 const fieldElement = (item: TextFieldGroupField): HTMLElement =>
   item instanceof HTMLElement ? item : item.element;
 
+const COMPONENT = "text-field-group";
+
 /**
  * Creates a connected group of text fields (M3 Expressive connected text fields).
  *
@@ -17,8 +19,6 @@ const fieldElement = (item: TextFieldGroupField): HTMLElement =>
  * (`extra-small`) with a 2dp gap, and a field showing an error disconnects so
  * the corners on both sides of the break return to 16dp until the error clears.
  */
-const COMPONENT = "text-field-group";
-
 export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFieldGroupComponent {
   const prefix = config.prefix ?? PREFIX;
   const orientation: TextFieldGroupOrientation = config.orientation === "vertical" ? "vertical" : "horizontal";

@@ -67,6 +67,42 @@ describe("<m-text-field-group>", () => {
     expect(root?.getAttribute("aria-label")).toBe("Address");
   });
 
+  test("follows text edits to the aria-labelledby label after upgrade", async () => {
+    const heading = document.createElement("h2");
+    heading.id = "live-heading";
+    heading.textContent = "Shipping name";
+    document.body.appendChild(heading);
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("aria-labelledby", "live-heading");
+    document.body.appendChild(group);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
+    expect(root.getAttribute("aria-label")).toBe("Shipping name");
+
+    heading.textContent = "Billing name";
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.getAttribute("aria-label")).toBe("Billing name");
+  });
+
+  test("follows a label element inserted after upgrade and keeps aria-labelledby precedence over aria-label", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("aria-labelledby", "late-heading");
+    group.setAttribute("aria-label", "Fallback name");
+    document.body.appendChild(group);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
+    expect(root.getAttribute("aria-label")).toBe("Fallback name");
+
+    const late = document.createElement("h2");
+    late.id = "late-heading";
+    late.textContent = "Shipping address";
+    document.body.appendChild(late);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(root.getAttribute("aria-label")).toBe("Shipping address");
+  });
+
   test("continues tracking error state after a child shadow root rebuilds its inner field", async () => {
     const group = document.createElement("m-text-field-group");
     const makeChild = () => {

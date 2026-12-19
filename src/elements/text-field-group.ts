@@ -86,25 +86,46 @@ const syncCorners = (
 };
 
 const syncHandlers = new WeakMap<HTMLElement, () => void>();
+const nameObservers = new WeakMap<HTMLElement, MutationObserver[]>();
 
-const resolveLabelledBy = (host: HTMLElement, ids: string): string => {
-  const root = host.getRootNode() as Document | ShadowRoot;
-  const getById = typeof root.getElementById === "function"
-    ? (id: string) => root.getElementById(id)
-    : (id: string) => host.ownerDocument?.getElementById(id) ?? null;
-  return ids
-    .trim()
-    .split(/\s+/)
-    .map((id) => (id ? getById(id)?.textContent?.trim() ?? "" : ""))
-    .filter(Boolean)
-    .join(" ");
+const labelRoot = (host: HTMLElement): Document | ShadowRoot => host.getRootNode() as Document | ShadowRoot;
+
+const labelById = (host: HTMLElement, id: string): Element | null => {
+  const root = labelRoot(host);
+  if (typeof root.getElementById === "function") return root.getElementById(id);
+  return host.ownerDocument?.getElementById(id) ?? null;
+};
+
+const disconnectNameObservers = (host: HTMLElement): void => {
+  const observers = nameObservers.get(host);
+  if (!observers) return;
+  for (const observer of observers) observer.disconnect();
+  nameObservers.delete(host);
 };
 
 const syncGroupName = (host: HTMLElement, el: HTMLElement): void => {
+  disconnectNameObservers(host);
   el.removeAttribute("aria-labelledby");
   const labelledBy = host.getAttribute("aria-labelledby");
   if (labelledBy) {
-    const resolved = resolveLabelledBy(host, labelledBy);
+    const ids = labelledBy.trim().split(/\s+/).filter(Boolean);
+    const targets = ids.map((id) => labelById(host, id)).filter((node): node is Element => node !== null);
+    const resolved = targets.map((target) => target.textContent?.trim() ?? "").filter(Boolean).join(" ");
+    if (typeof MutationObserver === "function" && ids.length > 0) {
+      const observers: MutationObserver[] = [];
+      const watch = (node: Node, options: MutationObserverInit): void => {
+        const observer = new MutationObserver(() => syncGroupName(host, el));
+        observer.observe(node, options);
+        observers.push(observer);
+      };
+      for (const target of targets) {
+        watch(target, { characterData: true, childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      }
+      const root = labelRoot(host);
+      const watchRoot = (root as Document).documentElement ?? root;
+      if (watchRoot) watch(watchRoot, { childList: true, subtree: true, attributes: true, attributeFilter: ["id"] });
+      nameObservers.set(host, observers);
+    }
     if (resolved) {
       el.setAttribute("aria-label", resolved);
       return;
@@ -223,6 +244,7 @@ const textFieldGroupSpec = {
     return () => {
       disposed = true;
       syncHandlers.delete(host);
+      disconnectNameObservers(host);
       slot.removeEventListener("slotchange", rebind);
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
