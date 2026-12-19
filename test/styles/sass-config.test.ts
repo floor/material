@@ -64,8 +64,6 @@ describe("public configure-once Sass", () => {
   // The disabled List action state layer in components/_list.scss moves main.
   // The baseline slider styles in components/_slider.scss move main.
   // The small inactive menu corner in components/_menu.scss moves main (#1778).
-  // The Google Sans Text default font stack in elements and abstract
-  // (_typography, train 4d4 merge) moves elements.
   // Baseline small FAB and baseline extended FAB pre-upgrade rules in
   // elements/_fab.scss and elements/_extended-fab.scss move elements.
   // The branded FAB variant in components/_fab.scss (#1125) moves main.
