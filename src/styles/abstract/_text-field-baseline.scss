@@ -8,10 +8,10 @@ $field: "#{base.$prefix}-text-field";
 // The M3 baseline field tokens, from Compose FilledTextFieldTokens.kt and
 // OutlinedTextFieldTokens.kt at 08ec699d (conformance/compose-tokens-1.5.0.json,
 // FilledTextFieldTokens.kt at line 3327, OutlinedTextFieldTokens.kt at line 6347).
-// Shared by the `baseline` variant and the 3.16 compatibility opt-in. Each
-// custom property is read by the component stylesheet, so a custom element's
-// shadow tree receives the same appearance through inheritance without a
-// second rule set.
+// Shared by the `baseline` variant, the 3.16 compatibility opt-in and Select
+// (whose own M3 token set stays baseline). Each custom property is read by the
+// component stylesheet, so a custom element's shadow tree receives the same
+// appearance through inheritance without a second rule set.
 @mixin appearance {
   // FilledTextFieldTokens.ContainerShape is CornerExtraSmallTop: 4dp on the top
   // two corners only; the bottom corners stay square.
