@@ -1,5 +1,6 @@
 // src/components/timepicker/constants.ts
 
+import { PREFIX } from "../../core/config";
 /**
  * Time picker display types
  * @category Components
@@ -88,47 +89,47 @@ export const TIMEPICKER_VALUES = {
  */
 export const TIMEPICKER_SELECTORS = {
   /** Main container selector */
-  CONTAINER: '.mtrl-time-picker',
+  get CONTAINER() { return `.${PREFIX}-time-picker`; },
   /** Dialog container selector */
-  DIALOG: '.mtrl-time-picker__dialog',
+  get DIALOG() { return `.${PREFIX}-time-picker__dialog`; },
   /** Title element selector */
-  TITLE: '.mtrl-time-picker__title',
+  get TITLE() { return `.${PREFIX}-time-picker__title`; },
   /** Content container selector */
-  CONTENT: '.mtrl-time-picker__content',
+  get CONTENT() { return `.${PREFIX}-time-picker__content`; },
   /** Clock dial container selector */
-  DIAL: '.mtrl-time-picker__dial',
+  get DIAL() { return `.${PREFIX}-time-picker__dial`; },
   /** Clock dial face selector */
-  DIAL_FACE: '.mtrl-time-picker__dial-face',
+  get DIAL_FACE() { return `.${PREFIX}-time-picker__dial-face`; },
   /** Clock centre dot selector */
-  DIAL_CENTER: '.mtrl-time-picker__dial-centre',
+  get DIAL_CENTER() { return `.${PREFIX}-time-picker__dial-centre`; },
   /** Clock numbers container selector */
-  DIAL_NUMBERS: '.mtrl-time-picker__dial-numbers',
+  get DIAL_NUMBERS() { return `.${PREFIX}-time-picker__dial-numbers`; },
   /** Individual number element selector */
-  DIAL_NUMBER: '.mtrl-time-picker__dial-number',
+  get DIAL_NUMBER() { return `.${PREFIX}-time-picker__dial-number`; },
   /** Input container selector */
-  INPUT_CONTAINER: '.mtrl-time-picker__input-container',
+  get INPUT_CONTAINER() { return `.${PREFIX}-time-picker__input-container`; },
   /** Hours input selector */
-  HOURS_INPUT: '.mtrl-time-picker__hours',
+  get HOURS_INPUT() { return `.${PREFIX}-time-picker__hours`; },
   /** Minutes input selector */
-  MINUTES_INPUT: '.mtrl-time-picker__minutes',
+  get MINUTES_INPUT() { return `.${PREFIX}-time-picker__minutes`; },
   /** Seconds input selector */
-  SECONDS_INPUT: '.mtrl-time-picker__seconds',
+  get SECONDS_INPUT() { return `.${PREFIX}-time-picker__seconds`; },
   /** Time separator selector */
-  SEPARATOR: '.mtrl-time-picker__separator',
+  get SEPARATOR() { return `.${PREFIX}-time-picker__separator`; },
   /** AM/PM selector container */
-  PERIOD_CONTAINER: '.mtrl-time-picker__period',
+  get PERIOD_CONTAINER() { return `.${PREFIX}-time-picker__period`; },
   /** AM button selector */
-  PERIOD_AM: '.mtrl-time-picker__period-am',
+  get PERIOD_AM() { return `.${PREFIX}-time-picker__period-am`; },
   /** PM button selector */
-  PERIOD_PM: '.mtrl-time-picker__period-pm',
+  get PERIOD_PM() { return `.${PREFIX}-time-picker__period-pm`; },
   /** Actions container selector */
-  ACTIONS: '.mtrl-time-picker__actions',
+  get ACTIONS() { return `.${PREFIX}-time-picker__actions`; },
   /** Toggle type button selector */
-  TOGGLE_TYPE_BUTTON: '.mtrl-time-picker__toggle-type',
+  get TOGGLE_TYPE_BUTTON() { return `.${PREFIX}-time-picker__toggle-type`; },
   /** Cancel button selector */
-  CANCEL_BUTTON: '.mtrl-time-picker__cancel',
+  get CANCEL_BUTTON() { return `.${PREFIX}-time-picker__cancel`; },
   /** Confirm button selector */
-  CONFIRM_BUTTON: '.mtrl-time-picker__confirm'
+  get CONFIRM_BUTTON() { return `.${PREFIX}-time-picker__confirm`; }
 } as const;
 
 /**

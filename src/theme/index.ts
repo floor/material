@@ -37,6 +37,7 @@ import { Variant } from "./vendor/dynamiccolor/variant";
 import { Hct } from "./vendor/hct/hct";
 import { TonalPalette } from "./vendor/palettes/tonal_palette";
 import { argbFromHex, hexFromArgb } from "./vendor/utils/string_utils";
+import { PREFIX } from "../core/config";
 
 export { Hct };
 export type { DynamicScheme };
@@ -180,7 +181,7 @@ export interface ApplyOptions {
  * applyScheme(createScheme("#6750a4"));
  */
 export function applyScheme(scheme: DynamicScheme, target: Element = document.documentElement, options: ApplyOptions = {}): void {
-  const { prefix = "mtrl" } = options;
+  const { prefix = PREFIX } = options;
   const { style } = target as HTMLElement;
   for (const role of SCHEME_ROLES) {
     // Use the Material system alias, including with the 2021 scheme generator.

@@ -2,6 +2,7 @@
 
 import type { BaseComponent, ElementComponent } from "../../../core/compose/component";
 import type { LabelManager } from "../../../core/compose/features/textlabel";
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
  * A required field's asterisk. M3's text field guidelines mark a
@@ -39,7 +40,7 @@ export const withRequired =
   // `& object` lets a component config that shares no key with RequiredConfig through.
   <T extends RequiredConfig & object>(config: T) =>
   <C extends LabelledInputComponent>(component: C): C & RequiredFeature & BaseComponent => {
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const NAME = config.componentName || "text-field";
     const label = component.label;
     let required = Boolean(config.required);
