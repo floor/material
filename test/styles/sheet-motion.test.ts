@@ -115,6 +115,23 @@ describe('drawer', () => {
     expect(value('drawer', '.mtrl-drawer--standard.mtrl-drawer .mtrl-drawer__sheet, .mtrl-drawer--standard.mtrl-drawer--open .mtrl-drawer__sheet', 'transform')).toBe('none');
   });
 
+  test('the standard sheet keeps the large end corners, mirrored in RTL', () => {
+    const indicator = 'var(--mtrl-sys-shape-corner-large, 16px)';
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-top-right-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-top-left-radius')).toBe(indicator);
+    // No standard override squares the end edge in either direction.
+    for (const selector of [
+      '.mtrl-drawer--standard.mtrl-drawer--start .mtrl-drawer__sheet',
+      '.mtrl-drawer--standard.mtrl-drawer--end .mtrl-drawer__sheet',
+      '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet',
+      '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet',
+    ]) {
+      for (const property of ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius']) {
+        expect(value('drawer', selector, property), `${selector} ${property}`).toBeUndefined();
+      }
+    }
+  });
+
   test('the modal sheet covers the overshoot gap at the edge it docks to, in either direction', () => {
     const colour = 'var(--mtrl-sys-color-surface-container-low)';
     expect(value('drawer', '.mtrl-drawer--modal.mtrl-drawer--start .mtrl-drawer__sheet', 'box-shadow')).toEndWith(`, -32px 0 0 0 ${colour}`);

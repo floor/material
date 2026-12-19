@@ -137,6 +137,7 @@ $component: "#{base.$prefix}-bottom-sheet";
             inset: 22px 8px;
             border-radius: v.shape("extra-large"); // BottomSheetDefaults.DragHandle shape
             background-color: t.color("on-surface-variant"); // DockedDragHandleColor
+            opacity: 0.4; // md.comp.sheet.bottom.docked.drag-handle.opacity
         }
 
         &:active {
