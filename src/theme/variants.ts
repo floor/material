@@ -1,9 +1,9 @@
 // src/theme/variants.ts
 /**
- * The name-based variant lookup: `createSchemeByName` and the seven names.
+ * The name-based variant lookup: `createSchemeByName` and the nine names.
  *
  * A page that switches variants at runtime imports this subpath and carries
- * all seven variant factories (about 1.1 kB minified). A page that knows its
+ * all nine variant factories (about 1.1 kB minified). A page that knows its
  * variant at build time imports the factory from `material/theme` instead and
  * carries that one.
  *
@@ -16,8 +16,10 @@ import {
   createScheme,
   expressive,
   fidelity,
+  fruitSalad,
   monochrome,
   neutral,
+  rainbow,
   tonalSpot,
   vibrant,
   type DynamicScheme,
@@ -26,7 +28,7 @@ import {
 } from "./index";
 
 /** The dynamic-scheme variants Material 3 names, in its order. */
-export type ThemeVariant = "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome";
+export type ThemeVariant = "tonal-spot" | "vibrant" | "expressive" | "fidelity" | "content" | "neutral" | "monochrome" | "rainbow" | "fruit-salad";
 
 const VARIANTS: Record<ThemeVariant, SchemeFactory> = {
   "tonal-spot": tonalSpot,
@@ -36,6 +38,8 @@ const VARIANTS: Record<ThemeVariant, SchemeFactory> = {
   content,
   neutral,
   monochrome,
+  rainbow,
+  "fruit-salad": fruitSalad,
 };
 
 export interface NamedSchemeOptions {
