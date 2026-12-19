@@ -46,6 +46,12 @@ export const rewriteStylePrefix = (css: string, prefix: string): string => {
 
   while (i < len) {
     const ch = css.charCodeAt(i);
+    // Preserve /* ... */ comments, including any quote characters they hold.
+    if (ch === 47 && i + 1 < len && css.charCodeAt(i + 1) === 42) {
+      const end = css.indexOf("*/", i + 2);
+      i = end === -1 ? len : end + 2;
+      continue;
+    }
     // Preserve quoted strings ("..." or '...')
     if (ch === 34 || ch === 39) {
       i++;
@@ -212,8 +218,11 @@ export const retagPreupgrade = (css: string, prefix: string): string =>
   prefix === DEFAULT_PREFIX ? css : css.replace(/(^|[\s,>+~({}])m-(?=[a-z])/g, `$1${prefix}-`);
 
 /** The rules as one layered stylesheet, for each prefix. The rollback is once, after them. */
-export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string =>
-  `@layer ${PREUPGRADE_LAYER}{${Array.from(prefixes, (prefix) => retagPreupgrade(css, prefix)).join("")}${preupgradeRollback()}}`;
+export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string => {
+  const retagged = Array.from(prefixes, (prefix) => retagPreupgrade(css, prefix));
+  const rules = PREFIX === DEFAULT_CLASS_PREFIX ? retagged.join("") : retagged.map((rule) => rewriteStylePrefix(rule, PREFIX)).join("");
+  return `@layer ${PREUPGRADE_LAYER}{${rules}${preupgradeRollback()}}`;
+};
 
 /** Appends the opt-in compatibility sheet after all component styles. */
 export const styleNames = (names: readonly string[]): readonly string[] =>

@@ -19,7 +19,7 @@ import { webkit, type Browser, type BrowserContext, type Page } from "playwright
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
-import { componentStyles } from "./style-manifest";
+import { componentStyles, standaloneThemes } from "./style-manifest";
 import { rewriteStylePrefix } from "../src/elements/styles";
 import { DEFAULT_CLASS_PREFIX } from "../src/core/config";
 
@@ -58,6 +58,22 @@ const expectedSynthetic =
   `.m-btn[data-mtrl-ssr][data-mtrl-dir="rtl"]{background:url(mtrl-bg.png);content:"mtrl-label";--m-color:var(--m-sys-color-primary)}`;
 assert.equal(rewriteStylePrefix(synthetic, "m"), expectedSynthetic, "rewriteStylePrefix must preserve url(), quoted strings, and data-mtrl-*");
 
+// CSS comments may hold apostrophes; the comment is skipped before quote handling.
+const commented =
+  `/* role's .mtrl-button */ .mtrl-card{--mtrl-color:var(--mtrl-sys-color-primary);content:"mtrl-keep"}/* 'quote */`;
+const expectedCommented =
+  `/* role's .mtrl-button */ .m-card{--m-color:var(--m-sys-color-primary);content:"mtrl-keep"}/* 'quote */`;
+assert.equal(rewriteStylePrefix(commented, "m"), expectedCommented, "rewriteStylePrefix must skip CSS comments containing apostrophes");
+assert.equal(rewriteStylePrefix(commented, DEFAULT_CLASS_PREFIX), commented, "default prefix must return commented CSS untouched");
+
+// Public gateway forwards $prefix to each standalone theme; output has --m-* only.
+for (const theme of standaloneThemes) {
+  const themeCss = sass.compileString(`@use "config" with ($prefix: "m");\n@use "themes/${theme}";`, sassOpts).css;
+  assert(themeCss.includes("--m-sys-color-"), `${theme}: compiled under $prefix: m but has no --m-* tokens`);
+  assert(!themeCss.includes("--mtrl-"), `${theme}: compiled under $prefix: m still emits --mtrl-*`);
+}
+console.log(`Sass m- themes: ${standaloneThemes.length}/${standaloneThemes.length} standalone themes compile under --m-* only via the public config gateway`);
+
 // Measure median first-use rewrite cost across 7 runs (per sheet and total).
 const RUNS = 7;
 const perSheetRuns = new Map<string, number[]>(compiledPairs.map(({ name }) => [name, []]));
@@ -94,7 +110,23 @@ console.log(
     import { setPrefix } from ${JSON.stringify(resolve(root, "dist/core/config.js"))};
     import ${JSON.stringify(resolve(root, "dist/elements/styles.js"))};
     import { renderElement } from ${JSON.stringify(resolve(root, "dist/ssr/index.js"))};
+    import { preupgradeStyles } from ${JSON.stringify(resolve(root, "dist/elements/preupgrade.js"))};
     setPrefix("m");
+    let linkRefused = false;
+    try {
+      renderElement("m-button", {}, "", { styles: "link", cssBase: "/css" });
+    } catch (error) {
+      linkRefused = error instanceof TypeError && String(error.message).includes('styles: "link"');
+    }
+    if (!linkRefused) {
+      console.error("FAIL: SSR styles:link must refuse a non-default class prefix");
+      process.exit(1);
+    }
+    const preupgrade = preupgradeStyles();
+    if (preupgrade.includes("--mtrl-") || !preupgrade.includes("--m-")) {
+      console.error("FAIL: preupgradeStyles did not follow PREFIX=m");
+      process.exit(1);
+    }
     const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
     const items = '<m-fab-menu-item value="a" label="Alpha"></m-fab-menu-item><m-fab-menu-item value="b" label="Beta"></m-fab-menu-item>';
     for (const presentation of ["auto", "menu", "list"]) {
@@ -109,7 +141,7 @@ console.log(
         process.exit(1);
       }
     }
-    console.log("SSR fab-menu (auto, menu, list): 0 mtrl- leaks under setPrefix(m)");
+    console.log("SSR fab-menu (auto, menu, list): 0 mtrl- leaks under setPrefix(m); styles:link refused under m-; preupgradeStyles follows PREFIX=m");
   `;
   const ssrRes = Bun.spawnSync(["bun", "-e", ssrScript], { stdout: "pipe", stderr: "pipe" });
   assert.equal(ssrRes.exitCode, 0, ssrRes.stderr.toString() || ssrRes.stdout.toString());
@@ -121,6 +153,7 @@ console.log(
 // ---------------------------------------------------------------------------
 const defaultCss = readFileSync(resolve(root, "dist/styles.css"), "utf8");
 const mCss = sass.compile(resolve(root, "src/styles/m.scss"), sassOpts).css;
+assert(mCss.includes("--m-sys-color-") && !mCss.includes("--mtrl-"), "material/styles/m must emit --m-* tokens only");
 
 const bundle = async (code: string): Promise<string> => {
   const built = await Bun.build({

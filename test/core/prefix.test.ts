@@ -1,27 +1,41 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_CLASS_PREFIX, PREFIX, getComponentClass, getPrefix, setPrefix } from "../../src/core/config";
-import { createBase } from "../../src/core/compose/component";
+import { join, resolve } from "node:path";
+import { DEFAULT_CLASS_PREFIX, setPrefix } from "../../src/core/config";
 import { rewriteStylePrefix } from "../../src/elements/styles";
 import { findPrefixViolations } from "../../scripts/check-prefix";
 
+const root = resolve(import.meta.dir, "../..");
+
+// These tests run in a fresh process: other files in the shared bun test process
+// have already created components and locked setPrefix. [process.execPath, "-e"]
+// imports the TypeScript source directly and leaves this process untouched.
+const runIsolated = (body: string): void => {
+  const script = [
+    `const c = await import(${JSON.stringify(join(root, "src/core/config.ts"))});`,
+    `const { createBase } = await import(${JSON.stringify(join(root, "src/core/compose/component.ts"))});`,
+    `const assert = (await import("node:assert/strict")).default;`,
+    body,
+  ].join("\n");
+  const child = Bun.spawnSync([process.execPath, "-e", script], { stdout: "pipe", stderr: "pipe" });
+  expect(child.exitCode, `${child.stdout.toString()}${child.stderr.toString()}`).toBe(0);
+};
+
 describe("prefix configuration (#1950)", () => {
   test("setPrefix updates the live PREFIX binding and getComponentClass before first component", () => {
-    expect(PREFIX).toBe("mtrl");
-    expect(getPrefix()).toBe("mtrl");
-    expect(getComponentClass("button")).toBe("mtrl-button");
-
-    setPrefix("m");
-    expect(PREFIX).toBe("m");
-    expect(getPrefix()).toBe("m");
-    expect(getComponentClass("button")).toBe("m-button");
-
-    // Calling setPrefix with the already-active prefix is a no-op
-    setPrefix("m");
-    expect(PREFIX).toBe("m");
-
-    // Restore default before locking
-    setPrefix("mtrl");
-    expect(PREFIX).toBe("mtrl");
+    expect(DEFAULT_CLASS_PREFIX).toBe("mtrl");
+    runIsolated(`
+      assert.equal(c.PREFIX, "mtrl");
+      assert.equal(c.getPrefix(), "mtrl");
+      assert.equal(c.getComponentClass("button"), "mtrl-button");
+      c.setPrefix("m");
+      assert.equal(c.PREFIX, "m");
+      assert.equal(c.getPrefix(), "m");
+      assert.equal(c.getComponentClass("button"), "m-button");
+      c.setPrefix("m");
+      assert.equal(c.PREFIX, "m");
+      c.setPrefix("mtrl");
+      assert.equal(c.PREFIX, "mtrl");
+    `);
   });
 
   test("setPrefix rejects invalid CSS identifier prefixes", () => {
@@ -30,12 +44,15 @@ describe("prefix configuration (#1950)", () => {
     expect(() => setPrefix("m bad")).toThrow(RangeError);
   });
 
-  test("rewriteStylePrefix is identity on default prefix and preserves url(), strings, and data-mtrl-*", () => {
+  test("rewriteStylePrefix is identity on default prefix and preserves url(), strings, comments, and data-mtrl-*", () => {
     const css = `.mtrl-button[data-mtrl-ssr]{background:url(mtrl-bg.png);content:"mtrl-ok";--mtrl-x:var(--mtrl-y)}`;
     expect(rewriteStylePrefix(css, DEFAULT_CLASS_PREFIX)).toBe(css);
     expect(rewriteStylePrefix(css, "m")).toBe(
       `.m-button[data-mtrl-ssr]{background:url(mtrl-bg.png);content:"mtrl-ok";--m-x:var(--m-y)}`,
     );
+    const commented = `/* role's .mtrl-button */ .mtrl-button{--mtrl-x:1;content:"mtrl-ok"}`;
+    expect(rewriteStylePrefix(commented, "m")).toBe(`/* role's .mtrl-button */ .m-button{--m-x:1;content:"mtrl-ok"}`);
+    expect(rewriteStylePrefix(commented, DEFAULT_CLASS_PREFIX)).toBe(commented);
   });
 
   test("findPrefixViolations catches all 7 hard-coded forms and ignores comments/data-mtrl-*", () => {
@@ -55,10 +72,20 @@ describe("prefix configuration (#1950)", () => {
   });
 
   test("setPrefix throws after a component has been created", () => {
-    createBase({ componentName: "button" });
-    // Same prefix remains a no-op
-    expect(() => setPrefix("mtrl")).not.toThrow();
-    // Switching prefix after mount throws to prevent mixed-prefix DOM
-    expect(() => setPrefix("m")).toThrow(/must be called before creating any component or element/);
+    runIsolated(`
+      assert.doesNotThrow(() => c.setPrefix("mtrl"));
+      createBase({ componentName: "button" });
+      assert.doesNotThrow(() => c.setPrefix("mtrl"));
+      assert.throws(() => c.setPrefix("m"), /must be called before creating any component or element/);
+    `);
+  });
+
+  test("SSR styles: link refuses a non-default class prefix", () => {
+    runIsolated(`
+      const ssr = await import(${JSON.stringify(join(root, "src/ssr/index.ts"))});
+      c.setPrefix("m");
+      assert.throws(() => ssr.renderElement("m-button", {}, "", { styles: "link", cssBase: "/css" }),
+        /styles: "link" serves the default mtrl- stylesheets/);
+    `);
   });
 });
