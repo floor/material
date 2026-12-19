@@ -424,6 +424,43 @@ export interface BaseComponent {
 
 
 /**
+ * Layout axis for a connected group of text fields (`createTextFieldGroup`).
+ */
+export type TextFieldGroupOrientation = "horizontal" | "vertical";
+
+/**
+ * Configuration for `createTextFieldGroup`.
+ */
+export interface TextFieldGroupConfig {
+  /** Layout axis of the connected fields. @default "horizontal" */
+  orientation?: TextFieldGroupOrientation;
+  /** Connected text field components or elements to mount in order. */
+  fields?: readonly (TextFieldComponent | HTMLElement)[];
+  /** Accessible name for the group (`role="group"`). */
+  ariaLabel?: string;
+  /** ID reference for the group's accessible name (`aria-labelledby`). */
+  ariaLabelledBy?: string;
+  /** Additional CSS classes for the group container. */
+  class?: string;
+  /** Class prefix override (defaults to the configured prefix). */
+  prefix?: string;
+}
+
+/**
+ * Connected text field group returned by `createTextFieldGroup`.
+ */
+export interface TextFieldGroupComponent {
+  /** The group container element (`role="group"`). */
+  readonly element: HTMLElement;
+  /** Current layout axis. */
+  readonly orientation: TextFieldGroupOrientation;
+  /** The field components or elements mounted in the group. */
+  readonly fields: readonly (TextFieldComponent | HTMLElement)[];
+  /** Removes the group container from the DOM. */
+  destroy: () => void;
+}
+
+/**
  * Registers TextFieldConfig with the global defaults map, so
  * `setComponentDefaults("text-field", ...)` is typed without core
  * importing anything from this component.
