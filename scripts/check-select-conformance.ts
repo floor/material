@@ -1,27 +1,27 @@
 import assert from "node:assert/strict";
 import type { Page } from "playwright";
 
-import type createSelect from "../src/components/select";
+import type { SelectComponent, SelectConfig } from "../src/components/select/types";
 import { settle } from "./browser-settle";
 import { createConformanceHarness, fixtureEngine } from "./conformance/measure";
 
-type Select = ReturnType<typeof createSelect>;
-type Config = Pick<Parameters<typeof createSelect>[0], "variant" | "layer" | "error" | "popupSurface" | "menu">;
-type Fixture = Window & { mtrl: { createSelect: typeof createSelect }; measuredSelect?: Select };
+type Config = Pick<SelectConfig, "variant" | "layer" | "error" | "popupSurface" | "menu">;
+type Fixture = Window & { mtrl: { createSelect: (config: SelectConfig) => SelectComponent }; measuredSelect?: SelectComponent };
+type EvalConfig = { variant?: string; layer?: "top"; error?: boolean; popupSurface?: "baseline" | "expressive"; menu?: { variant?: "vertical" | "baseline" | "horizontal" } };
 
 async function mount(page: Page, options: Config) {
   await page.mouse.move(0, 0);
-  await page.evaluate(config => {
+  await page.evaluate((config: EvalConfig) => {
     const fixture = window as unknown as Fixture;
     fixture.measuredSelect?.destroy();
     const select = fixture.mtrl.createSelect({
       label: "Fruit",
       options: [{ id: "apple", text: "Apple" }, { id: "pear", text: "Pear" }],
       ...config,
-    });
+    } as SelectConfig);
     fixture.measuredSelect = select;
     document.querySelector("#mount")!.replaceChildren(select.element);
-  }, options);
+  }, options as EvalConfig);
 }
 
 async function readColour(page: Page, selector: string, role: string) {
@@ -174,9 +174,9 @@ async function checkSelect() {
       field = await readField(page);
       compare("outlined container", field.inputBackground, "rgba(0, 0, 0, 0)");
       compare("outlined outline segments", field.outlineSegments.join(" "), "none none");
-      compare("outlined ring corners", field.notch.radius, "16px");
-      compare("outlined ring width", field.notch.width, "1px");
-      compare("outlined ring colour", field.notch.color, field.roles["outline-variant"]);
+      compare("outlined ring corners", field.notch.radius ?? "missing", "16px");
+      compare("outlined ring width", field.notch.width ?? "missing", "1px");
+      compare("outlined ring colour", field.notch.color ?? "missing", field.roles["outline-variant"]);
       compare("outlined indicator content", field.indicator.content, "none");
       compare("outlined padding", field.paddingLeft, "16px");
       await page.locator(".mtrl-text-field__field").hover();
