@@ -228,6 +228,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "size:check", reason: "always" },
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
+  { check: "prefix:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
 ];
@@ -680,6 +681,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "ts:check",
   "ids:check",
   "public-names:check",
+  "prefix:check",
   "changelog:check",
   "matrix:provenance",
 ]);

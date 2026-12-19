@@ -76,6 +76,7 @@ describe("scripts/guard-checks.ts", () => {
       "size:check",
       "ids:check",
       "public-names:check",
+      "prefix:check",
       "changelog:check",
       "bun test test/build",
     ]);
@@ -288,7 +289,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(10);
+    expect(selected.length).toBe(11);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -352,7 +353,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(10);
+    expect(selected.length).toBe(11);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -496,6 +497,7 @@ describe("scripts/guard-checks.ts", () => {
       "size:check",
       "ids:check",
       "public-names:check",
+      "prefix:check",
       "changelog:check",
       "bun test test/build",
       "heap-budgets:check",
@@ -513,6 +515,7 @@ describe("scripts/guard-checks.ts", () => {
       "size:check",
       "ids:check",
       "public-names:check",
+      "prefix:check",
       "changelog:check",
       "bun test test/build",
     ]);
@@ -626,6 +629,7 @@ describe("scripts/guard-checks.ts", () => {
       "size:check",
       "ids:check",
       "public-names:check",
+      "prefix:check",
       "changelog:check",
       "bun test test/build",
       "bun test test/scripts/changelog-fragments.test.ts",

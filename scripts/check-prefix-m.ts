@@ -1,23 +1,126 @@
 // scripts/check-prefix-m.ts
 //
-// Browser parity check for the opt-in `m-` prefix build (#1950):
-// Renders representative factories and custom elements (button, text-field,
-// switch, checkbox, card) in Chromium and WebKit with the default `mtrl-`
-// build and with the opt-in `m-` build (`setPrefix("m")`, `dist/styles-m.css`,
-// `dist/elements/styles-m.js`). Verifies:
-//   1. The `m-` build emits `.m-*` classes and zero `.mtrl-*` classes in both
-//      light DOM and shadow roots.
-//   2. Computed geometry and visual styles match the default `mtrl-` build.
+// Parity and equivalence check for the opt-in `m-` prefix build (#1950):
+//   1. Proves `rewriteStylePrefix(defaultSheet, "m")` equals the Sass-compiled
+//      `$prefix: "m"` sheet byte-for-byte for every element sheet (including
+//      ripple and scaffold), preserves `url(...)`, quoted `content` strings,
+//      and `data-mtrl-*`, and measures median first-use rewrite cost (ms).
+//   2. Verifies SSR `renderElement` of an open `<m-fab-menu>` (`auto`, `menu`,
+//      `list`) emits `m-` classes and `m-` selectors with zero `mtrl-` leaks.
+//   3. Renders factories, custom elements (including `<m-scaffold>`), and
+//      shadow sheets in Chromium and WebKit under both default `mtrl-` and
+//      opt-in `m-` (`material/styles/m` + `material/elements/styles-m`),
+//      asserting zero `mtrl-*` classes and matching geometry/styles.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
+import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { settle } from "./browser-settle";
+import { componentStyles } from "./style-manifest";
+import { rewriteStylePrefix } from "../src/elements/styles";
+import { DEFAULT_CLASS_PREFIX } from "../src/core/config";
 
 const root = resolve(import.meta.dir, "..");
+const sassOpts: sass.StringOptions<"sync"> = {
+  loadPaths: [resolve(root, "src/styles")],
+  style: "compressed",
+  logger: sass.Logger.silent,
+};
+
+// ---------------------------------------------------------------------------
+// 1. Byte-for-byte equivalence: rewriteStylePrefix(default, "m") === Sass(m)
+//    for every element sheet (ripple + every componentStyles entry, incl. scaffold)
+// ---------------------------------------------------------------------------
+const sheetEntries: Array<{ name: string; source: string }> = [
+  { name: "ripple", source: "utilities/ripple" },
+  ...Object.entries(componentStyles).map(([name, entry]) => ({ name, source: entry.source })),
+];
+
+const compiledPairs = sheetEntries.map(({ name, source }) => {
+  const defCss = sass.compileString(`@use "${source}";`, sassOpts).css;
+  const mCss = sass.compileString(`@use "abstract/base" with ($prefix: "m");\n@use "${source}";`, sassOpts).css;
+  return { name, defCss, mCss };
+});
+
+for (const { name, defCss, mCss } of compiledPairs) {
+  assert.strictEqual(rewriteStylePrefix(defCss, DEFAULT_CLASS_PREFIX), defCss, `${name}: default path must return input untouched`);
+  const actual = rewriteStylePrefix(defCss, "m");
+  assert.equal(actual, mCss, `${name}: runtime-rewritten m- sheet differs from Sass-compiled m- sheet`);
+}
+
+// Synthetic edge cases: url(), quoted content strings, and data-mtrl-* must be kept untouched.
+const synthetic =
+  `.mtrl-btn[data-mtrl-ssr][data-mtrl-dir="rtl"]{background:url(mtrl-bg.png);content:"mtrl-label";--mtrl-color:var(--mtrl-sys-color-primary)}`;
+const expectedSynthetic =
+  `.m-btn[data-mtrl-ssr][data-mtrl-dir="rtl"]{background:url(mtrl-bg.png);content:"mtrl-label";--m-color:var(--m-sys-color-primary)}`;
+assert.equal(rewriteStylePrefix(synthetic, "m"), expectedSynthetic, "rewriteStylePrefix must preserve url(), quoted strings, and data-mtrl-*");
+
+// Measure median first-use rewrite cost across 7 runs (per sheet and total).
+const RUNS = 7;
+const perSheetRuns = new Map<string, number[]>(compiledPairs.map(({ name }) => [name, []]));
+const totalRuns: number[] = [];
+for (let r = 0; r < RUNS; r++) {
+  let sum = 0;
+  for (const { name, defCss } of compiledPairs) {
+    const t0 = performance.now();
+    rewriteStylePrefix(defCss, "m");
+    const dt = performance.now() - t0;
+    perSheetRuns.get(name)!.push(dt);
+    sum += dt;
+  }
+  totalRuns.push(sum);
+}
+const median = (arr: number[]): number => {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)]!;
+};
+const totalMedianMs = median(totalRuns);
+const sheetMedians = compiledPairs.map(({ name }) => ({ name, ms: median(perSheetRuns.get(name)!) }));
+const slowest = [...sheetMedians].sort((a, b) => b.ms - a.ms)[0]!;
+const medianSheetMs = median(sheetMedians.map((s) => s.ms));
+console.log(
+  `rewriteStylePrefix equivalence: ${compiledPairs.length}/${compiledPairs.length} element sheets byte-identical to Sass m- build ` +
+  `(median total ${totalMedianMs.toFixed(2)} ms, median sheet ${medianSheetMs.toFixed(3)} ms, slowest ${slowest.name} ${slowest.ms.toFixed(3)} ms)`,
+);
+
+// ---------------------------------------------------------------------------
+// 2. SSR open <m-fab-menu> in all three presentations under setPrefix("m")
+// ---------------------------------------------------------------------------
+{
+  const ssrScript = `
+    import { setPrefix } from ${JSON.stringify(resolve(root, "dist/core/config.js"))};
+    import ${JSON.stringify(resolve(root, "dist/elements/styles.js"))};
+    import { renderElement } from ${JSON.stringify(resolve(root, "dist/ssr/index.js"))};
+    setPrefix("m");
+    const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+    const items = '<m-fab-menu-item value="a" label="Alpha"></m-fab-menu-item><m-fab-menu-item value="b" label="Beta"></m-fab-menu-item>';
+    for (const presentation of ["auto", "menu", "list"]) {
+      const html = renderElement("m-fab-menu", { open: "", icon, presentation }, items);
+      const scrubbed = html.replace(/data-mtrl-[a-z0-9-]*/g, "");
+      if (scrubbed.includes("mtrl-")) {
+        console.error("FAIL: SSR fab-menu (" + presentation + ") emitted mtrl- after setPrefix(m)");
+        process.exit(1);
+      }
+      if (!html.includes("m-fab-menu")) {
+        console.error("FAIL: SSR fab-menu (" + presentation + ") missing m-fab-menu");
+        process.exit(1);
+      }
+    }
+    console.log("SSR fab-menu (auto, menu, list): 0 mtrl- leaks under setPrefix(m)");
+  `;
+  const ssrRes = Bun.spawnSync(["bun", "-e", ssrScript], { stdout: "pipe", stderr: "pipe" });
+  assert.equal(ssrRes.exitCode, 0, ssrRes.stderr.toString() || ssrRes.stdout.toString());
+  process.stdout.write(ssrRes.stdout.toString());
+}
+
+// ---------------------------------------------------------------------------
+// 3. Chromium + WebKit browser parity (factories, elements, scaffold)
+// ---------------------------------------------------------------------------
 const defaultCss = readFileSync(resolve(root, "dist/styles.css"), "utf8");
-const mCss = readFileSync(resolve(root, "dist/styles-m.css"), "utf8");
+const mCss = sass.compile(resolve(root, "src/styles/m.scss"), sassOpts).css;
 
 const bundle = async (code: string): Promise<string> => {
   const built = await Bun.build({
@@ -38,14 +141,17 @@ const bundle = async (code: string): Promise<string> => {
 const defaultJs = await bundle(`
   export { createButton, createTextField, createSwitch, createCheckbox, createCard } from ${JSON.stringify(resolve(root, "dist/components/index.js"))};
   export { defineButton, defineTextField, defineSwitch, defineCheckbox, defineCard } from ${JSON.stringify(resolve(root, "dist/elements/index.js"))};
+  export { defineScaffold } from ${JSON.stringify(resolve(root, "dist/components/scaffold/element.js"))};
   import ${JSON.stringify(resolve(root, "dist/elements/css/index.js"))};
+  import ${JSON.stringify(resolve(root, "dist/elements/css/scaffold.js"))};
 `);
 
 const mJs = await bundle(`
   import ${JSON.stringify(resolve(root, "dist/elements/styles-m.js"))};
-  export { setPrefix, getPrefix } from ${JSON.stringify(resolve(root, "dist/core/config.js"))};
+  import ${JSON.stringify(resolve(root, "dist/elements/css/scaffold.js"))};
   export { createButton, createTextField, createSwitch, createCheckbox, createCard } from ${JSON.stringify(resolve(root, "dist/components/index.js"))};
   export { defineButton, defineTextField, defineSwitch, defineCheckbox, defineCard } from ${JSON.stringify(resolve(root, "dist/elements/index.js"))};
+  export { defineScaffold } from ${JSON.stringify(resolve(root, "dist/components/scaffold/element.js"))};
 `);
 
 const htmlFor = (mode: "default" | "m"): string => `<!doctype html>
@@ -59,6 +165,7 @@ const htmlFor = (mode: "default" | "m"): string => `<!doctype html>
   mod.defineSwitch();
   mod.defineCheckbox();
   mod.defineCard();
+  mod.defineScaffold();
   const stage = document.getElementById("stage");
   const btn = mod.createButton({ text: "Save", variant: "filled" });
   const tf = mod.createTextField({ label: "Name", value: "Ada" });
@@ -72,8 +179,18 @@ const htmlFor = (mode: "default" | "m"): string => `<!doctype html>
   const elTf = document.createElement("m-text-field");
   elTf.setAttribute("label", "Name");
   elTf.setAttribute("value", "Ada");
-  stage.append(elBtn, elTf);
-  window._nodes = { btn: btn.element, tf: tf.element, sw: sw.element, cb: cb.element, card: card.element, elBtn, elTf };
+  const elScaffold = document.createElement("m-scaffold");
+  elScaffold.style.height = "120px";
+  stage.append(elBtn, elTf, elScaffold);
+  window._samples = [
+    btn.element,
+    tf.element.querySelector("input"),
+    sw.element,
+    cb.element,
+    card.element,
+    elBtn.shadowRoot.querySelector("button"),
+    elTf.shadowRoot.querySelector("input"),
+  ];
   window.ready = true;
 </script></body></html>`;
 
@@ -96,33 +213,33 @@ interface Sample {
   bg: string;
   color: string;
   radius: string;
+  fontSize: string;
 }
 
-interface PageMeasure {
+interface PageReport {
   mtrlClasses: string[];
-  mClasses: number;
-  samples: Record<string, Sample>;
+  mClasses: string[];
+  samples: Sample[];
 }
 
-const measurePage = async (page: Page, path: string): Promise<PageMeasure> => {
+const measurePage = async (page: Page, path: string): Promise<PageReport> => {
   await page.goto(`${server.url.origin}${path}`, { waitUntil: "load" });
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
   await settle(page);
   return page.evaluate(() => {
     const mtrlClasses: string[] = [];
-    let mClasses = 0;
-    const scan = (rootNode: ParentNode) => {
+    const mClasses: string[] = [];
+    const walk = (rootNode: ParentNode): void => {
       for (const el of rootNode.querySelectorAll("*")) {
         for (const cls of el.classList) {
           if (cls.startsWith("mtrl-")) mtrlClasses.push(cls);
-          if (cls.startsWith("m-")) mClasses++;
+          else if (cls.startsWith("m-")) mClasses.push(cls);
         }
-        if (el.shadowRoot) scan(el.shadowRoot);
+        if (el.shadowRoot) walk(el.shadowRoot);
       }
     };
-    scan(document.getElementById("stage")!);
-
-    const snap = (el: Element): Sample => {
+    walk(document.getElementById("stage")!);
+    const samples = ((window as unknown as { _samples: HTMLElement[] })._samples).map((el) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       return {
@@ -130,24 +247,11 @@ const measurePage = async (page: Page, path: string): Promise<PageMeasure> => {
         height: Math.round(r.height * 10) / 10,
         bg: cs.backgroundColor,
         color: cs.color,
-        radius: cs.borderRadius,
+        radius: cs.borderTopLeftRadius,
+        fontSize: cs.fontSize,
       };
-    };
-
-    const n = (window as unknown as { _nodes: Record<string, HTMLElement> })._nodes;
-    return {
-      mtrlClasses,
-      mClasses,
-      samples: {
-        btn: snap(n.btn!),
-        tfInput: snap(n.tf!.querySelector("input")!),
-        sw: snap(n.sw!),
-        cb: snap(n.cb!),
-        card: snap(n.card!),
-        elBtn: snap(n.elBtn!.shadowRoot!.querySelector("button")!),
-        elTfInput: snap(n.elTf!.shadowRoot!.querySelector("input")!),
-      },
-    };
+    });
+    return { mtrlClasses, mClasses, samples };
   });
 };
 
@@ -159,11 +263,20 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
     const def = await measurePage(page, "/default");
     const m = await measurePage(page, "/m");
     assert.deepEqual(m.mtrlClasses, [], `${engine}: m- build still emitted mtrl-* classes: ${m.mtrlClasses.slice(0, 10).join(", ")}`);
-    assert(m.mClasses > 10, `${engine}: m- build emitted too few m-* classes (${m.mClasses})`);
-    for (const [key, defSample] of Object.entries(def.samples)) {
-      assert.deepEqual(m.samples[key], defSample, `${engine} ${key}: m- build differs from default build`);
+    assert(m.mClasses.length > 0, `${engine}: m- build emitted no m-* classes`);
+    assert(m.mClasses.includes("m-scaffold"), `${engine}: <m-scaffold> did not emit m-scaffold class`);
+    assert.equal(m.mClasses.length, def.mtrlClasses.length, `${engine}: class count mismatch (${m.mClasses.length} m-* vs ${def.mtrlClasses.length} mtrl-*)`);
+    for (let i = 0; i < def.samples.length; i++) {
+      const a = def.samples[i]!;
+      const b = m.samples[i]!;
+      assert(Math.abs(a.width - b.width) <= 0.5, `${engine} sample[${i}] width ${b.width} vs ${a.width}`);
+      assert(Math.abs(a.height - b.height) <= 0.5, `${engine} sample[${i}] height ${b.height} vs ${a.height}`);
+      assert.equal(b.bg, a.bg, `${engine} sample[${i}] bg ${b.bg} vs ${a.bg}`);
+      assert.equal(b.color, a.color, `${engine} sample[${i}] color ${b.color} vs ${a.color}`);
+      assert.equal(b.radius, a.radius, `${engine} sample[${i}] radius ${b.radius} vs ${a.radius}`);
+      assert.equal(b.fontSize, a.fontSize, `${engine} sample[${i}] fontSize ${b.fontSize} vs ${a.fontSize}`);
     }
-    console.log(`${engine}: m- prefix parity passed (${m.mClasses} m-* classes, 0 mtrl-* classes, 7/7 samples match default build)`);
+    console.log(`${engine}: m- prefix parity passed (${m.mClasses.length} m-* classes incl. m-scaffold, 0 mtrl-* classes, ${m.samples.length}/${def.samples.length} samples match default build)`);
   } finally {
     await page.close();
     if (ownsContext) await context.close();

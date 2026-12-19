@@ -65,11 +65,6 @@
       "types": "./dist/styles.d.ts",
       "default": "./dist/styles.css"
     },
-    "./styles-m": {
-      "types": "./dist/styles-m.d.ts",
-      "default": "./dist/styles-m.css"
-    },
-    "./styles-m.css": "./dist/styles-m.css",
     "./styles/m": "./src/styles/m.scss",
     "./elements/styles-m": {
       "types": "./dist/elements/styles-m.d.ts",

@@ -350,11 +350,6 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   // `import 'material/styles'` resolves through the types condition under NodeNext,
   // as the per-component entries do
   await writeFile(`${outdir}/styles.d.ts`, "export {};\n");
-  // Opt-in `m-` prefix build (#1950): shipped beside the default `mtrl-` build,
-  // leaving dist/styles.css byte-identical.
-  const fullM = sass.compile("src/styles/m.scss", options);
-  await writeFile(`${outdir}/styles-m.css`, `${banner}\n${fullM.css}\n`);
-  await writeFile(`${outdir}/styles-m.d.ts`, "export {};\n");
   await emit("styles/base", baseStyles, [], "preference");
   await emit("styles/base-elements", baseElementsStyles, [], "preference");
   // The opt-in theme-only base: no contrast modes, reset or ripple. It emits
@@ -538,29 +533,13 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
   await writeFile(`${outdir}/elements/preupgrade.d.ts`,
     `export declare const preupgradeStyles: (prefix?: string) => string;\n`);
 
-  // Opt-in `m-` prefix shadow stylesheets (#1950): registers every element's
-  // shadow CSS compiled with `$prefix: 'm'` and switches the JS prefix to 'm'.
-  const mSheets: Record<string, string> = {};
-  const compileM = (source: string): string =>
-    sass.compileString(`@use "abstract/base" with ($prefix: "m");\n@use "${source}";`, options).css;
-  mSheets.ripple = compileM("utilities/ripple");
-  for (const name of names) mSheets[name] = compileM(componentStyles[name].source);
-  const { PREFIX, setPrefix } = await import("../src/core/config");
-  const prevPrefix = PREFIX;
-  setPrefix("m");
-  try {
-    for (const element of specs) {
-      const host = hostStyleText(element.spec);
-      if (host) mSheets[`host:${element.spec.name}`] = host;
-    }
-  } finally {
-    setPrefix(prevPrefix);
-  }
+  // Opt-in `m-` prefix shadow stylesheets (#1950): registers the default
+  // element stylesheets and switches PREFIX to 'm'; `elements/styles.ts`
+  // derives each `m-` shadow sheet on first use (0 extra CSS shipped).
   await writeFile(`${outdir}/elements/styles-m.js`,
     `import { setPrefix } from "../core/config.js";\n` +
-    `import { registerStyles } from "./styles.js";\n` +
-    `setPrefix("m");\n` +
-    `registerStyles(${JSON.stringify(mSheets)});\n`);
+    `import "./css/index.js";\n` +
+    `setPrefix("m");\n`);
   await writeFile(`${outdir}/elements/styles-m.d.ts`, "export {};\n");
 }
 

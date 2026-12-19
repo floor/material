@@ -1397,8 +1397,7 @@
     {
       "name": "PREFIX",
       "kind": "value",
-      "status": "deprecated",
-      "note": "The default `'mtrl'` prefix is deprecated and flips to `'m'` in 4.0. Use the `m-` prefix instead."
+      "status": "public"
     },
     {
       "name": "removeAttributes",

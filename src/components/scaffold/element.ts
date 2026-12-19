@@ -16,11 +16,11 @@ import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../el
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
-import { EXTRA_WIDTH, EXTRA_WIDTH_OPTION, FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
-const BLOCK = `${PREFIX}-scaffold`;
+const blockClass = (): string => `${PREFIX}-scaffold`;
 const HOST = "host:scaffold";
 const STYLES = [HOST, "scaffold"] as const;
 type Side = (typeof SUPPORTING_POSITIONS)[number];
@@ -75,16 +75,16 @@ export interface ScaffoldTreeOptions {
 export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const layout = layoutOf(options.layout ?? null);
   const side = sideOf(options.supportingPosition);
-  const region = (name: string): string => `<div class="${BLOCK}__${name}"><slot name="${name}"></slot></div>`;
+  const region = (name: string): string => `<div class="${blockClass()}__${name}"><slot name="${name}"></slot></div>`;
   const cell = (name: ScaffoldPane): string => {
     const label = paneLabel(layout, name, options.labels?.[name]);
     const naming = label === null ? "" : ` role="group" aria-label="${escape(label)}"`;
     const bar = (edge: "top" | "bottom"): string =>
       name !== "extra" && options.paneBars?.has(`${name}-${edge}`)
-        ? `<div class="${BLOCK}__pane-bar ${BLOCK}__pane-bar--${edge} ${BLOCK}__pane-bar--${name}"><slot name="${name}-${edge}"></slot></div>`
+        ? `<div class="${blockClass()}__pane-bar ${blockClass()}__pane-bar--${edge} ${blockClass()}__pane-bar--${name}"><slot name="${name}-${edge}"></slot></div>`
         : "";
     return bar("top") +
-      `<div class="${BLOCK}__pane ${BLOCK}__pane--${name}" tabindex="-1"${naming}><slot name="${name}"></slot></div>` +
+      `<div class="${blockClass()}__pane ${blockClass()}__pane--${name}" tabindex="-1"${naming}><slot name="${name}"></slot></div>` +
       bar("bottom");
   };
   const twoPanes = PANES[layout].length > 1;
@@ -97,7 +97,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const controlled = controlledPaneOf(layout);
   const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
   const handleHtml = resizable
-    ? `<div class="${BLOCK}__handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${escape(options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel))}"><span class="${BLOCK}__handle-pill" aria-hidden="true"></span></div>`
+    ? `<div class="${blockClass()}__handle" role="separator" tabindex="0" aria-orientation="vertical" aria-label="${escape(options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel))}"><span class="${blockClass()}__handle-pill" aria-hidden="true"></span></div>`
     : "";
   const ordered = paneOrder(layout, side);
   const body = ordered.length > 1 && handleHtml
@@ -113,20 +113,20 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   const extraAttr = extra ? ' data-extra-open=""' : "";
   const inlineWidths = [
     userWidth === undefined ? "" : `--${PREFIX}-scaffold-user-width:${userWidth}px`,
-    extraWidth === undefined ? "" : `${EXTRA_WIDTH_OPTION}:${extraWidth}px`,
+    extraWidth === undefined ? "" : `${extraWidthOption()}:${extraWidth}px`,
   ].filter(Boolean).join(";");
   const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
-  return `<div class="${BLOCK}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
+  return `<div class="${blockClass()}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") + region("top-rail") +
-    `<div class="${BLOCK}__area"><div class="${BLOCK}__panes"><div class="${BLOCK}__grid"><div class="${BLOCK}__state"></div>` +
+    `<div class="${blockClass()}__area"><div class="${blockClass()}__panes"><div class="${blockClass()}__grid"><div class="${blockClass()}__state"></div>` +
     body + (extra ? cell("extra") : "") +
     `</div></div></div>` + region("trailing") + region("bottom-rail") + region("bottom") + `</div>`;
 };
 
 const placePaneCell = (doc: Document, layout: ScaffoldLayout, name: ScaffoldPane, label?: string | null): HTMLElement => {
   const node = doc.createElement("div");
-  node.className = `${BLOCK}__pane ${BLOCK}__pane--${name}`;
+  node.className = `${blockClass()}__pane ${blockClass()}__pane--${name}`;
   node.setAttribute("tabindex", "-1");
   labelPane(node, paneLabel(layout, name, label));
   const content = doc.createElement("slot");
@@ -146,7 +146,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   };
   const regionNode = (name: string): HTMLElement => {
     const node = doc.createElement("div");
-    node.className = `${BLOCK}__${name}`;
+    node.className = `${blockClass()}__${name}`;
     node.append(slot(name));
     return node;
   };
@@ -154,7 +154,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
     const bar = (edge: "top" | "bottom"): HTMLElement | null => {
       if (!options.paneBars?.has(`${name}-${edge}`)) return null;
       const node = doc.createElement("div");
-      node.className = `${BLOCK}__pane-bar ${BLOCK}__pane-bar--${edge} ${BLOCK}__pane-bar--${name}`;
+      node.className = `${blockClass()}__pane-bar ${blockClass()}__pane-bar--${edge} ${blockClass()}__pane-bar--${name}`;
       node.append(slot(`${name}-${edge}`));
       return node;
     };
@@ -163,12 +163,12 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   };
   const block = (name: string, children: Node[]): HTMLElement => {
     const node = doc.createElement("div");
-    node.className = `${BLOCK}__${name}`;
+    node.className = `${blockClass()}__${name}`;
     node.append(...children);
     return node;
   };
   const root = doc.createElement("div");
-  root.className = BLOCK;
+  root.className = blockClass();
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", paneOf(layout, options.pane));
   if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
@@ -568,11 +568,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
 
     #ensureHandle(tree: HTMLElement): HTMLElement {
-      const existing = tree.querySelector<HTMLElement>(`.${BLOCK}__handle`);
+      const existing = tree.querySelector<HTMLElement>(`.${blockClass()}__handle`);
       if (existing) return existing;
-      const grid = tree.querySelector<HTMLElement>(`.${BLOCK}__grid`) as HTMLElement;
+      const grid = tree.querySelector<HTMLElement>(`.${blockClass()}__grid`) as HTMLElement;
       const handle = this.ownerDocument.createElement("div");
-      handle.className = `${BLOCK}__handle`;
+      handle.className = `${blockClass()}__handle`;
       handle.setAttribute("role", "separator");
       handle.tabIndex = 0;
       handle.setAttribute("aria-orientation", "vertical");
@@ -580,14 +580,14 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const controlledLabel = controlled ? paneLabel(this.layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
       handle.setAttribute("aria-label", this.getAttribute("handle-label")?.trim() || defaultHandleLabel(this.layout, controlledLabel));
       const pill = this.ownerDocument.createElement("span");
-      pill.className = `${BLOCK}__handle-pill`;
+      pill.className = `${blockClass()}__handle-pill`;
       pill.setAttribute("aria-hidden", "true");
       handle.append(pill);
-      const panes = grid.querySelectorAll<HTMLElement>(`.${BLOCK}__pane`);
+      const panes = grid.querySelectorAll<HTMLElement>(`.${blockClass()}__pane`);
       if (panes.length > 1) {
         const first = panes[0]!;
         const bottom = first.nextElementSibling;
-        (bottom?.classList.contains(`${BLOCK}__pane-bar--bottom`) ? bottom : first).after(handle);
+        (bottom?.classList.contains(`${blockClass()}__pane-bar--bottom`) ? bottom : first).after(handle);
       }
       else grid.append(handle);
       return handle;
@@ -602,7 +602,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const controlled = controlledPaneOf(layout);
       const controlledPaneLabel = controlled ? paneLabel(layout, controlled, this.getAttribute(`${controlled}-label`)) : null;
       if (!this.#dragHandle && resizable) {
-        const part = (name: string): HTMLElement => tree.querySelector(`.${BLOCK}__${name}`) as HTMLElement;
+        const part = (name: string): HTMLElement => tree.querySelector(`.${blockClass()}__${name}`) as HTMLElement;
         const cells = new Map(PANES[layout].map((name) => [name, part(`pane--${name}`)]));
         const handle = this.#ensureHandle(tree);
         const initial: DragHandleOptions = {
@@ -667,12 +667,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (!tree || PANES[this.layout].length !== 2) return;
       if (this.extraOpen && !this.#cell("extra")) {
         const cell = placePaneCell(this.ownerDocument, this.layout, "extra", this.getAttribute("extra-label"));
-        tree.querySelector(`.${BLOCK}__grid`)!.append(cell);
+        tree.querySelector(`.${blockClass()}__grid`)!.append(cell);
         this.#controller?.observeExtra(cell);
       }
       const width = this.extraWidth;
-      if (width !== undefined) tree.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
-      else tree.style.removeProperty(EXTRA_WIDTH_OPTION);
+      if (width !== undefined) tree.style.setProperty(extraWidthOption(), `${width}px`);
+      else tree.style.removeProperty(extraWidthOption());
       this.#controller?.setExtraOpen(this.extraOpen);
       this.#dragHandle?.syncLayout();
     }
@@ -1023,7 +1023,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
 
     #cell(name: ScaffoldPane): HTMLElement | null {
-      return this.#tree?.querySelector(`.${BLOCK}__pane--${name}`) ?? null;
+      return this.#tree?.querySelector(`.${blockClass()}__pane--${name}`) ?? null;
     }
 
     #labelCell(cell: HTMLElement, layout: ScaffoldLayout, pane: ScaffoldPane, value: string | null): void {
@@ -1034,30 +1034,30 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     /** Adds the rail regions to a tree an older server wrote without them. */
     #ensureRegions(tree: HTMLElement): void {
-      const area = tree.querySelector<HTMLElement>(`:scope > .${BLOCK}__area`);
+      const area = tree.querySelector<HTMLElement>(`:scope > .${blockClass()}__area`);
       if (!area) return;
       const region = (name: string): HTMLElement => {
         const node = this.ownerDocument.createElement("div");
-        node.className = `${BLOCK}__${name}`;
+        node.className = `${blockClass()}__${name}`;
         const slot = this.ownerDocument.createElement("slot");
         slot.name = name;
         node.append(slot);
         return node;
       };
-      if (!tree.querySelector(`:scope > .${BLOCK}__top-rail`)) tree.insertBefore(region("top-rail"), area);
-      if (!tree.querySelector(`:scope > .${BLOCK}__bottom-rail`)) tree.insertBefore(region("bottom-rail"), area.nextSibling);
+      if (!tree.querySelector(`:scope > .${blockClass()}__top-rail`)) tree.insertBefore(region("top-rail"), area);
+      if (!tree.querySelector(`:scope > .${blockClass()}__bottom-rail`)) tree.insertBefore(region("bottom-rail"), area.nextSibling);
     }
 
     /** Whether a slot of the tree has anything assigned to it. */
     #filled(part: string): boolean {
-      const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${BLOCK}__${part} > slot`);
+      const slot = this.#tree?.querySelector<HTMLSlotElement>(`.${blockClass()}__${part} > slot`);
       return !!slot && slot.assignedNodes().length > 0;
     }
 
     #syncPaneBars(layout: ScaffoldLayout): void {
       const tree = this.#tree;
       if (!tree) return;
-      const grid = tree.querySelector<HTMLElement>(`.${BLOCK}__grid`);
+      const grid = tree.querySelector<HTMLElement>(`.${blockClass()}__grid`);
       if (!grid) return;
       const active = declaredPaneBars(this.getAttribute(PANE_BARS));
       const known = paneBarSlots(PANES[layout]);
@@ -1071,15 +1071,15 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
       const doc = this.ownerDocument;
       for (const pane of PANES[layout]) {
-        const cell = tree.querySelector<HTMLElement>(`.${BLOCK}__pane--${pane}`);
+        const cell = tree.querySelector<HTMLElement>(`.${blockClass()}__pane--${pane}`);
         if (!cell) continue;
         for (const edge of PANE_BAR_EDGES) {
           const slotName = `${pane}-${edge}`;
-          const existing = grid.querySelector<HTMLElement>(`:scope > .${BLOCK}__pane-bar--${edge}.${BLOCK}__pane-bar--${pane}`);
+          const existing = grid.querySelector<HTMLElement>(`:scope > .${blockClass()}__pane-bar--${edge}.${blockClass()}__pane-bar--${pane}`);
           if (active.has(slotName)) {
             if (!existing) {
               const bar = doc.createElement("div");
-              bar.className = `${BLOCK}__pane-bar ${BLOCK}__pane-bar--${edge} ${BLOCK}__pane-bar--${pane}`;
+              bar.className = `${blockClass()}__pane-bar ${blockClass()}__pane-bar--${edge} ${blockClass()}__pane-bar--${pane}`;
               const slotEl = doc.createElement("slot");
               slotEl.setAttribute("name", slotName);
               bar.append(slotEl);
@@ -1105,9 +1105,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
       // This layout's tree with all its cells is kept, whatever their order and
       // their names: the side and the labels in force are applied below.
-      let tree = root.querySelector<HTMLElement>(`.${BLOCK}[data-layout="${layout}"]`);
-      if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${BLOCK}__pane--${name}`))) {
-        root.querySelector(`.${BLOCK}`)?.remove();
+      let tree = root.querySelector<HTMLElement>(`.${blockClass()}[data-layout="${layout}"]`);
+      if (!tree || names.some((name) => !(tree as HTMLElement).querySelector(`.${blockClass()}__pane--${name}`))) {
+        root.querySelector(`.${blockClass()}`)?.remove();
         tree = placeTree(this.ownerDocument, {
           layout,
           supportingPosition: this.getAttribute("supporting-position"),
@@ -1150,7 +1150,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
       this.#applyWidths(layout);
 
-      const part = (name: string): HTMLElement => (tree as HTMLElement).querySelector(`.${BLOCK}__${name}`) as HTMLElement;
+      const part = (name: string): HTMLElement => (tree as HTMLElement).querySelector(`.${blockClass()}__${name}`) as HTMLElement;
       const cells = new Map(names.map((name) => [name, part(`pane--${name}`)]));
       const extra = this.#cell("extra");
       if (extra) cells.set("extra", extra);
