@@ -530,9 +530,9 @@ When you report a bug without opening a pull request yourself:
 3. Your GitHub handle is credited in the fix pull request body, and any code or patch you
    shared in the report is credited with a `Co-authored-by:` commit trailer.
 4. Once reviewed and merged, a bug in a released version ships in a patch release; a
-   measured difference from `m3.material.io` is fixed on the preview line (`next`),
-   appears in the nightly preview, and ships in the next minor release. We reply on your
-   issue with the fix pull request and release version.
+   measured conformance difference from `m3.material.io` or Compose Material 3 is fixed on
+   the preview line (`next`), appears in the nightly preview, and ships in the next minor
+   release. We reply on your issue with the fix pull request and release version.
 
 ### Known trap when matrix hashes conflict
 
