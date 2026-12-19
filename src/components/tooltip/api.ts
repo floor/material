@@ -1,6 +1,7 @@
 // src/components/tooltip/api.ts
 import { compat } from "../../compat/hooks";
 import {
+  TooltipAction,
   TooltipComponent,
   TooltipConfig,
   TOOLTIP_POSITIONS,
@@ -57,9 +58,18 @@ export const withAPI =
     // element, placed in viewport coordinates
     const topLayer = config.layer === "top";
     const ownerDocument = component.element.ownerDocument;
-    const supersededClass = `${component.getClass("tooltip")}--superseded`;
+    const baseClass = component.getClass("tooltip");
+    const supersededClass = `${baseClass}--superseded`;
     let exitTimer: number | null = null;
     let labelHovered = false;
+    let currentText = config.text ?? "";
+    let currentSubhead = config.subhead ?? "";
+    let currentActions: ReadonlyArray<TooltipAction> = config.actions ? [...config.actions] : [];
+    let actionCleanups: Array<() => void> = [];
+    const clearActionListeners = () => {
+      for (const cleanup of actionCleanups) cleanup();
+      actionCleanups = [];
+    };
     if (labelOnly) component.element.style.pointerEvents = "none";
     const releaseActive = () => {
       if (activeTooltip.get(ownerDocument) === supersede) activeTooltip.delete(ownerDocument);
@@ -347,6 +357,76 @@ export const withAPI =
     };
 
     // Create the API object
+    const renderContent = () => {
+      clearActionListeners();
+      // Clear existing content, stopping at the arrow.
+      //
+      // firstChild reaches null when the arrow is no longer a child, which
+      // is what happens to any tooltip whose element has been emptied. The
+      // loop then called removeChild(null) and threw; guarding it alone only
+      // moves the throw to insertBefore, since the arrow it anchors to is
+      // gone too. So the anchor is checked as well, and content is appended
+      // when there is nothing to insert before. The arrow is not recreated:
+      // whatever removed it meant to.
+      while (
+        component.element.firstChild &&
+        component.element.firstChild !== arrowElement
+      ) {
+        component.element.removeChild(component.element.firstChild);
+      }
+      const anchor = arrowElement?.parentNode === component.element ? arrowElement : null;
+      const insert = (node: Node) => {
+        if (anchor) component.element.insertBefore(node, anchor);
+        else component.element.appendChild(node);
+      };
+
+      if (!currentSubhead && currentActions.length === 0) {
+        insert(ownerDocument.createTextNode(currentText));
+      } else {
+        if (currentSubhead) {
+          const heading = ownerDocument.createElement("div");
+          heading.className = `${baseClass}__subhead`;
+          heading.setAttribute("role", "heading");
+          heading.setAttribute("aria-level", "3");
+          heading.textContent = currentSubhead;
+          insert(heading);
+        }
+        if (currentText) {
+          const body = ownerDocument.createElement("div");
+          body.className = `${baseClass}__supporting-text`;
+          body.textContent = currentText;
+          insert(body);
+        }
+        if (currentActions.length > 0) {
+          const row = ownerDocument.createElement("div");
+          row.className = `${baseClass}__actions`;
+          for (const action of currentActions) {
+            const el = action.href
+              ? ownerDocument.createElement("a")
+              : ownerDocument.createElement("button");
+            el.className = `${baseClass}__action`;
+            if (action.href) {
+              (el as HTMLAnchorElement).href = action.href;
+            } else {
+              (el as HTMLButtonElement).type = "button";
+            }
+            el.textContent = action.label;
+            if (action.onClick) {
+              const handler = action.onClick;
+              el.addEventListener("click", handler);
+              actionCleanups.push(() => el.removeEventListener("click", handler));
+            }
+            row.appendChild(el);
+          }
+          insert(row);
+        }
+      }
+
+      if (isVisible) {
+        api.updatePosition();
+      }
+    };
+
     const api: TooltipComponent = {
       element: component.element,
       target,
@@ -355,37 +435,8 @@ export const withAPI =
       getClass: component.getClass,
 
       setText(text) {
-        // Create a text node
-        const contentNode = document.createTextNode(text);
-
-        // Clear existing content, stopping at the arrow.
-        //
-        // firstChild reaches null when the arrow is no longer a child, which
-        // is what happens to any tooltip whose element has been emptied. The
-        // loop then called removeChild(null) and threw; guarding it alone only
-        // moves the throw to insertBefore, since the arrow it anchors to is
-        // gone too. So the anchor is checked as well, and the text is appended
-        // when there is nothing to insert before. The arrow is not recreated:
-        // whatever removed it meant to.
-        while (
-          component.element.firstChild &&
-          component.element.firstChild !== arrowElement
-        ) {
-          component.element.removeChild(component.element.firstChild);
-        }
-
-        // Add new content before the arrow
-        if (arrowElement?.parentNode === component.element) {
-          component.element.insertBefore(contentNode, arrowElement);
-        } else {
-          component.element.appendChild(contentNode);
-        }
-
-        // Update position if visible
-        if (isVisible) {
-          this.updatePosition();
-        }
-
+        currentText = text;
+        renderContent();
         return this;
       },
 
@@ -399,6 +450,18 @@ export const withAPI =
           arrowClone.remove();
         }
         return clone.textContent || "";
+      },
+
+      setSubhead(subhead) {
+        currentSubhead = subhead ?? "";
+        renderContent();
+        return this;
+      },
+
+      setActions(actions) {
+        currentActions = actions ? [...actions] : [];
+        renderContent();
+        return this;
       },
 
       setPosition(newPosition) {
@@ -619,6 +682,7 @@ export const withAPI =
       },
 
       destroy() {
+        clearActionListeners();
         clearTouch();
         // Clear timers
         if (showTimer !== null) {

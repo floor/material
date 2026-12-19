@@ -87,6 +87,62 @@ $arrow-size: 8px;
     @include m.elevation(2);
   }
 
+  // Rich tooltip subhead (RichTooltipTokens.kt:46-50: OnSurfaceVariant, TitleSmall)
+  &__subhead {
+    margin: 0 0 4px;
+    color: t.color('on-surface-variant');
+    @include m.typography('title-small');
+  }
+
+  &__supporting-text {
+    margin: 0;
+  }
+
+  // Rich tooltip action row and action button (RichTooltipTokens.kt:22-35:
+  // Primary, LabelLarge; hover/focus/pressed state-layer in Primary at
+  // 0.08/0.10/0.10 per m3.material.io/components/tooltips/specs)
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    margin-inline-start: -12px;
+  }
+
+  &__action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: v.shape('full');
+    background: transparent;
+    color: t.color('primary');
+    text-decoration: none;
+    cursor: pointer;
+    overflow: hidden;
+    @include m.typography('label-large');
+
+    &:hover {
+      color: t.color('primary');
+      @include m.state-layer(t.color('primary'), 'hover');
+    }
+
+    &:focus-visible {
+      color: t.color('primary');
+      @include m.state-layer(t.color('primary'), 'focus');
+      @include m.focus-ring(t.color('secondary'), $offset: -2px, $wrap: false);
+    }
+
+    &:active {
+      color: t.color('primary');
+      @include m.state-layer(t.color('primary'), 'pressed');
+    }
+  }
+
   // Plain is M3's plain tooltip, which the base already is (PlainTooltipTokens:
   // inverse-surface, inverse-on-surface). It had its own surface-container-high
   // with an outline, which no M3 source has; its arrows kept painting that

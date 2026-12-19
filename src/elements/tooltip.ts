@@ -28,7 +28,7 @@
  */
 
 import createTooltip, { TOOLTIP_DEFAULTS } from "../components/tooltip";
-import type { TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
+import type { TooltipAction, TooltipComponent, TooltipConfig, TooltipPosition } from "../components/tooltip/types";
 import { defineElement, type DefineOptions, type ElementInstance, type ElementSpec } from "./define";
 import { shadowHost } from "../core/dom/shadow-host";
 import { addIdRef, removeIdRef } from "../core/dom/attributes";
@@ -44,6 +44,8 @@ interface Wiring {
 const wirings = new WeakMap<TooltipComponent, Wiring>();
 /** Targets set by the `target` property, which win over `for`. */
 const explicit = new WeakMap<TooltipComponent, HTMLElement>();
+/** Action lists set through the `actions` property. */
+const actionsMap = new WeakMap<TooltipComponent, ReadonlyArray<TooltipAction>>();
 let ids = 0;
 
 /** Whether `tree` is the root of `node` or of one of its shadow hosts. */
@@ -131,6 +133,14 @@ const tooltipSpec = {
         retarget(c, true);
       },
     },
+    subhead: {
+      type: "string",
+      config: "subhead",
+      update: (c, v) => {
+        c.setSubhead(v ?? undefined);
+        retarget(c, true);
+      },
+    },
     position: {
       type: "string",
       config: "position",
@@ -150,6 +160,15 @@ const tooltipSpec = {
         if (v instanceof HTMLElement) explicit.set(c, v);
         else explicit.delete(c);
         retarget(c);
+      },
+    },
+    actions: {
+      get: (c) => actionsMap.get(c) ?? [],
+      set: (c, v) => {
+        const list = Array.isArray(v) ? (v as ReadonlyArray<TooltipAction>) : [];
+        actionsMap.set(c, list);
+        c.setActions(list);
+        retarget(c, true);
       },
     },
   },
