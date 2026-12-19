@@ -16,6 +16,7 @@ export type {
   TextFieldFocusPayload,
   TextFieldTrailingPayload,
   TextFieldGroupOrientation,
+  TextFieldGroupField,
   TextFieldGroupConfig,
   TextFieldGroupComponent,
 } from "./types";

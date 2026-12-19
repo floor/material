@@ -429,13 +429,19 @@ export interface BaseComponent {
 export type TextFieldGroupOrientation = "horizontal" | "vertical";
 
 /**
+ * A field accepted by `createTextFieldGroup`: any text field component
+ * (carrying an `element`) or an `HTMLElement`.
+ */
+export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElement;
+
+/**
  * Configuration for `createTextFieldGroup`.
  */
 export interface TextFieldGroupConfig {
   /** Layout axis of the connected fields. @default "horizontal" */
   orientation?: TextFieldGroupOrientation;
   /** Connected text field components or elements to mount in order. */
-  fields?: readonly (TextFieldComponent | HTMLElement)[];
+  fields?: readonly TextFieldGroupField[];
   /** Accessible name for the group (`role="group"`). */
   ariaLabel?: string;
   /** ID reference for the group's accessible name (`aria-labelledby`). */
@@ -455,7 +461,7 @@ export interface TextFieldGroupComponent {
   /** Current layout axis. */
   readonly orientation: TextFieldGroupOrientation;
   /** The field components or elements mounted in the group. */
-  readonly fields: readonly (TextFieldComponent | HTMLElement)[];
+  readonly fields: readonly TextFieldGroupField[];
   /** Removes the group container from the DOM. */
   destroy: () => void;
 }

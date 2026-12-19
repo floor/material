@@ -1,13 +1,13 @@
 // src/components/text-field/group.ts
 import { PREFIX } from "../../core/config";
 import type {
-  TextFieldComponent,
   TextFieldGroupComponent,
   TextFieldGroupConfig,
+  TextFieldGroupField,
   TextFieldGroupOrientation,
 } from "./types";
 
-const fieldElement = (item: TextFieldComponent | HTMLElement): HTMLElement =>
+const fieldElement = (item: TextFieldGroupField): HTMLElement =>
   item instanceof HTMLElement ? item : item.element;
 
 /**

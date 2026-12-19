@@ -273,6 +273,7 @@ export type {
   TextFieldVariant,
   TextFieldComponent,
   TextFieldGroupOrientation,
+  TextFieldGroupField,
   TextFieldGroupConfig,
   TextFieldGroupComponent,
 } from "./text-field/types";
