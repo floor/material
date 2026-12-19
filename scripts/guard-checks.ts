@@ -67,7 +67,38 @@ export interface GuardInput {
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
+  /** Whether a matching `test/` path exists in the base or head tree. */
+  testPathExists?: (path: string) => boolean;
 }
+
+/**
+ * Test directories that mirror the changed paths: a component's own tests,
+ * the top-level test folders for other `src/` areas (adapters use `test/ssr`),
+ * and the directory of a changed test file.
+ */
+export const matchingUnitTestDirs = (files: readonly string[], testPathExists: (path: string) => boolean): string[] => {
+  const dirs = new Set<string>();
+  const add = (dir: string): void => {
+    if (testPathExists(dir)) dirs.add(dir);
+  };
+  for (const file of files) {
+    let match: RegExpExecArray | null;
+    if ((match = /^src\/components\/([^/]+)\//.exec(file))) {
+      add(`test/components/${match[1]!}`);
+    } else if (/^src\/(react|vue|svelte|solid)\//.test(file)) {
+      add("test/ssr");
+    } else if ((match = /^src\/([^/]+)\//.exec(file))) {
+      const area = match[1]!;
+      if (area !== "components" && area !== "styles") add(`test/${area}`);
+    } else if (/\.test\.tsx?$/.test(file) && (match = /^test\/components\/([^/]+)\//.exec(file))) {
+      add(`test/components/${match[1]!}`);
+    } else if (/\.test\.tsx?$/.test(file) && (match = /^test\/([^/]+)\//.exec(file))) {
+      const area = match[1]!;
+      if (area !== "components" && area !== "build") add(`test/${area}`);
+    }
+  }
+  return [...dirs].sort();
+};
 
 /**
  * The gate's core set for shared/wide changes: the host browser groups plus
@@ -174,6 +205,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "lint", reason: "always" },
   { check: "ts:check", reason: "always" },
   { check: "tooling:check", reason: "always" },
+  { check: "size:check", reason: "always" },
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
@@ -471,7 +503,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testPathExists }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -527,6 +559,12 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   if (stylesheetFiles.length > 0) {
     const reason = `stylesheet change (${summarizeFiles(stylesheetFiles)})`;
     for (const check of STYLESHEET_CHECKS) add(check, reason);
+  }
+
+  if (testPathExists) {
+    for (const dir of matchingUnitTestDirs(files, testPathExists)) {
+      add(`bun test ${dir}`, `matching unit tests (${dir})`);
+    }
   }
 
   const matrixFiles = effectiveFiles.filter((file) => file.startsWith("src/") || matrixInputs.has(file));
@@ -628,6 +666,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
 /** Checks the package set runs. */
 const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
   "tooling:check",
+  "size:check",
   "styles-package:check",
   "combined-stylesheet-pins:check",
   "release-sync:check",
@@ -792,7 +831,11 @@ if (import.meta.main) {
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff });
+  const headTree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", headRef], { stdout: "pipe", stderr: "pipe" });
+  const headPaths = headTree.exitCode === 0 ? headTree.stdout.toString().split("\n").filter(Boolean) : [];
+  const testPathExists = (path: string): boolean =>
+    existsSync(join(root, path)) || headPaths.some((file) => file === path || file.startsWith(`${path}/`));
+  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testPathExists });
   console.log(json
     ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
     : formatGuardChecks(checks, changelog));

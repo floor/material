@@ -6,12 +6,12 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestDirs, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -26,7 +26,15 @@ const allManifests = (): Record<string, string> => Object.fromEntries(
 );
 
 const pick = (files: readonly string[]) =>
-  selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters });
+  selectGuardChecks({
+    files,
+    components,
+    scripts,
+    imports,
+    matrixInputs,
+    styleImporters,
+    testPathExists: (path) => existsSync(join(root, path)),
+  });
 
 const expectCoreSet = (names: readonly string[]) => {
   for (const check of coreSetChecks()) expect(names).toContain(check);
@@ -63,6 +71,7 @@ describe("scripts/guard-checks.ts", () => {
       "lint",
       "ts:check",
       "tooling:check",
+      "size:check",
       "ids:check",
       "public-names:check",
       "changelog:check",
@@ -277,7 +286,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(9);
+    expect(selected.length).toBe(10);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -341,7 +350,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(9);
+    expect(selected.length).toBe(10);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -482,6 +491,7 @@ describe("scripts/guard-checks.ts", () => {
       "lint",
       "ts:check",
       "tooling:check",
+      "size:check",
       "ids:check",
       "public-names:check",
       "changelog:check",
@@ -498,6 +508,7 @@ describe("scripts/guard-checks.ts", () => {
       "lint",
       "ts:check",
       "tooling:check",
+      "size:check",
       "ids:check",
       "public-names:check",
       "changelog:check",
@@ -529,6 +540,28 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).toContain("select:check");
     expect(selected.get("text-field-expressive:check")?.some((r) => r.startsWith("shared style importer"))).toBe(true);
     expect(names).not.toContain("carousel:check");
+  });
+
+  test("changed components and areas pick their matching test/ directories", () => {
+    const files = [
+      "src/components/text-field/group.ts",
+      "src/elements/text-field-group.ts",
+      "src/ssr/render-element.ts",
+      "src/styles/components/_text-field.scss",
+    ];
+    const names = namesOf(files);
+    expect(names).toContain("bun test test/components/text-field");
+    expect(names).toContain("bun test test/elements");
+    expect(names).toContain("bun test test/ssr");
+    expect(names).toContain("bun test test/styles");
+    const reasons = byName(files);
+    expect(reasons.get("bun test test/components/text-field")).toContain("matching unit tests (test/components/text-field)");
+    expect(reasons.get("bun test test/ssr")).toContain("matching unit tests (test/ssr)");
+    // A changed test file alone selects its directory.
+    expect(namesOf(["test/components/button/button.test.ts"])).toContain("bun test test/components/button");
+    // Only directories that exist are picked; the predicate is used for that check.
+    expect(matchingUnitTestDirs(["src/components/text-field/group.ts", "src/ssr/render-element.ts"], (path) => path === "test/ssr")).toEqual(["test/ssr"]);
+    expect(guardKind("bun run size:check")).toBe("package");
   });
 
   test("slow-check rule: matrix:variants:check moves to nightly/RC; forced-colors-edges:check runs on any stylesheet diff only", () => {
@@ -565,6 +598,7 @@ describe("scripts/guard-checks.ts", () => {
       "lint",
       "ts:check",
       "tooling:check",
+      "size:check",
       "ids:check",
       "public-names:check",
       "changelog:check",
