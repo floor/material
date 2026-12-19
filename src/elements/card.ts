@@ -200,7 +200,7 @@ const setAriaLabel = (host: HTMLElement, component: CardComponent, label: string
 
 const cardSpec = {
   name: "card",
-  keep: keepingSingleControl(`.${PREFIX}-card[role="button"], .${PREFIX}-card__link[href]`),
+  keep: keepingSingleControl(() => `.${PREFIX}-card[role="button"], .${PREFIX}-card__link[href]`),
   slots: ["avatar", "header-action", "header-icon", "headline", "subhead", "media", "actions"] as const,
   create: (config) => create(config as CardElementConfig),
   styles: ["card"],

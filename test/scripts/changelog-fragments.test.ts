@@ -359,7 +359,7 @@ describe("a main release import into next", () => {
     base: string;
     main: string;
     common: string;
-  }) => void, trees?: { common: FixtureFiles; base: FixtureFiles; main: FixtureFiles }) {
+  }) => void, trees?: { common?: FixtureFiles; base?: FixtureFiles; main?: FixtureFiles }) {
     const cwd = mkdtempSync(join(tmpdir(), "material-changelog-"));
     const env = {
       ...process.env,

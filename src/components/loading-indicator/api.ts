@@ -8,6 +8,7 @@ import {
   LOADING_INDICATOR_SHAPES,
 } from './constants';
 import { clampSize, clampValue } from './config';
+import { PREFIX } from "../../core/config";
 
 interface ApiOptions {
   config: LoadingIndicatorConfig;
@@ -25,7 +26,7 @@ export const withAPI =
     const element = component.element;
     const renderer = component.renderer as Renderer;
     const canvas = component.canvas as HTMLCanvasElement;
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     const cls = (name: string): string => `${prefix}-${name}`;
     const view = element.ownerDocument.defaultView;
     const reducedMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;

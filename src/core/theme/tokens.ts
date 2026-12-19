@@ -1,4 +1,5 @@
 // src/core/theme/tokens.ts
+import { PREFIX } from "../config";
 /**
  * M3 colour roles to mtrl's colour tokens.
  *
@@ -82,6 +83,6 @@ export const schemeToTokens = (
   schemes: { light: SchemeRoles; dark: SchemeRoles },
   options: SchemeToTokensOptions = {},
 ): ThemeTokens => {
-  const prefix = options.prefix ?? "mtrl";
+  const prefix = options.prefix ?? PREFIX;
   return { light: mode(schemes.light, "light", prefix), dark: mode(schemes.dark, "dark", prefix) };
 };
