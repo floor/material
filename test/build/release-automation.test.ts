@@ -1028,4 +1028,110 @@ describe("forward-merge version-floor guard", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("resolves version-only conflicts to next's higher version, aborts on other conflicts, and keeps main's patch when next is not ahead", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      // Seed base 3.21.0 with conformance/matrix/index.json on both main and next.
+      await git(work, "checkout", "main");
+      await mkdir(join(work, "conformance/matrix"), { recursive: true });
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.0" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "conformance/matrix/index.json"),
+        JSON.stringify({ schema: 1, material: "3.21.0", commit: "abc1234" }, null, 2) + "\n",
+      );
+      await git(work, "add", "package.json", "conformance/matrix/index.json");
+      await git(work, "commit", "-m", "release: bump material to 3.21.0");
+      await git(work, "push", "origin", "main");
+      await git(work, "checkout", "next");
+      await git(work, "merge", "--ff-only", "main");
+      await git(work, "push", "origin", "next");
+
+      // Case 1 (old case, next not ahead): main publishes 3.21.1 -> forward-merge takes 3.21.1.
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "conformance/matrix/index.json"),
+        JSON.stringify({ schema: 1, material: "3.21.1", commit: "abc1234" }, null, 2) + "\n",
+      );
+      await writeFile(join(work, "patch1.ts"), "export const patch1 = true;\n");
+      await git(work, "add", "package.json", "conformance/matrix/index.json", "patch1.ts");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+
+      const notAhead = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(notAhead.status).toBe("merged");
+      if (notAhead.status !== "merged") throw new Error("expected merged result when next is not ahead");
+      expect(notAhead.parents).toHaveLength(2);
+      const notAheadPkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      expect(notAheadPkg.version).toBe("3.21.1");
+
+      // Case 2 (next ahead): declare 3.22.0 on next while main is at 3.21.1 (version-only conflict in both files).
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "conformance/matrix/index.json"),
+        JSON.stringify({ schema: 1, material: "3.22.0", commit: "abc1234" }, null, 2) + "\n",
+      );
+      await git(work, "add", "package.json", "conformance/matrix/index.json");
+      await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+      await git(work, "push", "origin", "next");
+
+      const aheadMerged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(aheadMerged.status).toBe("merged");
+      if (aheadMerged.status !== "merged") throw new Error("expected version-only conflict to resolve cleanly");
+      expect(aheadMerged.parents).toHaveLength(2);
+      const aheadPkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      const aheadIdx = JSON.parse(await readFile(join(work, "conformance/matrix/index.json"), "utf8")) as { material: string };
+      expect(aheadPkg.version).toBe("3.22.0");
+      expect(aheadIdx.material).toBe("3.22.0");
+      expect(await readFile(join(work, "patch1.ts"), "utf8")).toContain("patch1 = true");
+
+      // Case 3 (conflict elsewhere): app.ts conflicts alongside version -> must still abort.
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "app.ts"), "export const value = 100;\n");
+      await git(work, "add", "app.ts");
+      await git(work, "commit", "-m", "fix(app): main change");
+      await git(work, "push", "origin", "main");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 200;\n");
+      await git(work, "add", "app.ts");
+      await git(work, "commit", "-m", "feat(app): next change");
+      await git(work, "push", "origin", "next");
+
+      const otherConflict = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: true,
+      });
+      expect(otherConflict.status).toBe("conflict");
+      expect(otherConflict.ok).toBe(false);
+      expect(otherConflict.pushed).toBe(false);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });

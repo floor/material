@@ -6,7 +6,8 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 
@@ -168,6 +169,83 @@ async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
   return res.stdout;
 }
 
+const VERSION_CONFLICT_FIELDS: Readonly<Record<string, string>> = {
+  "package.json": "version",
+  "conformance/matrix/index.json": "material",
+};
+
+function replaceJsonVersionField(source: string, key: string, value: string): string | null {
+  const pattern = new RegExp(`^([ \\t]*"${key}"[ \\t]*:[ \\t]*)"[^"]*"`, "m");
+  if (!pattern.test(source)) return null;
+  return source.replace(pattern, `$1"${value}"`);
+}
+
+function readJsonVersionField(source: string, key: string): string | null {
+  try {
+    const parsed = JSON.parse(source) as Record<string, unknown>;
+    const val = parsed[key];
+    return typeof val === "string" && parseSemver(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
+  const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
+  if (unmergedOut.code !== 0) return false;
+  const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
+  if (unmerged.length === 0) return false;
+  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file))) {
+    return false;
+  }
+
+  const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
+  try {
+    const resolvedContents = new Map<string, string>();
+    for (const file of unmerged) {
+      const key = VERSION_CONFLICT_FIELDS[file]!;
+      const [baseRes, oursRes, theirsRes] = await Promise.all([
+        execGit(cwd, ["show", `:1:${file}`]),
+        execGit(cwd, ["show", `:2:${file}`]),
+        execGit(cwd, ["show", `:3:${file}`]),
+      ]);
+      if (baseRes.code !== 0 || oursRes.code !== 0 || theirsRes.code !== 0) return false;
+
+      const oursVersion = readJsonVersionField(oursRes.stdout, key);
+      const theirsVersion = readJsonVersionField(theirsRes.stdout, key);
+      if (!oursVersion || !theirsVersion) return false;
+
+      const higher = compareSemver(oursVersion, theirsVersion) >= 0 ? oursVersion : theirsVersion;
+      const baseNorm = replaceJsonVersionField(baseRes.stdout + "\n", key, higher);
+      const oursNorm = replaceJsonVersionField(oursRes.stdout + "\n", key, higher);
+      const theirsNorm = replaceJsonVersionField(theirsRes.stdout + "\n", key, higher);
+      if (!baseNorm || !oursNorm || !theirsNorm) return false;
+
+      const safeName = file.replaceAll("/", "_");
+      const basePath = join(scratch, `${safeName}.base`);
+      const oursPath = join(scratch, `${safeName}.ours`);
+      const theirsPath = join(scratch, `${safeName}.theirs`);
+      await Promise.all([
+        writeFile(basePath, baseNorm, "utf8"),
+        writeFile(oursPath, oursNorm, "utf8"),
+        writeFile(theirsPath, theirsNorm, "utf8"),
+      ]);
+
+      const merged = await execGit(cwd, ["merge-file", "-p", oursPath, basePath, theirsPath]);
+      if (merged.code !== 0) return false;
+      resolvedContents.set(file, merged.stdout + "\n");
+    }
+
+    for (const [file, content] of resolvedContents) {
+      await writeFile(join(cwd, file), content, "utf8");
+    }
+    await mustGit(cwd, ["add", ...unmerged]);
+    return true;
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
 export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): Promise<ForwardMergeResult> {
   const { cwd, remote, mainRef, nextRef, version, npmLatestVersion, openForwardMergeBranches = [], push } = options;
   assert(/^\d+\.\d+\.\d+$/.test(version), `Expected stable semver version, got ${version}`);
@@ -194,37 +272,43 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
 
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
 
+  const mergeMessage = `chore(release): forward-merge v${version} from main into next`;
   const merge = await execGit(cwd, [
     "merge",
     "--no-ff",
     mainRef,
     "-m",
-    `chore(release): forward-merge v${version} from main into next`,
+    mergeMessage,
   ]);
   if (merge.code !== 0) {
-    await execGit(cwd, ["merge", "--abort"]);
-    const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
-    return {
-      status: "conflict",
-      ok: false,
-      kind: "conflict",
-      branch,
-      pushed: false,
-      detail,
-      issue: {
-        title: `Forward-merge conflict: main (v${version}) -> next`,
-        body: [
-          `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` conflicted; nothing was pushed.`,
-          "",
-          "```text",
-          detail.trim(),
-          "```",
-          "",
-          `Resolve locally with \`git checkout -b ${branch} origin/next && git merge --no-ff origin/main\`.`,
-        ].join("\n"),
-        labels: ["bug"],
-      },
-    };
+    const resolved = await resolveVersionOnlyConflicts(cwd);
+    if (resolved) {
+      await mustGit(cwd, ["commit", "-m", mergeMessage]);
+    } else {
+      await execGit(cwd, ["merge", "--abort"]);
+      const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
+      return {
+        status: "conflict",
+        ok: false,
+        kind: "conflict",
+        branch,
+        pushed: false,
+        detail,
+        issue: {
+          title: `Forward-merge conflict: main (v${version}) -> next`,
+          body: [
+            `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` conflicted; nothing was pushed.`,
+            "",
+            "```text",
+            detail.trim(),
+            "```",
+            "",
+            `Resolve locally with \`git checkout -b ${branch} origin/next && git merge --no-ff origin/main\`.`,
+          ].join("\n"),
+          labels: ["bug"],
+        },
+      };
+    }
   }
 
   const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
