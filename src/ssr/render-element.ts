@@ -347,6 +347,16 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             }
           }
         }
+        if (entry.name === "text-field-group") {
+          // Propagate connected-corner custom properties set by setup() onto the
+          // cloned light-DOM children so SSR markup matches upgraded DOM.
+          const lightElements = light.filter((node): node is Element => node.nodeType === 1);
+          const mountedElements = Array.from(element.children);
+          for (let i = 0; i < lightElements.length && i < mountedElements.length; i++) {
+            const style = mountedElements[i]!.getAttribute("style");
+            if (style) lightElements[i]!.setAttribute("style", style);
+          }
+        }
         stampDeclaredFocus(element, entry.name);
         const anchorStyle = entry.name === "menu" ? renderOpenMenu(element, options.nonce) : "";
         if (options.nonce) {
