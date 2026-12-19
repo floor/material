@@ -76,6 +76,46 @@ export function previewIsCurrent(sha: string, preview: { gitHead?: string } | un
   return preview.gitHead === sha;
 }
 
+export function latestPreviewEntry(
+  versions: Record<string, { gitHead?: string }>,
+): { version: string; gitHead?: string } | undefined {
+  let best: { version: string; major: bigint; minor: bigint; seq: bigint; gitHead?: string } | undefined;
+  for (const [version, meta] of Object.entries(versions)) {
+    const match = previewPattern.exec(version);
+    if (!match) continue;
+    const major = BigInt(match[1]!);
+    const minor = BigInt(match[2]!);
+    const seq = BigInt(match[3]!);
+    if (
+      !best ||
+      major > best.major ||
+      (major === best.major && minor > best.minor) ||
+      (major === best.major && minor === best.minor && seq > best.seq)
+    ) {
+      best = { version, major, minor, seq, gitHead: meta?.gitHead };
+    }
+  }
+  return best ? { version: best.version, gitHead: best.gitHead } : undefined;
+}
+
+export function previewHasNoNewMerge(
+  sha: string,
+  versions: Record<string, { gitHead?: string }>,
+  nextTag: string | undefined,
+): { skip: boolean; lastPreview?: string } {
+  assert.match(sha, shaPattern);
+  const previous = nextTag === undefined ? undefined : versions[nextTag];
+  assert(nextTag === undefined || previous, "npm next points to missing metadata");
+  if (previewIsCurrent(sha, previous)) {
+    return { skip: true, lastPreview: nextTag };
+  }
+  const latestPreview = latestPreviewEntry(versions);
+  if (latestPreview && previewIsCurrent(sha, latestPreview)) {
+    return { skip: true, lastPreview: latestPreview.version };
+  }
+  return { skip: false, lastPreview: latestPreview?.version };
+}
+
 export function previewPublishedToday(
   nextTag: string | undefined,
   times: Record<string, string> | undefined,
@@ -314,10 +354,9 @@ async function main(): Promise<void> {
     const [sha, registryFile, manifestFile, todayUtc] = args as [string, string, string, string | undefined];
     const data = await Bun.file(registryFile).json() as Registry;
     const tags = data["dist-tags"];
-    const previous = tags.next === undefined ? undefined : data.versions[tags.next];
-    assert(tags.next === undefined || previous, "npm next points to missing metadata");
-    if (previewIsCurrent(sha, previous)) {
-      console.log("publish=false\nskip_reason=up-to-date");
+    const unchanged = previewHasNoNewMerge(sha, data.versions, tags.next);
+    if (unchanged.skip) {
+      console.log(`publish=false\nskip_reason=up-to-date\nlast_preview=${unchanged.lastPreview ?? ""}`);
       return;
     }
     if (todayUtc && previewPublishedToday(tags.next, data.time, todayUtc)) {
