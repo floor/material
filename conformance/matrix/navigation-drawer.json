@@ -1006,19 +1006,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "0px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/divider/color",
@@ -2616,7 +2615,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "743ce5b65251a9d370f2600d045229be4ccbe127f492d42387ac47e62c6e0574",
-    "measurementHash": "fcc3ebe780ed389a0b6036c7913f7729822eb7b9a4d515afd2934016e3ffa560"
+    "inputHash": "9213ad0d26819218e72cd5b71ac4d98002f8a32ce495b47ddbdb84aac00626b6",
+    "measurementHash": "9aa665365de0d935f1d7ac1f76d0c96e7931946d406cf958a9da0a21641b54ae"
   }
 }

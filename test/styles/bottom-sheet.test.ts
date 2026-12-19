@@ -48,12 +48,14 @@ describe('bottom sheet stylesheet', () => {
 
   // The handle is a 48dp button (Compose: 22dp vertical padding round
   // the bar, and the minimum interactive size) drawing the bar
-  test('the drag handle is a 48dp button drawing the 32 by 4dp bar in on-surface-variant', () => {
+  test('the drag handle is a 48dp button drawing the 32 by 4dp bar in on-surface-variant at 0.4 opacity', () => {
     expect(value('.mtrl-bottom-sheet__handle', 'width')).toBe('48px');
     expect(value('.mtrl-bottom-sheet__handle', 'height')).toBe('48px');
     // DockedDragHandleWidth / DockedDragHandleHeight / DockedDragHandleColor: 48 - 2×8 by 48 - 2×22
     expect(value('.mtrl-bottom-sheet__handle::before', 'inset')).toBe('22px 8px');
     expect(value('.mtrl-bottom-sheet__handle::before', 'background-color')).toBe('var(--mtrl-sys-color-on-surface-variant)');
+    // md.comp.sheet.bottom.docked.drag-handle.opacity
+    expect(value('.mtrl-bottom-sheet__handle::before', 'opacity')).toBe('0.4');
     // SheetBottomTokens.FocusIndicatorColor
     expect(value('.mtrl-bottom-sheet__handle:focus-visible', 'outline')).toBe('3px solid var(--mtrl-sys-color-secondary)');
     // the sheet handles the gesture, so the browser must not pan instead
