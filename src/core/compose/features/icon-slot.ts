@@ -65,8 +65,15 @@ const slottedNodes = (el: HTMLElement): Node[] | null => {
   // An empty fallback cannot be the assigned list, so linkedom's shape needs
   // no element-by-element comparison.
   if (fallback.length === 0) return assigned;
-  if (assigned.length === fallback.length && assigned.every((node, index) => node === fallback[index])) {
-    return null;
+  if (assigned.length === fallback.length) {
+    let same = true;
+    for (let index = 0; index < assigned.length; index++) {
+      if (assigned[index] !== fallback[index]) {
+        same = false;
+        break;
+      }
+    }
+    if (same) return null;
   }
   return assigned;
 };
@@ -86,15 +93,44 @@ const shownBySlot = (el: HTMLElement): ArrayLike<Node> => {
 /** True when `node` contributes text that is not inside `icon`. */
 const hasText = (node: Node, icon: HTMLElement): boolean => {
   if (node === icon) return false;
-  if (node.nodeType === Node.TEXT_NODE) return !!(node.textContent ?? "").trim();
-  if (node.nodeType !== Node.ELEMENT_NODE) return false;
+  const type = node.nodeType;
+  if (type === Node.TEXT_NODE) return !!(node.nodeValue ?? "").trim();
+  if (type !== Node.ELEMENT_NODE) return false;
   const el = node as HTMLElement;
-  if (icon.contains(el) || el.getAttribute("aria-hidden") === "true") return false;
+  if (el.getAttribute("aria-hidden") === "true") return false;
   if ((el.getAttribute("aria-label") ?? "").trim()) return true;
   if (el.localName === "img" && (el.getAttribute("alt") ?? "").trim()) return true;
   // A slot's name is the text it shows. `localName` avoids a constructor the
   // public SSR scope might not install. Fallback text and assigned light DOM
-  // are different nodes; only the one on screen can name the control.
+  // are different nodes; only the one on screen can name the control. A slot
+  // bound to its host shows that host's matching light DOM directly, without
+  // asking the browser for an assigned-nodes snapshot.
+  if (el.localName === "slot") {
+    const host = slotHosts.get(el);
+    if (host) {
+      const name = el.getAttribute("name") ?? "";
+      let matched = false;
+      for (let child = host.firstChild; child; child = child.nextSibling) {
+        const childType = child.nodeType;
+        if (childType === Node.TEXT_NODE) {
+          if (name !== "") continue;
+          matched = true;
+          if (hasText(child, icon)) return true;
+        } else if (childType === Node.ELEMENT_NODE) {
+          if (((child as Element).getAttribute("slot") ?? "") !== name) continue;
+          matched = true;
+          if (hasText(child, icon)) return true;
+        }
+      }
+      if (matched) return false;
+      const fallback = el.childNodes;
+      for (let i = 0; i < fallback.length; i++) {
+        const child = fallback[i];
+        if (child && hasText(child, icon)) return true;
+      }
+      return false;
+    }
+  }
   const nodes = el.localName === "slot" ? shownBySlot(el) : el.childNodes;
   for (let i = 0; i < nodes.length; i++) {
     const child = nodes[i];
