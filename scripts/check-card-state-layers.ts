@@ -35,6 +35,7 @@ import { chromium, webkit, type Browser, type Page } from "playwright";
 
 import { settle } from "./browser-settle";
 import { directionArmsPrelude, sassOptions } from "./build-styles";
+import { parseColour } from "./conformance/matrix-colours";
 
 const bundle = await Bun.build({
   entrypoints: [resolve("scripts/card-state-layers-entry.ts")],
@@ -293,12 +294,19 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
   );
   await mount(page, "filled", false, { disabled: true });
   const filledDisabled = await settled(page);
+  const filledBg = parseColour(filledDisabled.backgroundColor);
+  const onSurfaceHex = parseColour(restOf.get("filled")!.color).hex;
   const filledBgAlpha = filledDisabled.opacity * alphaOf(filledDisabled.backgroundColor);
+  assert.equal(
+    filledBg.hex,
+    onSurfaceHex,
+    `${engine} filled disabled: container colour is on-surface (${filledBg.hex} vs ${onSurfaceHex}, raw=${filledDisabled.backgroundColor})`,
+  );
   assert.ok(
     Math.abs(filledBgAlpha - 0.38) <= 0.01,
     `${engine} filled disabled: effective container opacity is 0.38 (got ${filledBgAlpha.toFixed(3)} from opacity=${filledDisabled.opacity} bg=${filledDisabled.backgroundColor})`,
   );
-  rows.push(`${engine} disabled tokens: outlined border alpha ${outlinedBorderAlpha.toFixed(2)}, filled bg alpha ${filledBgAlpha.toFixed(2)}`);
+  rows.push(`${engine} disabled tokens: outlined border alpha ${outlinedBorderAlpha.toFixed(2)}, filled bg ${filledBg.hex} alpha ${filledBgAlpha.toFixed(2)}`);
 
   // 4. Pressed. The ripple is the press: a clickable card carries one, and a
   // pointer down starts a wave in the card's content colour at 0.10
