@@ -372,12 +372,11 @@ describe("release automation workflow files", () => {
   const { YAML } = Bun as unknown as { YAML: { parse(text: string): Record<string, unknown> } };
   const pinnedSha = /@[0-9a-f]{40}$/;
 
-  test("backport-label.yml, backport.yml, weekly-minor.yml, preview-after-nightly.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
+  test("backport-label.yml, backport.yml, weekly-minor.yml, and publish.yml enforce concurrency, timeouts, pinned SHAs, CI dispatch, and least privilege", async () => {
     for (const file of [
       ".github/workflows/backport-label.yml",
       ".github/workflows/backport.yml",
       ".github/workflows/weekly-minor.yml",
-      ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
     ]) {
       const wf = YAML.parse(await Bun.file(file).text()) as {
@@ -420,21 +419,14 @@ describe("release automation workflow files", () => {
     expect(minorWf.on.workflow_dispatch).toBeTruthy();
     expect(minorWf.jobs["weekly-minor"].permissions).toEqual({ actions: "write", contents: "write", "pull-requests": "write" });
 
-    const previewRelayWf = YAML.parse(await Bun.file(".github/workflows/preview-after-nightly.yml").text()) as {
-      on: { workflow_run: { workflows: string[]; types: string[] } };
-      concurrency: { group: string };
-      jobs: { "dispatch-preview": { permissions: Record<string, string> } };
-    };
-    expect(previewRelayWf.on.workflow_run).toEqual({ workflows: ["CI"], types: ["completed"] });
-    expect(previewRelayWf.concurrency.group).not.toBe("material-npm-publish");
-    expect(previewRelayWf.jobs["dispatch-preview"].permissions).toEqual({ actions: "write", contents: "read" });
+    expect(await Bun.file(".github/workflows/preview-after-nightly.yml").exists()).toBe(false);
 
     const publishText = await Bun.file(".github/workflows/publish.yml").text();
     const publishWf = YAML.parse(publishText) as {
       on: { schedule: { cron: string }[]; workflow_run?: unknown };
       jobs: { "release-forward-merge": { needs: string[]; permissions: Record<string, string> } };
     };
-    expect(publishWf.on.schedule).toEqual([{ cron: "17 18 * * *" }]);
+    expect(publishWf.on.schedule).toEqual([{ cron: "17 2 * * *" }, { cron: "17 14 * * *" }]);
     expect(publishWf.on.workflow_run).toBeUndefined();
     expect(publishWf.jobs["release-forward-merge"].needs).toContain("release-github");
     expect(publishWf.jobs["release-forward-merge"].permissions).toEqual({
@@ -443,8 +435,8 @@ describe("release automation workflow files", () => {
       "pull-requests": "write",
       issues: "write",
     });
-    // One-a-day guard runs on both schedule and workflow_dispatch.
-    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today"');
+    // Preview planner runs without a once-per-day cap so the optional second daily run can publish new merges.
+    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"');
 
     // Forward-merge never force-pushes.
     const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();
