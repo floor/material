@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nextVersion, previewIsCurrent, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
+import { nextVersion, previewIsCurrent, latestPreviewEntry, previewHasNoNewMerge, previewPublishedToday, fullNextPushGreen, fullNightlyGreen, verifyNextPrCi, stampPreviewManifest, verifyPreviewTags, pollPreviewTags, readPreviewTags } from "../../scripts/next-preview";
 import { browserShards, GROUPS } from "../../scripts/ci-checks";
 import { run } from "../../scripts/package-fixture";
 
@@ -34,6 +34,19 @@ test("skips exactly the source revision already published", () => {
   expect(previewIsCurrent(sha, {})).toBe(false);
   expect(previewIsCurrent(sha, undefined)).toBe(false);
   expect(() => previewIsCurrent(sha, { gitHead: "garbled" })).toThrow();
+});
+
+test("skips when next has no new merge since the last X.Y.0-next.N even if next dist-tag moved to stable", () => {
+  const versions = {
+    "3.20.0-next.8": { gitHead: other },
+    "3.20.0-next.9": { gitHead: sha },
+    "3.20.1": { gitHead: "c".repeat(40) },
+  };
+  expect(latestPreviewEntry(versions)).toEqual({ version: "3.20.0-next.9", gitHead: sha });
+  // When dist-tag next moved to stable 3.20.1, next branch still at last preview sha must skip.
+  expect(previewHasNoNewMerge(sha, versions, "3.20.1")).toEqual({ skip: true, lastPreview: "3.20.0-next.9" });
+  // When next has a new merge not yet published in latest preview, proceed.
+  expect(previewHasNoNewMerge("d".repeat(40), versions, "3.20.1")).toEqual({ skip: false, lastPreview: "3.20.0-next.9" });
 });
 
 test("enforces at most one preview per UTC day when todayUtc is supplied", () => {
