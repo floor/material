@@ -518,6 +518,20 @@ As the project owner put it on 12 December 2026, “if we wait a week, we have f
    the deadline is four hours from opening. If a design question or a failing check prevents
    a merge, we explain the blocker and the next step.
 
+### Bug reports
+
+When you report a bug without opening a pull request yourself:
+
+1. A maintainer reproduces the reported failure on the base branch with a failing test or
+   browser check before writing a fix. If the report cannot be reproduced, we ask for the
+   missing details in the issue thread.
+2. Once reproduced, a maintainer opens a fix pull request linking your issue (`Fixes #N`)
+   and keeping the reproduction check so the regression cannot return.
+3. Your GitHub handle is credited in the changelog entry for the fix, and any code or patch
+   you shared in the report is credited with a `Co-authored-by:` commit trailer.
+4. Once reviewed and merged, the fix ships in a patch release and we reply on your issue
+   with the fix pull request and release version.
+
 ### Known trap when matrix hashes conflict
 
 You never need to rebase to resolve a conflict in the conformance matrix’s provenance
