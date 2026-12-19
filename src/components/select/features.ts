@@ -3,7 +3,7 @@ import { compat } from "../../compat/hooks";
 import { processClassNames, type BaseComponentConfig } from "../../core/config/component";
 import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
-import { MenuItem, MenuContent, MenuDivider, MenuPosition } from "../menu/types";
+import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
 import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
@@ -32,6 +32,11 @@ export const menuDensityFor = (config: SelectConfig, fieldDensity: string): 0 | 
 /** What a select carries for its API's setDensity, after the menu exists. */
 export interface SelectMenuDensityOwner {
   selectMenuDensity?: (fieldDensity: string) => void;
+}
+
+/** What a select carries so a field-variant update can move the popup default. */
+export interface SelectMenuVariantOwner {
+  selectMenuVariant?: (fieldVariant: string) => void;
 }
 
 /**
@@ -559,9 +564,12 @@ export const withMenu =
     // menu.variant wins over both (the spread below comes after the default).
     // (Owner decision 2026-12-14: the former default, a baseline surface under
     // expressive items, was a hybrid no Material design has.)
-    const baselineSurface = config.popupSurface === undefined
-      ? config.variant === "baseline"
-      : config.popupSurface === "baseline";
+    const explicitPopupSurface = config.popupSurface !== undefined;
+    const baselineSurfaceFor = (fieldVariant: string | undefined): boolean =>
+      explicitPopupSurface
+        ? config.popupSurface === "baseline"
+        : fieldVariant === "baseline";
+    let baselineSurface = baselineSurfaceFor(config.variant);
     // The select shows a leading check unless the caller turns it off. A menu
     // on its own stays unmarked. menu-density is the menu's scale, not the
     // field's density. The menu option may carry the step as a string, so it
@@ -573,12 +581,15 @@ export const withMenu =
       selectedIndicator: menuOptionIndicator,
       ...menuRest
     } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    const explicitMenuVariant = menuRest.variant !== undefined;
+    const menuRootClassFor = (baseline: boolean, variant: MenuVariant | undefined): string =>
+      [
+        variant === "baseline" ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+        callerClass,
+        `${prefix}-menu--select`,
+      ].filter((name): name is string => !!name).join(" ");
     const menuVariant = menuRest.variant ?? (baselineSurface ? "baseline" : undefined);
-    const menuRootClass = [
-      menuVariant === "baseline" ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
-      callerClass,
-      `${prefix}-menu--select`,
-    ].filter((name): name is string => !!name).join(" ");
+    const menuRootClass = menuRootClassFor(baselineSurface, menuVariant);
     const menuDensity = menuDensityFor(config, config.density || "default");
     const selectedIndicator = menuOptionIndicator ?? config.selectedIndicator ?? "check";
     // One settings object, kept: a density set after creation and before the
@@ -617,6 +628,27 @@ export const withMenu =
       const element = menu.element;
       if (step === -1 || step === -2 || step === -3) element.setAttribute("density", String(step));
       else element.removeAttribute("density");
+    };
+
+    // The popup default follows a live field-variant change too (the element's
+    // variant attribute/property). An explicit popupSurface or menu.variant is
+    // the caller's and stays fixed. Before the first open this changes the
+    // settings the menu will be created with; once the menu exists it moves
+    // the variant classes in place.
+    const applyMenuVariant = (fieldVariant: string): void => {
+      if (explicitPopupSurface || explicitMenuVariant) return;
+      const baseline = baselineSurfaceFor(fieldVariant);
+      if (baseline === baselineSurface) return;
+      baselineSurface = baseline;
+      menuSettings.variant = baseline ? "baseline" : "vertical";
+      menuSettings.class = menuRootClassFor(baseline, baseline ? "baseline" : undefined);
+      const syncClasses = (): void => {
+        const element = menu.element;
+        element.classList.toggle(`${prefix}-menu--vertical`, !baseline);
+        element.classList.toggle(`${menuClass}--baseline-surface`, baseline);
+        element.classList.toggle(`${prefix}-menu--vibrant`, !baseline && menuRest.color === "vibrant");
+      };
+      menu.whenReady(syncClasses);
     };
 
     // The pointer and the focus that precede a first open start the menu's
@@ -793,6 +825,8 @@ export const withMenu =
       [MENU]: menu,
       // The menu's density follows the field's, and an explicit step wins.
       selectMenuDensity: applyMenuDensity,
+      // The popup's variant follows the field's variant unless the caller set one.
+      selectMenuVariant: applyMenuVariant,
 
       // Select controller
       select: {

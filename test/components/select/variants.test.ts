@@ -22,6 +22,7 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createSelect from '../../../src/components/select';
+import type { SelectMenuVariantOwner } from '../../../src/components/select/features';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const options = [{ id: 'apple', text: 'Apple' }, { id: 'pear', text: 'Pear' }];
@@ -108,5 +109,31 @@ describe('select variants', () => {
     expect(menuFor(filled).classList.contains('mtrl-menu--vertical')).toBe(false);
     expect(menuFor(filled).classList.contains('mtrl-select__menu--baseline-surface')).toBe(true);
     filled.destroy();
+  });
+
+  test('a live variant change moves a loaded or unloaded menu unless popupSurface is explicit', async () => {
+    const select = mounted({ variant: 'baseline' });
+    const owner = select as unknown as SelectMenuVariantOwner;
+    owner.selectMenuVariant?.('filled');
+    select.open();
+    await wait(200);
+    expect(menuFor(select).classList.contains('mtrl-menu--vertical')).toBe(true);
+    expect(menuFor(select).classList.contains('mtrl-select__menu--baseline-surface')).toBe(false);
+    owner.selectMenuVariant?.('baseline');
+    expect(menuFor(select).classList.contains('mtrl-menu--vertical')).toBe(false);
+    expect(menuFor(select).classList.contains('mtrl-select__menu--baseline-surface')).toBe(true);
+    select.destroy();
+    document.body.innerHTML = '';
+
+    const explicit = mounted({ variant: 'baseline', popupSurface: 'expressive' });
+    const explicitOwner = explicit as unknown as SelectMenuVariantOwner;
+    explicitOwner.selectMenuVariant?.('filled');
+    explicit.open();
+    await wait(200);
+    expect(menuFor(explicit).classList.contains('mtrl-menu--vertical')).toBe(true);
+    expect(menuFor(explicit).classList.contains('mtrl-select__menu--baseline-surface')).toBe(false);
+    explicitOwner.selectMenuVariant?.('baseline');
+    expect(menuFor(explicit).classList.contains('mtrl-menu--vertical')).toBe(true);
+    explicit.destroy();
   });
 });

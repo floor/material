@@ -187,6 +187,16 @@ const open = async (page: Page): Promise<void> => {
   await settle(page, { target: "#mount > *" });
 };
 
+const close = async (page: Page): Promise<void> => {
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => {
+    const host = document.querySelector<HTMLElement>("#mount > *");
+    const scope: ParentNode = host?.shadowRoot ?? document;
+    const menu = scope.querySelector<HTMLElement>(".mtrl-select__menu");
+    return !menu || !menu.classList.contains("mtrl-menu--visible");
+  });
+};
+
 const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void> => {
   const browser: Browser = await type.launch({ headless: true });
   try {
@@ -319,6 +329,59 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
       if (!visible) note(`${tag("flip")}: no selected row`);
       else if (visible.selectedTop < visible.listTop - 0.5 || visible.selectedBottom > visible.listBottom + 0.5) note(`${tag("flip")}: selected row ${JSON.stringify(visible)} is outside the visible list`);
       console.log(`${tag("flip")}: menu=${JSON.stringify(r.menuRect)} fieldTop=${r.fieldRect.top.toFixed(1)} selected=${JSON.stringify(visible)}`);
+
+      // 7. Changing the variant after upgrade moves the popup default with the
+      // field, by attribute and by property, unless popupSurface is explicit.
+      if (path === "element") {
+        await fresh({});
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "baseline"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainer) note(`${tag("variant attribute baseline")}: menu ${r.background}, expected SurfaceContainer ${r.tokens.surfaceContainer}`);
+        if (r.radius !== "4px") note(`${tag("variant attribute baseline")}: menu radius ${r.radius}, expected 4px`);
+        if (r.vertical) note(`${tag("variant attribute baseline")}: items are still the expressive (vertical) variant`);
+        console.log(`${tag("variant attribute baseline")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => {
+          (document.querySelector("m-select") as HTMLElement & { variant: string }).variant = "filled";
+        });
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("variant property filled")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("variant property filled")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("variant property filled")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("variant property filled")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => {
+          (document.querySelector("m-select") as HTMLElement & { variant: string }).variant = "baseline";
+        });
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainer) note(`${tag("variant property baseline")}: menu ${r.background}, expected SurfaceContainer ${r.tokens.surfaceContainer}`);
+        if (r.radius !== "4px") note(`${tag("variant property baseline")}: menu radius ${r.radius}, expected 4px`);
+        if (r.vertical) note(`${tag("variant property baseline")}: items are still the expressive (vertical) variant`);
+        console.log(`${tag("variant property baseline")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+        await close(page);
+
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "outlined"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("variant attribute outlined")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("variant attribute outlined")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("variant attribute outlined")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("variant attribute outlined")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+
+        await fresh({ variant: "baseline", popupSurface: "expressive" });
+        await page.evaluate(() => document.querySelector("m-select")!.setAttribute("variant", "filled"));
+        await open(page);
+        r = await read(page);
+        if (r.background !== r.tokens.surfaceContainerLow) note(`${tag("explicit popupSurface after variant change")}: menu ${r.background}, expected SurfaceContainerLow ${r.tokens.surfaceContainerLow}`);
+        if (r.radius !== "16px") note(`${tag("explicit popupSurface after variant change")}: menu radius ${r.radius}, expected 16px`);
+        if (!r.vertical) note(`${tag("explicit popupSurface after variant change")}: items are not the expressive (vertical) variant`);
+        console.log(`${tag("explicit popupSurface after variant change")}: ${r.background} ${r.radius} vertical=${r.vertical}`);
+      }
 
       await page.close();
     }

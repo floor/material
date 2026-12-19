@@ -37,6 +37,7 @@ import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
 import type { SelectComponent, SelectConfig, SelectOption } from "../components/select/types";
+import type { SelectMenuVariantOwner } from "../components/select/features";
 import type { TextFieldVariant } from "../components/text-field/types";
 import {
   createDeclarationClass, defineElement, DEFAULT_PREFIX, type AttributeValue, type Config, type DefineOptions,
@@ -131,9 +132,11 @@ const selectSpec = {
     variant: {
       type: "string",
       config: "variant",
-      update: (c, v) => void c.textField.setVariant(
-        (v === "outlined" ? "outlined" : v === "baseline" ? "baseline" : "filled") as TextFieldVariant,
-      ),
+      update: (c, v) => {
+        const variant = (v === "outlined" ? "outlined" : v === "baseline" ? "baseline" : "filled") as TextFieldVariant;
+        c.textField.setVariant(variant);
+        (c as SelectComponent & SelectMenuVariantOwner).selectMenuVariant?.(variant);
+      },
     },
     density: { type: "string", config: "density", update: (c, v) => void c.setDensity(String(v ?? "default")) },
     "selected-indicator": { type: "string", config: "selectedIndicator" },
