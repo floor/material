@@ -64,6 +64,16 @@
       "types": "./dist/styles.d.ts",
       "default": "./dist/styles.css"
     },
+    "./styles-m": {
+      "types": "./dist/styles-m.d.ts",
+      "default": "./dist/styles-m.css"
+    },
+    "./styles-m.css": "./dist/styles-m.css",
+    "./styles/m": "./src/styles/m.scss",
+    "./elements/styles-m": {
+      "types": "./dist/elements/styles-m.d.ts",
+      "import": "./dist/elements/styles-m.js"
+    },
     "./compat/3.16": {
       "types": "./dist/compat/3.16.d.ts",
       "import": "./dist/compat/3.16.js"
@@ -645,6 +655,8 @@
     "test:naming": "bun run scripts/check-test-naming.ts",
     "test:types": "bun run scripts/check-test-types.ts",
     "ids:check": "bun run scripts/check-internal-ids.ts",
+    "prefix:check": "bun run scripts/check-prefix.ts",
+    "prefix-m:check": "bun run scripts/check-prefix-m.ts",
     "public-names:check": "bun run scripts/check-public-names.ts",
     "commit-messages:check": "bun run scripts/check-commit-messages.ts",
     "release-sync:check": "bun run scripts/check-release-sync.ts",

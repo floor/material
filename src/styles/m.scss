@@ -1,0 +1,5 @@
+// src/styles/m.scss
+// Opt-in stylesheet entry using the `m-` class and `--m-*` custom-property
+// prefix (#1950). Pair with `setPrefix('m')` before mounting components.
+// The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0.
+@use 'main' with ($prefix: 'm');
