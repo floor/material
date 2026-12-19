@@ -15,8 +15,9 @@
 // - scripts/conformance/matrix-inputs.ts -> `matrix:provenance` and `matrix:check`;
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   `combined-stylesheet-pins:check`, and `forced-colors-edges:check`;
-// - always -> `build` first, then `lint`, `ts:check`, `tooling:check`,
-//   `ids:check`, `public-names:check`, `changelog:check`, and `bun test test/build`;
+// - always -> `build` first, then `lint`, `ts:check`, `test:naming`, `test:types`,
+//   `tooling:check`, `ids:check`, `public-names:check`, `changelog:check`, and
+//   `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
@@ -224,6 +225,8 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "build", reason: "always (first)" },
   { check: "lint", reason: "always" },
   { check: "ts:check", reason: "always" },
+  { check: "test:naming", reason: "always" },
+  { check: "test:types", reason: "always" },
   { check: "tooling:check", reason: "always" },
   { check: "size:check", reason: "always" },
   { check: "ids:check", reason: "always" },
