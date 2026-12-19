@@ -66,7 +66,7 @@ document.body.append(button.element);
 
 ### Web components
 
-The example above imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
+The [Sign up example](#install) imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
 
 ### Framework adapters
 
