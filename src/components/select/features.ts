@@ -59,11 +59,10 @@ export const withTextField =
     const dropdownIcon = getIcon("expand-more",
       '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 0 24 24" width="24px" fill="currentColor"><path d="M0 0h24v24H0V0z" fill="none"/><path d="M7 10l5 5 5-5H7z"/></svg>');
 
-    // Create text field component. Select keeps the M3 Select text field
-    // appearance (the baseline filled/outlined geometry and tokens) through
-    // its own stylesheet, which pins the baseline text-field token set and the
-    // outlined legacy notch; the background component now defaults to
-    // Expressive.
+    // The field is the TextField component's own variant and rendering:
+    // filled (Expressive filled, the default), outlined (Expressive outlined),
+    // or baseline (the baseline filled field). Select adds only the dropdown
+    // arrow and popup behaviour, never a second set of field styles.
     const textField = createTextField({
       class: processClassNames((config as BaseComponentConfig).className || ""),
       label: config.label,
@@ -553,12 +552,16 @@ export const withMenu =
 
     const prefix = config.prefix || "mtrl";
     const menuClass = `${prefix}-select__menu`;
-    // The popup is the menu's expressive surface by default, items and all. A
-    // select may ask for M3's select token set instead: SurfaceContainer at
-    // Level2 with CornerExtraSmall, and the baseline rows. (Owner decision
-    // 2026-12-14: the former default, a baseline surface under expressive
-    // items, was a hybrid no Material design has.)
-    const baselineSurface = config.popupSurface === "baseline";
+    // The popup follows the field: the baseline variant defaults to the
+    // baseline menu (SurfaceContainer at Level2 with CornerExtraSmall, and the
+    // baseline rows), and every other variant to the menu's expressive surface.
+    // An explicit popupSurface wins over that default, and an explicit
+    // menu.variant wins over both (the spread below comes after the default).
+    // (Owner decision 2026-12-14: the former default, a baseline surface under
+    // expressive items, was a hybrid no Material design has.)
+    const baselineSurface = config.popupSurface === undefined
+      ? config.variant === "baseline"
+      : config.popupSurface === "baseline";
     // The select shows a leading check unless the caller turns it off. A menu
     // on its own stays unmarked. menu-density is the menu's scale, not the
     // field's density. The menu option may carry the step as a string, so it
@@ -570,8 +573,9 @@ export const withMenu =
       selectedIndicator: menuOptionIndicator,
       ...menuRest
     } = (config.menu ?? {}) as NonNullable<SelectConfig["menu"]> & { class?: string };
+    const menuVariant = menuRest.variant ?? (baselineSurface ? "baseline" : undefined);
     const menuRootClass = [
-      baselineSurface ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
+      menuVariant === "baseline" ? `${menuClass} ${menuClass}--baseline-surface` : menuClass,
       callerClass,
       `${prefix}-menu--select`,
     ].filter((name): name is string => !!name).join(" ");

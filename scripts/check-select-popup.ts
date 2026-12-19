@@ -9,8 +9,8 @@
 //     painted SurfaceContainerHighest;
 //   - a compact field opens a dense menu, and an explicit menu density wins;
 //   - an option is the same height inline and in the top layer;
-//   - the trailing arrow is OnSurfaceVariant at rest, Primary on focus and
-//     Error in error;
+//   - the trailing arrow is OnSurfaceVariant at rest and on focus (TextField's
+//     rendering), and Error in error;
 //   - near the bottom the popup flips above the field with the selected
 //     option in view.
 //
@@ -284,8 +284,8 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
       const focus = await settle(page, { target: "#mount > *", read: () => arrowColour(page) }) ?? await arrowColour(page);
       const tokens = (await read(page)).tokens;
       if (rest !== tokens.onSurfaceVariant) note(`${tag("arrow rest")}: ${rest}, expected OnSurfaceVariant ${tokens.onSurfaceVariant}`);
-      if (focus !== tokens.primary) note(`${tag("arrow focus")}: ${focus}, expected Primary ${tokens.primary}`);
-      console.log(`${tag("arrow")}: rest=${rest} focus=${focus} (OnSurfaceVariant ${tokens.onSurfaceVariant}, Primary ${tokens.primary})`);
+      if (focus !== tokens.onSurfaceVariant) note(`${tag("arrow focus")}: ${focus}, expected OnSurfaceVariant ${tokens.onSurfaceVariant}`);
+      console.log(`${tag("arrow")}: rest=${rest} focus=${focus} (OnSurfaceVariant ${tokens.onSurfaceVariant})`);
 
       await fresh({ error: true });
       const errorRest = await arrowColour(page);

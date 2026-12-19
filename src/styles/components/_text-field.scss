@@ -445,8 +445,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         @include text-field-baseline.appearance;
         // M3 measurements table: baseline left/right padding and supporting
         // text inset 12dp (expressive 16dp), supporting text height 16dp
-        // (expressive 12dp). The 3.16 opt-in and Select keep their own
-        // 16dp padding through their own sheets.
+        // (expressive 12dp). The 3.16 opt-in keeps its own 16dp padding
+        // through its own sheet.
         --#{$component}-padding-inline: 12px;
         --#{$component}-support-inset: 12px;
     }
@@ -633,8 +633,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // Expressive outlined: one continuous 16dp rounded outline (the notch
     // segment fills the ring; the leading and trailing segments are hidden)
     // and the label inside the container in the filled placement. The 3.16
-    // compatibility opt-in and Select switch `--outlined-legacy` to 1 and take
-    // the baseline notched outline with the label centred on its top edge.
+    // compatibility opt-in switches `--outlined-legacy` to 1 and takes the
+    // baseline notched outline with the label centred on its top edge.
     &__outline {
         display: none;
         position: absolute;
@@ -819,9 +819,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // adds the 8% on-surface state layer over the field (the state image
         // and tonalOutlinedTextFieldColors, TextFieldDefaults.kt:1614-1697).
         // The baseline variant and the 3.16 opt-in keep the on-surface outline
-        // (HoverOutlineColor) with no layer; Select keeps its own outlined
-        // 0.08 on-surface hover layer rule in _select.scss.
-        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)):not(.#{base.$prefix}-select) .#{$component}__input:not(:disabled) {
+        // (HoverOutlineColor) with no layer.
+        &:hover:not(.#{$component}--focused):not(.#{$component}--disabled):not(.#{$component}--error):not(:has(.#{$component}__input:disabled)) .#{$component}__input:not(:disabled) {
             background-image: var(--#{$component}-outlined-hover-layer,
                 linear-gradient(#{t.alpha("on-surface", 0.08)}, #{t.alpha("on-surface", 0.08)}));
         }
@@ -838,9 +837,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // Focus state: Expressive keeps the 1px outline-variant line, as the
         // specs state image shows and alpha02 tonalOutlinedTextFieldColors
         // sets focusedIndicatorColor = OutlineVariant (TextFieldDefaults.kt:1642).
-        // The baseline variant, 3.16 and Select take --outline-focus-color
-        // primary at --outline-focus-width 3px (OutlinedTextFieldTokens
-        // FocusOutlineColor / FocusOutlineWidth, material3 1.6.0-alpha02).
+        // The baseline variant and 3.16 take --outline-focus-color primary at
+        // --outline-focus-width 3px (OutlinedTextFieldTokens FocusOutlineColor /
+        // FocusOutlineWidth, material3 1.6.0-alpha02).
         &.#{$component}--focused {
             --#{$component}-outline-color: var(--#{$component}-outline-focus-color,
                 var(--#{$component}-rest-outline, #{t.color("outline-variant")}));
