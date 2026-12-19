@@ -32,6 +32,7 @@
     "**/*.scss",
     "**/styles/*.js",
     "**/elements/css/*.js",
+    "**/elements/styles-m.js",
     "**/compat/3.16.js",
     "**/compat/3.16-elements.js",
     "**/theme/spec2025.js",
