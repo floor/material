@@ -28,17 +28,18 @@ import {
 const CORNERS = ["ss", "se", "es", "ee"] as const;
 type Corner = (typeof CORNERS)[number];
 
-const INNER_CORNER = `var(--${PREFIX}-sys-shape-corner-extra-small, 4px)`;
-const ERROR_CLASS = `${PREFIX}-text-field--error`;
-const FIELD_CLASS = `${PREFIX}-text-field`;
-const GROUP_CLASS = `${PREFIX}-text-field-group`;
+const INNER_CORNER = (): string => `var(--${PREFIX}-sys-shape-corner-extra-small, 4px)`;
+const ERROR_CLASS = (): string => `${PREFIX}-text-field--error`;
+const FIELD_CLASS = (): string => `${PREFIX}-text-field`;
+const GROUP_CLASS = (): string => `${PREFIX}-text-field-group`;
 
 const cornerProp = (corner: Corner): string => `--${PREFIX}-text-field-corner-${corner}`;
 
 const isFieldError = (el: HTMLElement): boolean => {
-  if (el.hasAttribute("error") || el.classList.contains(ERROR_CLASS)) return true;
-  const inner = el.shadowRoot?.querySelector(`.${FIELD_CLASS}`);
-  return inner ? inner.classList.contains(ERROR_CLASS) : false;
+  const error = ERROR_CLASS();
+  if (el.hasAttribute("error") || el.classList.contains(error)) return true;
+  const inner = el.shadowRoot?.querySelector(`.${FIELD_CLASS()}`);
+  return inner ? inner.classList.contains(error) : false;
 };
 
 const clearCorners = (el: HTMLElement): void => {
@@ -52,7 +53,8 @@ const setCorner = (el: HTMLElement, corner: Corner, active: boolean): void => {
   const prop = cornerProp(corner);
   const current = el.style.getPropertyValue(prop).trim();
   if (active) {
-    if (current !== INNER_CORNER) el.style.setProperty(prop, INNER_CORNER);
+    const inner = INNER_CORNER();
+    if (current !== inner) el.style.setProperty(prop, inner);
   } else if (current) {
     el.style.removeProperty(prop);
   }
@@ -147,8 +149,9 @@ const textFieldGroupSpec = {
       config: "orientation",
       update: (c, v, host) => {
         const next: TextFieldGroupOrientation = v === "vertical" ? "vertical" : "horizontal";
-        c.element.classList.toggle(`${GROUP_CLASS}--vertical`, next === "vertical");
-        c.element.classList.toggle(`${GROUP_CLASS}--horizontal`, next === "horizontal");
+        const group = GROUP_CLASS();
+        c.element.classList.toggle(`${group}--vertical`, next === "vertical");
+        c.element.classList.toggle(`${group}--horizontal`, next === "horizontal");
         syncHandlers.get(host)?.();
       },
     },

@@ -11,7 +11,9 @@
 // variants, 2px gap, 16px/4px corners, error disconnect and reconnect (via both
 // attribute and setError), RTL mirroring, and group ARIA semantics.
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
@@ -24,12 +26,22 @@ const compile = (...entries: string[]): string => sass.compileString(
   { loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent },
 ).css;
 
+const compileM = (...entries: string[]): string => sass.compileString(
+  `@use "config" with ($prefix: "m");\n${entries.map((entry) => `@use "${entry}";`).join("\n")}`,
+  { loadPaths: [resolve(root, "src/styles")], style: "compressed", logger: sass.Logger.silent },
+).css;
+
 const baseCss = compile(...baseStyles);
 const sheets = {
   ripple: compile("utilities/ripple"),
   "text-field": compile(componentStyles["text-field"].source),
 };
 const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets["text-field"]}`;
+const sheetsM = {
+  ripple: compileM("utilities/ripple"),
+  "text-field": compileM(componentStyles["text-field"].source),
+};
+const pageCssM = `${compileM(...baseStyles)}\n${sheetsM.ripple}\n${sheetsM["text-field"]}`;
 
 const componentBuilt = await Bun.build({
   entrypoints: [resolve(root, "src/components/text-field/index.ts")],
@@ -47,11 +59,40 @@ const elementsBuilt = await Bun.build({
 assert(elementsBuilt.success, String(elementsBuilt.logs));
 const elementsJs = await elementsBuilt.outputs[0]!.text();
 
-const pageHtml = `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${pageCss}
-  body { margin: 0; padding: 24px; }
-  #stage { width: 640px; }
-</style></head><body><div id="stage"></div><script type="module">
-  const tf = await import("/component.js");
+const tmp = mkdtempSync(join(tmpdir(), "text-field-group-check-"));
+let mJs = "";
+try {
+  const entry = join(tmp, "entry.ts");
+  writeFileSync(entry, [
+    `import * as tf from ${JSON.stringify(resolve(root, "src/components/text-field/index.ts"))};`,
+    `import * as elements from ${JSON.stringify(resolve(root, "src/elements/index.ts"))};`,
+    `import { setPrefix } from ${JSON.stringify(resolve(root, "src/core/config.ts"))};`,
+    `export { tf, elements, setPrefix };`,
+  ].join("\n"));
+  const mBuilt = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm" });
+  assert(mBuilt.success, String(mBuilt.logs));
+  mJs = await mBuilt.outputs[0]!.text();
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}
+
+const pageHtmlFor = (mode: "default" | "m"): string => {
+  const css = mode === "m" ? pageCssM : pageCss;
+  const fieldClass = mode === "m" ? "m-text-field" : "mtrl-text-field";
+  const body = mode === "m"
+    ? `  const mod = await import("/m.js");
+  mod.setPrefix("m");
+  const tf = mod.tf;
+  const elements = mod.elements;
+  elements.registerStyles(${JSON.stringify(sheetsM)});
+  if (typeof elements.defineTextField === "function") elements.defineTextField();
+  if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
+  window.tfGroup = {
+    createTextField: tf.createTextField ?? tf.default,
+    createTextFieldGroup: tf.createTextFieldGroup,
+    hasElement: typeof elements.defineTextFieldGroup === "function",
+  };`
+    : `  const tf = await import("/component.js");
   const elements = await import("/elements.js");
   elements.registerStyles(${JSON.stringify(sheets)});
   if (typeof elements.defineTextField === "function") elements.defineTextField();
@@ -60,9 +101,16 @@ const pageHtml = `<!doctype html><html data-theme="baseline"><head><meta charset
     createTextField: tf.createTextField ?? tf.default,
     createTextFieldGroup: tf.createTextFieldGroup,
     hasElement: typeof elements.defineTextFieldGroup === "function",
-  };
+  };`;
+  return `<!doctype html><html data-theme="baseline"><head><meta charset="utf-8"><style>${css}
+  body { margin: 0; padding: 24px; }
+  #stage { width: 640px; }
+</style></head><body><div id="stage"></div><script type="module">
+${body}
+  window._fieldClass = ${JSON.stringify(fieldClass)};
   window.ready = true;
 </script></body></html>`;
+};
 
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -71,7 +119,9 @@ const server = Bun.serve({
     const { pathname } = new URL(request.url);
     if (pathname === "/component.js") return new Response(componentJs, { headers: { "Content-Type": "text/javascript" } });
     if (pathname === "/elements.js") return new Response(elementsJs, { headers: { "Content-Type": "text/javascript" } });
-    if (pathname === "/") return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
+    if (pathname === "/m.js") return new Response(mJs, { headers: { "Content-Type": "text/javascript" } });
+    if (pathname === "/") return new Response(pageHtmlFor("default"), { headers: { "Content-Type": "text/html" } });
+    if (pathname === "/m") return new Response(pageHtmlFor("m"), { headers: { "Content-Type": "text/html" } });
     return new Response(null, { status: 404 });
   },
 });
@@ -116,14 +166,14 @@ const assertGap = (label: string, actual: number, expected: number): void => {
   check(Math.abs(actual - expected) <= 0.5, `${label}: gap ${actual.toFixed(2)}px expected ${expected}px`);
 };
 
-const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserContext): Promise<void> => {
+const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserContext, mode: "default" | "m"): Promise<void> => {
   const ownsContext = "newContext" in host;
   const context: BrowserContext = ownsContext
     ? await host.newContext({ viewport: { width: 900, height: 800 } })
     : host;
   const page: Page = await context.newPage();
   try {
-    await page.goto(server.url.href, { waitUntil: "load" });
+    await page.goto(mode === "m" ? `${server.url.href}m` : server.url.href, { waitUntil: "load" });
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
 
     const apiPresent = await page.evaluate(() => {
@@ -207,16 +257,17 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
           const groupRoot = api === "element"
             ? (w._group.shadowRoot?.querySelector("[role='group']") as HTMLElement | null)
             : w._group;
+          const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
           const fieldRoots: HTMLElement[] = api === "factory"
             ? Array.from(w._group.children) as HTMLElement[]
-            : (w._els ?? []).map((el) => el.shadowRoot?.querySelector(".mtrl-text-field") as HTMLElement);
+            : (w._els ?? []).map((el) => el.shadowRoot?.querySelector(`.${fieldClass}`) as HTMLElement);
 
           const fields = fieldRoots.map((rootEl) => {
             const painted = variant === "outlined"
-              ? (rootEl.querySelector(".mtrl-text-field__outline-notch") as HTMLElement ?? rootEl)
-              : (rootEl.querySelector(".mtrl-text-field__input") as HTMLElement ?? rootEl);
+              ? (rootEl.querySelector(`.${fieldClass}__outline-notch`) as HTMLElement ?? rootEl)
+              : (rootEl.querySelector(`.${fieldClass}__input`) as HTMLElement ?? rootEl);
             const cs = getComputedStyle(painted);
-            const rect = (rootEl.querySelector(".mtrl-text-field__field") ?? rootEl).getBoundingClientRect();
+            const rect = (rootEl.querySelector(`.${fieldClass}__field`) ?? rootEl).getBoundingClientRect();
             return {
               corners: {
                 tl: parseFloat(cs.borderTopLeftRadius),
@@ -404,9 +455,9 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
 
       const readMidCorners = async (): Promise<Corners> =>
         page.evaluate(() => {
-          const w = window as unknown as { _els: HTMLElement[] };
-          const rootEl = w._els[1]!.shadowRoot?.querySelector(".mtrl-text-field") as HTMLElement;
-          const painted = rootEl.querySelector(".mtrl-text-field__input") as HTMLElement ?? rootEl;
+          const w = window as unknown as { _els: HTMLElement[]; _fieldClass: string };
+          const rootEl = w._els[1]!.shadowRoot?.querySelector(`.${w._fieldClass}`) as HTMLElement;
+          const painted = rootEl.querySelector(`.${w._fieldClass}__input`) as HTMLElement ?? rootEl;
           const cs = getComputedStyle(painted);
           return {
             tl: parseFloat(cs.borderTopLeftRadius),
@@ -525,6 +576,71 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
         `${engine} element aria-labelledby follows a label inserted after upgrade: expected 'group "Shipping address"' in ariaSnapshot, got:\n${afterLate}`,
       );
     }
+
+    // Thisbe's prefix rows: orientation updates change the group classes and
+    // layout, and the extra-small shape token drives inner corners.
+    {
+      const fieldClass = (await page.evaluate(() => (window as unknown as { _fieldClass: string })._fieldClass));
+      const groupClass = `${fieldClass}-group`;
+      const shapePrefix = fieldClass === "m-text-field" ? "m" : "mtrl";
+      await page.evaluate(({ groupClass: g }) => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = "ltr";
+        const group = document.createElement("m-text-field-group");
+        group.setAttribute("orientation", "vertical");
+        const els = ["First", "Second", "Third"].map((label) => {
+          const el = document.createElement("m-text-field");
+          el.setAttribute("label", label);
+          group.appendChild(el);
+          return el;
+        });
+        stage.appendChild(group);
+        const w = window as unknown as { _els?: HTMLElement[]; _group?: HTMLElement };
+        w._els = els;
+        w._group = group;
+      }, { groupClass });
+      await settle(page);
+      const measureLayout = async () => page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement; _els: HTMLElement[]; _fieldClass: string };
+        const rootGroup = w._group.shadowRoot!.querySelector("[role='group']")!;
+        const rects = w._els.map((el) => {
+          const rootEl = el.shadowRoot!.querySelector(`.${w._fieldClass}`) as HTMLElement;
+          const r = (rootEl.querySelector(`.${w._fieldClass}__field`) ?? rootEl).getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        });
+        return { className: rootGroup.className, rects };
+      });
+      const vertical = await measureLayout();
+      check(vertical.className.includes(`${groupClass}--vertical`), `${engine} ${mode} orientation vertical class: ${vertical.className}`);
+      check(vertical.rects[1]!.top >= vertical.rects[0]!.bottom - 0.5, `${engine} ${mode} orientation vertical layout`);
+
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement };
+        w._group.setAttribute("orientation", "horizontal");
+      });
+      await settle(page);
+      const horizontal = await measureLayout();
+      check(horizontal.className.includes(`${groupClass}--horizontal`), `${engine} ${mode} orientation horizontal class: ${horizontal.className}`);
+      check(!horizontal.className.includes(`${groupClass}--vertical`), `${engine} ${mode} orientation horizontal keeps vertical class: ${horizontal.className}`);
+      check(horizontal.rects[1]!.left >= horizontal.rects[0]!.right - 0.5, `${engine} ${mode} orientation horizontal layout`);
+
+      await page.evaluate(({ shapePrefix: p }) => {
+        document.documentElement.style.setProperty(`--${p}-sys-shape-corner-extra-small`, "8px");
+      }, { shapePrefix });
+      await settle(page);
+      const shaped = await page.evaluate(() => {
+        const w = window as unknown as { _els: HTMLElement[]; _fieldClass: string };
+        const rootEl = w._els[1]!.shadowRoot!.querySelector(`.${w._fieldClass}`) as HTMLElement;
+        const painted = rootEl.querySelector(`.${w._fieldClass}__input`) as HTMLElement ?? rootEl;
+        const cs = getComputedStyle(painted);
+        return { tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius), br: parseFloat(cs.borderBottomRightRadius), bl: parseFloat(cs.borderBottomLeftRadius) };
+      });
+      assertCorners(`${engine} ${mode} shape token 8px`, shaped, [8, 8, 8, 8]);
+      await page.evaluate(({ shapePrefix: p }) => {
+        document.documentElement.style.removeProperty(`--${p}-sys-shape-corner-extra-small`);
+      }, { shapePrefix });
+    }
   } finally {
     await page.close();
     if (ownsContext) await context.close();
@@ -534,8 +650,10 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
 const chromium = await launchChromium({ viewport: { width: 900, height: 800 } });
 const wk = await webkit.launch({ headless: true });
 try {
-  await runEngine("chromium", chromium);
-  await runEngine("webkit", wk);
+  for (const mode of ["default", "m"] as const) {
+    await runEngine("chromium", chromium, mode);
+    await runEngine("webkit", wk, mode);
+  }
 } finally {
   await Promise.all([chromium.close(), wk.close()]);
   server.stop(true);
