@@ -114,26 +114,23 @@ export const withPlacement =
 
     /**
      * Whether an outlined field carries the baseline notched-outline geometry
-     * (the 3.16 compatibility opt-in and Select) rather than the Expressive
-     * continuous outline, whose notch segment is the full ring and is never
-     * sized or opened.
+     * (the 3.16 compatibility opt-in) rather than the Expressive continuous
+     * outline, whose notch segment is the full ring and is never sized or
+     * opened.
      */
     const usesOutlinedLegacy = (element: HTMLElement): boolean => {
       const name = `--${PREFIX}-${COMPONENT}-outlined-legacy`;
       const inline = element.style.getPropertyValue(name).trim();
       if (inline) return inline === "1";
       const computed = globalThis.getComputedStyle?.(element)?.getPropertyValue?.(name).trim();
-      if (computed) return computed === "1";
-      // In environments without custom-property resolution (JSDOM), Select's
-      // own class still carries its baseline token set.
-      return element.classList.contains(`${PREFIX}-select`);
+      return computed === "1";
     };
 
     /**
      * Builds the outline the outlined variant draws its container with: a
      * leading corner, a notch segment and the trailing rest. Expressive styles
      * the notch segment as the full continuous rounded ring; the baseline look
-     * (3.16 opt-in and Select) cuts a gap around the floating label instead.
+     * (3.16 opt-in) cuts a gap around the floating label instead.
      * Inserted after the input so the stylesheet can open the notch from the
      * input's own state.
      */
