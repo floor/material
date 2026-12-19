@@ -20,8 +20,10 @@ export {
   polygonMaxRadius,
   normalizePolygon,
 } from './polygon';
-export type { MaterialShapeName, RadialProfile } from './material';
+export type { MaterialShapeName, RadialProfile, ShapeName } from './material';
 export {
+  shape,
+  shapePath,
   materialShape,
   materialShapePath,
   polygonPath,

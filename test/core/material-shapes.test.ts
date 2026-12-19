@@ -11,16 +11,19 @@ import {
   polygonBounds,
   polygonPath,
   radialProfile,
+  shape,
+  shapePath,
   shapeCookie4Sided,
   shapeCookie9Sided,
   shapeHeart,
   shapeSquare,
   type MaterialShapeName,
+  type ShapeName,
 } from "../../src/core/shapes";
 import fixture from "../fixtures/material-shapes.json";
 
 const reference = fixture.shapes as Record<string, number[][]>;
-const names = Object.keys(reference) as MaterialShapeName[];
+const names = Object.keys(reference) as ShapeName[];
 
 describe("the fixture", () => {
   test("is Compose's MaterialShapes at a recorded revision, on graphics-shapes 1.0.1", () => {
@@ -34,7 +37,7 @@ describe("the fixture", () => {
 describe("every Material shape", () => {
   for (const name of names) {
     test(`${name} matches Compose, cubic for cubic`, () => {
-      const cubics = materialShape(name).cubics;
+      const cubics = shape(name).cubics;
       const expected = reference[name]!;
       expect(cubics.length).toBe(expected.length);
       let worst = 0;
@@ -45,7 +48,7 @@ describe("every Material shape", () => {
 
   test("is normalised into the unit square, filling it along its longer side", () => {
     for (const name of names) {
-      const [left, top, right, bottom] = polygonBounds(materialShape(name));
+      const [left, top, right, bottom] = polygonBounds(shape(name));
       for (const edge of [left, top]) expect(edge).toBeGreaterThanOrEqual(-1e-9);
       for (const edge of [right, bottom]) expect(edge).toBeLessThanOrEqual(1 + 1e-9);
       expect(Math.max(right - left, bottom - top)).toBeCloseTo(1, 9);
@@ -54,7 +57,7 @@ describe("every Material shape", () => {
 
   test("is one closed run of cubics, each starting where the last ended", () => {
     for (const name of names) {
-      const cubics = materialShape(name).cubics;
+      const cubics = shape(name).cubics;
       expect(cubics.length).toBeGreaterThan(2);
       cubics.forEach((cubic, i) => {
         const next = cubics[(i + 1) % cubics.length]!;
@@ -66,16 +69,27 @@ describe("every Material shape", () => {
 
   test("is built once", () => {
     expect(shapeHeart()).toBe(shapeHeart());
-    expect(materialShape("heart")).toBe(shapeHeart());
+    expect(shape("heart")).toBe(shapeHeart());
   });
 });
 
 describe("names", () => {
   test("3.0.0 has only Compose's names: the 'cookie4' and 'cookie9' aliases are gone", () => {
-    expect(materialShape("cookie4Sided")).toBe(shapeCookie4Sided());
-    expect(materialShape("cookie9Sided")).toBe(shapeCookie9Sided());
+    expect(shape("cookie4Sided")).toBe(shapeCookie4Sided());
+    expect(shape("cookie9Sided")).toBe(shapeCookie9Sided());
     // @ts-expect-error 'cookie4' was 0.10's alias of 'cookie4Sided'
-    expect(() => materialShape("cookie4")).toThrow();
+    expect(() => shape("cookie4")).toThrow();
+  });
+});
+
+describe("deprecated aliases", () => {
+  test("the old names are the same functions and types", () => {
+    expect(materialShape === shape).toBe(true);
+    expect(materialShapePath === shapePath).toBe(true);
+    const legacy: MaterialShapeName = "heart";
+    const current: ShapeName = legacy;
+    expect(materialShape(current)).toBe(shape("heart"));
+    expect(materialShapePath("circle", 10)).toBe(shapePath("circle", 10));
   });
 });
 
@@ -97,9 +111,9 @@ describe("SVG paths", () => {
     );
   });
 
-  test("materialShapePath is polygonPath of the named shape", () => {
-    expect(materialShapePath("clover4Leaf", 24)).toBe(polygonPath(materialShape("clover4Leaf"), 24));
-    expect(materialShapePath("circle")).toBe(polygonPath(materialShape("circle"), 1));
+  test("shapePath is polygonPath of the named shape", () => {
+    expect(shapePath("clover4Leaf", 24)).toBe(polygonPath(shape("clover4Leaf"), 24));
+    expect(shapePath("circle")).toBe(polygonPath(shape("circle"), 1));
   });
 });
 
@@ -108,7 +122,7 @@ describe("radial profiles", () => {
 
   test("every star-shaped Material shape has one", () => {
     for (const name of names.filter((n) => !notStarShaped.includes(n))) {
-      const profile = radialProfile(materialShape(name), 120);
+      const profile = radialProfile(shape(name), 120);
       expect(profile.radii).toHaveLength(120);
       expect(profile.maxRadius).toBeGreaterThan(0);
     }
@@ -116,7 +130,7 @@ describe("radial profiles", () => {
 
   test("a shape that doubles back as seen from its centroid is refused, not sampled wrong", () => {
     for (const name of notStarShaped) {
-      expect(() => radialProfile(materialShape(name as MaterialShapeName))).toThrow(/not star-shaped/);
+      expect(() => radialProfile(shape(name as ShapeName))).toThrow(/not star-shaped/);
     }
   });
 });
