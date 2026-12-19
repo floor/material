@@ -1,5 +1,5 @@
 // src/styles/abstract/_base.scss
-$prefix: 'mtrl';
+$prefix: 'mtrl' !default;
 
 // Declare this on the theme scope so mode and contrast overrides of primary
 // also resolve the tint there.

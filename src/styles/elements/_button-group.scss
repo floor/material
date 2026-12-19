@@ -50,7 +50,7 @@ $icon-first: ':has(> [icon]:empty:first-child)';
     align-self: flex-start;
     // Half the step the items take, from whatever container sets the
     // property; the density attributes below write their step out.
-    margin-block-start: max(#{math.div($small-density-floor - 40px, 2)}, 2px * var(--mtrl-density, 0));
+    margin-block-start: max(#{math.div($small-density-floor - 40px, 2)}, 2px * var(--#{base.$prefix}-density, 0));
   }
 
   &#{$icon-first} {
@@ -96,7 +96,7 @@ $icon-first: ':has(> [icon]:empty:first-child)';
       &::before {
         height: list.nth($t, 1) * 0.5 + list.nth($t, 5) * 0.5;
         // As the base's, floored where this size's height stops.
-        margin-block-start: max(#{16px - list.nth($t, 1) * 0.5}, 2px * var(--mtrl-density, 0));
+        margin-block-start: max(#{16px - list.nth($t, 1) * 0.5}, 2px * var(--#{base.$prefix}-density, 0));
         @if $size == 'xs' { margin-inline-end: -1 * list.nth($t, 2); }
       }
     }
@@ -139,7 +139,7 @@ $icon-first: ':has(> [icon]:empty:first-child)';
   align-items: center;
   flex: none;
   min-width: 58px;
-  font-family: var(--mtrl-ref-typeface-plain,Google Sans Text,Roboto,sans-serif);
+  font-family: var(--#{base.$prefix}-ref-typeface-plain,Google Sans Text,Roboto,sans-serif);
   @include item('s');
 
   &[icon]:empty { min-width: 0; padding: 0; aspect-ratio: 1; }

@@ -7,6 +7,7 @@
 // validates the options, warns in development, and sets the class and custom
 // property the stylesheet reads. It allocates nothing for a field that uses
 // neither option, so the default field's idle heap stays where it was.
+import { PREFIX } from "../../../core/config";
 import { warnDev } from "../../../core/utils/warn";
 
 export interface TextFieldRowsState {
@@ -53,7 +54,7 @@ export const resolveRowsState = (
 
 const baseClass = (input: HTMLInputElement | HTMLTextAreaElement | undefined): string => {
   const first = input?.className?.trim().split(/\s+/)[0] ?? "";
-  return first.endsWith("__input") ? first.slice(0, -"__input".length) : "mtrl-text-field";
+  return first.endsWith("__input") ? first.slice(0, -"__input".length) : `${PREFIX}-text-field`;
 };
 
 /**

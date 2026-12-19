@@ -9,6 +9,7 @@ import type { ButtonComponent } from "../../button/types";
 import type { ElementComponent } from "../../../core/compose/component";
 import { ButtonsFeature, SplitButtonConfig } from "../types";
 import { SPLIT_BUTTON_CLASSES, SPLIT_BUTTON_CHEVRON } from "../constants";
+import { PREFIX } from "../../../core/config";
 
 /**
  * Adds the leading and trailing buttons
@@ -18,7 +19,7 @@ import { SPLIT_BUTTON_CLASSES, SPLIT_BUTTON_CHEVRON } from "../constants";
 export const withButtons =
   (config: SplitButtonConfig) =>
   <C extends ElementComponent>(component: C): C & ButtonsFeature => {
-    const prefix = config.prefix || "mtrl";
+    const prefix = config.prefix || PREFIX;
     const cls = (name: string): string => `${prefix}-${name}`;
 
     const shared = {

@@ -231,6 +231,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "size:check", reason: "always" },
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
+  { check: "prefix:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
 ];
@@ -255,6 +256,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
+  "scripts/check-prefix.ts": ["prefix:check"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
   // Run through check-elements.ts menu-dense-padding: an edit to the helper
@@ -684,6 +686,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "test:types",
   "ids:check",
   "public-names:check",
+  "prefix:check",
   "changelog:check",
   "matrix:provenance",
 ]);
