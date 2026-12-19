@@ -1,0 +1,6 @@
+{
+  "note": "Generated datepicker differences whose non-match a hand check confirmed real. Docked container height is an accepted deviation (website illustration includes the confirmation footer; Compose sizes the picker body to its content).",
+  "confirmed": [
+    "datepicker/m3/date-picker/docked/container/height"
+  ]
+}

@@ -28,5 +28,10 @@ export const rules: ComponentRules = {
       issue: 1074,
       reason: "Accepted deviation: M3's range diagrams draw a continuous band and Compose draws a rect, which leaves the corner-full token unused; the library keeps the square band (#1074, closed not planned 2026-12-09).",
     },
+    {
+      pattern: /^md\.comp\.date-picker\.docked\.container\.height$/,
+      key: "datepicker/docked-height",
+      reason: "Accepted deviation: M3's docked container height reads 456dp, and the website illustration includes the confirmation footer; Compose sizes the picker body to its content. The library's docked day picker is 400dp tall without a footer (https://m3.material.io/components/date-pickers/specs, read 2026-12-19).",
+    },
   ],
 };
