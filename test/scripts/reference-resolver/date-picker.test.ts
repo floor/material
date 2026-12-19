@@ -24,6 +24,18 @@ describe("reference-resolver: date-picker", () => {
     }
   });
 
+  test("the docked container height is an accepted deviation citing the footer", () => {
+    const row = resolveToken("md.comp.date-picker.docked.container.height");
+    expect(row.state).toBe("accepted-deviation");
+    expect(row.inDenominator).toBe(true);
+    expect(row.reasonCode).toBe("accepted-deviation");
+    expect(row.issueKey).toBe("datepicker/docked-height");
+    expect(row.reason).toContain("456dp");
+    expect(row.reason).toContain("confirmation footer");
+    expect(row.reason).toContain("https://m3.material.io/components/date-pickers/specs");
+    expect(row.reason).toContain("2026-12-19");
+  });
+
   test("the date-picker composite .type tokens resolve noValue outside the total", () => {
     for (const token of [
       "md.comp.date-picker.modal.header.headline.type",
