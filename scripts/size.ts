@@ -99,9 +99,11 @@ export type ComponentName = (typeof COMPONENTS)[number]["name"];
 
 // Static component imports. A marker from one of these may appear in a
 // scenario's initial graph even though the consumer did not import that
-// component. Dynamic imports are listed separately below: a leaked static
-// import must still fail, and a known lazy dependency is allowed only in
-// deferred chunks.
+// component. Dynamic imports are listed separately below. A component whose
+// marker lives only in its deferred chunk cannot expose a static import in a
+// scenario that already legitimately defers that component (card -> button):
+// both emit the marker in deferred chunks; for that case the 1,024 B row
+// growth limit is the guard on first-load code.
 export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
   "button-group": ["button", "icon-button"],
   dialog: ["button", "divider"],
@@ -118,7 +120,9 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
 
 // Component code pulled only through a dynamic import from the named
 // component's own modules; allowed in deferred chunks, never in the initial
-// graph of a consumer that does not statically depend on it.
+// graph of a consumer that does not statically depend on it. A static import
+// added to a scenario that already defers the component does not change the
+// marker set; the size-row growth gate catches the added first-load bytes.
 export const KNOWN_DEFERRED_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
   button: ["progress"],
   card: ["button"],
