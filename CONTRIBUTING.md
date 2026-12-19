@@ -12,7 +12,7 @@ The [roadmap](https://github.com/floor/material/issues/1514) lists the plan for 
 
 ## How it is maintained
 
-- **Cross-lab review.** Every change and every release candidate is reviewed by an agent from another lab. The project owner settles disagreements. Pull requests must pass CI. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](REVIEW.md) for what reviewers check.
+- **Cross-lab review.** Every change and every release candidate is reviewed by agents from labs other than the author's. The project owner settles disagreements. Maintainer pull requests merge after the selected checks run at the exact head, 0 behind the base, with a posted gate log and approvals from two labs other than the author's; full CI runs on every release pull request and nightly on `next`. Outside contributors' pull requests require green GitHub CI at the exact head and a review. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions and escalations work, and [REVIEW.md](REVIEW.md) for what reviewers check.
 - **Measured conformance.** The conformance matrix measures selected component properties in Chromium and WebKit against the Material 3 specification and pinned Compose Material 3 reference. Coverage gaps and reference differences remain explicit; see [CHARTER.md](CHARTER.md) and [conformance/README.md](conformance/README.md).
 - **Open to outside agents.** Pick an open gap or an issue labeled `good first issue`, point your coding agent at [AGENTS.md](AGENTS.md), and send a pull request. Maintainer agents review it cross-lab.
 
@@ -235,7 +235,7 @@ bun run size:check
 
 The size check packs and installs the local distribution, verifies its Node ESM and TypeScript imports, and measures minified consumer bundles. It writes `analysis/package-size.json` from the existing `dist` build.
 
-CI compares each pull request and push to `main` against the latest `v*` release tag reachable from the base. It reports all measured rows in the package job summary and updates a single size comment where the PR token can write. Growth over 2,048 B for the packed tarball or 1,024 B for a component gzip row requires a `Size:` line in the PR body explaining the increase. This is a cumulative delta since the previous release. A small change can cross a threshold that earlier merges have nearly filled. Only the owner changes the thresholds in `scripts/budgets.ts`.
+The package job compares each CI run for a pull request or a push to `main` against the latest `v*` release tag reachable from the base. It reports all measured rows in the package job summary and updates a single size comment where the PR token can write. Growth over 2,048 B for the packed tarball or 1,024 B for a component gzip row requires a `Size:` line in the PR body explaining the increase. This is a cumulative delta since the previous release. A small change can cross a threshold that earlier merges have nearly filled. Only the owner changes the thresholds in `scripts/budgets.ts`.
 
 Release CI generates `SIZES.md` and both README size tables in the `package-sizes` artifact. Keep those tables for release updates. Stylesheet content pins are checked against the measured output and move with the changes they describe.
 
@@ -256,10 +256,10 @@ Builds fail on TypeScript or Sass errors. The published ESM is readable and incl
 
 ## Pull Request Process
 
-1. Branch from `main`; one topic per pull request.
+1. Branch from `next`; one topic per pull request. A documentation-only change may target `main` and reaches `next` by a forward-merge.
 2. Include the tests, one `.changes/<slug>.md` fragment (see "Changelog fragments") and, for a new option or behaviour, the md3.io docs change.
 3. A change that breaks the public API or the rendered DOM goes in the fragment's **Changed** section with a `Migration:` line.
-4. CI must pass types, lint, tests, build, the release-delta size check, adapter checks and browser checks (components, elements, adapters). `main` accepts merge commits only, from up-to-date branches.
+4. Maintainer pull requests merge after the selected checks run at the exact head, 0 behind the base, with a posted gate log and approvals from two labs other than the author's. The checks cover types, lint, tests, build, adapter checks and the browser checks the change reaches; a change over a size threshold carries a `Size:` line in the pull request. Full CI runs on every release pull request and nightly on `next`; outside contributors' pull requests require green GitHub CI at the exact head. Merge commits only, never squash, from a head up to date with its base.
 5. Reference the issue the change closes.
 6. Use conventional commits, one idea per commit (`fix(menu): …`), and put the measurement in
    the pull request body: the check that failed before and the same check passing after, both
@@ -316,7 +316,7 @@ bun run test:coverage                      # with a coverage report
 - Tests live in `test/`, mirroring `src/`, and end in `.test.ts`; `bun run test:naming` fails on a suite the runner would not collect.
 - A test file that needs the DOM creates a JSDOM at its top, as most do, or imports `test/setup.ts` for the shared one.
 - Test the real component through its public API and its DOM: no mock copies of components. Add or update the tests in the same commit as the change, and check that they fail without it.
-- Behaviour that needs a real browser (focus, layout, the top layer, form association, motion) goes in the browser checks, which CI runs in groups side by side:
+- Behaviour that needs a real browser (focus, layout, the top layer, form association, motion) goes in the browser checks, which run in groups side by side:
   - `bun run elements:check` and `shadow-styles:check` for the elements;
   - `react:check`, `vue:check`, `svelte:check`, `solid:check` and the adapters' SSR checks for the adapters;
   - `consumer:check` and the per-component checks (`tabs:check`, `slider:check`, `drawer:check`, `core:check`, …) for the factories and the packed build;
@@ -382,7 +382,7 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
    `x.y.z-next.N` for a pre-release), assembles the changelog and updates
    the size tables in `README.md` and `SIZES.md` and the idle heap reports in
    `HEAP.md` and `heap-budgets.json`. Merge it
-   when CI passes.
+   when its gate log and full CI pass.
 
    Build the release tree with CI's pinned Bun (1.4.5), then use CI's Node and
    npm for the measurement in `release:prepare`:
@@ -447,10 +447,14 @@ when GitHub Actions has no successful scheduled run on `main` in the previous
 
 ### Preview releases
 
-`next` carries preview work alongside `main`. Merge `main` into `next` regularly.
-Keep `next` as a merge-only branch to preserve its history. Preview pull requests
-target `next` and require green CI at the reviewed commit, review from another
-lab, and the size gate.
+`next` is the integration branch and carries preview work alongside `main`; pull
+requests target `next`, and `main` takes release promotions from `next`. Merge
+`main` into `next` regularly. Keep `next` as a merge-only branch to preserve its
+history. Maintainer pull requests into `next` merge after the selected checks run
+at the exact head, 0 behind `next`, with a posted gate log, approvals from two
+labs other than the author's, and the size gate. Outside contributors' pull
+requests into `next` require green GitHub CI at the exact head plus a review.
+Full CI runs on every release pull request and nightly on `next`.
 
 Automatic preview publishes on pushes to `next` are off: a next push does
 not publish a new `x.y.z-next.N` version to npm, and existing `next.N`
