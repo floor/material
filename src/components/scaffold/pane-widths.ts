@@ -69,12 +69,12 @@ export const frameLayoutWidth = (frame: HTMLElement): number => {
     - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
 };
 
-const BLOCK = `${PREFIX}-scaffold`;
-const P = `--${PREFIX}-scaffold`;
 const COLUMN = "minmax(0,1fr)";
 
 /** The same scoped rules for a constructed sheet and the served shadow root. */
 export const paneWidthRules = (widths: PaneWidths, navigation = true): string => {
+  const BLOCK = `${PREFIX}-scaffold`;
+  const P = `--${PREFIX}-scaffold`;
   const min = widths.min ?? 840;
   const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"]`;
   const areaPart = `>.${BLOCK}__area`;

@@ -13,6 +13,7 @@
  */
 import { menuClosed, menuOpened } from "../menu/features/registry";
 import type { ListboxComponent, ListboxConfig, ListboxEventHandlers, ListboxEvents, ListboxOption } from "./types";
+import { PREFIX } from "../../core/config";
 
 /** An internal option record: a frozen snapshot of what the caller passed */
 type Option<T> = Readonly<Required<Pick<ListboxOption<T>, "id" | "text" | "disabled">> & { data?: T }>;
@@ -124,8 +125,8 @@ export function createListbox<T = unknown>(config: ListboxConfig<T>): ListboxCom
   let domCounter = 0;
 
   const popup = document.createElement("div") as Popup;
-  popup.id = `mtrl-listbox-${++instances}`;
-  popup.className = "mtrl-listbox";
+  popup.id = `${PREFIX}-listbox-${++instances}`;
+  popup.className = `${PREFIX}-listbox`;
   popup.setAttribute("popover", "manual");
   popup.setAttribute("role", "listbox");
   popup.setAttribute("aria-label", ariaLabel);
@@ -170,7 +171,7 @@ export function createListbox<T = unknown>(config: ListboxConfig<T>): ListboxCom
   };
 
   const syncActive = (): void => {
-    rows.forEach((row, index) => row.classList.toggle("mtrl-listbox__option--active", index === activeIndex));
+    rows.forEach((row, index) => row.classList.toggle(`${PREFIX}-listbox__option--active`, index === activeIndex));
     if (!isOpen) return;
     const row = rows[activeIndex];
     setAttr("aria-activedescendant", row && onlyEnabled(activeIndex) ? row.id : null);
@@ -194,7 +195,7 @@ export function createListbox<T = unknown>(config: ListboxConfig<T>): ListboxCom
     popup.replaceChildren(
       ...options.map((option) => {
         const row = document.createElement("div");
-        row.className = "mtrl-listbox__option";
+        row.className = `${PREFIX}-listbox__option`;
         row.id = domId(option);
         row.setAttribute("role", "option");
         row.setAttribute("aria-selected", String(option.id === valueId));
@@ -486,7 +487,7 @@ export function createListbox<T = unknown>(config: ListboxConfig<T>): ListboxCom
 
   const rowAt = (event: Event): number => {
     const target = event.target as Node | null;
-    const row = target && target.nodeType === 1 ? (target as Element).closest(".mtrl-listbox__option") : null;
+    const row = target && target.nodeType === 1 ? (target as Element).closest(`.${PREFIX}-listbox__option`) : null;
     return row ? rows.indexOf(row as HTMLElement) : -1;
   };
   const onPointerDown = (event: PointerEvent): void => {

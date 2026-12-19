@@ -3,6 +3,7 @@ import { BaseComponent, ElementComponent } from "../../core/compose/component";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { withTrack as withTrackCore, type TrackComponent } from "../../core/compose/features/track";
 import type { SupportingTextView, SwitchConfig } from "./types";
+import { PREFIX as DEFAULT_PREFIX } from "../../core/config";
 
 /**
  * Configuration for supporting text feature
@@ -77,7 +78,7 @@ const ensureSwitchStructure = (
   prefix: string,
   componentName: string
 ): { container: HTMLElement; contentWrapper: HTMLElement } => {
-  const PREFIX = prefix || "mtrl";
+  const PREFIX = prefix || DEFAULT_PREFIX;
   const COMPONENT = componentName || "switch";
 
   // Create or find container
@@ -156,7 +157,7 @@ const ensureSwitchStructure = (
 export const withSupportingText =
   <T extends SupportingTextConfig>(config: T) =>
   <C extends ElementComponent>(component: C): C & SupportingTextComponent => {
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "switch";
 
     // Ensure we have the proper container/content structure
@@ -297,7 +298,7 @@ export const withTrack =
     // Ensure prefix and componentName are set
     const trackConfig = {
       ...config,
-      prefix: config.prefix || "mtrl",
+      prefix: config.prefix || DEFAULT_PREFIX,
       componentName: config.componentName || "switch",
     };
 

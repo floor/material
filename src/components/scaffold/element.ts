@@ -905,7 +905,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
 
       if (wantRail) {
-        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(".mtrl-navigation-rail") : null;
+        const railInner = !this.#navInitialized ? rail.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-navigation-rail`) : null;
         if (railInner) railInner.style.transition = "none";
         if (wantExpanded) rail.setAttribute("expanded", "");
         else rail.removeAttribute("expanded");

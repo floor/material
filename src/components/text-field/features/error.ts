@@ -1,4 +1,5 @@
 import {
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";
@@ -69,7 +70,7 @@ export const withError =
   // `& object` lets a component config that shares no key with ErrorConfig through.
   <T extends ErrorConfig & object>(config: T) =>
   <C extends ComponentWithSupportingText>(component: C): C & ErrorComponent => {
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "text-field";
 
     // Track error state

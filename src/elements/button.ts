@@ -30,7 +30,7 @@ import { buttonAria, buttonForm, setupFormButton, typeAttribute } from "./form-b
 
 const buttonSpec = {
   name: "button",
-  keep: keepingSingleControl(`button.${PREFIX}-button`),
+  keep: keepingSingleControl(() => `button.${PREFIX}-button`),
   create: (config) => createButton({ ...(config as ButtonConfig), type: "button" }),
   styles: ["progress", "button"],
   // The host must be the button's own flex box, mirroring the pre-upgrade

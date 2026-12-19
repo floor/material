@@ -1,9 +1,37 @@
 // src/core/config.ts
 
 /**
- * Library prefix used for all components
+ * Library class and CSS custom-property prefix used by all components.
+ *
+ * Call {@link setPrefix} once before mounting any component or element to
+ * switch to the `m` prefix alongside `material/styles-m.css` /
+ * `material/elements/styles-m` (or `@use "material/styles/m"`).
+ *
+ * @deprecated The default `'mtrl'` prefix is deprecated and flips to `'m'` in 4.0. Use the `m-` prefix instead.
  */
-export const PREFIX = 'mtrl';
+export let PREFIX = 'mtrl';
+
+const VALID_PREFIX = /^[a-zA-Z][\w-]*$/;
+
+/**
+ * Sets the library class and CSS custom-property prefix for all subsequently
+ * created factories, custom elements, and SSR output. Call once before
+ * mounting anything, paired with the matching stylesheet (`material/styles-m.css`,
+ * `material/elements/styles-m`, or `@use "material/styles/m"`).
+ *
+ * @param prefix - Non-empty CSS identifier prefix (e.g. `'m'`).
+ */
+export function setPrefix(prefix: string): void {
+  if (!VALID_PREFIX.test(prefix)) {
+    throw new RangeError(`Invalid prefix "${prefix}": expected a CSS identifier matching ${VALID_PREFIX}`);
+  }
+  PREFIX = prefix;
+}
+
+/**
+ * Returns the active library class and CSS custom-property prefix.
+ */
+export const getPrefix = (): string => PREFIX;
 
 /**
  * Gets a prefixed component class name
