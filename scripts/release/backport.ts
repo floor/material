@@ -14,11 +14,105 @@
  *      and open an issue labelled `backport` + `bug`.
  */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
+const MATRIX_COMPONENT_PATTERN = /^conformance\/matrix\/(?!index\.json$)([^/]+)\.json$/;
+const SASS_BASELINE_PATH = "scripts/fixtures/sass-config-baseline.json";
+const STYLESHEET_SNAPSHOT_PATH = "test/styles/full-stylesheet.snapshot.json";
+const GENERATED_BACKPORT_FILES = new Set([
+  SASS_BASELINE_PATH,
+  STYLESHEET_SNAPSHOT_PATH,
+]);
+
+/**
+ * Generated files that two backported fixes commonly touch together and that
+ * can be safely regenerated from the combined source tree after cherry-picking.
+ */
+export function isRegenerableGeneratedFile(file: string): boolean {
+  return GENERATED_BACKPORT_FILES.has(file) || MATRIX_COMPONENT_PATTERN.test(file);
+}
+
+/** Extract stale component ids from `checkMatrixProvenance`'s failure reason. */
+export function parseStaleMatrixComponents(reason: string): string[] {
+  const match = /^measurement inputs changed for: (.+)$/.exec(reason.trim());
+  if (!match) return [];
+  return match[1]!
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+/** Regenerate `test/styles/full-stylesheet.snapshot.json` from `src/styles/main.scss`. */
+export async function regenerateStylesheetSnapshot(cwd: string): Promise<void> {
+  const sass = await import("sass");
+  const css = sass.compileString('@use "main";', {
+    loadPaths: [join(cwd, "src/styles")],
+    style: "compressed",
+    logger: sass.Logger.silent,
+  }).css;
+  const without = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const properties = [...new Set([...without.matchAll(/(--[A-Za-z_][\w-]*)\s*:/g)].map((match) => match[1]!))].sort();
+  const selectors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < without.length; i++) {
+    const ch = without[i];
+    if (ch === "{") {
+      if (depth === 0) {
+        const prelude = without.slice(start, i).trim();
+        if (prelude) selectors.push(prelude);
+      }
+      depth++;
+      start = i + 1;
+    } else if (ch === "}") {
+      depth--;
+      if (depth < 0) depth = 0;
+      start = i + 1;
+    }
+  }
+  const snapshot = { selectors: [...new Set(selectors)].sort(), properties };
+  await writeFile(join(cwd, STYLESHEET_SNAPSHOT_PATH), `${JSON.stringify(snapshot, null, 2)}\n`);
+}
+
+/**
+ * Recompute every non-`main` `sources.*` digest in `sass-config-baseline.json`
+ * (`elements`, `themes/*`) using the same expanded Sass compile that
+ * `test/styles/sass-config.test.ts` checks. `sources.main` is owned by
+ * `pins:update --combined`.
+ */
+export async function regenerateSassSourceDigests(cwd: string): Promise<boolean> {
+  const baselinePath = join(cwd, SASS_BASELINE_PATH);
+  const baseline = JSON.parse(await readFile(baselinePath, "utf8")) as {
+    sources?: Record<string, string>;
+    [key: string]: unknown;
+  };
+  if (!baseline.sources) return false;
+  const sass = await import("sass");
+  let changed = false;
+  for (const [entry, digest] of Object.entries(baseline.sources)) {
+    if (entry === "main") continue;
+    const css = sass.compileString(`@use "${entry}";`, {
+      loadPaths: [join(cwd, "src/styles")],
+      style: "expanded",
+      logger: sass.Logger.silent,
+    }).css;
+    const measured = createHash("sha256").update(css).digest("hex");
+    if (measured !== digest) {
+      baseline.sources[entry] = measured;
+      changed = true;
+    }
+  }
+  if (changed) {
+    await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
+  }
+  return changed;
+}
 
 export interface PatchTarget {
   readonly version: string;
@@ -48,7 +142,9 @@ export interface BackportRepoOptions {
   readonly openReleaseBranches: readonly string[];
   readonly existingPrBody?: string;
   readonly push: boolean;
+  readonly regenerate?: (cwd: string, conflictedGenerated: readonly string[]) => Promise<void>;
   readonly prepare: (cwd: string, version: string) => Promise<void>;
+  readonly verify?: (cwd: string) => Promise<void>;
 }
 
 export type BackportResult =
@@ -175,8 +271,54 @@ export function formatConflictIssue(
   };
 }
 
-async function execGit(cwd: string, args: readonly string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+export function formatPrepareFailureIssue(
+  prNumber: number,
+  prTitle: string,
+  version: string,
+  branch: string,
+  detail: string,
+): ConflictIssuePayload {
+  return {
+    title: `Backport prepare failed: #${prNumber} (${prTitle}) -> ${branch}`,
+    body: [
+      `Automatic backport of #${prNumber} (\`${prTitle}\`) cherry-picked onto \`${branch}\` for release \`${version}\`, but regenerating artifacts, \`release:prepare\`, or post-prepare verification failed. No commits were pushed.`,
+      "",
+      "### Details",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      "### Next step",
+      `Inspect the failure above, fix the failing check or run \`release:prepare --version ${version}\` on \`${branch}\` manually.`,
+    ].join("\n"),
+    labels: ["backport", "bug"],
+  };
+}
+
+async function execGit(
+  cwd: string,
+  args: readonly string[],
+  env?: Record<string, string>,
+): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn(["git", ...args], {
+    cwd,
+    stdout: "pipe",
+    stderr: "pipe",
+    ...(env ? { env: { ...process.env, ...env } } : {}),
+  });
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+  return { code, stdout: stdout.trim(), stderr: stderr.trim() };
+}
+
+async function execCommand(
+  cwd: string,
+  command: readonly string[],
+): Promise<void> {
+  const proc = Bun.spawn([...command], {
     cwd,
     stdout: "pipe",
     stderr: "pipe",
@@ -186,7 +328,9 @@ async function execGit(cwd: string, args: readonly string[]): Promise<{ code: nu
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  return { code, stdout: stdout.trim(), stderr: stderr.trim() };
+  if (code !== 0) {
+    throw new Error(`${command.join(" ")} failed (${code}): ${stderr.trim() || stdout.trim()}`);
+  }
 }
 
 async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
@@ -198,7 +342,7 @@ async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
 }
 
 export async function runBackportInRepo(options: BackportRepoOptions): Promise<BackportResult> {
-  const { cwd, remote, mainRef, commitSha, prNumber, prTitle, openReleaseBranches, existingPrBody, push, prepare } = options;
+  const { cwd, remote, mainRef, commitSha, prNumber, prTitle, openReleaseBranches, existingPrBody, push, regenerate, prepare, verify } = options;
   const tagOutput = await mustGit(cwd, ["tag", "--list", "v*"]);
   const tags = tagOutput ? tagOutput.split("\n") : [];
   const target = nextPatchVersion(tags, openReleaseBranches);
@@ -226,25 +370,54 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     ? ["cherry-pick", "-x", "-m", "1", commitSha]
     : ["cherry-pick", "-x", commitSha];
 
+  let conflictedGenerated: string[] = [];
   const pick = await execGit(cwd, cherryArgs);
   if (pick.code !== 0) {
-    await execGit(cwd, ["cherry-pick", "--abort"]);
-    const detail = pick.stderr || pick.stdout || "cherry-pick failed with conflicts";
-    return {
-      status: "conflict",
-      ok: false,
-      kind: "conflict",
-      version: target.version,
-      branch: target.branch,
-      pushed: false,
-      detail,
-      comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-      issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
-    };
+    const unmergedRes = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
+    const unmerged = unmergedRes.stdout
+      ? unmergedRes.stdout.split("\n").map((line) => line.trim()).filter(Boolean)
+      : [];
+    if (unmerged.length > 0 && unmerged.every(isRegenerableGeneratedFile)) {
+      await mustGit(cwd, ["checkout", "--ours", "--", ...unmerged]);
+      await mustGit(cwd, ["add", "--", ...unmerged]);
+      const continued = await execGit(cwd, ["cherry-pick", "--continue", "--no-edit"], { GIT_EDITOR: "true" });
+      if (continued.code !== 0) {
+        await execGit(cwd, ["cherry-pick", "--abort"]);
+        const detail = continued.stderr || continued.stdout || "cherry-pick --continue failed";
+        return {
+          status: "conflict",
+          ok: false,
+          kind: "conflict",
+          version: target.version,
+          branch: target.branch,
+          pushed: false,
+          detail,
+          comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+          issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+        };
+      }
+      conflictedGenerated = unmerged;
+    } else {
+      await execGit(cwd, ["cherry-pick", "--abort"]);
+      const detail = pick.stderr || pick.stdout || "cherry-pick failed with conflicts";
+      return {
+        status: "conflict",
+        ok: false,
+        kind: "conflict",
+        version: target.version,
+        branch: target.branch,
+        pushed: false,
+        detail,
+        comment: formatConflictComment(prNumber, target.version, target.branch, detail),
+        issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+      };
+    }
   }
 
   try {
+    if (regenerate) await regenerate(cwd, conflictedGenerated);
     await prepare(cwd, target.version);
+    if (verify) await verify(cwd);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     return {
@@ -256,7 +429,7 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       pushed: false,
       detail,
       comment: formatConflictComment(prNumber, target.version, target.branch, detail),
-      issue: formatConflictIssue(prNumber, prTitle, target.version, target.branch, detail),
+      issue: formatPrepareFailureIssue(prNumber, prTitle, target.version, target.branch, detail),
     };
   }
 
@@ -301,6 +474,65 @@ async function execGh(args: readonly string[]): Promise<string> {
   return stdout.trim();
 }
 
+async function regenerateBackportArtifacts(
+  cwd: string,
+  conflictedGenerated: readonly string[],
+): Promise<void> {
+  await execCommand(cwd, ["bun", "run", "build"]);
+  await execCommand(cwd, ["bun", "run", "pins:update"]);
+  await execCommand(cwd, ["bun", "run", "pins:update", "--combined"]);
+  if (await Bun.file(join(cwd, SASS_BASELINE_PATH)).exists()) {
+    await regenerateSassSourceDigests(cwd);
+  }
+  if (await Bun.file(join(cwd, STYLESHEET_SNAPSHOT_PATH)).exists()) {
+    await regenerateStylesheetSnapshot(cwd);
+  }
+
+  const matrixComponents = new Set<string>();
+  for (const file of conflictedGenerated) {
+    const match = MATRIX_COMPONENT_PATTERN.exec(file);
+    if (match) matrixComponents.add(match[1]!);
+  }
+  const { checkMatrixProvenance, provenanceFailure } = await import("../check-matrix-provenance");
+  const provenance = await checkMatrixProvenance(cwd);
+  if (provenance.ok === false) {
+    for (const id of parseStaleMatrixComponents(provenance.reason)) {
+      matrixComponents.add(id);
+    }
+  }
+  if (matrixComponents.size > 0) {
+    const list = [...matrixComponents].sort((a, b) => a.localeCompare(b, "en")).join(",");
+    await execCommand(cwd, ["bun", "run", "conformance", "--matrix", `--components=${list}`]);
+  }
+  const verified = await checkMatrixProvenance(cwd);
+  if (verified.ok === false) {
+    throw new Error(provenanceFailure(verified.reason));
+  }
+
+  const changedRaw = await mustGit(cwd, ["diff", "--name-only"]);
+  const changed = changedRaw
+    ? changedRaw.split("\n").map((line) => line.trim()).filter((file) => file && isRegenerableGeneratedFile(file))
+    : [];
+  if (changed.length > 0) {
+    await mustGit(cwd, ["add", "--", ...changed]);
+    await mustGit(cwd, [
+      "commit",
+      "-m",
+      "chore(conformance): refresh generated files after backport",
+      "-m",
+      "Agent: GitHub Actions · backport",
+    ]);
+  }
+}
+
+async function verifyBackportRelease(cwd: string): Promise<void> {
+  await execCommand(cwd, ["bun", "run", "pins:check"]);
+  await execCommand(cwd, ["bun", "run", "combined-stylesheet-pins:check"]);
+  await execCommand(cwd, ["bun", "test", "test/styles/sass-config.test.ts"]);
+  await execCommand(cwd, ["bun", "test", "test/styles/typography-stylesheet.test.ts"]);
+  await execCommand(cwd, ["bun", "run", "matrix:provenance"]);
+}
+
 async function main(): Promise<void> {
   const prNumber = Number(process.env.PR_NUMBER);
   const prTitle = process.env.PR_TITLE ?? "";
@@ -327,18 +559,19 @@ async function main(): Promise<void> {
     openReleaseBranches,
     existingPrBody: existingPr?.body,
     push: true,
+    regenerate: regenerateBackportArtifacts,
     prepare: async (cwd, version) => {
-      const proc = Bun.spawn(
-        ["bun", "run", "release:prepare", "--version", version, "--skip-measure", "--trailer", "Agent: GitHub Actions · backport"],
-        { cwd, stdout: "pipe", stderr: "pipe" },
-      );
-      const [stdout, stderr, code] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-        proc.exited,
+      await execCommand(cwd, [
+        "bun",
+        "run",
+        "release:prepare",
+        "--version",
+        version,
+        "--trailer",
+        "Agent: GitHub Actions · backport",
       ]);
-      if (code !== 0) throw new Error(`release:prepare failed (${code}): ${stderr || stdout}`);
     },
+    verify: verifyBackportRelease,
   });
 
   if (result.status !== "ok") {
