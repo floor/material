@@ -137,7 +137,7 @@ const tooltipSpec = {
       type: "string",
       config: "subhead",
       update: (c, v) => {
-        c.setSubhead(v ?? undefined);
+        c.setSubhead(typeof v === "string" ? v : undefined);
         retarget(c, true);
       },
     },

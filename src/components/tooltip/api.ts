@@ -412,7 +412,8 @@ export const withAPI =
             }
             el.textContent = action.label;
             if (action.onClick) {
-              const handler = action.onClick;
+              const onClick = action.onClick;
+              const handler: EventListener = (event) => onClick(event as MouseEvent);
               el.addEventListener("click", handler);
               actionCleanups.push(() => el.removeEventListener("click", handler));
             }
