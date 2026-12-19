@@ -53,6 +53,8 @@ export * from "./canvas";
 // Config and constants
 export {
   PREFIX,
+  setPrefix,
+  getPrefix,
   classNames,
   getComponentClass,
   getModifierClass,

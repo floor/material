@@ -5,6 +5,7 @@ import createIconButton from '../icon-button';
 import { BaseComponent, SnackbarConfig, SnackbarTimer } from './types';
 import { SNACKBAR_CLASSES, SNACKBAR_CLOSE_ICON } from './constants';
 import { durationToMs } from './config';
+import { PREFIX } from "../../core/config";
 
 /**
  * Adds the action: a text button, the one M3 allows, coloured inverse-primary
@@ -17,7 +18,7 @@ export const withActionButton = (config: SnackbarConfig) =>
   <C extends BaseComponent>(component: C): C & Pick<BaseComponent, 'action' | 'actionButton'> => {
     if (!config.action) return component;
 
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     const button = createButton({
       text: config.action,
       variant: 'text',
@@ -46,7 +47,7 @@ export const withCloseButton = (config: SnackbarConfig) =>
   <C extends BaseComponent>(component: C): C & Pick<BaseComponent, 'close' | 'closeButton'> => {
     if (!config.dismissible) return component;
 
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     const closeClass = `${prefix}-${SNACKBAR_CLASSES.CLOSE}`;
     const button = createIconButton({
       icon: SNACKBAR_CLOSE_ICON,

@@ -1,7 +1,8 @@
 // src/components/scroll-field/constants.ts
 
+import { PREFIX } from "../../core/config";
 export const SCROLL_FIELD_DEFAULTS = {
-  PREFIX: "mtrl",
+  get PREFIX() { return PREFIX; },
   LOOP: false,
   SIZE: "auto" as const,
   SIZING: "hug" as const,

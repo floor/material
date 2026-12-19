@@ -1,5 +1,6 @@
 import { connectCombobox } from "../../../core/combobox";
 import type { TextFieldComponent, TextFieldConfig } from "../types";
+import { PREFIX } from "../../../core/config";
 
 /** Keep the popup in the input's tree for ARIA, using the top layer to escape clipping. */
 export function attach(
@@ -10,7 +11,7 @@ export function attach(
   const doc = input.ownerDocument;
   const view = doc.defaultView!;
   const popup = doc.createElement("div");
-  popup.className = "mtrl-text-field__suggestions";
+  popup.className = `${PREFIX}-text-field__suggestions`;
   popup.setAttribute("popover", "manual");
   popup.hidden = true;
   const list = doc.createElement("div");
