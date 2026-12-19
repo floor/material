@@ -7,6 +7,7 @@
 // and Symbol.for("mtrl.*") keys are intentionally invariant across prefixes (#1950).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { DEFAULT_CLASS_PREFIX } from "../src/core/config";
 
 const root = resolve(import.meta.dir, "..");
 const srcDir = join(root, "src");
@@ -87,19 +88,19 @@ export const findPrefixViolations = (source: string, relPath: string): string[] 
   const rawLines = source.split("\n");
   const codeLines = stripSourceComments(source);
   const violations: string[] = [];
+  const prefix = DEFAULT_CLASS_PREFIX;
+  const barePrefix = new RegExp("[\"'`]" + prefix + "[\"'`]");
+  const prefixCustomProp = new RegExp("--" + prefix + "-");
+  const prefixToken = new RegExp("(?<![a-zA-Z0-9_/-])" + prefix + "-");
   for (let i = 0; i < codeLines.length; i++) {
     const code = codeLines[i]!;
-    if (!code || !code.includes("mtrl")) continue;
+    if (!code || !code.includes(prefix)) continue;
     const scrubbed = code
       .replace(/data-mtrl-[a-zA-Z0-9_-]*/g, "")
       .replace(/\$mtrl-[a-zA-Z0-9_-]+/g, "")
-      .replace(/\[mtrl\]/g, "")
-      .replace(/Symbol\.for\(["']mtrl\.[^"']+["']\)/g, "");
-    if (
-      /["'`]mtrl["'`]/.test(scrubbed) ||
-      /--mtrl-/.test(scrubbed) ||
-      /(?<![a-zA-Z0-9_/-])mtrl-/.test(scrubbed)
-    ) {
+      .replaceAll("[" + prefix + "]", "")
+      .replace(new RegExp("Symbol\\.for\\([\"']" + prefix + "\\.[^\"']+[\"']\\)", "g"), "");
+    if (barePrefix.test(scrubbed) || prefixCustomProp.test(scrubbed) || prefixToken.test(scrubbed)) {
       violations.push(`${relPath}:${i + 1}: ${(rawLines[i] ?? "").trim()}`);
     }
   }
