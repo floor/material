@@ -1,4 +1,5 @@
 // src/components/button/features/progress.ts
+import type { ProgressConfig, ProgressEvents } from "../../progress/types";
 import { getCleanup } from "../../../core/compose/cleanup";
 import { ButtonComponent, ButtonConfig, IconAPI } from "../types";
 
@@ -65,6 +66,11 @@ export const withProgress =
     const element = component.element as HTMLButtonElement;
     const disabled = component.disabled;
     const text = component.text;
+    // Copy the options at creation; later mutations of the caller's object do
+    // not reach the deferred runtime.
+    const progress = { ...(config.progress as ProgressConfig) } as ProgressConfig & {
+      on?: Partial<ProgressEvents>;
+    };
     const state = { v: false };
     let runtime: ProgressRuntime | undefined;
     let importing: Promise<ProgressRuntime | undefined> | undefined;
@@ -75,7 +81,7 @@ export const withProgress =
 
     const load = () =>
       (importing ??= import("./progress-runtime").then(
-        (module) => (runtime = module.default(config, component, state, resources)),
+        (module) => (runtime = module.default(progress, component, state, resources)),
       ));
 
     const call = async (

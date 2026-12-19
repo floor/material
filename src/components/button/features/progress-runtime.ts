@@ -3,7 +3,7 @@ import type { ProgressConfig, ProgressComponent, ProgressEvents } from "../../pr
 import { addClass, removeClass } from "../../../core/dom/classes";
 import type { CleanupScope } from "../../../core/compose/cleanup";
 import createProgress from "../../progress/progress";
-import type { ButtonComponent, ButtonConfig } from "../types";
+import type { ButtonComponent } from "../types";
 
 interface ProgressRuntimeComponent {
   element: HTMLElement;
@@ -20,7 +20,7 @@ interface ProgressState {
  * Progress behavior loaded on demand by the button's progress feature.
  */
 export default (
-  config: ButtonConfig,
+  options: ProgressConfig & { on?: Partial<ProgressEvents> },
   component: ProgressRuntimeComponent,
   state: ProgressState,
   resources: CleanupScope,
@@ -28,9 +28,7 @@ export default (
   // The button was destroyed while the chunk loaded: nothing will attach.
   if (resources.destroyed) return;
 
-  const { on, ...restConfig } = (
-    typeof config.progress === "object" ? config.progress : {}
-  ) as ProgressConfig & { on?: Partial<ProgressEvents> };
+  const { on, ...restConfig } = options;
   // Private drawing floor for the existing 20px icon slot. Standalone
   // progress retains its 24px floor; this is not a public progress option.
   const progressConfig: ProgressConfig & { minSize: number } = {
