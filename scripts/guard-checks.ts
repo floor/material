@@ -680,6 +680,8 @@ export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: Cha
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "lint",
   "ts:check",
+  "test:naming",
+  "test:types",
   "ids:check",
   "public-names:check",
   "changelog:check",

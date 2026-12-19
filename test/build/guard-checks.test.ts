@@ -88,6 +88,8 @@ describe("scripts/guard-checks.ts", () => {
     const selected = byName(["AGENTS.md"]);
     expect(selected.get("test:types") ?? [], "test:types always").toContain("always");
     expect(selected.get("test:naming") ?? [], "test:naming always").toContain("always");
+    expect(guardKind("bun run test:types")).toBe("static");
+    expect(guardKind("bun run test:naming")).toBe("static");
   });
 
   test("#949 pre-upgrade stylesheet diff selects every *-server:check, *-adapters:check, and stylesheet checks", () => {
