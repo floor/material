@@ -20,7 +20,7 @@ const allowed = exceptions as Exception[];
 const engine = process.argv.find(arg => arg.startsWith("--engine="))?.split("=")[1] ?? "chromium";
 assert.equal(engine, "chromium", "Structural parity is Chromium-only; use ssr:check for three-engine upgrade/paint coverage");
 const defaults = cases.filter(c => c.variant === "default");
-assert.equal(defaults.length, 40); // every registered element
+assert.equal(defaults.length, 41); // every registered element
 assert.deepEqual(defaults.map(c => c.element).sort(), Object.values(elements).map(e => e.spec.name).sort());
 const ICON = "<svg viewBox='0 0 24 24'><path d='M4 4h16v16H4z'/></svg>";
 const fixtures = [
