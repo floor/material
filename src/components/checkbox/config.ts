@@ -4,7 +4,11 @@ import {
   createComponentConfig,
   createElementConfig,
 } from "../../core/config/component";
+import { isServerDocument } from "../../core/dom/server-document";
 import { CheckboxConfig, BaseComponent, ApiComponent, ApiOptions } from "./types";
+
+/** Complete check-icon spans per document and class key, cloned per instance. */
+const checkIconTemplates = new WeakMap<Document, Map<string, HTMLElement>>();
 
 /**
  * Default configuration for the Checkbox component
@@ -73,9 +77,27 @@ export const withCheckIcon =
   (config: CheckboxConfig) =>
   <C extends BaseComponent>(component: C): C => {
     const doc = document;
-    const icon = doc.createElement("span");
-    icon.className = `${config.prefix}-checkbox__icon`;
-    icon.appendChild(createCheckIcon(doc));
+    const iconClass = `${config.prefix}-checkbox__icon`;
+    let icon: HTMLElement;
+    if (isServerDocument(doc)) {
+      icon = doc.createElement("span");
+      icon.className = iconClass;
+      icon.appendChild(createCheckIcon(doc));
+    } else {
+      let templates = checkIconTemplates.get(doc);
+      if (!templates) {
+        templates = new Map();
+        checkIconTemplates.set(doc, templates);
+      }
+      let template = templates.get(iconClass);
+      if (!template) {
+        template = doc.createElement("span");
+        template.className = iconClass;
+        template.appendChild(createCheckIcon(doc));
+        templates.set(iconClass, template);
+      }
+      icon = template.cloneNode(true) as HTMLElement;
+    }
 
     component.element.appendChild(icon);
     return component;
