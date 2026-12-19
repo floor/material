@@ -110,6 +110,48 @@ test('cleanup is idempotent and drains remaining resources after a failure', asy
   scope.destroy(); scope.add(() => calls++); expect(calls).toBe(2);
 });
 
+test('cleanup keeps own callable operations but copies omit the prototype state', async () => {
+  const { createCleanup } = await import('../../../src/core/compose/cleanup');
+  const scope = createCleanup();
+  const { add, destroy } = scope;
+  expect(Object.keys(scope)).toEqual(['add', 'destroy']);
+  const descriptor = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(scope), 'destroyed');
+  expect(typeof descriptor?.get).toBe('function');
+  expect(descriptor?.enumerable).toBe(false);
+  expect(scope.destroyed).toBe(false);
+
+  const spread = { ...scope };
+  const assigned = Object.assign({}, scope);
+  expect(spread.add).toBe(add);
+  expect(assigned.destroy).toBe(destroy);
+  const calls: string[] = [];
+  add(() => {
+    expect(scope.destroyed).toBe(true);
+    calls.push('first');
+    spread.add(() => { calls.push('added during destroy'); });
+  });
+  add(() => { calls.push('second'); });
+  assigned.destroy();
+  destroy();
+  expect(calls).toEqual(['first', 'added during destroy', 'second']);
+  expect(scope.destroyed).toBe(true);
+  for (const copy of [spread, assigned, { ...scope }, Object.assign({}, scope)]) {
+    expect(Reflect.get(copy, 'destroyed')).toBeUndefined();
+  }
+});
+
+test('cleanup destroyed getter works through a Proxy and Object.create', async () => {
+  const { createCleanup } = await import('../../../src/core/compose/cleanup');
+  const scope = createCleanup();
+  const proxied = new Proxy(scope, {});
+  const inherited = Object.create(scope) as typeof scope;
+  expect(proxied.destroyed).toBe(false);
+  expect(inherited.destroyed).toBe(false);
+  proxied.destroy();
+  expect(proxied.destroyed).toBe(true);
+  expect(inherited.destroyed).toBe(true);
+});
+
 test('component subscribers are cleared even if the component never mounted', async () => {
   const { withEvents } = await import('../../../src/core/compose/features/events');
   const component = withLifecycle()(withElement()(withEvents()(createBase()))); let calls = 0;
