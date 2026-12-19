@@ -146,6 +146,7 @@ export const withInput =
     const name = component.componentName || "component";
     const inputClass = `${component.getClass(name)}__input`;
     let input: HTMLInputElement;
+    let fromTemplate = false;
     if (isServerDocument(document)) {
       input = document.createElement("input");
       input.type = "checkbox";
@@ -168,13 +169,11 @@ export const withInput =
         template = document.createElement("input");
         template.type = "checkbox";
         template.className = inputClass;
-        template.style.position = "absolute";
-        template.style.opacity = "0";
-        template.style.cursor = "pointer";
         template.setAttribute("role", name);
         templates.set(key, template);
       }
       input = template.cloneNode(false) as HTMLInputElement;
+      fromTemplate = true;
     }
 
     // The input itself should be focusable, not the wrapper
@@ -206,6 +205,10 @@ export const withInput =
         }
       }
     });
+
+    // The serialized attribute order matches the original CSSOM writes: the
+    // style attribute follows the configured attributes.
+    if (fromTemplate) input.setAttribute("style", "position: absolute; opacity: 0; cursor: pointer;");
 
     // Bridge native checkbox events to our event system
     input.addEventListener("change", (event) => {

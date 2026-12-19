@@ -388,7 +388,7 @@
     "core/compose/features/icon-slot.js": "07280222e443d0c87a5aa8f8d578949291552fe143359ec1dc187e62b48a0684",
     "core/compose/features/icon.js": "b5afadb3e5855982726817daf13ee0d24a1142d132d750cbfe75d29e5c149988",
     "core/compose/features/index.js": "0bc1f16de21e4c572b06ea5e701b751f21aa2a33cd4394a4c78739485a451def",
-    "core/compose/features/input.js": "c14a17d8f26568d8163ca41c74ca9c72824fc4cafcee56cdc26dd5251e68be48",
+    "core/compose/features/input.js": "f896d733d39dc911767de57690cf6d9aaaa7345397a880c18b9e879302c3f370",
     "core/compose/features/lifecycle.js": "42b40424300e7430d26de6a9daef5d3806e0d28a3a21a9b3d8def54a1643ce34",
     "core/compose/features/position.js": "37fac2a9aaae86389c76cff628fc1734c796a20519b1437ce911c3e81f2297ff",
     "core/compose/features/ripple.js": "e78d3332b982020b24f6621570e81c09741b82801b0d2b36f2336a5c35475fb1",
