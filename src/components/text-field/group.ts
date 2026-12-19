@@ -17,10 +17,12 @@ const fieldElement = (item: TextFieldGroupField): HTMLElement =>
  * (`extra-small`) with a 2dp gap, and a field showing an error disconnects so
  * the corners on both sides of the break return to 16dp until the error clears.
  */
+const COMPONENT = "text-field-group";
+
 export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFieldGroupComponent {
   const prefix = config.prefix ?? PREFIX;
   const orientation: TextFieldGroupOrientation = config.orientation === "vertical" ? "vertical" : "horizontal";
-  const baseClass = `${prefix}-text-field-group`;
+  const baseClass = `${prefix}-${COMPONENT}`;
 
   const element = document.createElement("div");
   element.setAttribute("role", "group");

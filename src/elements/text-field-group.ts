@@ -87,6 +87,34 @@ const syncCorners = (
 
 const syncHandlers = new WeakMap<HTMLElement, () => void>();
 
+const resolveLabelledBy = (host: HTMLElement, ids: string): string => {
+  const root = host.getRootNode() as Document | ShadowRoot;
+  const getById = typeof root.getElementById === "function"
+    ? (id: string) => root.getElementById(id)
+    : (id: string) => host.ownerDocument?.getElementById(id) ?? null;
+  return ids
+    .trim()
+    .split(/\s+/)
+    .map((id) => (id ? getById(id)?.textContent?.trim() ?? "" : ""))
+    .filter(Boolean)
+    .join(" ");
+};
+
+const syncGroupName = (host: HTMLElement, el: HTMLElement): void => {
+  el.removeAttribute("aria-labelledby");
+  const labelledBy = host.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    const resolved = resolveLabelledBy(host, labelledBy);
+    if (resolved) {
+      el.setAttribute("aria-label", resolved);
+      return;
+    }
+  }
+  const label = host.getAttribute("aria-label");
+  if (label) el.setAttribute("aria-label", label);
+  else el.removeAttribute("aria-label");
+};
+
 const textFieldGroupSpec = {
   name: "text-field-group",
   create: (config) => createTextFieldGroup(config as TextFieldGroupConfig),
@@ -106,18 +134,11 @@ const textFieldGroupSpec = {
     "aria-label": {
       type: "string",
       config: "ariaLabel",
-      update: (c, v) => {
-        if (v) c.element.setAttribute("aria-label", String(v));
-        else c.element.removeAttribute("aria-label");
-      },
+      update: (c, _v, host) => syncGroupName(host, c.element),
     },
     "aria-labelledby": {
       type: "string",
-      config: "ariaLabelledBy",
-      update: (c, v) => {
-        if (v) c.element.setAttribute("aria-labelledby", String(v));
-        else c.element.removeAttribute("aria-labelledby");
-      },
+      update: (c, _v, host) => syncGroupName(host, c.element),
     },
   },
   setup: (host, c) => {
@@ -127,7 +148,14 @@ const textFieldGroupSpec = {
     let disposed = false;
     let tracked: HTMLElement[] = [];
     const observers: MutationObserver[] = [];
-    const observedShadows = new Set<Element>();
+    const observedShadows = new Set<ShadowRoot>();
+
+    syncGroupName(host, c.element);
+    if (host.hasAttribute("aria-labelledby") && !c.element.hasAttribute("aria-label") && typeof queueMicrotask === "function") {
+      queueMicrotask(() => {
+        if (!disposed) syncGroupName(host, c.element);
+      });
+    }
 
     const currentOrientation = (): TextFieldGroupOrientation =>
       host.getAttribute("orientation") === "vertical" ? "vertical" : "horizontal";
@@ -137,14 +165,19 @@ const textFieldGroupSpec = {
       syncCorners(tracked, currentOrientation());
     };
 
-    const observeInner = (child: HTMLElement): void => {
+    const observeShadow = (child: HTMLElement): void => {
       if (disposed || typeof MutationObserver !== "function") return;
-      const inner = child.shadowRoot?.querySelector(`.${FIELD_CLASS}`);
-      if (!inner || observedShadows.has(inner)) return;
-      observedShadows.add(inner);
-      const innerObserver = new MutationObserver(sync);
-      innerObserver.observe(inner, { attributes: true, attributeFilter: ["class"] });
-      observers.push(innerObserver);
+      const root = child.shadowRoot;
+      if (!root || observedShadows.has(root)) return;
+      observedShadows.add(root);
+      const shadowObserver = new MutationObserver(sync);
+      shadowObserver.observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+      observers.push(shadowObserver);
     };
 
     const rebind = (): void => {
@@ -169,11 +202,11 @@ const textFieldGroupSpec = {
           observers.push(attrObserver);
 
           if (child.shadowRoot) {
-            observeInner(child);
+            observeShadow(child);
           } else if (child.localName.includes("-") && typeof customElements !== "undefined" && typeof customElements.whenDefined === "function") {
             void customElements.whenDefined(child.localName).then(() => {
               if (!disposed && tracked.includes(child)) {
-                observeInner(child);
+                observeShadow(child);
                 sync();
               }
             });

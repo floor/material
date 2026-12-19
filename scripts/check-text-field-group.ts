@@ -371,6 +371,121 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
       assertCorners(`${tagR} initial[1]`, rtl.initial.fields[1]!.corners, [4, 4, 4, 4]);
       assertCorners(`${tagR} initial[2]`, rtl.initial.fields[2]!.corners, [16, 4, 4, 16]);
     }
+
+    // Element rebuild & form.reset() cases (middle field required, vertical stack):
+    // 1) submit empty -> disconnects (16/16)
+    // 2) form.reset() then submit empty again -> still disconnects (16/16)
+    // 3) change label attribute then setError(true) -> disconnects (16/16)
+    // 4) setError(true) then change label attribute (rebuilt clean) -> reconnects (4/4)
+    {
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = "ltr";
+        const form = document.createElement("form");
+        form.addEventListener("submit", (e) => e.preventDefault());
+        const group = document.createElement("m-text-field-group");
+        group.setAttribute("orientation", "vertical");
+        const els = ["First", "Middle", "Last"].map((label, i) => {
+          const el = document.createElement("m-text-field");
+          el.setAttribute("label", label);
+          el.setAttribute("name", `f${i}`);
+          if (i === 1) el.setAttribute("required", "");
+          group.appendChild(el);
+          return el;
+        });
+        form.appendChild(group);
+        stage.appendChild(form);
+        const w = window as unknown as { _form?: HTMLFormElement; _els?: HTMLElement[] };
+        w._form = form;
+        w._els = els;
+      });
+      await settle(page);
+
+      const readMidCorners = async (): Promise<Corners> =>
+        page.evaluate(() => {
+          const w = window as unknown as { _els: HTMLElement[] };
+          const rootEl = w._els[1]!.shadowRoot?.querySelector(".mtrl-text-field") as HTMLElement;
+          const painted = rootEl.querySelector(".mtrl-text-field__input") as HTMLElement ?? rootEl;
+          const cs = getComputedStyle(painted);
+          return {
+            tl: parseFloat(cs.borderTopLeftRadius),
+            tr: parseFloat(cs.borderTopRightRadius),
+            br: parseFloat(cs.borderBottomRightRadius),
+            bl: parseFloat(cs.borderBottomLeftRadius),
+          };
+        });
+
+      const triggerSubmit = async (): Promise<void> => {
+        await page.evaluate(() => {
+          const w = window as unknown as { _form: HTMLFormElement };
+          w._form.reportValidity();
+        });
+        await settle(page);
+      };
+
+      // 1) First submit empty -> middle disconnects
+      await triggerSubmit();
+      assertCorners(`${engine} element form first submit`, await readMidCorners(), [16, 16, 16, 16]);
+
+      // 2) form.reset(), then submit empty again -> middle must still disconnect
+      await page.evaluate(() => {
+        const w = window as unknown as { _form: HTMLFormElement };
+        w._form.reset();
+      });
+      await settle(page);
+      await triggerSubmit();
+      assertCorners(`${engine} element form.reset then submit`, await readMidCorners(), [16, 16, 16, 16]);
+
+      // 3) change label (rebuilds inner .mtrl-text-field), then setError(true) -> must disconnect
+      await page.evaluate(() => {
+        const w = window as unknown as { _els: Array<HTMLElement & { setError: (e: boolean, m?: string) => void }> };
+        w._els[1]!.setAttribute("label", "Middle renamed");
+      });
+      await settle(page);
+      await page.evaluate(() => {
+        const w = window as unknown as { _els: Array<HTMLElement & { setError: (e: boolean, m?: string) => void }> };
+        w._els[1]!.setError(true, "Invalid");
+      });
+      await settle(page);
+      assertCorners(`${engine} element label change then setError(true)`, await readMidCorners(), [16, 16, 16, 16]);
+
+      // 4) setError(true), then change label (rebuilt clean) -> must reconnect
+      await page.evaluate(() => {
+        const w = window as unknown as { _els: HTMLElement[] };
+        w._els[1]!.setAttribute("label", "Middle clean");
+      });
+      await settle(page);
+      assertCorners(`${engine} element setError(true) then label change`, await readMidCorners(), [4, 4, 4, 4]);
+    }
+
+    // Accessible name via aria-labelledby across shadow DOM boundary
+    {
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        stage.innerHTML = "";
+        stage.dir = "ltr";
+        const heading = document.createElement("h2");
+        heading.id = "group-heading";
+        heading.textContent = "Shipping name";
+        const group = document.createElement("m-text-field-group");
+        group.id = "labelled-group";
+        group.setAttribute("aria-labelledby", "group-heading");
+        const f1 = document.createElement("m-text-field");
+        f1.setAttribute("label", "First");
+        const f2 = document.createElement("m-text-field");
+        f2.setAttribute("label", "Last");
+        group.append(f1, f2);
+        stage.append(heading, group);
+      });
+      await settle(page);
+
+      const snapshot = await page.locator("#labelled-group").ariaSnapshot();
+      check(
+        snapshot.includes('group "Shipping name"'),
+        `${engine} element aria-labelledby accessible name: expected 'group "Shipping name"' in ariaSnapshot, got:\n${snapshot}`,
+      );
+    }
   } finally {
     await page.close();
     if (ownsContext) await context.close();

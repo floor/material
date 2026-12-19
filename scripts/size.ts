@@ -89,6 +89,7 @@ export const COMPONENTS = [
   { name: "switch", imports: ["createSwitch"] },
   { name: "tabs", imports: ["createTabs", "createTab"] },
   { name: "text-field", imports: ["createTextField"] },
+  { name: "text-field-group", imports: ["createTextFieldGroup"], source: "src/components/text-field/group.ts" },
   { name: "timepicker", imports: ["createTimePicker"] },
   { name: "top-app-bar", imports: ["createTopAppBar"] },
   { name: "tooltip", imports: ["createTooltip"] },
@@ -222,11 +223,12 @@ export const renderSizesMarkdown = (
 const STRING_LITERAL = /["']([^"'\\\n]{6,160})["']/g;
 const TEMPLATE_LITERAL = /`([^`\\\n$]{6,160})`/g;
 
-const readTree = (dir: string): string => {
+const readTree = (dir: string, exclude?: ReadonlySet<string>): string => {
   const parts: string[] = [];
   const walk = (current: string): void => {
     for (const name of readdirSync(current)) {
       const path = join(current, name);
+      if (exclude?.has(path)) continue;
       if (statSync(path).isDirectory()) {
         walk(path);
         continue;
@@ -515,9 +517,20 @@ const main = async (): Promise<void> => {
   const markdown = process.argv.includes("--markdown");
   const report = markdown ? console.error : console.log;
   const coreSource = readTree(join(root, "src/core"));
+  const claimedSources = new Set(
+    COMPONENTS.flatMap((c) => ("source" in c ? [join(root, c.source)] : [])),
+  );
   const sources = new Map<ComponentName, string>();
   for (const component of COMPONENTS) {
-    sources.set(component.name, readTree(join(root, "src/components", component.name)));
+    const sourcePath = "source" in component
+      ? join(root, component.source)
+      : join(root, "src/components", component.name);
+    sources.set(
+      component.name,
+      statSync(sourcePath).isDirectory()
+        ? readTree(sourcePath, claimedSources)
+        : readFileSync(sourcePath, "utf8"),
+    );
   }
   const candidates = new Map<ComponentName, readonly string[]>();
   for (const component of COMPONENTS) {
