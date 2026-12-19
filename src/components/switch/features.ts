@@ -4,6 +4,9 @@ import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { withTrack as withTrackCore, type TrackComponent } from "../../core/compose/features/track";
 import type { SupportingTextView, SwitchConfig } from "./types";
 
+/** Container/content wrapper skeletons per document and class prefix. */
+const structureTemplates = new WeakMap<Document, Map<string, HTMLElement>>();
+
 /**
  * Configuration for supporting text feature
  */
@@ -85,8 +88,22 @@ const ensureSwitchStructure = (
     `.${PREFIX}-${COMPONENT}__container`
   );
   if (!existingContainer) {
-    const container = document.createElement("div");
-    container.className = `${PREFIX}-${COMPONENT}__container`;
+    let templates = structureTemplates.get(document);
+    if (!templates) {
+      templates = new Map();
+      structureTemplates.set(document, templates);
+    }
+    const templateKey = `${PREFIX}-${COMPONENT}`;
+    let template = templates.get(templateKey);
+    if (!template) {
+      template = document.createElement("div");
+      template.className = `${PREFIX}-${COMPONENT}__container`;
+      const templateContent = document.createElement("div");
+      templateContent.className = `${PREFIX}-${COMPONENT}__content`;
+      template.appendChild(templateContent);
+      templates.set(templateKey, template);
+    }
+    const container = template.cloneNode(true) as HTMLElement;
 
     // Find input and track to move them to container; the features before this
     // one already hold them, so the selectors are only a fallback for custom
@@ -97,8 +114,7 @@ const ensureSwitchStructure = (
       ?? component.element.querySelector(`.${PREFIX}-${COMPONENT}__track`);
 
     // Create content wrapper
-    const contentWrapper = document.createElement("div");
-    contentWrapper.className = `${PREFIX}-${COMPONENT}__content`;
+    const contentWrapper = container.firstChild as HTMLElement;
 
     // Find label and move to content
     const label = component.element.querySelector(
@@ -107,9 +123,6 @@ const ensureSwitchStructure = (
     if (label) {
       contentWrapper.appendChild(label);
     }
-
-    // Add content wrapper to container first
-    container.appendChild(contentWrapper);
 
     // Add other elements to container
     if (input) container.appendChild(input);
