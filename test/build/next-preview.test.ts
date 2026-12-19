@@ -154,10 +154,19 @@ test("stamps the packed manifest without editing the repository manifest", async
   }
 });
 
-test("verifies the next tag and rejects any latest change", () => {
+test("verifies the next tag and rejects any latest change or next <= latest", async () => {
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.19.0")).not.toThrow();
   expect(() => verifyPreviewTags(tags, "3.20.0-next.5", "3.19.0")).toThrow();
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.18.6")).toThrow();
+  // G3: next preview <= npm latest must fail (e.g. 3.20.0-next.10 < 3.20.1 or 3.20.0).
+  expect(() => verifyPreviewTags({ latest: "3.20.1", next: "3.20.0-next.10" }, "3.20.0-next.10", "3.20.1")).toThrow(/strictly greater than npm latest/);
+  expect(() => verifyPreviewTags({ latest: "3.20.0", next: "3.20.0-next.10" }, "3.20.0-next.10", "3.20.0")).toThrow(/strictly greater than npm latest/);
+  await expect(pollPreviewTags({
+    version: "3.20.0-next.10",
+    latest: "3.20.1",
+    fetchTags: async () => ({ latest: "3.20.1", next: "3.20.0-next.10" }),
+    sleep: async () => {},
+  })).rejects.toThrow(/strictly greater than npm latest/);
 });
 
 function fakeClock() {

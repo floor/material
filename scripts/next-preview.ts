@@ -159,9 +159,48 @@ export async function stampPreviewManifest(directory: string, version: string, s
   await Bun.write(file, JSON.stringify({ ...manifest, version, gitHead: sha }, null, 2) + "\n");
 }
 
+const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+
+export function comparePreviewSemver(left: string, right: string): number {
+  const a = semverPattern.exec(left.trim());
+  const b = semverPattern.exec(right.trim());
+  assert(a, `Invalid semver version: ${left}`);
+  assert(b, `Invalid semver version: ${right}`);
+  for (let i = 1; i <= 3; i += 1) {
+    const ai = BigInt(a[i]!);
+    const bi = BigInt(b[i]!);
+    if (ai !== bi) return ai < bi ? -1 : 1;
+  }
+  const aPre = a[4] ? a[4].split(".") : [];
+  const bPre = b[4] ? b[4].split(".") : [];
+  if (aPre.length === 0) return bPre.length === 0 ? 0 : 1;
+  if (bPre.length === 0) return -1;
+  const numeric = /^\d+$/;
+  for (let i = 0; i < Math.min(aPre.length, bPre.length); i += 1) {
+    const ai = aPre[i]!;
+    const bi = bPre[i]!;
+    if (numeric.test(ai) && numeric.test(bi)) {
+      const an = BigInt(ai);
+      const bn = BigInt(bi);
+      if (an !== bn) return an < bn ? -1 : 1;
+    } else if (numeric.test(ai)) {
+      return -1;
+    } else if (numeric.test(bi)) {
+      return 1;
+    } else if (ai !== bi) {
+      return ai < bi ? -1 : 1;
+    }
+  }
+  return aPre.length === bPre.length ? 0 : (aPre.length < bPre.length ? -1 : 1);
+}
+
 export function verifyPreviewTags(tags: Tags, version: string, latest: string): void {
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
+  assert(
+    comparePreviewSemver(version, latest) > 0,
+    `npm next preview ${version} must be strictly greater than npm latest ${latest}`,
+  );
   assert.equal(tags.latest, latest,
     `npm latest drifted during preview publication: expected ${latest}, observed ${tags.latest ?? "(missing)"}`);
   assert.equal(tags.next, version,
@@ -192,6 +231,10 @@ export async function pollPreviewTags(options: PollPreviewTagsOptions): Promise<
   const { version, latest, fetchTags, sleep } = options;
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
+  assert(
+    comparePreviewSemver(version, latest) > 0,
+    `npm next preview ${version} must be strictly greater than npm latest ${latest}`,
+  );
   const now = options.now ?? Date.now;
   const budgetMs = options.budgetMs ?? PREVIEW_TAGS_POLL_BUDGET_MS;
   const backoffMs = options.backoffMs ?? PREVIEW_TAGS_POLL_BACKOFF_MS;
