@@ -393,6 +393,10 @@ export async function buildStyles(outdir: string, banner: string, graph?: Catalo
   for (const name of [...themeStyles, ...standaloneThemes]) {
     await emit(`themes/${name}`, [`themes/${name}`], [], "preference");
     await emitExplicit(`themes/${name}-contrast`, name, false);
+    // Theme stylesheets resolve through the package's types condition, as the
+    // other stylesheet exports do.
+    await writeFile(`${outdir}/themes/${name}.css.d.ts`, "export {};\n");
+    await writeFile(`${outdir}/themes/${name}-contrast.css.d.ts`, "export {};\n");
   }
   await emitElementStyles(outdir, options, banner, graph);
 }

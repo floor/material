@@ -585,7 +585,10 @@
       "types": "./dist/styles.d.ts",
       "import": "./dist/styles/*.js"
     },
-    "./themes/*": "./dist/themes/*.css",
+    "./themes/*": {
+      "types": "./dist/themes/*.css.d.ts",
+      "default": "./dist/themes/*.css"
+    },
     "./tokens/catalogue.json": "./dist/tokens/catalogue.json",
     "./tokens/catalogue.schema.json": "./dist/tokens/catalogue.schema.json",
     "./ssr/react": {
