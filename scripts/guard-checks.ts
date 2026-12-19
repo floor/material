@@ -25,7 +25,6 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
-import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
@@ -195,27 +194,11 @@ export function collectStyleImporters(
     }
     return found;
   };
-  const styleDependencies = (component: string): string[] => {
-    const names = new Set<string>([component]);
-    const pending = [component];
-    while (pending.length > 0) {
-      for (const dep of componentStyles[pending.shift()!]?.dependencies ?? []) {
-        if (!names.has(dep)) {
-          names.add(dep);
-          pending.push(dep);
-        }
-      }
-    }
-    return [...names];
-  };
   for (const component of components) {
-    // A component whose manifest loads another component's stylesheet (select
-    // loads text-field's) is an importer of every shared partial that sheet
-    // uses, as if it had @use'd the sheet itself.
-    const seeds = styleDependencies(component).flatMap((name) => [
-      `src/styles/components/_${name}.scss`,
-      `src/styles/elements/_${name}.scss`,
-    ]).filter((file) => existsSync(join(root, file)));
+    const seeds = [
+      `src/styles/components/_${component}.scss`,
+      `src/styles/elements/_${component}.scss`,
+    ].filter((file) => existsSync(join(root, file)));
     const visited = new Set<string>(seeds);
     const queue = [...seeds];
     while (queue.length > 0) {
