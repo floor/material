@@ -34,6 +34,17 @@ export interface GuardCheck {
   reasons: string[];
 }
 
+/** What a pick is, for the gate script's lane placement only. */
+export type GuardKind = "build" | "static" | "package" | "tests" | "browser";
+
+export interface GuardPick {
+  /** The exact command to run, runnable as printed (or through a shell). */
+  command: string;
+  kind: GuardKind;
+  /** The selector's reasons, joined as in the printed line. */
+  reason: string;
+}
+
 export interface PackageJsonDiff {
   scriptsOnly: boolean;
   added: string[];
@@ -596,13 +607,61 @@ interface ChangelogComparison {
   head: string;
 }
 
+const printCommand = (check: string, changelog?: ChangelogComparison): string =>
+  check === "changelog:check" && changelog
+    ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
+    : check;
+
 export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): string =>
-  checks.map(({ check, reasons }) => {
-    const command = check === "changelog:check" && changelog
-      ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
-      : check;
-    return `${command}  # ${reasons.join("; ")}`;
-  }).join("\n");
+  checks.map(({ check, reasons }) => `${printCommand(check, changelog)}  # ${reasons.join("; ")}`).join("\n");
+
+/** Checks the static set runs. */
+const STATIC_CHECKS: ReadonlySet<string> = new Set([
+  "lint",
+  "ts:check",
+  "ids:check",
+  "public-names:check",
+  "changelog:check",
+  "matrix:provenance",
+]);
+
+/** Checks the package set runs. */
+const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
+  "tooling:check",
+  "styles-package:check",
+  "combined-stylesheet-pins:check",
+  "release-sync:check",
+]);
+
+/**
+ * The kind of a printed check or command: build, static, package, tests or
+ * browser. Browser is the default: a check a PR adds is picked from
+ * package.json before the base branch knows it, and a browser check classed as
+ * package would run outside the browser slots; a wrong browser only costs a slot.
+ */
+export const guardKind = (check: string): GuardKind => {
+  const normalized = check.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+  if (/^bun test(?:\s|$)/.test(normalized)) return "tests";
+  const name = normalized.startsWith("bun run ") ? normalized.slice("bun run ".length).trim() : normalized;
+  if (name === "build") return "build";
+  if (STATIC_CHECKS.has(name)) return "static";
+  if (PACKAGE_CHECKS.has(name)) return "package";
+  return "browser";
+};
+
+/** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
+export const guardCommand = (check: string, changelog?: ChangelogComparison): string => {
+  const printed = printCommand(check, changelog);
+  return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
+};
+
+/** Machine-readable picks for the gate script: command, kind and reason for each check. */
+export const guardPicks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): GuardPick[] =>
+  checks.map(({ check, reasons }) => ({
+    command: guardCommand(check, changelog),
+    kind: guardKind(check),
+    reason: reasons.join("; "),
+  }));
 
 function revParse(ref: string, ...options: string[]): string {
   const child = Bun.spawnSync(["git", "rev-parse", ...options, "--verify", "--end-of-options", ref], {
@@ -682,9 +741,11 @@ function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: st
 }
 
 if (import.meta.main) {
-  const args = process.argv.slice(2);
-  if (args.length < 1 || args.length > 2) {
-    console.error("Usage: bun scripts/guard-checks.ts <base> <head> | <base>..<head>");
+  const rawArgs = process.argv.slice(2);
+  const json = rawArgs.includes("--json");
+  const args = rawArgs.filter((arg) => arg !== "--json");
+  if (args.length < 1 || args.length > 2 || args.some((arg) => arg.startsWith("--"))) {
+    console.error("Usage: bun scripts/guard-checks.ts <base> <head> | <base>..<head> [--json]");
     process.exit(1);
   }
   const { range, baseRef, headRef, requestedBase } = resolveRangeRefs(args);
@@ -732,5 +793,7 @@ if (import.meta.main) {
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff });
-  console.log(formatGuardChecks(checks, changelog));
+  console.log(json
+    ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
+    : formatGuardChecks(checks, changelog));
 }

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -646,4 +646,125 @@ describe("scripts/guard-checks.ts", () => {
       expectCoreSet(namesOf([file]));
     }
   });
+
+  test("guardPicks maps a recorded selection to runnable commands, kinds and reasons", () => {
+    const changelog = { base: "a".repeat(40), branch: "next", head: "b".repeat(40) };
+    const recorded = [
+      { check: "build", reasons: ["always (first)"] },
+      { check: "lint", reasons: ["always"] },
+      { check: "ts:check", reasons: ["always"] },
+      { check: "tooling:check", reasons: ["always"] },
+      { check: "ids:check", reasons: ["always"] },
+      { check: "public-names:check", reasons: ["always"] },
+      { check: "changelog:check", reasons: ["always"] },
+      { check: "bun test test/build", reasons: ["always"] },
+      { check: "bun test test/styles", reasons: ["stylesheet change (src/styles/components/_button.scss)"] },
+      { check: "styles-package:check", reasons: ["stylesheet change (src/styles/components/_button.scss)"] },
+      { check: "combined-stylesheet-pins:check", reasons: ["stylesheet change (src/styles/components/_button.scss)"] },
+      { check: "release-sync:check", reasons: ["scripts/check-release-sync.ts"] },
+      { check: "matrix:provenance", reasons: ["conformance matrix input (src/core/x.ts)"] },
+      { check: "core:check", reasons: ["core set (shared)", "shared style importer (x)"] },
+      { check: "zz-new:check", reasons: ["package.json script zz-new:check added"] },
+    ];
+    expect(guardPicks(recorded, changelog)).toEqual([
+      { command: "bun run build", kind: "build", reason: "always (first)" },
+      { command: "bun run lint", kind: "static", reason: "always" },
+      { command: "bun run ts:check", kind: "static", reason: "always" },
+      { command: "bun run tooling:check", kind: "package", reason: "always" },
+      { command: "bun run ids:check", kind: "static", reason: "always" },
+      { command: "bun run public-names:check", kind: "static", reason: "always" },
+      {
+        command: `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${changelog.head} bun run changelog:check`,
+        kind: "static",
+        reason: "always",
+      },
+      { command: "bun test test/build", kind: "tests", reason: "always" },
+      { command: "bun test test/styles", kind: "tests", reason: "stylesheet change (src/styles/components/_button.scss)" },
+      { command: "bun run styles-package:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
+      { command: "bun run combined-stylesheet-pins:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
+      { command: "bun run release-sync:check", kind: "package", reason: "scripts/check-release-sync.ts" },
+      { command: "bun run matrix:provenance", kind: "static", reason: "conformance matrix input (src/core/x.ts)" },
+      { command: "bun run core:check", kind: "browser", reason: "core set (shared); shared style importer (x)" },
+      { command: "bun run zz-new:check", kind: "browser", reason: "package.json script zz-new:check added" },
+    ]);
+    expect(guardKind("bun run tooling:check")).toBe("package");
+    expect(guardKind("bun test test/build")).toBe("tests");
+    expect(guardKind("bun run zz-new:check")).toBe("browser");
+  });
+
+  test("formatGuardChecks keeps its text form: bare names, env-prefixed changelog, reasons joined with '; '", () => {
+    const changelog = { base: "a".repeat(40), branch: "next", head: "b".repeat(40) };
+    expect(formatGuardChecks([
+      { check: "build", reasons: ["always (first)"] },
+      { check: "changelog:check", reasons: ["always"] },
+      { check: "bun test test/build", reasons: ["always"] },
+      { check: "core:check", reasons: ["core set (shared)", "shared style importer (x)"] },
+    ], changelog)).toBe([
+      "build  # always (first)",
+      `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${changelog.head} bun run changelog:check  # always`,
+      "bun test test/build  # always",
+      "core:check  # core set (shared); shared style importer (x)",
+    ].join("\n"));
+  });
+
+  test("CLI --json prints one object with base, head and browser-classed picks for a new script", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-json-"));
+    const git = (...args: string[]): string => {
+      const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
+      expect(result.exitCode, result.stderr.toString()).toBe(0);
+      return result.stdout.toString().trim();
+    };
+    try {
+      git("init", "--quiet", "--initial-branch=fixture");
+      git("config", "user.name", "Fixture");
+      git("config", "user.email", "fixture@example.com");
+      writeFileSync(join(repo, "package.json"), readFileSync("package.json", "utf8"));
+      git("add", "package.json");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
+      const base = git("rev-parse", "HEAD");
+      git("update-ref", "refs/remotes/origin/next", base);
+      const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { scripts: Record<string, string> };
+      pkg.scripts["zz-fixture-only:check"] = "bun run scripts/check-zz-fixture-only.ts";
+      writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+      git("add", "package.json");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Script");
+      const head = git("rev-parse", "HEAD");
+      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", "origin/next", head, "--json"], {
+        env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      const lines = child.stdout.toString().trim().split("\n");
+      expect(lines).toHaveLength(1);
+      const parsed = JSON.parse(lines[0]!) as {
+        base: string;
+        head: string;
+        picks: { command: string; kind: string; reason: string }[];
+      };
+      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "picks"]);
+      expect(parsed.base).toBe(base);
+      expect(parsed.head).toBe(head);
+      expect(parsed.picks[0]).toEqual({ command: "bun run build", kind: "build", reason: "always (first)" });
+      for (const pick of parsed.picks) {
+        expect(Object.keys(pick).sort()).toEqual(["command", "kind", "reason"]);
+        expect(pick.reason.length).toBeGreaterThan(0);
+      }
+      const added = parsed.picks.find((pick) => pick.command === "bun run zz-fixture-only:check");
+      expect(added).toEqual({
+        command: "bun run zz-fixture-only:check",
+        kind: "browser",
+        reason: "package.json script zz-fixture-only:check added",
+      });
+      expect(parsed.picks.find((pick) => pick.command.includes("changelog:check"))).toEqual({
+        command: `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`,
+        kind: "static",
+        reason: "always",
+      });
+      const commands = parsed.picks.map((pick) => pick.command);
+      expect(new Set(commands).size).toBe(commands.length);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
 });
