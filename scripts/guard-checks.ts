@@ -67,37 +67,57 @@ export interface GuardInput {
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
   ciChecksDiff?: CiChecksDiff;
-  /** Whether a matching `test/` path exists in the base or head tree. */
-  testPathExists?: (path: string) => boolean;
+  /** Test files present in the head tree (paths relative to the repo root). */
+  testFiles?: readonly string[];
 }
 
 /**
- * Test directories that mirror the changed paths: a component's own tests,
+ * Test targets that mirror the changed paths: a component's own test
+ * directory (or the directory holding its `test/components/**\/<name>.test.ts`),
  * the top-level test folders for other `src/` areas (adapters use `test/ssr`),
- * and the directory of a changed test file.
+ * and any changed test file itself. Only directories holding at least one
+ * `*.test.ts`/`*.test.tsx` file in the head tree are picked.
  */
-export const matchingUnitTestDirs = (files: readonly string[], testPathExists: (path: string) => boolean): string[] => {
-  const dirs = new Set<string>();
-  const add = (dir: string): void => {
-    if (testPathExists(dir)) dirs.add(dir);
+export const matchingUnitTestTargets = (files: readonly string[], testFiles: readonly string[]): string[] => {
+  const tests = testFiles.filter((file) => /\.test\.tsx?$/.test(file));
+  const testFileSet = new Set(tests);
+  const hasTests = (dir: string): boolean => tests.some((file) => file.startsWith(`${dir}/`));
+  const targets = new Set<string>();
+  const addDir = (dir: string): void => {
+    if (hasTests(dir)) targets.add(dir);
+  };
+  const dirsForComponentName = (name: string): string[] => {
+    const out: string[] = [];
+    for (const file of tests) {
+      const match = /^(test\/components\/.+\/)([^/]+)\.test\.tsx?$/.exec(file);
+      if (match && match[2] === name) out.push(match[1]!.slice(0, -1));
+    }
+    return out;
   };
   for (const file of files) {
     let match: RegExpExecArray | null;
     if ((match = /^src\/components\/([^/]+)\//.exec(file))) {
-      add(`test/components/${match[1]!}`);
+      const name = match[1]!;
+      const direct = `test/components/${name}`;
+      if (hasTests(direct)) targets.add(direct);
+      else for (const dir of dirsForComponentName(name)) targets.add(dir);
+      for (const testFile of tests) {
+        const sibling = /^test\/components\/([^/]+)\.test\.tsx?$/.exec(testFile);
+        if (sibling && (sibling[1] === name || sibling[1]!.startsWith(`${name}-`))) targets.add(testFile);
+      }
     } else if (/^src\/(react|vue|svelte|solid)\//.test(file)) {
-      add("test/ssr");
+      addDir("test/ssr");
     } else if ((match = /^src\/([^/]+)\//.exec(file))) {
       const area = match[1]!;
-      if (area !== "components" && area !== "styles") add(`test/${area}`);
-    } else if (/\.test\.tsx?$/.test(file) && (match = /^test\/components\/([^/]+)\//.exec(file))) {
-      add(`test/components/${match[1]!}`);
-    } else if (/\.test\.tsx?$/.test(file) && (match = /^test\/([^/]+)\//.exec(file))) {
-      const area = match[1]!;
-      if (area !== "components" && area !== "build") add(`test/${area}`);
+      if (area !== "components" && area !== "styles") addDir(`test/${area}`);
     }
   }
-  return [...dirs].sort();
+  for (const file of files) {
+    if (!/\.test\.tsx?$/.test(file) || !testFileSet.has(file)) continue;
+    if ([...targets].some((target) => file === target || file.startsWith(`${target}/`))) continue;
+    targets.add(file);
+  }
+  return [...targets].sort();
 };
 
 /**
@@ -503,7 +523,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testPathExists }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -561,9 +581,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     for (const check of STYLESHEET_CHECKS) add(check, reason);
   }
 
-  if (testPathExists) {
-    for (const dir of matchingUnitTestDirs(files, testPathExists)) {
-      add(`bun test ${dir}`, `matching unit tests (${dir})`);
+  if (testFiles) {
+    for (const target of matchingUnitTestTargets(files, testFiles)) {
+      add(`bun test ${target}`, `matching unit tests (${target})`);
     }
   }
 
@@ -731,6 +751,19 @@ function changedFilesFromGit(range: string): string[] {
   return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
+const localTestFiles = (root: string): string[] => {
+  const found: string[] = [];
+  const walk = (rel: string): void => {
+    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
+      const path = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.test\.tsx?$/.test(path)) found.push(path);
+    }
+  };
+  if (existsSync(join(root, "test"))) walk("test");
+  return found.sort();
+};
+
 function readTextAtGitRef(ref: string, path: string): string | null {
   const child = Bun.spawnSync(["git", "show", `${ref}:${path}`], { stdout: "pipe", stderr: "pipe" });
   return child.exitCode === 0 ? child.stdout.toString() : null;
@@ -832,10 +865,10 @@ if (import.meta.main) {
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
   const headTree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", headRef], { stdout: "pipe", stderr: "pipe" });
-  const headPaths = headTree.exitCode === 0 ? headTree.stdout.toString().split("\n").filter(Boolean) : [];
-  const testPathExists = (path: string): boolean =>
-    existsSync(join(root, path)) || headPaths.some((file) => file === path || file.startsWith(`${path}/`));
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testPathExists });
+  const testFiles = headTree.exitCode === 0
+    ? headTree.stdout.toString().split("\n").filter((file) => /\.test\.tsx?$/.test(file))
+    : localTestFiles(root);
+  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   console.log(json
     ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
     : formatGuardChecks(checks, changelog));

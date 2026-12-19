@@ -6,12 +6,12 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestDirs, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -19,6 +19,8 @@ const components = await componentFolders();
 const imports = await componentImports(components);
 const matrixInputs = await collectMatrixInputPaths(root);
 const styleImporters = collectStyleImporters(root, components);
+const testFiles = Bun.spawnSync(["git", "ls-files", "--", "test"], { stdout: "pipe", stderr: "pipe" })
+  .stdout.toString().split("\n").filter((file) => /\.test\.tsx?$/.test(file));
 
 const allManifests = (): Record<string, string> => Object.fromEntries(
   readdirSync("scripts/ci-checks").filter((name) => name.endsWith(".json")).sort()
@@ -33,7 +35,7 @@ const pick = (files: readonly string[]) =>
     imports,
     matrixInputs,
     styleImporters,
-    testPathExists: (path) => existsSync(join(root, path)),
+    testFiles,
   });
 
 const expectCoreSet = (names: readonly string[]) => {
@@ -557,10 +559,33 @@ describe("scripts/guard-checks.ts", () => {
     const reasons = byName(files);
     expect(reasons.get("bun test test/components/text-field")).toContain("matching unit tests (test/components/text-field)");
     expect(reasons.get("bun test test/ssr")).toContain("matching unit tests (test/ssr)");
-    // A changed test file alone selects its directory.
-    expect(namesOf(["test/components/button/button.test.ts"])).toContain("bun test test/components/button");
-    // Only directories that exist are picked; the predicate is used for that check.
-    expect(matchingUnitTestDirs(["src/components/text-field/group.ts", "src/ssr/render-element.ts"], (path) => path === "test/ssr")).toEqual(["test/ssr"]);
+    // A changed test file alone selects itself when no source directory covers it.
+    expect(namesOf(["test/components/button/button.test.ts"])).toContain("bun test test/components/button/button.test.ts");
+    expect(namesOf(["test/root-exports.test.ts"])).toContain("bun test test/root-exports.test.ts");
+    expect(namesOf(["test/components/drawer.test.ts"])).toContain("bun test test/components/drawer.test.ts");
+    // Components whose tests live in test/components/app-bars pick that directory.
+    for (const file of [
+      "src/components/top-app-bar/top-app-bar.ts",
+      "src/components/bottom-app-bar/bottom-app-bar.ts",
+      "src/components/bottom-app-bar-toolbar/bottom-app-bar-toolbar.ts",
+    ]) {
+      expect(namesOf([file])).toContain("bun test test/components/app-bars");
+    }
+    // Sibling component tests directly under test/components/ are picked with the component.
+    const drawer = namesOf(["src/components/drawer/drawer.ts"]);
+    expect(drawer).toContain("bun test test/components/drawer");
+    expect(drawer).toContain("bun test test/components/drawer.test.ts");
+    const tabs = namesOf(["src/components/tabs/tabs.ts"]);
+    expect(tabs).toContain("bun test test/components/tabs");
+    expect(tabs).toContain("bun test test/components/tabs-tokens.test.ts");
+    expect(tabs).toContain("bun test test/components/tabs-chaining.test.ts");
+    expect(namesOf(["test/components/drawer.test.ts"])).toContain("bun test test/components/drawer.test.ts");
+    // Targets come from the head tree only: deleted directories and helper-only directories are not picked.
+    expect(matchingUnitTestTargets(["src/components/text-field/group.ts", "src/ssr/render-element.ts"], ["test/ssr/render-element.test.ts"])).toEqual(["test/ssr"]);
+    expect(matchingUnitTestTargets(["src/components/text-field/group.ts"], [])).toEqual([]);
+    expect(matchingUnitTestTargets(["src/components/text-field/group.ts"], ["test/components/text-field/helper.ts"])).toEqual([]);
+    expect(matchingUnitTestTargets(["src/components/top-app-bar/x.ts"], ["test/components/app-bars/top-app-bar.test.ts"])).toEqual(["test/components/app-bars"]);
+    expect(matchingUnitTestTargets(["test/components/drawer.test.ts"], ["test/components/drawer.test.ts"])).toEqual(["test/components/drawer.test.ts"]);
     expect(guardKind("bun run size:check")).toBe("package");
   });
 
