@@ -116,8 +116,11 @@ const assertGap = (label: string, actual: number, expected: number): void => {
   check(Math.abs(actual - expected) <= 0.5, `${label}: gap ${actual.toFixed(2)}px expected ${expected}px`);
 };
 
-const runEngine = async (engine: "chromium" | "webkit", browser: Browser): Promise<void> => {
-  const context: BrowserContext = await browser.newContext({ viewport: { width: 900, height: 800 } });
+const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserContext): Promise<void> => {
+  const ownsContext = "newContext" in host;
+  const context: BrowserContext = ownsContext
+    ? await host.newContext({ viewport: { width: 900, height: 800 } })
+    : host;
   const page: Page = await context.newPage();
   try {
     await page.goto(server.url.href, { waitUntil: "load" });
@@ -369,12 +372,13 @@ const runEngine = async (engine: "chromium" | "webkit", browser: Browser): Promi
       assertCorners(`${tagR} initial[2]`, rtl.initial.fields[2]!.corners, [16, 4, 4, 16]);
     }
   } finally {
-    await context.close();
+    await page.close();
+    if (ownsContext) await context.close();
   }
 };
 
-const chromium = await launchChromium();
-const wk = await webkit.launch();
+const chromium = await launchChromium({ viewport: { width: 900, height: 800 } });
+const wk = await webkit.launch({ headless: true });
 try {
   await runEngine("chromium", chromium);
   await runEngine("webkit", wk);
