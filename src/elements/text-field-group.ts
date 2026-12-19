@@ -131,7 +131,7 @@ const textFieldGroupSpec = {
     };
 
     const observeInner = (child: HTMLElement): void => {
-      if (disposed) return;
+      if (disposed || typeof MutationObserver !== "function") return;
       const inner = child.shadowRoot?.querySelector(`.${FIELD_CLASS}`);
       if (!inner || observedShadows.has(inner)) return;
       observedShadows.add(inner);
@@ -145,29 +145,32 @@ const textFieldGroupSpec = {
       observers.length = 0;
       observedShadows.clear();
 
-      const next = slot
-        .assignedElements({ flatten: true })
-        .filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const assigned = typeof slot.assignedElements === "function"
+        ? slot.assignedElements({ flatten: true })
+        : Array.from(host.children);
+      const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
 
       for (const prev of tracked) {
         if (!next.includes(prev)) clearCorners(prev);
       }
       tracked = next;
 
-      for (const child of tracked) {
-        const attrObserver = new MutationObserver(sync);
-        attrObserver.observe(child, { attributes: true, attributeFilter: ["error", "class"] });
-        observers.push(attrObserver);
+      if (typeof MutationObserver === "function") {
+        for (const child of tracked) {
+          const attrObserver = new MutationObserver(sync);
+          attrObserver.observe(child, { attributes: true, attributeFilter: ["error", "class"] });
+          observers.push(attrObserver);
 
-        if (child.shadowRoot) {
-          observeInner(child);
-        } else if (child.localName.includes("-") && typeof customElements !== "undefined") {
-          void customElements.whenDefined(child.localName).then(() => {
-            if (!disposed && tracked.includes(child)) {
-              observeInner(child);
-              sync();
-            }
-          });
+          if (child.shadowRoot) {
+            observeInner(child);
+          } else if (child.localName.includes("-") && typeof customElements !== "undefined" && typeof customElements.whenDefined === "function") {
+            void customElements.whenDefined(child.localName).then(() => {
+              if (!disposed && tracked.includes(child)) {
+                observeInner(child);
+                sync();
+              }
+            });
+          }
         }
       }
       sync();

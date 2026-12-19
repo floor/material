@@ -2544,6 +2544,20 @@
       "\"default\""
     ]
   },
+  "TextFieldGroupField": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "{ readonly element: HTMLElement; }"
+    ]
+  },
+  "TextFieldGroupOrientation": {
+    "kind": "union",
+    "members": [
+      "\"horizontal\"",
+      "\"vertical\""
+    ]
+  },
   "TextFieldSuggestion": {
     "kind": "union",
     "members": [

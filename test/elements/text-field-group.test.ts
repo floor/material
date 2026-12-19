@@ -12,7 +12,6 @@ const globals = {
   getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
 };
 
-import { defineTextField } from "../../src/elements/text-field";
 import { defineTextFieldGroup, textFieldGroupElement } from "../../src/elements/text-field-group";
 import { registerStyles } from "../../src/elements/styles";
 
@@ -26,7 +25,6 @@ beforeEach(() => {
     value: () => ({ setFormValue() {}, setValidity() {}, validity: { valid: true, customError: false } }),
   });
   registerStyles({ ripple: "", "text-field": "" });
-  defineTextField();
   defineTextFieldGroup();
 });
 afterEach(() => {

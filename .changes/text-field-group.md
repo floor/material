@@ -1,4 +1,3 @@
----
-section: Added
----
-- Text fields: `createTextFieldGroup` and `<m-text-field-group>` group connected text fields horizontally or vertically with M3 Expressive outer (`16dp`) and inner (`4dp`) corners, a `2dp` gap, and automatic disconnection and reconnection when a field shows an error.
+Section: Added
+
+**Text field**: `createTextFieldGroup` and `<m-text-field-group>` connect text fields with 16dp/4dp corners, 2dp gap, and error disconnect. (#1915)
