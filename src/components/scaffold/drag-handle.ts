@@ -36,7 +36,7 @@ const DRAG_THRESHOLD = 4;
 const LONG_PRESS_MS = 500;
 const DOUBLE_TAP_MS = 350;
 
-const USER_WIDTH_PROP = `--${PREFIX}-scaffold-user-width`;
+const userWidthProp = (): string => `--${PREFIX}-scaffold-user-width`;
 
 export interface DragHandleOptions {
   resizable?: boolean;
@@ -220,7 +220,7 @@ export const createDragHandle = (
     if (!preservePreferred) preferredWidth = next;
     if (next === null) {
       appliedWidth = null;
-      root.style.removeProperty(USER_WIDTH_PROP);
+      root.style.removeProperty(userWidthProp());
       root.removeAttribute("data-user-width");
       root.removeAttribute("data-collapsed");
       syncAria(currentMeasuredWidth());
@@ -232,7 +232,7 @@ export const createDragHandle = (
     if (!preservePreferred && clamped > 0) lastExpandedWidth = clamped;
     const collapsing = !isSplit && clamped === 0;
     const shouldMoveFocus = collapsing && focusInsideControlledPane();
-    root.style.setProperty(USER_WIDTH_PROP, `${clamped}px`);
+    root.style.setProperty(userWidthProp(), `${clamped}px`);
     root.setAttribute("data-user-width", "");
     if (collapsing) {
       root.setAttribute("data-collapsed", "true");
@@ -497,7 +497,7 @@ export const createDragHandle = (
       root.removeAttribute("data-resizable");
       root.removeAttribute("data-user-width");
       root.removeAttribute("data-collapsed");
-      root.style.removeProperty(USER_WIDTH_PROP);
+      root.style.removeProperty(userWidthProp());
     }
     handle.setAttribute("aria-label", resolvedLabel());
   };
@@ -521,7 +521,7 @@ export const createDragHandle = (
       if (mode === "temporary") {
         preferredWidth = null;
         appliedWidth = null;
-        root.style.removeProperty(USER_WIDTH_PROP);
+        root.style.removeProperty(userWidthProp());
         root.removeAttribute("data-user-width");
         root.removeAttribute("data-collapsed");
       } else {
@@ -538,7 +538,7 @@ export const createDragHandle = (
 
   syncEnabled();
   if (enabled && preferredWidth !== null) {
-    root.style.setProperty(USER_WIDTH_PROP, `${preferredWidth}px`);
+    root.style.setProperty(userWidthProp(), `${preferredWidth}px`);
     root.setAttribute("data-user-width", "");
     if (!isSplit && preferredWidth === 0) root.setAttribute("data-collapsed", "true");
   }

@@ -400,7 +400,7 @@ const write = (host: HTMLElement, name: string, type: AttributeType, value: unkn
   else host.setAttribute(name, String(value));
 };
 
-const CLASS_PREFIX = `${PREFIX}-`;
+const classPrefix = (): string => `${PREFIX}-`;
 
 /** A character the HTML class attribute separates tokens on. */
 const isSpaceCode = (code: number): boolean =>
@@ -421,6 +421,7 @@ const noOffs: ReadonlyArray<[Subscribable, string, (payload: never) => void]> = 
  * place: the token list `classList` builds for it costs more than this walk.
  */
 const classPartValue = (classes: string): string => {
+  const prefix = classPrefix();
   const names: string[] = [];
   let i = 0;
   while (i < classes.length) {
@@ -437,9 +438,9 @@ const classPartValue = (classes: string): string => {
       previous = code;
       i++;
     }
-    if (i === start || modifier || !classes.startsWith(CLASS_PREFIX, start)) continue;
-    const at = classes.indexOf("__", start + CLASS_PREFIX.length);
-    const part = at >= 0 && at < i ? classes.slice(at + 2, i) : classes.slice(start + CLASS_PREFIX.length, i);
+    if (i === start || modifier || !classes.startsWith(prefix, start)) continue;
+    const at = classes.indexOf("__", start + prefix.length);
+    const part = at >= 0 && at < i ? classes.slice(at + 2, i) : classes.slice(start + prefix.length, i);
     if (!names.includes(part)) names.push(part);
   }
   return names.join(" ");

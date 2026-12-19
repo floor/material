@@ -4,6 +4,7 @@ import { BaseComponent, ElementComponent } from '../../../core/compose/component
 
 import { setHTML } from "../../../core/dom/html";
 import { fieldOf } from './field';
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 /**
  * Extended element component with input field
  */
@@ -109,7 +110,7 @@ export const withTrailingIcon = <T extends TrailingIconConfig & object>(config: 
     // `placement.ts` owns label positioning and accounts for an icon and a
     // prefix together, which the hardcoded 44px did not. `api.ts` already
     // schedules a placement update after every one of these calls.
-    const PREFIX = config.prefix || 'mtrl';
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const NAME = config.componentName || 'text-field';
 
     // The slot is created when it is first needed, not only when the option was

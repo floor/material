@@ -1,4 +1,5 @@
 import { TextFieldConfig, TextFieldDensity } from "../types";
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
  * Configuration for density feature
@@ -35,7 +36,7 @@ export const withDensity =
   // of everything after. It mutates and returns the same object, so this is
   // what it was already doing.
   <C extends DensityComponent>(component: C): C => {
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "text-field";
     const density = config.density || "default";
 
