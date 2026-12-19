@@ -32,9 +32,10 @@ export type { DynamicScheme };
 export type SpecVersion = "2021" | "2025";
 
 /**
- * A scheme factory that takes the spec version. `fidelity`, `content` and
- * `monochrome` only have a 2021 definition: `"2025"` falls back to `"2021"`
- * for them, as material-color-utilities' `maybeFallbackSpecVersion` does.
+ * A scheme factory that takes the spec version. `fidelity`, `content`,
+ * `monochrome`, `rainbow` and `fruitSalad` only have a 2021 definition:
+ * `"2025"` falls back to `"2021"` for them, as material-color-utilities'
+ * `maybeFallbackSpecVersion` does.
  */
 export type Spec2025Factory = (source: Hct, dark: boolean, contrastLevel: number, spec?: SpecVersion) => DynamicScheme;
 
@@ -55,6 +56,10 @@ export const content: Spec2025Factory = scheme(Variant.CONTENT);
 export const neutral: Spec2025Factory = scheme(Variant.NEUTRAL);
 /** The monochrome variant; `"2025"` falls back to `"2021"`. */
 export const monochrome: Spec2025Factory = scheme(Variant.MONOCHROME);
+/** The rainbow variant; `"2025"` falls back to `"2021"`. */
+export const rainbow: Spec2025Factory = scheme(Variant.RAINBOW);
+/** The fruit-salad variant; `"2025"` falls back to `"2021"`. */
+export const fruitSalad: Spec2025Factory = scheme(Variant.FRUIT_SALAD);
 
 /** The mode of the generated scheme: a light or a dark one. */
 export type SchemeMode = "light" | "dark";
@@ -62,7 +67,7 @@ export type SchemeMode = "light" | "dark";
 export interface Spec2025Options {
   /**
    * The variant to generate, as its factory — `tonalSpot`, `vibrant`, or
-   * another of the seven. Default `tonalSpot`, Material's default theme.
+   * another of the nine. Default `tonalSpot`, Material's default theme.
    */
   variant?: Spec2025Factory;
   /** Generate the dark scheme. Default `"light"`. */
@@ -110,6 +115,8 @@ const VARIANTS: Record<ThemeVariant, Spec2025Factory> = {
   content,
   neutral,
   monochrome,
+  rainbow,
+  "fruit-salad": fruitSalad,
 };
 
 /**
