@@ -25,7 +25,6 @@ const tables: ComponentTables = {
     "md.comp.sheet.bottom.docked.standard.container.elevation": "bottom-sheet/container-elevation/standard",
   },
   manual: [
-    { suffix: "docked.drag-handle.opacity", reason: "Deprecated in M3 and not painted by the library; the handle delegates the drag to the ripple." },
     { suffix: "docked.minimized.container.shape", reason: "The library squares the top corners only when the expanded sheet reaches the top of the viewport; the stylesheet ties that rule to the token." },
   ],
 };
