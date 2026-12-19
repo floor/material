@@ -98,7 +98,7 @@ scenario(states, {
 scenario(states, {
   title: "Pressed state layer",
   lookFor: "Press and hold a selected or unselected radio. Try both themes.",
-  expected: "Enabled radios draw the OnSurface state layer at 10% while pressed. Disabled radios stay clear.",
+  expected: "Enabled unselected radios draw the Primary state layer at 10% while pressed, and selected radios draw OnSurface at 10%. Disabled radios stay clear.",
   measure: () => {
     const root = document.getElementById("radios-pressed");
     if (!root) return "Loading radios";

@@ -201,6 +201,13 @@ try {
     await frames(3);
   };
 
+  await mount("factory", "standard", "partial");
+  const handleInkOpacity = await page.evaluate(() => {
+    const handle = document.querySelector<HTMLElement>(".mtrl-bottom-sheet__handle");
+    return handle ? getComputedStyle(handle, "::before").opacity : null;
+  });
+  assert.equal(handleInkOpacity, "0.4", `the handle ink opacity reads ${handleInkOpacity}, not M3's 0.4`);
+
   const hosts = [
     ["factory", "standard"],
     ["factory", "modal"],
