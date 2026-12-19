@@ -14,8 +14,8 @@ $ bun test test/components/button.test.ts
 Remove this section if the pull request is not fixing an outside bug report.
 
 - Issue: `Fixes #N`
-- `repro` check (red on base before the fix, green at head after): command and last line of output before and after.
-- Reporter credit: `@handle` credited in the `.changes/` fragment, plus `Co-authored-by:` trailer on the fix commit if the reporter sent code.
+- Failing test or browser check (red on base before the fix, green at head after): command and last line of output before and after.
+- Reporter credit: `@handle` credited in the pull request body, plus `Co-authored-by:` trailer on the fix commit if the reporter sent code.
 
 ## Risk
 

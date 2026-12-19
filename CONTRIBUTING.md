@@ -527,10 +527,12 @@ When you report a bug without opening a pull request yourself:
    missing details in the issue thread.
 2. Once reproduced, a maintainer opens a fix pull request linking your issue (`Fixes #N`)
    and keeping the reproduction check so the regression cannot return.
-3. Your GitHub handle is credited in the changelog entry for the fix, and any code or patch
-   you shared in the report is credited with a `Co-authored-by:` commit trailer.
-4. Once reviewed and merged, the fix ships in a patch release and we reply on your issue
-   with the fix pull request and release version.
+3. Your GitHub handle is credited in the fix pull request body, and any code or patch you
+   shared in the report is credited with a `Co-authored-by:` commit trailer.
+4. Once reviewed and merged, a bug in a released version ships in a patch release; a
+   measured difference from `m3.material.io` is fixed on the preview line (`next`),
+   appears in the nightly preview, and ships in the next minor release. We reply on your
+   issue with the fix pull request and release version.
 
 ### Known trap when matrix hashes conflict
 
