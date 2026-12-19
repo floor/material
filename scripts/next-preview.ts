@@ -194,6 +194,21 @@ export function comparePreviewSemver(left: string, right: string): number {
   return aPre.length === bPre.length ? 0 : (aPre.length < bPre.length ? -1 : 1);
 }
 
+export function planPreviewVersion(
+  base: string,
+  versions: string[],
+  nextTag: string | undefined,
+  latest: string,
+): string {
+  assert(latest && /^\d+\.\d+\.\d+$/.test(latest), "Invalid stable npm latest tag");
+  const allocated = nextVersion(base, versions, nextTag);
+  assert(
+    comparePreviewSemver(allocated, latest) > 0,
+    `Planned npm next preview ${allocated} must be strictly greater than npm latest ${latest}`,
+  );
+  return allocated;
+}
+
 export function verifyPreviewTags(tags: Tags, version: string, latest: string): void {
   assert.match(version, previewPattern);
   assert(latest, "Missing baseline npm latest tag");
@@ -311,8 +326,8 @@ async function main(): Promise<void> {
     }
     const { name, version } = await Bun.file(manifestFile).json();
     assert.equal(name, "material");
-    assert(tags.latest && /^\d+\.\d+\.\d+$/.test(tags.latest), "Invalid stable npm latest tag");
-    console.log(`publish=true\nversion=${nextVersion(version, Object.keys(data.versions), tags.next)}\nlatest=${tags.latest}\nprevious_next=${tags.next ?? ""}`);
+    const planned = planPreviewVersion(version, Object.keys(data.versions), tags.next, tags.latest ?? "");
+    console.log(`publish=true\nversion=${planned}\nlatest=${tags.latest}\nprevious_next=${tags.next ?? ""}`);
   } else if (command === "stamp") {
     await stampPreviewManifest(...args as [string, string, string]);
   } else if (command === "inspect") {
