@@ -1,3 +1,3 @@
 Section: Deprecated
 
-**Styles**: default `mtrl-` class and `--mtrl-*` token prefix flips to `m-` in 4.0. Use the m- prefix instead. (#1950)
+**Components**: default `mtrl-` class and `--mtrl-*` token prefix flips to `m-` in 4.0. Use the m- prefix instead. (#1950)
