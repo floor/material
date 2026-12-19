@@ -28,7 +28,7 @@ import {
 const CORNERS = ["ss", "se", "es", "ee"] as const;
 type Corner = (typeof CORNERS)[number];
 
-const INNER_CORNER = `var(--${PREFIX}-shape-corner-extra-small, 4px)`;
+const INNER_CORNER = `var(--${PREFIX}-sys-shape-corner-extra-small, 4px)`;
 const ERROR_CLASS = `${PREFIX}-text-field--error`;
 const FIELD_CLASS = `${PREFIX}-text-field`;
 const GROUP_CLASS = `${PREFIX}-text-field-group`;
@@ -42,7 +42,20 @@ const isFieldError = (el: HTMLElement): boolean => {
 };
 
 const clearCorners = (el: HTMLElement): void => {
-  for (const corner of CORNERS) el.style.removeProperty(cornerProp(corner));
+  for (const corner of CORNERS) {
+    const prop = cornerProp(corner);
+    if (el.style.getPropertyValue(prop)) el.style.removeProperty(prop);
+  }
+};
+
+const setCorner = (el: HTMLElement, corner: Corner, active: boolean): void => {
+  const prop = cornerProp(corner);
+  const current = el.style.getPropertyValue(prop).trim();
+  if (active) {
+    if (current !== INNER_CORNER) el.style.setProperty(prop, INNER_CORNER);
+  } else if (current) {
+    el.style.removeProperty(prop);
+  }
 };
 
 const syncCorners = (
@@ -52,28 +65,22 @@ const syncCorners = (
   const errors = children.map(isFieldError);
   for (let i = 0; i < children.length; i++) {
     const el = children[i]!;
-    clearCorners(el);
-    if (errors[i]) continue;
+    if (errors[i]) {
+      clearCorners(el);
+      continue;
+    }
     const prevClean = i > 0 && !errors[i - 1];
     const nextClean = i < children.length - 1 && !errors[i + 1];
     if (orientation === "vertical") {
-      if (prevClean) {
-        el.style.setProperty(cornerProp("ss"), INNER_CORNER);
-        el.style.setProperty(cornerProp("se"), INNER_CORNER);
-      }
-      if (nextClean) {
-        el.style.setProperty(cornerProp("es"), INNER_CORNER);
-        el.style.setProperty(cornerProp("ee"), INNER_CORNER);
-      }
+      setCorner(el, "ss", prevClean);
+      setCorner(el, "se", prevClean);
+      setCorner(el, "es", nextClean);
+      setCorner(el, "ee", nextClean);
     } else {
-      if (prevClean) {
-        el.style.setProperty(cornerProp("ss"), INNER_CORNER);
-        el.style.setProperty(cornerProp("es"), INNER_CORNER);
-      }
-      if (nextClean) {
-        el.style.setProperty(cornerProp("se"), INNER_CORNER);
-        el.style.setProperty(cornerProp("ee"), INNER_CORNER);
-      }
+      setCorner(el, "ss", prevClean);
+      setCorner(el, "es", prevClean);
+      setCorner(el, "se", nextClean);
+      setCorner(el, "ee", nextClean);
     }
   }
 };
