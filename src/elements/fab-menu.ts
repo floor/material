@@ -93,7 +93,7 @@ const handOffMenu = (host: HTMLElement, c: FabMenuElementComponent): (() => void
     style.remove();
   };
   const observer = new MutationObserver(() => {
-    const live = c.element.querySelector(`${visibleMenu}:not([${rendered}])`);
+    const live = c.element.querySelector(`${visibleMenu()}:not([${rendered}])`);
     // Commit the live surface's visible style before restoring its transitions.
     if (live) void live.getBoundingClientRect();
     if (live || !c.isOpen()) remove();
