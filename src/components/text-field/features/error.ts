@@ -1,5 +1,5 @@
-import {
 import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
+import {
   BaseComponent,
   ElementComponent,
 } from "../../../core/compose/component";

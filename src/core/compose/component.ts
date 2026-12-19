@@ -12,8 +12,8 @@ import {
   removeEventHandlers,
 } from "../dom/create";
 import { trackFactoryDirection } from "../dom/direction";
-import {
 import { PREFIX } from "../config";
+import {
   normalizeEvent,
   hasTouchSupport,
   TOUCH_CONFIG,
