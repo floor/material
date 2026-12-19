@@ -1,3 +1,4 @@
+import { PREFIX } from "./config";
 /** Editable, single-selection listbox. The host owns the input value and popup layout. */
 export interface ComboboxOptions<T> {
   input: HTMLInputElement;
@@ -19,7 +20,7 @@ export function connectCombobox<T>(options: ComboboxOptions<T>) {
   const { input, list, status, items, text, disabled, filter, commit, show, hide } = options;
   const labels = items.map(text);
   const folded = filter ? [] : labels.map(label => label.toLowerCase());
-  const id = list.id = `mtrl-options-${++sequence}`;
+  const id = list.id = `${PREFIX}-options-${++sequence}`;
   list.setAttribute("role", "listbox");
   status.setAttribute("role", "status");
   const rows = new Map<number, HTMLElement>();

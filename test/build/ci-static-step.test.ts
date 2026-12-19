@@ -1,6 +1,6 @@
 // test/build/ci-static-step.test.ts
 //
-// CI's static job runs its six checks side by side and prints each one's output
+// CI's static job runs its seven checks side by side and prints each one's output
 // afterwards. Run under the shell Actions uses (bash -e -o pipefail), a failing
 // check used to end its background shell before its status was written, and the
 // step then stopped before printing anything: the log said "exit code 1" and
@@ -10,7 +10,7 @@ import { mkdtemp, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "commit-messages:check"];
+const SCRIPTS = ["ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "prefix:check", "commit-messages:check"];
 interface Step {
   id?: string; name?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>;
   with?: { "fetch-depth"?: number };

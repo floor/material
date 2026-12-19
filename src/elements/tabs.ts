@@ -19,6 +19,7 @@
  */
 
 import { keepingDeclaredControl } from "./keep-declarations";
+import { PREFIX } from "../core/config";
 import createTabs from "../components/tabs";
 import type { TabConfig, TabsComponent, TabsConfig } from "../components/tabs/types";
 import {
@@ -103,10 +104,13 @@ const tabsSpec = {
   // The empty pre-upgrade block exposes its bottom edge as its baseline.
   // Layout containment keeps the rendered first tab from exporting a different
   // baseline through the host, without clipping badges or focus outlines.
-  hostStyles:
-    ":host{display:block;contain:layout}" +
-    ":host(:dir(rtl)) :is(.mtrl-tab--icon-only,.mtrl-tab--icon-and-text) .mtrl-badge__wrapper .mtrl-badge--top-right{right:calc(100% - 6px);left:auto}" +
-    ":host(:dir(rtl)) .mtrl-tab--text-only .mtrl-badge__wrapper .mtrl-badge--top-right{right:calc(100% + 4px);left:auto}",
+  get hostStyles(): string {
+    return (
+      ":host{display:block;contain:layout}" +
+      `:host(:dir(rtl)) :is(.${PREFIX}-tab--icon-only,.${PREFIX}-tab--icon-and-text) .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% - 6px);left:auto}` +
+      `:host(:dir(rtl)) .${PREFIX}-tab--text-only .${PREFIX}-badge__wrapper .${PREFIX}-badge--top-right{right:calc(100% + 4px);left:auto}`
+    );
+  },
   attributes: {
     "aria-label": {
       type: "string", config: "ariaLabel",

@@ -2,6 +2,7 @@
 
 import type { ElementComponent } from "../../../core/compose/component";
 import { setHTML } from "../../../core/dom/html";
+import { PREFIX } from "../../../core/config";
 
 /**
  * The text field's anatomy, as M3 draws it: the root holds the
@@ -28,7 +29,7 @@ export const withField =
   <T extends FieldConfig & object>(config: T) =>
   <C extends ElementComponent>(component: C): C & FieldComponent => {
     const field = document.createElement("div");
-    field.className = `${config.prefix || "mtrl"}-${config.componentName || "text-field"}__field`;
+    field.className = `${config.prefix || PREFIX}-${config.componentName || "text-field"}__field`;
     component.element.appendChild(field);
     return { ...component, field };
   };
@@ -129,7 +130,7 @@ export const installTextSlot = (
 ): TextSlot => {
   const slot: TextSlot = {
     component,
-    prefix: names.prefix || "mtrl",
+    prefix: names.prefix || PREFIX,
     name: names.componentName || "text-field",
     options,
     element: null,

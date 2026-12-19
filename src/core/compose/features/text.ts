@@ -2,6 +2,7 @@
 
 import { BaseComponent, ElementComponent } from '../component';
 import { PREFIX as LIB_PREFIX } from '../../config';
+import { PREFIX as DEFAULT_PREFIX } from "../../config";
 
 /**
  * Text manager interface
@@ -74,7 +75,7 @@ export interface TextComponent extends BaseComponent {
  */
 const createText = (element: HTMLElement, config: TextConfig = {}): TextManager => {
   let textElement: HTMLElement | null = null;
-  const PREFIX = config.prefix || 'mtrl';
+  const PREFIX = config.prefix || DEFAULT_PREFIX;
 
   /**
    * Creates a text element with the given content
