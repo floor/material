@@ -4,6 +4,7 @@ import {
   ElementComponent,
 } from "../../../core/compose/component";
 import { shadowHost } from "../../../core/dom/shadow-host";
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
  * The floated label is Body Small (12sp) drawn from Body Large (16sp)
@@ -83,7 +84,7 @@ export interface PlacementComponent extends BaseComponent {
 export const withPlacement =
   () =>
   <C extends InputElementComponent>(component: C): C & PlacementComponent => {
-    const PREFIX = component.config.prefix || "mtrl";
+    const PREFIX = component.config.prefix || DEFAULT_PREFIX;
     const COMPONENT = component.config.componentName || "text-field";
 
     let destroyed = false;

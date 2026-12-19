@@ -16,6 +16,7 @@ interface LifecycleElementComponent extends ElementComponent {
 }
 
 import { addIdRef, ensureSupportingRow, releaseSupportingRow, removeIdRef } from "./field";
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
  * Configuration for supporting text feature
@@ -98,7 +99,7 @@ export const withSupportingText =
   <C extends LifecycleElementComponent>(
     component: C
   ): C & SupportingTextComponent => {
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const COMPONENT = config.componentName || "text-field";
     let supportingElement: HTMLElement | null = null;
     let rowRoot: HTMLElement | undefined;

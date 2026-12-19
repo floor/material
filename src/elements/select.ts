@@ -122,7 +122,7 @@ const updateOptions = (host: HTMLElement, c: SelectComponent): boolean => {
 
 const selectSpec = {
   name: "select",
-  keep: keepingSingleControl(`input.${PREFIX}-text-field__input[role="combobox"]`, `.${PREFIX}-select`),
+  keep: keepingSingleControl(() => `input.${PREFIX}-text-field__input[role="combobox"]`, () => `.${PREFIX}-select`),
   create: (config) => create(config as SelectConfig),
   styles: ["text-field", "menu", "select"],
   // The field fills a host given a width, as a native select does; the

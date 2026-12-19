@@ -8,6 +8,7 @@ import { CAROUSEL_DEFAULTS, CAROUSEL_VARIANTS } from "../constants";
 import { isServerMount } from "../../../elements/lifecycle";
 import { PREVIEW_STYLE, type SlideRecord } from "./slides";
 import type { Layout, Placement } from "./geometry";
+import { PREFIX } from "../../../core/config";
 
 const transformOf = (start: number, sign: number, vertical: boolean): string =>
   vertical ? `translate3d(0, ${start}px, 0)` : `translate3d(${start * sign}px, 0, 0)`;
@@ -36,7 +37,7 @@ export const openingPreview = (
     }
   }
   if (alternate) {
-    const prefix = configuredPrefix && /^[\w-]+$/.test(configuredPrefix) ? configuredPrefix : "mtrl";
+    const prefix = configuredPrefix && /^[\w-]+$/.test(configuredPrefix) ? configuredPrefix : PREFIX;
     const position = alternate.stops.of(index, 0);
     const [first, last] = alternate.range(position);
     const place = alternate.place(position);

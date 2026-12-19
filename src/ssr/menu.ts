@@ -1,3 +1,4 @@
+import { PREFIX } from "../core/config";
 import { getComponentDefaults } from "../core/config/global";
 import { MENU_DEFAULTS } from "../components/menu/constants";
 import { escapeAttribute } from "./serialize";
@@ -8,10 +9,10 @@ import { escapeAttribute } from "./serialize";
  * part lets a stylesheet in the opener's own tree reference it.
  */
 export const renderOpenMenu = (host: HTMLElement, nonce?: string): string => {
-  const menu = host.shadowRoot?.querySelector<HTMLElement>(".mtrl-menu");
+  const menu = host.shadowRoot?.querySelector<HTMLElement>(`.${PREFIX}-menu`);
   if (!menu || !host.hasAttribute("open")) return "";
 
-  menu.classList.add("mtrl-menu--visible");
+  menu.classList.add(`${PREFIX}-menu--visible`);
   menu.removeAttribute("popover");
   menu.setAttribute("aria-hidden", "false");
   menu.style.removeProperty("transform");
@@ -26,9 +27,9 @@ export const renderOpenMenu = (host: HTMLElement, nonce?: string): string => {
   const mirror = host.ownerDocument.createElement("style");
   if (nonce) mirror.setAttribute("nonce", nonce);
   // Preserve the host's inherited direction inside the declarative shadow.
-  mirror.textContent = ":host(:dir(rtl)) .mtrl-menu{transform-origin:top right}" +
-    ":host(:dir(rtl)) .mtrl-menu--position-top{transform-origin:bottom right}" +
-    ":host(:dir(rtl)) .mtrl-menu__item--submenu::after{right:auto;left:12px;transform:translateY(-50%) rotate(180deg)}";
+  mirror.textContent = `:host(:dir(rtl)) .${PREFIX}-menu{transform-origin:top right}` +
+    `:host(:dir(rtl)) .${PREFIX}-menu--position-top{transform-origin:bottom right}` +
+    `:host(:dir(rtl)) .${PREFIX}-menu__item--submenu::after{right:auto;left:12px;transform:translateY(-50%) rotate(180deg)}`;
   host.shadowRoot!.append(mirror);
 
   const id = host.getAttribute("anchor");
@@ -41,7 +42,7 @@ export const renderOpenMenu = (host: HTMLElement, nonce?: string): string => {
     menu.style.maxHeight = menu.style.maxHeight ? `min(${menu.style.maxHeight},${cap})` : cap;
     return "";
   }
-  if (side === "top") menu.classList.add("mtrl-menu--position-top");
+  if (side === "top") menu.classList.add(`${PREFIX}-menu--position-top`);
 
   // Every interpolated character is hex, including punctuation in IDs.
   const codePoints = Array.from(id, char => char.codePointAt(0)!.toString(16));

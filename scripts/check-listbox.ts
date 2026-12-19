@@ -1457,10 +1457,11 @@ try {
   const entryMixed = join(fixture.directory, "fixture-mixed.ts");
   await writeFile(entryMixed, `${BRIDGE}\nimport { createListbox } from "material/components/listbox";\nwindow.__menuSelector = createMenuSelector;\nwindow.__listbox = createListbox;\n`);
   const builtMixed = await bundle(entryMixed);
+  // core/config.js is the live prefix switch every factory reads; no other core module may enter.
   const forbidden = (path: string): boolean =>
     /components\/(select|list|text-field|menu\/menu|menu\/on-demand|menu\/deferred)\b/.test(path) ||
     /\/elements\//.test(path) ||
-    /^.*\/core\//.test(path);
+    (/^.*\/core\//.test(path) && !/\/core\/config\.js$/.test(path));
   const leaked = builtB.inputs.filter(forbidden);
   assert.deepEqual(leaked, [], `the factory's closure reaches another component: ${leaked.join(", ")}`);
   assert.ok(builtB.inputs.some(path => /components\/listbox\//.test(path)), "the factory bundle contains the listbox module");
