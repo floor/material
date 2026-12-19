@@ -587,6 +587,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(mapped).toEqual([
       "scripts/changelog-fragments.ts",
       "scripts/check-menu-dense-padding.ts",
+      "scripts/check-prefix.ts",
       "scripts/check-release-sync.ts",
       "scripts/check-review-current.ts",
       "scripts/guard-checks.ts",
