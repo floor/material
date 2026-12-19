@@ -80,6 +80,32 @@ describe("prefix configuration (#1950)", () => {
     `);
   });
 
+  test("progress first-frame colours read the active prefix when drawn", () => {
+    runIsolated(`
+      const { JSDOM } = await import("jsdom");
+      const { linearFirstFrame, circularFirstFrame } = await import(${JSON.stringify(join(root, "src/components/progress/features/first-frame.ts"))});
+      c.setPrefix("m");
+      const document = new JSDOM("<!doctype html><body></body>").window.document;
+      const linear = linearFirstFrame(document, { strokeWidth: 4, height: 4, progress: 0.4, buffer: 0.2, indeterminate: false, wavy: true, showStop: true });
+      const circular = circularFirstFrame(document, { size: 48, strokeWidth: 4, progress: 0.4, indeterminate: false, wavy: false });
+      for (const [name, html] of [["linear", linear.outerHTML], ["circular", circular.outerHTML]]) {
+        assert(!html.includes("--mtrl-"), name + " kept --mtrl- under setPrefix(m): " + html);
+        assert(html.includes("--m-sys-color-"), name + " has no --m- colour token");
+      }
+    `);
+  });
+
+  test("preupgradeSheet rewrites the class prefix before retagging element tags", () => {
+    runIsolated(`
+      const { preupgradeSheet } = await import(${JSON.stringify(join(root, "src/elements/styles.ts"))});
+      c.setPrefix("m");
+      const sheet = preupgradeSheet("m-button:not(:defined){color:red}.mtrl-button{color:blue}", ["mtrl"]);
+      assert(sheet.includes("mtrl-button:not(:defined)"), sheet);
+      assert(sheet.includes(".m-button{"), sheet);
+      assert(!sheet.includes(".mtrl-button{"), sheet);
+    `);
+  });
+
   test("SSR styles: link refuses a non-default class prefix", () => {
     runIsolated(`
       const ssr = await import(${JSON.stringify(join(root, "src/ssr/index.ts"))});

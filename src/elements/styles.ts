@@ -219,8 +219,10 @@ export const retagPreupgrade = (css: string, prefix: string): string =>
 
 /** The rules as one layered stylesheet, for each prefix. The rollback is once, after them. */
 export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string => {
-  const retagged = Array.from(prefixes, (prefix) => retagPreupgrade(css, prefix));
-  const rules = PREFIX === DEFAULT_CLASS_PREFIX ? retagged.join("") : retagged.map((rule) => rewriteStylePrefix(rule, PREFIX)).join("");
+  // Rewrite the class prefix on the m- tag CSS first: retagging first would
+  // let the rewriter turn a retagged mtrl-button selector into m-button.
+  const rewritten = PREFIX === DEFAULT_CLASS_PREFIX ? css : rewriteStylePrefix(css, PREFIX);
+  const rules = Array.from(prefixes, (prefix) => retagPreupgrade(rewritten, prefix)).join("");
   return `@layer ${PREUPGRADE_LAYER}{${rules}${preupgradeRollback()}}`;
 };
 

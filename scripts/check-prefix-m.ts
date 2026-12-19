@@ -141,7 +141,24 @@ console.log(
         process.exit(1);
       }
     }
-    console.log("SSR fab-menu (auto, menu, list): 0 mtrl- leaks under setPrefix(m); styles:link refused under m-; preupgradeStyles follows PREFIX=m");
+    for (const [name, attrs] of [
+      ["linear", { value: 40 }],
+      ["linear indeterminate", { indeterminate: true }],
+      ["linear wavy", { value: 40, shape: "wavy" }],
+      ["circular", { variant: "circular", value: 40 }],
+      ["circular indeterminate", { variant: "circular", indeterminate: true }],
+    ]) {
+      const html = renderElement("m-progress", attrs, "");
+      if (html.includes("--mtrl-")) {
+        console.error("FAIL: SSR progress (" + name + ") emitted --mtrl- after setPrefix(m): " + html.slice(0, 400));
+        process.exit(1);
+      }
+      if (!html.includes("--m-")) {
+        console.error("FAIL: SSR progress (" + name + ") emitted no --m- token under setPrefix(m)");
+        process.exit(1);
+      }
+    }
+    console.log("SSR fab-menu (auto, menu, list) and progress (linear, circular, wavy, indeterminate): 0 mtrl- leaks under setPrefix(m); styles:link refused under m-; preupgradeStyles follows PREFIX=m");
   `;
   const ssrRes = Bun.spawnSync(["bun", "-e", ssrScript], { stdout: "pipe", stderr: "pipe" });
   assert.equal(ssrRes.exitCode, 0, ssrRes.stderr.toString() || ssrRes.stdout.toString());
