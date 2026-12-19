@@ -282,6 +282,17 @@ export const withAPI =
       labelHovered = hovering;
     };
 
+    const getActionElements = (): HTMLElement[] =>
+      currentActions.length > 0
+        ? Array.from(component.element.querySelectorAll<HTMLElement>(`.${baseClass}__action`))
+        : [];
+
+    const hasFocusInsideTooltip = (): boolean => {
+      const root = component.element.getRootNode() as Document | ShadowRoot;
+      const active = root.activeElement;
+      return active instanceof Node && component.element.contains(active);
+    };
+
     // WCAG 1.4.13: the pointer can move from the target onto the tooltip and
     // rest there without it disappearing, and leaving the tooltip hides it as
     // leaving the target does
@@ -289,14 +300,38 @@ export const withAPI =
       if (isVisible && hideTimer !== null) api.show(true);
     };
     const handleTooltipMouseLeave = () => {
-      if (isVisible) api.hide();
+      if (isVisible && !hasFocusInsideTooltip()) api.hide();
+    };
+    const handleTooltipFocusOut = (event: FocusEvent) => {
+      if (!isVisible) return;
+      const next = event.relatedTarget as Node | null;
+      if (next && (component.element.contains(next) || next === target)) return;
+      api.hide(true);
+    };
+    const handleTooltipKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && event.shiftKey && target) {
+        const actions = getActionElements();
+        const root = component.element.getRootNode() as Document | ShadowRoot;
+        if (actions.length > 0 && root.activeElement === actions[0]) {
+          event.preventDefault();
+          target.focus();
+        }
+      }
     };
     component.element.addEventListener("mouseenter", handleTooltipMouseEnter);
     component.element.addEventListener("mouseleave", handleTooltipMouseLeave);
+    component.element.addEventListener("focusout", handleTooltipFocusOut);
+    component.element.addEventListener("keydown", handleTooltipKeyDown);
 
-    // WCAG 1.4.13: Escape dismisses the tooltip without moving focus
+    // WCAG 1.4.13: Escape dismisses the tooltip without moving focus when
+    // focus is on the trigger, and returns focus to the trigger when focus is
+    // inside a rich tooltip's action buttons.
     const handleDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && (isVisible || (labelOnly && showTimer !== null))) api.hide(true);
+      if (event.key === "Escape" && (isVisible || (labelOnly && showTimer !== null))) {
+        const returnFocus = hasFocusInsideTooltip();
+        api.hide(true);
+        if (returnFocus) target?.focus();
+      }
     };
     // https://m3.material.io/components/tooltips/guidelines (2026-11-09):
     // "Tooltips shouldn't cover the parent element." A press hides any
@@ -345,14 +380,25 @@ export const withAPI =
     document.addEventListener("pointerup", release, true);
     document.addEventListener("pointercancel", release, true);
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Tab" && !event.shiftKey && isVisible) {
+        const actions = getActionElements();
+        if (actions.length > 0) {
+          event.preventDefault();
+          actions[0]!.focus();
+          return;
+        }
+      }
       if (event.key === "Enter" || event.key === " ") dismiss();
     };
     const handleTargetFocus = () => {
       if (!pressed && touchExpiry === undefined) api.show();
     };
     // Keyboard dismissal is immediate. The 1.5 s wait is only after the pointer
-    // leaves the target region; Escape already hides at once, and so does blur.
-    const handleTargetBlur = () => {
+    // leaves the target region; Escape already hides at once, and so does blur
+    // unless focus moves into a rich tooltip's action buttons.
+    const handleTargetBlur = (event: FocusEvent) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && component.element.contains(next)) return;
       if (!labelOnly || (!labelHovered && !target?.matches(":hover"))) api.hide(true);
     };
 
@@ -714,6 +760,8 @@ export const withAPI =
         if (labelOnly) ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
         component.element.removeEventListener("mouseenter", handleTooltipMouseEnter);
         component.element.removeEventListener("mouseleave", handleTooltipMouseLeave);
+        component.element.removeEventListener("focusout", handleTooltipFocusOut);
+        component.element.removeEventListener("keydown", handleTooltipKeyDown);
 
         // Remove from DOM
         if (component.element.parentNode) {

@@ -65,8 +65,12 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
   // from outside the shadow root
   removeIdRef(target, "aria-describedby", component.element.id);
   // The host's name is the text, so the description reads it once: the
-  // host's own text and the surface's would otherwise both count
-  host.setAttribute("aria-hidden", "true");
+  // host's own text and the surface's would otherwise both count. When the
+  // rich tooltip carries focusable actions inside its shadow root, keep the
+  // host exposed so assistive technology can reach those actions.
+  const hasActions = (actionsMap.get(component)?.length ?? 0) > 0;
+  if (hasActions) host.removeAttribute("aria-hidden");
+  else host.setAttribute("aria-hidden", "true");
   host.setAttribute("aria-label", component.getText());
   const tree = host.getRootNode();
   if (target.getRootNode() === tree) {

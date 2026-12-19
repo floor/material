@@ -155,19 +155,33 @@ try {
     }
     const clicks = await page.evaluate(() => (window as unknown as { actionClicks: number }).actionClicks);
     if (clicks !== 1) failures.push(`action clicks ${clicks}, expected 1`);
-    // Keyboard focus state layer
+    // Keyboard-only path (M3 tooltips accessibility): Tab from the parent
+    // anchor lands on the action button while keeping the rich tooltip open,
+    // paints the 0.10 primary focus state layer, and Escape closes the tooltip
+    // and returns focus to the parent anchor.
     await page.mouse.move(0, 0);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
-    for (let i = 0; i < 6; i += 1) {
-      await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
-      const isFocused = await page.evaluate(sel => document.activeElement === document.querySelector(sel), actionSel);
-      if (isFocused) break;
+    await page.evaluate(() => (document.querySelector<HTMLElement>("#rich-structured-anchor"))?.focus());
+    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    const tabTarget = await page.evaluate(sel => ({
+      isAction: document.activeElement === document.querySelector(sel),
+      stillVisible: document.querySelector('[data-fixture="rich-structured"]')?.classList.contains("mtrl-tooltip--visible") ?? false,
+    }), actionSel);
+    if (!tabTarget.isAction || !tabTarget.stillVisible) {
+      failures.push(`Tab from parent did not land on rich tooltip action while open: ${JSON.stringify(tabTarget)}`);
     }
     const focusedRich = await readRich();
     if (focusedRich.action?.layerColor !== restRich.expected.primary || focusedRich.action?.layerOpacity !== 0.1) {
       failures.push(`action focus layer ${JSON.stringify(focusedRich.action)}, expected primary @ 0.10`);
     }
-    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks})`);
+    await page.keyboard.press("Escape");
+    const afterEscape = await page.evaluate(() => ({
+      visibleCount: document.querySelectorAll(".mtrl-tooltip--visible").length,
+      activeId: document.activeElement?.id ?? null,
+    }));
+    if (afterEscape.visibleCount !== 0 || afterEscape.activeId !== "rich-structured-anchor") {
+      failures.push(`Escape from rich action did not close and return focus: ${JSON.stringify(afterEscape)}`);
+    }
+    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks}, tab+escape ok)`);
   }
 } finally {
   await harness.close();

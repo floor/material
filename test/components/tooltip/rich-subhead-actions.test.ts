@@ -86,4 +86,58 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(tip.element.querySelector(".mtrl-tooltip__arrow")).not.toBeNull();
     tip.destroy();
   });
+
+  test("keyboard Tab from parent lands on action without dismissing, Shift+Tab returns, Escape closes and restores focus", () => {
+    const anchor = document.createElement("button");
+    anchor.textContent = "Parent";
+    const outside = document.createElement("button");
+    outside.textContent = "Outside";
+    document.body.append(anchor, outside);
+
+    const tip = createTooltip({
+      target: anchor,
+      variant: "rich",
+      subhead: "Heading",
+      text: "Supporting copy",
+      actions: [{ label: "Learn more" }],
+    });
+
+    anchor.focus();
+    tip.show(true);
+    expect(tip.isVisible()).toBe(true);
+
+    // Tab from parent moves focus onto the first action and keeps the tooltip open.
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    anchor.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    const actionBtn = tip.element.querySelector<HTMLButtonElement>(".mtrl-tooltip__action")!;
+    expect(document.activeElement).toBe(actionBtn);
+    expect(tip.isVisible()).toBe(true);
+
+    // Blurring target with relatedTarget inside tooltip does not dismiss.
+    anchor.dispatchEvent(new FocusEvent("blur", { relatedTarget: actionBtn }));
+    expect(tip.isVisible()).toBe(true);
+
+    // Shift+Tab from first action returns focus to parent and keeps tooltip open.
+    const shiftTab = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
+    actionBtn.dispatchEvent(shiftTab);
+    expect(shiftTab.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(anchor);
+    expect(tip.isVisible()).toBe(true);
+
+    // Tab back onto action, then Escape closes tooltip and returns focus to parent.
+    anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(actionBtn);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tip.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(anchor);
+
+    // Focus leaving the tooltip to an unrelated control dismisses it.
+    tip.show(true);
+    anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    actionBtn.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: outside }));
+    expect(tip.isVisible()).toBe(false);
+
+    tip.destroy();
+  });
 });
