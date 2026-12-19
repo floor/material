@@ -69,6 +69,9 @@ const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 /** The default graphic's nodes, built once per document with DOM APIs. */
 const defaultGraphics = new WeakMap<Document, Node>();
 
+/** Complete default track subtrees per document and class key, cloned per instance. */
+const defaultTracks = new WeakMap<Document, Map<string, HTMLElement>>();
+
 /**
  * The default graphic, built with DOM APIs as the markup above parses: the
  * same nodes, attribute order and whitespace, so the serialized output is
@@ -107,6 +110,48 @@ const createDefaultGraphic = (doc: Document): Node => {
  */
 export const withTrack = <T extends TrackConfig>(config: T) => 
   <C extends ElementComponent>(component: C): C & TrackComponent => {
+    // The common default track is one subtree cloned per instance: building
+    // its spans and graphic with DOM calls takes several times longer.
+    if (!config.icon && !config.unselectedIcon && !getHTMLPolicy() && !isServerDocument(document)) {
+      const doc = document;
+      let tracks = defaultTracks.get(doc);
+      if (!tracks) {
+        tracks = new Map();
+        defaultTracks.set(doc, tracks);
+      }
+      const key = `${config.prefix}\u0000${config.componentName}\u0000${config.controlLabelOnly ? 1 : 0}`;
+      let template = tracks.get(key);
+      if (!template) {
+        template = doc.createElement('span');
+        template.className = `${config.prefix}-${config.componentName}__track`;
+        const templateThumb = doc.createElement('span');
+        templateThumb.className = `${config.prefix}-${config.componentName}__thumb`;
+        const templateIcon = doc.createElement('span');
+        templateIcon.className = `${config.prefix}-${config.componentName}__thumb-icon`;
+        // The switch name is the label or aria-label on the input, so the thumb
+        // graphic is decorative. Default HTML stays the recorded bytes. Only the
+        // wrapper opt-in may add aria-hidden (https://w3c.github.io/aria/#aria-hidden).
+        if (config.controlLabelOnly) templateIcon.setAttribute('aria-hidden', 'true');
+        let graphic = defaultGraphics.get(doc);
+        if (!graphic) {
+          graphic = createDefaultGraphic(doc);
+          defaultGraphics.set(doc, graphic);
+        }
+        templateIcon.append(graphic.cloneNode(true));
+        templateThumb.appendChild(templateIcon);
+        template.appendChild(templateThumb);
+        tracks.set(key, template);
+      }
+      const track = template.cloneNode(true) as HTMLElement;
+      const thumb = track.firstChild as HTMLElement;
+      component.element.appendChild(track);
+      return {
+        ...component,
+        track,
+        thumb
+      };
+    }
+
     const track = document.createElement('span');
     track.className = `${config.prefix}-${config.componentName}__track`;
 
