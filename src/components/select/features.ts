@@ -9,6 +9,7 @@ import { SelectOption, SelectConfig, SelectComponent, BaseComponent } from "./ty
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
+import { PREFIX as DEFAULT_PREFIX } from "../../core/config";
 
 /**
  * A density step the menu can apply. Anything else is ignored.
@@ -80,7 +81,7 @@ export const withTextField =
     });
 
     // Add select-specific class
-    textField.element.classList.add(`${config.prefix || "mtrl"}-select`);
+    textField.element.classList.add(`${config.prefix || DEFAULT_PREFIX}-select`);
 
     // Prevent typing in the input while keeping normal focus/visual behavior
     if (textField.input) {
@@ -551,7 +552,7 @@ export const withMenu =
     // listbox, so such a select stays a menu button.
     const listbox = !state.options.some((option) => option && option.hasSubmenu);
 
-    const prefix = config.prefix || "mtrl";
+    const prefix = config.prefix || DEFAULT_PREFIX;
     const menuClass = `${prefix}-select__menu`;
     // The popup is the menu's expressive surface by default, items and all. A
     // select may ask for M3's select token set instead: SurfaceContainer at
@@ -663,7 +664,7 @@ export const withMenu =
     });
 
     if (listbox) {
-      setupCombobox(component, textField, menu, state, choose, config.prefix || "mtrl");
+      setupCombobox(component, textField, menu, state, choose, config.prefix || DEFAULT_PREFIX);
     }
 
     // Add keyboard event listener for text field (menu-button selects only)
@@ -700,11 +701,11 @@ export const withMenu =
 
       // Add open class to the select component
       textField.element.classList.add(
-        `${config.prefix || "mtrl"}-select--open`,
+        `${config.prefix || DEFAULT_PREFIX}-select--open`,
       );
 
       // Add focused class to the text field
-      const PREFIX = config.prefix || "mtrl";
+      const PREFIX = config.prefix || DEFAULT_PREFIX;
       textField.element.classList.add(`${PREFIX}-text-field--focused`);
 
       // If using the filled variant, we need to add focus styles
@@ -722,13 +723,13 @@ export const withMenu =
     menu.on("close", (event) => {
       // Remove open class from the select component
       textField.element.classList.remove(
-        `${config.prefix || "mtrl"}-select--open`,
+        `${config.prefix || DEFAULT_PREFIX}-select--open`,
       );
 
       // Let focus restoration happen naturally via the anchor component
       // Just update styling based on actual focus state with a small delay
       setTimeout(() => {
-        const PREFIX = config.prefix || "mtrl";
+        const PREFIX = config.prefix || DEFAULT_PREFIX;
         const active = activeElementOf(textField.element);
         const isFocused =
           active === textField.input || textField.element.contains(active);

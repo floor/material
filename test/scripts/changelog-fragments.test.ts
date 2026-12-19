@@ -359,7 +359,7 @@ describe("a main release import into next", () => {
     base: string;
     main: string;
     common: string;
-  }) => void, trees?: { common: FixtureFiles; base: FixtureFiles; main: FixtureFiles }) {
+  }) => void, trees?: { common?: FixtureFiles; base?: FixtureFiles; main?: FixtureFiles }) {
     const cwd = mkdtempSync(join(tmpdir(), "material-changelog-"));
     const env = {
       ...process.env,
@@ -629,6 +629,25 @@ describe("a main release import into next", () => {
       const result = check(commit("lookalike", resolved, [base, stranger]));
       expect(result.exitCode).toBe(1);
       expect(result.stderr.toString()).toContain("the second parent must be an ancestor of origin/main");
+    });
+  });
+
+  test("rejects a main merge into next whose package.json version drops below main's", () => {
+    fixture(({ commit, check, base, main }) => {
+      const regressed = commit(
+        "regressed sync",
+        { ...resolved, "package.json": JSON.stringify({ name: "material", version: "3.20.0" }) },
+        [base, main],
+      );
+      const result = check(regressed);
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr.toString()).toContain("below main's 3.20.1");
+    }, {
+      main: {
+        "CHANGELOG.md": stable,
+        "src/measured.ts": "released",
+        "package.json": JSON.stringify({ name: "material", version: "3.20.1" }),
+      },
     });
   });
 });

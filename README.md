@@ -112,6 +112,14 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Opt-in `m-` prefix
+
+The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. To opt in now, import `material/elements/styles-m` after the element stylesheets. Or call `setPrefix("m")` from `material/core` before creating any component or element. Changing the prefix after the first component is created throws.
+
+Import `material/styles/m` for the baseline, highcontrast, element and pre-upgrade CSS under `--m-*`. Standalone themes compile under `m-` with Sass: configure the public Sass gateway with `$prefix: "m"` before the theme. The prebuilt theme files keep the default prefix, and `preupgradeStyles()` follows the active prefix.
+
+Server rendering defaults to inline styles, which emit `m-` CSS. Link mode serves the default `mtrl-` stylesheets and throws when the class prefix is changed.
+
 ### Optional Material Design 2 look
 
 Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
