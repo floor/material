@@ -47,7 +47,9 @@ const cases: Case[] = variants.flatMap(variant =>
       ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--state-disabled" } } }
       : state === "dragged"
         ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card.mtrl-card--dragging" }, drag: { x: 40, y: 40 } } }
-        : {}),
+        : state === "pressed"
+          ? { stateProbe: { target: { selector: ".mtrl-card" }, marker: { selector: ".mtrl-card .mtrl-ripple-wave" }, layer: { part: "wave" } } }
+          : {}),
     // The card paints its container fill directly.
     ...(state === "rest"
       ? { declaredGaps: [{ part: "surface-tint-layer", reason: "The card paints its container fill directly and has no separately painted surface tint layer.", disposition: "literal" as const }] }
