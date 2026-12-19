@@ -4,6 +4,7 @@ import { BaseComponent, ElementComponent } from "../component";
 import { PREFIX as LIB_PREFIX } from "../../config";
 
 import { setHTML } from "../../dom/html";
+import { PREFIX as DEFAULT_PREFIX } from "../../config";
 /**
  * Icon manager interface
  */
@@ -100,7 +101,7 @@ const createIcon = (
   config: IconConfig = {},
 ): RemovableIconManager => {
   let iconElement: HTMLElement | null = null;
-  const PREFIX = config.prefix || "mtrl";
+  const PREFIX = config.prefix || DEFAULT_PREFIX;
 
   /**
    * Creates the actual icon DOM element

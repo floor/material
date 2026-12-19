@@ -3,7 +3,7 @@
 // these names to the commands parsed from the workflow.
 export const NON_GROUP_COMMANDS = [
   // static
-  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
+  "ts:check", "lint", "test:naming", "test:types", "ids:check", "public-names:check", "prefix:check", "commit-messages:check", "changelog:check", "name:check", "matrix:provenance",
   // tests
   "bun test",
   // build, and the checks that read the built package

@@ -10,15 +10,26 @@ const configure = `@use "config" with ($typescale-tokens: true, $spring-tokens: 
   $direction-arms: true, $contrast-emit: preference, $tag-prefix: "x");`;
 
 describe("public configure-once Sass", () => {
-  test("emits zero CSS and exposes only the five configuration switches", () => {
+  test("emits zero CSS and exposes only the six configuration switches", () => {
     expect(compile(configure)).toBe("");
     expect(compile(`@use "config";`)).toBe("");
     const css = compile(`${configure} @use "sass:meta"; .probe {
       @each $name, $value in meta.module-variables("config") { --#{$name}: #{meta.inspect($value)}; }
     }`);
     for (const declaration of ["--typescale-tokens: true", "--spring-tokens: true",
-      "--direction-arms: true", "--contrast-emit: preference", '--tag-prefix: "x"']) expect(css).toContain(declaration);
-    expect((css.match(/--[\w-]+:/g) ?? []).length).toBe(5);
+      "--direction-arms: true", "--contrast-emit: preference", '--tag-prefix: "x"', '--prefix: "mtrl"']) expect(css).toContain(declaration);
+    expect((css.match(/--[\w-]+:/g) ?? []).length).toBe(6);
+  });
+
+  test("forwards $prefix so standalone themes compile under m-", () => {
+    expect(compile(`@use "config" with ($prefix: "m");`)).toBe("");
+    const vibrant = compile(`@use "config" with ($prefix: "m"); @use "themes/vibrant";`);
+    expect(vibrant).toContain("--m-sys-color-");
+    expect(vibrant).not.toContain("--mtrl-");
+    expect(vibrant).toBe(compile(`@use "abstract/base" with ($prefix: "m"); @use "themes/vibrant";`));
+    const main = compile(`@use "config" with ($prefix: "m"); @use "main";`);
+    expect(main).toContain("--m-sys-color-");
+    expect(main).not.toContain("--mtrl-");
   });
 
   // The configured gateway is neutral for every public entry. The nightly

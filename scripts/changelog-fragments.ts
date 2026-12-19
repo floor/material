@@ -24,6 +24,7 @@
 import { readdirSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { checkForwardMergeVersionFloor } from "./release/forward-merge";
 
 export const FRAGMENT_DIR = ".changes";
 export const SECTION_ORDER = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"] as const;
@@ -593,6 +594,23 @@ async function verifyMainSync(
   }
   const mainAncestor = (await git(["merge-base", mainParent, "refs/remotes/origin/main"], { allowExitOne: true })).trim();
   if (mainAncestor !== mainParent) return "the second parent must be an ancestor of origin/main";
+
+  const [basePkgRaw, headPkgRaw, mainPkgRaw] = await Promise.all(
+    [base, head, mainParent].map(ref => git(["show", `${ref}:package.json`]).catch(() => "")),
+  );
+  if (headPkgRaw.trim() && mainPkgRaw.trim()) {
+    const headVersion = (JSON.parse(headPkgRaw) as { version?: string }).version;
+    const mainVersion = (JSON.parse(mainPkgRaw) as { version?: string }).version;
+    const baseVersion = basePkgRaw.trim() ? (JSON.parse(basePkgRaw) as { version?: string }).version : undefined;
+    if (typeof headVersion === "string" && typeof mainVersion === "string") {
+      const floor = checkForwardMergeVersionFloor({
+        mergedVersion: headVersion,
+        mainVersion,
+        nextVersion: typeof baseVersion === "string" ? baseVersion : undefined,
+      });
+      if (!floor.ok) return floor.reason;
+    }
+  }
 
   let imported: ChangelogBlock[] | undefined = [];
   if (touched.includes("CHANGELOG.md")) {

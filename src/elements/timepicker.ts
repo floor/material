@@ -194,7 +194,7 @@ const timepickerSpec = {
   create: (config) => create(config as TimepickerElementConfig),
   styles: ["progress", "button", "icon-button", "timepicker"],
   // The dialog opens in the top layer, so its wrapper needs no box in normal flow.
-  hostStyles: `:host{display:contents}:host(:not([inline]))>.${PREFIX}-time-picker{display:contents}`,
+  get hostStyles() { return `:host{display:contents}:host(:not([inline]))>.${PREFIX}-time-picker{display:contents}`; },
   attributes: {
     // The default value; not called once the element is dirty.
     value: { type: "string", config: "value", update: (c, v) => setValue(c, v) },

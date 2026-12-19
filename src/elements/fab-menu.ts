@@ -20,6 +20,7 @@
  * @module elements
  */
 
+import { PREFIX } from "../core/config";
 import { getComponentDefaults } from "../core/config/global";
 import { shadowHost } from "../core/dom/shadow-host";
 import { composeFabMenu } from "../components/fab-menu/fab-menu";
@@ -66,11 +67,11 @@ const create = (config: FabMenuConfig & { host: HTMLElement }): FabMenuElementCo
 };
 
 const rendered = "data-mtrl-fab-menu-ssr";
-const visibleMenu = ".mtrl-menu--visible";
+const visibleMenu = (): string => `.${PREFIX}-menu--visible`;
 const renderedMenus = new WeakMap<Element, { surface: HTMLElement; style: HTMLStyleElement }>();
 
 const keepRenderedMenu = (root: ShadowRoot): null => {
-  const surface = root.querySelector<HTMLElement>(`${visibleMenu}[${rendered}]`);
+  const surface = root.querySelector<HTMLElement>(`${visibleMenu()}[${rendered}]`);
   const style = root.querySelector<HTMLStyleElement>(`style[${rendered}]`);
   const host = shadowHost(root);
   if (host && surface && style) renderedMenus.set(host, { surface, style });
@@ -92,7 +93,7 @@ const handOffMenu = (host: HTMLElement, c: FabMenuElementComponent): (() => void
     style.remove();
   };
   const observer = new MutationObserver(() => {
-    const live = c.element.querySelector(`${visibleMenu}:not([${rendered}])`);
+    const live = c.element.querySelector(`${visibleMenu()}:not([${rendered}])`);
     // Commit the live surface's visible style before restoring its transitions.
     if (live) void live.getBoundingClientRect();
     if (live || !c.isOpen()) remove();

@@ -618,6 +618,11 @@
     "status": "public"
   },
   {
+    "name": "getPrefix",
+    "kind": "value",
+    "status": "public"
+  },
+  {
     "name": "HTMLInput",
     "kind": "type",
     "status": "public"
@@ -924,6 +929,11 @@
   },
   {
     "name": "setIcons",
+    "kind": "value",
+    "status": "public"
+  },
+  {
+    "name": "setPrefix",
     "kind": "value",
     "status": "public"
   },
