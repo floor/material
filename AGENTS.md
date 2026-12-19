@@ -354,11 +354,14 @@ run was meant to run was skipped; the `check` job mirrors `ci-ok`. The workload 
 ## CI tiers
 
 Maintainer pull requests merge after the selected checks run at the exact head, 0 behind the base,
-with a posted gate log and approvals from two labs other than the author’s; release pull requests
-also run full CI. The gate log lists each selected command and its result. Full CI also runs on
-pushes to `main` and nightly on `next`; a push to `next` runs the `host-*` browser groups with the
-static, test, build and package jobs. Fork pull requests run in CI and require green CI at the
-exact head plus a review. A pull request carrying the `full-ci` label also runs in CI.
+with a posted gate log and the lane's cross-lab approvals: one approval from a lab other than the
+author's for fast-lane pull requests, two approvals from labs other than the author's for
+core-lane pull requests (shared or core paths, build, workflows, manifests). Release pull requests also run full
+CI. The gate log lists each selected command and its result. Full CI also runs on pushes to `main`
+and nightly on `next`; a push to `next` runs the `host-*` browser groups with the static, test,
+build and package jobs. Fork pull requests run in CI and require green GitHub CI at the exact head
+and approvals from three labs other than the author's at the exact commit. A pull request carrying
+the `full-ci` label also runs in CI.
 
 Every CI pull request runs the full matrix unless the repository variable `CI_FAST_TIER` is `1`.
 With it, a CI pull request into `main` runs the fast tier: types, lint, the whole unit suite, the
