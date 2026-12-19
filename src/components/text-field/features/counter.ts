@@ -2,6 +2,7 @@
 
 import type { ElementComponent } from "../../../core/compose/component";
 import { addIdRef, ensureSupportingRow, releaseSupportingRow, removeIdRef } from "./field";
+import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
  * The character counter: at the end of the supporting text row
@@ -47,7 +48,7 @@ export const withCounter =
   <C extends CounterHost>(component: C): C & CounterComponent => {
     const input = component.input;
     if (!input) return { ...component, updateCounter: () => {} };
-    const PREFIX = config.prefix || "mtrl";
+    const PREFIX = config.prefix || DEFAULT_PREFIX;
     const NAME = config.componentName || "text-field";
     const root = component.element;
     let rowClass = "";

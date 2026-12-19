@@ -2,9 +2,6 @@ import { getComponentClass, PREFIX } from "../../core/config";
 import { isDataItem, renderAnatomy } from "./features/anatomy";
 import type { ListItem } from "./types";
 
-const itemClass = `${PREFIX}-list__item`;
-const dividerClass = `${PREFIX}-list__divider`;
-
 /**
  * Paint a List item's text, slots and state classes directly on a reusable row.
  * Pass a divider or subheader to render a structural row. With no target this
@@ -15,6 +12,8 @@ const dividerClass = `${PREFIX}-list__divider`;
  * Dispose any previous control bindings before replacing their row.
  */
 export function renderListRow(item: ListItem, target?: HTMLElement): HTMLElement {
+  const itemClass = `${PREFIX}-list__item`;
+  const dividerClass = `${PREFIX}-list__divider`;
   if (target) {
     target.replaceChildren();
     target.classList.remove(

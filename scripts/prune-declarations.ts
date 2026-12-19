@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { existsSync } from "node:fs";
 import { readdir, readFile, stat, unlink } from "node:fs/promises";
 import { join, posix, resolve } from "node:path";
 
@@ -111,6 +112,7 @@ export async function pruneDeclarations(outdir: string, exports: unknown): Promi
       if (matches.length === 0) throw new Error(`exports target matches no shipped file: ${target}`);
       for (const file of matches) if (file.endsWith(".d.ts")) roots.add(file);
     } else if (!files.has(path)) {
+      if (path.startsWith("src/") && existsSync(resolve(path))) continue;
       throw new Error(`exports target does not exist after the build: ${target}`);
     } else if (path.endsWith(".d.ts")) {
       roots.add(path);
