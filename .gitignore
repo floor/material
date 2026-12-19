@@ -79,8 +79,9 @@ backup
 tmp/
 temp/
 
-# Documentation build output
-/docs/
+# Documentation build output (guides under docs/guides/ are versioned).
+/docs/*
+!/docs/guides/
 docs/api/
 docs/dist/
 demo/
