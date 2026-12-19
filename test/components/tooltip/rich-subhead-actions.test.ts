@@ -8,17 +8,19 @@ const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>", {
 });
 const g = globalThis as any;
 for (const key of [
-  "window", "document", "navigator", "HTMLElement", "Element", "Node",
-  "Event", "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent",
+  "window", "document", "navigator", "HTMLElement", "Element", "Node", "ShadowRoot",
+  "Event", "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "customElements",
 ]) {
   g[key] = (dom.window as any)[key];
 }
+g.MutationObserver = dom.window.MutationObserver;
 g.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0);
 g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
 import createTooltip from "../../../src/components/tooltip";
+import { defineTooltip, type TooltipElement } from "../../../src/elements/tooltip";
 
 beforeEach(() => { document.body.innerHTML = ""; });
 
@@ -139,5 +141,47 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(tip.isVisible()).toBe(false);
 
     tip.destroy();
+  });
+
+  test("<m-tooltip> element: blur retargeted to shadow host keeps rich tooltip open for Tab into action", () => {
+    defineTooltip();
+    const anchor = document.createElement("button");
+    anchor.id = "el-rich-anchor";
+    anchor.textContent = "Parent";
+    const host = document.createElement("m-tooltip") as TooltipElement;
+    host.setAttribute("for", "el-rich-anchor");
+    host.setAttribute("variant", "rich");
+    host.setAttribute("subhead", "Element heading");
+    host.setAttribute("text", "Element copy");
+    document.body.append(anchor, host);
+    host.actions = [{ label: "Element action" }];
+
+    // Host must not be aria-hidden while focusable actions live in its shadow root.
+    expect(host.hasAttribute("aria-hidden")).toBe(false);
+
+    const surface = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-tooltip")!;
+    const actionBtn = host.shadowRoot!.querySelector<HTMLButtonElement>(".mtrl-tooltip__action")!;
+    expect(actionBtn.textContent).toBe("Element action");
+
+    anchor.focus();
+    host.show(true);
+    expect(surface.classList.contains("mtrl-tooltip--visible")).toBe(true);
+
+    // Tab from parent focuses the action inside shadowRoot, and browsers retarget
+    // the parent's blur relatedTarget to the shadow host (<m-tooltip>).
+    const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    anchor.dispatchEvent(tab);
+    expect(tab.defaultPrevented).toBe(true);
+    anchor.dispatchEvent(new FocusEvent("blur", { relatedTarget: host }));
+
+    expect(surface.classList.contains("mtrl-tooltip--visible")).toBe(true);
+    expect(host.shadowRoot!.activeElement).toBe(actionBtn);
+
+    // Escape closes the element's rich tooltip and returns focus to the parent.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(surface.classList.contains("mtrl-tooltip--visible")).toBe(false);
+    expect(document.activeElement).toBe(anchor);
+
+    host.remove();
   });
 });

@@ -293,6 +293,17 @@ export const withAPI =
       return active instanceof Node && component.element.contains(active);
     };
 
+    const isTooltipOrShadowHost = (node: Node | null): boolean => {
+      if (!node) return false;
+      if (component.element.contains(node)) return true;
+      let root = component.element.getRootNode();
+      while (root && "host" in root && root.host instanceof Element) {
+        if (root.host === node) return true;
+        root = root.host.getRootNode();
+      }
+      return false;
+    };
+
     // WCAG 1.4.13: the pointer can move from the target onto the tooltip and
     // rest there without it disappearing, and leaving the tooltip hides it as
     // leaving the target does
@@ -397,8 +408,7 @@ export const withAPI =
     // leaves the target region; Escape already hides at once, and so does blur
     // unless focus moves into a rich tooltip's action buttons.
     const handleTargetBlur = (event: FocusEvent) => {
-      const next = event.relatedTarget as Node | null;
-      if (next && component.element.contains(next)) return;
+      if (isTooltipOrShadowHost(event.relatedTarget as Node | null)) return;
       if (!labelOnly || (!labelHovered && !target?.matches(":hover"))) api.hide(true);
     };
 

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import type { TooltipComponent, TooltipConfig } from "../src/components/tooltip/types";
 import { createConformanceHarness, fixtureEngine } from "./conformance/measure";
 
@@ -182,6 +185,94 @@ try {
       failures.push(`Escape from rich action did not close and return focus: ${JSON.stringify(afterEscape)}`);
     }
     console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks}, tab+escape ok)`);
+  }
+
+  // <m-tooltip> custom element keyboard path: shadow-DOM blur retargets
+  // relatedTarget to the <m-tooltip> host; Tab from parent must land on the
+  // shadow action without dismissing, host must not be aria-hidden, and Escape
+  // closes and returns focus to the parent.
+  const elScratch = mkdtempSync(join(tmpdir(), "mtrl-tooltip-el-"));
+  try {
+    const entry = join(elScratch, "entry.js");
+    writeFileSync(
+      entry,
+      `import ${JSON.stringify(resolve("dist/elements/css/tooltip.js"))};\n` +
+      `import { defineTooltip } from ${JSON.stringify(resolve("dist/elements/tooltip.js"))};\n` +
+      `defineTooltip();\n`,
+    );
+    const builtEl = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm" });
+    assert.ok(builtEl.success, String(builtEl.logs));
+    const elJs = await builtEl.outputs[0]!.text();
+    await page.reload();
+    await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true);
+    await page.addScriptTag({ content: elJs, type: "module" });
+    await page.waitForFunction(() => customElements.get("m-tooltip") !== undefined);
+    await page.evaluate(() => {
+      const hostMount = document.querySelector("#mount")!;
+      const anchor = document.createElement("button");
+      anchor.id = "el-rich-anchor";
+      anchor.style.cssText = "position:fixed;top:260px;left:360px";
+      anchor.textContent = "Element Parent";
+      const el = document.createElement("m-tooltip") as HTMLElement & {
+        actions: ReadonlyArray<{ label: string }>;
+        show(immediate?: boolean): void;
+      };
+      el.setAttribute("for", "el-rich-anchor");
+      el.setAttribute("variant", "rich");
+      el.setAttribute("subhead", "Element subhead");
+      el.setAttribute("text", "Element copy");
+      hostMount.append(anchor, el);
+      el.actions = [{ label: "Element action" }];
+      anchor.focus();
+      el.show(true);
+    });
+    await page.waitForFunction(() => {
+      const el = document.querySelector("m-tooltip");
+      const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
+      return surf ? getComputedStyle(surf).opacity === "1" : false;
+    });
+    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    const elAfterTab = await page.evaluate(() => {
+      const el = document.querySelector("m-tooltip");
+      const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
+      const act = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip__action");
+      const layer = act ? getComputedStyle(act, "::before") : null;
+      const probe = document.createElement("span");
+      probe.style.color = "var(--mtrl-sys-color-primary)";
+      document.body.append(probe);
+      const primary = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        hostAriaHidden: el?.getAttribute("aria-hidden") ?? null,
+        visible: surf?.classList.contains("mtrl-tooltip--visible") ?? false,
+        shadowActiveIsAction: el?.shadowRoot?.activeElement === act,
+        layerColor: layer?.backgroundColor ?? null,
+        layerOpacity: Number.parseFloat(layer?.opacity ?? "0"),
+        primary,
+      };
+    });
+    if (elAfterTab.hostAriaHidden !== null) failures.push(`<m-tooltip> host kept aria-hidden=${elAfterTab.hostAriaHidden} with actions`);
+    if (!elAfterTab.visible || !elAfterTab.shadowActiveIsAction) {
+      failures.push(`<m-tooltip> Tab from parent failed: ${JSON.stringify(elAfterTab)}`);
+    }
+    if (elAfterTab.layerColor !== elAfterTab.primary || elAfterTab.layerOpacity !== 0.1) {
+      failures.push(`<m-tooltip> action focus layer ${elAfterTab.layerColor}@${elAfterTab.layerOpacity}, expected ${elAfterTab.primary}@0.1`);
+    }
+    await page.keyboard.press("Escape");
+    const elAfterEsc = await page.evaluate(() => {
+      const el = document.querySelector("m-tooltip");
+      const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
+      return {
+        visible: surf?.classList.contains("mtrl-tooltip--visible") ?? false,
+        activeId: document.activeElement?.id ?? null,
+      };
+    });
+    if (elAfterEsc.visible || elAfterEsc.activeId !== "el-rich-anchor") {
+      failures.push(`<m-tooltip> Escape from action failed: ${JSON.stringify(elAfterEsc)}`);
+    }
+    console.log(`${engine} <m-tooltip> rich subhead+action keyboard ok (aria-hidden=${elAfterTab.hostAriaHidden}, focus=${elAfterTab.layerOpacity})`);
+  } finally {
+    rmSync(elScratch, { recursive: true, force: true });
   }
 } finally {
   await harness.close();
