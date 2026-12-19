@@ -10,14 +10,15 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { checksOfScript, componentFolders, componentImports } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
 const imports = await componentImports(components);
 const matrixInputs = await collectMatrixInputPaths(root);
+const styleImporters = collectStyleImporters(root, components);
 
 const allManifests = (): Record<string, string> => Object.fromEntries(
   readdirSync("scripts/ci-checks").filter((name) => name.endsWith(".json")).sort()
@@ -25,7 +26,13 @@ const allManifests = (): Record<string, string> => Object.fromEntries(
 );
 
 const pick = (files: readonly string[]) =>
-  selectGuardChecks({ files, components, scripts, imports, matrixInputs });
+  selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters });
+
+const expectCoreSet = (names: readonly string[]) => {
+  for (const check of coreSetChecks()) expect(names).toContain(check);
+  expect(names).not.toContain("carousel:check");
+  expect(names).not.toContain("matrix:variants:check");
+};
 
 const namesOf = (files: readonly string[]) => pick(files).map((entry) => entry.check);
 
@@ -287,12 +294,11 @@ describe("scripts/guard-checks.ts", () => {
       packageJsonDiff: pkgDiff,
     });
     const names = selected.map((e) => e.check);
-    expect(names).toContain("carousel:check");
+    expectCoreSet(names);
     expect(names).toContain("matrix:provenance");
-    expect(selected.length).toBeGreaterThan(100);
   });
 
-  test("package.json exports change still selects the whole matrix", () => {
+  test("package.json exports change selects the core set", () => {
     const basePkg = { name: "material", exports: { ".": "./dist/index.js" }, scripts: { ...scripts } };
     const headPkg = { name: "material", exports: { ".": "./dist/index.js", "./new": "./dist/new.js" }, scripts: { ...scripts } };
     const pkgDiff = diffPackageJson(basePkg, headPkg);
@@ -306,9 +312,8 @@ describe("scripts/guard-checks.ts", () => {
       packageJsonDiff: pkgDiff,
     });
     const names = selected.map((e) => e.check);
-    expect(names).toContain("carousel:check");
+    expectCoreSet(names);
     expect(names).toContain("matrix:provenance");
-    expect(selected.length).toBeGreaterThan(100);
   });
 
   test("scripts/ci-checks.ts GROUPS and manifest diff + test/build/ci-commands.test.ts selects only those checks", async () => {
@@ -362,14 +367,14 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: badgeDiff,
     });
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
 
     const headDivider = JSON.stringify({ checks: [], noCheckOfItsOwn: true }, null, 2) + "\n";
     const dividerDiff = diffCiChecks(source, source, { base: baseManifests, head: { ...baseManifests, divider: headDivider } });
     expect(dividerDiff.entriesOnly).toBe(false);
   });
 
-  test("an edit to the COVERS initializer stays shared and selects everything", async () => {
+  test("an edit to the COVERS initializer stays shared and selects the core set", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     const headSource = replaceExact(baseSource, "= mergedManifests.covers;", "= {};");
     const ciDiff = diffCiChecks(baseSource, headSource);
@@ -382,18 +387,17 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: ciDiff,
     });
-    expect(selected.map((e) => e.check)).toContain("carousel:check");
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
   });
 
-  test("an edit to the manifest loader call stays shared and selects everything", async () => {
+  test("an edit to the manifest loader call stays shared and selects the core set", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     const headSource = replaceExact(baseSource, 'readCheckManifests(resolve(import.meta.dir, ".."))', 'readCheckManifests("/")');
     const ciDiff = diffCiChecks(baseSource, headSource);
     expect(ciDiff.entriesOnly).toBe(false);
   });
 
-  test("scripts/ci-checks.ts selection logic change stays shared and selects everything", async () => {
+  test("scripts/ci-checks.ts selection logic change stays shared and selects the core set", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     const headSource = replaceExact(baseSource, 'if (!files.length)', 'if (files.length === 0)');
     const ciDiff = diffCiChecks(baseSource, headSource);
@@ -406,10 +410,10 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: ciDiff,
     });
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
   });
 
-  test("package.json script removal fails wide and selects the full matrix", () => {
+  test("package.json script removal fails wide and selects the core set", () => {
     const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
     const headScripts = { ...scripts };
     expect("slider:check" in headScripts).toBe(true);
@@ -430,11 +434,10 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       packageJsonDiff: pkgDiff,
     });
-    expect(selected.map((e) => e.check)).toContain("carousel:check");
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
   });
 
-  test("scripts/ci-checks.ts GROUPS check removal fails wide and selects the full matrix", async () => {
+  test("scripts/ci-checks.ts GROUPS check removal fails wide and selects the core set", async () => {
     const baseSource = await Bun.file("scripts/ci-checks.ts").text();
     const headSource = replaceExact(
       baseSource,
@@ -451,11 +454,10 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: ciDiff,
     });
-    expect(selected.map((e) => e.check)).toContain("carousel:check");
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
   });
 
-  test("removing a check from the manifests fails wide and selects the full matrix", async () => {
+  test("removing a check from the manifests fails wide and selects the core set", async () => {
     const source = await Bun.file("scripts/ci-checks.ts").text();
     const baseManifests = allManifests();
     const baseManifest = JSON.parse(baseManifests.scaffold!) as { checks: string[] };
@@ -470,8 +472,7 @@ describe("scripts/guard-checks.ts", () => {
       matrixInputs,
       ciChecksDiff: ciDiff,
     });
-    expect(selected.map((e) => e.check)).toContain("carousel:check");
-    expect(selected.length).toBeGreaterThan(100);
+    expectCoreSet(selected.map((e) => e.check));
   });
 
   test("scripts/check-heap-budgets.ts selects heap-budgets:check and stays off the full matrix", () => {
@@ -505,10 +506,71 @@ describe("scripts/guard-checks.ts", () => {
     expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
   });
 
-  test("the review-current helper stays on the wide path", () => {
+  test("the review-current helper stays on the core-set path", () => {
     const names = namesOf(["scripts/review-current.ts"]);
-    expect(names).toContain("carousel:check");
-    expect(names.length).toBeGreaterThan(100);
+    expectCoreSet(names);
+  });
+
+  test("core set is hostGroups plus SMOKE (34 checks)", () => {
+    const expected = new Set([...hostGroups().flatMap((g) => g.checks), ...SMOKE]);
+    const core = coreSetChecks();
+    expect(core.length).toBe(34);
+    expect(new Set(core)).toEqual(expected);
+  });
+
+  test("shared style partial selects core set, stylesheet checks, and checks of importing components only", () => {
+    const selected = byName(["src/styles/abstract/_text-field-baseline.scss"]);
+    const names = [...selected.keys()];
+    expectCoreSet(names);
+    expect(names).toContain("bun test test/styles");
+    expect(names).toContain("styles-package:check");
+    expect(names).toContain("combined-stylesheet-pins:check");
+    expect(names).toContain("text-field-expressive:check");
+    expect(names).toContain("select:check");
+    expect(selected.get("text-field-expressive:check")?.some((r) => r.startsWith("shared style importer"))).toBe(true);
+    expect(names).not.toContain("carousel:check");
+  });
+
+  test("slow-check rule: matrix:variants:check moves to nightly/RC; forced-colors-edges:check runs on any stylesheet diff only", () => {
+    // TS-only diff on a component whose manifest lists forced-colors-edges:check still drops it.
+    const tsOnly = namesOf(["src/components/card/card.ts"]);
+    expect(tsOnly).toContain("matrix:check");
+    expect(tsOnly).toContain("core:check");
+    expect(tsOnly).not.toContain("matrix:variants:check");
+    expect(tsOnly).not.toContain("forced-colors-edges:check");
+
+    // Any stylesheet diff adds forced-colors-edges:check directly, even when no manifest lists it.
+    for (const sheet of [
+      "src/styles/themes/baseline.scss",
+      "src/styles/base/_tokens.scss",
+      "src/styles/utilities/_colors.scss",
+      "src/styles/abstract/_text-field-baseline.scss",
+      "src/styles/components/_button.scss",
+    ]) {
+      const styleDiff = namesOf([sheet]);
+      expect(styleDiff).toContain("matrix:check");
+      expect(styleDiff).toContain("core:check");
+      expect(styleDiff).not.toContain("matrix:variants:check");
+      expect(styleDiff).toContain("forced-colors-edges:check");
+    }
+
+    // Explicit edit to the slow check's own script still runs it.
+    expect(namesOf(["scripts/check-forced-colors-edges.ts"])).toContain("forced-colors-edges:check");
+  });
+
+  test("scripts/changelog-fragments.ts maps to its unit test without browser checks (#1945)", () => {
+    const names = namesOf(["scripts/changelog-fragments.ts"]);
+    expect(names).toEqual([
+      "build",
+      "lint",
+      "ts:check",
+      "tooling:check",
+      "ids:check",
+      "public-names:check",
+      "changelog:check",
+      "bun test test/build",
+      "bun test test/scripts/changelog-fragments.test.ts",
+    ]);
   });
 
   test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
@@ -523,6 +585,7 @@ describe("scripts/guard-checks.ts", () => {
     }
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
+      "scripts/changelog-fragments.ts",
       "scripts/check-menu-dense-padding.ts",
       "scripts/check-release-sync.ts",
       "scripts/check-review-current.ts",
@@ -531,7 +594,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(outside.has("scripts/check-heap-budgets.ts")).toBe(false);
     expect(outside.has("scripts/check-select-check-dense.ts")).toBe(false);
     expect(outside.has("scripts/check-review-current.ts")).toBe(false);
-    for (const file of mapped) expect(namesOf([file])).not.toContain("carousel:check");
+    for (const file of mapped) expect(namesOf([file])).not.toContain("elements:check:a");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
     expect(stillWide).toEqual([
       "scripts/check-adapter-size.ts",
@@ -565,8 +628,8 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-token-catalogue.ts",
       "scripts/check-typescale-defaults.ts",
     ]);
-    // A workflow entry uses the always-run reporter fixtures or keeps the
-    // full matrix and must already be named in the package.json list.
+    // A workflow entry uses the always-run reporter fixtures or falls back to
+    // the core set and must already be named in the package.json list.
     const workflowHandling: Record<string, "reporter-fixtures" | "widen"> = {
       "scripts/check-package-size.ts": "widen",
       "scripts/check-review-current.ts": "reporter-fixtures",
@@ -575,12 +638,12 @@ describe("scripts/guard-checks.ts", () => {
     for (const [file, handling] of Object.entries(workflowHandling)) {
       if (handling === "reporter-fixtures") {
         expect(STANDALONE_CHECK_SCRIPTS[file], file).toEqual(["bun test test/build"]);
-        expect(namesOf([file]), file).not.toContain("carousel:check");
+        expect(namesOf([file]), file).not.toContain("elements:check:a");
         continue;
       }
       expect(file in STANDALONE_CHECK_SCRIPTS, file).toBe(false);
       expect(stillWide, file).toContain(file);
-      expect(namesOf([file]), file).toContain("carousel:check");
+      expectCoreSet(namesOf([file]));
     }
   });
 });
