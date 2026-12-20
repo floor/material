@@ -876,14 +876,15 @@ describe("scripts/guard-checks.ts", () => {
         return JSON.parse(lines[0]!) as {
           base: string;
           head: string;
-          jobs: { check: string; command: string; engine: string }[];
+          jobs: { check: string; command: string; engine: string | null }[];
           picks: { command: string; kind: string; reason: string }[];
         };
       };
       const parsed = plan("");
       expect(Object.keys(parsed).sort()).toEqual(["base", "head", "jobs", "picks"]);
       expect(parsed.jobs.map(({ command }) => command)).toEqual(parsed.picks.map(({ command }) => command));
-      expect(new Set(parsed.jobs.map(({ engine }) => engine))).toEqual(new Set(["chromium"]));
+      expect(new Set(parsed.jobs.filter(({ check }) => check !== "zz-fixture-only:check").map(({ engine }) => engine)))
+        .toEqual(new Set([null]));
       const browserJobs = (labels: string) => {
         const { jobs } = plan(labels);
         expect(jobs.filter(({ check }) => check !== "zz-fixture-only:check"))

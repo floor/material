@@ -905,7 +905,7 @@ if (import.meta.main) {
     const extraEngines = ["firefox", "webkit"].filter(engine => labels.has(`browser:${engine}`));
     const jobs = checks.flatMap(({ check }) => {
       const command = guardCommand(check, comparison);
-      const engines = guardKind(check) === "browser" ? ["chromium", ...extraEngines] : ["chromium"];
+      const engines = guardKind(check) === "browser" ? ["chromium", ...extraEngines] : [null];
       return engines.map(engine => ({ check, command, engine }));
     });
     console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison), jobs }));
