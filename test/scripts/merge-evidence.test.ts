@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   labOf,
+  laneOfChangedFiles,
   main,
   prNumberFromEvent,
   statusDescription,
@@ -207,7 +208,7 @@ describe("merge evidence", () => {
       created_at: "2026-12-20T13:10:00Z",
       body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
     };
-    for (const association of ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", undefined]) {
+    for (const association of ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "COLLABORATOR", undefined]) {
       const comments = [gate, { ...fakeComment, author_association: association }];
       const fromComment = await verifyEvidence(input({ comments, reviews: [], changedFiles: FAST_FILES }));
       expect(fromComment.ok, `comment ${association}`).toBe(false);
@@ -229,7 +230,7 @@ describe("merge evidence", () => {
     expect(fromReview.reviewerLabs).toEqual([]);
     expect(fromReview.gaps.join("\n")).toMatch(/cross-lab signatures/i);
 
-    for (const association of ["OWNER", "MEMBER", "COLLABORATOR"]) {
+    for (const association of ["OWNER", "MEMBER"]) {
       const trusted = [gate, { ...fakeComment, author_association: association }];
       const result = await verifyEvidence(input({ comments: trusted, reviews: [], changedFiles: FAST_FILES }));
       expect(result.ok, `trusted ${association}: ${result.gaps.join("; ")}`).toBe(true);
@@ -430,6 +431,7 @@ describe("merge evidence", () => {
   const defaultMockHandler = (overrides: {
     reviewsResponse?: () => Response;
     filesResponse?: () => Response;
+    headPullsResponse?: () => Response;
     statusResponse?: () => Response;
     pullResponses?: () => Response;
     contentsResponse?: (path: string) => Response | null;
@@ -473,6 +475,11 @@ describe("merge evidence", () => {
       }
       if (p.endsWith(`/pulls/${fixture.pull.number}/files`)) {
         return overrides.filesResponse ? overrides.filesResponse() : Response.json([{ filename: FAST_FILES[0] }]);
+      }
+      if (p.endsWith(`/commits/${fixture.head}/pulls`)) {
+        return overrides.headPullsResponse
+          ? overrides.headPullsResponse()
+          : Response.json([{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }]);
       }
       if (p.includes("/branches/")) return Response.json(fixture.branch);
       if (p.includes("/contents/")) {
@@ -567,7 +574,7 @@ describe("merge evidence", () => {
       }),
       async (env, calls) => {
         const code = await main(env);
-        expect(code).toBe(1);
+        expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
         expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
@@ -581,7 +588,7 @@ describe("merge evidence", () => {
       }),
       async (env, calls) => {
         const code = await main(env);
-        expect(code).toBe(1);
+        expect(code).toBe(0);
         const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
         expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
         expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
@@ -679,5 +686,109 @@ describe("merge evidence", () => {
     const cleared = await verifyEvidence(input({ comments: [gate, otherApproval, findings, laterApprove], reviews: [], changedFiles: FAST_FILES }));
     expect(cleared.ok, cleared.gaps.join("\n")).toBe(true);
     expect(cleared.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test("F1. gate own files are in vendored corePaths (vault 9f76d2c) and hardcoded as core even if stripped from rules", () => {
+    const gateFiles = ["scripts/merge-evidence.ts", ".github/merge-evidence-rules.json", "scripts/main-ci-proof.ts"];
+    expect(rules.source.commit).toBe("9f76d2c9ea7a8518f1c1e7805d44b6df95fc7f52");
+    for (const file of gateFiles) {
+      expect(rules.corePaths, file).toContain(file);
+    }
+    const strippedRules: MergeEvidenceRules = {
+      ...clone(rules),
+      corePaths: rules.corePaths.filter(p => !gateFiles.includes(p)),
+    };
+    for (const file of gateFiles) {
+      expect(laneOfChangedFiles([file], strippedRules), `${file} must remain core even without rules entry`).toBe("core");
+    }
+  });
+
+  test("F2. pull_request_target includes edited so retargeting base from next to main refreshes the status", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    const block = /pull_request_target:\s*\n\s*types:\s*\[([^\]]+)\]/.exec(workflow);
+    expect(block).not.toBeNull();
+    const types = block![1]!.split(",").map(s => s.trim());
+    expect(types).toContain("edited");
+  });
+
+  test("F3. fails closed with a gap at the GitHub REST API caps (250 commits, 3000 files)", async () => {
+    const baseCommit = clone(fixture.commits[0]);
+    const commitsAtCap = Array.from({ length: 250 }, (_, i) => ({
+      ...baseCommit,
+      sha: `${i.toString(16).padStart(40, "0")}`,
+    }));
+    const commitCapResult = await verifyEvidence(input({ commits: commitsAtCap }));
+    expect(commitCapResult.ok).toBe(false);
+    expect(commitCapResult.gaps.join("\n")).toMatch(/250/);
+
+    const filesAtCap = Array.from({ length: 3000 }, (_, i) => `src/components/button/f-${i}.ts`);
+    const fileCapResult = await verifyEvidence(input({ changedFiles: filesAtCap }));
+    expect(fileCapResult.ok).toBe(false);
+    expect(fileCapResult.gaps.join("\n")).toMatch(/3000/);
+  });
+
+  test("F4. exits 0 once a failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
+    await withMockGitHub(
+      defaultMockHandler({ commentsOverride: [] }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/no gate log/i);
+      },
+    );
+  });
+
+  test("F6. a non-merge commit with no recognised Agent trailer becomes a gap, while merge commits are skipped", async () => {
+    const baseCommit = clone(fixture.commits[0]);
+    const noTrailer = { sha: "a".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "feat: missing trailer" } };
+    const unknownModel = { sha: "c".repeat(40), parents: [{ sha: "d".repeat(40) }], commit: { message: "feat: unknown\n\nAgent: Mystery 1 · builder" } };
+    const mergeCommit = { sha: "e".repeat(40), parents: [{ sha: "1".repeat(40) }, { sha: "2".repeat(40) }], commit: { message: "Merge branch 'next'" } };
+
+    const missingResult = await verifyEvidence(input({ commits: [baseCommit, noTrailer] }));
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.gaps.join("\n")).toMatch(/aaaaaaaaaaaa.*Agent trailer/i);
+
+    const unknownResult = await verifyEvidence(input({ commits: [baseCommit, unknownModel] }));
+    expect(unknownResult.ok).toBe(false);
+    expect(unknownResult.gaps.join("\n")).toMatch(/cccccccccccc.*Agent trailer/i);
+
+    const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));
+    expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
+  });
+
+  test("F7. refuses with a gap when more than one open PR carries the checked head commit", async () => {
+    await withMockGitHub(
+      defaultMockHandler({
+        headPullsResponse: () => Response.json([
+          { number: fixture.pull.number, state: "open", head: { sha: fixture.head } },
+          { number: 9999, state: "open", head: { sha: fixture.head } },
+        ]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/9999|open PR/i);
+      },
+    );
+
+    // A closed PR carrying the same head does not block the open PR.
+    await withMockGitHub(
+      defaultMockHandler({
+        headPullsResponse: () => Response.json([
+          { number: fixture.pull.number, state: "open", head: { sha: fixture.head } },
+          { number: 9998, state: "closed", head: { sha: fixture.head } },
+        ]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("success");
+      },
+    );
   });
 });
