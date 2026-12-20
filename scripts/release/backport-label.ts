@@ -7,6 +7,8 @@
  * labels `backport` or `no-backport`. All other pull requests pass at once.
  */
 
+import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
+
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
 export const BACKPORT_LABEL = "backport";
 export const NO_BACKPORT_LABEL = "no-backport";
@@ -56,25 +58,35 @@ export function evaluateBackportLabel(
   };
 }
 
-function parseLabelsJson(raw: string | undefined): string[] {
-  if (!raw) return [];
-  const parsed = JSON.parse(raw) as unknown;
-  if (!Array.isArray(parsed)) throw new Error("PR_LABELS_JSON must be a JSON array");
-  return parsed.map((item) => {
-    if (typeof item === "string") return item;
-    if (item && typeof item === "object" && "name" in item && typeof (item as { name: unknown }).name === "string") {
-      return (item as { name: string }).name;
-    }
-    throw new Error("Invalid label entry in PR_LABELS_JSON");
-  });
-}
+type BackportPull = SignalPull & { title: string; labels: { name: string }[] };
 
-function main(): void {
-  const title = process.env.PR_TITLE ?? "";
-  const labels = parseLabelsJson(process.env.PR_LABELS_JSON);
-  const decision = evaluateBackportLabel(title, labels);
+export async function publishBackportLabel(
+  request: PrSignalRequest,
+  payload: unknown,
+  repository: string,
+  runUrl?: string,
+): Promise<number> {
+  const pull = await resolvePrPolicySignal<BackportPull>(request, payload, repository, { base: "next" });
+  if (!pull) {
+    console.log("Backport label gate: no current pull request into next.");
+    return 0;
+  }
+  const decision = evaluateBackportLabel(pull.title, pull.labels.map(({ name }) => name));
   console.log(decision.reason);
-  if (!decision.ok) process.exit(1);
+  const response = await request(`statuses/${pull.head.sha}`, "POST", {
+    state: decision.ok ? "success" : "failure",
+    context: "backport-label",
+    description: decision.reason,
+    ...(runUrl ? { target_url: runUrl } : {}),
+  });
+  if (!response.ok) throw new Error(`Could not publish backport label status: HTTP ${response.status}`);
+  return decision.ok ? 0 : 1;
 }
 
-if (import.meta.main) main();
+if (import.meta.main) {
+  const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repository, GITHUB_API_URL: base = "https://api.github.com",
+    GITHUB_EVENT_PATH: eventPath, GITHUB_SERVER_URL: server, GITHUB_RUN_ID: id } = process.env;
+  if (!token || !repository || !eventPath) throw new Error("Missing GitHub workflow credentials or event");
+  const runUrl = server && id ? `${server}/${repository}/actions/runs/${id}` : undefined;
+  process.exitCode = await publishBackportLabel(prPolicyRequest(repository, token, base), await Bun.file(eventPath).json(), repository, runUrl);
+}

@@ -1,0 +1,16 @@
+name: PR policy signal
+run-name: Merge evidence review ${{ github.event.pull_request.number }}
+
+# The pull request revision supplies no executable input to the listeners.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Recompute PR policy on the default branch"

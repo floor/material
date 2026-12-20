@@ -1,15 +1,12 @@
 name: Merge evidence
 
-# Status-writing code runs only from a trusted revision: pull_request_target
-# uses the base branch workflow, issue_comment and workflow_run use the default
-# branch workflow. Nothing here checks out or executes pull request code.
+# Both events run this workflow from the default branch. The signal workflows
+# carry no permissions, and this job never checks out pull request code.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
   issue_comment:
     types: [created, edited, deleted]
   workflow_run:
-    workflows: ["Merge evidence review signal"]
+    workflows: ["Merge evidence review signal", "PR policy signal"]
     types: [completed]
 
 permissions:
@@ -19,8 +16,10 @@ permissions:
   pull-requests: read
   statuses: write
 
+# Group signals and comments for the same PR. The run title is only a queue
+# key; the verifier resolves its PR independently from GitHub metadata.
 concurrency:
-  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.display_title || format('Merge evidence review {0}', github.event.pull_request.number || github.event.issue.number || github.run_id) }}
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.display_title || format('Merge evidence review {0}', github.event.issue.number || github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -29,8 +28,11 @@ jobs:
       github.repository == 'floor/material' &&
       (github.event_name != 'issue_comment' || github.event.issue.pull_request) &&
       (github.event_name != 'workflow_run' ||
-       (github.event.workflow_run.event == 'pull_request_review' &&
-        github.event.workflow_run.path == '.github/workflows/merge-evidence-review-signal.yml'))
+       (github.event.workflow_run.conclusion == 'success' &&
+        ((github.event.workflow_run.event == 'pull_request_review' &&
+          github.event.workflow_run.path == '.github/workflows/merge-evidence-review-signal.yml') ||
+         (github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.path == '.github/workflows/pr-policy-signal.yml'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -41,6 +43,7 @@ jobs:
         run: |
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/merge-evidence.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/main-ci-proof.ts" -o "$RUNNER_TEMP/main-ci-proof.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/pr-policy-signal.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"
       - name: Verify merge evidence from repository data
         env:

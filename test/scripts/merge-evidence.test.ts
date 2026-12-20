@@ -345,21 +345,11 @@ describe("merge evidence", () => {
     expect(statusDescription(true, []).length).toBeLessThanOrEqual(140);
   });
 
-  test("event payloads resolve the PR number for pull_request_target, workflow_run signal, issue_comment and reject others", () => {
-    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBe(42);
-    expect(prNumberFromEvent("pull_request", { pull_request: { number: 42 } })).toBe(42);
-    expect(prNumberFromEvent("pull_request_review", { pull_request: { number: 42 } })).toBe(42);
+  test("only a comment on a pull request supplies a number directly", () => {
     expect(prNumberFromEvent("issue_comment", { issue: { number: 42, pull_request: { url: "x" } } })).toBe(42);
     expect(prNumberFromEvent("issue_comment", { issue: { number: 42 } })).toBeNull();
-    const run = {
-      display_title: "Merge evidence review 42",
-      event: "pull_request_review",
-      path: ".github/workflows/merge-evidence-review-signal.yml",
-    };
-    expect(prNumberFromEvent("workflow_run", { workflow_run: run })).toBe(42);
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, event: "pull_request" } })).toBeNull();
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, path: ".github/workflows/other.yml" } })).toBeNull();
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, display_title: "Other 42" } })).toBeNull();
+    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBeNull();
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { display_title: "Merge evidence review 42" } })).toBeNull();
   });
 
   test("the vendored rules name the vault source commit and keep only the public fields the verifier uses", () => {
@@ -376,10 +366,10 @@ describe("merge evidence", () => {
 
   test("the status workflow runs only from a trusted revision and the review signal holds no permissions", () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
-    expect(workflow).toMatch(/^\s{2}pull_request_target:/m);
+    expect(workflow).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
     expect(workflow).toMatch(/^\s{2}issue_comment:/m);
-    expect(workflow).toMatch(/workflows: \["Merge evidence review signal"\]/);
+    expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal"\]/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
     expect(workflow).not.toMatch(/actions\/checkout/);
@@ -410,14 +400,14 @@ describe("merge evidence", () => {
     });
     const dir = mkdtempSync(join(tmpdir(), "merge-evidence-test-"));
     const eventPath = join(dir, "event.json");
-    writeFileSync(eventPath, JSON.stringify({ pull_request: { number: fixture.pull.number } }));
+    writeFileSync(eventPath, JSON.stringify({ issue: { number: fixture.pull.number, pull_request: {} } }));
     try {
       await run({
         ...process.env,
         GITHUB_TOKEN: "test-token",
         GITHUB_REPOSITORY: rules.repository,
         GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
-        GITHUB_EVENT_NAME: "pull_request_target",
+        GITHUB_EVENT_NAME: "issue_comment",
         GITHUB_EVENT_PATH: eventPath,
         MERGE_EVIDENCE_RULES: resolve(root, ".github/merge-evidence-rules.json"),
       }, calls);
