@@ -12844,6 +12844,10 @@ try {
 console.log(`elements: ${checks} checks passed`);
 }
 
+// The script ran in Chromium and, for three of its parts, in WebKit. This
+// line leaves the file out of Firefox; each describe names its own engines.
+engines("chromium", "webkit");
+
 test.describe("elements chromium + webkit", () => {
   engines("chromium", "webkit");
   for (const part of ["card-actions-gap", "menu-opening-focus", "menu-dense-padding"]) {
