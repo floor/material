@@ -260,7 +260,7 @@ describe("release-scope (release PR into main)", () => {
     });
     expect(vibrantSelection.full).toBe(false);
     expect(vibrantSelection.checks.length).toBeLessThan(totalChecks);
-    for (const themeCheck of ["theme-root-scope:check", "theme-roles:check", "theme-origins:check", "theme-runtime:check", "surface-tint-role:check", "contrast-emit:check"]) {
+    for (const themeCheck of ["theme-root-scope:check", "theme-roles:check", "theme-origins:check", "theme-runtime:check", "surface-tint-role:check", "contrast-emit:check", "tokens:check", "matrix:check", "matrix:variants:check"]) {
       expect(vibrantSelection.checks, `_vibrant.scss -> ${themeCheck}`).toContain(themeCheck);
     }
 
@@ -351,9 +351,9 @@ describe("release-scope (release PR into main)", () => {
     const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
     for (const [file, expectedChecks] of [
-      ["src/theme/index.ts", ["theme-documents:check", "theme-runtime:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check"]],
+      ["src/theme/index.ts", ["theme-documents:check", "theme-runtime:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check", "tokens:check", "matrix:check", "matrix:variants:check"]],
       ["src/elements/index.ts", ["ssr:check:a", "ssr:check:b", "react:check", "svelte:check"]],
-      ["src/styles/themes/_vibrant.scss", ["theme-documents:check", "button-part-position:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check"]],
+      ["src/styles/themes/_vibrant.scss", ["theme-documents:check", "button-part-position:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check", "tokens:check", "matrix:check", "matrix:variants:check"]],
     ] as const) {
       const selection = select({
         files: [file],
@@ -420,11 +420,12 @@ describe("release-scope (release PR into main)", () => {
       for (const owner of owners) expect(actualOwners.has(owner)).toBe(true);
       for (const check of expectedChecks) expect(selection.checks).toContain(check);
       expect(selection.checks).toContain("preupgrade:check");
-      expect(selection.checks).not.toContain("matrix:check");
       if (owners.length === 1) {
         expect([...actualOwners]).toEqual([...owners]);
+        expect(selection.checks).not.toContain("matrix:check");
         expect(selection.checks).not.toContain("chip-expressive:check");
       } else {
+        expect(selection.checks).toContain("matrix:check");
         expect(actualOwners.has("ripple")).toBe(false);
       }
       for (const group of selection.matrix) {

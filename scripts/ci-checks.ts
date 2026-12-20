@@ -706,6 +706,11 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);
   }
+  if (scopedPatch && hotPathImporters) {
+    for (const name of touched) {
+      for (const check of hotPathImporters.componentChecks.get(name) ?? []) checks.add(check);
+    }
+  }
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
   }
@@ -741,6 +746,7 @@ export const componentFolders = async (): Promise<Set<string>> => {
 interface ReleaseImporters {
   components: ReadonlyMap<string, ReadonlySet<string>>;
   checks: ReadonlyMap<string, ReadonlySet<string>>;
+  componentChecks: ReadonlyMap<string, ReadonlySet<string>>;
   derived: {
     theme: ReadonlySet<string>;
     ssr: ReadonlySet<string>;
@@ -760,6 +766,7 @@ export const collectHotPathImporters = (
 ): ReleaseImporters => {
   const importers = new Map<string, Set<string>>();
   const checks = new Map<string, Set<string>>();
+  const componentChecks = new Map<string, Set<string>>();
   const record = (target: string, comp: string): void => {
     let set = importers.get(target);
     if (!set) importers.set(target, (set = new Set()));
@@ -1085,8 +1092,9 @@ export const collectHotPathImporters = (
   for (const check of badgeChecks) {
     for (const file of badgeFiles) recordCheck(file, check);
   }
+  componentChecks.set("badge", badgeChecks);
 
-  return { components: importers, checks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };
+  return { components: importers, checks, componentChecks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };
 };
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
