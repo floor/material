@@ -55,6 +55,8 @@ const runRelease = async (options: {
   mergeBase?: string;
   nextRef?: boolean;
   headFetch?: boolean;
+  version?: string;
+  lastTag?: string;
 } = {}) => {
   const {
     baseRef = "main",
@@ -63,6 +65,8 @@ const runRelease = async (options: {
     mergeBase = "c".repeat(40),
     nextRef = true,
     headFetch = true,
+    version = "3.21.0",
+    lastTag = "v3.20.3",
   } = options;
   const directory = await mkdtemp(join(tmpdir(), "ci-release-"));
   const output = join(directory, "github-output");
@@ -73,9 +77,12 @@ const runRelease = async (options: {
 git() {
   case "$*" in
     'fetch --quiet --unshallow origin ${headSha}'|'fetch --quiet origin ${headSha}') return "$HEAD_FETCH" ;;
+    'fetch --quiet --tags origin') return 0 ;;
+    'show ${headSha}:package.json') printf '{"name":"material","version":"%s"}\\n' "$PACKAGE_VERSION" ;;
+    'tag --list v*') printf '%s\\n' "$LAST_TAG" ;;
     'fetch --quiet origin refs/heads/next') return "$NEXT_REF" ;;
     'rev-parse --verify FETCH_HEAD^{commit}') echo next ;;
-    'merge-base next ${headSha}') echo "$MERGE_BASE" ;;
+    'merge-base next ${headSha}') printf '%s\\n' "$MERGE_BASE" ;;
     *) echo "unexpected git command: $*" >&2; exit 99 ;;
   esac
 }
@@ -85,7 +92,7 @@ ${release.run}
         ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: headSha,
         BASE_REF: baseRef, HEAD_REF: headRef,
         NEXT_REF: nextRef ? "0" : "1", HEAD_FETCH: headFetch ? "0" : "1",
-        MERGE_BASE: mergeBase,
+        MERGE_BASE: mergeBase, PACKAGE_VERSION: version, LAST_TAG: lastTag,
       },
       stdout: "pipe",
       stderr: "pipe",
@@ -176,32 +183,62 @@ describe("CI's static step", () => {
     expect(workflow.jobs.changes.outputs?.release_base).toBe("${{ steps.release.outputs.sha }}");
   });
 
-  test("selects the pinned next merge base for a minor release branch cut from next", async () => {
+  test("selects the pinned next merge base for a minor release bump cut from next", async () => {
     const mergeBase = "c".repeat(40);
     const result = await runRelease({ mergeBase });
     expect(result.code, result.stderr).toBe(0);
     expect(result.output).toBe(`sha=${mergeBase}\n`);
   });
 
-  test("a patch release branch cut from main is not gated by next", async () => {
-    const result = await runRelease({ headRef: "release/3.20.1", mergeBase: "d".repeat(40) });
+  test("a patch release bump cut from main is not gated by next", async () => {
+    const result = await runRelease({
+      headRef: "release/3.20.4", version: "3.20.4", lastTag: "v3.20.3", mergeBase: "d".repeat(40),
+    });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
+  });
+
+  test("a minor SemVer bump is gated whatever the branch is named", async () => {
+    for (const headRef of ["release/3.21.1", "Release/3.21.0", "promotion/3.21.0", "other/3.21.0"]) {
+      const mergeBase = "e".repeat(40);
+      const result = await runRelease({ headRef, version: "3.21.0", lastTag: "v3.20.3", mergeBase });
+      expect(result.code, `${headRef}: ${result.stderr}`).toBe(0);
+      expect(result.output, headRef).toBe(`sha=${mergeBase}\n`);
+    }
+  });
+
+  test("a patch SemVer bump is not gated even on a release/X.Y.0 branch name", async () => {
+    const result = await runRelease({
+      headRef: "release/3.21.0", version: "3.20.4", lastTag: "v3.20.3", mergeBase: "d".repeat(40),
+    });
     expect(result.code, result.stderr).toBe(0);
     expect(result.output).toBe("");
   });
 
   test.each([
-    ["Release/3.21.0", "main"],
-    ["RELEASE/3.21.0", "main"],
-    ["other/3.21.0", "main"],
-    ["release/3.21", "main"],
+    ["release/3.21.0", "next"],
     ["release/3.21.0", "Main"],
-  ] as const)("does not select next for %s on base %s", async (headRef, baseRef) => {
+  ] as const)("does not gate %s on base %s", async (headRef, baseRef) => {
     const result = await runRelease({ headRef, baseRef });
     expect(result.code, result.stderr).toBe(0);
     expect(result.output).toBe("");
   });
 
-  test("fails closed for a minor release branch without a readable next origin", async () => {
+  test("does not gate a promotion from next in the release step", async () => {
+    const result = await runRelease({ headRef: "next" });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
+  });
+
+  test("does not gate an unchanged or lower version", async () => {
+    for (const version of ["3.20.3", "3.20.2"]) {
+      const result = await runRelease({ version, lastTag: "v3.20.3" });
+      expect(result.code, `${version}: ${result.stderr}`).toBe(0);
+      expect(result.output, version).toBe("");
+    }
+  });
+
+  test("fails closed without a readable version or last tag, or without a readable next origin", async () => {
     const missingNext = await runRelease({ nextRef: false });
     expect(missingNext.code).not.toBe(0);
     expect(missingNext.output).toBe("");
@@ -211,6 +248,12 @@ describe("CI's static step", () => {
     const noMergeBase = await runRelease({ mergeBase: "" });
     expect(noMergeBase.code).not.toBe(0);
     expect(noMergeBase.output).toBe("");
+    const malformedVersion = await runRelease({ version: "not-a-version" });
+    expect(malformedVersion.code).not.toBe(0);
+    expect(malformedVersion.output).toBe("");
+    const missingTag = await runRelease({ lastTag: "" });
+    expect(missingTag.code).not.toBe(0);
+    expect(missingTag.output).toBe("");
   });
 
   test.each([

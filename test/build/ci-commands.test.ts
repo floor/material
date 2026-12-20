@@ -178,18 +178,18 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect([workflow.jobs["ci-ok"].needs].flat()).not.toContain("speed-readings");
     const tip = "b".repeat(40);
     const earlier = "c".repeat(40);
-    const runGate = (commits: string[], statuses: Record<string, string>) => {
+    const runGate = (commits: string[], statuses: Record<string, string>, nextTip = tip) => {
       const mapScript = Object.entries(statuses)
         .map(([sha, st]) => `if [[ "$2" == *"/${sha}/status"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
         .join("\n");
       const shim = [
-        `git() { if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
+        `git() { if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi; if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
         `gh() { ${mapScript}\n printf '\\n'; }`,
       ].join("\n");
       return Bun.spawnSync(
         ["bash", "-c", shim + "\n" + gate.run],
         { env: {
-          ...process.env, RELEASE_NEXT_SHA: tip,
+          ...process.env, RELEASE_NEXT_SHA: tip, NEXT_TIP: nextTip,
           GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
         }, stdout: "pipe", stderr: "pipe" },
       );
@@ -210,6 +210,43 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const movedAfterGreen = runGate([tip, earlier], { [earlier]: "success" });
     expect(movedAfterGreen.exitCode).toBe(0);
     expect(movedAfterGreen.stdout.toString()).toContain(`nightly status on ${earlier}: success`);
+  });
+
+  test("nightly gate anchors at next's current tip, so a red nightly after the cut blocks", () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    const cut = "c".repeat(40);
+    const later = "d".repeat(40);
+    // The pinned origin (cut) is green. next moved on after the cut to a
+    // commit whose nightly status is red; walking from the pinned origin
+    // would miss it, walking from next's current tip blocks the release.
+    const shim = [
+      `git() {`,
+      `  if [ "$1" = fetch ]; then return 0; fi`,
+      `  if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi`,
+      `  if [ "$1" = rev-list ]; then`,
+      `    case "$*" in`,
+      `      *"$NEXT_TIP"*) printf '%s\\n' "$LATER_SHA" "$CUT_SHA" ;;`,
+      `      *"$CUT_SHA"*) printf '%s\\n' "$CUT_SHA" ;;`,
+      `      *) printf '%s\\n' "$LATER_SHA" "$CUT_SHA" ;;`,
+      `    esac; return 0;`,
+      `  fi`,
+      `  return 0`,
+      `}`,
+      `gh() {`,
+      `  if [[ "$2" == *"/${later}/status"* ]]; then printf 'failure\\n';`,
+      `  elif [[ "$2" == *"/${cut}/status"* ]]; then printf 'success\\n';`,
+      `  else printf '\\n'; fi`,
+      `}`,
+    ].join("\n");
+    const result = Bun.spawnSync(
+      ["bash", "-c", shim + "\n" + gate.run],
+      { env: {
+        ...process.env, RELEASE_NEXT_SHA: cut, NEXT_TIP: later, LATER_SHA: later, CUT_SHA: cut,
+        GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
+      }, stdout: "pipe", stderr: "pipe" },
+    );
+    expect(result.exitCode).toBe(1);
+    expect(result.stdout.toString()).toContain(`release blocked: nightly red on ${later}`);
   });
 
   test("identifies the pinned next origin by release kind, not next's mutable tip", async () => {
@@ -241,18 +278,20 @@ describe("CI (.github/workflows/ci.yml)", () => {
         gitSync(seed, ["commit", "-q", "-m", message]);
         return gitSync(seed, ["rev-parse", "HEAD"]);
       };
-      const mainBase = await commit("base.txt", "base\n", "base");
+      const packageJson = (version: string) => `${JSON.stringify({ name: "material", version }, null, 2)}\n`;
+      const mainBase = await commit("package.json", packageJson("3.20.0"), "base 3.20.0");
+      gitSync(seed, ["tag", "v3.20.0", mainBase]);
       gitSync(seed, ["switch", "-q", "-c", "next"]);
       const nextCut = await commit("next.txt", "cut\n", "next cut");
       const nextTip = await commit("next.txt", "later\n", "next later");
       gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", nextCut]);
-      const releaseHead = await commit("release.txt", "release 3.21.0\n", "release 3.21.0");
+      const releaseHead = await commit("package.json", packageJson("3.21.0"), "release 3.21.0");
       gitSync(seed, ["switch", "-q", "-c", "main-promoted", mainBase]);
       gitSync(seed, ["merge", "--no-ff", "-q", "next", "-m", "promote next"]);
       const promotedMain = gitSync(seed, ["rev-parse", "HEAD"]);
       gitSync(seed, ["switch", "-q", "-c", "release/3.20.1", promotedMain]);
-      const patchHead = await commit("patch.txt", "patch 3.20.1\n", "release 3.20.1");
-      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0", "main-promoted", "release/3.20.1"]);
+      const patchHead = await commit("package.json", packageJson("3.20.1"), "release 3.20.1");
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0", "main-promoted", "release/3.20.1", "--tags"]);
 
       let counter = 0;
       const cloneWork = (): string => {
@@ -292,6 +331,88 @@ describe("CI (.github/workflows/ci.yml)", () => {
       // ancestor; it is still a patch from main and is not gated.
       const patch = await runStep("release", cloneWork(), {
         BASE_REF: "main", HEAD_REF: "release/3.20.1", PR_HEAD_SHA: patchHead,
+      });
+      expect(patch.code, patch.stderr).toBe(0);
+      expect(patch.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("gates release pull requests by their SemVer bump over the last tag, not by branch name", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-semver-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const packageJson = (version: string) => `${JSON.stringify({ name: "material", version }, null, 2)}\n`;
+      const commit = async (file: string, text: string, message: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", message]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      const mainBase = await commit("package.json", packageJson("3.20.3"), "base 3.20.3");
+      gitSync(seed, ["tag", "v3.20.3", mainBase]);
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextCut = await commit("next.txt", "cut\n", "next cut");
+      await commit("next.txt", "later\n", "next later");
+
+      // Minor SemVer bump (3.20.3 -> 3.21.0) on a branch name that does not
+      // end in .0: version decides, so it is cut from next and gated.
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.1", nextCut]);
+      const minorHead = await commit("package.json", packageJson("3.21.0"), "release 3.21.0");
+
+      // Patch SemVer bump (3.20.3 -> 3.20.4) on a branch named .0: version
+      // decides, so it is not a minor release cut from next and is not gated.
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", mainBase]);
+      const patchHead = await commit("package.json", packageJson("3.20.4"), "patch 3.20.4");
+
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.1", "release/3.21.0", "--tags"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      const minor = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.1", PR_HEAD_SHA: minorHead,
+      });
+      expect(minor.code, minor.stderr).toBe(0);
+      expect(minor.output).toContain(`sha=${nextCut}`);
+
+      const patch = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: patchHead,
       });
       expect(patch.code, patch.stderr).toBe(0);
       expect(patch.output).not.toContain("sha=");

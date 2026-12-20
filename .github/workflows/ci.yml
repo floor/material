@@ -262,11 +262,12 @@ jobs:
             exit 1
           fi
           printf 'sha=%s\n' "$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
-      # A minor release branch (release/X.Y.0) is cut from next by weekly-minor;
-      # its origin is the pinned next commit in its history, not next's current
-      # tip. A release/X.Y.N patch branch is cut from main by backport.ts and is
-      # not gated by next's nightly.
-      - name: Identify a minor release branch cut from next
+      # Version decides first: compare the PR head's package.json version with
+      # the last stable tag. A minor or major SemVer bump is a release cut from
+      # next; its pinned origin is the next commit in its history, not next's
+      # current tip. A patch bump (or an unchanged/lower version) is not gated
+      # by next's nightly. Branch names do not decide.
+      - name: Identify a release cut from next by SemVer bump
         id: release
         if: >-
           github.event_name == 'pull_request' &&
@@ -283,21 +284,46 @@ jobs:
           if [ "$BASE_REF" != "main" ]; then
             exit 0
           fi
-          if [[ ! "$HEAD_REF" =~ ^release/[0-9]+\.[0-9]+\.0$ ]]; then
+          # Promotions from next are identified by the promotion step.
+          if [ "$HEAD_REF" = "next" ]; then
             exit 0
           fi
           if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Cannot determine next origin for $HEAD_REF: PR head SHA is missing or invalid"
+            echo "::error::Cannot determine release kind for ${HEAD_REF:-pull request}: PR head SHA is missing or invalid"
             exit 1
+          fi
+          # Fetch the PR head and the release tags so its package version can be
+          # compared with the last stable tag, as the publisher does.
+          if ! git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null &&
+              ! git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: could not fetch PR head $PR_HEAD_SHA"
+            exit 1
+          fi
+          if ! git fetch --quiet --tags origin 2>/dev/null; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: could not fetch tags"
+            exit 1
+          fi
+          version="$(git show "$PR_HEAD_SHA:package.json" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+          tag="$(git tag --list 'v*' 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: package.json version '$version' is not a stable X.Y.Z version"
+            exit 1
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: no stable release tag found"
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          IFS=. read -r tagged_major tagged_minor tagged_patch <<< "${tag#v}"
+          if (( major > tagged_major || (major == tagged_major && minor > tagged_minor) )); then
+            : # minor or major bump: cut from next
+          else
+            # Patch bump, unchanged or lower version: not a minor release.
+            exit 0
           fi
           # Find the next commit the branch was cut from in the PR head's
           # history. next may have moved on later, so fetch enough depth and
           # take the merge base with the PR head rather than requiring the tip.
-          if ! git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null &&
-              ! git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null; then
-            echo "::error::Cannot determine next origin for $HEAD_REF: could not fetch PR head $PR_HEAD_SHA"
-            exit 1
-          fi
           if ! git fetch --quiet origin refs/heads/next 2>/dev/null; then
             echo "::error::Cannot determine next origin for $HEAD_REF: could not fetch next"
             exit 1
@@ -311,9 +337,9 @@ jobs:
           printf 'sha=%s\n' "$origin" >> "$GITHUB_OUTPUT"
       - name: Enforce nightly status on release pull request
         id: nightly_gate
-        # Applies only when the release is cut from next: a next->main
-        # promotion or a minor release/X.Y.0 branch. A release/X.Y.N patch
-        # branch cut from main is never blocked by a red nightly on next.
+        # Applies only when the release is cut from next: the pinned origin
+        # outputs decide whether it is. The nightly anchor is next's current
+        # tip, not the pinned cut, so a red nightly after the cut blocks it.
         if: >-
           github.event_name == 'pull_request' &&
           github.base_ref == 'main' &&
@@ -322,18 +348,22 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_NEXT_SHA: ${{ steps.promotion.outputs.sha || steps.release.outputs.sha }}
         run: |
           set -euo pipefail
-          sha="$RELEASE_NEXT_SHA"
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-            echo "::error::Cannot check nightly status without a valid next SHA"
+          # The pinned origin only decided eligibility above. Walk from next's
+          # current tip so a nightly failure after the cut is seen.
+          if ! git fetch --quiet --shallow-since="48 hours ago" origin refs/heads/next 2>/dev/null &&
+             ! git fetch --quiet --depth=50 origin refs/heads/next 2>/dev/null; then
+            echo "::error::Cannot check nightly status without next's current tip"
+            exit 1
+          fi
+          anchor="$(git rev-parse --verify 'FETCH_HEAD^{commit}' 2>/dev/null || true)"
+          [[ "$anchor" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot check nightly status without next's current tip"
             exit 1
           }
-          git fetch --quiet --shallow-since="48 hours ago" origin "$sha" 2>/dev/null ||
-            git fetch --quiet --depth=50 origin "$sha" 2>/dev/null || true
-          commits=$(git rev-list --first-parent --since="36 hours ago" "$sha" 2>/dev/null || printf '%s\n' "$sha")
-          if [ -z "$commits" ]; then commits="$sha"; fi
+          commits=$(git rev-list --first-parent --since="36 hours ago" "$anchor" 2>/dev/null || printf '%s\n' "$anchor")
+          if [ -z "$commits" ]; then commits="$anchor"; fi
           while IFS= read -r c; do
             [ -n "$c" ] || continue
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')

@@ -353,8 +353,14 @@ export const selectionPicks = ({ checks }: Pick<Selection, "checks">): string[] 
  */
 export const NO_BROWSER_BASELINE = ["changelog:check", "ids:check", "public-names:check"] as const;
 
-const matrixOf = (checks: ReadonlySet<string>): Group[] =>
-  GROUPS.map((group) => ({ ...group, checks: group.checks.filter((check) => checks.has(check)) })).filter((group) => group.checks.length > 0);
+const WIDE_STYLES_BROWSERS = "chromium firefox webkit";
+
+const matrixOf = (checks: ReadonlySet<string>, wideStyles = false): Group[] =>
+  GROUPS.map((group) => ({
+    ...group,
+    browsers: wideStyles && group.group === "styles" ? WIDE_STYLES_BROWSERS : group.browsers,
+    checks: group.checks.filter((check) => checks.has(check)),
+  })).filter((group) => group.checks.length > 0);
 
 const whole = (reason: string, forced = false): Selection =>
   ({ full: true, forced, reason, checks: everyCheck(), matrix: GROUPS.map((group) => ({ ...group })) });
@@ -470,7 +476,7 @@ export const elementIndex = async (components: ReadonlySet<string>): Promise<Ele
     if (file === "index.ts") continue;
     const path = `src/elements/${file}`;
     const text = await Bun.file(path).text();
-    const component = /["']\.\.\/components\/([^/"']+)\//.exec(text)?.[1];
+    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
     if (!component || !components.has(component)) continue;
     byFile.set(path, component);
     for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
@@ -662,6 +668,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
+  let wideStyles = false;
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
     if (scopedPatch && file.startsWith("src/styles/")) {
@@ -670,6 +677,18 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
         for (const comp of styleClosure) changed.add(comp);
         const styles = GROUPS.find((group) => group.group === "styles");
         if (styles) for (const check of styles.checks) checks.add(check);
+        continue;
+      }
+      // An element stylesheet with no component mapping must never narrow to
+      // the single-engine styles group: pick the whole styles group in three
+      // engines. A file every component reads is universal, not narrow.
+      if (file.startsWith("src/styles/elements/")) {
+        if (styleClosure && styleClosure.size >= components.size) {
+          return whole(`${file} is used by every component`);
+        }
+        const styles = GROUPS.find((group) => group.group === "styles");
+        if (styles) for (const check of styles.checks) checks.add(check);
+        wideStyles = true;
         continue;
       }
     }
@@ -715,7 +734,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     forced: false,
     reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
-    matrix: matrixOf(checks),
+    matrix: matrixOf(checks, wideStyles),
   };
 };
 
@@ -840,11 +859,73 @@ export const collectHotPathImporters = (
   for (const comp of components) {
     const entry = `src/styles/components/_${comp}.scss`;
     if (existsSync(join(root, entry))) walkSass(entry, comp, false);
-    // Element pre-upgrade sheets are compiled as their own entry and are not
-    // imported by component sheets; map _<comp>.scss to its component and
-    // follow its own imports (shared and abstract partials).
-    const elementEntry = `src/styles/elements/_${comp}.scss`;
-    if (existsSync(join(root, elementEntry))) walkSass(elementEntry, comp, true);
+  }
+
+  // Element pre-upgrade sheets are compiled as their own entry and are not
+  // imported by component sheets. Map each to its component from the real
+  // references: the element source imports its component folder and names the
+  // tags its specs declare; the sheet names those tags (c.host/tag/...) and
+  // shared element partials are reached through its Sass imports. A sheet with
+  // no such reference stays unmapped, so select() widens it instead of
+  // guessing from the filename.
+  const stripComments = (text: string): string =>
+    text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[ \t])\/\/[^\n]*/g, "$1");
+  const elementSpecs = new Map<string, string>();
+  const elementsSourceDir = join(root, "src/elements");
+  if (existsSync(elementsSourceDir)) {
+    for (const entry of readdirSync(elementsSourceDir)) {
+      if (!entry.endsWith(".ts") || entry === "index.ts") continue;
+      const text = stripComments(readFileSync(join(elementsSourceDir, entry), "utf8"));
+      let component: string | undefined;
+      for (const match of text.matchAll(/["']\.\.\/components\/([^/"']+)(?:\/|["'])/g)) {
+        if (components.has(match[1]!)) {
+          component = match[1]!;
+          break;
+        }
+      }
+      if (!component) continue;
+      for (const match of text.matchAll(/\bname:\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
+      for (const match of text.matchAll(/\bcreate[A-Za-z0-9_]*Spec\(\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
+    }
+  }
+  const elementStylesDir = join(root, "src/styles/elements");
+  const elementSheets = existsSync(elementStylesDir)
+    ? readdirSync(elementStylesDir).filter((entry) => /^_.*\.scss$/.test(entry)).map((entry) => `src/styles/elements/${entry}`)
+    : [];
+  const sheetComponents = new Map<string, Set<string>>();
+  const addSheetComponent = (sheet: string, comp: string): void => {
+    let set = sheetComponents.get(sheet);
+    if (!set) sheetComponents.set(sheet, (set = new Set()));
+    set.add(comp);
+  };
+  for (const sheet of elementSheets) {
+    const text = stripComments(readFileSync(join(root, sheet), "utf8"));
+    for (const match of text.matchAll(/\b(?:host|declarations|overlay|tag)\(\s*["']([a-z0-9-]+)["']\s*\)/g)) {
+      const comp = elementSpecs.get(match[1]!);
+      if (comp) addSheetComponent(sheet, comp);
+    }
+  }
+  // A shared partial affects every element sheet that imports it, directly
+  // or through another shared partial.
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const sheet of elementSheets) {
+      const comps = sheetComponents.get(sheet);
+      if (!comps || comps.size === 0) continue;
+      const text = stripComments(readFileSync(join(root, sheet), "utf8"));
+      for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
+        const target = resolveSass(sheet, match[1]!);
+        if (!target || !target.startsWith("src/styles/elements/")) continue;
+        for (const comp of comps) {
+          const before = sheetComponents.get(target)?.size ?? 0;
+          addSheetComponent(target, comp);
+          if ((sheetComponents.get(target)?.size ?? 0) !== before) changed = true;
+        }
+      }
+    }
+  }
+  for (const [sheet, comps] of sheetComponents) {
+    for (const comp of comps) walkSass(sheet, comp, true);
   }
 
   return importers;
