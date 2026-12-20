@@ -425,8 +425,8 @@ jobs:
     if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted
     runs-on: ubuntu-24.04
     container:
-      # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
-      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      # Playwright 1.66.1 Noble (linux/amd64), with Chromium and its system libraries.
+      image: mcr.microsoft.com/playwright@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e
       options: --ipc=host
     permissions:
       contents: read
