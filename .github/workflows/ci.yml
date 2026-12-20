@@ -309,21 +309,21 @@ jobs:
           printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
       - name: Enforce nightly status on release pull request
         id: nightly_gate
+        # Applies only when the release is cut from next (the head descends from
+        # next: a next->main minor promotion or a release/* cut from next). A
+        # patch release/* cut from main is never blocked by a red nightly on next.
         if: >-
           github.event_name == 'pull_request' &&
           github.base_ref == 'main' &&
-          (startsWith(github.head_ref, 'release/') || github.head_ref == 'next') &&
+          (steps.promotion.outputs.sha != '' || steps.release.outputs.sha != '') &&
           github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_NEXT_SHA: ${{ steps.release.outputs.sha }}
+          RELEASE_NEXT_SHA: ${{ steps.promotion.outputs.sha || steps.release.outputs.sha }}
         run: |
           set -euo pipefail
           sha="$RELEASE_NEXT_SHA"
-          if [ -z "$sha" ]; then
-            sha=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/next | cut -f1)
-          fi
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
             echo "::error::Cannot check nightly status without a valid next SHA"
             exit 1
@@ -1288,24 +1288,25 @@ jobs:
   # cancelled job fails this one. It is the one check branch protection and
   # the merge queue require, under the same name on every event.
   # Speed readings run on a dedicated benchmark host only for minor releases and
-  # hot-path patches. Stubbed until the webhook is configured; triggered manually
-  # at minor releases meanwhile.
+  # hot-path patches. Informational notice only (not required by ci-ok) until
+  # the server posts a commit status that the gate can read.
   speed-readings:
+    name: "speed-readings (notice: run on the server)"
     needs: changes
     if: "needs.changes.result == 'success' && needs.changes.outputs.speed_readings == 'true'"
     runs-on: ubuntu-24.04
     steps:
-      - name: Speed readings hook (stub)
+      - name: Speed readings notice
         env:
           RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
           HOT_PATH: ${{ needs.changes.outputs.hot_path }}
         run: |
           echo "Speed readings required for release_type=$RELEASE_TYPE (hot_path=$HOT_PATH)."
-          echo "Webhook stub: speed readings run on the dedicated benchmark host until the webhook is configured."
+          echo "Notice: run speed readings on the server until the server posts a commit status the gate can read."
 
   ci-ok:
     if: always()
-    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, speed-readings]
+    needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker]
     runs-on: ubuntu-24.04
     steps:
       - name: Every job passed or was skipped
@@ -1349,10 +1350,6 @@ jobs:
                 echo '::error::Patch release pull request with full selection requires comparators to succeed (got ${{ needs.comparators.result }})'
                 exit 1
               fi
-              if [ '${{ needs.changes.outputs.speed_readings }}' = true ] && [ '${{ needs.speed-readings.result }}' != success ]; then
-                echo '::error::Hot-path patch release pull request requires speed-readings to succeed (got ${{ needs.speed-readings.result }})'
-                exit 1
-              fi
             else
               if [ '${{ needs.changes.outputs.full }}:${{ needs.changes.outputs.browser }}' != true:true ]; then
                 echo '::error::Minor release pull request requires the full browser matrix (full=${{ needs.changes.outputs.full }}, browser=${{ needs.changes.outputs.browser }})'
@@ -1365,8 +1362,7 @@ jobs:
                 "browser:${{ needs.browser.result }}" \
                 "identity:${{ needs.identity.result }}" \
                 "comparators:${{ needs.comparators.result }}" \
-                "ssr-worker:${{ needs.ssr-worker.result }}" \
-                "speed-readings:${{ needs.speed-readings.result }}"; do
+                "ssr-worker:${{ needs.ssr-worker.result }}"; do
                 name="${pair%%:*}"
                 result="${pair#*:}"
                 if [ "$result" != success ]; then
@@ -1380,7 +1376,7 @@ jobs:
             echo 'Same-repository pull request uses local gates'
             exit 0
           fi
-          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }} speed-readings=${{ needs.speed-readings.result }}'
+          echo 'changes=${{ needs.changes.result }} static=${{ needs.static.result }} tests=${{ needs.tests.result }} build=${{ needs.build.result }} package=${{ needs.package.result }} size-comment=${{ needs.size-comment.result }} browser=${{ needs.browser.result }} identity=${{ needs.identity.result }} comparators=${{ needs.comparators.result }} ssr-worker=${{ needs.ssr-worker.result }}'
           accept() {
             case "$1" in
               success|skipped) ;;
@@ -1397,7 +1393,6 @@ jobs:
           accept "${{ needs.identity.result }}" identity
           accept "${{ needs.comparators.result }}" comparators
           accept "${{ needs.ssr-worker.result }}" ssr-worker
-          accept "${{ needs.speed-readings.result }}" speed-readings
           if [ '${{ needs.changes.result }}:${{ needs.changes.outputs.covered }}' != success:true ]; then
             if [ '${{ needs.static.result }}:${{ needs.tests.result }}:${{ needs.build.result }}:${{ needs.package.result }}' != success:success:success:success ]; then
               echo '::error::Full CI requires successful static, tests, build and package jobs'

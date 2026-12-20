@@ -167,10 +167,15 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(missing.stdout.toString()).not.toContain("statuses/");
   });
 
-  test("blocks a release PR when the nightly status on next is red or missing within 36h", () => {
+  test("blocks a release PR cut from next when the nightly status is red or missing within 36h, and skips for patches cut from main", () => {
     const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
     expect(gate).toBeDefined();
-    expect(gate.if).toContain("startsWith(github.head_ref, 'release/')");
+    // Runs only when the PR descends from next (promotion or release/* based on next),
+    // never for a patch release/* cut from main.
+    expect(gate.if).toContain("steps.promotion.outputs.sha != '' || steps.release.outputs.sha != ''");
+    expect(gate.if).not.toContain("startsWith(github.head_ref, 'release/')");
+    expect((workflow.jobs["speed-readings"] as unknown as { name?: string }).name).toBe("speed-readings (notice: run on the server)");
+    expect([workflow.jobs["ci-ok"].needs].flat()).not.toContain("speed-readings");
     const tip = "b".repeat(40);
     const earlier = "c".repeat(40);
     const runGate = (commits: string[], statuses: Record<string, string>) => {
@@ -367,7 +372,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
   test("gates ci-ok on every other job, and a skipped job still passes", () => {
     const gate = workflow.jobs["ci-ok"];
     const check = workflow.jobs.check;
-    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue").sort();
+    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue" && name !== "speed-readings").sort();
     expect([gate.needs].flat().sort()).toEqual(jobs);
     expect(gate.if).toBe("always()");
     const body = gate.steps.map(step => step.run ?? "").join("\n");

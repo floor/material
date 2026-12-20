@@ -120,22 +120,21 @@ describe("ci-ok", () => {
   test("release PR enforces scoped requirements by release_type (minor, patch, docs)", () => {
     const minor = { ...full, release_type: "minor", speed_readings: "true" };
     expect(passes({ outputs: minor, results: skipped("size-comment"), releasePr: true })).toBe(true);
-    for (const job of ["changes", "static", "tests", "build", "package", "browser", "identity", "comparators", "ssr-worker", "speed-readings"]) {
+    for (const job of ["changes", "static", "tests", "build", "package", "browser", "identity", "comparators", "ssr-worker"]) {
       expect(passes({ outputs: minor, results: skipped(job), releasePr: true }), `minor skipped ${job}`).toBe(false);
     }
     expect(passes({ outputs: { ...minor, full: "false" }, releasePr: true }), "minor full=false").toBe(false);
     expect(passes({ outputs: { ...minor, browser: "false" }, releasePr: true }), "minor browser=false").toBe(false);
 
     const patch = { ...fast, release_type: "patch", speed_readings: "false" };
-    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators", "speed-readings"), releasePr: true }), "scoped patch").toBe(true);
-    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators", "speed-readings", "browser"), releasePr: true }), "patch skipped browser").toBe(false);
+    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators"), releasePr: true }), "scoped patch").toBe(true);
+    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators", "browser"), releasePr: true }), "patch skipped browser").toBe(false);
     const hotPatch = { ...fast, release_type: "patch", speed_readings: "true" };
     expect(passes({ outputs: hotPatch, results: skipped("size-comment", "comparators"), releasePr: true }), "hot-path patch").toBe(true);
-    expect(passes({ outputs: hotPatch, results: skipped("size-comment", "comparators", "speed-readings"), releasePr: true }), "hot-path patch skipped speed-readings").toBe(false);
 
     const docs = { ...documents, release_type: "docs", full: "false", browser: "false", speed_readings: "false" };
-    expect(passes({ outputs: docs, results: skipped("tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker", "speed-readings"), releasePr: true }), "docs release").toBe(true);
-    expect(passes({ outputs: docs, results: skipped("static", "tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker", "speed-readings"), releasePr: true }), "docs release skipped static").toBe(false);
+    expect(passes({ outputs: docs, results: skipped("tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker"), releasePr: true }), "docs release").toBe(true);
+    expect(passes({ outputs: docs, results: skipped("static", "tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker"), releasePr: true }), "docs release skipped static").toBe(false);
 
     // Even if LOCAL_GATES were somehow true, RELEASE_PR enforces release checks before it.
     expect(passes({ outputs: {}, results: skipped(...jobs), localGates: true, releasePr: true })).toBe(false);
@@ -152,7 +151,7 @@ describe("ci-ok", () => {
   });
 
   test("passes a full run where every job succeeded", () => {
-    expect(passes({ outputs: full, results: skipped("size-comment", "speed-readings") })).toBe(true);
+    expect(passes({ outputs: full, results: skipped("size-comment") })).toBe(true);
   });
 
   for (const job of ["browser", "comparators", "identity", "ssr-worker", "static", "tests", "build", "package"]) {
