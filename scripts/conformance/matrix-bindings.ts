@@ -370,7 +370,7 @@ const progressTailRows: Spec[] = [
   progressTail("stop-size/linear/thick", "Thick stop indicator diameter", "size", "linear/flat/thick-example", canvasReading("stopSize"), "linear.thick.stop-indicator.size", "thick linear"),
   progressTail("track-gap/linear/thick", "Thick active indicator to track gap", "spacing", "linear/flat/thick-example", canvasReading("trackGap"), "linear.thick.track-active-indicator-space", "thick linear"),
   progressTail("stop-trailing/linear/thick", "Thick stop indicator trailing space", "spacing", "linear/flat/thick-example", canvasReading("stopTrailing"), "linear.thick.stop-indicator.trailing-space", "thick linear"),
-  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/wavy/custom-thickness", height("canvas"), "circular.thick.size", "wavy circular"),
+  progressTail("size/circular/thick", "Thick indicator diameter", "size", "circular/wavy/thick-example", height("canvas"), "circular.thick.size", "wavy circular"),
   progressTail("active-thickness/circular/thick", "Thick active indicator thickness", "size", "circular/flat/thick-example", canvasReading("activeThickness"), "circular.thick.active-indicator.thickness", "thick circular"),
   progressTail("track-thickness/circular/thick", "Thick track thickness", "size", "circular/flat/thick-example", canvasReading("trackThickness"), "circular.thick.track.thickness", "thick circular"),
   progressTail("track-gap/circular/thick", "Thick active indicator to track gap", "spacing", "circular/flat/thick-example", canvasReading("trackGap"), "circular.thick.track-active-indicator-space", "thick circular"),

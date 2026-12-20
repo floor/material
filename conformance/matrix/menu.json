@@ -1173,7 +1173,7 @@
       },
       {
         "id": "menu/item-gap/segmented/rest",
-        "property": "Gap between items within a group",
+        "property": "Gap between groups",
         "aspect": "spacing",
         "variant": "segmented",
         "state": "rest",
@@ -1192,14 +1192,14 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SegmentedMenuTokens.kt#L159"
         },
         "material": {
-          "value": "4px",
+          "value": "2px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
-        "note": "Neighbouring 44 dp painted items are centred in contiguous 48 dp target slots, leaving a 4 dp visible gap. The pinned Compose SegmentedGap is between groups, not between items.",
+        "note": "",
         "issue": null
       },
       {
@@ -11039,7 +11039,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "c8edc54b101059aa7f63f5001d5705c79a4994bf32f330a6df0a5dadca5f93dc",
-    "measurementHash": "462f8cfbfbbfbd4585604a9b1d2c5f2cc69f54b6df755650314f9b2197646192"
+    "inputHash": "de90fe7b0a1002ed168e026f88447f6116463391bd288e4524e2b1f8affaaf35",
+    "measurementHash": "42f80cc06050fa179ebdd40bd53607392ff417288735ccb0af2fd0e39547502e"
   }
 }
