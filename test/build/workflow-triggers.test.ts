@@ -54,7 +54,7 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
     const source = await Bun.file(`.github/workflows/${file}`).text();
     const workflow = YAML.parse(source) as {
       on: { workflow_run: unknown };
-      jobs: Record<string, { if: string; steps: { uses?: string; run?: string; with?: Record<string, string> }[] }>;
+      jobs: Record<string, { if: string; steps: { uses?: string; run?: string; with?: Record<string, string | boolean> }[] }>;
     };
     expect(workflow.on.workflow_run).toEqual({ workflows, types: ["completed"] });
     expect(workflow.jobs[job]?.if).toContain(`github.event.workflow_run.path == '${signalPath}'`);
