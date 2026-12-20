@@ -119,7 +119,12 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
             destinations.append(element);
         }
         updateSelection();
-        measure();
+        // New items in an expanded rail are measured at once, so their pills
+        // hug from this frame; a rail being created waits for the batch.
+        if (expanded && constructed)
+            measureNow();
+        else
+            measure();
         if (focusedId) {
             const previous = nodes.get(focusedId);
             const target = previous && !previous.hasAttribute('aria-disabled') ? previous : [...nodes.values()].find(element => !element.hasAttribute('aria-disabled')) || toggle;
@@ -132,6 +137,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     // it; measured again when items or fonts change.
     const hugs = options.indicatorWidth !== 'full-width';
     let measured = false;
+    let constructed = false;
     const startMeasure = (): LabelMeasure | null => {
         if (!hugs || destroyed || !root.isConnected)
             return null;
@@ -360,6 +366,7 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     };
     render();
     synchronize();
+    constructed = true;
     // A config option is the listener registered at creation, ahead of any
     // listener the caller adds afterwards. A listener that destroys the rail
     // during emit no longer skips it: it has already run.
