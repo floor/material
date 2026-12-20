@@ -21,6 +21,8 @@
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
+// The JSON plan includes the engines for a merge into next. CI_LABELS can
+// request Firefox and/or WebKit for a browser-specific fix.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";
@@ -675,6 +677,7 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   }
 
   return ordered.filter(({ check }) => {
+    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
     if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
     return true;
@@ -897,7 +900,16 @@ if (import.meta.main) {
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
-  console.log(json
-    ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison) })
-    : formatGuardChecks(checks, comparison));
+  if (json) {
+    const labels = new Set((process.env.CI_LABELS ?? "").split(/\s+/));
+    const extraEngines = ["firefox", "webkit"].filter(engine => labels.has(`browser:${engine}`));
+    const jobs = checks.flatMap(({ check }) => {
+      const command = guardCommand(check, comparison);
+      const engines = guardKind(check) === "browser" ? ["chromium", ...extraEngines] : ["chromium"];
+      return engines.map(engine => ({ check, command, engine }));
+    });
+    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison), jobs }));
+  } else {
+    console.log(formatGuardChecks(checks, comparison));
+  }
 }

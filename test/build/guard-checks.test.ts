@@ -808,6 +808,24 @@ describe("scripts/guard-checks.ts", () => {
     ].join("\n"));
   });
 
+  test("merge picks omit speed measurements even when their tests or scripts change", () => {
+    const benchmark = "test/benchmarks/core/dom/classes.test.ts";
+    const speedScript = "fixture-speed";
+    const checks = selectGuardChecks({
+      files: ["src/core/dom/classes.ts", benchmark, "package.json"],
+      components,
+      scripts: { ...scripts, [speedScript]: "MTRL_BENCH=1 bun test test/benchmarks/" },
+      imports,
+      matrixInputs,
+      testFiles,
+      packageJsonDiff: { scriptsOnly: true, added: [speedScript], changed: ["bench"], removed: [] },
+    }).map(({ check }) => check);
+    expect(checks).toContain("bun test test/core");
+    expect(checks).not.toContain(`bun test ${benchmark}`);
+    expect(checks).not.toContain(speedScript);
+    expect(checks).not.toContain("bench");
+  });
+
   test("CLI reads head-only scripts and tests from Git while running from the base checkout", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-json-"));
     const git = (...args: string[]): string => {
@@ -845,20 +863,45 @@ describe("scripts/guard-checks.ts", () => {
       expect(git("rev-parse", "HEAD")).toBe(base);
       expect(readFileSync(join(repo, "package.json"), "utf8")).not.toContain("zz-fixture-only");
       expect(existsSync(join(repo, headOnlyTest))).toBe(false);
-      const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
-        cwd: repo,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      expect(child.exitCode, child.stderr.toString()).toBe(0);
-      const lines = child.stdout.toString().trim().split("\n");
-      expect(lines).toHaveLength(1);
-      const parsed = JSON.parse(lines[0]!) as {
-        base: string;
-        head: string;
-        picks: { command: string; kind: string; reason: string }[];
+      const plan = (labels: string) => {
+        const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+          cwd: repo,
+          env: { ...process.env, CI_LABELS: labels },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        const lines = child.stdout.toString().trim().split("\n");
+        expect(lines).toHaveLength(1);
+        return JSON.parse(lines[0]!) as {
+          base: string;
+          head: string;
+          jobs: { check: string; command: string; engine: string }[];
+          picks: { command: string; kind: string; reason: string }[];
+        };
       };
-      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "picks"]);
+      const parsed = plan("");
+      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "jobs", "picks"]);
+      expect(parsed.jobs.map(({ command }) => command)).toEqual(parsed.picks.map(({ command }) => command));
+      expect(new Set(parsed.jobs.map(({ engine }) => engine))).toEqual(new Set(["chromium"]));
+      const browserJobs = (labels: string) => {
+        const { jobs } = plan(labels);
+        expect(jobs.filter(({ check }) => check !== "zz-fixture-only:check"))
+          .toEqual(parsed.jobs.filter(({ check }) => check !== "zz-fixture-only:check"));
+        return jobs.filter(({ check }) => check === "zz-fixture-only:check");
+      };
+      for (const [labels, engines] of [
+        ["", ["chromium"]],
+        ["browser:firefox", ["chromium", "firefox"]],
+        ["full-ci browser:webkit unrelated", ["chromium", "webkit"]],
+        ["browser:webkit browser:firefox browser:webkit", ["chromium", "firefox", "webkit"]],
+      ] as const) {
+        expect(browserJobs(labels)).toEqual(engines.map(engine => ({
+          check: "zz-fixture-only:check",
+          command: "bun run zz-fixture-only:check",
+          engine,
+        })));
+      }
       expect(parsed.base).toBe(base);
       expect(parsed.head).toBe(head);
       expect(parsed.picks[0]).toEqual({ command: "bun run build", kind: "build", reason: "always (first)" });
