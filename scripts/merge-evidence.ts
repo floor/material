@@ -3,8 +3,18 @@
 // pull request's code: every input comes from the GitHub API.
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { checkRequiredJobs, type JobSummary } from "./main-ci-proof";
-import { prPolicyRequest, resolvePrPolicySignal, type SignalPull } from "./pr-policy-signal";
+import {
+  checkRequiredJobs,
+  isOutsideContributor,
+  listOpenPulls,
+  matchesPullRequestRun,
+  otherOpenPullsAtHead,
+  readCommitAgentTrailer,
+  requiresOutsideCommitTrailer,
+  type JobSummary,
+  type OpenPullHead,
+} from "./main-ci-proof";
+import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 
 export type { JobSummary };
 
@@ -23,14 +33,19 @@ export interface Pull {
   number: number;
   state: string;
   draft: boolean;
+  author_association?: string;
   base: { ref: string; sha: string };
-  head: { sha: string };
+  head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
+  commits?: number;
+  changed_files?: number;
   user?: { login?: string; type?: string };
 }
 
 export interface Commit {
   sha: string;
   parents?: { sha: string }[];
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
   commit: { message: string };
 }
 
@@ -63,9 +78,13 @@ export interface RunInfo {
   id: number | string;
   name?: string;
   path?: string;
+  event?: string;
   status: string;
   conclusion: string | null;
   head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
   html_url?: string;
 }
 
@@ -96,7 +115,10 @@ export interface EvidenceInput {
   pull: Pull;
   branchTip: string;
   changedFiles: string[];
+  fileCount?: number;
   extraCorePaths?: string[];
+  openPulls?: OpenPullHead[];
+  headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
@@ -152,14 +174,15 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-/** Labs named by non-merge commits' Agent trailers, in commit order. */
+export { readCommitAgentTrailer as commitAgentTrailer };
+/** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
 export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const line = agentLineOf(commit.commit?.message);
-    if (!line) continue;
-    const lab = labOf(line, rules);
+    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (!model) continue;
+    const lab = labOf(model, rules);
     if (lab && !labs.includes(lab)) labs.push(lab);
   }
   return labs;
@@ -292,8 +315,27 @@ const commentVerdict = (body: string, head: string): "approve" | "changes" | nul
   return verdict;
 };
 
-/** Our signatures and gate logs come from the organization account (owner, member or collaborator). */
-const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+/**
+ * GitHub REST API pagination caps:
+ * - List commits on a pull request: max 250 commits
+ *   https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request
+ * - List pull requests files: max 3000 files
+ *   https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files
+ */
+export const PR_COMMITS_CAP = 250;
+export const PR_FILES_CAP = 3000;
+
+/** The gate's own files are always core, even if edited out of the vendored rules. */
+export const GATE_CORE_PATHS: readonly string[] = [
+  "scripts/merge-evidence.ts",
+  ".github/merge-evidence-rules.json",
+  "scripts/main-ci-proof.ts",
+  "scripts/pr-policy-signal.ts",
+  "scripts/release/backport-label.ts",
+];
+
+/** Our signatures and gate logs come from the organization account (owner or member). */
+const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER"]);
 const trustedAuthor = (item: { author_association?: string }): boolean =>
   TRUSTED_ASSOCIATIONS.has(item.author_association ?? "");
 
@@ -317,14 +359,14 @@ const compileGlob = (glob: string): RegExp => {
   return new RegExp(`${source}$`);
 };
 
-/** Derive the lane from the pull request's changed files against the rules' corePaths and resolved base theme imports. */
+/** Derive the lane from the pull request's changed files against the rules' corePaths, built-in gate paths and resolved base theme imports. */
 export const laneOfChangedFiles = (
   changedFiles: string[],
   rules: MergeEvidenceRules,
   extraCorePaths: readonly string[] = [],
 ): "fast" | "core" => {
   const patterns = (Array.isArray(rules.corePaths) ? rules.corePaths : []).map(compileGlob);
-  const extra = new Set(extraCorePaths);
+  const extra = new Set([...GATE_CORE_PATHS, ...extraCorePaths]);
   return changedFiles.some(file => extra.has(file) || patterns.some(pattern => pattern.test(file))) ? "core" : "fast";
 };
 
@@ -429,101 +471,176 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
+  const commitCount = Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
+  if (commitCount >= PR_COMMITS_CAP) {
+    gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
+  }
+  const fileCount = Math.max(input.fileCount ?? changedFiles.length, typeof pull.changed_files === "number" ? pull.changed_files : 0);
+  if (fileCount >= PR_FILES_CAP) {
+    gaps.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
+  }
+
+  if (Array.isArray(input.openPulls)) {
+    const otherOpenPrs = otherOpenPullsAtHead(input.openPulls, head, pull.number);
+    if (otherOpenPrs.length > 0) {
+      gaps.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
+    }
+  }
+
+  const outsidePr = isOutsideContributor(pull);
   const authors = authorLabs(commits, rules);
-  if (authors.length === 0) gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+  let unattributedCommits = 0;
+  for (const commit of commits) {
+    if ((commit.parents?.length ?? 0) > 1) continue;
+    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (model !== null) {
+      if (!labOf(model, rules)) {
+        unattributedCommits++;
+        gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
+      }
+      continue;
+    }
+    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
+      unattributedCommits++;
+      gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+    }
+  }
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
+    gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+  }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
   if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
   const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
 
-  const marker = String(rules.gateLog.marker ?? "");
-  const gateComments = comments.filter(comment =>
-    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-  const atHead = gateComments
-    .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
-    .filter(entry => entry.parsed.head === head);
-
   let loggedLane: string | undefined;
   let next: string | undefined;
   let fullCi: string[] = [];
-  if (gateComments.length === 0) {
-    gaps.push("no gate log v1 comment on the PR");
-  } else if (atHead.length === 0) {
-    gaps.push(`no gate log v1 comment at head ${head}`);
-  } else if (atHead.length > 1) {
-    gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
-  } else {
-    const { parsed } = atHead[0]!;
-    gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
-    loggedLane = parsed.lane;
-    next = parsed.next;
-    fullCi = parsed.fullCi;
-    if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
-      gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
-    }
-    if (next) {
-      const headContains = await statusOf(input.compare, next, head);
-      if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
-        gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
+
+  if (outsidePr) {
+    const matchingCi = (input.headRuns ?? [])
+      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
+      .sort((a, b) => Number(b.id) - Number(a.id));
+    const latestCi = matchingCi[0];
+    if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
+      gaps.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
+    } else {
+      const id = String(latestCi.id);
+      let jobs: JobSummary[] | null = null;
+      try {
+        jobs = await input.runJobs(id);
+      } catch {
+        jobs = null;
       }
-      const baseContains = await statusOf(input.compare, next, branchTip);
-      if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
-        gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
-      }
-    }
-    for (const id of fullCi) {
-      const run = await input.run(id);
-      if (!run) {
-        gaps.push(`named full CI run ${id} could not be read`);
-      } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-        gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
-      } else if (run.head_sha !== head) {
-        gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
-      } else if (run.status !== "completed") {
-        gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
-      } else if (run.conclusion !== "success") {
-        gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
+      if (!jobs) {
+        gaps.push(`outside PR CI run ${id} jobs could not be read`);
       } else {
-        let jobs: JobSummary[] | null = null;
-        try {
-          jobs = await input.runJobs(id);
-        } catch {
-          jobs = null;
-        }
-        if (!jobs) {
-          gaps.push(`named full CI run ${id} jobs could not be read`);
+        // The workflow's aggregate knows which browser and comparator jobs
+        // were required. A local-gate shortcut can also report green, but its
+        // changes job never classified the pull request.
+        const changes = jobs.find((job) => job.name === "changes");
+        const aggregate = jobs.find((job) => job.name === "ci-ok");
+        if (changes?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
+        } else if (aggregate?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
         } else {
-          const badFamilies = checkRequiredJobs(jobs);
-          if (badFamilies.length > 0) {
-            gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+          fullCi = [id];
+        }
+      }
+    }
+  } else {
+    const marker = String(rules.gateLog.marker ?? "");
+    const gateComments = comments.filter(comment =>
+      !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+    const atHead = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
+      .filter(entry => entry.parsed.head === head);
+
+    if (gateComments.length === 0) {
+      gaps.push("no gate log v1 comment on the PR");
+    } else if (atHead.length === 0) {
+      gaps.push(`no gate log v1 comment at head ${head}`);
+    } else if (atHead.length > 1) {
+      gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else {
+      const { parsed } = atHead[0]!;
+      gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      loggedLane = parsed.lane;
+      next = parsed.next;
+      fullCi = parsed.fullCi;
+      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+        gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
+      }
+      if (next) {
+        const headContains = await statusOf(input.compare, next, head);
+        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
+          gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
+        }
+        const baseContains = await statusOf(input.compare, next, branchTip);
+        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
+          gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
+        }
+      }
+      for (const id of fullCi) {
+        const run = await input.run(id);
+        if (!run) {
+          gaps.push(`named full CI run ${id} could not be read`);
+        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
+          gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.head_sha !== head) {
+          gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
+        } else if (run.status !== "completed") {
+          gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
+        } else if (run.conclusion !== "success") {
+          gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
+        } else {
+          let jobs: JobSummary[] | null = null;
+          try {
+            jobs = await input.runJobs(id);
+          } catch {
+            jobs = null;
+          }
+          if (!jobs) {
+            gaps.push(`named full CI run ${id} jobs could not be read`);
+          } else {
+            const badFamilies = checkRequiredJobs(jobs);
+            if (badFamilies.length > 0) {
+              gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            }
           }
         }
       }
     }
   }
 
-  const lane = loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined;
+  const lane = outsidePr
+    ? derivedLane
+    : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
 
-  const events = signatureEvents(comments, reviews, rules, head);
-  const latest = new Map<string, SignatureEvent>();
-  for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
-  const reviewerLabs = [...latest.values()]
-    .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
-    .map(event => event.lab)
-    .sort();
-  const changesRequested = [...latest.values()]
-    .filter(event => event.verdict === "changes")
-    .map(event => event.lab)
-    .sort();
-  if (changesRequested.length > 0) {
-    gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
-  }
+  let reviewerLabs: string[] = [];
+  if (!outsidePr) {
+    const events = signatureEvents(comments, reviews, rules, head);
+    const latest = new Map<string, SignatureEvent>();
+    for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
+    reviewerLabs = [...latest.values()]
+      .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
+      .map(event => event.lab)
+      .sort();
+    const changesRequested = [...latest.values()]
+      .filter(event => event.verdict === "changes")
+      .map(event => event.lab)
+      .sort();
+    if (changesRequested.length > 0) {
+      gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
+    }
 
-  if (lane !== undefined) {
-    const laneRule = rules.lanes[lane];
-    if (!laneRule) {
-      gaps.push(`rules have no lane ${lane}`);
-    } else if (reviewerLabs.length < laneRule.reviewers) {
-      gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+    if (lane !== undefined) {
+      const laneRule = rules.lanes[lane];
+      if (!laneRule) {
+        gaps.push(`rules have no lane ${lane}`);
+      } else if (reviewerLabs.length < laneRule.reviewers) {
+        gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
     }
   }
 
@@ -552,7 +669,7 @@ export const prNumberFromEvent = (eventName: string, payload: unknown): number |
   return typeof number === "number" && Number.isSafeInteger(number) && number > 0 ? number : null;
 };
 
-type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
+type Request = PrSignalRequest;
 
 const list = async <T>(api: Request, path: string): Promise<T[]> => {
   const values: T[] = [];
@@ -731,6 +848,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   let result: EvidenceResult;
   try {
+    const outsidePr = isOutsideContributor(pull);
     const settled = await Promise.allSettled([
       list<Commit>(request, `pulls/${pr}/commits`),
       listCommentsGraphQL(repository, token, pr, apiBase),
@@ -738,17 +856,27 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
       request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
       resolveThemeCorePaths(readBaseFile),
+      listOpenPulls(request),
+      outsidePr
+        ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
+          const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
+          if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
+          return data.workflow_runs;
+        })
+        : Promise.resolve<RunInfo[]>([]),
     ]);
     for (const outcome of settled) {
       if (outcome.status === "rejected") throw outcome.reason;
     }
-    const [commits, comments, reviews, files, branch, extraCorePaths] = [
+    const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
       (settled[0] as PromiseFulfilledResult<Commit[]>).value,
       (settled[1] as PromiseFulfilledResult<Comment[]>).value,
       (settled[2] as PromiseFulfilledResult<Review[]>).value,
       (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
       (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
       (settled[5] as PromiseFulfilledResult<string[]>).value,
+      (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
+      (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
     ];
 
     const changedFiles = files.flatMap(file =>
@@ -762,7 +890,10 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       pull,
       branchTip: branch.commit.sha,
       changedFiles,
+      fileCount: files.length,
       extraCorePaths,
+      openPulls,
+      headRuns,
       commits,
       comments,
       reviews,
@@ -846,7 +977,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     const body = await statusResponse.text();
     throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
   }
-  return result.ok ? 0 : 1;
+  return 0;
 }
 
 if (import.meta.main) {
