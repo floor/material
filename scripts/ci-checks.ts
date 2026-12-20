@@ -20,6 +20,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { isHotPath } from "./release-scope";
 
 export interface Group {
   /** The job's name: `browser (<group>)`. */
@@ -353,14 +354,8 @@ export const selectionPicks = ({ checks }: Pick<Selection, "checks">): string[] 
  */
 export const NO_BROWSER_BASELINE = ["changelog:check", "ids:check", "public-names:check"] as const;
 
-const WIDE_STYLES_BROWSERS = "chromium firefox webkit";
-
-const matrixOf = (checks: ReadonlySet<string>, wideStyles = false): Group[] =>
-  GROUPS.map((group) => ({
-    ...group,
-    browsers: wideStyles && group.group === "styles" ? WIDE_STYLES_BROWSERS : group.browsers,
-    checks: group.checks.filter((check) => checks.has(check)),
-  })).filter((group) => group.checks.length > 0);
+const matrixOf = (checks: ReadonlySet<string>): Group[] =>
+  GROUPS.map((group) => ({ ...group, checks: group.checks.filter((check) => checks.has(check)) })).filter((group) => group.checks.length > 0);
 
 const whole = (reason: string, forced = false): Selection =>
   ({ full: true, forced, reason, checks: everyCheck(), matrix: GROUPS.map((group) => ({ ...group })) });
@@ -630,8 +625,6 @@ export interface SelectInput {
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
   packageJsonVersionOnly?: boolean;
-  /** For hot-path patches: maps a file under src/core, src/elements, src/theme, or src/styles to the components that transitively import it. */
-  hotPathImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -645,7 +638,7 @@ export interface SelectInput {
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -672,49 +665,17 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     };
   }
   const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
+  if (scopedPatch && files.some(isHotPath)) return whole("patch release touches a hot path: the full matrix");
   if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
-  let wideStyles = false;
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
-    if (scopedPatch && file.startsWith("src/styles/")) {
-      const styleClosure = hotPathImporters?.get(file);
-      if (styleClosure && styleClosure.size > 0 && styleClosure.size < components.size) {
-        for (const comp of styleClosure) changed.add(comp);
-        const styles = GROUPS.find((group) => group.group === "styles");
-        if (styles) for (const check of styles.checks) checks.add(check);
-        continue;
-      }
-      // An element stylesheet with no component mapping must never narrow to
-      // the single-engine styles group: pick the whole styles group in three
-      // engines. A file every component reads is universal, not narrow.
-      if (file.startsWith("src/styles/elements/")) {
-        if (styleClosure && styleClosure.size >= components.size) {
-          return whole(`${file} is used by every component`);
-        }
-        const styles = GROUPS.find((group) => group.group === "styles");
-        if (styles) for (const check of styles.checks) checks.add(check);
-        wideStyles = true;
-        continue;
-      }
-    }
     const asked = classify(file, components, scripts, elements);
-    if (asked.kind === "full") {
-      const closure = scopedPatch ? hotPathImporters?.get(file) : undefined;
-      if (closure && closure.size > 0 && closure.size < components.size) {
-        for (const comp of closure) changed.add(comp);
-        if (file.startsWith("src/styles/")) {
-          const styles = GROUPS.find((group) => group.group === "styles");
-          if (styles) for (const check of styles.checks) checks.add(check);
-        }
-        continue;
-      }
-      return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
-    }
+    if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
   }
@@ -744,7 +705,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     forced: false,
     reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
-    matrix: matrixOf(checks, wideStyles),
+    matrix: matrixOf(checks),
   };
 };
 
@@ -762,6 +723,8 @@ export const componentFolders = async (): Promise<Set<string>> => {
  * For hot-path patches (`src/core/`, `src/elements/`, `src/theme/`, `src/styles/`),
  * maps each hot-path source file to the set of components that transitively
  * import it (via TS relative imports or Sass `@use`/`@forward`/`@import`).
+ * The release selector uses the full matrix until the browser runner supports
+ * running the dependent checks in each engine.
  */
 export const collectHotPathImporters = (
   root: string,
@@ -961,7 +924,6 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
-  const hotPathImporters = releaseType === "patch" ? collectHotPathImporters(process.cwd(), components, elements) : undefined;
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -972,7 +934,6 @@ if (import.meta.main && process.argv[2] === "select") {
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
-    hotPathImporters,
     components,
     scripts,
     imports: await componentImports(components),

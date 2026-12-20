@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { classifyReleasePr, isHotPath, isPackageJsonVersionOnly, parseSemver } from "../../scripts/release-scope";
-import { collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, NO_CHECK_OF_ITS_OWN, select } from "../../scripts/ci-checks";
+import { collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, select } from "../../scripts/ci-checks";
 import { checkPublishJobs, verifyPrTestedTreeRun } from "../../scripts/main-ci-proof";
 
 describe("release-scope (release PR into main)", () => {
@@ -71,7 +71,7 @@ describe("release-scope (release PR into main)", () => {
     expect(selection.checks.length).toBeLessThan(30);
   });
 
-  test("patch release on a hot path runs changed closure plus speed readings", () => {
+  test("patch release on a hot path runs the full matrix plus speed readings", () => {
     for (const file of ["src/core/dom.ts", "src/elements/define.ts", "src/theme/index.ts", "src/styles/abstract/_mixins.scss"]) {
       const res = classifyReleasePr({
         files: ["package.json", "CHANGELOG.md", file],
@@ -82,7 +82,7 @@ describe("release-scope (release PR into main)", () => {
       expect(res.releaseType).toBe("patch");
       expect(res.hotPath).toBe(true);
       expect(res.speedReadings).toBe(true);
-      expect(res.runAll).toBe(false);
+      expect(res.runAll).toBe(true);
     }
   });
 
@@ -133,45 +133,23 @@ describe("release-scope (release PR into main)", () => {
     }).releaseType).toBe("patch");
   });
 
-  test("patch release on a hot path narrows to dependent components' closure instead of full 256", async () => {
+  test("patches on shared source and Sass partials select the full matrix", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
-    const elements = await elementIndex(components);
     const imports = await componentImports(components);
-    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    // Narrow src/core/ file (used by a subset of components with browser checks).
-    const selection = select({
-      files: ["package.json", "CHANGELOG.md", "src/core/shapes/material.ts"],
-      event: "pull_request",
-      base: "main",
-      fastTier: false,
-      releaseType: "patch",
-      packageJsonVersionOnly: true,
-      hotPathImporters,
-      components,
-      scripts,
-      imports,
-      elements,
-    });
-    expect(selection.full).toBe(false);
-    expect(selection.checks.length).toBeGreaterThan(0);
-    expect(selection.checks.length).toBeLessThan(30);
-
-    // Universal src/core/ file (imported by components without their own browser check) fails closed to full.
-    const universal = select({
-      files: ["package.json", "CHANGELOG.md", "src/core/dom/create.ts"],
-      event: "pull_request",
-      base: "main",
-      fastTier: false,
-      releaseType: "patch",
-      packageJsonVersionOnly: true,
-      hotPathImporters,
-      components,
-      scripts,
-      imports,
-      elements,
-    });
-    expect(universal.full).toBe(true);
+    for (const file of ["src/core/shapes/material.ts", "src/core/dom/create.ts", "src/styles/abstract/chips/_assist.scss"]) {
+      const selection = select({
+        files: ["package.json", "CHANGELOG.md", file],
+        base: "main",
+        releaseType: "patch",
+        packageJsonVersionOnly: true,
+        components,
+        scripts,
+        imports,
+      });
+      expect(selection.full, file).toBe(true);
+      expect(selection.matrix, file).toEqual(GROUPS);
+    }
   });
 
   test("version decides first: minor bump with only CHANGELOG and package.json is still minor", () => {
@@ -187,152 +165,69 @@ describe("release-scope (release PR into main)", () => {
     expect(res.docsOnly).toBe(false);
   });
 
-  test("patch release on a style partial picks dependent components in three engines", async () => {
-    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
-    const components = await componentFolders();
-    const elements = await elementIndex(components);
-    const imports = await componentImports(components);
-    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    const selection = select({
-      files: ["package.json", "CHANGELOG.md", "src/styles/abstract/chips/_assist.scss"],
-      event: "pull_request",
-      base: "main",
-      fastTier: false,
-      releaseType: "patch",
-      packageJsonVersionOnly: true,
-      hotPathImporters,
-      components,
-      scripts,
-      imports,
-      elements,
+  for (const [file, mapped] of [
+    ["src/styles/elements/_index.scss", false],
+    ["src/styles/elements/_button.scss", true],
+  ] as const) {
+    test(`patch release on ${file} selects the full browser matrix`, async () => {
+      const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+      const components = await componentFolders();
+      const elements = await elementIndex(components);
+      const imports = await componentImports(components);
+      const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+      expect(hotPathImporters.has(file)).toBe(mapped);
+      const selection = select({
+        files: ["package.json", "CHANGELOG.md", file],
+        base: "main",
+        releaseType: "patch",
+        packageJsonVersionOnly: true,
+        components,
+        scripts,
+        imports,
+        elements,
+      });
+      expect(selection.full).toBe(true);
+      expect(selection.matrix).toEqual(GROUPS);
     });
-    expect(selection.full).toBe(false);
-    expect(selection.checks.length).toBeGreaterThan(0);
-    expect(selection.checks.length).toBeLessThan(40);
-    expect(selection.matrix.some((g) => g.browsers.includes("firefox") && g.browsers.includes("webkit"))).toBe(true);
-  });
+  }
 
-  test("patch release on an element partial maps to its component and runs in three engines", async () => {
-    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+  test("element stylesheet ownership follows real component references", async () => {
     const components = await componentFolders();
     const elements = await elementIndex(components);
-    const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    for (const [file, component, expectedCheck] of [
-      ["src/styles/elements/_button.scss", "button", "button-part-position:check"],
-      ["src/styles/elements/_snackbar.scss", "snackbar", "snackbar-conformance:check"],
+    for (const [file, component] of [
+      ["src/styles/elements/_button.scss", "button"],
+      ["src/styles/elements/_snackbar.scss", "snackbar"],
+      ["src/styles/elements/_navigation-drawer.scss", "drawer"],
+      ["src/styles/elements/_app-bar.scss", "top-app-bar"],
+      ["src/styles/elements/_app-bars.scss", "top-app-bar"],
+      ["src/styles/elements/_select.scss", "select"],
+      ["src/styles/elements/_shared-drawer.scss", "drawer"],
+      ["src/styles/elements/_shared-app-bar.scss", "top-app-bar"],
     ] as const) {
-      expect([...(hotPathImporters.get(file) ?? [])]).toContain(component);
-      const selection = select({
-        files: ["package.json", "CHANGELOG.md", file],
-        event: "pull_request",
-        base: "main",
-        fastTier: false,
-        releaseType: "patch",
-        packageJsonVersionOnly: true,
-        hotPathImporters,
-        components,
-        scripts,
-        imports,
-        elements,
-      });
-      expect(selection.full, file).toBe(false);
-      expect(selection.checks, file).toContain(expectedCheck);
-      expect(
-        selection.matrix.some((group) => ["chromium", "firefox", "webkit"].every((browser) => group.browsers.split(" ").includes(browser))),
-        `${file} runs in three engines`,
-      ).toBe(true);
+      expect([...(hotPathImporters.get(file) ?? [])], file).toContain(component);
     }
   });
 
-  test("element stylesheets whose names differ from component folders map through real references", async () => {
+  test("every element stylesheet patch takes the full browser matrix", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
-    const elements = await elementIndex(components);
     const imports = await componentImports(components);
-    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    for (const [file, component, expectedCheck] of [
-      ["src/styles/elements/_navigation-drawer.scss", "drawer", "drawer:check"],
-      ["src/styles/elements/_app-bar.scss", "top-app-bar", "top-app-bar:check"],
-      ["src/styles/elements/_app-bars.scss", "top-app-bar", "top-app-bar:check"],
-      ["src/styles/elements/_select.scss", "select", "select:check"],
-      ["src/styles/elements/_shared-drawer.scss", "drawer", "drawer:check"],
-      ["src/styles/elements/_shared-app-bar.scss", "top-app-bar", "top-app-bar:check"],
-    ] as const) {
-      expect([...(hotPathImporters.get(file) ?? [])].sort(), file).toContain(component);
-      const selection = select({
-        files: ["package.json", "CHANGELOG.md", file],
-        event: "pull_request",
-        base: "main",
-        fastTier: false,
-        releaseType: "patch",
-        packageJsonVersionOnly: true,
-        hotPathImporters,
-        components,
-        scripts,
-        imports,
-        elements,
-      });
-      expect(selection.full, file).toBe(false);
-      expect(selection.checks, file).toContain(expectedCheck);
-      expect(
-        selection.matrix.some((group) => ["chromium", "firefox", "webkit"].every((browser) => group.browsers.split(" ").includes(browser))),
-        `${file} runs in three engines`,
-      ).toBe(true);
-    }
-  });
-
-  test("every element stylesheet maps to a component check or the wide styles set in three engines", async () => {
-    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
-    const components = await componentFolders();
-    const elements = await elementIndex(components);
-    const imports = await componentImports(components);
-    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    const styles = GROUPS.find((group) => group.group === "styles")!;
-    const styleChecks = new Set(styles.checks);
     const files = readdirSync("src/styles/elements").filter((entry) => entry.endsWith(".scss"));
     expect(files.length).toBeGreaterThan(0);
     for (const name of files) {
       const file = `src/styles/elements/${name}`;
       const selection = select({
         files: ["package.json", "CHANGELOG.md", file],
-        event: "pull_request",
         base: "main",
-        fastTier: false,
         releaseType: "patch",
         packageJsonVersionOnly: true,
-        hotPathImporters,
         components,
         scripts,
         imports,
-        elements,
       });
-      const closure = hotPathImporters.get(file);
-      const mapped = closure !== undefined && closure.size > 0 && closure.size < components.size;
-      if (mapped) {
-        // A closure that reaches a component with no check of its own runs
-        // the full matrix (badge, and _config which every element imports).
-        if (selection.full) {
-          expect(
-            [...closure].some((component) => NO_CHECK_OF_ITS_OWN.includes(component)),
-            `${file} runs the full matrix only through a component with no check of its own`,
-          ).toBe(true);
-          continue;
-        }
-        expect(
-          selection.checks.some((check) => !styleChecks.has(check)),
-          `${file} maps to ${[...closure].sort().join(", ")} and picks at least one component check`,
-        ).toBe(true);
-        expect(
-          selection.matrix.some((group) => ["chromium", "firefox", "webkit"].every((browser) => group.browsers.split(" ").includes(browser))),
-          `${file} runs in three engines`,
-        ).toBe(true);
-      } else {
-        expect(selection.full, `${file} is unmapped and stays out of the full matrix`).toBe(false);
-        expect(selection.checks.slice().sort(), `${file} is unmapped and picks the wide styles set`).toEqual([...styles.checks].sort());
-        const stylesGroup = selection.matrix.find((group) => group.group === "styles");
-        expect(stylesGroup?.browsers, `${file} wide styles run in three engines`).toBe("chromium firefox webkit");
-      }
+      expect(selection.full, file).toBe(true);
+      expect(selection.matrix, file).toEqual(GROUPS);
     }
   });
 
