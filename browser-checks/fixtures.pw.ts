@@ -1,6 +1,6 @@
 /** What the fixtures give a converted check, in every engine. */
 import assert from "node:assert/strict";
-import { test, type Page } from "./fixtures";
+import { engines, test, type Page } from "./fixtures";
 
 const width = (page: Page): Promise<number> => page.evaluate(() => innerWidth);
 const reduced = (page: Page): Promise<boolean> =>
@@ -34,5 +34,19 @@ test.describe("the default", () => {
   test("page: the file's options, in Chromium's worktree profile too", async ({ page }) => {
     assert.equal(await width(page), 640);
     assert.equal(await reduced(page), true);
+  });
+});
+
+test.describe("engines", () => {
+  engines("webkit");
+
+  // A skipped project must not pay for the file's setup, or run a check an
+  // imported function launches by itself.
+  test.beforeAll(({ browserName }) => {
+    assert.equal(browserName, "webkit", "beforeAll ran in a project the check is skipped in");
+  });
+
+  test("the check and its beforeAll run only in the engines named", ({ browserName }) => {
+    assert.equal(browserName, "webkit");
   });
 });
