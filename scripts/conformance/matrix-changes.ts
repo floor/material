@@ -5,10 +5,13 @@ import {
   componentPath, matrixIndexPath, readMatrixIndex, sameMatrixIndexContent, type MatrixIndex,
 } from "./matrix-store";
 
-const comparisonCode = [
+export const comparisonCode = [
   "scripts/conformance/matrix-inputs.ts",
   "scripts/conformance/matrix-hash.ts",
   "scripts/conformance/matrix-changes.ts",
+  "scripts/conformance/matrix-store.ts",
+  "scripts/conformance/check.ts",
+  "scripts/conformance/matrix-plants.ts",
   "scripts/conformance/overrides.ts",
   "scripts/conformance/resolver-rule-path.ts",
 ];
@@ -112,7 +115,12 @@ export async function compareMatrix(
   } catch {
     return { components: all, reason: "base inputs cannot be read" };
   }
-  const current = await headInputs(root);
+  let current: Map<string, string>;
+  try {
+    current = await headInputs(root);
+  } catch {
+    return { components: all, reason: "head inputs cannot be read" };
+  }
   const rosterMatches = current.size === ids.length && previous.size === ids.length &&
     ids.every(id => current.has(id) && previous.has(id));
   if (!rosterMatches) return { components: all, reason: "matrix input roster differs" };

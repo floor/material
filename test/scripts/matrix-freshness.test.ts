@@ -4,8 +4,10 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { checkMatrixProvenance, sourceHash } from "../../scripts/check-matrix-provenance";
-import { changedComponents, referenceRulesChanged } from "../../scripts/conformance/matrix-changes";
-import { matrixBindingsClosure } from "../../scripts/conformance/matrix-inputs";
+import { changedComponents, comparisonCode, referenceRulesChanged } from "../../scripts/conformance/matrix-changes";
+import {
+  matrixBindings, matrixBindingsClosure, matrixHashedPaths, scriptValueImportClosure,
+} from "../../scripts/conformance/matrix-inputs";
 import { migrateMatrix } from "../../scripts/conformance/matrix-migrate";
 import { componentPath, componentRecord, matrixIndexPath, matrixJson, writeMatrixFile } from "../../scripts/conformance/matrix-store";
 
@@ -75,9 +77,8 @@ function fixture() {
     "];",
     "",
   ].join("\n"));
-  for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
-    write(root, `scripts/conformance/${name}.ts`, `// fixture ${name}\n`);
-  }
+  for (const path of comparisonCode) write(root, path, `// fixture ${path}\n`);
+  write(root, "scripts/conformance/token-tables/button.ts", "export default {};\n");
   write(root, "conformance/reference.json", matrixJson(reference));
   write(root, "conformance/spec-values.json", "{}\n");
   write(root, "package.json", matrixJson({ name: "fixture", version: "1.0.0" }));
@@ -208,13 +209,24 @@ describe("matrix freshness comparison", () => {
     expect(await changedComponents(root, ids, legacyBase)).toEqual(ids);
   });
 
+  test("a change under token-tables/ measures every component", async () => {
+    const { root, base } = fixture();
+    write(root, "scripts/conformance/token-tables/button.ts", "export default { changed: true };\n");
+    expect(await changedComponents(root, ids, base)).toEqual(ids);
+  });
+
+  test("unreadable head inputs fail closed to every component", async () => {
+    const { root, base } = fixture();
+    rmSync(join(root, "scripts/conformance/button.ts"));
+    expect(await changedComponents(root, ids, base)).toEqual(ids);
+  });
+
   test("a change to the comparison's own code measures every component", async () => {
     const { root, base } = fixture();
-    for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
-      const path = `scripts/conformance/${name}.ts`;
-      write(root, path, `// changed ${name}\n`);
+    for (const path of comparisonCode) {
+      write(root, path, `// changed ${path}\n`);
       expect(await changedComponents(root, ids, base)).toEqual(ids);
-      write(root, path, `// fixture ${name}\n`);
+      write(root, path, `// fixture ${path}\n`);
     }
   });
 
@@ -275,6 +287,29 @@ test("the real bindings closure includes token-tables.ts and the token-tables fo
   expect(await matrixBindingsClosure(resolve(import.meta.dir, "../.."))).toEqual(
     expect.arrayContaining(["scripts/conformance/token-tables.ts", "scripts/conformance/token-tables/"]),
   );
+});
+
+test("every script reachable from check.ts is hashed, in the bindings closure, compared, or a named exception", async () => {
+  const root = resolve(import.meta.dir, "../..");
+  const hashed = await matrixHashedPaths(root, await matrixBindings(root));
+  const bindings = new Set(await matrixBindingsClosure(root));
+  const compared = new Set(comparisonCode);
+  const exceptions = new Map([
+    ["scripts/check-matrix-provenance.ts", "structural provenance check that runs before the input comparison"],
+    ["scripts/conformance/removed-rows.ts", "reads removed-row history from the last release tag, outside measured rows"],
+    ["scripts/check-matrix-references.ts", "checks reference rows against pinned sources, separate from input hashes"],
+  ]);
+  const reachable = await scriptValueImportClosure(root, [
+    "scripts/conformance/check.ts",
+    // check.ts spawns this driver by path.
+    "scripts/conformance/check-state-driver.ts",
+  ]);
+  const uncovered = reachable.filter(path =>
+    !hashed.has(path) && !bindings.has(path) && !compared.has(path) && !exceptions.has(path) &&
+    !path.startsWith("scripts/conformance/token-tables/"),
+  );
+  expect(uncovered).toEqual([]);
+  for (const path of exceptions.keys()) expect(reachable).toContain(path);
 });
 
 describe("matrix freshness plants", () => {
