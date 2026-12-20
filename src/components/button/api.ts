@@ -25,15 +25,10 @@ interface ComponentWithElements {
   };
   progressView?: Pick<ButtonComponent, "progress">;
   showProgress?: () => Promise<ComponentWithElements>;
-  showProgressSync?: () => ComponentWithElements;
   hideProgress?: () => Promise<ComponentWithElements>;
-  hideProgressSync?: () => ComponentWithElements;
   setProgress?: (value: number) => Promise<ComponentWithElements>;
-  setProgressSync?: (value: number) => ComponentWithElements;
   setIndeterminate?: (indeterminate: boolean) => Promise<ComponentWithElements>;
-  setIndeterminateSync?: (indeterminate: boolean) => ComponentWithElements;
   setLoading?: (loading: boolean, text?: string) => Promise<ComponentWithElements>;
-  setLoadingSync?: (loading: boolean, text?: string) => ComponentWithElements;
 }
 
 const VARIANTS = ["filled", "tonal", "outlined", "elevated", "text"];
@@ -183,73 +178,48 @@ export const withAPI = (component: ComponentWithElements): ButtonComponent => {
     },
   };
 
+  // withProgress installs all five async methods or none; the public ten names
+  // are added here in order, and their Sync wrappers call the async methods.
   if (component.showProgress) {
     component.progressView = buttonComponent;
     buttonComponent.showProgress = async () => {
       await component.showProgress!();
       return buttonComponent;
     };
-  }
-
-  if (component.showProgressSync) {
     buttonComponent.showProgressSync = () => {
-      component.showProgressSync!();
+      component.showProgress!();
       return buttonComponent;
     };
-  }
-
-  if (component.hideProgress) {
     buttonComponent.hideProgress = async () => {
       await component.hideProgress!();
       return buttonComponent;
     };
-  }
-
-  if (component.hideProgressSync) {
     buttonComponent.hideProgressSync = () => {
-      component.hideProgressSync!();
+      component.hideProgress!();
       return buttonComponent;
     };
-  }
-
-  if (component.setProgress) {
     buttonComponent.setProgress = async (value: number) => {
       await component.setProgress!(value);
       return buttonComponent;
     };
-  }
-
-  if (component.setProgressSync) {
     buttonComponent.setProgressSync = (value: number) => {
-      component.setProgressSync!(value);
+      component.setProgress!(value);
       return buttonComponent;
     };
-  }
-
-  if (component.setIndeterminate) {
     buttonComponent.setIndeterminate = async (indeterminate: boolean) => {
       await component.setIndeterminate!(indeterminate);
       return buttonComponent;
     };
-  }
-
-  if (component.setIndeterminateSync) {
     buttonComponent.setIndeterminateSync = (indeterminate: boolean) => {
-      component.setIndeterminateSync!(indeterminate);
+      component.setIndeterminate!(indeterminate);
       return buttonComponent;
     };
-  }
-
-  if (component.setLoading) {
     buttonComponent.setLoading = async (loading: boolean, text?: string) => {
       await component.setLoading!(loading, text);
       return buttonComponent;
     };
-  }
-
-  if (component.setLoadingSync) {
     buttonComponent.setLoadingSync = (loading: boolean, text?: string) => {
-      component.setLoadingSync!(loading, text);
+      component.setLoading!(loading, text);
       return buttonComponent;
     };
   }
