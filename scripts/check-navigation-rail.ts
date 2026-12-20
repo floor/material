@@ -516,11 +516,15 @@ async function checkRailMotion(page: Page, engine: string, url: string): Promise
         window.rail.setItems([{ id: 'inbox', label: 'Inbox', icon, active: true }, { id: 'drafts', label: 'Drafts', icon }]);
         window.rail.expand();
         const afterItems = unset();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        // Already expanded: new items hug from the frame they appear in.
+        window.rail.setItems([{ id: 'inbox', label: 'Inbox', icon, active: true }, { id: 'archive', label: 'Archive', icon }]);
+        const whileExpanded = unset();
         window.rail.collapse();
-        return { afterMount, afterItems };
+        return { afterMount, afterItems, whileExpanded };
     });
-    if (early.afterMount.length || early.afterItems.length)
-        fail(`an early expand animates without measured labels: unmeasured after mount ${early.afterMount.join(',') || 'none'}, after setItems ${early.afterItems.join(',') || 'none'}`);
+    if (early.afterMount.length || early.afterItems.length || early.whileExpanded.length)
+        fail(`an early expand animates without measured labels: unmeasured after mount ${early.afterMount.join(',') || 'none'}, after setItems ${early.afterItems.join(',') || 'none'}, setItems while expanded ${early.whileExpanded.join(',') || 'none'}`);
     return failures;
 }
 
