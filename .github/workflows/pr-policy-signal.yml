@@ -1,5 +1,4 @@
 name: PR policy signal
-run-name: Merge evidence review ${{ github.event.pull_request.number }}
 
 # The pull request revision supplies no executable input to the listeners.
 on:

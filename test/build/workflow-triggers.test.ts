@@ -67,3 +67,11 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
     }
   }
 });
+
+test("a stale backport signal cannot cancel another head's policy run", async () => {
+  const { concurrency } = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
+    concurrency: { group: string; "cancel-in-progress": boolean };
+  };
+  expect(concurrency.group).toContain("github.event.workflow_run.head_sha");
+  expect(concurrency["cancel-in-progress"]).toBe(false);
+});

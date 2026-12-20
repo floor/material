@@ -16,10 +16,15 @@ permissions:
   pull-requests: read
   statuses: write
 
-# Group signals and comments for the same PR. The run title is only a queue
-# key; the verifier resolves its PR independently from GitHub metadata.
+# GitHub supplies the linked PR number for same-repository runs. Fork runs
+# omit it, so they queue by source repository and branch.
 concurrency:
-  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.display_title || format('Merge evidence review {0}', github.event.issue.number || github.run_id) }}
+  group: >-
+    ${{ github.event_name == 'workflow_run' &&
+        (github.event.workflow_run.pull_requests[0].number &&
+         format('Merge evidence PR {0}', github.event.workflow_run.pull_requests[0].number) ||
+         format('Merge evidence source {0}/{1}', github.event.workflow_run.head_repository.id, github.event.workflow_run.head_branch)) ||
+        format('Merge evidence PR {0}', github.event.issue.number || github.run_id) }}
   cancel-in-progress: false
 
 jobs:

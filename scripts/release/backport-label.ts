@@ -7,6 +7,7 @@
  * labels `backport` or `no-backport`. All other pull requests pass at once.
  */
 
+import { listOpenPulls, otherOpenPullsAtHead } from "../main-ci-proof";
 import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "../pr-policy-signal";
 
 const FIX_TITLE_PATTERN = /^\s*fix(?:\([^)]+\))?!?:/i;
@@ -71,16 +72,27 @@ export async function publishBackportLabel(
     console.log("Backport label gate: no current pull request into next.");
     return 0;
   }
-  const decision = evaluateBackportLabel(pull.title, pull.labels.map(({ name }) => name));
+  const inventory = await listOpenPulls<BackportPull>(request);
+  const current = inventory.find((entry) => entry.number === pull.number);
+  if (!current || current.state !== "open" || current.head.sha !== pull.head.sha || current.base.ref !== "next") {
+    console.log("Backport label gate: pull request changed after signal resolution.");
+    return 0;
+  }
+  const others = otherOpenPullsAtHead(inventory, pull.head.sha, pull.number);
+  const sharedHead = [pull.number, ...others].map((number) => `#${number}`).join(", ");
+  const decision = others.length
+    ? { ok: false, reason: `Commit status is shared by open PRs ${sharedHead}; use distinct PR heads.` }
+    : evaluateBackportLabel(current.title, current.labels.map(({ name }) => name));
   console.log(decision.reason);
+  const description = decision.reason.length > 140 ? `${decision.reason.slice(0, 137)}...` : decision.reason;
   const response = await request(`statuses/${pull.head.sha}`, "POST", {
     state: decision.ok ? "success" : "failure",
     context: "backport-label",
-    description: decision.reason,
+    description,
     ...(runUrl ? { target_url: runUrl } : {}),
   });
   if (!response.ok) throw new Error(`Could not publish backport label status: HTTP ${response.status}`);
-  return decision.ok ? 0 : 1;
+  return 0;
 }
 
 if (import.meta.main) {

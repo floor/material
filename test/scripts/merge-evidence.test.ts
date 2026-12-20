@@ -592,13 +592,15 @@ describe("merge evidence", () => {
     }
   });
 
-  test("4. uses one concurrency group per PR across all triggers and skips publishing if head moved before POST", async () => {
+  test("4. queues by GitHub metadata and skips publishing if the head moved before POST", async () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
-    const groupMatch = /^\s*group:\s*(.+)$/m.exec(workflow);
-    expect(groupMatch).not.toBeNull();
-    const groupExpr = groupMatch![1]!.trim();
-    expect(groupExpr).not.toContain("head_sha");
-    expect(groupExpr).toContain("workflow_run.display_title");
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const concurrency = (YAML.parse(workflow) as { concurrency: { group: string } }).concurrency;
+    expect(concurrency.group).not.toContain("display_title");
+    expect(concurrency.group).not.toContain("head_sha");
+    expect(concurrency.group).toContain("workflow_run.pull_requests[0].number");
+    expect(concurrency.group).toContain("workflow_run.head_repository.id");
+    expect(concurrency.group).toContain("workflow_run.head_branch");
 
     // Re-read PR head right before publishing: if head moved, skip status publish.
     let pullGets = 0;

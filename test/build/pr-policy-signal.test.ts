@@ -36,15 +36,17 @@ test("a policy signal uses GitHub's linked PR and verifies the live head", async
 
 test("fork signals resolve by head repository, branch and SHA and reject ambiguous matches", async () => {
   const workflow_run = { ...run, pull_requests: [] };
-  const lookup = (candidates: SignalPull[]): PrSignalRequest => async (path) => {
+  const lookup = (candidates: SignalPull[], current: SignalPull = pull): PrSignalRequest => async (path) => {
+    if (path === "pulls/42") return Response.json(current);
     const url = new URL(path, "https://api.example.invalid/");
     expect(url.pathname).toBe("/pulls");
-    expect(url.searchParams.get("head")).toBe("alice:fix/shape");
     expect(url.searchParams.get("state")).toBe("open");
     return Response.json(candidates);
   };
   const unrelated = { ...pull, number: 999, head: { ...pull.head, repo: { full_name: "someone/material" } } };
   expect(await resolvePrPolicySignal(lookup([unrelated, pull]), { workflow_run }, repository)).toMatchObject({ number: 42 });
+  const moved = { ...pull, head: { ...pull.head, sha: "2".repeat(40) } };
+  expect(await resolvePrPolicySignal(lookup([pull], moved), { workflow_run }, repository)).toBeNull();
   expect(await resolvePrPolicySignal(lookup([unrelated]), { workflow_run }, repository)).toBeNull();
   expect(await resolvePrPolicySignal(lookup([pull, { ...pull, number: 43 }]), { workflow_run }, repository)).toBeNull();
   const otherBase = { ...pull, number: 44, base: { ...pull.base, ref: "main" } };
@@ -63,17 +65,28 @@ test("merge evidence also accepts its review signal while the backport gate igno
 test("the backport decision publishes only to the verified PR head and next base", async () => {
   const writes: { path: string; data: unknown }[] = [];
   let current = pull;
+  let openPulls = [pull];
   const request: PrSignalRequest = async (path, method, data) => {
     if (method === "POST") {
       writes.push({ path, data });
       return new Response(null, { status: 201 });
     }
+    if (path.startsWith("pulls?")) {
+      return Response.json(openPulls.map((entry) => entry.number === current.number ? current : entry));
+    }
     return Response.json(current);
   };
+  openPulls = [pull, { ...pull, number: 44, head: { ...pull.head, ref: "other-ref" } }];
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
+  expect(writes.pop()).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "backport-label", state: "failure", description: expect.stringContaining("#42, #44") },
+  });
+  openPulls = [pull];
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "success" } });
   current = { ...pull, labels: [] };
-  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(1);
+  expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes.pop()).toMatchObject({ path: `statuses/${head}`, data: { context: "backport-label", state: "failure" } });
   current = { ...pull, head: { ...pull.head, sha: "2".repeat(40) } };
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
