@@ -418,6 +418,16 @@ const CONFORMANCE = "matrix:check";
 /** For each component folder, the component folders it imports directly; `"*"` stands for the components' barrel. */
 export type Imports = ReadonlyMap<string, ReadonlySet<string>>;
 
+/** The stylesheets a Sass file loads: `@use`/`@forward`/`@import`, and `meta.load-css` with a literal path. */
+const sassImportSpecs = (text: string): string[] => {
+  const specs: string[] = [];
+  for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) specs.push(match[1]!);
+  for (const match of text.matchAll(/@include\s+meta\.load-css\(\s*["']([^"']+)["']\s*(?:,|\))/g)) {
+    if (!match[1]!.includes("#{")) specs.push(match[1]!);
+  }
+  return specs;
+};
+
 /**
  * Reads the imports between component folders from the source, so a change to
  * one component also selects the components built on it. TypeScript: every
@@ -450,10 +460,10 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
     const owner = file.replace(/^_|\.scss$/g, "");
     if (!components.has(owner)) continue;
     const text = await Bun.file(join("src/styles/components", file)).text();
-    for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
-      const name = posix.basename(match[1]!).replace(/^_|\.scss$/g, "");
+    for (const spec of sassImportSpecs(text)) {
+      const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
       // Only a sibling stylesheet: `../abstract/…` and `sass:…` are not components.
-      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(match[1]!) && components.has(name)) add(owner, name);
+      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) add(owner, name);
     }
   }
   return imports;
@@ -847,11 +857,17 @@ export const collectHotPathImporters = (
     while (queue.length > 0) {
       const cur = queue.pop()!;
       const text = readFileSync(join(root, cur), "utf8");
-      for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
-        const target = resolveSass(cur, match[1]!);
+      for (const spec of sassImportSpecs(text)) {
+        const target = resolveSass(cur, spec);
         if (!target || seen.has(target)) continue;
         seen.add(target);
         record(target, comp);
+        if (!includeEntry) {
+          // A component's own stylesheet is hot path too: record its owning
+          // component alongside the components that load it.
+          const targetComponent = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(target)?.[1];
+          if (targetComponent && components.has(targetComponent)) record(target, targetComponent);
+        }
         queue.push(target);
       }
     }
@@ -913,8 +929,8 @@ export const collectHotPathImporters = (
       const comps = sheetComponents.get(sheet);
       if (!comps || comps.size === 0) continue;
       const text = stripComments(readFileSync(join(root, sheet), "utf8"));
-      for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
-        const target = resolveSass(sheet, match[1]!);
+      for (const spec of sassImportSpecs(text)) {
+        const target = resolveSass(sheet, spec);
         if (!target || !target.startsWith("src/styles/elements/")) continue;
         for (const comp of comps) {
           const before = sheetComponents.get(target)?.size ?? 0;

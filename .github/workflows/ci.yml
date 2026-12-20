@@ -207,7 +207,7 @@ jobs:
       # only within a patch).
       - name: Classify release pull request scope
         id: release_scope
-        if: github.event_name == 'pull_request' && github.base_ref == 'main' && (startsWith(github.head_ref, 'release/') || github.head_ref == 'next')
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && (startsWith(github.head_ref, 'release/') || github.head_ref == 'next') && github.event.pull_request.head.repo.full_name == github.repository
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
@@ -348,12 +348,31 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ORIGIN_SHA: ${{ steps.promotion.outputs.sha || steps.release.outputs.sha }}
         run: |
           set -euo pipefail
-          # The pinned origin only decided eligibility above. Walk from next's
-          # current tip so a nightly failure after the cut is seen.
-          if ! git fetch --quiet --shallow-since="48 hours ago" origin refs/heads/next 2>/dev/null &&
-             ! git fetch --quiet --depth=50 origin refs/heads/next 2>/dev/null; then
+          origin="$RELEASE_ORIGIN_SHA"
+          [[ "$origin" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot check nightly status without a valid next origin"
+            exit 1
+          }
+          # The pinned origin sets eligibility above and the window's clock:
+          # count 36h from the origin's own commit time, not from when this job
+          # runs, so the same origin gives the same answer later.
+          if ! git fetch --quiet --depth=1 origin "$origin" 2>/dev/null; then
+            echo "::error::Cannot check nightly status without the pinned origin commit"
+            exit 1
+          fi
+          origin_time="$(git show -s --format=%ct "$origin" 2>/dev/null || true)"
+          [[ "$origin_time" =~ ^[0-9]+$ ]] || {
+            echo "::error::Cannot check nightly status without the pinned origin commit time"
+            exit 1
+          }
+          since=$((origin_time - 172800))
+          # Walk from next's current tip: a nightly failure after the cut must
+          # still block.
+          if ! git fetch --quiet --shallow-since="@${since}" origin refs/heads/next 2>/dev/null &&
+             ! git fetch --quiet --depth=100 origin refs/heads/next 2>/dev/null; then
             echo "::error::Cannot check nightly status without next's current tip"
             exit 1
           fi
@@ -362,11 +381,28 @@ jobs:
             echo "::error::Cannot check nightly status without next's current tip"
             exit 1
           }
-          commits=$(git rev-list --first-parent --since="36 hours ago" "$anchor" 2>/dev/null || printf '%s\n' "$anchor")
+          cutoff=$((origin_time - 129600))
+          commits=$(git rev-list --first-parent --since="@${cutoff}" "$anchor" 2>/dev/null || true)
           if [ -z "$commits" ]; then commits="$anchor"; fi
+          saw_origin=false
+          base_green=false
           while IFS= read -r c; do
             [ -n "$c" ] || continue
-            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
+            if [ "$c" = "$origin" ]; then
+              saw_origin=true
+            fi
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status?per_page=100" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
+            if [ "$saw_origin" = false ]; then
+              # Above the cut: no newer nightly status on next's current
+              # first-parent chain may be red.
+              if [ "$state" = failure ] || [ "$state" = error ]; then
+                echo "::error::release blocked: nightly red on $c"
+                exit 1
+              fi
+              continue
+            fi
+            # At or below the cut, within 36h of the origin's commit time: the
+            # newest nightly status counts; missing blocks.
             if [ -z "$state" ]; then
               continue
             fi
@@ -376,9 +412,13 @@ jobs:
             fi
             if [ "$state" = success ]; then
               echo "nightly status on $c: success"
-              exit 0
+              base_green=true
+              break
             fi
           done <<< "$commits"
+          if [ "$base_green" = true ]; then
+            exit 0
+          fi
           echo "::error::release blocked: no nightly status on next within 36h"
           exit 1
 

@@ -174,6 +174,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     // never for a patch release/* cut from main.
     expect(gate.if).toContain("steps.promotion.outputs.sha != '' || steps.release.outputs.sha != ''");
     expect(gate.if).not.toContain("startsWith(github.head_ref, 'release/')");
+    expect(gate.run).toContain("/status?per_page=100");
     expect((workflow.jobs["speed-readings"] as unknown as { name?: string }).name).toBe("speed-readings (notice: run on the server)");
     expect([workflow.jobs["ci-ok"].needs].flat()).not.toContain("speed-readings");
     const tip = "b".repeat(40);
@@ -183,13 +184,14 @@ describe("CI (.github/workflows/ci.yml)", () => {
         .map(([sha, st]) => `if [[ "$2" == *"/${sha}/status"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
         .join("\n");
       const shim = [
-        `git() { if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi; if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
+        `git() { if [[ "$*" == *"--format=%ct"* ]]; then printf '%s\\n' "$ORIGIN_TIME"; return 0; fi; if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi; if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
         `gh() { ${mapScript}\n printf '\\n'; }`,
       ].join("\n");
       return Bun.spawnSync(
         ["bash", "-c", shim + "\n" + gate.run],
         { env: {
-          ...process.env, RELEASE_NEXT_SHA: tip, NEXT_TIP: nextTip,
+          ...process.env, RELEASE_NEXT_SHA: tip, RELEASE_ORIGIN_SHA: tip, NEXT_TIP: nextTip,
+          ORIGIN_TIME: "1700000000",
           GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
         }, stdout: "pipe", stderr: "pipe" },
       );
@@ -222,6 +224,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const shim = [
       `git() {`,
       `  if [ "$1" = fetch ]; then return 0; fi`,
+      `  if [[ "$*" == *"--format=%ct"* ]]; then printf '%s\\n' "$ORIGIN_TIME"; return 0; fi`,
       `  if [ "$1" = rev-parse ]; then printf '%s\\n' "$NEXT_TIP"; return 0; fi`,
       `  if [ "$1" = rev-list ]; then`,
       `    case "$*" in`,
@@ -241,12 +244,96 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const result = Bun.spawnSync(
       ["bash", "-c", shim + "\n" + gate.run],
       { env: {
-        ...process.env, RELEASE_NEXT_SHA: cut, NEXT_TIP: later, LATER_SHA: later, CUT_SHA: cut,
+        ...process.env, RELEASE_NEXT_SHA: cut, RELEASE_ORIGIN_SHA: cut,
+        NEXT_TIP: later, LATER_SHA: later, CUT_SHA: cut, ORIGIN_TIME: "1700000000",
         GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
       }, stdout: "pipe", stderr: "pipe" },
     );
     expect(result.exitCode).toBe(1);
     expect(result.stdout.toString()).toContain(`release blocked: nightly red on ${later}`);
+  });
+
+  test("nightly gate counts 36h from the origin commit time and blocks a red nightly above the cut", async () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    const now = Math.floor(Date.now() / 1000);
+    const baseTime = now - 84 * 3600;
+    const originTime = now - 74 * 3600;
+    const aboveTime = now - 69 * 3600;
+    const gitSync = (cwd: string, args: string[], extraEnv: Record<string, string> = {}): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+          ...extraEnv,
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const cases = [
+      { name: "green base 74h after origin", base: "success", above: undefined as string | undefined, code: 0, expect: "base-success" },
+      { name: "red nightly above the cut", base: "success", above: "failure", code: 1, expect: "blocked-above" },
+      { name: "green nightly above the cut over a green base", base: "success", above: "success", code: 0, expect: "base-success" },
+    ] as const;
+    for (const scenario of cases) {
+      const root = await mkdtemp(join(tmpdir(), "ci-nightly-clock-"));
+      try {
+        const remote = join(root, "origin.git");
+        gitSync(root, ["init", "--bare", "-q", remote]);
+        gitSync(root, ["--git-dir", remote, "config", "uploadpack.allowAnySHA1InWant", "true"]);
+        const seed = join(root, "seed");
+        gitSync(root, ["init", "-q", "-b", "main", seed]);
+        gitSync(seed, ["config", "user.name", "Test"]);
+        gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+        gitSync(seed, ["config", "commit.gpgsign", "false"]);
+        const commit = async (file: string, text: string, message: string, seconds: number): Promise<string> => {
+          await writeFile(join(seed, file), text);
+          gitSync(seed, ["add", file]);
+          const date = new Date(seconds * 1000).toISOString();
+          gitSync(seed, ["commit", "-q", "-m", message], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+          return gitSync(seed, ["rev-parse", "HEAD"]);
+        };
+        const base = await commit("base.txt", "base\n", "base", baseTime);
+        gitSync(seed, ["switch", "-q", "-c", "next"]);
+        const origin = await commit("origin.txt", "origin\n", "origin", originTime);
+        let above = "";
+        if (scenario.above !== undefined) {
+          above = await commit("above.txt", "above\n", "above", aboveTime);
+        }
+        gitSync(seed, ["push", "-q", remote, "main", "next"]);
+        const work = join(root, "work");
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", `file://${remote}`, work]);
+        const statuses: Record<string, string> = { [base]: scenario.base };
+        if (above && scenario.above) statuses[above] = scenario.above;
+        const mapScript = Object.entries(statuses)
+          .map(([sha, st]) => `if [[ "$2" == *"/commits/${sha}/status?per_page=100"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
+          .join("\n");
+        const shim = `gh() {\n${mapScript}\nprintf '\\n';\n}`;
+        const result = Bun.spawnSync(["bash", "-c", shim + "\n" + gate.run], {
+          cwd: work,
+          env: {
+            ...process.env,
+            RELEASE_ORIGIN_SHA: origin,
+            GITHUB_REPOSITORY: "test/repo",
+            GITHUB_SERVER_URL: "https://github.example",
+          },
+          stdout: "pipe", stderr: "pipe",
+        });
+        const stdout = result.stdout.toString();
+        expect(result.exitCode, `${scenario.name}: ${stdout}${result.stderr.toString()}`).toBe(scenario.code);
+        if (scenario.expect === "base-success") {
+          expect(stdout, scenario.name).toContain(`nightly status on ${base}: success`);
+          expect(stdout, scenario.name).not.toContain(`nightly status on ${above}: success`);
+        } else {
+          expect(stdout, scenario.name).toContain(`release blocked: nightly red on ${above}`);
+        }
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
   });
 
   test("identifies the pinned next origin by release kind, not next's mutable tip", async () => {

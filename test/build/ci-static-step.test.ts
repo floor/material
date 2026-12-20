@@ -173,6 +173,15 @@ describe("CI's static step", () => {
     }
   });
 
+  test("only classifies release scope for same-repository pull requests", () => {
+    const scope = workflow.jobs.changes.steps.find(candidate => candidate.id === "release_scope")!;
+    expect(scope.if?.trim()).toBe(
+      "github.event_name == 'pull_request' && github.base_ref == 'main' && " +
+      "(startsWith(github.head_ref, 'release/') || github.head_ref == 'next') && " +
+      "github.event.pull_request.head.repo.full_name == github.repository",
+    );
+  });
+
   test("only considers same-repository release pull requests into main, based on next", () => {
     expect(release.if?.trim()).toBe(
       "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository",

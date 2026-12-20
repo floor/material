@@ -336,6 +336,14 @@ describe("release-scope (release PR into main)", () => {
     }
   });
 
+  test("meta.load-css with a literal argument is a Sass import edge in the hot-path graph", async () => {
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    const importers = hotPathImporters.get("src/styles/components/_scroll-field.scss");
+    expect([...(importers ?? [])].sort()).toEqual(["scroll-field", "timepicker"]);
+  });
+
   test("main-ci-proof accepts scoped patch and docs receipts for patch tags, and rejects them on minor tags", async () => {
     const baseSha = "1".repeat(40);
     const headSha = "2".repeat(40);
