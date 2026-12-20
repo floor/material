@@ -205,7 +205,9 @@ async function checkModalGeometry(page: Page, url: string, engine: string): Prom
                 failures.push(`${label}: expected four 16px corners, measured ${corners.join('/')}`);
             if (geometry !== expected || inbox.x !== rail.x || sent.x !== rail.x)
                 failures.push(`${label}: expected full-width items (${expected}), measured ${geometry}`);
-            if (indicator.x - rail.x !== 34 || indicator.width !== expectedWidth - 68 || indicator.height !== 56)
+            // The pill hugs its label (the default): 34px from the start edge, never wider than the gutters allow.
+            const inset = dir === 'rtl' ? rail.x + rail.width - (indicator.x + indicator.width) : indicator.x - rail.x;
+            if (inset !== 34 || indicator.width > expectedWidth - 68 || indicator.height !== 56)
                 failures.push(`${label}: indicator should keep its 34px inset and 56px height`);
 
             await page.mouse.click(rail.x + 8, sent.y + sent.height / 2);
@@ -306,7 +308,7 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     near((await railMeasure(page, 'short')).rail.w, 80, 'collapsed width lower clamp');
     await mount({ showToggle: false, items, collapsedWidth: 500 }, 'ltr');
     near((await railMeasure(page, 'short')).rail.w, 96, 'collapsed width upper clamp');
-    await mount({ showToggle: false, items, collapsedWidth: 80, expanded: true }, 'ltr');
+    await mount({ showToggle: false, items, collapsedWidth: 80, expanded: true, indicatorWidth: 'full-width' }, 'ltr');
     const wide = await railMeasure(page, 'short');
     near(wide.rail.w, 280, 'expanded width after narrow collapsed');
     near(wide.indicator.x - wide.rail.x, 20, 'expanded indicator inset');
@@ -316,7 +318,8 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
 
     // #1163 content-width indicator: the pill hugs the icon and label with 16dp
     // trailing space, so differently sized labels give differently sized pills.
-    await mount({ showToggle: false, expanded: true, items: plainItems }, 'ltr');
+    // Hugging is the default; full-width is the opt-in.
+    await mount({ showToggle: false, expanded: true, items: plainItems, indicatorWidth: 'full-width' }, 'ltr');
     const fullShort = await railMeasure(page, 'short');
     near(fullShort.indicator.w, 240, 'full-width indicator width');
     near(fullShort.indicator.r - fullShort.label.r, 16, 'full-width indicator trailing gap');
@@ -374,9 +377,11 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     });
     if (!(modalRest.short.label.w > 20))
         fail(`modal content-width badged label should not collapse: measured width ${modalRest.short.label.w.toFixed(1)}`);
-    if (modalRest.short.badge && modalRest.short.label.r > modalRest.short.badge.x + 0.51)
-        fail(`modal content-width badged label overlaps its badge: label right ${modalRest.short.label.r.toFixed(1)}, badge left ${modalRest.short.badge.x.toFixed(1)}`);
-    near(modalRest.short.indicator.r - modalRest.short.badge!.r, 16, 'modal content-width badged trailing gap');
+    // The badge stays on the icon's top trailing corner, before the label.
+    if (modalRest.short.badge && modalRest.short.badge.r > modalRest.short.label.x + 0.51)
+        fail(`modal content-width badge overlaps its label: badge right ${modalRest.short.badge.r.toFixed(1)}, label left ${modalRest.short.label.x.toFixed(1)}`);
+    near(modalRest.short.badge!.x - modalRest.short.item.x, 62, 'modal badge on the icon (14dp gutter + 36dp icon + 12dp)');
+    near(modalRest.short.indicator.r - modalRest.short.label.r, 16, 'modal content-width badged trailing gap');
     near(modalRest.long.indicator.r - modalRest.long.label.r, 16, 'modal content-width unbadged trailing gap');
     near(modalRest.long.indicator.x - modalRest.long.item.x, 34, 'modal content-width indicator gutter');
     near(modalRest.short.indicator.x - modalRest.long.item.x, 34, 'modal content-width badged indicator gutter');
@@ -491,6 +496,10 @@ async function checkRailMotion(page: Page, engine: string, url: string): Promise
     }
     if (worst > 0.51)
         fail(`content-width label overlaps its badge during motion by ${worst.toFixed(1)}px (${worstPhase})`);
+    // The badge stays on the icon's top trailing corner through the motion.
+    const drift = content.frames.map(f => f.badgeX - f.iconX);
+    if (Math.max(...drift) - Math.min(...drift) > 1 || Math.abs(drift[0]! - 12) > 1)
+        fail(`badge leaves the icon's corner during motion: offset ${Math.min(...drift).toFixed(1)}..${Math.max(...drift).toFixed(1)} (expected 12)`);
     return failures;
 }
 
