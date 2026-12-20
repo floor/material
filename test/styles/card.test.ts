@@ -138,9 +138,9 @@ describe('card stylesheet', () => {
   });
 
   test('disabled is treated per variant, not as one blanket fade', () => {
-    // DisabledContainerColor differs: surface-variant for filled, surface for
-    // elevated, and the outlined card fades its outline to 12%
-    expect(value('.mtrl-card--filled.mtrl-card--state-disabled', 'background-color')).toBe('var(--mtrl-sys-color-surface-variant)');
+    // DisabledContainerColor differs: on-surface at 38% for filled (M3),
+    // surface for elevated, and the outlined card fades its outline to 12%
+    expect(value('.mtrl-card--filled.mtrl-card--state-disabled', 'background-color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-on-surface) 38%, transparent)');
     expect(value('.mtrl-card--elevated.mtrl-card--state-disabled', 'background-color')).toBe('var(--mtrl-sys-color-surface)');
     expect(value('.mtrl-card--outlined.mtrl-card--state-disabled', 'border-color')).toBe('color-mix(in srgb, var(--mtrl-sys-color-outline) 12%, transparent)');
     // the elevated card keeps its elevation while disabled

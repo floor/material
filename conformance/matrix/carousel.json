@@ -746,7 +746,7 @@
         "aspect": "focus",
         "m3Token": "md.comp.carousel-item.focus.indicator.color",
         "case": "multi-browse/focus",
-        "element": "focusRing",
+        "element": "first",
         "state": "focus",
         "density": 0,
         "spec": {
@@ -768,21 +768,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "transparent",
+          "value": "Secondary",
           "engines": null,
           "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
+            "light": "#625B71",
+            "dark": "#CCC2DC",
+            "seed": "#4D6357"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "carousel/m3/carousel-item/focus/indicator/outline/offset",
@@ -1533,7 +1532,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "df2d13fcd3f9bfffed0c887d50d1e37dab22963d18df3c92114c4faa388a6034",
-    "measurementHash": "e03c8f58161fc83a8d972822b0fefbd9dafe70cefb012d80f6fdab019cde76e4"
+    "inputHash": "2f94b39a5dfed4a19cc8960e3d23ca059bfcdb8f0ce09674965c9a2ef22ac927",
+    "measurementHash": "7c63b0fbef5957382808d4ef9b2fb9e1de60fedefcca2f0941f0798c65f66355"
   }
 }
