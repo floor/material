@@ -1100,6 +1100,52 @@
         "issue": null
       },
       {
+        "id": "tooltip/m3/rich-tooltip/action/label-text/font",
+        "property": "Action label text font",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.action.label-text.font",
+        "case": "probe/rich/rest",
+        "element": "action",
+        "m3Tokens": [
+          "md.comp.rich-tooltip.action.label-text.font"
+        ],
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.font",
+          "read": "2026-12-20"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
         "id": "tooltip/m3/rich-tooltip/action/label-text/line-height",
         "property": "Action label text line height",
         "aspect": "typography",
@@ -1295,6 +1341,84 @@
             "dark": "#D0BCFF",
             "seed": "#1F6A4E"
           }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/pressed/state-layer/color",
+        "property": "Action state layer color",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.pressed.state-layer.color",
+        "case": "probe/rich/pressed",
+        "element": "action-state-layer",
+        "variant": "rich",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "Primary",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.pressed.state-layer.color",
+          "read": "2026-12-06",
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "Primary",
+          "engines": null,
+          "resolved": {
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/action/pressed/state-layer/opacity",
+        "property": "Action state layer opacity",
+        "aspect": "colour",
+        "m3Token": "md.comp.rich-tooltip.action.pressed.state-layer.opacity",
+        "case": "probe/rich/pressed",
+        "element": "action-state-layer",
+        "variant": "rich",
+        "state": "pressed",
+        "density": 0,
+        "spec": {
+          "value": "0.1",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.action.pressed.state-layer.opacity",
+          "read": "2026-12-06"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "0.1",
+          "engines": null
         },
         "status": {
           "spec": "match",
@@ -1501,6 +1625,52 @@
             "light": "#49454F",
             "dark": "#CAC4D0",
             "seed": "#404943"
+          }
+        },
+        "status": {
+          "spec": "match",
+          "compose": "no-value"
+        },
+        "note": "",
+        "issue": null
+      },
+      {
+        "id": "tooltip/m3/rich-tooltip/subhead/font",
+        "property": "Subhead font",
+        "aspect": "typography",
+        "m3Token": "md.comp.rich-tooltip.subhead.font",
+        "case": "probe/rich/rest",
+        "element": "subhead",
+        "m3Tokens": [
+          "md.comp.rich-tooltip.subhead.font"
+        ],
+        "variant": "rich",
+        "state": "rest",
+        "density": 0,
+        "spec": {
+          "value": "Google Sans Text",
+          "url": "https://m3.material.io/components/tooltips/specs",
+          "section": "Tokens & specs · md.comp.rich-tooltip.subhead.font",
+          "read": "2026-12-20"
+        },
+        "compose": {
+          "value": null,
+          "file": null,
+          "symbol": null,
+          "line": null,
+          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
+        },
+        "material": {
+          "value": "\"Google Sans Text\", Roboto, sans-serif",
+          "engines": {
+            "chromium": "\"Google Sans Text\", Roboto, sans-serif",
+            "webkit": "Google Sans Text, Roboto, sans-serif"
+          },
+          "resolved": {
+            "size": "14px",
+            "weight": "500",
+            "lineHeight": "20px",
+            "tracking": "0.1px"
           }
         },
         "status": {
@@ -2180,7 +2350,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "231f9fbccf3e38eed33d0955ecd46242fa34d9e66a2361bc8093b5235e6fd819",
-    "measurementHash": "95368ef8825dc7f78e5c95dbee23b3771616ce99035edeb3350e5d55d247c00d"
+    "inputHash": "a549ac8edbbe5daea8c79330afa45a6fa9868b45ba3d105879479598d6f1f20e",
+    "measurementHash": "6481d88b575e41690748b4d338335f2efef1a4dbf417e654085e8595df03fdb0"
   }
 }
