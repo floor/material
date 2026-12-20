@@ -4,7 +4,8 @@
 # the two results are compared (browser-checks/compare.ts). One job for each
 # part in browser-checks/parts.tsv and a few for the planted failures in
 # browser-checks/plants.tsv, all at once; the last job puts their lines in one
-# table. A push that changes either list, or this file, starts a run.
+# table. A push that changes a spec, the tool, a list, the runner's config or
+# this file starts a run.
 #
 # It gates nothing. Only this branch has it, and it is deleted before the
 # branch is merged.
@@ -15,8 +16,8 @@ on:
     branches: [pw-all]
     paths:
       - .github/workflows/pw-compare.yml
-      - browser-checks/parts.tsv
-      - browser-checks/plants.tsv
+      - browser-checks/**
+      - playwright.config.ts
 
 permissions:
   contents: read
