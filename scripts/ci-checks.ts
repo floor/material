@@ -701,7 +701,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
   for (const name of touched) {
-    if (!NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    if (scopedPatch || !NO_CHECK_OF_ITS_OWN.includes(name)) continue;
     return whole(changed.has(name)
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);

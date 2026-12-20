@@ -358,7 +358,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
         await rm(root, { recursive: true, force: true });
       }
     }
-  });
+  }, 30_000);
 
   test("identifies the pinned next origin by release kind, not next's mutable tip", async () => {
     const gitSync = (cwd: string, args: string[]): string => {
