@@ -28,6 +28,7 @@ export interface TerminalAgentContext {
   author?: string;
   committer?: string;
   merged?: boolean;
+  committedAt?: string | null;
 }
 
 const BOT_AUTHOR = /\[bot\]/i;
@@ -41,7 +42,7 @@ const BOT_AUTHOR = /\[bot\]/i;
  */
 export function terminalAgentFinding(message: string, context: TerminalAgentContext = {}) {
   if ((context.parents ?? 0) > 1 || context.merged || BOT_AUTHOR.test(context.author ?? "")) return null;
-  const inspection = inspectCommitAgentTrailer(message);
+  const inspection = inspectCommitAgentTrailer(message, context.committedAt);
   if (!inspection.hasAgentLine || inspection.problem === null) return null;
   return { line: inspection.problem.line, match: inspection.problem.match, text: inspection.problem.text };
 }
@@ -71,20 +72,21 @@ function checkHistory(args: string[]): number {
     ? git("merge-base", git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").trim(), "HEAD").trim()
     : git("rev-parse", "--verify", "--end-of-options", `${refs[0]}^{commit}`).trim();
   const records = git(
-    "log", "-z", "--format=%H%x00%P%x00%an%x00%ae%x00%cn%x00%ce%x00%B", `${base}..HEAD`, "--",
+    "log", "-z", "--format=%H%x00%P%x00%an%x00%ae%x00%cn%x00%ce%x00%cI%x00%B", `${base}..HEAD`, "--",
   ).split("\0");
   const mergedRefs = ["origin/next", "origin/main"].filter(ref => gitQuiet("rev-parse", "--verify", "--quiet", `${ref}^{commit}`));
   let blocked = 0;
   let historical = 0;
-  for (let i = 0; i + 6 < records.length; i += 7) {
+  for (let i = 0; i + 7 < records.length; i += 8) {
     const sha = records[i]!;
     const parents = records[i + 1]!.trim().split(/\s+/).filter(Boolean);
     const author = `${records[i + 2]} <${records[i + 3]}>`;
     const committer = `${records[i + 4]} <${records[i + 5]}>`;
-    const message = records[i + 6]!;
+    const committedAt = records[i + 6]!.trim();
+    const message = records[i + 7]!;
     const reason = historicalExceptions[sha];
     const merged = mergedRefs.some(ref => gitQuiet("merge-base", "--is-ancestor", sha, ref));
-    const terminal = terminalAgentFinding(message, { parents: parents.length, author, committer, merged });
+    const terminal = terminalAgentFinding(message, { parents: parents.length, author, committer, merged, committedAt });
     const findings = [
       ...commitMessageFindings(message).map(finding => ({ ...finding, historicalReason: reason })),
       ...(terminal ? [{ ...terminal, historicalReason: reason }] : []),

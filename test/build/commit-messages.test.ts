@@ -72,6 +72,18 @@ test("a cherry-pick note after the terminal Agent line is ignored", () => {
   expect(terminalAgentFinding(message)).toBeNull();
 });
 
+test("the terminal Agent order rule applies only from 2026-12-21T00:00:00Z by committer date", () => {
+  const message = [
+    "fix: keep the spread operator stable",
+    "",
+    "Agent: GPT Sol 6.2 · medium · builder",
+    "Co-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>",
+  ].join("\n");
+  expect(terminalAgentFinding(message, { committedAt: "2026-12-20T23:59:59Z" })).toBeNull();
+  expect(terminalAgentFinding(message, { committedAt: "2026-12-21T00:00:00Z" }))
+    .toEqual({ line: 4, match: "terminal Agent line", text: "Co-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>" });
+});
+
 test("a commit without an Agent trailer is not refused", () => {
   expect(terminalAgentFinding("fix: keep the spread operator stable\n\nA reviewer checked the result.\n")).toBeNull();
 });

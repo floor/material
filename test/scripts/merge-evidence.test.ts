@@ -758,8 +758,10 @@ describe("merge evidence", () => {
 
   test("F6. reads Agent from the final trailer paragraph and skips merge commits", async () => {
     const signed = "fix: use the expected layout\n\nAgent: Claude Opus 5.5 · builder";
-    // The Agent trailer is terminal: trailers may precede it, not follow it.
+    // The Agent trailer is terminal from the cutoff on: trailers may precede it, not follow it.
     expect(commitAgentTrailer(signed + "\nCo-authored-by: Claude <noreply@anthropic.com>")).toBeNull();
+    expect(commitAgentTrailer(signed + "\nCo-authored-by: Claude <noreply@anthropic.com>", "2026-12-20T23:59:59Z")).toBe("Claude Opus 5.5");
+    expect(commitAgentTrailer(signed + "\nCo-authored-by: Claude <noreply@anthropic.com>", "2026-12-21T00:00:00Z")).toBeNull();
     expect(commitAgentTrailer(signed + "\n\n(cherry picked from commit " + "1".repeat(40) + ")")).toBe("Claude Opus 5.5");
     expect(commitAgentTrailer(signed + "\n\nAnother paragraph")).toBeNull();
     expect(commitAgentTrailer("fix: title\n\nProse before the trailer-looking line.\nAgent: Claude Opus 5.5 · builder")).toBeNull();
@@ -790,6 +792,15 @@ describe("merge evidence", () => {
     const bodyOnlyResult = await verifyEvidence(input({ commits: [bodyAgentOnly] }));
     expect(bodyOnlyResult.ok).toBe(false);
     expect(bodyOnlyResult.authorLabs).toEqual([]);
+
+    const coAuthored = "fix: uses co-authors\n\nAgent: DeepSeek V4.1 Flash · builder\nCo-authored-by: Claude <noreply@anthropic.com>";
+    const preCutoff = { sha: "9".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: coAuthored, committer: { date: "2026-12-20T23:59:59Z" } } };
+    const preCutoffResult = await verifyEvidence(input({ commits: [preCutoff] }));
+    expect(preCutoffResult.ok, preCutoffResult.gaps.join("\n")).toBe(true);
+    const postCutoff = { sha: "8".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: coAuthored, committer: { date: "2026-12-21T00:00:00Z" } } };
+    const postCutoffResult = await verifyEvidence(input({ commits: [postCutoff] }));
+    expect(postCutoffResult.ok).toBe(false);
+    expect(postCutoffResult.gaps.join("\n")).toMatch(/no terminal Agent trailer/i);
     expect(bodyOnlyResult.gaps.join("\n")).toMatch(/ffffffffffff.*Agent trailer/i);
 
     const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));

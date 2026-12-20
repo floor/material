@@ -94,6 +94,16 @@ export function requiresOutsideCommitTrailer(commit: {
 const TRAILER_ENTRY = /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i;
 const AGENT_TRAILER_VALUE = /^(.+?)\s*·\s*[a-z0-9-]+$/i;
 const CHERRY_PICK_NOTE = /^\(cherry picked from commit [0-9a-f]{40}\)$/i;
+/** Commits with a committer date at or after this instant must end with the Agent line. */
+export const TERMINAL_AGENT_FROM = "2026-12-21T00:00:00Z";
+const TERMINAL_AGENT_FROM_MS = Date.parse(TERMINAL_AGENT_FROM);
+
+/** A missing or unreadable committer date is treated as post-cutoff (enforced). */
+export function terminalAgentRequired(committedAt: string | number | null | undefined): boolean {
+  if (committedAt === null || committedAt === undefined) return true;
+  const ms = typeof committedAt === "number" ? committedAt : Date.parse(committedAt);
+  return !Number.isFinite(ms) || ms >= TERMINAL_AGENT_FROM_MS;
+}
 
 export interface AgentTrailerInspection {
   hasAgentLine: boolean;
@@ -104,9 +114,11 @@ export interface AgentTrailerInspection {
 /**
  * The one Agent trailer parser. The final paragraph, before an optional
  * Git cherry-pick note, must be a strict trailer block with exactly one
- * Agent entry, and that Agent line must be the block's terminal line.
+ * Agent entry. From TERMINAL_AGENT_FROM by committer date, that Agent line
+ * must also be the block's terminal line; older commits keep the trailer
+ * order they shipped with.
  */
-export function inspectCommitAgentTrailer(message: string | null | undefined): AgentTrailerInspection {
+export function inspectCommitAgentTrailer(message: string | null | undefined, committedAt?: string | number | null): AgentTrailerInspection {
   const raw = message ?? "";
   const lines = raw.split(/\r?\n/);
   const hasAgentLine = /^Agent:/im.test(raw);
@@ -136,18 +148,20 @@ export function inspectCommitAgentTrailer(message: string | null | undefined): A
     return { hasAgentLine: true, model: null, problem: { line: duplicate.entry.line, text: lines[duplicate.entry.line - 1]!, match: "duplicate Agent line" } };
   }
   const agent = agents[0]!;
-  if (block[block.length - 1] !== agent.entry) return { hasAgentLine: true, model: null, problem: trailing };
   const value = agent.match[2] ?? "";
   const model = AGENT_TRAILER_VALUE.exec(value)?.[1]?.trim() ?? null;
   if (!model) {
     return { hasAgentLine: true, model: null, problem: { line: agent.entry.line, text: lines[agent.entry.line - 1]!, match: "malformed Agent line" } };
   }
+  if (terminalAgentRequired(committedAt) && block[block.length - 1] !== agent.entry) {
+    return { hasAgentLine: true, model: null, problem: trailing };
+  }
   return { hasAgentLine: true, model, problem: null };
 }
 
-/** Read the terminal Agent trailer's model, before an optional cherry-pick note. */
-export function readCommitAgentTrailer(message: string | null | undefined): string | null {
-  return inspectCommitAgentTrailer(message).model;
+/** Read the Agent trailer's model, before an optional cherry-pick note. */
+export function readCommitAgentTrailer(message: string | null | undefined, committedAt?: string | number | null): string | null {
+  return inspectCommitAgentTrailer(message, committedAt).model;
 }
 
 export interface OpenPullHead {
