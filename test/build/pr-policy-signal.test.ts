@@ -62,6 +62,15 @@ test("merge evidence also accepts its review signal while the backport gate igno
   expect(await resolvePrPolicySignal(request, { workflow_run: invalidPath }, repository)).toBeNull();
 });
 
+test("merge evidence wakes on completed pull_request CI runs while backport-label and non-PR CI runs are ignored", async () => {
+  const ciRun = { ...run, event: "pull_request", path: ".github/workflows/ci.yml" };
+  const request: PrSignalRequest = async () => Response.json(pull);
+  expect(await resolvePrPolicySignal(request, { workflow_run: ciRun }, repository, { allowCi: true })).toMatchObject({ number: 42 });
+  expect(await resolvePrPolicySignal(request, { workflow_run: { ...ciRun, conclusion: "failure" } }, repository, { allowCi: true })).toMatchObject({ number: 42 });
+  expect(await resolvePrPolicySignal(request, { workflow_run: { ...ciRun, event: "schedule" } }, repository, { allowCi: true })).toBeNull();
+  expect(await resolvePrPolicySignal(request, { workflow_run: ciRun }, repository)).toBeNull();
+});
+
 test("the backport decision publishes only to the verified PR head and next base", async () => {
   const writes: { path: string; data: unknown }[] = [];
   let current = pull;

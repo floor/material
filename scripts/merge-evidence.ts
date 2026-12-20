@@ -840,7 +840,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     const eventName = env.GITHUB_EVENT_NAME ?? "";
     const payload = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
     if (eventName === "workflow_run") {
-      const resolved = await resolvePrPolicyTargets<Pull & SignalPull>(request, payload, repository, { allowReview: true });
+      const resolved = await resolvePrPolicyTargets<Pull & SignalPull>(request, payload, repository, { allowReview: true, allowCi: true });
       if (!resolved.length) {
         console.log("merge-evidence: signal does not identify a current pull request");
         return 0;

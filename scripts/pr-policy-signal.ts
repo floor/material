@@ -6,6 +6,17 @@ export type PrSignalRequest = (path: string, method?: string, data?: unknown) =>
 
 const PR_SIGNAL = { event: "pull_request", path: ".github/workflows/pr-policy-signal.yml" };
 const REVIEW_SIGNAL = { event: "pull_request_review", path: ".github/workflows/merge-evidence-review-signal.yml" };
+const CI_SIGNAL = { event: "pull_request", path: ".github/workflows/ci.yml" };
+
+const isAcceptedSignal = (
+  run: WorkflowRun,
+  options: { allowReview?: boolean; allowCi?: boolean },
+): boolean => {
+  if (options.allowCi && run.event === CI_SIGNAL.event && run.path === CI_SIGNAL.path) return true;
+  if (run.conclusion !== "success") return false;
+  return [PR_SIGNAL, ...(options.allowReview ? [REVIEW_SIGNAL] : [])]
+    .some((signal) => run.event === signal.event && run.path === signal.path);
+};
 
 interface WorkflowRun {
   event?: string;
@@ -43,12 +54,11 @@ export async function resolvePrPolicySignal<T extends SignalPull>(
   request: PrSignalRequest,
   payload: unknown,
   repository: string,
-  { allowReview = false, base }: { allowReview?: boolean; base?: string } = {},
+  { allowReview = false, allowCi = false, base }: { allowReview?: boolean; allowCi?: boolean; base?: string } = {},
 ): Promise<T | null> {
   const run = (payload as { workflow_run?: WorkflowRun } | null)?.workflow_run;
-  if (!run || run.repository?.full_name !== repository || run.conclusion !== "success") return null;
-  const acceptedSignal = [PR_SIGNAL, ...(allowReview ? [REVIEW_SIGNAL] : [])]
-    .some((signal) => run.event === signal.event && run.path === signal.path);
+  if (!run || run.repository?.full_name !== repository) return null;
+  const acceptedSignal = isAcceptedSignal(run, { allowReview, allowCi });
   const headRepo = run.head_repository?.full_name;
   const headBranch = run.head_branch;
   if (!acceptedSignal || !headRepo || !headBranch || !/^[0-9a-f]{40}$/.test(run.head_sha ?? "")) return null;
@@ -87,13 +97,12 @@ export async function resolvePrPolicyTargets<T extends SignalPull>(
   request: PrSignalRequest,
   payload: unknown,
   repository: string,
-  options: { allowReview?: boolean; base?: string } = {},
+  options: { allowReview?: boolean; allowCi?: boolean; base?: string } = {},
 ): Promise<T[]> {
   const { base } = options;
   const run = (payload as { workflow_run?: WorkflowRun } | null)?.workflow_run;
-  if (!run || run.repository?.full_name !== repository || run.conclusion !== "success") return [];
-  const acceptedSignal = [PR_SIGNAL, ...(options.allowReview ? [REVIEW_SIGNAL] : [])]
-    .some((signal) => run.event === signal.event && run.path === signal.path);
+  if (!run || run.repository?.full_name !== repository) return [];
+  const acceptedSignal = isAcceptedSignal(run, options);
   const headRepo = run.head_repository?.full_name;
   const headBranch = run.head_branch;
   if (!acceptedSignal || !headRepo || !headBranch || !/^[0-9a-f]{40}$/.test(run.head_sha ?? "")) return [];

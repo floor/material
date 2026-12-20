@@ -373,7 +373,7 @@ describe("merge evidence", () => {
     expect(workflow).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
     expect(workflow).toMatch(/^\s{2}issue_comment:/m);
-    expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal"\]/);
+    expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal", "CI"\]/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
     expect(workflow).not.toMatch(/actions\/checkout/);
@@ -1272,6 +1272,70 @@ describe("merge evidence", () => {
         },
         async (env, calls) => {
           const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: closeEventPath });
+          expect(code).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string })?.state).toBe("success");
+        },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("F11. wakes merge-evidence when outside-PR CI completes and publishes success on the fork head", async () => {
+    const outsidePull = {
+      ...clone(fixture.pull),
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+    };
+    const outsideCommit = {
+      sha: fixture.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      path: ".github/workflows/ci.yml",
+      head_branch: "fix/typo",
+      head_repository: { id: 777, full_name: "alice-contributor/material" },
+      pull_requests: [],
+    };
+    const ciJobs = [
+      ...fixture.jobs["12345678"],
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-ci-wake-"));
+    const ciEventPath = join(dir, "ci-event.json");
+    writeFileSync(ciEventPath, JSON.stringify({
+      workflow_run: {
+        event: "pull_request",
+        path: ".github/workflows/ci.yml",
+        conclusion: "success",
+        repository: { full_name: rules.repository },
+        head_repository: { full_name: "alice-contributor/material" },
+        head_branch: "fix/typo",
+        head_sha: fixture.head,
+        pull_requests: [],
+      },
+    }));
+    try {
+      await withMockGitHub(
+        (req, url, calls) => {
+          if (url.pathname.endsWith(`/pulls/${outsidePull.number}`)) return Response.json(outsidePull);
+          if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") return Response.json([outsidePull]);
+          if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
+          if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
+          if (url.pathname.includes("/actions/runs/12345678/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
+          return defaultMockHandler()(req, url, calls);
+        },
+        async (env, calls) => {
+          const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: ciEventPath });
           expect(code).toBe(0);
           const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
           expect((post?.body as { state?: string })?.state).toBe("success");

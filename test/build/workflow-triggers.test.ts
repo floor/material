@@ -48,7 +48,7 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
   expect(signal.jobs.signal.steps).toEqual([{ run: 'echo "Recompute PR policy on the default branch"' }]);
 
   for (const [file, job, workflows] of [
-    ["merge-evidence.yml", "verify", ["Merge evidence review signal", signal.name]],
+    ["merge-evidence.yml", "verify", ["Merge evidence review signal", signal.name, "CI"]],
     ["backport-label.yml", "backport-label", [signal.name]],
   ] as const) {
     const source = await Bun.file(`.github/workflows/${file}`).text();
@@ -58,6 +58,9 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
     };
     expect(workflow.on.workflow_run).toEqual({ workflows, types: ["completed"] });
     expect(workflow.jobs[job]?.if).toContain(`github.event.workflow_run.path == '${signalPath}'`);
+    if (file === "merge-evidence.yml") {
+      expect(workflow.jobs[job]?.if).toContain("github.event.workflow_run.path == '.github/workflows/ci.yml'");
+    }
     for (const step of workflow.jobs[job]?.steps ?? []) {
       if (step.uses?.startsWith("actions/checkout@")) {
         expect(step.with).toEqual({ ref: "${{ github.workflow_sha }}", "persist-credentials": false });
