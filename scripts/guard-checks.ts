@@ -611,7 +611,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     }
   }
 
-  const matrixFiles = effectiveFiles.filter((file) => file.startsWith("src/") || matrixInputs.has(file));
+  const matrixFiles = effectiveFiles.filter(file =>
+    file.startsWith("src/") || file.startsWith("conformance/") ||
+    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
   if (matrixFiles.length > 0) {
     const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
@@ -862,8 +864,8 @@ if (import.meta.main) {
     branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
     head: headCommit,
   };
-  // The gate runs this code from its base checkout. Read candidate metadata
-  // from Git without checking out or executing any candidate files.
+  // Read changed package scripts and CI definitions/manifests from the candidate's
+  // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
   if (files.includes("package.json")) {
@@ -889,6 +891,8 @@ if (import.meta.main) {
       ciChecksDiff = diffCiChecks(baseCi, headCi, { base, head });
     }
   }
+  // Unchanged package scripts, component folders, imports, Sass importers and
+  // known conformance inputs come from the base working tree.
   const root = process.cwd();
   const [localPkg, components, matrixInputs] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,

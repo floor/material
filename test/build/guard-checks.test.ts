@@ -808,6 +808,15 @@ describe("scripts/guard-checks.ts", () => {
     ].join("\n"));
   });
 
+  for (const file of ["conformance/overrides/candidate-only.json", "scripts/conformance/candidate-only.ts"]) {
+    test(`candidate-only conformance path selects both matrix checks: ${file}`, () => {
+      expect(matrixInputs.has(file)).toBe(false);
+      const picks = byName([file]);
+      expect(picks.get("matrix:provenance") ?? []).toContain(`conformance matrix input (${file})`);
+      expect(picks.get("matrix:check") ?? []).toContain(`conformance matrix input (${file})`);
+    });
+  }
+
   test("merge picks omit speed measurements even when their tests or scripts change", () => {
     const benchmark = "test/benchmarks/core/dom/classes.test.ts";
     const speedScript = "fixture-speed";
@@ -826,7 +835,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(checks).not.toContain("bench");
   });
 
-  test("CLI reads head-only scripts and tests from Git while running from the base checkout", () => {
+  test("CLI regression: candidate-only scripts and tests are picked from the base checkout", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-json-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
