@@ -1,0 +1,120 @@
+{
+  "source": {
+    "repository": "floor/material-vault",
+    "path": "tools/fast-lane-rules.json",
+    "commit": "b3b8237cfc028bce2ba822351f24c49223b60d06"
+  },
+  "repository": "floor/material",
+  "bases": [
+    "next",
+    "main"
+  ],
+  "lanes": {
+    "fast": {
+      "reviewers": 1,
+      "firstVerdictMinutes": 5,
+      "ci": "short"
+    },
+    "core": {
+      "reviewers": 2,
+      "distinctLabs": true,
+      "firstVerdictMinutes": 20,
+      "ci": "full"
+    }
+  },
+  "labs": {
+    "anthropic": {
+      "continent": "north-america",
+      "models": [
+        "Claude"
+      ]
+    },
+    "openai": {
+      "continent": "north-america",
+      "models": [
+        "GPT"
+      ]
+    },
+    "google": {
+      "continent": "north-america",
+      "models": [
+        "Gemini"
+      ]
+    },
+    "xai": {
+      "continent": "north-america",
+      "models": [
+        "Grok"
+      ]
+    },
+    "deepseek": {
+      "continent": "asia",
+      "models": [
+        "DeepSeek"
+      ]
+    },
+    "moonshot": {
+      "continent": "asia",
+      "models": [
+        "Kimi"
+      ]
+    },
+    "zhipu": {
+      "continent": "asia",
+      "models": [
+        "GLM"
+      ]
+    },
+    "mistral": {
+      "continent": "europe",
+      "models": [
+        "Mistral",
+        "Devstral",
+        "Codestral"
+      ]
+    }
+  },
+  "labMatch": "The model is the text of an Agent line before the ' \u00b7 ' role separator. Its lab is the first entry whose models list holds a word that starts that text, case-insensitive. An unmatched model counts as an unknown lab, which never satisfies a cross-lab rule; the service tells the lead.",
+  "reviewers": [
+    {
+      "address": "implementer-deepseek@material",
+      "lab": "deepseek"
+    },
+    {
+      "address": "auditor-gemini@material",
+      "lab": "google"
+    },
+    {
+      "address": "reviewer-2@material",
+      "lab": "openai"
+    },
+    {
+      "address": "implementer-codex-1@material",
+      "lab": "xai",
+      "note": "reads and signs; does not push or run heavy steps"
+    },
+    {
+      "address": "implementer-glm@material",
+      "lab": "zhipu",
+      "note": "out of quota until 2026-12-06 16:33Z; skip while team status says blocked"
+    }
+  ],
+  "gateLog": {
+    "marker": "<!-- material-gate-log v1 -->",
+    "header": "^Gate log v1$",
+    "head": "^Head: ([0-9a-f]{40})$",
+    "next": "^Next: ([0-9a-f]{40})$",
+    "lane": "^Lane: (fast|core)$",
+    "row": "^\\| (repro|static|tests|build|package|browser|extra) \\| `?([^|`]+?)`? \\| (pass|fail|n/a(?:: [^|]+)?) \\| (\\d+) \\|$",
+    "engines": "^Engines: (none|(?:chromium|firefox|webkit)(?: (?:chromium|firefox|webkit))*)$",
+    "enginesNone": "'Engines: none' when the selector picked no browser check and the log has no browser row (2026-12-20, #1992).",
+    "size": "^Size: (.+)$",
+    "fullCi": "^Full CI: (\\d{8,})$",
+    "fullCiNote": "Optional. A log that names a full GitHub CI run gives its id on this line; the verifier requires that run to be a completed success at the head (2026-12-20).",
+    "result": "^Result: (pass|fail)$",
+    "total": "^Total: (\\d+) s$",
+    "signature": "^\\*\\*Agent:\\*\\* (.+?) \u00b7 (.+)$",
+    "green": "marker present; head equals the PR head; next is an ancestor of next's current tip; every row pass or n/a; Result: pass; a signature whose model maps to the author's lab",
+    "oneCommentPerHead": true
+  }
+}

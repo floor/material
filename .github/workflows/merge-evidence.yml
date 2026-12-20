@@ -1,0 +1,40 @@
+name: Merge evidence
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  issue_comment:
+    types: [created, edited, deleted]
+
+permissions:
+  actions: read
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: merge-evidence-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: >-
+      github.repository == 'floor/material' &&
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Load the verifier and vendored rules at the default branch workflow revision
+        run: |
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/merge-evidence.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"
+      - name: Verify merge evidence from repository data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bun "$RUNNER_TEMP/merge-evidence.ts" --rules "$RUNNER_TEMP/merge-evidence-rules.json"
