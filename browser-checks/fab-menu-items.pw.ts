@@ -231,11 +231,16 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
 engines("chromium", "webkit");
 
 test("fab menu items", async ({ launch, launchBrowser, browserName }) => {
-  // The script gave Chromium's persistent context viewport + reducedMotion,
-  // and WebKit's helper context viewport only: keep each engine's options.
-  const context = browserName === "chromium"
-    ? await launch({ viewport: { width: 1100, height: 800 }, reducedMotion: "reduce" }) as BrowserContext
-    : await (await launchBrowser()).newContext({ viewport: { width: 1100, height: 800 } });
+  // The script ran everything in Chromium, and in WebKit only the authored
+  // open state and the open geometry, on a context with the viewport alone.
+  if (browserName === "webkit") {
+    const webkitContext = await (await launchBrowser()).newContext({ viewport: { width: 1100, height: 800 } });
+    await checkAuthoredOpen("webkit", webkitContext);
+    await checkOpenGeometry("webkit", webkitContext);
+    assert.equal(failures.length, 0, failures.join("\n"));
+    return;
+  }
+  const context = await launch({ viewport: { width: 1100, height: 800 }, reducedMotion: "reduce" }) as BrowserContext;
   const page = context.pages()[0] ?? await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -741,8 +746,8 @@ test("fab menu items", async ({ launch, launchBrowser, browserName }) => {
     }
   }
 
-  await checkAuthoredOpen(browserName, context);
-  await checkOpenGeometry(browserName, context);
+  await checkAuthoredOpen("chromium", context);
+  await checkOpenGeometry("chromium", context);
   assert.equal(errors.length, 0, errors.join("\n"));
   assert.equal(failures.length, 0, failures.join("\n"));
   console.log("fab menu items: ripple on the press, pill and keys unchanged, both directions, factory and element");
