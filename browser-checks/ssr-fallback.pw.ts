@@ -10,11 +10,9 @@ import { test, type Browser, type BrowserContext } from "./fixtures";
 
 type Fixture = { name: string; html: string; fallback: boolean; openFabMenu?: boolean };
 
-declare global {
-  interface Window {
-    ssrParity: { upgrade: () => void };
-  }
-}
+type SsrFallbackWindow = Window & {
+  ssrParity: { upgrade: () => void };
+};
 
 const validEngines = new Set(["chromium", "firefox", "webkit"]);
 
@@ -77,7 +75,7 @@ test("SSR fallback", async ({ launch, browserName: name }) => {
       assert.equal(await page.evaluate(() => !!document.body.firstElementChild?.shadowRoot), !fixture.fallback, `${name}/${fixture.name}: parser root`);
       const before = await page.evaluate(() => document.body.firstElementChild!.innerHTML);
       await page.addScriptTag({ url: `${server.url}fixture.js`, type: "module" });
-      await page.waitForFunction(() => !!window.ssrParity);
+      await page.waitForFunction(() => !!(window as unknown as SsrFallbackWindow).ssrParity);
       const fabPaint = await page.evaluate((openFabMenu) => {
         const readFab = () => {
           const root = document.body.firstElementChild!.shadowRoot!;
@@ -94,7 +92,7 @@ test("SSR fallback", async ({ launch, browserName: name }) => {
           };
         };
         const before = openFabMenu ? readFab() : null;
-        window.ssrParity.upgrade();
+        (window as unknown as SsrFallbackWindow).ssrParity.upgrade();
         return openFabMenu ? [before, readFab()] as const : null;
       }, fixture.openFabMenu);
       if (fixture.openFabMenu) {

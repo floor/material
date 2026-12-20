@@ -158,7 +158,7 @@ test("scroll field", async ({ launch, browserName }) => {
   }
   // --ssr-only: no package.json line passes it.
   if (false) {
-    if (browser) await browser.close();
+    await (browser as Browser | undefined)?.close();
     return;
   }
 
