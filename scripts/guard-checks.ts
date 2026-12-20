@@ -633,9 +633,6 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
     add("matrix:check", reason);
-    if (matrixFiles.includes("scripts/conformance/firefox.ts")) {
-      add("conformance-firefox:check", "scripts/conformance/firefox.ts");
-    }
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);
@@ -688,6 +685,12 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const explicitlyNamed = new Set<string>();
   for (const file of files) {
     for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
+    // Include direct edits even for fixed-engine checks outside browser groups.
+    for (const check of FIXED_BROWSER_ENGINES.keys()) {
+      if (!(scripts[check] ?? "").split(/\s+/).includes(file)) continue;
+      explicitlyNamed.add(check);
+      add(check, file);
+    }
   }
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) explicitlyNamed.add(name);
@@ -699,7 +702,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const engines = requestedEngines(labels);
   return ordered.filter(({ check }) => {
     const engine = FIXED_BROWSER_ENGINES.get(check);
-    if (engine && !engines.includes(engine)) return false;
+    if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
     if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
     if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
