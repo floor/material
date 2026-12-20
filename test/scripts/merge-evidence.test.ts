@@ -1232,4 +1232,53 @@ describe("merge evidence", () => {
       },
     );
   });
+
+  test("F10. reconciles the remaining PR on merge-evidence when a sibling sharing its SHA closes or moves away", async () => {
+    const siblingClosedPull = {
+      ...clone(fixture.pull),
+      number: 9999,
+      state: "closed",
+      head: { sha: fixture.head, ref: "fix/sibling", repo: { full_name: rules.repository } },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+    };
+    const remainingOpenPull = {
+      ...clone(fixture.pull),
+      head: { sha: fixture.head, ref: "fix/main-pr", repo: { full_name: rules.repository } },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+    };
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-depart-"));
+    const closeEventPath = join(dir, "close-event.json");
+    writeFileSync(closeEventPath, JSON.stringify({
+      workflow_run: {
+        event: "pull_request",
+        path: ".github/workflows/pr-policy-signal.yml",
+        conclusion: "success",
+        repository: { full_name: rules.repository },
+        head_repository: { full_name: rules.repository },
+        head_branch: "fix/sibling",
+        head_sha: fixture.head,
+        pull_requests: [{ number: 9999 }],
+      },
+    }));
+    try {
+      await withMockGitHub(
+        (req, url, calls) => {
+          if (url.pathname.endsWith("/pulls/9999")) return Response.json(siblingClosedPull);
+          if (url.pathname.endsWith(`/pulls/${fixture.pull.number}`)) return Response.json(remainingOpenPull);
+          if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") {
+            return Response.json([remainingOpenPull]);
+          }
+          return defaultMockHandler()(req, url, calls);
+        },
+        async (env, calls) => {
+          const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: closeEventPath });
+          expect(code).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string })?.state).toBe("success");
+        },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

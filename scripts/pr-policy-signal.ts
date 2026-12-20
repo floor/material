@@ -77,3 +77,74 @@ export async function resolvePrPolicySignal<T extends SignalPull>(
   const pull: T = await response.json();
   return pull.number === number && matches(pull) && (base === undefined || pull.base.ref === base) ? pull : null;
 }
+
+/**
+ * Resolve every open PR whose policy status must be recomputed for a signal:
+ * the signaling PR itself (when still open at the signal head) plus any open PR
+ * left behind on a shared SHA when the signaling PR closed or moved away.
+ */
+export async function resolvePrPolicyTargets<T extends SignalPull>(
+  request: PrSignalRequest,
+  payload: unknown,
+  repository: string,
+  options: { allowReview?: boolean; base?: string } = {},
+): Promise<T[]> {
+  const { base } = options;
+  const run = (payload as { workflow_run?: WorkflowRun } | null)?.workflow_run;
+  if (!run || run.repository?.full_name !== repository || run.conclusion !== "success") return [];
+  const acceptedSignal = [PR_SIGNAL, ...(options.allowReview ? [REVIEW_SIGNAL] : [])]
+    .some((signal) => run.event === signal.event && run.path === signal.path);
+  const headRepo = run.head_repository?.full_name;
+  const headBranch = run.head_branch;
+  if (!acceptedSignal || !headRepo || !headBranch || !/^[0-9a-f]{40}$/.test(run.head_sha ?? "")) return [];
+
+  const primary = await resolvePrPolicySignal<T>(request, payload, repository, options);
+  const targets = new Map<number, T>();
+  if (primary) targets.set(primary.number, primary);
+
+  // Only PR policy signals can represent a PR closing or moving off a shared SHA.
+  if (run.event !== PR_SIGNAL.event || run.path !== PR_SIGNAL.path) {
+    return [...targets.values()];
+  }
+
+  const inventory = await listOpenPulls<T>(request);
+  const eligible = (entry: T): boolean =>
+    entry.state === "open" &&
+    entry.base.repo.full_name === repository &&
+    (base === undefined || entry.base.ref === base);
+
+  // If the signaling PR closed or moved before resolution, recompute any open PR still at run.head_sha.
+  if (!primary) {
+    for (const entry of inventory) {
+      if (eligible(entry) && entry.head.sha === run.head_sha) targets.set(entry.number, entry);
+    }
+    return [...targets.values()];
+  }
+
+  // If the signaling PR moved off a previously shared SHA, check the immediately preceding
+  // PR policy signal run for this branch and recompute any open PR still at that prior SHA.
+  const otherShas = inventory.some((entry) => eligible(entry) && entry.number !== primary.number && entry.head.sha !== run.head_sha);
+  if (otherShas) {
+    const query = `actions/workflows/pr-policy-signal.yml/runs?branch=${encodeURIComponent(headBranch)}&event=pull_request&per_page=10`;
+    const response = await request(query);
+    if (response.ok) {
+      const data = await response.json() as { workflow_runs?: WorkflowRun[] };
+      const prior = (Array.isArray(data.workflow_runs) ? data.workflow_runs : []).find(
+        (candidate) =>
+          candidate.head_repository?.full_name === headRepo &&
+          candidate.head_branch === headBranch &&
+          /^[0-9a-f]{40}$/.test(candidate.head_sha ?? "") &&
+          candidate.head_sha !== run.head_sha,
+      );
+      if (prior?.head_sha) {
+        for (const entry of inventory) {
+          if (eligible(entry) && entry.number !== primary.number && entry.head.sha === prior.head_sha) {
+            targets.set(entry.number, entry);
+          }
+        }
+      }
+    }
+  }
+
+  return [...targets.values()];
+}

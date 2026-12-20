@@ -94,3 +94,75 @@ test("the backport decision publishes only to the verified PR head and next base
   expect(await publishBackportLabel(request, { workflow_run: run }, repository)).toBe(0);
   expect(writes).toEqual([]);
 });
+
+test("backport-label reconciles the remaining open PR when a sibling sharing its SHA closes or moves away", async () => {
+  const siblingBranch = "fix/sibling";
+  const siblingClosedRun = {
+    ...run,
+    head_branch: siblingBranch,
+    head_sha: head,
+    pull_requests: [{ number: 44 }],
+  };
+  const siblingClosedPull = {
+    ...pull,
+    number: 44,
+    state: "closed",
+    head: { sha: head, ref: siblingBranch, repo: { full_name: headRepo } },
+  };
+  const writes: { path: string; data: unknown }[] = [];
+  const closeRequest: PrSignalRequest = async (path, method, data) => {
+    if (method === "POST") {
+      writes.push({ path, data });
+      return new Response(null, { status: 201 });
+    }
+    if (path === "pulls/44") return Response.json(siblingClosedPull);
+    if (path === "pulls/42") return Response.json(pull);
+    if (path.startsWith("pulls?")) return Response.json([pull]);
+    return Response.json({ workflow_runs: [] });
+  };
+  expect(await publishBackportLabel(closeRequest, { workflow_run: siblingClosedRun }, repository)).toBe(0);
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({
+    path: `statuses/${head}`,
+    data: { context: "backport-label", state: "success" },
+  });
+
+  // Now sibling #44 moves from shared `head` to `movedHead`; both #44 (at movedHead) and remaining #42 (at head) must publish.
+  const movedHead = "2".repeat(40);
+  const siblingMovedPull = {
+    ...pull,
+    number: 44,
+    state: "open",
+    head: { sha: movedHead, ref: siblingBranch, repo: { full_name: headRepo } },
+  };
+  const siblingMovedRun = {
+    ...run,
+    head_branch: siblingBranch,
+    head_sha: movedHead,
+    pull_requests: [{ number: 44 }],
+  };
+  const moveWrites: { path: string; data: unknown }[] = [];
+  const moveRequest: PrSignalRequest = async (path, method, data) => {
+    if (method === "POST") {
+      moveWrites.push({ path, data });
+      return new Response(null, { status: 201 });
+    }
+    if (path === "pulls/44") return Response.json(siblingMovedPull);
+    if (path === "pulls/42") return Response.json(pull);
+    if (path.startsWith("pulls?")) return Response.json([pull, siblingMovedPull]);
+    if (path.startsWith("actions/workflows/pr-policy-signal.yml/runs")) {
+      return Response.json({
+        workflow_runs: [
+          { head_sha: movedHead, head_branch: siblingBranch, head_repository: { full_name: headRepo } },
+          { head_sha: head, head_branch: siblingBranch, head_repository: { full_name: headRepo } },
+        ],
+      });
+    }
+    return new Response(null, { status: 404 });
+  };
+  expect(await publishBackportLabel(moveRequest, { workflow_run: siblingMovedRun }, repository)).toBe(0);
+  expect(moveWrites).toEqual(expect.arrayContaining([
+    expect.objectContaining({ path: `statuses/${movedHead}`, data: expect.objectContaining({ context: "backport-label", state: "success" }) }),
+    expect.objectContaining({ path: `statuses/${head}`, data: expect.objectContaining({ context: "backport-label", state: "success" }) }),
+  ]));
+});

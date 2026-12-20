@@ -42,7 +42,7 @@ test("the PR policy signal has no permissions and both default-branch jobs trust
     jobs: { signal: { steps: { run: string }[] } };
   };
   expect(signal.on).toEqual({ pull_request: { types: [
-    "opened", "edited", "synchronize", "reopened", "ready_for_review", "labeled", "unlabeled",
+    "opened", "edited", "synchronize", "reopened", "ready_for_review", "labeled", "unlabeled", "closed",
   ] } });
   expect(signal.permissions).toEqual({});
   expect(signal.jobs.signal.steps).toEqual([{ run: 'echo "Recompute PR policy on the default branch"' }]);
