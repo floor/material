@@ -1,0 +1,683 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import {
+  labOf,
+  main,
+  prNumberFromEvent,
+  statusDescription,
+  verifyEvidence,
+  type EvidenceInput,
+  type JobSummary,
+  type MergeEvidenceRules,
+  type RunInfo,
+} from "../../scripts/merge-evidence";
+
+const root = resolve(import.meta.dir, "../..");
+const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
+const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const FAST_FILES = ["src/components/button/button.ts"];
+
+const input = (overrides: Partial<EvidenceInput> & {
+  body?: string;
+  compareOverride?: Record<string, unknown>;
+  runOverride?: Record<string, RunInfo>;
+  jobOverride?: Record<string, JobSummary[] | null>;
+} = {}): EvidenceInput => {
+  const { body, compareOverride, runOverride, jobOverride, ...rest } = overrides;
+  const comments = overrides.comments ?? clone(fixture.comments);
+  if (body !== undefined) comments[0].body = body;
+  const compareMap = { ...clone(fixture.compare), ...(compareOverride ?? {}) };
+  const runs = { ...clone(fixture.runs), ...(runOverride ?? {}) };
+  const jobsMap = { ...clone(fixture.jobs), ...(jobOverride ?? {}) };
+  return {
+    rules,
+    head: fixture.head,
+    pull: clone(fixture.pull),
+    branchTip: fixture.branch.commit.sha,
+    changedFiles: clone(fixture.changedFiles),
+    commits: clone(fixture.commits),
+    comments,
+    reviews: clone(fixture.reviews),
+    compare: async (base: string, head: string) => compareMap[`${base}...${head}`] ?? null,
+    run: async (id: string) => (runs[id] ?? null) as RunInfo | null,
+    runJobs: async (id: string) => (jobsMap[id] ?? null) as JobSummary[] | null,
+    ...rest,
+  };
+};
+
+const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
+
+describe("merge evidence", () => {
+  test("passes core lane with two cross-lab signatures, a named green full CI and head behind base as information only", async () => {
+    const result = await verifyEvidence(input());
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.gaps).toEqual([]);
+    expect(result.lane).toBe("core");
+    expect(result.reviewerLabs.sort()).toEqual(["anthropic", "google", "xai"]);
+    expect(result.fullCi).toEqual(["12345678"]);
+    expect(result.behindBy).toBe(4);
+  });
+
+  test("passes fast lane with one cross-lab signature, including a lead-posted first Agent line", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments, reviews: [], body: undefined, changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test("a lead-posted signature counts by its first Agent line, not the poster's later line", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments: [comments[0], comments[2]], reviews: [], changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["xai"]);
+  });
+
+  test("a native GitHub APPROVED review at the head counts by its Agent line lab", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments: [comments[0]], reviews: clone(fixture.reviews), changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["anthropic"]);
+  });
+
+  test("refuses a missing gate log", async () => {
+    const result = await verifyEvidence(input({ comments: [] }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+  });
+
+  test("refuses a gate log at another head", async () => {
+    const body = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
+    const result = await verifyEvidence(input({ body }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+  });
+
+  test("refuses duplicate gate log comments at the same head", async () => {
+    const comments = clone(fixture.comments);
+    comments.push({ ...clone(comments[0]), id: 1099 });
+    const result = await verifyEvidence(input({ comments }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+    expect(result.gaps.join("\n")).toMatch(/one|duplicate|multiple/i);
+  });
+
+  test("refuses a red gate log row and Result: fail", async () => {
+    const body = gateLog(text => text
+      .replace("| tests | `bun test` | pass | 120 |", "| tests | `bun test` | fail | 120 |")
+      .replace("Result: pass", "Result: fail"));
+    const result = await verifyEvidence(input({ body }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/row|fail/i);
+    expect(result.gaps.join("\n")).toMatch(/Result/i);
+  });
+
+  test("refuses when the head does not contain the gate log's Next", async () => {
+    const key = `${fixture.next}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 2 } } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/Next/i);
+    expect(result.gaps.join("\n")).toMatch(/head/i);
+  });
+
+  test("refuses when the gate log's Next is not an ancestor of the base tip", async () => {
+    const key = `${fixture.next}...${fixture.branch.commit.sha}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 1 } } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/Next/i);
+    expect(result.gaps.join("\n")).toMatch(/ancestor|base/i);
+  });
+
+  test("reports the behind count as information only when the head is queued behind the base", async () => {
+    const key = `${fixture.branch.commit.sha}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 9 } } }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.behindBy).toBe(9);
+    expect(result.gaps).toEqual([]);
+  });
+
+  test("accepts a full CI run named in a rules Full CI line or in prose 'CI run <id>'", async () => {
+    const prose = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
+    const result = await verifyEvidence(input({ body: prose }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.fullCi).toEqual(["12345678"]);
+  });
+
+  test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
+    const red = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 22222222"));
+    const failed = await verifyEvidence(input({ body: red }));
+    expect(failed.ok).toBe(false);
+    expect(failed.gaps.join("\n")).toMatch(/22222222/);
+
+    const old = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 33333333"));
+    const wrongHead = await verifyEvidence(input({ body: old }));
+    expect(wrongHead.ok).toBe(false);
+    expect(wrongHead.gaps.join("\n")).toMatch(/33333333/);
+
+    const otherWorkflow = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 44444444"));
+    const other = await verifyEvidence(input({ body: otherWorkflow }));
+    expect(other.ok).toBe(false);
+    expect(other.gaps.join("\n")).toMatch(/44444444.*CI workflow/i);
+
+    const skipped = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 55555555"));
+    const skippedResult = await verifyEvidence(input({ body: skipped }));
+    expect(skippedResult.ok).toBe(false);
+    expect(skippedResult.gaps.join("\n")).toMatch(/55555555.*(browser|comparator|package)/i);
+
+    const noJobs = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 66666666"));
+    const unreadable = await verifyEvidence(input({ body: noJobs }));
+    expect(unreadable.ok).toBe(false);
+    expect(unreadable.gaps.join("\n")).toMatch(/66666666.*jobs/i);
+  });
+
+  test("same-lab, unknown-lab, stale-head, truncated-head and changes-needed comments never count as signatures", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const cases = [
+      `Approve at ${fixture.head}\n\n**Agent:** DeepSeek V4.1 Flash · reviewer`,
+      `Approve at ${fixture.head}\n\n**Agent:** Mystery Model 1 · reviewer`,
+      `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head.slice(0, 12)}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Changes needed at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    ];
+    for (const body of cases) {
+      const comments = [gate, { id: 1100, user: { login: "account-org", type: "User" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body }];
+      const result = await verifyEvidence(input({ comments, reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, body).toBe(false);
+      expect(result.gaps.join("\n"), body).toMatch(/reviewer|signature|cross-lab/i);
+    }
+  });
+
+  test("outside contributors' fake signatures never count", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const fakeComment = {
+      id: 1101,
+      user: { login: "outside-contributor", type: "User" },
+      author_association: "NONE",
+      created_at: "2026-12-20T13:10:00Z",
+      body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    };
+    for (const association of ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", undefined]) {
+      const comments = [gate, { ...fakeComment, author_association: association }];
+      const fromComment = await verifyEvidence(input({ comments, reviews: [], changedFiles: FAST_FILES }));
+      expect(fromComment.ok, `comment ${association}`).toBe(false);
+      expect(fromComment.reviewerLabs, `comment ${association}`).toEqual([]);
+      expect(fromComment.gaps.join("\n"), `comment ${association}`).toMatch(/cross-lab signatures/i);
+    }
+
+    const fakeReview = {
+      id: 2101,
+      user: { login: "account-outsider", type: "User" },
+      author_association: "CONTRIBUTOR",
+      state: "APPROVED",
+      commit_id: fixture.head,
+      submitted_at: "2026-12-20T13:10:00Z",
+      body: "**Agent:** Claude Sonnet 5.5 · reviewer",
+    };
+    const fromReview = await verifyEvidence(input({ comments: [gate], reviews: [fakeReview], changedFiles: FAST_FILES }));
+    expect(fromReview.ok).toBe(false);
+    expect(fromReview.reviewerLabs).toEqual([]);
+    expect(fromReview.gaps.join("\n")).toMatch(/cross-lab signatures/i);
+
+    for (const association of ["OWNER", "MEMBER", "COLLABORATOR"]) {
+      const trusted = [gate, { ...fakeComment, author_association: association }];
+      const result = await verifyEvidence(input({ comments: trusted, reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, `trusted ${association}: ${result.gaps.join("; ")}`).toBe(true);
+      expect(result.reviewerLabs, `trusted ${association}`).toEqual(["google"]);
+    }
+  });
+
+  test("refuses a gate log comment posted by an outside author", async () => {
+    const comments = clone(fixture.comments);
+    comments[0] = { ...comments[0], author_association: "NONE" };
+    const result = await verifyEvidence(input({ comments }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/no gate log|gate log/i);
+  });
+
+  test("binds each verdict to the exact full head sha on the verdict line itself, not in prose", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const cases = [
+      `Approve\n\nThe head ${fixture.head} appears only in this prose.\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.oldHead}\n\nFull head in prose: ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head.slice(0, 12)}\n\nFull head in prose: ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head}0\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    ];
+    for (const body of cases) {
+      const comment = { id: 1150, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body };
+      const result = await verifyEvidence(input({ comments: [gate, comment], reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, body).toBe(false);
+      expect(result.reviewerLabs, body).toEqual([]);
+    }
+  });
+
+  test("a standing changes-needed verdict at the head from any counted lab fails, even with enough approvals", async () => {
+    const changes = {
+      id: 2102,
+      user: { login: "account-reviewer", type: "User" },
+      author_association: "MEMBER",
+      state: "CHANGES_REQUESTED",
+      commit_id: fixture.head,
+      submitted_at: "2026-12-20T13:08:00Z",
+      body: "Changes needed\n\n**Agent:** GPT-5 · reviewer",
+    };
+    const result = await verifyEvidence(input({ reviews: [...clone(fixture.reviews), changes] }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/changes (needed|requested)/i);
+  });
+
+  test("a later approval from the same lab supersedes its earlier changes-needed verdict", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const changes = { id: 1151, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body: `Changes needed at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const approve = { id: 1152, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:11:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const result = await verifyEvidence(input({ comments: [gate, changes, approve], reviews: [], changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["google"]);
+  });
+
+  test("the lane is the stricter of the changed-files lane and the gate log lane, and reviewers come from rules", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const fastGate = { ...clone(fixture.comments[0]), body: fast };
+    const approval = clone(fixture.comments[1]);
+    const corePaths = ["src/core/theme/index.ts", "src/styles/main.scss", "scripts/build.ts", ".github/workflows/ci.yml", "package.json"];
+    for (const path of corePaths) {
+      const result = await verifyEvidence(input({ comments: [fastGate, approval], reviews: [], changedFiles: [path] }));
+      expect(result.ok, path).toBe(false);
+      expect(result.lane, path).toBe("core");
+      expect(result.gaps.join("\n"), path).toMatch(/need 2 distinct lab/i);
+    }
+    const fastResult = await verifyEvidence(input({ comments: [fastGate, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(fastResult.ok, fastResult.gaps.join("\n")).toBe(true);
+    expect(fastResult.lane).toBe("fast");
+
+    const coreGate = clone(fixture.comments[0]);
+    const logCore = await verifyEvidence(input({ comments: [coreGate, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(logCore.ok).toBe(false);
+    expect(logCore.lane).toBe("core");
+    expect(logCore.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
+  });
+
+  test("an unavailable comparison is a failure, never behind zero", async () => {
+    const key = `${fixture.branch.commit.sha}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: null } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/comparison|unavailable|behind/i);
+    expect(result.behindBy).toBeNull();
+  });
+
+  test("refuses a PR that is not open, is a draft, targets an ungated base, or moved from the checked head", async () => {
+    for (const [patch, expected] of [
+      [{ state: "closed" }, /open|closed/i],
+      [{ draft: true }, /draft/i],
+      [{ base: { ref: "feature", sha: fixture.branch.commit.sha } }, /base|gated/i],
+      [{ head: { sha: fixture.oldHead } }, /head/i],
+    ] as const) {
+      const pull = { ...clone(fixture.pull), ...clone(patch) };
+      const result = await verifyEvidence(input({ pull }));
+      expect(result.ok).toBe(false);
+      expect(result.gaps.join("\n")).toMatch(expected);
+    }
+  });
+
+  test("lab matching is the first prefix in the vendored labs table and is case-insensitive", () => {
+    expect(labOf("DeepSeek V4.1 Flash", rules)).toBe("deepseek");
+    expect(labOf("Claude Sonnet 5.5", rules)).toBe("anthropic");
+    expect(labOf("Mystery 1", rules)).toBeNull();
+  });
+
+  test("the status description names the first gaps within 140 characters", () => {
+    const gaps = ["first missing evidence", "second missing evidence", "x".repeat(200)];
+    const text = statusDescription(false, gaps);
+    expect(text.length).toBeLessThanOrEqual(140);
+    expect(text).toContain("first missing evidence");
+    expect(statusDescription(true, []).length).toBeLessThanOrEqual(140);
+  });
+
+  test("event payloads resolve the PR number for pull_request_target, workflow_run signal, issue_comment and reject others", () => {
+    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBe(42);
+    expect(prNumberFromEvent("pull_request", { pull_request: { number: 42 } })).toBe(42);
+    expect(prNumberFromEvent("pull_request_review", { pull_request: { number: 42 } })).toBe(42);
+    expect(prNumberFromEvent("issue_comment", { issue: { number: 42, pull_request: { url: "x" } } })).toBe(42);
+    expect(prNumberFromEvent("issue_comment", { issue: { number: 42 } })).toBeNull();
+    const run = {
+      display_title: "Merge evidence review 42",
+      event: "pull_request_review",
+      path: ".github/workflows/merge-evidence-review-signal.yml",
+    };
+    expect(prNumberFromEvent("workflow_run", { workflow_run: run })).toBe(42);
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, event: "pull_request" } })).toBeNull();
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, path: ".github/workflows/other.yml" } })).toBeNull();
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, display_title: "Other 42" } })).toBeNull();
+  });
+
+  test("the vendored rules name the vault source commit and keep only the public fields the verifier uses", () => {
+    expect(rules.source.repository).toBe("floor/material-vault");
+    expect(rules.source.path).toBe("tools/fast-lane-rules.json");
+    expect(rules.source.commit).toMatch(/^[0-9a-f]{40}$/);
+    for (const key of ["bases", "lanes", "corePaths", "labs", "labMatch", "gateLog"] as const) {
+      expect(rules[key], key).toBeDefined();
+    }
+    expect(rules.corePaths.length).toBeGreaterThan(0);
+    expect("reviewers" in rules).toBe(false);
+    expect("continents" in rules).toBe(false);
+  });
+
+  test("the status workflow runs only from a trusted revision and the review signal holds no permissions", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toMatch(/^\s{2}pull_request_target:/m);
+    expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
+    expect(workflow).toMatch(/^\s{2}issue_comment:/m);
+    expect(workflow).toMatch(/workflows: \["Merge evidence review signal"\]/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
+    expect(workflow).not.toMatch(/actions\/checkout/);
+    const signal = readFileSync(resolve(root, ".github/workflows/merge-evidence-review-signal.yml"), "utf8");
+    expect(signal).toMatch(/^\s{2}pull_request_review:/m);
+    expect(signal).toMatch(/^permissions: \{\}$/m);
+    expect(signal).not.toMatch(/actions\/checkout/);
+  });
+
+  // Helper to run main() against a mocked GitHub API server.
+  const withMockGitHub = async (
+    handler: (req: Request, url: URL, calls: { method: string; path: string; body?: unknown }[]) => Response | Promise<Response>,
+    run: (env: NodeJS.ProcessEnv, calls: { method: string; path: string; body?: unknown }[]) => Promise<void>,
+  ) => {
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(req) {
+        const url = new URL(req.url);
+        let body: unknown;
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          body = await req.json().catch(() => undefined);
+        }
+        calls.push({ method: req.method, path: url.pathname + url.search, body });
+        return await handler(req, url, calls);
+      },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-test-"));
+    const eventPath = join(dir, "event.json");
+    writeFileSync(eventPath, JSON.stringify({ pull_request: { number: fixture.pull.number } }));
+    try {
+      await run({
+        ...process.env,
+        GITHUB_TOKEN: "test-token",
+        GITHUB_REPOSITORY: rules.repository,
+        GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+        GITHUB_EVENT_NAME: "pull_request_target",
+        GITHUB_EVENT_PATH: eventPath,
+        MERGE_EVIDENCE_RULES: resolve(root, ".github/merge-evidence-rules.json"),
+      }, calls);
+    } finally {
+      server.stop(true);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  const defaultMockHandler = (overrides: {
+    reviewsResponse?: () => Response;
+    filesResponse?: () => Response;
+    statusResponse?: () => Response;
+    pullResponses?: () => Response;
+    contentsResponse?: (path: string) => Response | null;
+    commentsOverride?: { id?: number; user?: { login?: string }; author_association?: string; created_at: string; body: string | null; isMinimized?: boolean }[];
+  } = {}) => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const fastComments = overrides.commentsOverride ?? [
+      { ...clone(fixture.comments[0]), body: fastGate },
+      clone(fixture.comments[1]),
+    ];
+    return (_req: Request, url: URL): Response => {
+      const p = url.pathname;
+      if (p === "/graphql") {
+        return Response.json({
+          data: {
+            repository: {
+              pullRequest: {
+                comments: {
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: fastComments.map(c => ({
+                    databaseId: c.id ?? 1,
+                    author: c.user ? { login: c.user.login } : null,
+                    authorAssociation: c.author_association ?? "MEMBER",
+                    createdAt: c.created_at,
+                    body: c.body,
+                    isMinimized: Boolean(c.isMinimized),
+                  })),
+                },
+              },
+            },
+          },
+        });
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}`)) {
+        return overrides.pullResponses ? overrides.pullResponses() : Response.json(fixture.pull);
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}/commits`)) return Response.json(fixture.commits);
+      if (p.endsWith(`/issues/${fixture.pull.number}/comments`)) return Response.json(fastComments);
+      if (p.endsWith(`/pulls/${fixture.pull.number}/reviews`)) {
+        return overrides.reviewsResponse ? overrides.reviewsResponse() : Response.json([]);
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}/files`)) {
+        return overrides.filesResponse ? overrides.filesResponse() : Response.json([{ filename: FAST_FILES[0] }]);
+      }
+      if (p.includes("/branches/")) return Response.json(fixture.branch);
+      if (p.includes("/contents/")) {
+        const rel = p.split("/contents/")[1] ?? "";
+        if (overrides.contentsResponse) {
+          const custom = overrides.contentsResponse(rel);
+          if (custom) return custom;
+        }
+        const diskPath = resolve(root, rel);
+        try {
+          const content = readFileSync(diskPath);
+          return Response.json({ content: content.toString("base64"), encoding: "base64" });
+        } catch {
+          return Response.json({ message: "Not Found" }, { status: 404 });
+        }
+      }
+      if (p.includes("/compare/")) {
+        const range = p.split("/compare/")[1] ?? "";
+        const entry = fixture.compare[range];
+        return entry ? Response.json(entry) : Response.json({ message: "Not Found" }, { status: 404 });
+      }
+      if (p.includes("/actions/runs/") && p.endsWith("/jobs")) {
+        const id = p.split("/actions/runs/")[1]!.split("/")[0]!;
+        return Response.json({ total_count: (fixture.jobs[id] ?? []).length, jobs: fixture.jobs[id] ?? [] });
+      }
+      if (p.includes("/actions/runs/")) {
+        const id = p.split("/actions/runs/")[1]!;
+        return Response.json(fixture.runs[id]);
+      }
+      if (p.includes("/statuses/")) {
+        return overrides.statusResponse ? overrides.statusResponse() : Response.json({ state: "success" }, { status: 201 });
+      }
+      return Response.json({ message: `unhandled ${p}` }, { status: 404 });
+    };
+  };
+
+  test("1. fails closed on HTTP 503 from paginated endpoints (reviews, files) and supersedes earlier green with error status", async () => {
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { stdout, stderr, code };
+    };
+
+    for (const which of ["reviews", "files"] as const) {
+      await withMockGitHub(
+        defaultMockHandler(
+          which === "reviews"
+            ? { reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) }
+            : { filesResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) },
+        ),
+        async (env, calls) => {
+          const res = await runCli(env);
+          expect(res.code, which).toBe(2);
+          expect(res.stderr, which).toMatch(/503/);
+          const posts = calls.filter(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(posts.length, `${which} must post error status to supersede prior green`).toBe(1);
+          expect((posts[0]?.body as { state?: string; description?: string })?.state, which).toBe("error");
+          expect((posts[0]?.body as { description?: string })?.description, which).toMatch(/503/);
+        },
+      );
+    }
+
+    // If writing the error status itself is refused (e.g. HTTP 403), the CLI must fail loudly and report the 403.
+    await withMockGitHub(
+      defaultMockHandler({
+        reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
+        statusResponse: () => Response.json({ message: "Forbidden" }, { status: 403 }),
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        expect(res.stderr).toMatch(/403/);
+        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(true);
+      },
+    );
+  });
+
+  test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
+    // src/theme/vendor/dynamiccolor/material_dynamic_colors.js is imported by scripts/generate-themes.ts -> core lane.
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "src/theme/vendor/dynamiccolor/material_dynamic_colors.js" }]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(1);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+      },
+    );
+
+    // Rename out of core (previous_filename in src/core/, filename in src/components/) stays core lane.
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "src/components/button/moved.ts", previous_filename: "src/core/moved.ts" }]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(1);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+      },
+    );
+  });
+
+  test("3. fails the job on HTTP 403 or 404 when writing the commit status", async () => {
+    for (const status of [403, 404]) {
+      await withMockGitHub(
+        defaultMockHandler({
+          statusResponse: () => Response.json({ message: "Forbidden" }, { status }),
+        }),
+        async (env) => {
+          await expect(main(env)).rejects.toThrow(new RegExp(String(status)));
+        },
+      );
+    }
+  });
+
+  test("4. uses one concurrency group per PR across all triggers and skips publishing if head moved before POST", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    const groupMatch = /^\s*group:\s*(.+)$/m.exec(workflow);
+    expect(groupMatch).not.toBeNull();
+    const groupExpr = groupMatch![1]!.trim();
+    expect(groupExpr).not.toContain("head_sha");
+    expect(groupExpr).toContain("workflow_run.display_title");
+
+    // Re-read PR head right before publishing: if head moved, skip status publish.
+    let pullGets = 0;
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => {
+          pullGets++;
+          if (pullGets === 1) return Response.json(fixture.pull);
+          return Response.json({ ...clone(fixture.pull), head: { sha: fixture.oldHead } });
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(pullGets).toBe(2);
+        expect(calls.some(c => c.method === "POST" && c.path.includes("/statuses/"))).toBe(false);
+      },
+    );
+  });
+
+  test("P1. ignores minimized gate log comments read via GraphQL so one active log beside a minimized log passes", async () => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const minimizedOld = { ...clone(fixture.comments[0]), id: 7887299656, body: fastGate, isMinimized: true };
+    const activeNew = { ...clone(fixture.comments[0]), id: 7887349843, body: fastGate, isMinimized: false };
+    const approval = clone(fixture.comments[1]);
+
+    // Unit level: minimized duplicate at the same head is ignored.
+    const unit = await verifyEvidence(input({ comments: [minimizedOld, activeNew, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(unit.ok, unit.gaps.join("\n")).toBe(true);
+
+    // End-to-end via main() + GraphQL comments: passes and posts success.
+    await withMockGitHub(
+      defaultMockHandler({ commentsOverride: [minimizedOld, activeNew, approval] }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string })?.state).toBe("success");
+      },
+    );
+  });
+
+  test("P3. numbered findings (1. ...) with Agent line and full head sha count as standing changes-needed until superseded", async () => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fastGate };
+    const findings = {
+      id: 7871586748,
+      user: { login: "account-org", type: "User" },
+      author_association: "MEMBER",
+      created_at: "2026-12-20T13:10:00Z",
+      body: `**Agent:** Grok 4.7 · reviewer\n\n#1967\n1. At ${fixture.head} the suite still expects the deleted relay and old cron.\n\n_Posted verbatim for the reviewer._\n\n**Agent:** Claude Opus 5.5 · orchestrator`,
+    };
+    const otherApproval = clone(fixture.comments[1]); // google
+
+    // Standing numbered findings from xai fail even though google approved (fast lane needs 1).
+    const blocked = await verifyEvidence(input({ comments: [gate, otherApproval, findings], reviews: [], changedFiles: FAST_FILES }));
+    expect(blocked.ok).toBe(false);
+    expect(blocked.gaps.join("\n")).toMatch(/changes needed at head from xai/i);
+
+    // Later approve from xai at the same head supersedes the numbered findings.
+    const laterApprove = {
+      id: 7871586999,
+      user: { login: "account-org", type: "User" },
+      author_association: "MEMBER",
+      created_at: "2026-12-20T13:15:00Z",
+      body: `**Agent:** Grok 4.7 · reviewer\n\nApprove at ${fixture.head}`,
+    };
+    const cleared = await verifyEvidence(input({ comments: [gate, otherApproval, findings, laterApprove], reviews: [], changedFiles: FAST_FILES }));
+    expect(cleared.ok, cleared.gaps.join("\n")).toBe(true);
+    expect(cleared.reviewerLabs).toEqual(["google", "xai"]);
+  });
+});

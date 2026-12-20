@@ -38,6 +38,8 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/issue-status-pr.yml",
       ".github/workflows/issue-status.yml",
       ".github/workflows/m3-spec-change.yml",
+      ".github/workflows/merge-evidence-review-signal.yml",
+      ".github/workflows/merge-evidence.yml",
       ".github/workflows/outside-intake-pr.yml",
       ".github/workflows/outside-intake.yml",
       ".github/workflows/outside-pr-state-pr.yml",
