@@ -92,7 +92,12 @@ Leave a script alone, and name it in your report with the reason, when:
    - A loop over engines goes: its variable becomes `browserName`.
    - A block per engine becomes `if (browserName === "webkit") { ... }`.
    - State the engines the script ran, once, above the tests:
-     `engines("chromium", "webkit");`. Never add an engine.
+     `engines("chromium", "webkit");`. Never add an engine. Write it at the
+     margin, on a line of its own: the config reads that line and leaves the
+     file out of every other engine, so none of its hooks run there. Inside a
+     `describe` the helper only skips the tests. The describe's `afterAll`
+     still runs in the other engines, without its `beforeAll`, so it must not
+     assume the setup (`server?.stop(true)`).
    - **Plain Chromium.** If the script launched Chromium with
      `chromium.launch()`, or with one `type.launch()` for every engine, and
      not with `launchChromium()`, add `test.use({ plainChromium: true });`

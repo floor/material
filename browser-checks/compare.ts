@@ -12,8 +12,8 @@
  * gives that number (part, name), so one part is one job in its own checkout.
  *
  * `run` prints one line for each pair, starting with `PAIR`, and exits 1 when
- * a pair differs. A pair is `equal` when the script passes, the spec passes
- * in every engine it names and is skipped in the others. `equal-red` means
+ * a pair differs. A pair is `equal` when the script passes and the spec passes
+ * in every engine it names; it has no test in the others. `equal-red` means
  * both fail with the same message: a match to read, never an acceptance.
  *
  * `plants` reads `browser-checks/plants.tsv` (name, text, replacement). For
@@ -25,10 +25,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { ENGINES, namedEngines, type Engine } from "./named-engines";
 
 const root = resolve(import.meta.dir, "..");
-const ENGINES = ["chromium", "firefox", "webkit"] as const;
-type Engine = (typeof ENGINES)[number];
 /** The gate gave a lane this long. */
 const CHILD_TIMEOUT_MS = 1_800_000;
 
@@ -37,11 +36,17 @@ type SpecResult = Record<Engine, { statuses: string[]; message: string }>;
 
 const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, "");
 
-/** The first line that says what failed, without the prefixes the two runners add. */
+/**
+ * What failed, without the prefixes the two runners add: the error's line and
+ * the lines under it up to the stack, so that `Expected values to be strictly
+ * equal:` comes with its two values.
+ */
 export const failureLine = (output: string): string => {
   const lines = stripAnsi(output).split("\n").map((line) => line.trim()).filter(Boolean);
-  const found = lines.find((line) => /^(?:error:\s*)?\w*Error\b/.test(line)) ?? lines[0] ?? "";
-  return found.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)+/, "").slice(0, 160);
+  const at = Math.max(0, lines.findIndex((line) => /^(?:error:\s*)?\w*Error\b/.test(line)));
+  const stack = lines.findIndex((line, index) => index > at && /^at\s/.test(line));
+  const said = lines.slice(at, stack === -1 ? at + 6 : Math.min(stack, at + 6)).join(" ");
+  return said.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)+/, "").slice(0, 200);
 };
 
 /** `equal`, `equal-red: message`, or `DIFFERS: why`. */
@@ -61,13 +66,6 @@ export const verdict = (baseline: Side, ran: Engine[], spec: SpecResult): string
     if (!ran.includes(engine) && passed) return `DIFFERS: the spec names no ${engine}, and a test passed there`;
   }
   return "equal";
-};
-
-/** The engines the spec's `engines(...)` line names, under the name the spec imports it by. */
-export const namedEngines = (text: string): Engine[] => {
-  const helper = /\bengines as (\w+)/.exec(text)?.[1] ?? "engines";
-  const call = new RegExp(`^${helper}\\(([^)]*)\\);`, "m").exec(text);
-  return call ? (call[1]!.match(/chromium|firefox|webkit/g) as Engine[] | null) ?? [...ENGINES] : [...ENGINES];
 };
 
 /** The script's argument lists, one for each different way `package.json` runs it. */
@@ -163,6 +161,7 @@ if (mode === "selftest") {
   assert.equal(failureLine("120 | assert(x)\n\x1b[31merror\x1b[0m: AssertionError [ERR_ASSERTION]: five at 320px\n    at x"), "five at 320px");
   assert.equal(failureLine("AssertionError [ERR_ASSERTION]: five at 320px"), "five at 320px");
   assert.equal(failureLine("Error: 2 of 40 checks failed\n  at y"), "2 of 40 checks failed");
+  assert.equal(failureLine("AssertionError: Expected values to be strictly equal:\n\ntrue !== false\n\n      at check (x.ts:3:1)"), "Expected values to be strictly equal: true !== false");
   assert.deepEqual(namedEngines('import { engines, test } from "./fixtures";\nengines("chromium", "webkit");\n'), ["chromium", "webkit"]);
   assert.deepEqual(namedEngines('import { engines as ranIn, test } from "./fixtures";\nconst engines = [1];\nranIn("firefox");\n'), ["firefox"]);
   assert.deepEqual(namedEngines('import { test } from "./fixtures";\n'), ["chromium", "firefox", "webkit"]);
