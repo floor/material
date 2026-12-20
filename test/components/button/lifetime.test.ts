@@ -178,6 +178,33 @@ describe('loading that is overtaken before the indicator has loaded', () => {
   });
 });
 
+describe('synchronous wrappers on a live button', () => {
+  test('setLoadingSync(true, text) marks busy, disabled and labelled before it returns; false restores', () => {
+    const button = mount({ text: 'Save', progress: true });
+    expect(button.setLoadingSync(true, 'Wait')).toBe(button);
+    expect(button.element.getAttribute('aria-busy')).toBe('true');
+    expect(button.element.disabled).toBe(true);
+    expect(text(button)).toBe('Wait');
+
+    expect(button.setLoadingSync(false)).toBe(button);
+    expect(button.element.hasAttribute('aria-busy')).toBe(false);
+    expect(button.element.disabled).toBe(false);
+    expect(text(button)).toBe('Save');
+    button.destroy();
+  });
+
+  test('showProgressSync() then hideProgressSync() leaves no indicator once the chunk is in', async () => {
+    const button = mount({ text: 'Save', progress: true });
+    expect(button.showProgressSync()).toBe(button);
+    expect(button.hideProgressSync()).toBe(button);
+    await loaded();
+
+    expect(shown(button)).toBe(false);
+    expect(button.element.classList.contains('mtrl-button--progress')).toBe(false);
+    button.destroy();
+  });
+});
+
 describe('progress that arrives after the button was destroyed', () => {
   test('showProgress() then destroy(): nothing attaches to the destroyed button', async () => {
     const button = mount({ text: 'Save', progress: true });
