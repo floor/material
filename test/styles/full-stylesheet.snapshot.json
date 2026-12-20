@@ -537,6 +537,7 @@
     ".mtrl-datepicker--docked .mtrl-datepicker__month-selector:only-child,.mtrl-datepicker--docked .mtrl-datepicker__year-selector:only-child",
     ".mtrl-datepicker--docked .mtrl-datepicker__month::after,.mtrl-datepicker--docked .mtrl-datepicker__year::after",
     ".mtrl-datepicker--docked .mtrl-datepicker__month:focus-visible,.mtrl-datepicker--docked .mtrl-datepicker__year:focus-visible",
+    ".mtrl-datepicker--docked .mtrl-datepicker__month:hover:not(:disabled,:active) svg,.mtrl-datepicker--docked .mtrl-datepicker__month:focus-visible svg,.mtrl-datepicker--docked .mtrl-datepicker__month:active:not(:disabled) svg,.mtrl-datepicker--docked .mtrl-datepicker__year:hover:not(:disabled,:active) svg,.mtrl-datepicker--docked .mtrl-datepicker__year:focus-visible svg,.mtrl-datepicker--docked .mtrl-datepicker__year:active:not(:disabled) svg",
     ".mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed=false]::after,.mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed=false]::after",
     ".mtrl-datepicker--docked .mtrl-datepicker__month[aria-pressed=true],.mtrl-datepicker--docked .mtrl-datepicker__year[aria-pressed=true]",
     ".mtrl-datepicker--docked .mtrl-datepicker__months,.mtrl-datepicker--docked .mtrl-datepicker__years",
