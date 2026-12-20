@@ -33,6 +33,8 @@ Previews of the next release are built from the `next` branch at [next.md3.io](h
 </form>
 ```
 
+These examples use package imports, so run them through a bundler such as Vite or a development server that resolves dependencies from `node_modules`.
+
 ## Why material
 
 - **Measured against Material 3.** Every Material 3 component token is tracked against m3.material.io's
@@ -54,9 +56,17 @@ Import factories from `material` to create DOM nodes with a small API. For examp
 gives you an element to append and a `destroy()` method for cleanup. The
 [Vanilla guide](https://md3.io/develop/factory/) covers setup, events and lifecycle.
 
+```ts
+import 'material/styles';
+import { createButton } from 'material';
+
+const button = createButton({ text: 'Save' });
+document.body.append(button.element);
+```
+
 ### Web components
 
-The example above imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
+The [Sign up example](#install) imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
 
 ### Framework adapters
 
@@ -182,6 +192,10 @@ Our accessibility target, tested behaviour and reporting routes are in [ACCESSIB
 ## Upgrading
 
 For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
+
+For the 3.19 and 3.20 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18) and [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18). The 3.21 release is not out yet.
+
+The 3.19 release makes the expressive select popup the default (`popupSurface: 'baseline'` keeps the previous surface). The 3.20 release moves text fields and filter and input chips to Material 3 Expressive defaults and changes the default font stacks; the 3.16 compatibility stylesheet keeps its earlier component visuals, not the font stacks.
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 

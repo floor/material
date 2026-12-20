@@ -546,6 +546,14 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).not.toContain("carousel:check");
   });
 
+  test("a component loading another sheet through its manifest is selected for that sheet's shared partials", () => {
+    // select loads menu's stylesheet through style-manifest; menu imports
+    // abstract/_direction.scss. Without following manifest style dependencies,
+    // changing that shared partial misses select:check.
+    const selected = byName(["src/styles/abstract/_direction.scss"]);
+    expect([...selected.keys()]).toContain("select:check");
+  });
+
   test("changed components and areas pick their matching test/ directories", () => {
     const files = [
       "src/components/text-field/group.ts",
