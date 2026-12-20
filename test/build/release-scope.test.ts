@@ -281,6 +281,10 @@ describe("release-scope (release PR into main)", () => {
     expect(baselineSelection.checks).toContain("base-lite:check");
     expect(baselineSelection.checks).toContain("readme-browser:check");
 
+    // Runnable markdown fences only (not README prose): SSR and badge patches
+    // must not pull in readme-browser:check through prose mentions.
+    expect(badgeSelection.checks).not.toContain("readme-browser:check");
+
     const buttonSelection = select({
       files: ["src/components/button/button.ts"],
       base: "main",
@@ -323,6 +327,7 @@ describe("release-scope (release PR into main)", () => {
     });
     expect(ssrSelection.full).toBe(false);
     expect(ssrSelection.checks.length).toBeGreaterThan(54);
+    expect(ssrSelection.checks).not.toContain("readme-browser:check");
     for (const check of [
       "ssr:check:a", "ssr:check:b",
       "tabs:check", "dialog-afteropen:check", "scaffold-adapters:check",

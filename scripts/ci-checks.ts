@@ -21,6 +21,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
 import { entries as conformanceEntries } from "./conformance/entries";
+import { parseText as parseReadmeBlocks } from "./readme-blocks";
 import { isHotPath } from "./release-scope";
 
 export interface Group {
@@ -1041,6 +1042,19 @@ export const collectHotPathImporters = (
     checkScriptFilesCache.set(check, collected);
     return collected;
   };
+  const markdownRunnableCache = new Map<string, string>();
+  const readRunnableMarkdown = (file: string): string => {
+    let text = markdownRunnableCache.get(file);
+    if (text !== undefined) return text;
+    try {
+      const doc = parseReadmeBlocks(file, readFileSync(join(root, file), "utf8"));
+      text = doc.blocks.filter((block) => block.shows !== undefined).map((block) => block.code).join("\n");
+    } catch {
+      text = "";
+    }
+    markdownRunnableCache.set(file, text);
+    return text;
+  };
   const checksLoading = (
     predicate: (file: string, text: string) => boolean,
   ): Set<string> => {
@@ -1050,7 +1064,7 @@ export const collectHotPathImporters = (
         const text = file.startsWith("scripts/")
           ? readStripped(file)
           : file.endsWith(".md")
-            ? readFileSync(join(root, file), "utf8")
+            ? readRunnableMarkdown(file)
             : "";
         if (predicate(file, text)) {
           matched.add(check);
