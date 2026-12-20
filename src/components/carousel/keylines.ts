@@ -256,11 +256,7 @@ const range = (from: number, to: number): number[] => {
 
 // ── Layouts ─────────────────────────────────────────────────────
 
-/**
- * Multi-browse: at least one large, one medium and one small item; a small
- * item aims for a third of a large one within the 40–56dp range and the
- * medium item sits halfway. More large items appear as the container grows.
- */
+/** The arrangement option multi-browse selects: large, medium and small counts and sizes. */
 export const multiBrowseArrangement = (
   containerSize: number,
   preferredItemSize: number,
@@ -327,6 +323,11 @@ export const multiBrowseArrangement = (
   return arrangement;
 };
 
+/**
+ * Multi-browse: at least one large, one medium and one small item; a small
+ * item aims for a third of a large one within the 40–56dp range and the
+ * medium item sits halfway. More large items appear as the container grows.
+ */
 export const multiBrowseKeylines = (
   containerSize: number,
   preferredItemSize: number,
@@ -339,10 +340,7 @@ export const multiBrowseKeylines = (
   return fromArrangement(arrangement, containerSize, gap, rules.anchorSize, rules.anchorSize, 'start');
 };
 
-/**
- * Hero: one large item (or more on wide containers) and one small item; the
- * centred variant places the large item between two small ones.
- */
+/** A hero arrangement and whether its keylines centre the focal item. */
 export interface HeroKeylineArrangement {
   arrangement: Arrangement;
   alignment: 'start' | 'center';
@@ -386,6 +384,10 @@ export const heroArrangement = (
   return { arrangement, alignment };
 };
 
+/**
+ * Hero: one large item (or more on wide containers) and one small item; the
+ * centred variant places the large item between two small ones.
+ */
 export const heroKeylines = (
   containerSize: number,
   maxItemSize: number | null,
