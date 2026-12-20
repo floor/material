@@ -126,7 +126,12 @@ try {
   assert(defaults.includes("--type: false") && defaults.includes("--spring: false") && defaults.includes("--direction: false"));
   const members = compileSource(`@use "sass:meta"; @use "material/src/styles/config";
     .probe { @each $name, $value in meta.module-variables("config") { --#{$name}: #{meta.inspect($value)}; } }`);
-  assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 5, "Only the five switches are public; maps are deferred");
+  assert.equal((members.match(/--[\w-]+:/g) ?? []).length, 6, "Only the six switches are public; maps are deferred");
+  const prefixConfig = `@use "material/src/styles/config" with ($prefix: "m");`;
+  assert.equal(compileSource(prefixConfig), "", "Configured $prefix gateway emits zero CSS");
+  const prefixedTheme = compileSource(`${prefixConfig} @use "material/src/styles/themes/vibrant";`);
+  assert(prefixedTheme.includes("--m-sys-color-") && !prefixedTheme.includes("--mtrl-"),
+    "The public gateway forwards $prefix to a standalone theme");
   const selective = compileSource(`${config} @use "material/src/styles/themes/vibrant";
     @use "material/src/styles/components/button"; @use "material/src/styles/elements/button" as preupgrade-button; ${probe}`);
   assert(selective.includes("x-button:not(:defined)") && selective.includes("--type: true") && selective.includes("--spring: true"));

@@ -2,6 +2,7 @@
 
 import { getCleanup } from "../../../core/compose/cleanup";
 import { ElementComponent } from "../../../core/compose/component";
+import { PREFIX } from "../../../core/config";
 
 /**
  * Configuration for toggle feature
@@ -180,7 +181,7 @@ export const withToggle =
       };
     }
 
-    const prefix = config.prefix || "mtrl";
+    const prefix = config.prefix || PREFIX;
     const componentName = config.componentName || "icon-button";
     const selectedClass = `${prefix}-${componentName}--selected`;
 

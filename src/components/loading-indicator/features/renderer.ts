@@ -52,6 +52,7 @@ const firstFrameBuilder = (): FirstFrameBuilder | undefined =>
   ]?.firstFrame?.loading;
 import { determinateFrame, indeterminateFrame } from './motion';
 import { clampValue } from '../config';
+import { PREFIX } from "../../../core/config";
 
 export type { Frame } from './outline';
 
@@ -87,7 +88,7 @@ const profileFor = (name: ShapeName): RadialProfile => {
  */
 export const withRenderer = (config: LoadingIndicatorConfig) =>
   (component: BaseComponent): BaseComponent => {
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     const canvas = document.createElement('canvas');
     canvas.className = `${prefix}-${LOADING_INDICATOR_CLASSES.CANVAS}`;
     canvas.setAttribute('aria-hidden', 'true');

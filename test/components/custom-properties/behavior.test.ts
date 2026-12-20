@@ -13,7 +13,7 @@ for (const prefix of ['mtrl', 'custom']) {
       cpSync('src', join(directory, 'src'), { recursive: true });
       symlinkSync(resolve('node_modules'), join(directory, 'node_modules'));
       const config = join(directory, 'src/core/config.ts');
-      writeFileSync(config, readFileSync(config, 'utf8').replace(/export const PREFIX = '[^']+'/, `export const PREFIX = '${prefix}'`));
+      writeFileSync(config, readFileSync(config, 'utf8').replace(/export (?:const|let) PREFIX(?::\s*string)? = [^;]+/, `export let PREFIX = '${prefix}'`));
       const fixture = join(directory, 'test/components/custom-properties/behavior.fixture.ts');
       cpSync(fileURLToPath(new URL('./behavior.fixture.ts', import.meta.url)), fixture, { recursive: true });
       cpSync(fileURLToPath(new URL('../../dom-globals.ts', import.meta.url)), join(directory, 'test/dom-globals.ts'));
