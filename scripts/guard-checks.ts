@@ -67,6 +67,8 @@ export interface GuardInput {
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
   matrixInputs: ReadonlySet<string>;
+  /** Components the matrix comparison names for the compared diff, when computed. */
+  matrixChanged?: readonly string[];
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   packageJsonDiff?: PackageJsonDiff;
