@@ -303,7 +303,9 @@ jobs:
             echo "::error::Cannot determine release kind for $HEAD_REF: could not fetch tags"
             exit 1
           fi
-          version="$(git show "$PR_HEAD_SHA:package.json" 2>/dev/null | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+          if ! version="$(git show "$PR_HEAD_SHA:package.json" 2>/dev/null | jq -r '.version // empty')"; then
+            version=""
+          fi
           tag="$(git tag --list 'v*' 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::Cannot determine release kind for $HEAD_REF: package.json version '$version' is not a stable X.Y.Z version"

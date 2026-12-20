@@ -465,7 +465,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
       // Minor SemVer bump (3.20.3 -> 3.21.0) on a branch name that does not
       // end in .0: version decides, so it is cut from next and gated.
       gitSync(seed, ["switch", "-q", "-c", "release/3.21.1", nextCut]);
-      const minorHead = await commit("package.json", packageJson("3.21.0"), "release 3.21.0");
+      const minorManifest = JSON.stringify({ name: "material", metadata: { version: "3.20.3" }, version: "3.21.0" }, null, 2);
+      const minorHead = await commit("package.json", minorManifest + "\n", "release 3.21.0 with a nested metadata version");
 
       // Patch SemVer bump (3.20.3 -> 3.20.4) on a branch named .0: version
       // decides, so it is not a minor release cut from next and is not gated.
