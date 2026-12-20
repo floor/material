@@ -185,6 +185,16 @@ describe("release-scope (release PR into main)", () => {
       expect(selection.reason, file).toContain("every component");
       expect(selection.checks, file).toContain("button-part-position:check");
       expect(selection.checks, file).toContain("chip-expressive:check");
+      for (const themeCheck of [
+        "theme-root-scope:check",
+        "theme-roles:check",
+        "theme-origins:check",
+        "theme-runtime:check",
+        "surface-tint-role:check",
+        "contrast-emit:check",
+      ]) {
+        expect(selection.checks, `${file} -> ${themeCheck}`).toContain(themeCheck);
+      }
       expect(selection.checks, file).not.toContain("matrix:check");
     }
   });
@@ -227,9 +237,9 @@ describe("release-scope (release PR into main)", () => {
     const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
     for (const [file, expectedChecks] of [
-      ["src/theme/index.ts", ["theme-documents:check", "theme-runtime:check"]],
+      ["src/theme/index.ts", ["theme-documents:check", "theme-runtime:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check"]],
       ["src/elements/index.ts", ["ssr:check:a", "ssr:check:b", "react:check", "svelte:check"]],
-      ["src/styles/themes/_vibrant.scss", ["theme-documents:check", "button-part-position:check"]],
+      ["src/styles/themes/_vibrant.scss", ["theme-documents:check", "button-part-position:check", "theme-root-scope:check", "theme-roles:check", "theme-origins:check", "surface-tint-role:check", "contrast-emit:check"]],
     ] as const) {
       const selection = select({
         files: [file],
@@ -246,6 +256,15 @@ describe("release-scope (release PR into main)", () => {
       expect(selection.full, file).toBe(false);
       for (const check of expectedChecks) expect(selection.checks, file).toContain(check);
     }
+    const vibrantChecks = hotPathImporters.checks.get("src/styles/themes/_vibrant.scss");
+    expect(vibrantChecks?.has("theme-root-scope:check")).toBe(true);
+    expect(vibrantChecks?.has("theme-roles:check")).toBe(true);
+    expect(vibrantChecks?.has("theme-origins:check")).toBe(true);
+    expect(vibrantChecks?.has("surface-tint-role:check")).toBe(true);
+    expect(vibrantChecks?.has("contrast-emit:check")).toBe(true);
+    expect(vibrantChecks?.has("theme-runtime:check")).toBe(true);
+    // theme-documents:check uses synthetic tokens and never loads theme Sass/CSS.
+    expect(vibrantChecks?.has("theme-documents:check")).toBe(false);
   });
 
   test("version decides first: minor bump with only CHANGELOG and package.json is still minor", () => {

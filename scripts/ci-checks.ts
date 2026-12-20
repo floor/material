@@ -681,9 +681,6 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     const directChecks = scopedPatch ? hotPathImporters?.checks.get(file) : undefined;
     for (const component of affected ?? []) changed.add(component);
     for (const check of directChecks ?? []) checks.add(check);
-    if (scopedPatch && (file === THEME_GENERATOR || file.startsWith("src/theme/"))) {
-      checks.add("theme-runtime:check");
-    }
     if (scopedPatch && file.startsWith("src/styles/elements/")) {
       checks.add("preupgrade:check");
       if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
@@ -697,7 +694,10 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
   }
-  if (sharedInputs.length) for (const name of components) changed.add(name);
+  if (sharedInputs.length) {
+    for (const name of components) changed.add(name);
+    for (const check of hotPathImporters?.sharedChecks ?? []) checks.add(check);
+  }
   // A component that imports a changed one can break with it: it is touched too.
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
@@ -744,6 +744,7 @@ export const componentFolders = async (): Promise<Set<string>> => {
 interface ReleaseImporters {
   components: ReadonlyMap<string, ReadonlySet<string>>;
   checks: ReadonlyMap<string, ReadonlySet<string>>;
+  sharedChecks: ReadonlySet<string>;
 }
 
 /**
@@ -955,10 +956,12 @@ export const collectHotPathImporters = (
     ...(importers.get("src/styles/abstract/_theme.scss") ?? []),
     ...(importers.get("src/core/theme/index.ts") ?? []),
   ]);
+  const themeSheets = stylesheets.filter((sheet) => sheet.startsWith("src/styles/themes/"));
+  const themeSources: string[] = [];
+  filesUnder("src/theme", /\.[jt]sx?$/, themeSources);
   for (const comp of themeConsumers) {
-    for (const sheet of stylesheets) {
-      if (sheet.startsWith("src/styles/themes/")) record(sheet, comp);
-    }
+    for (const sheet of themeSheets) record(sheet, comp);
+    for (const file of themeSources) record(file, comp);
     walkFrom("src/theme/index.ts", comp);
     if (existsSync(join(root, THEME_GENERATOR))) {
       record(THEME_GENERATOR, comp);
@@ -966,7 +969,59 @@ export const collectHotPathImporters = (
     }
   }
 
-  return { components: importers, checks };
+  // Derive the browser checks that load theme Sass, packed theme CSS, or the
+  // runtime theme entry directly from what each check's script loads (rather
+  // than a hand list). Checks that use synthetic tokens (such as
+  // theme-documents:check) are not added here.
+  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
+  const pkgPath = join(root, "package.json");
+  const pkgScripts = existsSync(pkgPath)
+    ? ((JSON.parse(readFileSync(pkgPath, "utf8")) as { scripts?: Record<string, string> }).scripts ?? {})
+    : {};
+  const themeChecks = new Set<string>();
+  const recordCheck = (target: string, check: string): void => {
+    let mapped = checks.get(target);
+    if (!mapped) checks.set(target, (mapped = new Set()));
+    mapped.add(check);
+  };
+  for (const check of everyCheck()) {
+    if (check === CONFORMANCE || check === "matrix:variants:check") continue;
+    const command = pkgScripts[check] ?? "";
+    const entryScripts = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
+    if (!entryScripts.length) continue;
+    let loadsTheme = false;
+    const filesToInspect = new Set<string>(entryScripts);
+    for (const file of entryScripts) {
+      const full = join(root, file);
+      if (!existsSync(full)) continue;
+      const text = stripComments(readFileSync(full, "utf8"));
+      for (const match of text.matchAll(/["'](scripts\/fixtures\/[a-zA-Z0-9_./-]+\.ts)["']/g)) {
+        filesToInspect.add(match[1]!);
+      }
+    }
+    for (const file of filesToInspect) {
+      const full = join(root, file);
+      if (!existsSync(full)) continue;
+      const text = stripComments(readFileSync(full, "utf8"));
+      if (themeLoadPattern.test(text) || tsDepsOf(file).some((dep) => dep.startsWith("src/theme/"))) {
+        loadsTheme = true;
+        break;
+      }
+    }
+    if (loadsTheme) themeChecks.add(check);
+  }
+  for (const check of themeChecks) {
+    for (const sheet of themeSheets) recordCheck(sheet, check);
+    for (const file of themeSources) recordCheck(file, check);
+    if (existsSync(join(root, THEME_GENERATOR))) {
+      recordCheck(THEME_GENERATOR, check);
+      walkSource([THEME_GENERATOR], (file) => {
+        if (isHotPath(file)) recordCheck(file, check);
+      });
+    }
+  }
+
+  return { components: importers, checks, sharedChecks: themeChecks };
 };
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
