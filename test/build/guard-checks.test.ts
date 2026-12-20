@@ -167,30 +167,36 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("scaffold-server:check")).toBe(false);
   });
 
-  test("a diff touching only scripts/browser-settle.ts selects matrix:check through the comparison", async () => {
+  test("a diff touching only scripts/browser-settle.ts selects matrix:check when the selector runs from a base checkout", async () => {
     const repo = process.cwd();
     const parent = mkdtempSync(join(tmpdir(), "guard-browser-settle-"));
-    const work = join(parent, "tree");
+    const baseCheckout = join(parent, "base");
+    const plant = join(parent, "plant");
     const run = (cwd: string, args: readonly string[]) =>
       Bun.spawnSync(["git", "-C", cwd, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com", "-c", "commit.gpgsign=false", ...args], {
         stdout: "pipe", stderr: "pipe",
       });
     try {
-      const added = run(repo, ["worktree", "add", "--detach", "--quiet", work, "HEAD"]);
-      expect(added.exitCode, added.stderr.toString()).toBe(0);
-      symlinkSync(join(repo, "node_modules"), join(work, "node_modules"), "dir");
-      const base = run(work, ["rev-parse", "HEAD"]).stdout.toString().trim();
-      const path = join(work, "scripts/browser-settle.ts");
+      for (const work of [baseCheckout, plant]) {
+        const added = run(repo, ["worktree", "add", "--detach", "--quiet", work, "HEAD"]);
+        expect(added.exitCode, added.stderr.toString()).toBe(0);
+      }
+      symlinkSync(join(repo, "node_modules"), join(baseCheckout, "node_modules"), "dir");
+      const base = run(baseCheckout, ["rev-parse", "HEAD"]).stdout.toString().trim();
+      const path = join(plant, "scripts/browser-settle.ts");
       writeFileSync(path, `${readFileSync(path, "utf8")}\n// browser-settle selector plant\n`);
-      expect(run(work, ["add", "scripts/browser-settle.ts"]).exitCode).toBe(0);
-      expect(run(work, ["commit", "-q", "-m", "plant browser-settle"]).exitCode).toBe(0);
-      const head = run(work, ["rev-parse", "HEAD"]).stdout.toString().trim();
-      const child = Bun.spawnSync(["bun", join(repo, "scripts/guard-checks.ts"), base, head], { cwd: work, stdout: "pipe", stderr: "pipe" });
+      expect(run(plant, ["add", "scripts/browser-settle.ts"]).exitCode).toBe(0);
+      expect(run(plant, ["commit", "-q", "-m", "plant browser-settle"]).exitCode).toBe(0);
+      const head = run(plant, ["rev-parse", "HEAD"]).stdout.toString().trim();
+      const child = Bun.spawnSync(["bun", join(repo, "scripts/guard-checks.ts"), base, head], { cwd: baseCheckout, stdout: "pipe", stderr: "pipe" });
       expect(child.exitCode, child.stderr.toString()).toBe(0);
-      const checks = child.stdout.toString().trim().split("\n").map(line => line.split("  # ")[0]!);
+      const lines = child.stdout.toString().trim().split("\n");
+      const checks = lines.map(line => line.split("  # ")[0]!);
       expect(checks).toContain("matrix:check");
+      const reason = lines.find(line => line.startsWith("matrix:check  # ")) ?? "";
+      expect(reason).toContain("matrix comparison names components (");
     } finally {
-      run(repo, ["worktree", "remove", "--force", work]);
+      for (const work of [baseCheckout, plant]) run(repo, ["worktree", "remove", "--force", work]);
       rmSync(parent, { recursive: true, force: true });
     }
   }, 60000);
