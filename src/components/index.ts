@@ -43,6 +43,7 @@ export { default as createProgress } from "./progress";
 export { default as createLoadingIndicator } from "./loading-indicator";
 export { default as createSplitButton } from "./split-button";
 export { default as createRadios } from "./radios";
+export { default as createShape } from "./shape";
 export { default as createSearch } from "./search";
 export { default as createSelect } from "./select";
 export { default as createSlider } from "./slider";
@@ -221,6 +222,12 @@ export type {
   ProgressComponent,
   ProgressShape,
 } from "./progress/types";
+
+// Shape
+export type {
+  ShapeConfig,
+  ShapeComponent
+} from "./shape/types";
 
 // Radios
 export type {
