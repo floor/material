@@ -664,6 +664,15 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const changed = new Set<string>();
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
+    if (scopedPatch && file.startsWith("src/styles/")) {
+      const styleClosure = hotPathImporters?.get(file);
+      if (styleClosure && styleClosure.size > 0 && styleClosure.size < components.size) {
+        for (const comp of styleClosure) changed.add(comp);
+        const styles = GROUPS.find((group) => group.group === "styles");
+        if (styles) for (const check of styles.checks) checks.add(check);
+        continue;
+      }
+    }
     const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") {
       const closure = scopedPatch ? hotPathImporters?.get(file) : undefined;

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { classifyReleasePr, isHotPath, isPackageJsonVersionOnly, parseSemver } from "../../scripts/release-scope";
 import { collectHotPathImporters, componentFolders, componentImports, elementIndex, select } from "../../scripts/ci-checks";
+import { checkPublishJobs, verifyPrTestedTreeRun } from "../../scripts/main-ci-proof";
 
 describe("release-scope (release PR into main)", () => {
   test("parses semver versions cleanly", () => {
@@ -159,6 +160,102 @@ describe("release-scope (release PR into main)", () => {
     expect(selection.full).toBe(false);
     expect(selection.checks.length).toBeGreaterThan(0);
     expect(selection.checks.length).toBeLessThan(200);
+  });
+
+  test("version decides first: minor bump with only CHANGELOG and package.json is still minor", () => {
+    const res = classifyReleasePr({
+      files: ["package.json", "CHANGELOG.md"],
+      oldVersion: "3.20.2",
+      newVersion: "3.21.0",
+      packageJsonVersionOnly: true,
+    });
+    expect(res.releaseType).toBe("minor");
+    expect(res.runAll).toBe(true);
+    expect(res.speedReadings).toBe(true);
+    expect(res.docsOnly).toBe(false);
+  });
+
+  test("patch release on a style partial picks dependent components in three engines", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    const stylePartial = [...hotPathImporters.entries()].find(
+      ([file, comps]) => file.startsWith("src/styles/") && !file.startsWith("src/styles/components/") && comps.size > 0 && comps.size < components.size,
+    );
+    expect(stylePartial).toBeDefined();
+    const [partialFile] = stylePartial!;
+    const selection = select({
+      files: ["package.json", "CHANGELOG.md", partialFile],
+      event: "pull_request",
+      base: "main",
+      fastTier: false,
+      releaseType: "patch",
+      packageJsonVersionOnly: true,
+      hotPathImporters,
+      components,
+      scripts,
+      imports,
+      elements,
+    });
+    expect(selection.full).toBe(false);
+    expect(selection.matrix.some((g) => g.browsers.includes("firefox") || g.browsers.includes("webkit"))).toBe(true);
+  });
+
+  test("main-ci-proof accepts scoped patch and docs receipts for patch tags, and rejects them on minor tags", async () => {
+    const baseSha = "1".repeat(40);
+    const headSha = "2".repeat(40);
+    const mergeSha = "3".repeat(40);
+    const treeSha = "4".repeat(40);
+    const pull = {
+      number: 999,
+      merged_at: "2026-12-20T12:00:00Z",
+      base: { ref: "main", repo: { id: 1 } },
+      head: { sha: headSha, ref: "release/3.20.3", repo: { id: 1 } },
+    };
+    const makeEvidence = (scope: "patch" | "docs", jobs: { name: string; conclusion: string | null }[]) => ({
+      api: async <T>(path: string): Promise<T> => {
+        if (path.includes("/runs?")) {
+          return {
+            workflow_runs: [{
+              id: 500, event: "pull_request", path: ".github/workflows/ci.yml",
+              status: "completed", conclusion: "success", head_sha: headSha, head_branch: "release/3.20.3",
+              head_repository: { id: 1 }, repository: { id: 1 }, updated_at: "2026-12-20T11:55:00Z",
+            }],
+          } as T;
+        }
+        return { sha: mergeSha, tree: { sha: treeSha }, parents: [{ sha: baseSha }, { sha: headSha }] } as T;
+      },
+      jobs: async () => jobs,
+      receipt: async () => ({
+        run: 500, pull: 999, head: headSha, merge: mergeSha, body: "hash",
+        sizeTag: "v3.20.2", sizeBase: baseSha, scope,
+      }),
+    });
+
+    const patchJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (snackbar)", conclusion: "success" },
+      { name: "comparators", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    expect(checkPublishJobs(patchJobs, "patch")).toEqual([]);
+    expect((await verifyPrTestedTreeRun("repos/floor/material", pull, baseSha, treeSha, makeEvidence("patch", patchJobs), "v3.20.3")).ok).toBe(true);
+    expect((await verifyPrTestedTreeRun("repos/floor/material", pull, baseSha, treeSha, makeEvidence("patch", patchJobs), "v3.21.0")).ok).toBe(false);
+
+    const docsJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "skipped" },
+      { name: "package", conclusion: "skipped" },
+      { name: "browser", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    expect(checkPublishJobs(docsJobs, "docs")).toEqual([]);
+    expect((await verifyPrTestedTreeRun("repos/floor/material", pull, baseSha, treeSha, makeEvidence("docs", docsJobs), "v3.20.3")).ok).toBe(true);
+    expect((await verifyPrTestedTreeRun("repos/floor/material", pull, baseSha, treeSha, makeEvidence("docs", docsJobs), "v3.21.0")).ok).toBe(false);
   });
 
   test("full-ci label overrides patch and docs scoping to full set + speed readings", () => {

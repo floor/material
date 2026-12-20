@@ -1,14 +1,17 @@
 // scripts/release-scope.ts
 //
-// Classifies a release pull request into `main` (`release/*`) by release type
-// per the release-flow policy (2026-12-20):
-// - `minor` (or major, `full-ci` label, or unreadable version): full browser set
-//   in three engines plus speed readings.
-// - `patch`: changed component closure in three engines; speed readings only
-//   when the diff touches a hot path (`src/core/`, `src/elements/`,
-//   `src/theme/`, `src/styles/`).
-// - `docs`: docs-only or changelog-only release; static checks only, no browser
-//   checks, no speed readings.
+// Classifies a release pull request into `main` (`release/*` or `next` -> `main`
+// promotion) by release type per the release-flow policy (2026-12-20).
+// Order: the version decides first:
+// 1. `minor` (or major, `full-ci` label, or unreadable version): always takes
+//    the full browser set in three engines plus speed readings, even when only
+//    CHANGELOG.md and package.json change.
+// 2. Within a `patch` bump only:
+//    - `docs`: docs-only or changelog-only release; static checks only, no
+//      browser checks, no speed readings.
+//    - `patch`: changed component closure in three engines; speed readings only
+//      when the diff touches a hot path (`src/core/`, `src/elements/`,
+//      `src/theme/`, `src/styles/`).
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 export type ReleaseType = "minor" | "patch" | "docs";
@@ -164,6 +167,34 @@ export function classifyReleasePr({
     };
   }
 
+  const prev = parseSemver(oldVersion);
+  const next = parseSemver(newVersion);
+  const isPatchBump =
+    prev !== null &&
+    next !== null &&
+    next.major === prev.major &&
+    next.minor === prev.minor &&
+    next.patch > prev.patch;
+
+  // Version decides first: a minor/major bump (or unclassifiable version)
+  // always takes the full set + speed readings, even when only CHANGELOG.md
+  // and package.json change. Docs-only applies only within a patch.
+  if (!isPatchBump) {
+    return {
+      releaseType: "minor",
+      hotPath,
+      speedReadings: true,
+      docsOnly: false,
+      runAll: true,
+      library: true,
+      checks: true,
+      packageJsonVersionOnly,
+      reason: prev && next
+        ? `minor/major release (${oldVersion} -> ${newVersion}): full set + speed readings`
+        : "release version bump could not be classified as patch: fail closed to full set + speed readings",
+    };
+  }
+
   const allDocsOrChangelog = files.every((file) => isDocOrChangelogFile(file, packageJsonVersionOnly));
   if (allDocsOrChangelog) {
     return {
@@ -175,55 +206,30 @@ export function classifyReleasePr({
       library: false,
       checks: false,
       packageJsonVersionOnly,
-      reason: "docs-only or changelog-only release: static checks only",
+      reason: `docs-only or changelog-only patch release (${oldVersion} -> ${newVersion}): static checks only`,
     };
   }
 
-  const prev = parseSemver(oldVersion);
-  const next = parseSemver(newVersion);
-  const isPatchBump =
-    prev !== null &&
-    next !== null &&
-    next.major === prev.major &&
-    next.minor === prev.minor &&
-    next.patch > prev.patch;
-
-  if (isPatchBump) {
-    let library = false;
-    let checks = false;
-    for (const file of files) {
-      if (isDocOrChangelogFile(file, packageJsonVersionOnly)) continue;
-      if (isLibraryFile(file, packageJsonVersionOnly)) library = true;
-      else if (isCheckFile(file)) checks = true;
-      else checks = true;
-    }
-    return {
-      releaseType: "patch",
-      hotPath,
-      speedReadings: hotPath,
-      docsOnly: false,
-      runAll: false,
-      library,
-      checks,
-      packageJsonVersionOnly,
-      reason: hotPath
-        ? `patch release (${oldVersion} -> ${newVersion}) on hot path: changed closure in three engines + speed readings`
-        : `patch release (${oldVersion} -> ${newVersion}): changed closure in three engines`,
-    };
+  let library = false;
+  let checks = false;
+  for (const file of files) {
+    if (isDocOrChangelogFile(file, packageJsonVersionOnly)) continue;
+    if (isLibraryFile(file, packageJsonVersionOnly)) library = true;
+    else if (isCheckFile(file)) checks = true;
+    else checks = true;
   }
-
   return {
-    releaseType: "minor",
+    releaseType: "patch",
     hotPath,
-    speedReadings: true,
+    speedReadings: hotPath,
     docsOnly: false,
-    runAll: true,
-    library: true,
-    checks: true,
+    runAll: false,
+    library,
+    checks,
     packageJsonVersionOnly,
-    reason: prev && next
-      ? `minor/major release (${oldVersion} -> ${newVersion}): full set + speed readings`
-      : "release version bump could not be classified as patch: fail closed to full set + speed readings",
+    reason: hotPath
+      ? `patch release (${oldVersion} -> ${newVersion}) on hot path: changed closure in three engines + speed readings`
+      : `patch release (${oldVersion} -> ${newVersion}): changed closure in three engines`,
   };
 }
 

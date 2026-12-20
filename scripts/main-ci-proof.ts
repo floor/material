@@ -50,6 +50,8 @@ interface Run {
   run_attempt?: number;
 }
 
+export type ReleaseProofScope = "minor" | "patch" | "docs";
+
 export interface MergeProof {
   run: number;
   pull: number;
@@ -58,6 +60,7 @@ export interface MergeProof {
   body: string;
   sizeTag: string;
   sizeBase: string;
+  scope?: ReleaseProofScope;
 }
 
 export interface JobSummary {
@@ -207,8 +210,30 @@ async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main"
   }
 }
 
-export function checkPublishJobs(jobs: JobSummary[]): string[] {
-  const bad = checkRequiredJobs(jobs);
+export function checkPublishJobs(jobs: JobSummary[], scope?: ReleaseProofScope): string[] {
+  const bad: string[] = [];
+  if (scope === "docs") {
+    const staticJob = jobs.find((j) => j.name === "static");
+    if (!staticJob) bad.push("static: missing");
+    else if (staticJob.conclusion !== "success") bad.push(`static: ${staticJob.conclusion || "unknown"}`);
+  } else if (scope === "patch") {
+    for (const req of ["static", "build", "package"]) {
+      const match = jobs.find((j) => j.name === req);
+      if (!match) bad.push(`${req}: missing`);
+      else if (match.conclusion !== "success") bad.push(`${req}: ${match.conclusion || "unknown"}`);
+    }
+    for (const [label, match] of REQUIRED_JOB_FAMILIES) {
+      if (label === "build" || label === "package") continue;
+      const nonSkipped = jobs.filter((j) => match(j.name) && j.conclusion !== "skipped");
+      const failed = nonSkipped.filter((j) => j.conclusion !== "success");
+      if (failed.length > 0) {
+        const states = [...new Set(failed.map((j) => j.conclusion || "unknown"))].join(",");
+        bad.push(`${label}: ${states}`);
+      }
+    }
+  } else {
+    bad.push(...checkRequiredJobs(jobs));
+  }
   const ciOk = jobs.find((j) => j.name === "ci-ok");
   if (!ciOk) bad.push("ci-ok: missing");
   else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
@@ -235,12 +260,19 @@ export interface PrTestedTreeEvidence {
  * all required job families (`build`, `package`, `browser`, `comparator`), and
  * `ci-ok: success`.
  */
+const isPatchTag = (refName?: string): boolean => {
+  if (typeof refName !== "string") return false;
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(refName);
+  return match !== null && Number(match[3]) > 0;
+};
+
 export async function verifyPrTestedTreeRun(
   root: string,
   pull: PrTestedTreePull,
   expectedBase: string,
   expectedTree: string,
   evidence: PrTestedTreeEvidence,
+  expectedTag?: string,
 ): Promise<{ ok: true; run: number; tree: string } | { ok: false; reason: string }> {
   if (!positiveId(pull.number) || !sha.test(pull.head.sha) || !pull.merged_at) {
     return { ok: false, reason: "PR metadata is incomplete" };
@@ -304,12 +336,16 @@ export async function verifyPrTestedTreeRun(
       lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge tree ${tested.tree.sha} differs from expected tree ${expectedTree}`;
       continue;
     }
+    if (proof.scope && proof.scope !== "minor" && expectedTag && !isPatchTag(expectedTag)) {
+      lastReason = `PR #${pull.number} CI run ${prRun.id} receipt scope '${proof.scope}' does not satisfy minor/major release ${expectedTag}`;
+      continue;
+    }
     const jobs = await evidence.jobs(prRun.id);
-    const problems = checkPublishJobs(jobs);
+    const problems = checkPublishJobs(jobs, proof.scope);
     if (problems.length === 0) {
       return { ok: true, run: prRun.id, tree: tested.tree.sha };
     }
-    lastReason = `PR #${pull.number} CI run ${prRun.id} failed full ci-ok (${problems.join("; ")})`;
+    lastReason = `PR #${pull.number} CI run ${prRun.id} failed ${proof.scope ?? "full"} ci-ok (${problems.join("; ")})`;
   }
   return { ok: false, reason: lastReason };
 }
@@ -352,7 +388,7 @@ export async function verifyReleasePrTreeCi(target: PublishTarget, evidence: Pub
     return { ok: false as const, reason: "no unique merged release PR into main matching second parent" };
   }
   const [pull] = candidates;
-  const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence);
+  const verified = await verifyPrTestedTreeRun(root, pull!, firstParent, tagCommit.tree.sha, evidence, target.refName);
   if (verified.ok === false) return verified;
   return {
     ok: true as const,
@@ -504,9 +540,13 @@ async function recordProof(): Promise<void> {
   const merge = await command(["git", "rev-parse", "HEAD"]);
   const run = Number(GITHUB_RUN_ID);
   assert(positiveId(run) && positiveId(event.number) && merge === GITHUB_SHA && sha.test(event.pull_request.head.sha));
+  const rawScope = process.env.MTRL_RELEASE_SCOPE;
+  const scope: ReleaseProofScope | undefined =
+    rawScope === "minor" || rawScope === "patch" || rawScope === "docs" ? rawScope : undefined;
   const proof: MergeProof = {
     run, pull: event.number, head: event.pull_request.head.sha, merge, body: bodyHash(event.pull_request.body),
     sizeTag: MTRL_SIZE_TAG, sizeBase: MTRL_SIZE_BASE_SHA,
+    ...(scope ? { scope } : {}),
   };
   await Bun.write(`analysis/${receiptFile}`, JSON.stringify(proof));
 }

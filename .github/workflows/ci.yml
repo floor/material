@@ -71,7 +71,7 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next') || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-24.04
     permissions:
       actions: read
@@ -201,9 +201,13 @@ jobs:
         continue-on-error: true
         with:
           bun-version: "1.4.5"
+      # Scope release PRs into main (release/* and next -> main promotions).
+      # Order: version decides first (minor/major -> full set + speed readings,
+      # even if only CHANGELOG.md and package.json change; docs-only applies
+      # only within a patch).
       - name: Classify release pull request scope
         id: release_scope
-        if: github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'release/')
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && (startsWith(github.head_ref, 'release/') || github.head_ref == 'next')
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
@@ -308,7 +312,7 @@ jobs:
         if: >-
           github.event_name == 'pull_request' &&
           github.base_ref == 'main' &&
-          startsWith(github.head_ref, 'release/') &&
+          (startsWith(github.head_ref, 'release/') || github.head_ref == 'next') &&
           github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         env:
@@ -405,6 +409,7 @@ jobs:
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.release_type == 'docs'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
         run: |
           set -euo pipefail
           tag=$(git describe --tags --match 'v*' --abbrev=0 "$BASE_SHA")
@@ -760,6 +765,7 @@ jobs:
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
+          MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         # A full run or scoped patch release records merge proof for stable publish.
@@ -1304,8 +1310,8 @@ jobs:
     steps:
       - name: Every job passed or was skipped
         env:
-          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
-          RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}
           RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
         run: |
           if [ "$RELEASE_PR" = true ]; then

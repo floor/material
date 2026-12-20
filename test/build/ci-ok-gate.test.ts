@@ -51,15 +51,15 @@ const documents = { ...full, library: "false" };
 const skipped = (...names: string[]): Record<string, string> => Object.fromEntries(names.map((name) => [name, "skipped"]));
 
 describe("ci-ok", () => {
-  test("runs CI work on fork PRs, same-repo release/* PRs, full-ci PRs, and all non-PR events", () => {
+  test("runs CI work on fork PRs, same-repo release/* and next->main PRs, full-ci PRs, and all non-PR events", () => {
     expect(workflow.jobs.changes.if).toBe(
-      "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')",
+      "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next') || contains(github.event.pull_request.labels.*.name, 'full-ci')",
     );
     expect(gate.steps[0]?.env?.LOCAL_GATES).toBe(
-      "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
+      "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
     );
     expect(gate.steps[0]?.env?.RELEASE_PR).toBe(
-      "${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}",
+      "${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}",
     );
     expect(gate.if).toBe("always()");
     expect(workflow.jobs.check.if).toBe("always()");
@@ -73,6 +73,7 @@ describe("ci-ok", () => {
       eventName: string;
       repo: string;
       headRepo?: string;
+      baseRef?: string;
       headRef?: string;
       labels?: string[];
     }
@@ -83,6 +84,7 @@ describe("ci-ok", () => {
       const github = {
         event_name: ctx.eventName,
         repository: ctx.repo,
+        base_ref: ctx.baseRef ?? "",
         head_ref: ctx.headRef ?? "",
         event: {
           pull_request: {
@@ -99,10 +101,11 @@ describe("ci-ok", () => {
     const localGates = gate.steps[0]!.env!.LOCAL_GATES!;
     const releasePr = gate.steps[0]!.env!.RELEASE_PR!;
     const cases: Array<[string, Context, { changes: boolean; localGates: boolean; releasePr: boolean }]> = [
-      ["same-repo release/3.17.3 PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "release/3.17.3", labels: [] }, { changes: true, localGates: false, releasePr: true }],
-      ["same-repo PR with full-ci", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "fix/example", labels: ["full-ci"] }, { changes: true, localGates: false, releasePr: false }],
-      ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
-      ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
+      ["same-repo release/3.17.3 PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "main", headRef: "release/3.17.3", labels: [] }, { changes: true, localGates: false, releasePr: true }],
+      ["same-repo next->main minor promotion PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "main", headRef: "next", labels: [] }, { changes: true, localGates: false, releasePr: true }],
+      ["same-repo PR with full-ci", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: ["full-ci"] }, { changes: true, localGates: false, releasePr: false }],
+      ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
+      ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
       ["push to main", { eventName: "push", repo: "floor/material" }, { changes: true, localGates: false, releasePr: false }],
     ];
     for (const [label, ctx, expected] of cases) {
