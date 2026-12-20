@@ -258,7 +258,9 @@ export interface PrTestedTreeEvidence {
  * (`refs/pull/N/merge` recorded in `pr-merge-proof.json`) has the exact
  * expected parents `[expectedBase, pull.head.sha]`, the exact `expectedTree`,
  * all required job families (`build`, `package`, `browser`, `comparator`), and
- * `ci-ok: success`.
+ * `ci-ok: success`. A scoped receipt (patch or docs) satisfies the run only
+ * when the release is a patch: `expectedTag` (a stable tag) or `versionKind`
+ * (the publisher's bump kind) marks a minor/major release as full-set only.
  */
 const isPatchTag = (refName?: string): boolean => {
   if (typeof refName !== "string") return false;
@@ -273,6 +275,7 @@ export async function verifyPrTestedTreeRun(
   expectedTree: string,
   evidence: PrTestedTreeEvidence,
   expectedTag?: string,
+  versionKind?: "patch" | "minor",
 ): Promise<{ ok: true; run: number; tree: string } | { ok: false; reason: string }> {
   if (!positiveId(pull.number) || !sha.test(pull.head.sha) || !pull.merged_at) {
     return { ok: false, reason: "PR metadata is incomplete" };
@@ -336,8 +339,11 @@ export async function verifyPrTestedTreeRun(
       lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge tree ${tested.tree.sha} differs from expected tree ${expectedTree}`;
       continue;
     }
-    if (proof.scope && proof.scope !== "minor" && expectedTag && !isPatchTag(expectedTag)) {
-      lastReason = `PR #${pull.number} CI run ${prRun.id} receipt scope '${proof.scope}' does not satisfy minor/major release ${expectedTag}`;
+    const needsFullSet = versionKind === "minor" ||
+      (versionKind === undefined && expectedTag !== undefined && !isPatchTag(expectedTag));
+    if (proof.scope && proof.scope !== "minor" && needsFullSet) {
+      const release = expectedTag ?? "minor/major release";
+      lastReason = `PR #${pull.number} CI run ${prRun.id} receipt scope '${proof.scope}' does not satisfy ${expectedTag ? `minor/major release ${expectedTag}` : release}`;
       continue;
     }
     const jobs = await evidence.jobs(prRun.id);
