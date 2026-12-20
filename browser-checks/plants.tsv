@@ -27,3 +27,5 @@ toolbar-collapse-label	assert.equal(nested.position, "static");	assert.equal(nes
 upgrade-control-focus	assert.equal(before.visible, true, "keyboard focus-visible established");	assert.equal(before.visible, false, "keyboard focus-visible established");
 carousel-outlined	assert.equal(rest.outlinedClass, true, `${engine}: outlined class present`);	assert.equal(rest.outlinedClass, false, `${engine}: outlined class present`);
 list-trailing-gap	assert.equal(failures.length, 0, `List content gaps\n${failures.join("\n")}`);	assert.equal(failures.length, 1, `List content gaps\n${failures.join("\n")}`);
+fab-baseline-options	assert.equal(row.width, "40px", `${engine}: ${label} width should be 40px, got ${row.width}`);	assert.equal(row.width, "planted", `${engine}: ${label} width should be 40px, got ${row.width}`);
+dialog-reduced-motion	assert.equal(seen.active, "first", "under reduced motion the first control takes the initial focus");	assert.equal(seen.active, "planted", "under reduced motion the first control takes the initial focus");
