@@ -23,8 +23,9 @@
  * inert and the scrim its `::backdrop`; collapsed, it is hidden. Escape and a
  * click on the backdrop collapse it. `collapsed-width` sets the collapsed
  * width in CSS pixels, clamped to 80–96 (default 96; 80 is the narrow
- * collapsed rail). `indicator-width="content-width"` makes the expanded active
- * indicator hug its icon and label with the 16dp leading and trailing spaces.
+ * collapsed rail). The expanded active indicator hugs its icon and label
+ * with the 16dp leading and trailing spaces; `indicator-width="full-width"`
+ * spans the item instead.
  *
  * Parts: `navigation-rail`, `header`, `toggle`, `items`, `item`, `content`, `indicator`, `icon`,
  * `label`.

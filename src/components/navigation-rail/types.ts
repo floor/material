@@ -42,7 +42,7 @@ export interface NavigationRailConfig extends BaseComponentConfig {
     collapsedWidth?: number;
     /** Expanded width in CSS pixels, clamped to the Android token range 220–360. Default 280. */
     expandedWidth?: number;
-    /** Expanded active indicator sizing. `full-width` (default) spans the item with equal insets; `content-width` hugs the icon and label with the 16dp leading and trailing spaces. */
+    /** Expanded active indicator sizing. `content-width` (default) hugs the icon and the label with the 16dp leading and trailing spaces, as Material specifies; `full-width` spans the item with equal insets, like the baseline navigation drawer. */
     indicatorWidth?: 'full-width' | 'content-width';
     /** Show the accessible expand/collapse menu button. Default true. */
     showToggle?: boolean;
