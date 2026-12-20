@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestTargets, matrixComponentsChanged, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -200,6 +200,13 @@ describe("scripts/guard-checks.ts", () => {
       rmSync(parent, { recursive: true, force: true });
     }
   }, 60000);
+
+  test("matrixComponentsChanged refuses a missing or non-commit head", async () => {
+    const base = "0fbebe63f77f3768f2ed44388c10503373da9340";
+    for (const head of [undefined, "", "abc123", "g".repeat(40)]) {
+      await expect(matrixComponentsChanged(process.cwd(), base, head)).rejects.toThrow("full 40-character head commit SHA");
+    }
+  });
 
   test("CLI pins the changelog gate for source and docs diffs with ref and SHA bases", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));

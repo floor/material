@@ -292,7 +292,9 @@ export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]
 export async function matrixComponentsChanged(
   root: string, base: string | undefined, head: string | undefined,
 ): Promise<string[]> {
-  if (!head || !/^[0-9a-f]{40}$/i.test(head)) return [];
+  if (!head || !/^[0-9a-f]{40}$/i.test(head)) {
+    throw new Error("matrixComponentsChanged needs a full 40-character head commit SHA");
+  }
   const analysis = join(root, "analysis");
   await mkdir(analysis, { recursive: true });
   const parent = await mkdtemp(join(analysis, "matrix-head-"));

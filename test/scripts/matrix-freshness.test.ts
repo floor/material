@@ -62,10 +62,13 @@ function fixture() {
   write(root, "scripts/conformance/card.ts", "fixture\n");
   write(root, "scripts/conformance/badge.ts", "fixture\n");
   write(root, "scripts/conformance/shared-helper.ts", "export const helper = 1;\n");
+  write(root, "scripts/conformance/badge-bindings.ts",
+    "export const badgeSizeRow = { key: \"size\", case: \"rest\", property: \"Size\", aspect: \"size\", probe: { part: \"root\", box: \"height\" } };\n");
   write(root, "scripts/conformance/matrix-bindings.ts", [
+    "import { badgeSizeRow } from \"./badge-bindings\";",
     "export const matrixRowId = (id, key) => id + \"/\" + key;",
     "export const bindings = [",
-    "  { id: \"badge\", fixture: \"badge\", name: \"Badge\", rows: [{ key: \"size\", case: \"rest\", property: \"Size\", aspect: \"size\", probe: { part: \"root\", box: \"height\" } }] },",
+    "  { id: \"badge\", fixture: \"badge\", name: \"Badge\", rows: [badgeSizeRow] },",
     "  { id: \"button\", fixture: \"button\", name: \"Button\", rows: [{ key: \"height\", case: \"rest\", property: \"Height\", aspect: \"size\", probe: { part: \"root\", box: \"height\" } }] },",
     "  { id: \"card\", fixture: \"card\", name: \"Card\", rows: [{ key: \"minimum\", case: \"rest\", property: \"Minimum\", aspect: \"size\", probe: { part: \"root\", box: \"height\" } }] },",
     "];",
@@ -204,6 +207,13 @@ describe("matrix freshness comparison", () => {
     expect(await changedComponents(root, ids, legacyBase)).toEqual(ids);
   });
 
+  test("a bindings file change measures every component, even a comment", async () => {
+    const { root, base } = fixture();
+    const path = "scripts/conformance/badge-bindings.ts";
+    write(root, path, `${readFileSync(join(root, path), "utf8")}\n// a commentary line\n`);
+    expect(await changedComponents(root, ids, base)).toEqual(ids);
+  });
+
   test("a change to the comparison's own code measures every component", async () => {
     const { root, base } = fixture();
     for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
@@ -300,6 +310,13 @@ describe("matrix freshness plants", () => {
     await expect(check.generate(true, { components: ["bottom-app-bar"] })).rejects.toThrow(
       `Regenerated matrix records differ: ${path}`,
     );
+  });
+
+  test("plant 6: a comment added to one *-bindings.ts file measures all 38", async () => {
+    const { root, base } = fixture();
+    const path = "scripts/conformance/badge-bindings.ts";
+    write(root, path, `${readFileSync(join(root, path), "utf8")}\n// plant 6 comment\n`);
+    expect(await changedComponents(root, ids, base)).toEqual(ids);
   });
 
   test("plant 4: a base that cannot be read measures all 38", async () => {

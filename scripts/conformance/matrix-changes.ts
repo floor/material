@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { matrixBindings, matrixInputs } from "./matrix-inputs";
+import { matrixBindings, matrixBindingsClosure, matrixInputs } from "./matrix-inputs";
 import {
   componentPath, matrixIndexPath, readMatrixIndex, sameMatrixIndexContent, type MatrixIndex,
 } from "./matrix-store";
@@ -97,6 +97,10 @@ export async function compareMatrix(
   const code = changedPaths(root, resolved, comparisonCode);
   if (!code) return { components: all, reason: "comparison code cannot be read" };
   if (code.size > 0) return { components: all, reason: `comparison code changed (${[...code].join(", ")})` };
+
+  const bindings = changedPaths(root, resolved, await matrixBindingsClosure(root));
+  if (!bindings) return { components: all, reason: "bindings closure cannot be read" };
+  if (bindings.size > 0) return { components: all, reason: `bindings import closure changed (${[...bindings].join(", ")})` };
 
   const records = changedPaths(root, resolved, [matrixIndexPath, ...ids.map(componentPath)]);
   if (!records) return { components: all, reason: "changed matrix records cannot be read" };

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { componentStyles } from "../style-manifest";
@@ -27,6 +27,38 @@ const reportOnly = new Set([
 type BindingReader = { bindings: FixtureBinding[]; matrixRowId: (component: string, key: string) => string };
 export async function matrixBindings(root: string): Promise<BindingReader> {
   return import(join(root, "scripts/conformance/matrix-bindings.ts")) as Promise<BindingReader>;
+}
+
+/** The head's matrix-bindings.ts and the value imports it reaches inside scripts/conformance/. */
+export async function matrixBindingsClosure(root: string): Promise<string[]> {
+  const start = "scripts/conformance/matrix-bindings.ts";
+  const seen = new Set<string>();
+  const queue: string[] = [];
+  const add = (path: string) => {
+    if (!path.startsWith("scripts/conformance/") || seen.has(path)) return;
+    seen.add(path);
+    queue.push(path);
+  };
+  add(start);
+  while (queue.length > 0) {
+    const path = queue.pop()!;
+    const full = join(root, path);
+    if (!existsSync(full)) continue;
+    if (statSync(full).isDirectory()) continue;
+    const source = await readFile(full, "utf8");
+    for (const edge of parseModule(source).imports) {
+      if (/^(?:import|export)\s+type\b/.test(edge.text)) continue;
+      const resolved = resolveScript(root, path, edge.spec);
+      if (resolved) {
+        add(resolved);
+        continue;
+      }
+      if (!edge.spec.startsWith(".")) continue;
+      const base = posix.normalize(posix.join(posix.dirname(path), edge.spec));
+      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) add(candidate);
+    }
+  }
+  return [...seen].sort();
 }
 
 /** The build inputs and their local imports, in shared hashing order. */
