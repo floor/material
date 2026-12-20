@@ -6,6 +6,13 @@ const width = (page: Page): Promise<number> => page.evaluate(() => innerWidth);
 const reduced = (page: Page): Promise<boolean> =>
   page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+// `--bun` makes `node` on PATH mean Bun; the config takes that back, because a
+// check that starts `node` tests under Node, as it did when run as a script.
+test("a child process started as `node` is Node", () => {
+  const ran = Bun.spawnSync(["node", "-p", "typeof Bun"]);
+  assert.equal(ran.stdout.toString().trim(), "undefined");
+});
+
 test("launchBrowser: each page and context takes its own options", async ({ launchBrowser }) => {
   const browser = await launchBrowser();
   const narrow = await browser.newPage({ viewport: { width: 320, height: 600 } });
