@@ -20,6 +20,7 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { entries as conformanceEntries } from "./conformance/entries";
 import { isHotPath } from "./release-scope";
 
 export interface Group {
@@ -1076,23 +1077,75 @@ export const collectHotPathImporters = (
     }
   }
 
-  // 3. Badge checks: badge has no browser check of its own, so derive every
-  // check whose script (or transitive import) loads badge directly (including
-  // matrix:check, which measures conformance/badge.ts).
-  const badgeLoadPattern = /(?:components\/badge\b|elements\/badge\b|styles\/badge\b|material\/components\/badge\b|material\/elements\/badge\b|\bcreateBadge\b|<m-badge\b|["'`]m-badge["'`]|conformance\/badge\.ts)/;
-  const badgeChecks = checksLoading(
-    (file, text) => file.startsWith("src/components/badge/") || file === "src/elements/badge.ts" || badgeLoadPattern.test(text),
-    { includeConformance: true },
-  );
-  const badgeFiles: string[] = [];
-  filesUnder("src/components/badge", /\.[jt]sx?$/, badgeFiles);
-  for (const extra of ["src/elements/badge.ts", "src/styles/components/_badge.scss", "src/styles/elements/_badge.scss"]) {
-    if (existsSync(join(root, extra))) badgeFiles.push(extra);
+  const recordComponentCheck = (comp: string, check: string): void => {
+    let mapped = componentChecks.get(comp);
+    if (!mapped) componentChecks.set(comp, (mapped = new Set()));
+    mapped.add(check);
+  };
+
+  // 3. No-check-of-its-own components (e.g. badge): build the derived loader
+  // set from each entry's name in NO_CHECK_OF_ITS_OWN and apply it both on
+  // direct file changes and whenever the component is reached in `touched`.
+  let badgeChecks = new Set<string>();
+  for (const name of NO_CHECK_OF_ITS_OWN) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const camel = name.replace(/(^|-)([a-z])/g, (_, __, ch: string) => ch.toUpperCase());
+    const loadPattern = new RegExp(
+      `(?:components/${escaped}\\b|elements/${escaped}\\b|styles/${escaped}\\b|material/components/${escaped}\\b|material/elements/${escaped}\\b|\\bcreate${camel}\\b|<m-${escaped}\\b|["'\`]m-${escaped}["'\`]|conformance/${escaped}\\.ts)`,
+    );
+    const derived = checksLoading(
+      (file, text) =>
+        file.startsWith(`src/components/${name}/`) ||
+        file === `src/elements/${name}.ts` ||
+        loadPattern.test(text),
+      { includeConformance: true },
+    );
+    if (name === "badge") badgeChecks = derived;
+    const compFiles: string[] = [];
+    filesUnder(`src/components/${name}`, /\.[jt]sx?$/, compFiles);
+    for (const extra of [`src/elements/${name}.ts`, `src/styles/components/_${name}.scss`, `src/styles/elements/_${name}.scss`]) {
+      if (existsSync(join(root, extra))) compFiles.push(extra);
+    }
+    for (const check of derived) {
+      for (const file of compFiles) recordCheck(file, check);
+      recordComponentCheck(name, check);
+    }
   }
-  for (const check of badgeChecks) {
-    for (const file of badgeFiles) recordCheck(file, check);
+
+  // 4. Conformance matrix coverage: every component with a module under
+  // scripts/conformance/ (from scripts/conformance/entries.ts) runs
+  // matrix:check whenever that component is reached in a patch closure.
+  for (const [entryName, moduleName] of conformanceEntries) {
+    let comp: string | undefined = components.has(entryName)
+      ? entryName
+      : components.has(moduleName)
+        ? moduleName
+        : components.has(`${entryName}s`)
+          ? `${entryName}s`
+          : undefined;
+    if (!comp) {
+      const modPath = `scripts/conformance/${moduleName}.ts`;
+      if (existsSync(join(root, modPath))) {
+        const text = readStripped(modPath);
+        const pathMatch = text.match(/(?:src|dist)\/components\/([a-z0-9-]+)\//);
+        if (pathMatch && components.has(pathMatch[1]!)) comp = pathMatch[1]!;
+        if (!comp) {
+          for (const tagMatch of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
+            const byTag = elements.byTag.get(`m-${tagMatch[1]!}`);
+            if (byTag) {
+              comp = byTag;
+              break;
+            }
+          }
+        }
+        if (!comp) {
+          const classMatch = text.match(/\.mtrl-([a-z0-9-]+)/);
+          if (classMatch && components.has(classMatch[1]!)) comp = classMatch[1]!;
+        }
+      }
+    }
+    if (comp) recordComponentCheck(comp, CONFORMANCE);
   }
-  componentChecks.set("badge", badgeChecks);
 
   return { components: importers, checks, componentChecks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };
 };

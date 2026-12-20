@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { classifyReleasePr, isHotPath, isPackageJsonVersionOnly, parseSemver } from "../../scripts/release-scope";
-import { checkExercises, collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, select } from "../../scripts/ci-checks";
+import { checkExercises, collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, NO_CHECK_OF_ITS_OWN, select } from "../../scripts/ci-checks";
+import { entries as conformanceEntries } from "../../scripts/conformance/entries";
 import { checkPublishJobs, verifyPrTestedTreeRun } from "../../scripts/main-ci-proof";
 
 describe("release-scope (release PR into main)", () => {
@@ -278,6 +279,16 @@ describe("release-scope (release PR into main)", () => {
     expect(buttonSelection.full).toBe(false);
     expect(buttonSelection.checks.length).toBeLessThan(totalChecks);
     expect(buttonSelection.checks).toContain("button-part-position:check");
+    expect(buttonSelection.checks).toContain("matrix:check");
+
+    // Every component with a module under scripts/conformance/ carries matrix:check
+    // when reached in a patch closure, and NO_CHECK_OF_ITS_OWN is derived per entry.
+    expect(NO_CHECK_OF_ITS_OWN).toEqual(["badge"]);
+    let conformanceMapped = 0;
+    for (const checks of hotPathImporters.componentChecks.values()) {
+      if (checks.has("matrix:check")) conformanceMapped++;
+    }
+    expect(conformanceMapped).toBe(conformanceEntries.size);
 
     // src/ssr changes derive every component check whose script (or transitive
     // import inside scripts/) reads src/ssr, dist/ssr, or material/ssr.
@@ -420,12 +431,11 @@ describe("release-scope (release PR into main)", () => {
       for (const owner of owners) expect(actualOwners.has(owner)).toBe(true);
       for (const check of expectedChecks) expect(selection.checks).toContain(check);
       expect(selection.checks).toContain("preupgrade:check");
+      expect(selection.checks).toContain("matrix:check");
       if (owners.length === 1) {
         expect([...actualOwners]).toEqual([...owners]);
-        expect(selection.checks).not.toContain("matrix:check");
         expect(selection.checks).not.toContain("chip-expressive:check");
       } else {
-        expect(selection.checks).toContain("matrix:check");
         expect(actualOwners.has("ripple")).toBe(false);
       }
       for (const group of selection.matrix) {
