@@ -782,18 +782,16 @@ function changedFilesFromGit(range: string): string[] {
   return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-const localTestFiles = (root: string): string[] => {
-  const found: string[] = [];
-  const walk = (rel: string): void => {
-    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
-      const path = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk(path);
-      else if (/\.test\.tsx?$/.test(path)) found.push(path);
-    }
-  };
-  if (existsSync(join(root, "test"))) walk("test");
-  return found.sort();
-};
+function testFilesAtGitRef(ref: string): string[] {
+  const tree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", "-z", ref, "--", "test"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (tree.exitCode !== 0) {
+    throw new Error(`Could not list tests at ${ref}: ${tree.stderr.toString().trim()}`);
+  }
+  return tree.stdout.toString().split("\0").filter(file => /\.test\.tsx?$/.test(file));
+}
 
 function readTextAtGitRef(ref: string, path: string): string | null {
   const child = Bun.spawnSync(["git", "show", `${ref}:${path}`], { stdout: "pipe", stderr: "pipe" });
@@ -861,6 +859,8 @@ if (import.meta.main) {
     branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
     head: headCommit,
   };
+  // The gate runs this code from its base checkout. Read candidate metadata
+  // from Git without checking out or executing any candidate files.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
   if (files.includes("package.json")) {
@@ -895,10 +895,7 @@ if (import.meta.main) {
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
-  const headTree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", headRef], { stdout: "pipe", stderr: "pipe" });
-  const testFiles = headTree.exitCode === 0
-    ? headTree.stdout.toString().split("\n").filter((file) => /\.test\.tsx?$/.test(file))
-    : localTestFiles(root);
+  const testFiles = testFilesAtGitRef(headCommit);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   console.log(json
     ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison) })

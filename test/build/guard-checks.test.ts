@@ -6,7 +6,7 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
@@ -808,7 +808,7 @@ describe("scripts/guard-checks.ts", () => {
     ].join("\n"));
   });
 
-  test("CLI --json prints one object with base, head and browser-classed picks for a new script", () => {
+  test("CLI reads head-only scripts and tests from Git while running from the base checkout", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-json-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -816,22 +816,37 @@ describe("scripts/guard-checks.ts", () => {
       return result.stdout.toString().trim();
     };
     try {
-      git("init", "--quiet", "--initial-branch=fixture");
+      git("init", "--quiet", "--initial-branch=next");
       git("config", "user.name", "Fixture");
       git("config", "user.email", "fixture@example.com");
       writeFileSync(join(repo, "package.json"), readFileSync("package.json", "utf8"));
-      git("add", "package.json");
+      mkdirSync(join(repo, "src/components"), { recursive: true });
+      mkdirSync(join(repo, "src/styles/components"), { recursive: true });
+      mkdirSync(join(repo, "scripts/conformance"), { recursive: true });
+      writeFileSync(join(repo, "src/components/.gitkeep"), "");
+      writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
+      writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
       git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "--quiet", "-c", "candidate");
       const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { scripts: Record<string, string> };
       pkg.scripts["zz-fixture-only:check"] = "bun run scripts/check-zz-fixture-only.ts";
       writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-      git("add", "package.json");
-      git("commit", "--quiet", "--no-gpg-sign", "-m", "Script");
+      mkdirSync(join(repo, "test"));
+      const headOnlyTest = "test/head-only.test.ts";
+      writeFileSync(join(repo, headOnlyTest), "// Present only in the candidate.\n");
+      writeFileSync(join(repo, "scripts/check-zz-fixture-only.ts"), "// Present only in the candidate.\n");
+      git("add", "package.json", "scripts", "test");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Add check and unit test");
       const head = git("rev-parse", "HEAD");
-      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", "origin/next", head, "--json"], {
-        env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
+      git("switch", "--quiet", "next");
+      expect(git("rev-parse", "HEAD")).toBe(base);
+      expect(readFileSync(join(repo, "package.json"), "utf8")).not.toContain("zz-fixture-only");
+      expect(existsSync(join(repo, headOnlyTest))).toBe(false);
+      const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+        cwd: repo,
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -861,6 +876,11 @@ describe("scripts/guard-checks.ts", () => {
         command: `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`,
         kind: "static",
         reason: "always",
+      });
+      expect(parsed.picks.find((pick) => pick.command === `bun test ${headOnlyTest}`)).toEqual({
+        command: `bun test ${headOnlyTest}`,
+        kind: "tests",
+        reason: `matching unit tests (${headOnlyTest})`,
       });
       const commands = parsed.picks.map((pick) => pick.command);
       expect(new Set(commands).size).toBe(commands.length);
