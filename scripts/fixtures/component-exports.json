@@ -6471,6 +6471,11 @@
       "status": "public"
     },
     {
+      "name": "TooltipAction",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "TooltipComponent",
       "kind": "type",
       "status": "public"
