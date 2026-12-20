@@ -982,9 +982,11 @@ export const collectHotPathImporters = (
   // checks directly from what each browser check's script (and its transitive
   // relative imports / quoted fixture scripts inside scripts/) loads.
   const pkgPath = join(root, "package.json");
-  const pkgScripts = existsSync(pkgPath)
-    ? ((JSON.parse(readFileSync(pkgPath, "utf8")) as { scripts?: Record<string, string> }).scripts ?? {})
+  const pkgJson = existsSync(pkgPath)
+    ? (JSON.parse(readFileSync(pkgPath, "utf8")) as { name?: string; scripts?: Record<string, string> })
     : {};
+  const pkgScripts = pkgJson.scripts ?? {};
+  const pkgPrefix = (pkgJson.name ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const strippedScriptCache = new Map<string, string>();
   const readStripped = (file: string): string => {
     let text = strippedScriptCache.get(file);
@@ -1054,15 +1056,20 @@ export const collectHotPathImporters = (
   };
 
   // 1. SSR checks: every browser check whose script (or transitive import)
-  // reads src/ssr, dist/ssr, or material/ssr, alongside the ssr-* groups.
-  const ssrLoadPattern = /(?:src\/ssr\b|dist\/ssr\b|material\/ssr\b)/;
+  // reads src/ssr, dist/ssr, or the package's /ssr subpath, alongside the
+  // ssr-* groups.
+  const ssrLoadPattern = new RegExp(
+    `(?:src/ssr\\b|dist/ssr\\b${pkgPrefix ? `|${pkgPrefix}/ssr\\b` : ""})`,
+  );
   const ssrChecks = checksLoading((file, text) => file.startsWith("src/ssr/") || ssrLoadPattern.test(text));
   if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
 
   // 2. Theme checks: every browser check whose script (or transitive import)
   // loads theme Sass, packed theme CSS, or src/theme/**. Checks using
   // synthetic tokens (such as theme-documents:check) are not matched.
-  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
+  const themeLoadPattern = new RegExp(
+    `(?:src/styles/themes/|dist/themes/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b` : ""})`,
+  );
   const themeChecks = checksLoading((file, text) => file.startsWith("src/theme/") || themeLoadPattern.test(text));
   for (const check of themeChecks) {
     for (const sheet of themeSheets) recordCheck(sheet, check);
@@ -1089,7 +1096,7 @@ export const collectHotPathImporters = (
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const camel = name.replace(/(^|-)([a-z])/g, (_, __, ch: string) => ch.toUpperCase());
     const loadPattern = new RegExp(
-      `(?:components/${escaped}\\b|elements/${escaped}\\b|styles/${escaped}\\b|material/components/${escaped}\\b|material/elements/${escaped}\\b|\\bcreate${camel}\\b|<m-${escaped}\\b|["'\`]m-${escaped}["'\`]|conformance/${escaped}\\.ts)`,
+      `(?:components/${escaped}\\b|elements/${escaped}\\b|styles/${escaped}\\b${pkgPrefix ? `|${pkgPrefix}/components/${escaped}\\b|${pkgPrefix}/elements/${escaped}\\b` : ""}|\\bcreate${camel}\\b|<m-${escaped}\\b|["'\`]m-${escaped}["'\`]|conformance/${escaped}\\.ts)`,
     );
     const derived = checksLoading(
       (file, text) =>
