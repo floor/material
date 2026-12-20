@@ -72,6 +72,8 @@ describe("scripts/guard-checks.ts", () => {
       "build",
       "lint",
       "ts:check",
+      "test:naming",
+      "test:types",
       "tooling:check",
       "size:check",
       "ids:check",
@@ -81,6 +83,14 @@ describe("scripts/guard-checks.ts", () => {
       "bun test test/build",
     ]);
     expect(selected[0]!.reasons[0]).toContain("first");
+  });
+
+  test("a docs-only diff lists test:types and test:naming as always-on checks", () => {
+    const selected = byName(["AGENTS.md"]);
+    expect(selected.get("test:types") ?? [], "test:types always").toContain("always");
+    expect(selected.get("test:naming") ?? [], "test:naming always").toContain("always");
+    expect(guardKind("bun run test:types")).toBe("static");
+    expect(guardKind("bun run test:naming")).toBe("static");
   });
 
   test("#949 pre-upgrade stylesheet diff selects every *-server:check, *-adapters:check, and stylesheet checks", () => {
@@ -289,7 +299,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(11);
+    expect(selected.length).toBe(13);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -353,7 +363,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(11);
+    expect(selected.length).toBe(13);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -493,6 +503,8 @@ describe("scripts/guard-checks.ts", () => {
       "build",
       "lint",
       "ts:check",
+      "test:naming",
+      "test:types",
       "tooling:check",
       "size:check",
       "ids:check",
@@ -511,6 +523,8 @@ describe("scripts/guard-checks.ts", () => {
       "build",
       "lint",
       "ts:check",
+      "test:naming",
+      "test:types",
       "tooling:check",
       "size:check",
       "ids:check",
@@ -633,6 +647,8 @@ describe("scripts/guard-checks.ts", () => {
       "build",
       "lint",
       "ts:check",
+      "test:naming",
+      "test:types",
       "tooling:check",
       "size:check",
       "ids:check",
