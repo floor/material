@@ -509,26 +509,39 @@ describe("merge evidence", () => {
     };
   };
 
-  test("1. fails closed on HTTP 503 or non-array responses from paginated endpoints (reviews, files)", async () => {
-    await withMockGitHub(
-      defaultMockHandler({
-        reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
-      }),
-      async (env, calls) => {
-        await expect(main(env)).rejects.toThrow(/503/);
-        expect(calls.some(c => c.method === "POST" && c.path.includes("/statuses/"))).toBe(false);
-      },
-    );
+  test("1. fails closed on HTTP 503 from paginated endpoints (reviews, files) and supersedes earlier green with error status", async () => {
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { stdout, stderr, code };
+    };
 
-    await withMockGitHub(
-      defaultMockHandler({
-        filesResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
-      }),
-      async (env, calls) => {
-        await expect(main(env)).rejects.toThrow(/503/);
-        expect(calls.some(c => c.method === "POST" && c.path.includes("/statuses/"))).toBe(false);
-      },
-    );
+    for (const which of ["reviews", "files"] as const) {
+      await withMockGitHub(
+        defaultMockHandler(
+          which === "reviews"
+            ? { reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) }
+            : { filesResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) },
+        ),
+        async (env, calls) => {
+          const res = await runCli(env);
+          expect(res.code, which).toBe(2);
+          expect(res.stderr, which).toMatch(/503/);
+          const posts = calls.filter(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(posts.length, `${which} must post error status to supersede prior green`).toBe(1);
+          expect((posts[0]?.body as { state?: string; description?: string })?.state, which).toBe("error");
+          expect((posts[0]?.body as { description?: string })?.description, which).toMatch(/503/);
+        },
+      );
+    }
   });
 
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {

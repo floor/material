@@ -741,53 +741,73 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
     return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
   };
-  const settled = await Promise.allSettled([
-    list<Commit>(request, `pulls/${pr}/commits`),
-    listCommentsGraphQL(repository, token, pr, apiBase),
-    list<Review>(request, `pulls/${pr}/reviews`),
-    list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
-    request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
-    resolveThemeCorePaths(readBaseFile),
-  ]);
-  for (const outcome of settled) {
-    if (outcome.status === "rejected") throw outcome.reason;
+  const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
+    ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
+    : undefined;
+
+  let result: EvidenceResult;
+  try {
+    const settled = await Promise.allSettled([
+      list<Commit>(request, `pulls/${pr}/commits`),
+      listCommentsGraphQL(repository, token, pr, apiBase),
+      list<Review>(request, `pulls/${pr}/reviews`),
+      list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
+      request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
+      resolveThemeCorePaths(readBaseFile),
+    ]);
+    for (const outcome of settled) {
+      if (outcome.status === "rejected") throw outcome.reason;
+    }
+    const [commits, comments, reviews, files, branch, extraCorePaths] = [
+      (settled[0] as PromiseFulfilledResult<Commit[]>).value,
+      (settled[1] as PromiseFulfilledResult<Comment[]>).value,
+      (settled[2] as PromiseFulfilledResult<Review[]>).value,
+      (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+      (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
+      (settled[5] as PromiseFulfilledResult<string[]>).value,
+    ];
+
+    const changedFiles = files.flatMap(file =>
+      typeof file.previous_filename === "string" && file.previous_filename
+        ? [file.filename, file.previous_filename]
+        : [file.filename]);
+
+    result = await verifyEvidence({
+      rules,
+      head,
+      pull,
+      branchTip: branch.commit.sha,
+      changedFiles,
+      extraCorePaths,
+      commits,
+      comments,
+      reviews,
+      compare: async (base, h) => {
+        const response = await request(`compare/${base}...${h}`);
+        if (response.status === 404) return null;
+        return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
+      },
+      run: async id => {
+        const response = await request(`actions/runs/${id}`);
+        if (response.status === 404) return null;
+        return await readJson<RunInfo>(response, `run ${id}`);
+      },
+      runJobs: id => listRunJobs(request, id),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    try {
+      await request(`statuses/${head}`, "POST", {
+        state: "error",
+        context: "merge-evidence",
+        description: statusDescription(false, [`evidence read failed: ${reason}`]),
+        ...(runUrl ? { target_url: runUrl } : {}),
+      });
+    } catch {
+      // Preserve the original evidence-read failure.
+    }
+    throw error;
   }
-  const [commits, comments, reviews, files, branch, extraCorePaths] = [
-    (settled[0] as PromiseFulfilledResult<Commit[]>).value,
-    (settled[1] as PromiseFulfilledResult<Comment[]>).value,
-    (settled[2] as PromiseFulfilledResult<Review[]>).value,
-    (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
-    (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
-    (settled[5] as PromiseFulfilledResult<string[]>).value,
-  ];
-
-  const changedFiles = files.flatMap(file =>
-    typeof file.previous_filename === "string" && file.previous_filename
-      ? [file.filename, file.previous_filename]
-      : [file.filename]);
-
-  const result = await verifyEvidence({
-    rules,
-    head,
-    pull,
-    branchTip: branch.commit.sha,
-    changedFiles,
-    extraCorePaths,
-    commits,
-    comments,
-    reviews,
-    compare: async (base, h) => {
-      const response = await request(`compare/${base}...${h}`);
-      if (response.status === 404) return null;
-      return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
-    },
-    run: async id => {
-      const response = await request(`actions/runs/${id}`);
-      if (response.status === 404) return null;
-      return await readJson<RunInfo>(response, `run ${id}`);
-    },
-    runJobs: id => listRunJobs(request, id),
-  });
 
   const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
   if (result.ok) {
@@ -824,9 +844,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     return 0;
   }
 
-  const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
-    ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
-    : undefined;
   const statusResponse = await request(`statuses/${head}`, "POST", {
     state: result.ok ? "success" : "failure",
     context: "merge-evidence",
