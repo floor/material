@@ -23,6 +23,20 @@ checkout: they write fixed temporary files, generated folders and files under
 `analysis/`, and two workers would share them. Parallel runs are lanes in
 separate checkouts.
 
+A spec also gets a process of its own, as its script had. Specs that share a
+process share its modules, its working directory and its environment, and a
+spec can then fail, or wait out its time limit, on what another one left.
+`browser-checks/timings.ts` packs the specs into lanes by the seconds on
+record in `timings.json`, and runs a lane one process for each spec and
+engine:
+
+```sh
+bun browser-checks/timings.ts plan 4                 # what each of four lanes holds
+bun browser-checks/timings.ts run 2/4                # lane 2 of 4; a START and a UNIT line for each spec
+bun browser-checks/timings.ts run 1/1 card-browser   # the named specs only
+bun browser-checks/timings.ts fold lane.log          # the seconds of the passed units, into timings.json
+```
+
 A conversion changes how the browser is opened and nothing else. The script
 stays where it is, and its check name in `package.json` keeps pointing at it.
 The names move to the specs in a later change.
