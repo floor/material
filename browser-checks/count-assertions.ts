@@ -85,6 +85,37 @@ const pagesOpenedPerCall = (text: string): number[] => {
   return found;
 };
 
+/**
+ * The lines that launch a browser inside a loop, so each turn has a fresh
+ * browser. A loop over the engines does not count: the project is the engine.
+ * In a spec only the loops inside a test count, not one that wraps `test(`.
+ */
+const launchesPerTurn = (text: string): number[] => {
+  const lines = text.split("\n");
+  const indent = (line: string): number => line.length - line.trimStart().length;
+  const isCode = (line: string): boolean => line.trim() !== "" && !/^\s*(?:\/\/|\*|\/\*)/.test(line);
+  const launches = /\.launch\(|\.launchPersistentContext\(|\bawait\s+\(?\w*[lL]aunch\w*\(/;
+  const loop = /^\s*(?:for|while)\b.*[{)]\s*$|\.(?:map|forEach)\(.*\{\s*$/;
+  const overEngines = /chromium|firefox|webkit|engine|browser|launcher/i;
+  const found: number[] = [];
+  lines.forEach((line, at) => {
+    if (!isCode(line) || !launches.test(line)) return;
+    let current = indent(line);
+    for (let above = at - 1; above >= 0 && current > 0; above--) {
+      if (!isCode(lines[above]) || indent(lines[above]) >= current) continue;
+      current = indent(lines[above]);
+      if (/^\s*test(?:\.\w+)*\(/.test(lines[above])) return;
+      // One line may hold two loops (`for (engines) for (palettes) {`): each is judged alone.
+      const loops = lines[above].split(/(?=\b(?:for|while)\s*\()/).filter((part) => /^(?:for|while)\b|\.(?:map|forEach)\(/.test(part.trimStart()));
+      if (loop.test(lines[above]) && loops.some((part) => !overEngines.test(part))) {
+        found.push(at + 1);
+        return;
+      }
+    }
+  });
+  return found;
+};
+
 const script = count(scriptPath);
 const spec = count(specPath);
 const scriptText = readFileSync(scriptPath, "utf8");
@@ -116,6 +147,11 @@ if (scriptLaunchesPlain && /\bawait launch\(/.test(specText)) {
 }
 if (scriptUsesProfile && /plainChromium:\s*true/.test(specText)) {
   console.error("FAIL: the script launches Chromium with launchChromium(), and the spec sets plainChromium.");
+  process.exit(1);
+}
+const perTurn = launchesPerTurn(scriptText);
+if (launchesPerTurn(specText).length < perTurn.length) {
+  console.error(`FAIL: the script launches a browser inside a loop (line ${perTurn.join(", ")}), a fresh browser each turn. The spec launches inside a loop ${launchesPerTurn(specText).length} time(s). Each of those launches stays in its loop.`);
   process.exit(1);
 }
 const perCall = pagesOpenedPerCall(scriptText);
