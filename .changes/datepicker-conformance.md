@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Date picker**: state layers for today, in-range days and unselected years and the docked selected icon match M3; docked height stays a deviation. (#1977)
+**Date picker**: today, in-range and year state layers match M3; docked selected icon is OnSurface at rest and OnSurfaceVariant on focus/hover/press. (#1977)
