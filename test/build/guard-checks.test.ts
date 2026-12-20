@@ -167,7 +167,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("scaffold-server:check")).toBe(false);
   });
 
-  test("CLI pins the changelog gate for source and docs diffs with ref and SHA bases", () => {
+  test("CLI pins changelog and matrix checks to the resolved comparison commits", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -205,10 +205,15 @@ describe("scripts/guard-checks.ts", () => {
           stderr: "pipe",
         });
         expect(child.exitCode, child.stderr.toString()).toBe(0);
-        const changelog = child.stdout.toString().split("\n").filter(line => line.includes("changelog:check"));
-        expect(changelog).toEqual([
-          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check  # always`,
+        const commands = child.stdout.toString().split("\n").map(line => line.split("  # ")[0]);
+        expect(commands.filter(line => line?.includes("changelog:check"))).toEqual([
+          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check`,
         ]);
+        if (pinnedHead === source && pinnedBase === docs) {
+          expect(commands.filter(line => line?.includes("matrix:check"))).toEqual([
+            `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check`,
+          ]);
+        }
       }
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -236,7 +241,13 @@ describe("scripts/guard-checks.ts", () => {
       expect(checks[0]).toBe("build");
       expect(new Set(checks).size).toBe(checks.length);
       for (const line of lines) expect(line).toContain("  # ");
-      for (const req of required) expect(checks).toContain(req);
+      for (const req of required) {
+        if (req === "matrix:check") {
+          expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
+        } else {
+          expect(checks).toContain(req);
+        }
+      }
     }
     const formatted = formatGuardChecks(pick(["AGENTS.md"]));
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
@@ -751,6 +762,7 @@ describe("scripts/guard-checks.ts", () => {
       { check: "combined-stylesheet-pins:check", reasons: ["stylesheet change (src/styles/components/_button.scss)"] },
       { check: "release-sync:check", reasons: ["scripts/check-release-sync.ts"] },
       { check: "matrix:provenance", reasons: ["conformance matrix input (src/core/x.ts)"] },
+      { check: "matrix:check", reasons: ["conformance matrix input (src/core/x.ts)"] },
       { check: "core:check", reasons: ["core set (shared)", "shared style importer (x)"] },
       { check: "zz-new:check", reasons: ["package.json script zz-new:check added"] },
     ];
@@ -772,6 +784,7 @@ describe("scripts/guard-checks.ts", () => {
       { command: "bun run combined-stylesheet-pins:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
       { command: "bun run release-sync:check", kind: "package", reason: "scripts/check-release-sync.ts" },
       { command: "bun run matrix:provenance", kind: "static", reason: "conformance matrix input (src/core/x.ts)" },
+      { command: `MATRIX_BASE_SHA=${changelog.base} bun run matrix:check`, kind: "browser", reason: "conformance matrix input (src/core/x.ts)" },
       { command: "bun run core:check", kind: "browser", reason: "core set (shared); shared style importer (x)" },
       { command: "bun run zz-new:check", kind: "browser", reason: "package.json script zz-new:check added" },
     ]);

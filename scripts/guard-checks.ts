@@ -681,19 +681,25 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   });
 }
 
-interface ChangelogComparison {
+interface GuardComparison {
   base: string;
   branch: string;
   head: string;
 }
 
-const printCommand = (check: string, changelog?: ChangelogComparison): string =>
-  check === "changelog:check" && changelog
-    ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
-    : check;
+const printCommand = (check: string, comparison?: GuardComparison): string => {
+  if (!comparison) return check;
+  if (check === "changelog:check") {
+    return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
+  }
+  if (check === "matrix:check") {
+    return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
+  }
+  return check;
+};
 
-export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): string =>
-  checks.map(({ check, reasons }) => `${printCommand(check, changelog)}  # ${reasons.join("; ")}`).join("\n");
+export const formatGuardChecks = (checks: readonly GuardCheck[], comparison?: GuardComparison): string =>
+  checks.map(({ check, reasons }) => `${printCommand(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
 
 /** Checks the static set runs. */
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
@@ -734,15 +740,15 @@ export const guardKind = (check: string): GuardKind => {
 };
 
 /** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
-export const guardCommand = (check: string, changelog?: ChangelogComparison): string => {
-  const printed = printCommand(check, changelog);
+export const guardCommand = (check: string, comparison?: GuardComparison): string => {
+  const printed = printCommand(check, comparison);
   return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
 };
 
 /** Machine-readable picks for the gate script: command, kind and reason for each check. */
-export const guardPicks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): GuardPick[] =>
+export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComparison): GuardPick[] =>
   checks.map(({ check, reasons }) => ({
-    command: guardCommand(check, changelog),
+    command: guardCommand(check, comparison),
     kind: guardKind(check),
     reason: reasons.join("; "),
   }));
@@ -850,7 +856,7 @@ if (import.meta.main) {
   const baseCommit = revParse(`${baseRef}^{commit}`);
   const headCommit = revParse(`${headRef}^{commit}`);
   if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
-  const changelog = {
+  const comparison = {
     base: baseCommit,
     branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
     head: headCommit,
@@ -895,6 +901,6 @@ if (import.meta.main) {
     : localTestFiles(root);
   const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   console.log(json
-    ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
-    : formatGuardChecks(checks, changelog));
+    ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison) })
+    : formatGuardChecks(checks, comparison));
 }
