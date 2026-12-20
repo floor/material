@@ -261,14 +261,14 @@ const range = (from: number, to: number): number[] => {
  * item aims for a third of a large one within the 40–56dp range and the
  * medium item sits halfway. More large items appear as the container grows.
  */
-export const multiBrowseKeylines = (
+export const multiBrowseArrangement = (
   containerSize: number,
   preferredItemSize: number,
   gap: number,
   count: number,
   rules: KeylineRules,
-): KeylineList => {
-  if (containerSize <= 0 || preferredItemSize <= 0) return [];
+): Arrangement | null => {
+  if (containerSize <= 0 || preferredItemSize <= 0) return null;
   let smallCounts = [1];
   const mediumCounts = [1, 0];
   const targetLarge = Math.min(preferredItemSize, containerSize);
@@ -324,6 +324,17 @@ export const multiBrowseKeylines = (
     }
     arrangement = findLowestCostArrangement({ ...options, smallCounts: [smallCount], mediumCounts: [mediumCount] });
   }
+  return arrangement;
+};
+
+export const multiBrowseKeylines = (
+  containerSize: number,
+  preferredItemSize: number,
+  gap: number,
+  count: number,
+  rules: KeylineRules,
+): KeylineList => {
+  const arrangement = multiBrowseArrangement(containerSize, preferredItemSize, gap, count, rules);
   if (!arrangement) return [];
   return fromArrangement(arrangement, containerSize, gap, rules.anchorSize, rules.anchorSize, 'start');
 };
@@ -332,15 +343,20 @@ export const multiBrowseKeylines = (
  * Hero: one large item (or more on wide containers) and one small item; the
  * centred variant places the large item between two small ones.
  */
-export const heroKeylines = (
+export interface HeroKeylineArrangement {
+  arrangement: Arrangement;
+  alignment: 'start' | 'center';
+}
+
+export const heroArrangement = (
   containerSize: number,
   maxItemSize: number | null,
   gap: number,
   count: number,
   centered: boolean,
   rules: KeylineRules,
-): KeylineList => {
-  if (containerSize <= 0) return [];
+): HeroKeylineArrangement | null => {
+  if (containerSize <= 0) return null;
   const shouldCenter = centered && count >= 3;
   let smallCounts = count <= 1 ? [0] : shouldCenter ? [2] : [1];
   const targetLarge = Math.min(maxItemSize ?? containerSize, containerSize);
@@ -365,9 +381,22 @@ export const heroKeylines = (
     targetLargeSize: targetLarge,
     largeCounts: range(maxLargeCount, minLargeCount),
   });
-  if (!arrangement) return [];
+  if (!arrangement) return null;
   const alignment = shouldCenter && count >= itemCount(arrangement) ? 'center' : 'start';
-  return fromArrangement(arrangement, containerSize, gap, rules.anchorSize, rules.anchorSize, alignment);
+  return { arrangement, alignment };
+};
+
+export const heroKeylines = (
+  containerSize: number,
+  maxItemSize: number | null,
+  gap: number,
+  count: number,
+  centered: boolean,
+  rules: KeylineRules,
+): KeylineList => {
+  const result = heroArrangement(containerSize, maxItemSize, gap, count, centered, rules);
+  if (!result) return [];
+  return fromArrangement(result.arrangement, containerSize, gap, rules.anchorSize, rules.anchorSize, result.alignment);
 };
 
 /** Capped uniform keyline for contained variants under prefers-reduced-motion: reduce */

@@ -5,6 +5,7 @@
 // the carousel's own keylines.
 
 import type { CarouselConfig, CarouselEngine } from "../types";
+import type { CarouselPreviewLayout } from "./preview";
 import { CAROUSEL_DEFAULTS, CAROUSEL_EVENTS, CAROUSEL_VARIANTS } from "../constants";
 import { resolveLayoutDefaults } from "../config";
 import { cornerToken } from "../../../core/theme/shape";
@@ -632,10 +633,17 @@ export const windowed = (config: CarouselConfig, initial?: InitialCarouselRender
     const alternate = variant === CAROUSEL_VARIANTS.UNCONTAINED ? null
       : createLayout({ config, variant, gap, padding, size: previewSize,
         count: slides.records.length, reduced: true, loop: config.loop, widths: itemWidths() });
+    const previewLayout: CarouselPreviewLayout | undefined = vertical || variant === CAROUSEL_VARIANTS.UNCONTAINED ? undefined : {
+      variant, gap, padding,
+      itemWidth: config.itemWidth,
+      minSmallItemWidth: config.minSmallItemWidth,
+      maxSmallItemWidth: config.maxSmallItemWidth,
+    };
     const preview = (globalThis as unknown as Record<symbol, { carousel?: { preview?: (
       alternate: Layout | null, records: SlideRecord[], index: number, vertical: boolean, configuredPrefix: string | undefined,
+      layout?: CarouselPreviewLayout,
     ) => HTMLStyleElement | null } } | undefined>)[Symbol.for("mtrl.ssr")]
-      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix);
+      ?.carousel?.preview?.(alternate, slides.records, index, vertical, config.prefix, previewLayout);
     if (preview) element.append(preview);
   }
 
