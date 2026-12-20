@@ -31,17 +31,19 @@ export interface TerminalAgentContext {
   merged?: boolean;
 }
 
-const BOT_IDENTITY = /\[bot\]|noreply@github\.com/i;
+const BOT_AUTHOR = /\[bot\]/i;
+const CARRIES_AGENT = /^Agent:/im;
 
 /**
- * The commit message's final non-empty line must be the Agent trailer.
- * Co-authored-by trailers come before it; a Co-authored-by line after the
- * Agent line, or no Agent line at all, is a finding. Merge commits, bot
- * authors or committers, and commits already in the base branch are exempt.
+ * A commit that carries an Agent trailer must end with it: Co-authored-by
+ * trailers come before the Agent line, so a Co-authored-by line after it or
+ * an Agent line that is not last is a finding. Commits without an Agent
+ * trailer are not ours to police. Merge commits, bot authors, and commits
+ * already in the base branch are exempt.
  */
 export function terminalAgentFinding(message: string, context: TerminalAgentContext = {}) {
-  if ((context.parents ?? 0) > 1 || context.merged ||
-      BOT_IDENTITY.test(context.author ?? "") || BOT_IDENTITY.test(context.committer ?? "")) return null;
+  if ((context.parents ?? 0) > 1 || context.merged || BOT_AUTHOR.test(context.author ?? "")) return null;
+  if (!CARRIES_AGENT.test(message)) return null;
   const lines = message.split(/\r?\n/);
   let index = lines.length - 1;
   while (index >= 0 && lines[index]!.trim() === "") index--;

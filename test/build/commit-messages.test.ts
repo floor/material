@@ -28,9 +28,19 @@ test("a Co-authored-by line after the Agent line is refused", () => {
   expect(terminalAgentFinding(message)).toEqual({ line: 6, match: "terminal Agent line", text: last });
 });
 
-test("a commit without a terminal Agent line is refused", () => {
-  expect(terminalAgentFinding("fix: keep the spread operator stable\n\nA reviewer checked the result.\n"))
-    .toEqual({ line: 3, match: "terminal Agent line", text: "A reviewer checked the result." });
+test("a commit carrying an Agent line that is not last is refused", () => {
+  const message = [
+    "fix: keep the spread operator stable",
+    "",
+    "Agent: GPT Sol 6.2 · medium · builder",
+    "A reviewer checked the result.",
+  ].join("\n");
+  expect(terminalAgentFinding(message))
+    .toEqual({ line: 4, match: "terminal Agent line", text: "A reviewer checked the result." });
+});
+
+test("a commit without an Agent trailer is not refused", () => {
+  expect(terminalAgentFinding("fix: keep the spread operator stable\n\nA reviewer checked the result.\n")).toBeNull();
 });
 
 test("merge commits are exempt from the terminal Agent rule", () => {
@@ -38,11 +48,12 @@ test("merge commits are exempt from the terminal Agent rule", () => {
   expect(terminalAgentFinding(message, { parents: 2, author: "Floor <admin@floor.io>", committer: "GitHub <noreply@github.com>" })).toBeNull();
 });
 
-test("bot-authored or bot-committed commits are exempt from the terminal Agent rule", () => {
+test("bot-authored commits are exempt; a web-editor committer is not", () => {
   const message = ["fix: generated change", "", "Agent: Gemini Neon 4 · orchestrator", "Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"].join("\n");
   const author = "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>";
   expect(terminalAgentFinding(message, { parents: 1, author, committer: author })).toBeNull();
-  expect(terminalAgentFinding(message, { parents: 1, author: "Floor <admin@floor.io>", committer: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" })).toBeNull();
+  expect(terminalAgentFinding(message, { parents: 1, author: "Floor <admin@floor.io>", committer: "GitHub <noreply@github.com>" }))
+    .toEqual({ line: 4, match: "terminal Agent line", text: "Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" });
 });
 
 test("commits already in the base branch are not enforced", () => {
