@@ -135,7 +135,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     // Non-null palette references stay in the denominator, not no-value.
     expect(resolveToken("md.comp.navigation-drawer.scrim.color")).toMatchObject({
       state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",
-      issueKey: "navigation-drawer/scrim-catalogue-conflict",
+      issue: 1981, issueKey: "navigation-drawer/scrim-catalogue-conflict",
     });
     expect(resolveToken("md.comp.loading-indicator.container.color")).toMatchObject({
       state: "accepted-deviation", inDenominator: true, reasonCode: "accepted-deviation",
@@ -193,7 +193,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
     expect(tints).toHaveLength(31);
     expect(deviations).toHaveLength(36);
     expect(deviations.every(row => row.inDenominator && row.reasonCode === "accepted-deviation")).toBe(true);
-    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074), the two state-free Switch handle rows (#1780), the Loading indicator default container (#1150) and the Navigation drawer scrim catalogue conflict.
+    // The 30 live surface-tint rows, the modal height (#1069), the range band (#1074), the two state-free Switch handle rows (#1780), the Loading indicator default container (#1150) and the Navigation drawer scrim catalogue conflict (#1981).
     expect(new Set(deviations.map(row => row.issueKey))).toEqual(new Set([
       "surface-tint-layer",
       "datepicker/modal-height",
@@ -202,7 +202,7 @@ describe("the reference resolver keeps M3 first and labels Compose falls back", 
       "loading-indicator/default-container-paint",
       "navigation-drawer/scrim-catalogue-conflict",
     ]));
-    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780, 1150, undefined]));
+    expect(new Set(deviations.map(row => row.issue))).toEqual(new Set([1239, 1069, 1074, 1780, 1150, 1981]));
     const sample = deviations.find(row => row.issueKey === "surface-tint-layer")!;
     expect(sample.reason).toContain("surface-container roles");
     expect(resolveToken("md.comp.date-picker.modal.container.height")).toMatchObject({
