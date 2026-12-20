@@ -439,6 +439,7 @@ describe("merge evidence", () => {
     statusResponse?: () => Response;
     pullResponses?: () => Response;
     commitsResponse?: () => Response;
+    commitPullsResponse?: (sha: string, page: number) => Response;
     contentsResponse?: (path: string) => Response | null;
     commentsOverride?: { id?: number; user?: { login?: string }; author_association?: string; created_at: string; body: string | null; isMinimized?: boolean }[];
   } = {}) => {
@@ -489,7 +490,11 @@ describe("merge evidence", () => {
       if (p.endsWith(`/pulls/${fixture.pull.number}/files`)) {
         return overrides.filesResponse ? overrides.filesResponse() : Response.json([{ filename: FAST_FILES[0] }]);
       }
-      if (p.endsWith(`/commits/${fixture.head}/pulls`)) {
+      const commitPullsMatch = /\/commits\/([0-9a-f]{40})\/pulls$/.exec(p);
+      if (commitPullsMatch) {
+        const sha = commitPullsMatch[1]!;
+        const page = Number(url.searchParams.get("page") ?? "1");
+        if (overrides.commitPullsResponse) return overrides.commitPullsResponse(sha, page);
         return Response.json([{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }]);
       }
       if (p.endsWith("/actions/workflows/ci.yml/runs")) {
@@ -1061,5 +1066,172 @@ describe("merge evidence", () => {
     const contributing = readFileSync(resolve(root, "CONTRIBUTING.md"), "utf8");
     expect(contributing).toMatch(/merge-evidence.*does not count approvals/i);
     expect(contributing).toMatch(/three-lab-review/);
+  });
+
+  test("F9a. exempts a trailerless commit on a team PR when commits/<sha>/pulls lists an outside-contributor PR", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const lookedUp: string[] = [];
+    const unit = await verifyEvidence({
+      ...input({ commits: [outsideCommit, teamCommit] }),
+      commitPulls: async (sha: string) => {
+        lookedUp.push(sha);
+        return sha === outsideCommit.sha
+          ? [{ number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" }]
+          : [];
+      },
+    } as EvidenceInput);
+    expect(unit.ok, unit.gaps.join("\n")).toBe(true);
+    expect(unit.gaps).toEqual([]);
+    expect(lookedUp).toEqual([outsideCommit.sha]);
+
+    // End-to-end through main(): paginates commits/<sha>/pulls for the trailerless commit only and posts success.
+    await withMockGitHub(
+      defaultMockHandler({
+        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        commitPullsResponse: (sha, page) => {
+          if (sha === outsideCommit.sha && page === 1) {
+            return Response.json(
+              [{ number: fixture.pull.number, user: { login: "floor", type: "User" }, author_association: "OWNER" }],
+              { headers: { link: `<http://127.0.0.1/repos/floor/material/commits/${sha}/pulls?per_page=100&page=2>; rel="next"` } },
+            );
+          }
+          if (sha === outsideCommit.sha && page === 2) {
+            return Response.json([
+              { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
+            ]);
+          }
+          return Response.json([]);
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(calls.some(c => c.path.includes(`/commits/${outsideCommit.sha}/pulls`))).toBe(true);
+        expect(calls.some(c => c.path.includes(`/commits/${teamCommit.sha}/pulls`))).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("success");
+      },
+    );
+  });
+
+  test("F9b. refuses a trailerless commit on a team PR when commits/<sha>/pulls lists only team PRs or is empty", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const trailerlessCommit = {
+      sha: "8".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): direct trailerless commit" },
+    };
+    const cases: [string, unknown[]][] = [
+      ["empty pulls list", []],
+      ["owner PR only", [{ number: 42, user: { login: "floor", type: "User" }, author_association: "OWNER" }]],
+      ["member PR only", [{ number: 43, user: { login: "someone", type: "User" }, author_association: "MEMBER" }]],
+      ["collaborator PR only", [{ number: 44, user: { login: "helper", type: "User" }, author_association: "COLLABORATOR" }]],
+    ];
+    for (const [label, pulls] of cases) {
+      const result = await verifyEvidence({
+        ...input({ commits: [trailerlessCommit, teamCommit] }),
+        commitPulls: async () => pulls,
+      } as EvidenceInput);
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/888888888888.*Agent trailer/i);
+    }
+  });
+
+  test("F9c. never exempts a team-authored, team-committed, or stray-Agent trailerless commit even if commits/<sha>/pulls lists an outside PR", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsidePullList = [
+      { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
+    ];
+    const cases = [
+      {
+        label: "team committer",
+        commit: {
+          sha: "9".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "alice-contributor" },
+          committer: { login: "floor" },
+          commit: { message: "fix(button): cherry-picked without trailer" },
+        },
+        prefix: "999999999999",
+      },
+      {
+        label: "team author",
+        commit: {
+          sha: "a".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "floor" },
+          committer: { login: "alice-contributor" },
+          commit: { message: "fix(button): team author without trailer" },
+        },
+        prefix: "aaaaaaaaaaaa",
+      },
+      {
+        label: "stray Agent line in body",
+        commit: {
+          sha: "b".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "alice-contributor" },
+          committer: { login: "alice-contributor" },
+          commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
+        },
+        prefix: "bbbbbbbbbbbb",
+      },
+    ];
+    for (const { label, commit, prefix } of cases) {
+      let called = false;
+      const result = await verifyEvidence({
+        ...input({ commits: [commit, teamCommit] }),
+        commitPulls: async () => {
+          called = true;
+          return outsidePullList;
+        },
+      } as EvidenceInput);
+      expect(result.ok, label).toBe(false);
+      expect(called, `${label} should not even consult commits/<sha>/pulls`).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(new RegExp(`${prefix}.*Agent trailer`, "i"));
+    }
+  });
+
+  test("F9d. fails closed with error status when commits/<sha>/pulls returns HTTP 503", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): outside commit" },
+    };
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+      return { stderr, code };
+    };
+    await withMockGitHub(
+      defaultMockHandler({
+        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        commitPullsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("error");
+        expect((post?.body as { description?: string })?.description).toMatch(/503/);
+      },
+    );
   });
 });
