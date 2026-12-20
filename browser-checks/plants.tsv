@@ -32,3 +32,4 @@ dialog-reduced-motion	assert.equal(seen.active, "first", "under reduced motion t
 progress-page-values	    const linear = createProgress({ value: 60 });	    { const Native = window.ResizeObserver; window.ResizeObserver = class extends Native { constructor(callback: ResizeObserverCallback) { super((entries, observer) => { setTimeout(() => callback(entries, observer), 100); }); } }; } const linear = createProgress({ value: 60 });
 extended-fab-branded-variant	  for (let animations = running(); animations.length; animations = running()) {	  for (let animations = running(); false; animations = running()) {
 scaffold-pane-bars	    .pane-content{height:100%;min-height:100%}	    .pane-content{height:100%;min-height:100%} [data-moved] .mtrl-scaffold__pane-bar{translate:4px 0 !important}
+carousel-iframe-drag	      await page.mouse.move(x, y + 60 - step * 24);	      await page.mouse.move(x, y + 60);
