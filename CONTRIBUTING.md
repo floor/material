@@ -565,6 +565,13 @@ account, beginning with `Approve at <full commit SHA>` and ending with
 `**Agent:** <model> · <role>`. The `three-lab-review` status checks the signatures,
 commit authors and CI. A request for changes clears earlier approvals.
 
+The `merge-evidence` status applies the outside-contribution rule when a pull request's head
+comes from a fork or its author is not an organization owner or member: commits authored by
+the outside contributor need no `Agent:` trailer and the pull request requires green CI at
+the exact head plus cross-lab review signature(s) instead of a gate log. Any follow-up commit
+added by a maintainer on that branch still requires a terminal `Agent:` trailer, and its lab
+counts against cross-lab eligibility.
+
 Every half hour we flag open pull requests older than four hours and those waiting more
 than two hours without a new push. The extra `outside/overdue` label alerts maintainers
 to follow up. A reminder or label edit does not restart the clock.

@@ -22,8 +22,9 @@ export interface Pull {
   number: number;
   state: string;
   draft: boolean;
+  author_association?: string;
   base: { ref: string; sha: string };
-  head: { sha: string };
+  head: { sha: string; repo?: { full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
   user?: { login?: string; type?: string };
@@ -38,6 +39,8 @@ export interface HeadPull {
 export interface Commit {
   sha: string;
   parents?: { sha: string }[];
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
   commit: { message: string };
 }
 
@@ -105,7 +108,8 @@ export interface EvidenceInput {
   changedFiles: string[];
   fileCount?: number;
   extraCorePaths?: string[];
-  headPulls?: HeadPull[];
+  openPulls?: HeadPull[];
+  headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
@@ -162,17 +166,40 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-/** Labs named by non-merge commits' Agent trailers, in commit order. */
+/**
+ * Parse a commit's terminal `Agent: <model> · <role>` trailer. Only the last
+ * non-empty line is accepted (matching scripts/release-on-merge.ts), so an
+ * earlier `Agent:` line in the commit body never counts.
+ */
+export const commitAgentTrailer = (message: string | null | undefined): string | null => {
+  const lines = (message ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length === 0) return null;
+  const lastLine = lines[lines.length - 1]!;
+  const match = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
+  return match ? match[1]!.trim() : null;
+};
+
+/** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
 export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const line = agentLineOf(commit.commit?.message);
-    if (!line) continue;
-    const lab = labOf(line, rules);
+    const model = commitAgentTrailer(commit.commit?.message);
+    if (!model) continue;
+    const lab = labOf(model, rules);
     if (lab && !labs.includes(lab)) labs.push(lab);
   }
   return labs;
+};
+
+/** True when the PR head comes from a fork or the PR author is not OWNER/MEMBER. */
+export const isOutsidePull = (pull: Pull, rules: MergeEvidenceRules): boolean => {
+  const isFork = pull.head.repo != null && (
+    pull.head.repo.fork === true ||
+    (typeof pull.head.repo.full_name === "string" && pull.head.repo.full_name !== rules.repository)
+  );
+  const untrustedAuthor = typeof pull.author_association === "string" && !TRUSTED_ASSOCIATIONS.has(pull.author_association);
+  return isFork || untrustedAuthor;
 };
 
 const lineMatches = (pattern: string | undefined, lines: string[]): RegExpMatchArray[] => {
@@ -465,10 +492,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     gaps.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
   }
 
-  if (Array.isArray(input.headPulls)) {
+  if (Array.isArray(input.openPulls)) {
     const otherOpenPrs = [...new Set(
-      input.headPulls
-        .filter(other => other.state === "open" && (other.head?.sha === undefined || other.head.sha === head) && other.number !== pull.number)
+      input.openPulls
+        .filter(other => other.state === "open" && other.head?.sha === head && other.number !== pull.number)
         .map(other => other.number),
     )].sort((a, b) => a - b);
     if (otherOpenPrs.length > 0) {
@@ -476,93 +503,118 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
+  const outsidePr = isOutsidePull(pull, rules);
+  const outsideLogin = outsidePr ? pull.user?.login?.toLowerCase() : undefined;
   const authors = authorLabs(commits, rules);
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const line = agentLineOf(commit.commit?.message);
-    if (!line) {
+    const model = commitAgentTrailer(commit.commit?.message);
+    if (model !== null) {
+      if (!labOf(model, rules)) {
+        unattributedCommits++;
+        gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
+      }
+      continue;
+    }
+    const commitAuthor = commit.author?.login?.toLowerCase();
+    const isOutsideAuthored = Boolean(outsidePr && outsideLogin && commitAuthor === outsideLogin);
+    if (!isOutsideAuthored) {
       unattributedCommits++;
-      gaps.push(`commit ${commit.sha.slice(0, 12)} has no Agent trailer`);
-    } else if (!labOf(line, rules)) {
-      unattributedCommits++;
-      gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(line)}`);
+      gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
     }
   }
-  if (authors.length === 0 && unattributedCommits === 0) {
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
   if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
   const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
 
-  const marker = String(rules.gateLog.marker ?? "");
-  const gateComments = comments.filter(comment =>
-    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
-  const atHead = gateComments
-    .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
-    .filter(entry => entry.parsed.head === head);
-
   let loggedLane: string | undefined;
   let next: string | undefined;
   let fullCi: string[] = [];
-  if (gateComments.length === 0) {
-    gaps.push("no gate log v1 comment on the PR");
-  } else if (atHead.length === 0) {
-    gaps.push(`no gate log v1 comment at head ${head}`);
-  } else if (atHead.length > 1) {
-    gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+
+  if (outsidePr) {
+    const greenCi = (input.headRuns ?? []).find(run =>
+      run.name === CI_WORKFLOW_NAME &&
+      run.path === CI_WORKFLOW_PATH &&
+      run.head_sha === head &&
+      run.status === "completed" &&
+      run.conclusion === "success");
+    if (!greenCi) {
+      gaps.push(`outside PR requires a green CI run at head ${head.slice(0, 12)}`);
+    } else {
+      fullCi = [String(greenCi.id)];
+    }
   } else {
-    const { parsed } = atHead[0]!;
-    gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
-    loggedLane = parsed.lane;
-    next = parsed.next;
-    fullCi = parsed.fullCi;
-    if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
-      gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
-    }
-    if (next) {
-      const headContains = await statusOf(input.compare, next, head);
-      if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
-        gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
+    const marker = String(rules.gateLog.marker ?? "");
+    const gateComments = comments.filter(comment =>
+      !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+    const atHead = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
+      .filter(entry => entry.parsed.head === head);
+
+    if (gateComments.length === 0) {
+      gaps.push("no gate log v1 comment on the PR");
+    } else if (atHead.length === 0) {
+      gaps.push(`no gate log v1 comment at head ${head}`);
+    } else if (atHead.length > 1) {
+      gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else {
+      const { parsed } = atHead[0]!;
+      gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      loggedLane = parsed.lane;
+      next = parsed.next;
+      fullCi = parsed.fullCi;
+      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+        gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
-      const baseContains = await statusOf(input.compare, next, branchTip);
-      if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
-        gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
-      }
-    }
-    for (const id of fullCi) {
-      const run = await input.run(id);
-      if (!run) {
-        gaps.push(`named full CI run ${id} could not be read`);
-      } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
-        gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
-      } else if (run.head_sha !== head) {
-        gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
-      } else if (run.status !== "completed") {
-        gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
-      } else if (run.conclusion !== "success") {
-        gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
-      } else {
-        let jobs: JobSummary[] | null = null;
-        try {
-          jobs = await input.runJobs(id);
-        } catch {
-          jobs = null;
+      if (next) {
+        const headContains = await statusOf(input.compare, next, head);
+        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
+          gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
         }
-        if (!jobs) {
-          gaps.push(`named full CI run ${id} jobs could not be read`);
+        const baseContains = await statusOf(input.compare, next, branchTip);
+        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
+          gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
+        }
+      }
+      for (const id of fullCi) {
+        const run = await input.run(id);
+        if (!run) {
+          gaps.push(`named full CI run ${id} could not be read`);
+        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
+          gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.head_sha !== head) {
+          gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
+        } else if (run.status !== "completed") {
+          gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
+        } else if (run.conclusion !== "success") {
+          gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
         } else {
-          const badFamilies = checkRequiredJobs(jobs);
-          if (badFamilies.length > 0) {
-            gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+          let jobs: JobSummary[] | null = null;
+          try {
+            jobs = await input.runJobs(id);
+          } catch {
+            jobs = null;
+          }
+          if (!jobs) {
+            gaps.push(`named full CI run ${id} jobs could not be read`);
+          } else {
+            const badFamilies = checkRequiredJobs(jobs);
+            if (badFamilies.length > 0) {
+              gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            }
           }
         }
       }
     }
   }
 
-  const lane = loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined;
+  const lane = outsidePr
+    ? derivedLane
+    : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
 
   const events = signatureEvents(comments, reviews, rules, head);
   const latest = new Map<string, SignatureEvent>();
@@ -812,6 +864,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   let result: EvidenceResult;
   try {
+    const outsidePr = isOutsidePull(pull, rules);
     const settled = await Promise.allSettled([
       list<Commit>(request, `pulls/${pr}/commits`),
       listCommentsGraphQL(repository, token, pr, apiBase),
@@ -819,12 +872,19 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
       request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
       resolveThemeCorePaths(readBaseFile),
-      list<HeadPull>(request, `commits/${head}/pulls`),
+      list<HeadPull>(request, "pulls?state=open"),
+      outsidePr
+        ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
+          const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
+          if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
+          return data.workflow_runs;
+        })
+        : Promise.resolve<RunInfo[]>([]),
     ]);
     for (const outcome of settled) {
       if (outcome.status === "rejected") throw outcome.reason;
     }
-    const [commits, comments, reviews, files, branch, extraCorePaths, headPulls] = [
+    const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
       (settled[0] as PromiseFulfilledResult<Commit[]>).value,
       (settled[1] as PromiseFulfilledResult<Comment[]>).value,
       (settled[2] as PromiseFulfilledResult<Review[]>).value,
@@ -832,7 +892,14 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
       (settled[5] as PromiseFulfilledResult<string[]>).value,
       (settled[6] as PromiseFulfilledResult<HeadPull[]>).value,
+      (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
     ];
+
+    for (const entry of openPulls) {
+      if (typeof entry.number !== "number" || typeof entry.head?.sha !== "string" || !entry.head.sha) {
+        throw new Error("open pulls inventory returned an entry without number or head.sha");
+      }
+    }
 
     const changedFiles = files.flatMap(file =>
       typeof file.previous_filename === "string" && file.previous_filename
@@ -847,7 +914,8 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       changedFiles,
       fileCount: files.length,
       extraCorePaths,
-      headPulls,
+      openPulls,
+      headRuns,
       commits,
       comments,
       reviews,
