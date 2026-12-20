@@ -240,39 +240,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/main-ci-proof.ts check
-      - name: Identify an unchanged promotion from next
+      - name: Identify a promotion from next
         id: promotion
         if: >-
           github.event_name == 'pull_request' && github.base_ref == 'main' &&
           github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         env:
+          HEAD_REF: ${{ github.head_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          # next may be removed after the promotion. Ordinary PRs use their usual base.
-          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+          # A direct promotion is the next branch itself. Its pinned PR head is
+          # the next commit being promoted; next may have moved after the PR
+          # opened, so the current tip cannot decide eligibility.
+          if [ "$HEAD_REF" != "next" ]; then
             exit 0
           fi
-          next="$(git rev-parse FETCH_HEAD)"
-          next_tree="$(git rev-parse "$next^{tree}")"
-          # The merge being tested must also carry exactly the next tree.
-          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$next_tree" ]]; then
-            exit 0
+          if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine next origin for promotion: PR head SHA is missing or invalid"
+            exit 1
           fi
-          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
-            # The shallow merge checkout cannot prove ancestry of a distinct head.
-            git fetch --quiet --unshallow origin "$PR_HEAD_SHA"
-            if [[ "$(git rev-parse "$PR_HEAD_SHA^{tree}")" != "$next_tree" ]] ||
-                ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA"; then
-              exit 0
-            fi
-          fi
-          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
-      # A direct release/* pull request into main is cut from next: its head is
-      # next plus the release:prepare commit. Compare its identity against next,
-      # the base it was cut from, not against the older main release.
-      - name: Identify a release pull request based on next
+          printf 'sha=%s\n' "$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
+      # A minor release branch (release/X.Y.0) is cut from next by weekly-minor;
+      # its origin is the pinned next commit in its history, not next's current
+      # tip. A release/X.Y.N patch branch is cut from main by backport.ts and is
+      # not gated by next's nightly.
+      - name: Identify a minor release branch cut from next
         id: release
         if: >-
           github.event_name == 'pull_request' &&
@@ -289,29 +283,37 @@ jobs:
           if [ "$BASE_REF" != "main" ]; then
             exit 0
           fi
-          case "$HEAD_REF" in
-            release/*) ;;
-            *) exit 0 ;;
-          esac
-          # next may be removed after a promotion. Other branches use their usual base.
-          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+          if [[ ! "$HEAD_REF" =~ ^release/[0-9]+\.[0-9]+\.0$ ]]; then
             exit 0
           fi
-          next="$(git rev-parse FETCH_HEAD)"
-          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
-            # The shallow merge checkout cannot prove ancestry of a distinct head.
-            git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null ||
-              git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null || exit 0
+          if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: PR head SHA is missing or invalid"
+            exit 1
           fi
-          if ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA" 2>/dev/null; then
-            exit 0
+          # Find the next commit the branch was cut from in the PR head's
+          # history. next may have moved on later, so fetch enough depth and
+          # take the merge base with the PR head rather than requiring the tip.
+          if ! git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null &&
+              ! git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: could not fetch PR head $PR_HEAD_SHA"
+            exit 1
           fi
-          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
+          if ! git fetch --quiet origin refs/heads/next 2>/dev/null; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: could not fetch next"
+            exit 1
+          fi
+          next="$(git rev-parse --verify 'FETCH_HEAD^{commit}' 2>/dev/null || true)"
+          origin="$(git merge-base "$next" "$PR_HEAD_SHA" 2>/dev/null || true)"
+          if [[ ! "$origin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: no merge base with next"
+            exit 1
+          fi
+          printf 'sha=%s\n' "$origin" >> "$GITHUB_OUTPUT"
       - name: Enforce nightly status on release pull request
         id: nightly_gate
-        # Applies only when the release is cut from next (the head descends from
-        # next: a next->main minor promotion or a release/* cut from next). A
-        # patch release/* cut from main is never blocked by a red nightly on next.
+        # Applies only when the release is cut from next: a next->main
+        # promotion or a minor release/X.Y.0 branch. A release/X.Y.N patch
+        # branch cut from main is never blocked by a red nightly on next.
         if: >-
           github.event_name == 'pull_request' &&
           github.base_ref == 'main' &&

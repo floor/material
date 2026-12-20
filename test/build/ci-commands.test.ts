@@ -212,6 +212,166 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(movedAfterGreen.stdout.toString()).toContain(`nightly status on ${earlier}: success`);
   });
 
+  test("identifies the pinned next origin by release kind, not next's mutable tip", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-origin-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const commit = async (file: string, text: string, message: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", message]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      const mainBase = await commit("base.txt", "base\n", "base");
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextCut = await commit("next.txt", "cut\n", "next cut");
+      const nextTip = await commit("next.txt", "later\n", "next later");
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", nextCut]);
+      const releaseHead = await commit("release.txt", "release 3.21.0\n", "release 3.21.0");
+      gitSync(seed, ["switch", "-q", "-c", "main-promoted", mainBase]);
+      gitSync(seed, ["merge", "--no-ff", "-q", "next", "-m", "promote next"]);
+      const promotedMain = gitSync(seed, ["rev-parse", "HEAD"]);
+      gitSync(seed, ["switch", "-q", "-c", "release/3.20.1", promotedMain]);
+      const patchHead = await commit("patch.txt", "patch 3.20.1\n", "release 3.20.1");
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0", "main-promoted", "release/3.20.1"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      // A minor release branch cut from next, after next moved on: the origin
+      // is the next commit in the PR's history, not the current next tip.
+      const release = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: releaseHead,
+      });
+      expect(release.code, release.stderr).toBe(0);
+      expect(release.output).toContain(`sha=${nextCut}`);
+
+      // A promotion uses its pinned PR head even when next has moved and the
+      // merge tree no longer equals the fetched tip.
+      const promotion = await runStep("promotion", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "next", PR_HEAD_SHA: nextCut,
+      });
+      expect(promotion.code, promotion.stderr).toBe(0);
+      expect(promotion.output).toContain(`sha=${nextCut}`);
+
+      // A patch branch cut from main after a promotion has next as an
+      // ancestor; it is still a patch from main and is not gated.
+      const patch = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.20.1", PR_HEAD_SHA: patchHead,
+      });
+      expect(patch.code, patch.stderr).toBe(0);
+      expect(patch.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("fails closed when a gated release's next origin cannot be determined", async () => {
+    const gitSync = (cwd: string, args: string[]): string => {
+      const res = Bun.spawnSync(["git", ...args], {
+        cwd,
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      if (res.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${res.stderr.toString()}`);
+      return res.stdout.toString().trim();
+    };
+    const root = await mkdtemp(join(tmpdir(), "ci-origin-"));
+    try {
+      const remote = join(root, "origin.git");
+      gitSync(root, ["init", "--bare", "-q", remote]);
+      const seed = join(root, "seed");
+      gitSync(root, ["init", "-q", "-b", "main", seed]);
+      gitSync(seed, ["config", "user.name", "Test"]);
+      gitSync(seed, ["config", "user.email", "test@example.invalid"]);
+      gitSync(seed, ["config", "commit.gpgsign", "false"]);
+      const commit = async (file: string, text: string): Promise<string> => {
+        await writeFile(join(seed, file), text);
+        gitSync(seed, ["add", file]);
+        gitSync(seed, ["commit", "-q", "-m", file]);
+        return gitSync(seed, ["rev-parse", "HEAD"]);
+      };
+      await commit("base.txt", "base\n");
+      gitSync(seed, ["switch", "-q", "-c", "next"]);
+      const nextTip = await commit("next.txt", "next\n");
+      gitSync(seed, ["switch", "-q", "-c", "release/3.21.0", nextTip]);
+      const releaseHead = await commit("release.txt", "release\n");
+      gitSync(seed, ["push", "-q", remote, "main", "next", "release/3.21.0"]);
+
+      let counter = 0;
+      const cloneWork = (): string => {
+        const work = join(root, `work-${++counter}`);
+        gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", remote, work]);
+        return work;
+      };
+      const runStep = async (id: string, cwd: string, env: Record<string, string>) => {
+        const step = workflow.jobs.changes.steps.find((candidate) => candidate.id === id)!;
+        const outFile = join(cwd, "github-output.txt");
+        await writeFile(outFile, "");
+        const res = Bun.spawnSync(["bash", "-c", step.run!], {
+          cwd,
+          env: { ...process.env, GITHUB_OUTPUT: outFile, GITHUB_REPOSITORY: "floor/material", ...env },
+          stdout: "pipe", stderr: "pipe",
+        });
+        return { code: res.exitCode, output: await readFile(outFile, "utf8"), stderr: res.stderr.toString() };
+      };
+
+      const promotion = await runStep("promotion", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "next", PR_HEAD_SHA: "",
+      });
+      expect(promotion.code, "a promotion without a pinned head fails").not.toBe(0);
+      expect(promotion.output).not.toContain("sha=");
+
+      // A minor release branch whose next history cannot be read fails closed.
+      gitSync(root, ["--git-dir", remote, "update-ref", "-d", "refs/heads/next"]);
+      const release = await runStep("release", cloneWork(), {
+        BASE_REF: "main", HEAD_REF: "release/3.21.0", PR_HEAD_SHA: releaseHead,
+      });
+      expect(release.code, "a release branch with no readable next fails").not.toBe(0);
+      expect(release.output).not.toContain("sha=");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("fails the browser job when the nightly Firefox run is missing", async () => {
     expect(await runFirefoxCollector("skipped")).toEqual({
       code: 1, output: expect.stringContaining("Firefox twin did not run"), artifact: null,
