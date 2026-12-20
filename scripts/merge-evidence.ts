@@ -14,6 +14,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
+import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 
 export type { JobSummary };
 
@@ -160,7 +161,6 @@ type GateLogRules = {
 
 const CI_WORKFLOW_NAME = "CI";
 const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
-const SIGNAL_WORKFLOW_PATH = ".github/workflows/merge-evidence-review-signal.yml";
 const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
 const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
 const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
@@ -337,6 +337,8 @@ export const GATE_CORE_PATHS: readonly string[] = [
   "scripts/merge-evidence.ts",
   ".github/merge-evidence-rules.json",
   "scripts/main-ci-proof.ts",
+  "scripts/pr-policy-signal.ts",
+  "scripts/release/backport-label.ts",
 ];
 
 /** Our signatures and gate logs come from the organization account (owner or member). */
@@ -676,30 +678,13 @@ export const statusDescription = (ok: boolean, gaps: string[]): string => {
 };
 
 export const prNumberFromEvent = (eventName: string, payload: unknown): number | null => {
-  const data = payload as {
-    pull_request?: { number?: unknown };
-    issue?: { number?: unknown; pull_request?: unknown };
-    workflow_run?: { display_title?: unknown; event?: unknown; path?: unknown };
-  } | null;
-  if (!data) return null;
-  if (eventName === "issue_comment") {
-    if (!data.issue?.pull_request) return null;
-    const number = Number(data.issue.number);
-    return Number.isInteger(number) && number > 0 ? number : null;
-  }
-  if (eventName === "workflow_run") {
-    const run = data.workflow_run;
-    if (run?.event !== "pull_request_review" || run.path !== SIGNAL_WORKFLOW_PATH) return null;
-    const match = /^Merge evidence review ([1-9]\d*)$/.exec(typeof run.display_title === "string" ? run.display_title : "");
-    if (!match) return null;
-    const number = Number(match[1]);
-    return Number.isSafeInteger(number) && number > 0 ? number : null;
-  }
-  const number = Number(data.pull_request?.number);
-  return Number.isInteger(number) && number > 0 ? number : null;
+  const data = payload as { issue?: { number?: unknown; pull_request?: unknown } } | null;
+  if (eventName !== "issue_comment" || !data?.issue?.pull_request) return null;
+  const number = data.issue.number;
+  return typeof number === "number" && Number.isSafeInteger(number) && number > 0 ? number : null;
 };
 
-type Request = (path: string, method?: string, data?: unknown) => Promise<Response>;
+type Request = PrSignalRequest;
 
 const list = async <T>(api: Request, path: string): Promise<T[]> => {
   const values: T[] = [];
@@ -827,23 +812,6 @@ const listCommentsGraphQL = async (
   }
 };
 
-const api = (repository: string, token: string, base = process.env.GITHUB_API_URL ?? "https://api.github.com"): Request =>
-  async (path, method = "GET", data) => {
-    const response = await fetch(`${base}/repos/${repository}/${path}`, {
-      method,
-      redirect: "error",
-      signal: AbortSignal.timeout(20_000),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json",
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
-      body: data === undefined ? undefined : JSON.stringify(data),
-    });
-    return response;
-  };
-
 const readJson = async <T>(response: Response, label: string): Promise<T> => {
   if (!response.ok) throw new Error(`${label} returned ${response.status}`);
   return await response.json() as T;
@@ -862,29 +830,43 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   const repository = env.GITHUB_REPOSITORY || rules.repository;
   if (repository !== rules.repository) throw new Error(`repository ${repository} does not match vendored rules ${rules.repository}`);
 
+  const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
+  const request = prPolicyRequest(repository, token, apiBase);
   let pr = Number(argValue("--pr"));
-  if (!Number.isInteger(pr) || pr < 1) {
+  let pull: Pull | undefined;
+  if (!Number.isSafeInteger(pr) || pr < 1) {
     const eventName = env.GITHUB_EVENT_NAME ?? "";
     const payload = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
-    const fromEvent = prNumberFromEvent(eventName, payload);
-    if (fromEvent === null) {
-      console.error(`merge-evidence: no pull request in ${eventName || "the event"}`);
-      return 2;
+    if (eventName === "workflow_run") {
+      const current = await resolvePrPolicySignal<Pull & SignalPull>(request, payload, repository, { allowReview: true });
+      if (!current) {
+        console.log("merge-evidence: signal does not identify a current pull request");
+        return 0;
+      }
+      pull = current;
+      pr = pull.number;
+    } else {
+      const fromEvent = prNumberFromEvent(eventName, payload);
+      if (fromEvent === null) {
+        console.error(`merge-evidence: no pull request in ${eventName || "the event"}`);
+        return 2;
+      }
+      pr = fromEvent;
     }
-    pr = fromEvent;
   }
 
-  const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
-  const request = api(repository, token, apiBase);
-  const pullResponse = await request(`pulls/${pr}`);
-  if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
-  const pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
+  if (!pull) {
+    const pullResponse = await request(`pulls/${pr}`);
+    if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
+    pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
+  }
   const head = pull.head.sha;
+  const baseSha = pull.base.sha;
   const readBaseFile = async (filePath: string): Promise<string | null> => {
     const encoded = filePath.split("/").map(encodeURIComponent).join("/");
-    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(pull.base.sha)}`);
+    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
     if (response.status === 404) return null;
-    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${pull.base.sha.slice(0, 12)}`);
+    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
     if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
     return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
   };
