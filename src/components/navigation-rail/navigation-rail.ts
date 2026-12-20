@@ -4,7 +4,7 @@ import { createBase, withElement } from '../../core/compose/component';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createElementConfig } from '../../core/config/component';
 import { createEmitter } from '../../core/state/emitter';
-import { mountRailRipple } from '../../core/navigation/ripple';
+import { mountRailRipple } from './ripple';
 import { createBaseConfig } from './config';
 import { NAVIGATION_RAIL_DEFAULTS } from './constants';
 import type { NavigationRailConfig, NavigationRailComponent, NavigationRailItemConfig } from './types';
