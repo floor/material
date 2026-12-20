@@ -1,5 +1,6 @@
 // browser-checks/solid-forms.pw.ts, from scripts/check-solid-forms.ts
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 import { transformAsync } from "@babel/core";
 import { elements } from "../src/elements";
 import { engines, test } from "./fixtures";
@@ -11,10 +12,12 @@ const submitted: Record<string, string> = {
   select: "b", slider: "30", switch: "yes", "text-field": "Seed", timepicker: "09:30",
 };
 const tags = Object.values(elements).filter(({ spec }) => "form" in spec).map(({ spec }) => spec.name).sort();
-const fixture = `${import.meta.dir}/../scripts/fixtures/solid-forms.tsx`;
+// Whole paths, without `..`: the plugin below compares the entry's path with
+// the one the bundler hands back, and the bundler hands back a whole one.
+const fixture = resolve(import.meta.dir, "../scripts/fixtures/solid-forms.tsx");
 
 async function bundle(server: boolean): Promise<string> {
-  const entry = `${import.meta.dir}/../scripts/solid-forms-entry.tsx`;
+  const entry = resolve(import.meta.dir, "../scripts/solid-forms-entry.tsx");
   const imports = `import { SolidForms } from ${JSON.stringify(fixture)};`;
   const source = server
     ? `${imports}
