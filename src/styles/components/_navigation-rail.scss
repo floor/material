@@ -55,15 +55,19 @@ $snap: 0s linear $midpoint;
     flex-shrink: 0;
     gap: 8px;
     margin-block-end: 40px;
-    // 24dp in the 96dp rail, 16dp in the 80dp narrow rail: the 48dp toggle stays centred.
-    // The shift is fixed per rail, never a percentage of the animating width.
-    padding-inline-start: calc(24px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px));
+    // 20dp in the 96dp rail, 12dp in the 80dp narrow rail: a 56dp FAB (or an
+    // extended FAB at its compact width) stays centred; the 48dp menu button
+    // takes the other 4dp itself. The shift is fixed per rail, never a
+    // percentage of the animating width.
+    padding-inline-start: calc(20px - var(--#{base.$prefix}-navigation-rail-collapsed-shift, 0px));
     transition: padding-inline-start $spatial;
   }
   &--expanded &__header {
     --#{base.$prefix}-extended-fab-compact: initial;
     padding-inline-start: 20px;
   }
+  // Expanded, the menu button and the FAB share the 20dp start edge.
+  &--expanded &__toggle { margin-inline-start: 0; }
   &__toggle {
     font: inherit;
     display: grid;
@@ -78,7 +82,9 @@ $snap: 0s linear $midpoint;
     background: transparent;
     color: t.color('on-surface-variant');
     cursor: pointer;
-    transition: background-color $effects;
+    // Centred in the collapsed rail: the header's padding is set for the 56dp FAB.
+    margin-inline-start: 4px;
+    transition: background-color $effects, margin-inline-start $spatial;
     svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
     &:hover { background: t.alpha('on-surface', v.state('hover-state-layer-opacity')); }
   }
