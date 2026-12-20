@@ -43,17 +43,23 @@ $sizes: (
     color
   );
   
+  // 1 at rest, 0 when compact (a collapsed rail or `--collapsed`).
+  $compact: var(--#{base.$prefix}-extended-fab-compact, 1);
+  // The compact inline padding: the icon centred in the height-square box.
+  $box-padding: calc((var(--#{base.$prefix}-extended-fab-height, 56px) - var(--#{base.$prefix}-extended-fab-icon-size, 24px)) / 2);
   // Small is the default; modifiers supply the expressive dimensions.
   // A collapsed navigation rail supplies compact presentation across slots
   // and shadow roots, including when an element rebuilds its inner button.
-  // Compact keeps the size's padding (padding + icon + padding is the FAB box)
-  // and closes the gap and the label track, so the width stays `auto` and
-  // follows the label track continuously in both directions. A navigation rail
-  // sets the resize motion to its own, so the FAB grows with the rail.
+  // Compact closes the gap and the label track and pads each side by half of
+  // (height - icon), which is the FAB box with the icon centred, so the width
+  // stays `auto` and follows the label track continuously in both directions.
+  // A navigation rail sets the resize motion to its own, so the FAB grows
+  // with the rail.
   width: auto;
   height: var(--#{base.$prefix}-extended-fab-height, 56px);
   min-width: var(--#{base.$prefix}-extended-fab-height, 56px);
-  padding: 0 var(--#{base.$prefix}-extended-fab-padding, 16px);
+  padding-block: 0;
+  padding-inline: calc(var(--#{base.$prefix}-extended-fab-padding, 16px) * #{$compact} + #{$box-padding} * (1 - #{$compact}));
   gap: var(--#{base.$prefix}-extended-fab-compact, var(--#{base.$prefix}-extended-fab-gap, 8px));
   border-radius: var(--#{base.$prefix}-extended-fab-radius, #{f.get-shape('large')});
 
@@ -95,7 +101,7 @@ $sizes: (
     --#{base.$prefix}-extended-fab-padding: 16px;
     --#{base.$prefix}-extended-fab-gap: 12px;
     --#{base.$prefix}-extended-fab-radius: #{f.get-shape('large')};
-    padding-inline-end: var(--#{base.$prefix}-extended-fab-compact, 20px);
+    padding-inline-end: calc(20px * #{$compact} + #{$box-padding} * (1 - #{$compact}));
 
     .#{$component}__text {
       @include m.typography('label-large');
