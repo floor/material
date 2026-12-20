@@ -279,7 +279,8 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     near(standard.rail.w, 96, 'default collapsed width');
     near(standard.indicator.x - standard.rail.x, 20, 'default indicator inset');
     near(standard.toggle!.x - standard.rail.x, 24, 'default toggle inset');
-    near(parseFloat(standard.padLeft), 24, 'default header padding');
+    // 20dp centres the 56dp FAB; the menu button takes the other 4dp as its margin.
+    near(parseFloat(standard.padLeft), 20, 'default header padding');
 
     await mount({ showToggle: true, items, collapsedWidth: 80 }, 'ltr');
     const narrow = await railMeasure(page, 'short');
@@ -290,7 +291,7 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     near(narrow.label.x - narrow.rail.x, 8, 'narrow label inset');
     near(narrow.badge!.x - narrow.rail.x, 40, 'narrow badge inset');
     near(narrow.toggle!.x - narrow.rail.x, 16, 'narrow toggle inset');
-    near(parseFloat(narrow.padLeft), 16, 'narrow header padding');
+    near(parseFloat(narrow.padLeft), 12, 'narrow header padding');
     const narrowDot = await railMeasure(page, 'long');
     near(narrowDot.badge!.x - narrowDot.rail.x, 46, 'narrow dot inset');
 
@@ -302,7 +303,7 @@ async function checkRailVariants(page: Page, engine: string, url: string): Promi
     near(narrowRtl.icon.x - narrowRtl.rail.x, 28, 'narrow RTL icon inset');
     near(narrowRtl.label.x - narrowRtl.rail.x, 8, 'narrow RTL label inset');
     near(narrowRtl.toggle!.x - narrowRtl.rail.x, 16, 'narrow RTL toggle inset');
-    near(parseFloat(narrowRtl.padRight), 16, 'narrow RTL header padding');
+    near(parseFloat(narrowRtl.padRight), 12, 'narrow RTL header padding');
 
     await mount({ showToggle: false, items, collapsedWidth: 10 }, 'ltr');
     near((await railMeasure(page, 'short')).rail.w, 80, 'collapsed width lower clamp');
