@@ -823,14 +823,13 @@ describe("scripts/guard-checks.ts", () => {
       { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
       { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
-      { check: "conformance-firefox:check", engine: "firefox" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },
     ] as const;
     const fixedNames = new Set<string>(fixed.map(({ check }) => check));
     for (const labels of [[], ["browser:firefox"], ["browser:webkit"], ["browser:firefox", "browser:webkit"]]) {
       const expected = fixed.filter(({ engine }) => engine === "chromium" || labels.includes(`browser:${engine}`));
       const checks = selectGuardChecks({
-        files: ["src/components/carousel/carousel.ts", "src/components/scaffold/scaffold.ts", "scripts/conformance/firefox.ts"],
+        files: ["src/components/carousel/carousel.ts", "src/components/scaffold/scaffold.ts"],
         labels,
         components,
         scripts,
@@ -843,6 +842,43 @@ describe("scripts/guard-checks.ts", () => {
         .toEqual(new Set(expected.map(job => ({ ...job, command: `bun run ${job.check}` }))));
     }
   });
+
+  const explicitBrowserChecks = [
+    {
+      name: "shared check script",
+      files: ["scripts/check-carousel-fluid-sweep.ts"],
+      expected: [
+        { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
+        { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
+      ],
+    },
+    {
+      name: "standalone conformance script",
+      files: ["scripts/conformance/firefox.ts"],
+      expected: [{ check: "conformance-firefox:check", engine: "firefox" }],
+    },
+    {
+      name: "package script registration",
+      files: ["package.json"],
+      packageJsonDiff: { scriptsOnly: true, added: [], changed: ["scaffold-webkit-zoom:check"], removed: [] },
+      expected: [{ check: "scaffold-webkit-zoom:check", engine: "webkit" }],
+    },
+    {
+      name: "check manifest registration",
+      files: ["scripts/ci-checks/carousel.json"],
+      ciChecksDiff: { entriesOnly: true, checks: ["carousel-layout-padding-webkit:check"] },
+      expected: [{ check: "carousel-layout-padding-webkit:check", engine: "webkit" }],
+    },
+  ];
+  for (const { name, files, packageJsonDiff, ciChecksDiff, expected } of explicitBrowserChecks) {
+    test(`an edited fixed-engine ${name} runs in its own engine without a label`, () => {
+      const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, packageJsonDiff, ciChecksDiff });
+      const names = new Set(expected.map(({ check }) => check));
+      const jobs = guardJobs(checks, []).filter(({ check }) => names.has(check));
+      expect(jobs.map(({ check, engine }) => [check, engine]))
+        .toEqual(expected.map(({ check, engine }) => [check, engine]));
+    });
+  }
 
   test("merge picks omit speed measurements even when their tests or scripts change", () => {
     const benchmark = "test/benchmarks/core/dom/classes.test.ts";
