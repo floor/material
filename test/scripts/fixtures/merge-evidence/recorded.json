@@ -3,13 +3,16 @@
   "oldHead": "d4e5f60718293a4b5c6d7e8f9012345678901234",
   "next": "c3d4e5f60718293a4b5c6d7e8f90123456789012",
   "baseTip": "b2c3d4e5f60718293a4b5c6d7e8f901234567890",
+  "changedFiles": [
+    "src/core/theme/index.ts"
+  ],
   "pull": {
     "number": 42,
     "state": "open",
     "draft": false,
     "base": { "ref": "next", "sha": "b2c3d4e5f60718293a4b5c6d7e8f901234567890" },
     "head": { "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" },
-    "user": { "login": "floor", "type": "User" }
+    "user": { "login": "account-author", "type": "User" }
   },
   "branch": {
     "name": "next",
@@ -38,27 +41,31 @@
   "comments": [
     {
       "id": 1001,
-      "user": { "login": "floor", "type": "User" },
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
       "created_at": "2026-12-20T13:00:00Z",
       "body": "<!-- material-gate-log v1 -->\nGate log v1\nHead: a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\nNext: c3d4e5f60718293a4b5c6d7e8f90123456789012\nLane: core\n\n| Gate | Command | Result | Seconds |\n| --- | --- | --- | ---: |\n| build | `bun run build` | pass | 42 |\n| tests | `bun test` | pass | 120 |\n| browser | `bun run core:check` | pass | 210 |\n\nEngines: chromium webkit\nFull CI: 12345678\nSize: 1,000 B packed (fixture)\nResult: pass\nTotal: 372 s\n\nNotes: fixture gate log.\n\n**Agent:** DeepSeek V4.1 Flash · implementer\n"
     },
     {
       "id": 1002,
-      "user": { "login": "floor", "type": "User" },
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
       "created_at": "2026-12-20T13:05:00Z",
       "body": "Approve at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\n\n**Agent:** Gemini Neon 4 · medium · reviewer"
     },
     {
       "id": 1003,
-      "user": { "login": "floor", "type": "User" },
+      "user": { "login": "account-org", "type": "User" },
+      "author_association": "MEMBER",
       "created_at": "2026-12-20T13:06:00Z",
-      "body": "Approve at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\n\n**Agent:** Grok 4.7 · reviewer\n\n_Posted verbatim for the Grok reviewer, whose seat has no GitHub access._\n\n**Agent:** Claude Opus 5.5 · orchestrator"
+      "body": "Approve at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678\n\n**Agent:** Grok 4.7 · reviewer\n\n_Posted for the Grok reviewer._\n\n**Agent:** Claude Opus 5.5 · orchestrator"
     }
   ],
   "reviews": [
     {
       "id": 2001,
-      "user": { "login": "reviewer-claude", "type": "User" },
+      "user": { "login": "account-reviewer", "type": "User" },
+      "author_association": "MEMBER",
       "state": "APPROVED",
       "commit_id": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
       "submitted_at": "2026-12-20T13:07:00Z",
@@ -68,6 +75,8 @@
   "runs": {
     "12345678": {
       "id": 12345678,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
       "status": "completed",
       "conclusion": "success",
       "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -75,6 +84,8 @@
     },
     "22222222": {
       "id": 22222222,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
       "status": "completed",
       "conclusion": "failure",
       "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
@@ -82,11 +93,74 @@
     },
     "33333333": {
       "id": 33333333,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
       "status": "completed",
       "conclusion": "success",
       "head_sha": "d4e5f60718293a4b5c6d7e8f9012345678901234",
       "html_url": "https://github.com/floor/material/actions/runs/33333333"
+    },
+    "44444444": {
+      "id": 44444444,
+      "name": "Release",
+      "path": ".github/workflows/publish.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/44444444"
+    },
+    "55555555": {
+      "id": 55555555,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/55555555"
+    },
+    "66666666": {
+      "id": 66666666,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "html_url": "https://github.com/floor/material/actions/runs/66666666"
     }
+  },
+  "jobs": {
+    "12345678": [
+      { "name": "static", "conclusion": "success" },
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "22222222": [
+      { "name": "build", "conclusion": "failure" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "33333333": [
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "44444444": [
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "success" },
+      { "name": "browser (chromium)", "conclusion": "success" },
+      { "name": "comparator", "conclusion": "success" }
+    ],
+    "55555555": [
+      { "name": "static", "conclusion": "success" },
+      { "name": "build", "conclusion": "success" },
+      { "name": "package", "conclusion": "skipped" },
+      { "name": "browser (chromium)", "conclusion": "skipped" },
+      { "name": "comparator", "conclusion": "skipped" }
+    ]
   },
   "compare": {
     "c3d4e5f60718293a4b5c6d7e8f90123456789012...a1b2c3d4e5f60718293a4b5c6d7e8f9012345678": {
