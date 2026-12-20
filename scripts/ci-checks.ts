@@ -821,11 +821,10 @@ export const collectHotPathImporters = (
     }
     return null;
   };
-  for (const comp of components) {
-    const entry = `src/styles/components/_${comp}.scss`;
-    if (!existsSync(join(root, entry))) continue;
+  const walkSass = (entry: string, comp: string, includeEntry: boolean): void => {
     const seen = new Set<string>([entry]);
     const queue = [entry];
+    if (includeEntry) record(entry, comp);
     while (queue.length > 0) {
       const cur = queue.pop()!;
       const text = readFileSync(join(root, cur), "utf8");
@@ -837,6 +836,15 @@ export const collectHotPathImporters = (
         queue.push(target);
       }
     }
+  };
+  for (const comp of components) {
+    const entry = `src/styles/components/_${comp}.scss`;
+    if (existsSync(join(root, entry))) walkSass(entry, comp, false);
+    // Element pre-upgrade sheets are compiled as their own entry and are not
+    // imported by component sheets; map _<comp>.scss to its component and
+    // follow its own imports (shared and abstract partials).
+    const elementEntry = `src/styles/elements/_${comp}.scss`;
+    if (existsSync(join(root, elementEntry))) walkSass(elementEntry, comp, true);
   }
 
   return importers;

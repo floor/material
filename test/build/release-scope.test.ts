@@ -211,6 +211,39 @@ describe("release-scope (release PR into main)", () => {
     expect(selection.matrix.some((g) => g.browsers.includes("firefox") && g.browsers.includes("webkit"))).toBe(true);
   });
 
+  test("patch release on an element partial maps to its component and runs in three engines", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    for (const [file, component, expectedCheck] of [
+      ["src/styles/elements/_button.scss", "button", "button-part-position:check"],
+      ["src/styles/elements/_snackbar.scss", "snackbar", "snackbar-conformance:check"],
+    ] as const) {
+      expect([...(hotPathImporters.get(file) ?? [])]).toContain(component);
+      const selection = select({
+        files: ["package.json", "CHANGELOG.md", file],
+        event: "pull_request",
+        base: "main",
+        fastTier: false,
+        releaseType: "patch",
+        packageJsonVersionOnly: true,
+        hotPathImporters,
+        components,
+        scripts,
+        imports,
+        elements,
+      });
+      expect(selection.full, file).toBe(false);
+      expect(selection.checks, file).toContain(expectedCheck);
+      expect(
+        selection.matrix.some((group) => ["chromium", "firefox", "webkit"].every((browser) => group.browsers.split(" ").includes(browser))),
+        `${file} runs in three engines`,
+      ).toBe(true);
+    }
+  });
+
   test("main-ci-proof accepts scoped patch and docs receipts for patch tags, and rejects them on minor tags", async () => {
     const baseSha = "1".repeat(40);
     const headSha = "2".repeat(40);
