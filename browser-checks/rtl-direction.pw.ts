@@ -164,7 +164,8 @@ const FIXTURES: Fixture[] = [
     ],
     ltr: {
       label: { left: 68, right: 112, width: 100, boxWidth: 280 },
-      badge: { left: 238, right: 36, width: 6, boxWidth: 280 },
+      // The dot stays on the icon's top end corner when the rail expands (#1982).
+      badge: { left: 54, right: 220, width: 6, boxWidth: 280 },
     },
     mirrored: true,
   },
@@ -693,7 +694,7 @@ export async function checkRtlDirection(browser: Browser): Promise<void> {
 
   try {
     for (const sheet of ["arms", "logical"] as const) {
-      for (const direction of ["ltr", "rtl"] as const) {
+      for (const direction of ["ltr", "rtl"] as Direction[]) {
         const page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, reducedMotion: "reduce" });
         try {
           await page.goto(`${server.url.href}?sheet=${sheet}&dir=${direction}`);
