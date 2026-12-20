@@ -1018,7 +1018,7 @@ export const collectHotPathImporters = (
       collected.push(file);
       if (!file.startsWith("scripts/") && !file.startsWith("browser-checks/")) continue;
       for (const dep of tsDepsOf(file)) {
-        if (dep.startsWith("scripts/")) queue.push(dep);
+        if (dep.startsWith("scripts/") || dep.startsWith("browser-checks/")) queue.push(dep);
         else if (!seen.has(dep)) {
           seen.add(dep);
           collected.push(dep);
