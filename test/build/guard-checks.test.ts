@@ -880,6 +880,20 @@ describe("scripts/guard-checks.ts", () => {
     });
   }
 
+  test("every engine-named package check is registered for exactly that engine", () => {
+    const labels = ["browser:firefox", "browser:webkit"];
+    const unmatched = (names: readonly string[]) => names.filter(check => {
+      if (!check.endsWith(":check")) return false;
+      const engine = /(?:^|[^a-z0-9])(chromium|firefox|webkit)(?:[^a-z0-9]|$)/.exec(check)?.[1];
+      if (!engine) return false;
+      const jobs = guardJobs([{ check, reasons: [] }], labels);
+      return jobs.length !== 1 || jobs[0]?.engine !== engine;
+    });
+    const dummy = "fixture-firefox:check";
+    expect(unmatched(Object.keys(scripts))).toEqual([]);
+    expect(unmatched([...Object.keys(scripts), dummy])).toEqual([dummy]);
+  });
+
   test("merge picks omit speed measurements even when their tests or scripts change", () => {
     const benchmark = "test/benchmarks/core/dom/classes.test.ts";
     const speedScript = "fixture-speed";
