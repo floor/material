@@ -6,12 +6,12 @@
 // matrix:provenance and matrix:check, stylesheet checks, standalone check
 // scripts (package.json commands and workflow entries), and both real
 // regression diffs (#949 app-bar pre-upgrade and the menu SSR RTL fix).
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -167,7 +167,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("scaffold-server:check")).toBe(false);
   });
 
-  test("CLI pins the changelog gate for source and docs diffs with ref and SHA bases", () => {
+  test("CLI pins changelog and matrix checks to the resolved comparison commits", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-changelog-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -205,10 +205,15 @@ describe("scripts/guard-checks.ts", () => {
           stderr: "pipe",
         });
         expect(child.exitCode, child.stderr.toString()).toBe(0);
-        const changelog = child.stdout.toString().split("\n").filter(line => line.includes("changelog:check"));
-        expect(changelog).toEqual([
-          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check  # always`,
+        const commands = child.stdout.toString().split("\n").map(line => line.split("  # ")[0]);
+        expect(commands.filter(line => line?.includes("changelog:check"))).toEqual([
+          `CHANGELOG_BASE=${pinnedBase} CHANGELOG_BASE_REF=${branch} CHANGELOG_HEAD=${pinnedHead} bun run changelog:check`,
         ]);
+        if (pinnedHead === source && pinnedBase === docs) {
+          expect(commands.filter(line => line?.includes("matrix:check"))).toEqual([
+            `MATRIX_BASE_SHA=${pinnedBase} bun run matrix:check`,
+          ]);
+        }
       }
     } finally {
       rmSync(repo, { recursive: true, force: true });
@@ -236,7 +241,13 @@ describe("scripts/guard-checks.ts", () => {
       expect(checks[0]).toBe("build");
       expect(new Set(checks).size).toBe(checks.length);
       for (const line of lines) expect(line).toContain("  # ");
-      for (const req of required) expect(checks).toContain(req);
+      for (const req of required) {
+        if (req === "matrix:check") {
+          expect(checks.find(check => check.endsWith(" bun run matrix:check"))).toMatch(/^MATRIX_BASE_SHA=[0-9a-f]{40} bun run matrix:check$/);
+        } else {
+          expect(checks).toContain(req);
+        }
+      }
     }
     const formatted = formatGuardChecks(pick(["AGENTS.md"]));
     expect(formatted.split("\n")[0]).toBe("build  # always (first)");
@@ -751,6 +762,7 @@ describe("scripts/guard-checks.ts", () => {
       { check: "combined-stylesheet-pins:check", reasons: ["stylesheet change (src/styles/components/_button.scss)"] },
       { check: "release-sync:check", reasons: ["scripts/check-release-sync.ts"] },
       { check: "matrix:provenance", reasons: ["conformance matrix input (src/core/x.ts)"] },
+      { check: "matrix:check", reasons: ["conformance matrix input (src/core/x.ts)"] },
       { check: "core:check", reasons: ["core set (shared)", "shared style importer (x)"] },
       { check: "zz-new:check", reasons: ["package.json script zz-new:check added"] },
     ];
@@ -772,6 +784,7 @@ describe("scripts/guard-checks.ts", () => {
       { command: "bun run combined-stylesheet-pins:check", kind: "package", reason: "stylesheet change (src/styles/components/_button.scss)" },
       { command: "bun run release-sync:check", kind: "package", reason: "scripts/check-release-sync.ts" },
       { command: "bun run matrix:provenance", kind: "static", reason: "conformance matrix input (src/core/x.ts)" },
+      { command: `MATRIX_BASE_SHA=${changelog.base} bun run matrix:check`, kind: "browser", reason: "conformance matrix input (src/core/x.ts)" },
       { command: "bun run core:check", kind: "browser", reason: "core set (shared); shared style importer (x)" },
       { command: "bun run zz-new:check", kind: "browser", reason: "package.json script zz-new:check added" },
     ]);
@@ -795,7 +808,61 @@ describe("scripts/guard-checks.ts", () => {
     ].join("\n"));
   });
 
-  test("CLI --json prints one object with base, head and browser-classed picks for a new script", () => {
+  for (const file of ["conformance/overrides/candidate-only.json", "scripts/conformance/candidate-only.ts"]) {
+    test(`candidate-only conformance path selects both matrix checks: ${file}`, () => {
+      expect(matrixInputs.has(file)).toBe(false);
+      const picks = byName([file]);
+      expect(picks.get("matrix:provenance") ?? []).toContain(`conformance matrix input (${file})`);
+      expect(picks.get("matrix:check") ?? []).toContain(`conformance matrix input (${file})`);
+    });
+  }
+
+  test("fixed-engine checks run only in their declared engine when selected", () => {
+    const fixed = [
+      { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
+      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
+      { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
+      { check: "conformance-firefox:check", engine: "firefox" },
+      { check: "scaffold-webkit-zoom:check", engine: "webkit" },
+    ] as const;
+    const fixedNames = new Set<string>(fixed.map(({ check }) => check));
+    for (const labels of [[], ["browser:firefox"], ["browser:webkit"], ["browser:firefox", "browser:webkit"]]) {
+      const expected = fixed.filter(({ engine }) => engine === "chromium" || labels.includes(`browser:${engine}`));
+      const checks = selectGuardChecks({
+        files: ["src/components/carousel/carousel.ts", "src/components/scaffold/scaffold.ts", "scripts/conformance/firefox.ts"],
+        labels,
+        components,
+        scripts,
+        imports,
+        matrixInputs,
+      });
+      expect(new Set(checks.filter(({ check }) => fixedNames.has(check)).map(({ check }) => check)))
+        .toEqual(new Set(expected.map(({ check }) => check)));
+      expect(new Set(guardJobs(checks, labels).filter(({ check }) => fixedNames.has(check))))
+        .toEqual(new Set(expected.map(job => ({ ...job, command: `bun run ${job.check}` }))));
+    }
+  });
+
+  test("merge picks omit speed measurements even when their tests or scripts change", () => {
+    const benchmark = "test/benchmarks/core/dom/classes.test.ts";
+    const speedScript = "fixture-speed";
+    const checks = selectGuardChecks({
+      files: ["src/core/dom/classes.ts", benchmark, "package.json"],
+      components,
+      scripts: { ...scripts, [speedScript]: "MTRL_BENCH=1 bun test test/benchmarks/" },
+      imports,
+      matrixInputs,
+      testFiles,
+      packageJsonDiff: { scriptsOnly: true, added: [speedScript], changed: ["bench"], removed: [] },
+    }).map(({ check }) => check);
+    expect(checks).toContain("bun test test/core");
+    expect(checks).not.toContain(`bun test ${benchmark}`);
+    expect(checks).not.toContain(speedScript);
+    expect(checks).not.toContain("bench");
+  });
+
+  test("CLI regression: candidate-only scripts and tests are picked from the base checkout", () => {
     const repo = mkdtempSync(join(tmpdir(), "guard-json-"));
     const git = (...args: string[]): string => {
       const result = Bun.spawnSync(["git", "-C", repo, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -803,34 +870,75 @@ describe("scripts/guard-checks.ts", () => {
       return result.stdout.toString().trim();
     };
     try {
-      git("init", "--quiet", "--initial-branch=fixture");
+      git("init", "--quiet", "--initial-branch=next");
       git("config", "user.name", "Fixture");
       git("config", "user.email", "fixture@example.com");
       writeFileSync(join(repo, "package.json"), readFileSync("package.json", "utf8"));
-      git("add", "package.json");
+      mkdirSync(join(repo, "src/components"), { recursive: true });
+      mkdirSync(join(repo, "src/styles/components"), { recursive: true });
+      mkdirSync(join(repo, "scripts/conformance"), { recursive: true });
+      writeFileSync(join(repo, "src/components/.gitkeep"), "");
+      writeFileSync(join(repo, "src/styles/components/.gitkeep"), "");
+      writeFileSync(join(repo, "scripts/conformance/matrix-bindings.ts"), "export const bindings = [];\n");
+      git("add", "package.json", "src", "scripts");
       git("commit", "--quiet", "--no-gpg-sign", "-m", "Base");
       const base = git("rev-parse", "HEAD");
       git("update-ref", "refs/remotes/origin/next", base);
+      git("switch", "--quiet", "-c", "candidate");
       const pkg = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")) as { scripts: Record<string, string> };
       pkg.scripts["zz-fixture-only:check"] = "bun run scripts/check-zz-fixture-only.ts";
       writeFileSync(join(repo, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
-      git("add", "package.json");
-      git("commit", "--quiet", "--no-gpg-sign", "-m", "Script");
+      mkdirSync(join(repo, "test"));
+      const headOnlyTest = "test/head-only.test.ts";
+      writeFileSync(join(repo, headOnlyTest), "// Present only in the candidate.\n");
+      writeFileSync(join(repo, "scripts/check-zz-fixture-only.ts"), "// Present only in the candidate.\n");
+      git("add", "package.json", "scripts", "test");
+      git("commit", "--quiet", "--no-gpg-sign", "-m", "Add check and unit test");
       const head = git("rev-parse", "HEAD");
-      const child = Bun.spawnSync(["bun", "scripts/guard-checks.ts", "origin/next", head, "--json"], {
-        env: { ...process.env, GIT_DIR: join(repo, ".git"), GIT_WORK_TREE: repo },
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      expect(child.exitCode, child.stderr.toString()).toBe(0);
-      const lines = child.stdout.toString().trim().split("\n");
-      expect(lines).toHaveLength(1);
-      const parsed = JSON.parse(lines[0]!) as {
-        base: string;
-        head: string;
-        picks: { command: string; kind: string; reason: string }[];
+      git("switch", "--quiet", "next");
+      expect(git("rev-parse", "HEAD")).toBe(base);
+      expect(readFileSync(join(repo, "package.json"), "utf8")).not.toContain("zz-fixture-only");
+      expect(existsSync(join(repo, headOnlyTest))).toBe(false);
+      const plan = (labels: string) => {
+        const child = Bun.spawnSync([process.execPath, join(root, "scripts/guard-checks.ts"), "origin/next", head, "--json"], {
+          cwd: repo,
+          env: { ...process.env, CI_LABELS: labels },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        expect(child.exitCode, child.stderr.toString()).toBe(0);
+        const lines = child.stdout.toString().trim().split("\n");
+        expect(lines).toHaveLength(1);
+        return JSON.parse(lines[0]!) as {
+          base: string;
+          head: string;
+          jobs: { check: string; command: string; engine: string | null }[];
+          picks: { command: string; kind: string; reason: string }[];
+        };
       };
-      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "picks"]);
+      const parsed = plan("");
+      expect(Object.keys(parsed).sort()).toEqual(["base", "head", "jobs", "picks"]);
+      expect(parsed.jobs.map(({ command }) => command)).toEqual(parsed.picks.map(({ command }) => command));
+      expect(new Set(parsed.jobs.filter(({ check }) => check !== "zz-fixture-only:check").map(({ engine }) => engine)))
+        .toEqual(new Set([null]));
+      const browserJobs = (labels: string) => {
+        const { jobs } = plan(labels);
+        expect(jobs.filter(({ check }) => check !== "zz-fixture-only:check"))
+          .toEqual(parsed.jobs.filter(({ check }) => check !== "zz-fixture-only:check"));
+        return jobs.filter(({ check }) => check === "zz-fixture-only:check");
+      };
+      for (const [labels, engines] of [
+        ["", ["chromium"]],
+        ["browser:firefox", ["chromium", "firefox"]],
+        ["full-ci browser:webkit unrelated", ["chromium", "webkit"]],
+        ["browser:webkit browser:firefox browser:webkit", ["chromium", "firefox", "webkit"]],
+      ] as const) {
+        expect(browserJobs(labels)).toEqual(engines.map(engine => ({
+          check: "zz-fixture-only:check",
+          command: "bun run zz-fixture-only:check",
+          engine,
+        })));
+      }
       expect(parsed.base).toBe(base);
       expect(parsed.head).toBe(head);
       expect(parsed.picks[0]).toEqual({ command: "bun run build", kind: "build", reason: "always (first)" });
@@ -848,6 +956,11 @@ describe("scripts/guard-checks.ts", () => {
         command: `CHANGELOG_BASE=${base} CHANGELOG_BASE_REF=next CHANGELOG_HEAD=${head} bun run changelog:check`,
         kind: "static",
         reason: "always",
+      });
+      expect(parsed.picks.find((pick) => pick.command === `bun test ${headOnlyTest}`)).toEqual({
+        command: `bun test ${headOnlyTest}`,
+        kind: "tests",
+        reason: `matching unit tests (${headOnlyTest})`,
       });
       const commands = parsed.picks.map((pick) => pick.command);
       expect(new Set(commands).size).toBe(commands.length);
