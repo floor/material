@@ -1,8 +1,11 @@
 import ts from "typescript";
 import { existsSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import path, { join, resolve } from "node:path";
 import { printDeclarationModule } from "./build-modules";
+import { isWithinRoot, normalizePathSeparators, type PathModule } from "./check-declaration-identity";
+
+export { isWithinRoot };
 
 /**
  * Keep JSDoc comments on every declaration a consumer can reach from the
@@ -127,6 +130,14 @@ function statementNameOf(stmt: ts.Statement): string | undefined {
   return undefined;
 }
 
+export function isLocalDeclarationFile(fileName: string, base: string, pathMod: PathModule = path): boolean {
+  return isWithinRoot(base, pathMod.resolve(fileName), pathMod);
+}
+
+export function declarationReportPath(root: string, file: string, pathMod: Pick<PathModule, "relative"> = path): string {
+  return normalizePathSeparators(pathMod.relative(root, file));
+}
+
 /**
  * Walk every `exports`-map `types` entry, resolve its re-exports, and follow
  * heritage clauses (`extends` / `implements`) and public-signature type
@@ -171,7 +182,7 @@ export async function collectImportableDeclarations(
       return undefined;
     }
     const sf = cur.getSourceFile();
-    if (!resolve(sf.fileName).startsWith(`${root}/`)) return undefined;
+    if (!isLocalDeclarationFile(sf.fileName, root)) return undefined;
     return cur;
   };
 
@@ -233,7 +244,7 @@ export async function collectImportableDeclarations(
   // Module augmentations contribute members to consumers even when no entry
   // directly re-exports the augmentation file.
   for (const sf of program.getSourceFiles()) {
-    if (!resolve(sf.fileName).startsWith(`${root}/`)) continue;
+    if (!isLocalDeclarationFile(sf.fileName, root)) continue;
     for (const stmt of sf.statements) {
       if (ts.isModuleDeclaration(stmt) && (ts.isStringLiteral(stmt.name) || stmt.flags & ts.NodeFlags.GlobalAugmentation)) {
         enqueueStatement(stmt, "ambient augmentation");
@@ -263,7 +274,7 @@ export async function collectImportableDeclarations(
   for (const stmt of importableStatements) {
     const name = statementNameOf(stmt);
     if (!name) continue;
-    const file = relative(root, resolve(stmt.getSourceFile().fileName)).replace(/\\/g, "/");
+    const file = declarationReportPath(root, resolve(stmt.getSourceFile().fileName));
     declarations.push({
       file,
       name,
@@ -414,7 +425,7 @@ export async function assertImportableDeclarationDocs(
   const seenSymbols = new Map<ts.Symbol, Set<ts.Symbol>>();
   const seenTypes = new Map<ts.Type, Set<ts.Type>>();
 
-  const local = (node: ts.Node, base: string) => resolve(node.getSourceFile().fileName).startsWith(`${base}/`);
+  const local = (node: ts.Node, base: string) => isLocalDeclarationFile(node.getSourceFile().fileName, base);
   const unalias = (checker: ts.TypeChecker, symbol: ts.Symbol) => symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   const seen = <T>(map: Map<T, Set<T>>, a: T, b: T): boolean => {
     const values = map.get(a) ?? new Set<T>();
@@ -455,7 +466,7 @@ export async function assertImportableDeclarationDocs(
     const actual = new Set(after.flatMap(docsOf));
     for (const declaration of before) {
       for (const expected of docsOf(declaration)) {
-        if (!actual.has(expected)) failures.add(`${relative(root, after[0]!.getSourceFile().fileName)}#${labelOf(declaration) || path} (reachable from ${path}): importable declaration/member lost its JSDoc ${JSON.stringify(expected)}`);
+        if (!actual.has(expected)) failures.add(`${declarationReportPath(root, after[0]!.getSourceFile().fileName)}#${labelOf(declaration) || path} (reachable from ${path}): importable declaration/member lost its JSDoc ${JSON.stringify(expected)}`);
       }
     }
     if (source.flags & ts.SymbolFlags.Type && output.flags & ts.SymbolFlags.Type) {
