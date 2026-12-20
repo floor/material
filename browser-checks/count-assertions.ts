@@ -11,6 +11,8 @@
  * test runner), and a spec that opens Chromium another way than its script:
  * a script that called `chromium.launch()` needs `plainChromium: true` or
  * `launchBrowser`, and a script that called `launchChromium()` neither.
+ * A script that opens a page inside a function or a loop that does not launch
+ * the browser makes a fresh page per call: the spec keeps those lines too.
  * A script that takes its pages from `context.browser()` keeps those lines:
  * fewer `.browser()` calls in the spec fail.
  * An assertion that only validated a removed engine flag is written in the
@@ -40,6 +42,7 @@ const PATTERNS = {
   failExit: /process\.exit\(\s*(?!0\s*\))[^)]*\)|process\.exitCode\s*=\s*(?!0\b)/g,
   anyExit: /process\.exit\(/g,
   profileBrowser: /\.browser\(\)/g,
+  opens: /\.(?:newPage|newContext)\(/g,
 } as const;
 
 type Kind = keyof typeof PATTERNS;
@@ -48,6 +51,38 @@ const count = (path: string): Record<Kind, number> => {
   // Comment lines hold no assertions.
   const code = readFileSync(path, "utf8").split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n");
   return Object.fromEntries(Object.entries(PATTERNS).map(([kind, pattern]) => [kind, code.match(pattern)?.length ?? 0])) as Record<Kind, number>;
+};
+
+/**
+ * The lines of a script that open a page or a context inside a function or a
+ * loop that does not launch the browser itself. Each call or turn makes a
+ * fresh page there, so the page fixture, one page for the whole run, is not
+ * the same thing: the spec keeps those lines.
+ */
+const pagesOpenedPerCall = (text: string): number[] => {
+  const lines = text.split("\n");
+  const indent = (line: string): number => line.length - line.trimStart().length;
+  const isCode = (line: string): boolean => line.trim() !== "" && !/^\s*(?:\/\/|\*|\/\*)/.test(line);
+  const opens = /\.(?:newPage|newContext)\(/;
+  // `.launch(`, `launchChromium(`, or a call of a variable that holds a launcher (`await launch()`).
+  const launches = /\.launch\(|\.launchPersistentContext\(|\bawait\s+\(?\w*[lL]aunch\w*\(/;
+  const header = /=>\s*\{\s*$|\bfunction\b.*\{\s*$|\b(?:for|while)\s*\(.*\{\s*$|\.(?:map|forEach)\(.*\{\s*$/;
+  const found: number[] = [];
+  lines.forEach((line, at) => {
+    if (!isCode(line) || !opens.test(line)) return;
+    let current = indent(line);
+    for (let above = at - 1; above >= 0 && current > 0; above--) {
+      if (!isCode(lines[above]) || indent(lines[above]) >= current) continue;
+      current = indent(lines[above]);
+      // try, if, else and object literals are not a boundary: look further out.
+      if (!header.test(lines[above])) continue;
+      let end = above + 1;
+      while (end < lines.length && (!isCode(lines[end]) || indent(lines[end]) > current)) end++;
+      if (!lines.slice(above, end).some((inner) => isCode(inner) && launches.test(inner))) found.push(at + 1);
+      return;
+    }
+  });
+  return found;
 };
 
 const script = count(scriptPath);
@@ -81,6 +116,11 @@ if (scriptLaunchesPlain && /\bawait launch\(/.test(specText)) {
 }
 if (scriptUsesProfile && /plainChromium:\s*true/.test(specText)) {
   console.error("FAIL: the script launches Chromium with launchChromium(), and the spec sets plainChromium.");
+  process.exit(1);
+}
+const perCall = pagesOpenedPerCall(scriptText);
+if (spec.opens < perCall.length) {
+  console.error(`FAIL: the script opens a page or a context inside a function or a loop that does not launch the browser (line ${perCall.join(", ")}), so each call makes a fresh one. The spec has ${spec.opens} newPage or newContext call(s) and needs ${perCall.length}: keep those lines and replace only the launch (step 7).`);
   process.exit(1);
 }
 if (spec.profileBrowser < script.profileBrowser) {

@@ -83,6 +83,10 @@ Leave a script alone, and name it in your report with the reason, when:
 
 5. **Turn the run into one test per engine run.**
    `test("name", async ({ page, browserName }) => { ... })`.
+   The `page` fixture is one page for the whole run. It replaces a page the
+   script opened once, next to its launch. A page opened inside a function or
+   a loop that does not launch the browser is a fresh page for every call:
+   that is step 7, and the counter fails a spec that dropped such a line.
    - Delete the launch, the `newPage()`, the `close()` and the `try`/`finally`
      that only held them. Keep every line between them, in the same order.
    - A loop over engines goes: its variable becomes `browserName`.
