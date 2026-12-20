@@ -3,7 +3,17 @@
 // pull request's code: every input comes from the GitHub API.
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { checkRequiredJobs, matchesPullRequestRun, type JobSummary } from "./main-ci-proof";
+import {
+  checkRequiredJobs,
+  isOutsideContributor,
+  listOpenPulls,
+  matchesPullRequestRun,
+  otherOpenPullsAtHead,
+  readCommitAgentTrailer,
+  requiresOutsideCommitTrailer,
+  type JobSummary,
+  type OpenPullHead,
+} from "./main-ci-proof";
 
 export type { JobSummary };
 
@@ -28,12 +38,6 @@ export interface Pull {
   commits?: number;
   changed_files?: number;
   user?: { login?: string; type?: string };
-}
-
-export interface HeadPull {
-  number: number;
-  state: string;
-  head?: { sha?: string };
 }
 
 export interface Commit {
@@ -112,7 +116,7 @@ export interface EvidenceInput {
   changedFiles: string[];
   fileCount?: number;
   extraCorePaths?: string[];
-  openPulls?: HeadPull[];
+  openPulls?: OpenPullHead[];
   headRuns?: RunInfo[];
   commits: Commit[];
   comments: Comment[];
@@ -170,40 +174,18 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-/**
- * Parse a commit's terminal `Agent: <model> · <role>` trailer. Only the last
- * non-empty line is accepted (matching scripts/release-on-merge.ts), so an
- * earlier `Agent:` line in the commit body never counts.
- */
-export const commitAgentTrailer = (message: string | null | undefined): string | null => {
-  const lines = (message ?? "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (lines.length === 0) return null;
-  const lastLine = lines[lines.length - 1]!;
-  const match = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
-  return match ? match[1]!.trim() : null;
-};
-
+export { readCommitAgentTrailer as commitAgentTrailer };
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
 export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const model = commitAgentTrailer(commit.commit?.message);
+    const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
     if (lab && !labs.includes(lab)) labs.push(lab);
   }
   return labs;
-};
-
-/** True when the PR head comes from a fork or the PR author is not OWNER/MEMBER (missing author_association fails closed as untrusted). */
-export const isOutsidePull = (pull: Pull, rules: MergeEvidenceRules): boolean => {
-  const isFork = pull.head.repo != null && (
-    pull.head.repo.fork === true ||
-    (typeof pull.head.repo.full_name === "string" && pull.head.repo.full_name !== rules.repository)
-  );
-  const untrustedAuthor = !TRUSTED_ASSOCIATIONS.has(pull.author_association ?? "");
-  return isFork || untrustedAuthor;
 };
 
 const lineMatches = (pattern: string | undefined, lines: string[]): RegExpMatchArray[] => {
@@ -497,23 +479,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   }
 
   if (Array.isArray(input.openPulls)) {
-    const otherOpenPrs = [...new Set(
-      input.openPulls
-        .filter(other => other.state === "open" && other.head?.sha === head && other.number !== pull.number)
-        .map(other => other.number),
-    )].sort((a, b) => a - b);
+    const otherOpenPrs = otherOpenPullsAtHead(input.openPulls, head, pull.number);
     if (otherOpenPrs.length > 0) {
       gaps.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
     }
   }
 
-  const outsidePr = isOutsidePull(pull, rules);
-  const outsideLogin = outsidePr ? pull.user?.login?.toLowerCase() : undefined;
+  const outsidePr = isOutsideContributor(pull);
   const authors = authorLabs(commits, rules);
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const model = commitAgentTrailer(commit.commit?.message);
+    const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {
         unattributedCommits++;
@@ -521,17 +498,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
-    const commitAuthor = commit.author?.login?.toLowerCase();
-    const commitCommitter = commit.committer?.login?.toLowerCase();
-    const hasAgentLine = /^Agent:/im.test(commit.commit?.message ?? "");
-    const isOutsideAuthored = Boolean(
-      outsidePr &&
-      outsideLogin &&
-      commitAuthor === outsideLogin &&
-      commitCommitter === outsideLogin &&
-      !hasAgentLine,
-    );
-    if (!isOutsideAuthored) {
+    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
     }
@@ -565,9 +532,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       if (!jobs) {
         gaps.push(`outside PR CI run ${id} jobs could not be read`);
       } else {
-        const badFamilies = checkRequiredJobs(jobs);
-        if (badFamilies.length > 0) {
-          gaps.push(`outside PR CI run ${id} required job families: ${badFamilies.join("; ")}`);
+        // The workflow's aggregate knows which browser and comparator jobs
+        // were required. A local-gate shortcut can also report green, but its
+        // changes job never classified the pull request.
+        const changes = jobs.find((job) => job.name === "changes");
+        const aggregate = jobs.find((job) => job.name === "ci-ok");
+        if (changes?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
+        } else if (aggregate?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
         } else {
           fullCi = [id];
         }
@@ -893,7 +866,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   let result: EvidenceResult;
   try {
-    const outsidePr = isOutsidePull(pull, rules);
+    const outsidePr = isOutsideContributor(pull);
     const settled = await Promise.allSettled([
       list<Commit>(request, `pulls/${pr}/commits`),
       listCommentsGraphQL(repository, token, pr, apiBase),
@@ -901,7 +874,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
       request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
       resolveThemeCorePaths(readBaseFile),
-      list<HeadPull>(request, "pulls?state=open"),
+      listOpenPulls(request),
       outsidePr
         ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
           const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
@@ -920,15 +893,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
       (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
       (settled[5] as PromiseFulfilledResult<string[]>).value,
-      (settled[6] as PromiseFulfilledResult<HeadPull[]>).value,
+      (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
       (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
     ];
-
-    for (const entry of openPulls) {
-      if (typeof entry.number !== "number" || typeof entry.head?.sha !== "string" || !entry.head.sha) {
-        throw new Error("open pulls inventory returned an entry without number or head.sha");
-      }
-    }
 
     const changedFiles = files.flatMap(file =>
       typeof file.previous_filename === "string" && file.previous_filename

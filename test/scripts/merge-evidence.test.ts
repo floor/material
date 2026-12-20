@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  commitAgentTrailer,
   labOf,
   laneOfChangedFiles,
   main,
@@ -14,6 +15,8 @@ import {
   type MergeEvidenceRules,
   type RunInfo,
 } from "../../scripts/merge-evidence";
+
+import { isOutsideContributor } from "../../scripts/main-ci-proof";
 
 const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
@@ -753,7 +756,15 @@ describe("merge evidence", () => {
     );
   });
 
-  test("F6. terminal-trailer parser requires Agent as last non-empty line (body Agent line does not count); merge commits skipped", async () => {
+  test("F6. reads Agent from the final trailer paragraph and skips merge commits", async () => {
+    const signed = "fix: use the expected layout\n\nAgent: Claude Opus 5.5 · builder";
+    for (const suffix of [
+      "\nCo-authored-by: Claude <noreply@anthropic.com>",
+      "\n\n(cherry picked from commit " + "1".repeat(40) + ")",
+    ]) {
+      expect(commitAgentTrailer(signed + suffix)).toBe("Claude Opus 5.5");
+    }
+    expect(commitAgentTrailer(signed + "\n\nAnother paragraph")).toBeNull();
     const baseCommit = clone(fixture.commits[0]);
     const noTrailer = { sha: "a".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "feat: missing trailer" } };
     const unknownModel = { sha: "c".repeat(40), parents: [{ sha: "d".repeat(40) }], commit: { message: "feat: unknown\n\nAgent: Mystery 1 · builder" } };
@@ -838,7 +849,24 @@ describe("merge evidence", () => {
     );
   });
 
-  test("F8. outside PRs require pull_request-event CI for this PR, author+committer match for trailer exemption, and leave approvals to three-lab-review", async () => {
+  test("every PR is reviewed by exactly one of the merge-evidence and three-lab policies", async () => {
+    const { outsideState } = await import("../../scripts/outside-pr-state");
+    for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE"]) {
+      for (const fork of [false, true]) {
+        for (const login of ["floor", "outside-contributor"]) {
+          const base = { ...fixture.pull.base, repo: { full_name: rules.repository } };
+          const head = { sha: fixture.head, ref: "topic", repo: { id: 100, fork, full_name: fork ? "contributor/material" : rules.repository } };
+          const pull = { ...fixture.pull, author_association, base, head, user: { login, type: "User" },
+            created_at: "2026-12-20T00:00:00Z", commits: 1, labels: [] };
+          const threeLab = outsideState(pull, [], [], [], [], Date.parse(pull.created_at)) !== null;
+          const mergeEvidence = !isOutsideContributor(pull);
+          expect([threeLab, mergeEvidence].filter(Boolean).length, `${author_association} fork=${fork} ${login}`).toBe(1);
+        }
+      }
+    }
+  });
+
+  test("F8. outside PRs require pull_request-event CI for this PR, the shared team-trailer rule, and leave approvals to three-lab-review", async () => {
     const outsidePull = {
       ...clone(fixture.pull),
       author_association: "FIRST_TIME_CONTRIBUTOR",
@@ -945,18 +973,57 @@ describe("merge evidence", () => {
     expect(missingOurTrailer.ok).toBe(false);
     expect(missingOurTrailer.gaps.join("\n")).toMatch(/Agent trailer/i);
 
-    // (3) Outside PR with green pull_request CI whose job families were skipped (id 55555555) -> fails.
-    const skippedCiRun = { ...matchingForkCiRun, id: 55555555 };
-    const skippedCi = await verifyEvidence(input({
+    const ciVerdict = [
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const unlinked = await verifyEvidence(input({
       pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{ ...outsideCommit, author: null, committer: null }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unlinked.ok, unlinked.gaps.join("\n")).toBe(true);
+
+    const docsSkipJobs = [
+      ...ciVerdict,
+      { name: "static", conclusion: "success" },
+      { name: "browser", conclusion: "skipped" },
+      { name: "comparators", conclusion: "skipped" },
+    ];
+    const docsCi = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: ["docs/usage.md"],
+      commits: [outsideCommit],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": docsSkipJobs },
+    }));
+    expect(docsCi.ok, docsCi.gaps.join("\n")).toBe(true);
+
+    const sameRepositoryPull = {
+      ...outsidePull,
+      head: { ...outsidePull.head, repo: { id: 100, full_name: rules.repository, fork: false } },
+    };
+    const skippedCiRun = { ...matchingForkCiRun, id: 55555555, head_repository: { id: 100 } };
+    const skippedCi = await verifyEvidence(input({
+      pull: sameRepositoryPull,
       changedFiles: FAST_FILES,
       commits: [outsideCommit],
       comments: [],
       reviews: [],
       headRuns: [skippedCiRun],
+      jobOverride: { "55555555": [
+        { name: "changes", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ] },
     }));
     expect(skippedCi.ok).toBe(false);
-    expect(skippedCi.gaps.join("\n")).toMatch(/55555555.*(package|browser|comparator)/i);
+    expect(skippedCi.gaps.join("\n")).toMatch(/55555555.*changes.*skipped/i);
 
     // (4) Missing author_association fails closed (treated as untrusted/outside, never as maintainer).
     const missingAssocPull = clone(fixture.pull);
@@ -977,6 +1044,7 @@ describe("merge evidence", () => {
       comments: [],
       reviews: [],
       headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
     }));
     expect(mixedPass.ok, mixedPass.gaps.join("\n")).toBe(true);
     expect(mixedPass.authorLabs).toEqual(["google"]);
