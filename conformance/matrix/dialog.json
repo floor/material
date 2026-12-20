@@ -3334,9 +3334,5 @@
         "issue": null
       }
     ]
-  },
-  "provenance": {
-    "inputHash": "dc92ae632b368a739f3b8e1a0abfef26fd1666e64930e56a062e5bba0d565c55",
-    "measurementHash": "bd9fa3a42222e011ce7cb677936007adea7c545cdb21f0901e94c4e24901678c"
   }
 }

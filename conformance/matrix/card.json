@@ -3706,9 +3706,5 @@
         "issue": null
       }
     ]
-  },
-  "provenance": {
-    "inputHash": "d680dc50d23383553e2d492904f4cda8ea479b4a83510dd8f74bedc3a53f2e27",
-    "measurementHash": "e06435ff0e67c1ae7f94558345435d14bd1b30574f2b845848a04ee0412ad951"
   }
 }

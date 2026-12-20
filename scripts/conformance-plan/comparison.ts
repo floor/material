@@ -2,7 +2,7 @@ import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-provenance";
-import { matrixBindings, matrixInputs } from "../conformance/matrix-inputs";
+import { matrixBindings } from "../conformance/matrix-inputs";
 import {
   componentPath, composeMatrix, matrixIndexPath, matrixJson, readComponentRecords, readMatrixIndex, writeMatrixFile,
   type ComponentRecord, type Matrix, type MatrixIndex, type MatrixRowId,
@@ -16,7 +16,7 @@ import type { ComposeReference } from "../conformance/matrix-types";
 import { planMatrixInputs } from "./case-plan";
 import {
   planComponentMerge, sealComparisonComponent, verifyComparisonComponent,
-  type ComponentExpectation, type EnginePin, type ParentComponent,
+  type ComparisonRecord, type ComponentExpectation, type EnginePin, type ParentComponent,
 } from "./merge-plan";
 
 function git(root: string, ...args: string[]) {
@@ -38,9 +38,7 @@ const snapshotPath = (root: string, revision: string) => join(root, "analysis", 
 
 async function expectations(root: string, index: MatrixIndex) {
   const reader = await matrixBindings(root);
-  const [regular, comparison] = await Promise.all([
-    matrixInputs(root, reader), planMatrixInputs(root, reader),
-  ]);
+  const comparison = await planMatrixInputs(root, reader);
   const engines = index.method.browsers.map(name => ({
     name: name as EnginePin["name"], version: index.method.engines[name]!,
   }));
@@ -58,7 +56,7 @@ async function expectations(root: string, index: MatrixIndex) {
       };
     }).sort((a, b) => a.id.localeCompare(b.id, "en"));
     const expected: ComponentExpectation = {
-      id: binding.id, name: binding.name, inputHash: regular.get(binding.id)!, engines, rows,
+      id: binding.id, name: binding.name, engines, rows,
     };
     return [binding.id, expected] as const;
   }));
@@ -91,9 +89,7 @@ export async function writeComparisonSnapshot(root: string) {
 }
 
 function matchesPublished(candidate: ComponentRecord, published: ComponentRecord) {
-  return canonicalJson(candidate.component) === canonicalJson(published.component) &&
-    candidate.provenance?.inputHash === published.provenance.inputHash &&
-    candidate.provenance?.measurementHash === published.provenance.measurementHash;
+  return canonicalJson(candidate.component) === canonicalJson(published.component);
 }
 
 async function snapshotCandidates(path: string, revision: string) {
@@ -245,7 +241,7 @@ async function publishLiveExport(
     for (const record of records) {
       verifyComparisonComponent(record, expected.get(record.component.id)!, []);
       rows += record.component.properties.length;
-      reusedRows += Object.keys(record.provenance.rowReceipts.reusedFrom).length;
+      reusedRows += Object.keys((record as ComparisonRecord<LiveRow>).provenance.rowReceipts.reusedFrom).length;
     }
     if (reusedRows) throw new Error("Live export cannot reuse rows");
     const verified = composeMatrix(index, records.map(record => record.component), matrix.sourceHash);

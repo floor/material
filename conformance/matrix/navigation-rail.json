@@ -2702,9 +2702,5 @@
         "issue": null
       }
     ]
-  },
-  "provenance": {
-    "inputHash": "1083cc8953263ad62f1fe7a9d0d282078950d0fb2afefefc87715f206546ed5e",
-    "measurementHash": "77bf10b315c712ee7ef8796f75e309c289c4c11f852a7e4d2a58240e7ca8d7e9"
   }
 }

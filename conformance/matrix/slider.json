@@ -6383,9 +6383,5 @@
         "issue": null
       }
     ]
-  },
-  "provenance": {
-    "inputHash": "9b9a2adf922f616a529260f183efcd1420d74e4b71223e417cd4dbe4fa9b6b85",
-    "measurementHash": "4b2741b1abc5d3f151bb27ae2ea624997c3dba5ced657b524513200912adfee2"
   }
 }

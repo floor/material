@@ -10,7 +10,7 @@ import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash"
 import { matrixInputs } from "./matrix-inputs";
 import {
   componentPath, componentRecord, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, matrixJson, readMatrixIndex,
-  sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
+  sameComponentRecord, sameMatrixIndexContent, writeMatrixFile, type MatrixHeader,
 } from "./matrix-store";
 import { bindings, matrixRowId } from "./matrix-bindings";
 import { colourThemes, parseColour, readBlendedColourRoles, readColourRoles, solveBlendedOpacity, type ResolvedColours, type ThemePalettes } from "./matrix-colours";
@@ -922,7 +922,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     }
     const existing = await Promise.all(measuredComponents.map(async component => {
       const file = Bun.file(join(root, componentPath(component.id)));
-      const record = await file.json().catch(() => undefined) as ComponentRecord<MatrixRow> | undefined;
+      const record = await file.json().catch(() => undefined) as { component?: unknown } | undefined;
       return record?.component;
     }));
     const readingsChanged = previous.components.some(id => !proposed.components.includes(id)) ||
@@ -937,11 +937,11 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       throw new Error("conformance/reference.json changed during measurement");
     }
     for (const component of measuredComponents) {
-      const inputHash = inputHashes.get(component.id)!;
       const path = componentPath(component.id);
-      const record = componentRecord(component, inputHash);
+      const record = componentRecord(component);
       if (check) {
-        if (await Bun.file(join(root, path)).text().catch(() => undefined) !== matrixJson(record)) {
+        const committed = await Bun.file(join(root, path)).json().catch(() => undefined);
+        if (!sameComponentRecord(committed, component)) {
           differences.push(path);
           await Bun.write(join(root, "analysis", "conformance-matrix-actual", `${component.id}.json`), matrixJson(record));
         }
