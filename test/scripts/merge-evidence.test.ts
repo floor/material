@@ -945,6 +945,30 @@ describe("merge evidence", () => {
     expect(missingOurTrailer.ok).toBe(false);
     expect(missingOurTrailer.gaps.join("\n")).toMatch(/Agent trailer/i);
 
+    // (3) Outside PR with green pull_request CI whose job families were skipped (id 55555555) -> fails.
+    const skippedCiRun = { ...matchingForkCiRun, id: 55555555 };
+    const skippedCi = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit],
+      comments: [],
+      reviews: [],
+      headRuns: [skippedCiRun],
+    }));
+    expect(skippedCi.ok).toBe(false);
+    expect(skippedCi.gaps.join("\n")).toMatch(/55555555.*(package|browser|comparator)/i);
+
+    // (4) Missing author_association fails closed (treated as untrusted/outside, never as maintainer).
+    const missingAssocPull = clone(fixture.pull);
+    delete missingAssocPull.author_association;
+    const missingAssoc = await verifyEvidence(input({
+      pull: missingAssocPull,
+      changedFiles: FAST_FILES,
+      headRuns: [],
+    }));
+    expect(missingAssoc.ok).toBe(false);
+    expect(missingAssoc.gaps.join("\n")).toMatch(/outside PR.*CI/i);
+
     // (3) Outside PR with green pull_request CI for this PR (even with zero approvals; three-lab-review governs approvals) -> passes.
     const mixedPass = await verifyEvidence(input({
       pull: outsidePull,

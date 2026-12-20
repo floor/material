@@ -196,13 +196,13 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string
   return labs;
 };
 
-/** True when the PR head comes from a fork or the PR author is not OWNER/MEMBER. */
+/** True when the PR head comes from a fork or the PR author is not OWNER/MEMBER (missing author_association fails closed as untrusted). */
 export const isOutsidePull = (pull: Pull, rules: MergeEvidenceRules): boolean => {
   const isFork = pull.head.repo != null && (
     pull.head.repo.fork === true ||
     (typeof pull.head.repo.full_name === "string" && pull.head.repo.full_name !== rules.repository)
   );
-  const untrustedAuthor = typeof pull.author_association === "string" && !TRUSTED_ASSOCIATIONS.has(pull.author_association);
+  const untrustedAuthor = !TRUSTED_ASSOCIATIONS.has(pull.author_association ?? "");
   return isFork || untrustedAuthor;
 };
 
@@ -555,7 +555,23 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
       gaps.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
-      fullCi = [String(latestCi.id)];
+      const id = String(latestCi.id);
+      let jobs: JobSummary[] | null = null;
+      try {
+        jobs = await input.runJobs(id);
+      } catch {
+        jobs = null;
+      }
+      if (!jobs) {
+        gaps.push(`outside PR CI run ${id} jobs could not be read`);
+      } else {
+        const badFamilies = checkRequiredJobs(jobs);
+        if (badFamilies.length > 0) {
+          gaps.push(`outside PR CI run ${id} required job families: ${badFamilies.join("; ")}`);
+        } else {
+          fullCi = [id];
+        }
+      }
     }
   } else {
     const marker = String(rules.gateLog.marker ?? "");
