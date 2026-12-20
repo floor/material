@@ -35,6 +35,7 @@ import { chromium, webkit, type Browser, type Page } from "playwright";
 
 import { settle } from "./browser-settle";
 import { directionArmsPrelude, sassOptions } from "./build-styles";
+import { parseColour } from "./conformance/matrix-colours";
 
 const bundle = await Bun.build({
   entrypoints: [resolve("scripts/card-state-layers-entry.ts")],
@@ -118,11 +119,23 @@ window.ready = true;
 
 type Reading = {
   shadow: string;
+  opacity: number;
+  color: string;
+  backgroundColor: string;
+  borderTopColor: string;
   layer: { opacity: number; content: string; color: string };
   outline: { style: string; width: string; color: string; offset: string };
 };
 
 const OPACITY = (value: string): number => Number.parseFloat(value);
+
+const alphaOf = (cssColor: string): number => {
+  const slash = cssColor.match(/\/\s*([\d.]+)\s*\)/);
+  if (slash) return Number.parseFloat(slash[1]!);
+  const rgba = cssColor.match(/^rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)$/);
+  if (rgba) return Number.parseFloat(rgba[1]!);
+  return 1;
+};
 
 const read = async (page: Page): Promise<Reading> =>
   page.evaluate(() => {
@@ -131,6 +144,10 @@ const read = async (page: Page): Promise<Reading> =>
     const layer = getComputedStyle(el, "::before");
     return {
       shadow: style.boxShadow,
+      opacity: Number.parseFloat(style.opacity),
+      color: style.color,
+      backgroundColor: style.backgroundColor,
+      borderTopColor: style.borderTopColor,
       layer: { opacity: Number.parseFloat(layer.opacity), content: layer.content, color: layer.backgroundColor },
       outline: { style: style.outlineStyle, width: style.outlineWidth, color: style.outlineColor, offset: style.outlineOffset },
     };
@@ -215,16 +232,22 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
       { width: "3px", offset: "2px" },
       `${engine} ${variant}: the focus ring stays 3px at +2 (${JSON.stringify(focus.outline)})`,
     );
+    assert.equal(focus.layer.content, '""', `${engine} ${variant}: keyboard focus paints a state layer (${focus.layer.content})`);
+    assert.equal(focus.layer.opacity, 0.1, `${engine} ${variant}: the focus state layer is 0.10 (${focus.layer.opacity})`);
+    assert.equal(focus.layer.color, rest.color, `${engine} ${variant}: the focus state layer is on-surface (${focus.layer.color} vs ${rest.color})`);
 
     // A pointer click focuses the card but is not :focus-visible, so it paints
-    // no ring; the factory's --focused class alone must not draw one.
+    // no ring and no focus state layer; the factory's --focused class alone
+    // must not draw either.
     await mount(page, variant);
     await page.click(".mtrl-card");
+    await page.mouse.move(0, 0);
     const clicked = await settled(page);
     const clickedVisible = await page.evaluate(() => document.querySelector(".mtrl-card")?.matches(":focus-visible") ?? false);
     assert.equal(clickedVisible, false, `${engine} ${variant}: a click leaves :focus-visible false`);
     assert.equal(clicked.outline.style, "none", `${engine} ${variant}: a click paints no focus ring (${clicked.outline.style} ${clicked.outline.width})`);
-    rows.push(`${engine} ${variant}: focus shadow ${focus.shadow === "none" ? "Level 0" : "Level 1"}, ring ${focus.outline.width}/${focus.outline.offset}, click ring ${clicked.outline.style}`);
+    assert.equal(clicked.layer.content, "none", `${engine} ${variant}: a click paints no focus state layer (${clicked.layer.content})`);
+    rows.push(`${engine} ${variant}: focus shadow ${focus.shadow === "none" ? "Level 0" : "Level 1"}, ring ${focus.outline.width}/${focus.outline.offset}, layer ${focus.layer.opacity}, click ring ${clicked.outline.style}`);
   }
 
   // 2. Hover: the elevated card paints the 0.08 layer.
@@ -246,8 +269,44 @@ const run = async (browser: Browser, engine: string): Promise<string[]> => {
     assert.equal(dragged.layer.content, '""', `${engine} ${variant}: the dragged card has a state layer (${dragged.layer.content})`);
     assert.equal(dragged.layer.opacity, OPACITY("0.16"), `${engine} ${variant}: the dragged layer is 0.16 (${dragged.layer.opacity})`);
     assert.notEqual(dragged.shadow, restOf.get(variant)!.shadow, `${engine} ${variant}: the dragged elevation differs from rest`);
+    if (variant === "outlined") {
+      // OutlinedCardTokens.DraggedOutlineColor is OutlineVariant even when focused.
+      await page.evaluate(() => document.querySelector(".mtrl-card")?.classList.add("mtrl-card--focused"));
+      const draggedFocused = await settled(page);
+      assert.equal(
+        draggedFocused.borderTopColor,
+        restOf.get("outlined")!.borderTopColor,
+        `${engine} outlined dragged: outline stays OutlineVariant (${draggedFocused.borderTopColor} vs ${restOf.get("outlined")!.borderTopColor})`,
+      );
+    }
     rows.push(`${engine} ${variant} dragged: layer ${dragged.layer.opacity}`);
   }
+
+  // 3b. Disabled container / outline tokens: outlined disabled outline stays at
+  // 0.12 effective opacity (not double-multiplied by 0.38 -> 0.05), and filled
+  // disabled container paints on-surface at 0.38 effective opacity.
+  await mount(page, "outlined", false, { disabled: true });
+  const outlinedDisabled = await settled(page);
+  const outlinedBorderAlpha = outlinedDisabled.opacity * alphaOf(outlinedDisabled.borderTopColor);
+  assert.ok(
+    Math.abs(outlinedBorderAlpha - 0.12) <= 0.01,
+    `${engine} outlined disabled: effective outline opacity is 0.12 (got ${outlinedBorderAlpha.toFixed(3)} from opacity=${outlinedDisabled.opacity} border=${outlinedDisabled.borderTopColor})`,
+  );
+  await mount(page, "filled", false, { disabled: true });
+  const filledDisabled = await settled(page);
+  const filledBg = parseColour(filledDisabled.backgroundColor);
+  const onSurfaceHex = parseColour(restOf.get("filled")!.color).hex;
+  const filledBgAlpha = filledDisabled.opacity * alphaOf(filledDisabled.backgroundColor);
+  assert.equal(
+    filledBg.hex,
+    onSurfaceHex,
+    `${engine} filled disabled: container colour is on-surface (${filledBg.hex} vs ${onSurfaceHex}, raw=${filledDisabled.backgroundColor})`,
+  );
+  assert.ok(
+    Math.abs(filledBgAlpha - 0.38) <= 0.01,
+    `${engine} filled disabled: effective container opacity is 0.38 (got ${filledBgAlpha.toFixed(3)} from opacity=${filledDisabled.opacity} bg=${filledDisabled.backgroundColor})`,
+  );
+  rows.push(`${engine} disabled tokens: outlined border alpha ${outlinedBorderAlpha.toFixed(2)}, filled bg ${filledBg.hex} alpha ${filledBgAlpha.toFixed(2)}`);
 
   // 4. Pressed. The ripple is the press: a clickable card carries one, and a
   // pointer down starts a wave in the card's content colour at 0.10
