@@ -319,54 +319,14 @@ export const withAPI =
     const handleTooltipMouseLeave = () => {
       if (isVisible && !hasFocusInsideTooltip()) api.hide();
     };
-    const TABBABLE_SELECTOR =
-      'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])';
-
-    const isHiddenOrInert = (el: HTMLElement): boolean => {
-      if (el.hasAttribute("inert") || el.hasAttribute("hidden")) return true;
-      const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-      if (style && (style.display === "none" || style.visibility === "hidden")) return true;
-      return false;
-    };
-
-    const collectTabbables = (root: ParentNode, skip: HTMLElement, out: HTMLElement[]): void => {
-      for (const child of Array.from(root.children)) {
-        if (!(child instanceof HTMLElement)) continue;
-        if (child === skip || isHiddenOrInert(child)) continue;
-        if (child.matches(TABBABLE_SELECTOR) && child.tabIndex >= 0) {
-          out.push(child);
-        }
-        if (child.shadowRoot) {
-          collectTabbables(child.shadowRoot, skip, out);
-        }
-        collectTabbables(child, skip, out);
-      }
-    };
-
-    const findNextTabbable = (from: HTMLElement, skip: HTMLElement): HTMLElement | null => {
-      const all: HTMLElement[] = [];
-      const docRoot = from.ownerDocument.body ?? from.ownerDocument.documentElement;
-      if (docRoot) collectTabbables(docRoot, skip, all);
-      const idx = all.indexOf(from);
-      if (idx >= 0) {
-        for (let i = idx + 1; i < all.length; i++) {
-          if (!from.contains(all[i]!)) return all[i]!;
-        }
-        return null;
-      }
-      for (const el of all) {
-        if (from.contains(el)) continue;
-        if (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) return el;
-      }
-      return null;
-    };
-
     let pointerInTooltip = false;
+    let rebuildingContent = false;
+    let leavingWithTab = false;
     const handleTooltipPointerDown = () => {
       pointerInTooltip = true;
     };
     const handleTooltipFocusOut = (event: FocusEvent) => {
-      if (!isVisible) return;
+      if (!isVisible || rebuildingContent) return;
       const next = event.relatedTarget as Node | null;
       if (next && (component.element.contains(next) || next === target)) return;
       api.hide(true);
@@ -379,11 +339,16 @@ export const withAPI =
           event.preventDefault();
           target.focus();
         } else if (!event.shiftKey && actions.length > 0 && root.activeElement === actions[actions.length - 1]) {
-          const next = findNextTabbable(target, component.element);
+          // Return focus to the target and hide without preventDefault() so the
+          // browser's native Tab order moves cleanly to the next control after
+          // target (including across custom-element shadow roots, radio groups,
+          // and disabled fieldsets).
           api.hide(true);
-          if (next) {
-            event.preventDefault();
-            next.focus();
+          leavingWithTab = true;
+          try {
+            target.focus();
+          } finally {
+            leavingWithTab = false;
           }
         }
       }
@@ -463,7 +428,7 @@ export const withAPI =
       if (event.key === "Enter" || event.key === " ") dismiss();
     };
     const handleTargetFocus = () => {
-      if (!pressed && touchExpiry === undefined) api.show();
+      if (!pressed && !leavingWithTab && touchExpiry === undefined) api.show();
     };
     // Keyboard dismissal is immediate. The 1.5 s wait is only after the pointer
     // leaves the target region; Escape already hides at once, and so does blur
@@ -480,6 +445,16 @@ export const withAPI =
       const insert = (node: Node) => {
         if (anchor) component.element.insertBefore(node, anchor);
         else component.element.appendChild(node);
+      };
+
+      const syncAccessibleDescription = () => {
+        if (!structured) {
+          component.element.removeAttribute("aria-label");
+          return;
+        }
+        const desc = [currentSubhead.trim(), currentText.trim()].filter(Boolean).join(". ");
+        if (desc) component.element.setAttribute("aria-label", desc);
+        else component.element.removeAttribute("aria-label");
       };
 
       // Update subhead / supporting text in place when structured DOM already
@@ -519,11 +494,15 @@ export const withAPI =
         } else if (existingBody) {
           existingBody.remove();
         }
+        syncAccessibleDescription();
         if (isVisible) api.updatePosition();
         return;
       }
 
       // Preserve focus index if rebuilding actions while an action is focused.
+      // Guard handleTooltipFocusOut while removing the focused button so
+      // Chromium's synchronous focusout does not hide/inert the surface before
+      // focus is restored to the replacement action button.
       let focusedActionIndex = -1;
       if (hasFocusInsideTooltip()) {
         const prevActions = getActionElements();
@@ -531,70 +510,76 @@ export const withAPI =
         focusedActionIndex = prevActions.indexOf(root.activeElement as HTMLElement);
       }
 
-      clearActionListeners();
-      // Clear existing content, stopping at the arrow.
-      //
-      // firstChild reaches null when the arrow is no longer a child, which
-      // is what happens to any tooltip whose element has been emptied. The
-      // loop then called removeChild(null) and threw; guarding it alone only
-      // moves the throw to insertBefore, since the arrow it anchors to is
-      // gone too. So the anchor is checked as well, and content is appended
-      // when there is nothing to insert before. The arrow is not recreated:
-      // whatever removed it meant to.
-      while (
-        component.element.firstChild &&
-        component.element.firstChild !== arrowElement
-      ) {
-        component.element.removeChild(component.element.firstChild);
+      rebuildingContent = true;
+      try {
+        clearActionListeners();
+        // Clear existing content, stopping at the arrow.
+        //
+        // firstChild reaches null when the arrow is no longer a child, which
+        // is what happens to any tooltip whose element has been emptied. The
+        // loop then called removeChild(null) and threw; guarding it alone only
+        // moves the throw to insertBefore, since the arrow it anchors to is
+        // gone too. So the anchor is checked as well, and content is appended
+        // when there is nothing to insert before. The arrow is not recreated:
+        // whatever removed it meant to.
+        while (
+          component.element.firstChild &&
+          component.element.firstChild !== arrowElement
+        ) {
+          component.element.removeChild(component.element.firstChild);
+        }
+
+        if (!structured) {
+          insert(ownerDocument.createTextNode(currentText));
+        } else {
+          if (currentSubhead) {
+            const heading = ownerDocument.createElement("div");
+            heading.className = `${baseClass}__subhead`;
+            heading.setAttribute("role", "heading");
+            heading.setAttribute("aria-level", "3");
+            heading.textContent = currentSubhead;
+            insert(heading);
+          }
+          if (currentText) {
+            const body = ownerDocument.createElement("div");
+            body.className = `${baseClass}__supporting-text`;
+            body.textContent = currentText;
+            insert(body);
+          }
+          if (currentActions.length > 0) {
+            const row = ownerDocument.createElement("div");
+            row.className = `${baseClass}__actions`;
+            for (const action of currentActions) {
+              const el = action.href
+                ? ownerDocument.createElement("a")
+                : ownerDocument.createElement("button");
+              el.className = `${baseClass}__action`;
+              if (action.href) {
+                (el as HTMLAnchorElement).href = action.href;
+              } else {
+                (el as HTMLButtonElement).type = "button";
+              }
+              el.textContent = action.label;
+              if (action.onClick) {
+                const onClick = action.onClick;
+                const handler: EventListener = (event) => onClick(event as MouseEvent);
+                el.addEventListener("click", handler);
+                actionCleanups.push(() => el.removeEventListener("click", handler));
+              }
+              row.appendChild(el);
+            }
+            insert(row);
+            if (focusedActionIndex >= 0) {
+              const nextActions = getActionElements();
+              nextActions[Math.min(focusedActionIndex, nextActions.length - 1)]?.focus();
+            }
+          }
+        }
+      } finally {
+        rebuildingContent = false;
       }
 
-      if (!structured) {
-        insert(ownerDocument.createTextNode(currentText));
-      } else {
-        if (currentSubhead) {
-          const heading = ownerDocument.createElement("div");
-          heading.className = `${baseClass}__subhead`;
-          heading.setAttribute("role", "heading");
-          heading.setAttribute("aria-level", "3");
-          heading.textContent = currentSubhead;
-          insert(heading);
-        }
-        if (currentText) {
-          const body = ownerDocument.createElement("div");
-          body.className = `${baseClass}__supporting-text`;
-          body.textContent = currentText;
-          insert(body);
-        }
-        if (currentActions.length > 0) {
-          const row = ownerDocument.createElement("div");
-          row.className = `${baseClass}__actions`;
-          for (const action of currentActions) {
-            const el = action.href
-              ? ownerDocument.createElement("a")
-              : ownerDocument.createElement("button");
-            el.className = `${baseClass}__action`;
-            if (action.href) {
-              (el as HTMLAnchorElement).href = action.href;
-            } else {
-              (el as HTMLButtonElement).type = "button";
-            }
-            el.textContent = action.label;
-            if (action.onClick) {
-              const onClick = action.onClick;
-              const handler: EventListener = (event) => onClick(event as MouseEvent);
-              el.addEventListener("click", handler);
-              actionCleanups.push(() => el.removeEventListener("click", handler));
-            }
-            row.appendChild(el);
-          }
-          insert(row);
-          if (focusedActionIndex >= 0) {
-            const nextActions = getActionElements();
-            nextActions[Math.min(focusedActionIndex, nextActions.length - 1)]?.focus();
-          }
-        }
-      }
-
+      syncAccessibleDescription();
       if (isVisible) {
         api.updatePosition();
       }

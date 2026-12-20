@@ -127,14 +127,15 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(document.activeElement).toBe(anchor);
     expect(tip.isVisible()).toBe(true);
 
-    // Tab back onto action, then Tab past the last action closes tooltip and moves focus to the next control.
+    // Tab back onto action, then Tab past the last action closes tooltip and
+    // returns focus to parent without preventDefault() so native Tab advances.
     anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(actionBtn);
     const leaveTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
     actionBtn.dispatchEvent(leaveTab);
-    expect(leaveTab.defaultPrevented).toBe(true);
+    expect(leaveTab.defaultPrevented).toBe(false);
     expect(tip.isVisible()).toBe(false);
-    expect(document.activeElement).toBe(outside);
+    expect(document.activeElement).toBe(anchor);
 
     // Re-open, Tab onto action, then Escape closes tooltip and returns focus to parent.
     anchor.focus();
@@ -175,6 +176,9 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(tip.element.hasAttribute("inert")).toBe(true);
     // getText() returns supporting text only, never HeadBodyLearnDismiss.
     expect(tip.getText()).toBe("Body");
+    // Factory rich tooltip sets aria-label to message only (subhead + body, no action labels)
+    // so target's aria-describedby does not concatenate button labels.
+    expect(tip.element.getAttribute("aria-label")).toBe("Head. Body");
 
     tip.show(true);
     expect(tip.element.hasAttribute("inert")).toBe(false);
@@ -193,11 +197,34 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     learnBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(clicks).toBe(1);
     expect(tip.getText()).toBe("Updated body");
+    expect(tip.element.getAttribute("aria-label")).toBe("Head. Updated body");
     expect(document.activeElement).toBe(learnBtn);
+
+    // Calling setActions() while focused preserves tooltip visibility and restores focus to replacement button.
+    tip.setActions([{ label: "Saved" }, { label: "Dismiss" }]);
+    const savedBtn = tip.element.querySelectorAll<HTMLButtonElement>(".mtrl-tooltip__action")[0]!;
+    expect(tip.isVisible()).toBe(true);
+    expect(document.activeElement).toBe(savedBtn);
 
     tip.hide(true);
     expect(tip.element.hasAttribute("inert")).toBe(true);
     tip.destroy();
+  });
+
+  test("<m-tooltip> with content text and actions does not loop in MutationObserver", async () => {
+    defineTooltip();
+    const anchor = document.createElement("button");
+    anchor.id = "content-anchor";
+    anchor.textContent = "Parent";
+    const host = document.createElement("m-tooltip") as TooltipElement;
+    host.setAttribute("for", "content-anchor");
+    host.setAttribute("variant", "rich");
+    host.textContent = "Body from content";
+    document.body.append(anchor, host);
+    host.actions = [{ label: "Learn" }];
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(host.getAttribute("aria-label")).toBe("Body from content");
+    expect(host.shadowRoot?.querySelectorAll(".mtrl-tooltip__action").length).toBe(1);
   });
 
   test("<m-tooltip> element: blur retargeted to shadow host keeps rich tooltip open for Tab into action", () => {

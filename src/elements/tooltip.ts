@@ -195,8 +195,11 @@ const tooltipSpec = {
   },
   observeChildren: (host, component) => {
     if (!host.hasAttribute("text")) {
-      component.setText(textOf(host));
-      retarget(component, true);
+      const next = textOf(host);
+      if (next !== component.getText()) {
+        component.setText(next);
+        retarget(component, true);
+      }
     }
     return true;
   },
