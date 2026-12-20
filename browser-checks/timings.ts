@@ -22,6 +22,11 @@
  * With no spec named, the plan holds the specs a plain run holds: the ones in
  * `browser-checks/`. A spec under `browser-checks/on-demand/` is planned only
  * when it is named, and its lane then runs with `PW_ON_DEMAND=1`.
+ *
+ * `BROWSERS` narrows `plan` and `run` to the engines it names, separated by
+ * spaces as the browsers action reads it: `BROWSERS=chromium` plans the
+ * Chromium units only. A name that is no engine is an error. A named spec
+ * with no unit in those engines is not run, and is printed on a NONE line.
  */
 import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -41,11 +46,22 @@ const median = (values: number[]): number => {
   return sorted[Math.floor(sorted.length / 2)]!;
 };
 
-/** One unit for each engine each spec names, with its seconds on record. */
-export const unitsOf = (specs: string[], named: (spec: string) => Engine[], timings: Timings): Unit[] => {
-  const fallback = median(Object.values(timings).flatMap((engines) => Object.values(engines)));
-  return specs.flatMap((spec) => named(spec).map((engine) => ({ spec, engine, seconds: timings[spec]?.[engine] ?? fallback })));
+/** The engines `BROWSERS` names, in the order they run; every engine when it names none. */
+export const askedEngines = (value: string | undefined): Engine[] => {
+  const names = (value ?? "").split(/\s+/).filter(Boolean);
+  const unknown = names.filter((name) => !ENGINES.includes(name as Engine));
+  if (unknown.length) throw new Error(`BROWSERS names no engine: ${unknown.join(" ")} (the engines are ${ENGINES.join(" ")})`);
+  return ENGINES.filter((engine) => !names.length || names.includes(engine));
 };
+
+/** One unit for each engine each spec names, among the engines asked for, with its seconds on record. */
+export const unitsOf = (specs: string[], named: (spec: string) => Engine[], timings: Timings, engines: readonly Engine[] = ENGINES): Unit[] => {
+  const fallback = median(Object.values(timings).flatMap((engines) => Object.values(engines)));
+  return specs.flatMap((spec) => named(spec).filter((engine) => engines.includes(engine)).map((engine) => ({ spec, engine, seconds: timings[spec]?.[engine] ?? fallback })));
+};
+
+/** The specs that have no unit: each names none of the engines asked for. */
+export const withoutUnit = (specs: string[], units: Unit[]): string[] => specs.filter((spec) => !units.some((unit) => unit.spec === spec));
 
 /** The longest unit first, each into the lane that holds the fewest seconds. */
 export const pack = (units: Unit[], lanes: number): Unit[][] => {
@@ -113,7 +129,13 @@ const pathOf = (spec: string): string => (existsSync(join(root, `browser-checks/
 const namedIn = (spec: string): Engine[] => namedEngines(readFileSync(join(root, pathOf(spec)), "utf8"));
 const onRecord = (): Timings => (existsSync(FILE) ? (JSON.parse(readFileSync(FILE, "utf8")) as Timings) : {});
 
-const planned = (lanes: number, specs: string[]): Unit[][] => pack(unitsOf(specs.length ? specs : everySpec(), namedIn, onRecord()), lanes);
+const planned = (lanes: number, specs: string[]): Unit[][] => {
+  const engines = askedEngines(Bun.env.BROWSERS);
+  const units = unitsOf(specs.length ? specs : everySpec(), namedIn, onRecord(), engines);
+  // A spec that was named and has nothing to run is said, not passed over.
+  for (const spec of withoutUnit(specs, units)) console.log(`NONE\t${spec}\tnames none of: ${engines.join(" ")}`);
+  return pack(units, lanes);
+};
 
 const plan = (lanes: number, specs: string[]): void => {
   planned(lanes, specs).forEach((lane, index) => {
@@ -174,6 +196,17 @@ const selftest = (): void => {
   assert.deepEqual(report.get("b"), { status: "skipped", seconds: 0, message: "" });
   assert.deepEqual(reportOf({ suites: [{ file: "on-demand/c.pw.ts", specs: [{ tests: [{ projectName: "webkit", results: [{ status: "passed", duration: 250 }] }] }] }] }).get("c"), { status: "passed", seconds: 0.25, message: "" });
   assert.deepEqual(commandsOf([{ spec: "c", engine: "webkit", seconds: 1 }], (spec) => `browser-checks/on-demand/${spec}.pw.ts`), [{ engine: "webkit", files: ["browser-checks/on-demand/c.pw.ts"] }]);
+  // BROWSERS: nothing named is every engine; the names come back in the order the engines run.
+  assert.deepEqual(askedEngines(undefined), ["chromium", "firefox", "webkit"]);
+  assert.deepEqual(askedEngines("  "), ["chromium", "firefox", "webkit"]);
+  assert.deepEqual(askedEngines("webkit chromium"), ["chromium", "webkit"]);
+  assert.throws(() => askedEngines("chromium,webkit"), /BROWSERS names no engine: chromium,webkit/);
+  assert.throws(() => askedEngines("chrome"), /BROWSERS names no engine: chrome /);
+  // Only the units of the engines asked for; a spec that names none of them has no unit.
+  const narrowed = unitsOf(["one", "two", "new"], named, { one: { chromium: 30 }, two: { chromium: 20, webkit: 10 } }, ["webkit"]);
+  assert.deepEqual(narrowed.map((unit) => `${unit.spec} ${unit.engine} ${unit.seconds}`), ["two webkit 10", "new webkit 20"]);
+  assert.deepEqual(withoutUnit(["one", "two", "new"], narrowed), ["one"]);
+  assert.deepEqual(withoutUnit(["one", "two", "new"], units), []);
   console.log("selftest passed");
 };
 

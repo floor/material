@@ -34,6 +34,7 @@ engine:
 bun browser-checks/timings.ts plan 4                 # what each of four lanes holds
 bun browser-checks/timings.ts run 2/4                # lane 2 of 4; a START and a UNIT line for each spec
 bun browser-checks/timings.ts run 1/1 card-browser   # the named specs only
+BROWSERS=chromium bun browser-checks/timings.ts run 1/1   # the Chromium units only
 bun browser-checks/timings.ts fold lane.log          # the seconds of the passed units, into timings.json
 ```
 
