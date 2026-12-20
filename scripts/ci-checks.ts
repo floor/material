@@ -695,14 +695,13 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     if (asked.kind === "component") changed.add(asked.name);
   }
   if (sharedInputs.length) {
-    for (const name of components) changed.add(name);
-    for (const check of hotPathImporters?.sharedChecks ?? []) checks.add(check);
+    return whole(`patch release covers every check by dependency for shared or unmapped inputs (${sharedInputs.join(", ")})`);
   }
   // A component that imports a changed one can break with it: it is touched too.
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
   for (const name of touched) {
-    if (scopedPatch || !NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    if (!NO_CHECK_OF_ITS_OWN.includes(name)) continue;
     return whole(changed.has(name)
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);
@@ -719,9 +718,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
   const built = dependents.size ? `, and ${[...dependents].sort().join(", ")} built on ${changed.size > 1 ? "them" : "it"}` : "";
-  const reason = sharedInputs.length
-    ? `patch release covers every component for shared or unresolved dependencies (${sharedInputs.join(", ")})`
-    : `the fast tier${names ? ` for ${names}${built}` : ""}`;
+  const reason = `the fast tier${names ? ` for ${names}${built}` : ""}`;
   return {
     full: false,
     forced: false,
@@ -744,7 +741,6 @@ export const componentFolders = async (): Promise<Set<string>> => {
 interface ReleaseImporters {
   components: ReadonlyMap<string, ReadonlySet<string>>;
   checks: ReadonlyMap<string, ReadonlySet<string>>;
-  sharedChecks: ReadonlySet<string>;
 }
 
 /**
@@ -973,11 +969,26 @@ export const collectHotPathImporters = (
   // runtime theme entry directly from what each check's script loads (rather
   // than a hand list). Checks that use synthetic tokens (such as
   // theme-documents:check) are not added here.
-  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
   const pkgPath = join(root, "package.json");
   const pkgScripts = existsSync(pkgPath)
     ? ((JSON.parse(readFileSync(pkgPath, "utf8")) as { scripts?: Record<string, string> }).scripts ?? {})
     : {};
+  const ssrLoadPattern = /(?:src\/ssr\b|dist\/ssr\b|material\/ssr\b)/;
+  const ssrChecks = new Set<string>();
+  for (const check of everyCheck()) {
+    if (check === CONFORMANCE || check === "matrix:variants:check") continue;
+    const command = pkgScripts[check] ?? "";
+    for (const match of command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)) {
+      const full = join(root, match[0]);
+      if (!existsSync(full)) continue;
+      if (ssrLoadPattern.test(stripComments(readFileSync(full, "utf8")))) {
+        ssrChecks.add(check);
+        break;
+      }
+    }
+  }
+  if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
+  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
   const themeChecks = new Set<string>();
   const recordCheck = (target: string, check: string): void => {
     let mapped = checks.get(target);
@@ -1021,7 +1032,7 @@ export const collectHotPathImporters = (
     }
   }
 
-  return { components: importers, checks, sharedChecks: themeChecks };
+  return { components: importers, checks };
 };
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file

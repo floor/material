@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { classifyReleasePr, isHotPath, isPackageJsonVersionOnly, parseSemver } from "../../scripts/release-scope";
-import { collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, select } from "../../scripts/ci-checks";
+import { checkExercises, collectHotPathImporters, componentFolders, componentImports, elementIndex, GROUPS, select } from "../../scripts/ci-checks";
 import { checkPublishJobs, verifyPrTestedTreeRun } from "../../scripts/main-ci-proof";
 
 describe("release-scope (release PR into main)", () => {
@@ -141,10 +141,10 @@ describe("release-scope (release PR into main)", () => {
     const elements = await elementIndex(components);
     const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    for (const [file, check] of [
-      ["src/core/shapes/material.ts", "ssr-progress-first-frame:check"],
-      ["src/core/dom/create.ts", "core:check"],
-      ["src/styles/abstract/chips/_assist.scss", "chip-expressive:check"],
+    for (const [file, check, expectsFull] of [
+      ["src/core/shapes/material.ts", "ssr-progress-first-frame:check", false],
+      ["src/core/dom/create.ts", "core:check", true],
+      ["src/styles/abstract/chips/_assist.scss", "chip-expressive:check", false],
     ] as const) {
       const selection = select({
         files: ["package.json", "CHANGELOG.md", file],
@@ -157,19 +157,24 @@ describe("release-scope (release PR into main)", () => {
         elements,
         hotPathImporters,
       });
-      expect(selection.full, file).toBe(false);
+      expect(selection.full, file).toBe(expectsFull);
       expect(selection.checks, file).toContain(check);
-      expect(selection.checks.length, file).toBeLessThan(GROUPS.flatMap((group) => group.checks).length);
+      if (!expectsFull) {
+        expect(selection.checks.length, file).toBeLessThan(GROUPS.flatMap((group) => group.checks).length);
+      }
     }
   });
 
-  test("patches to dependency metadata and unresolved inputs reach every component", async () => {
+  test("unmapped shared inputs and unowned components widen to the full check set by dependency", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
     const elements = await elementIndex(components);
     const imports = await componentImports(components);
+    const exercises = await checkExercises(scripts, components, elements);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    for (const file of ["bun.lock", "package.json", "src/styles/elements/_removed.scss", "unmapped.js"]) {
+    const totalChecks = GROUPS.flatMap((group) => group.checks).length;
+
+    for (const file of ["bun.lock", "scripts/build.ts", "tsconfig.json", "src/core/index.ts", "package.json", "src/styles/elements/_removed.scss", "unmapped.js"]) {
       const selection = select({
         files: [file],
         base: "main",
@@ -178,24 +183,77 @@ describe("release-scope (release PR into main)", () => {
         scripts,
         imports,
         elements,
+        exercises,
         hotPathImporters,
       });
-      expect(selection.full, file).toBe(false);
+      expect(selection.full, file).toBe(true);
+      expect(selection.checks.length, file).toBe(totalChecks);
       expect(selection.reason, file).toContain(file);
-      expect(selection.reason, file).toContain("every component");
-      expect(selection.checks, file).toContain("button-part-position:check");
-      expect(selection.checks, file).toContain("chip-expressive:check");
-      for (const themeCheck of [
+      expect(selection.reason, file).toContain("every check by dependency");
+      for (const expected of [
+        "button-part-position:check",
+        "chip-expressive:check",
         "theme-root-scope:check",
         "theme-roles:check",
         "theme-origins:check",
         "theme-runtime:check",
         "surface-tint-role:check",
         "contrast-emit:check",
+        "matrix:check",
       ]) {
-        expect(selection.checks, `${file} -> ${themeCheck}`).toContain(themeCheck);
+        expect(selection.checks, `${file} -> ${expected}`).toContain(expected);
       }
-      expect(selection.checks, file).not.toContain("matrix:check");
+    }
+
+    // badge has no browser check of its own, so a patch touching badge (directly
+    // or via a theme stylesheet) widens to the full set; button stays scoped.
+    for (const file of ["src/styles/themes/_vibrant.scss", "src/components/badge/badge.ts"]) {
+      const selection = select({
+        files: [file],
+        base: "main",
+        releaseType: "patch",
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        hotPathImporters,
+      });
+      expect(selection.full, file).toBe(true);
+      expect(selection.checks.length, file).toBe(totalChecks);
+    }
+
+    const buttonSelection = select({
+      files: ["src/components/button/button.ts"],
+      base: "main",
+      releaseType: "patch",
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      hotPathImporters,
+    });
+    expect(buttonSelection.full).toBe(false);
+    expect(buttonSelection.checks.length).toBeLessThan(totalChecks);
+    expect(buttonSelection.checks).toContain("button-part-position:check");
+
+    // src/ssr changes derive every component check that reads src/ssr, dist/ssr,
+    // or material/ssr alongside the ssr-* groups.
+    const ssrSelection = select({
+      files: ["src/ssr/render-element.ts"],
+      base: "main",
+      releaseType: "patch",
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      hotPathImporters,
+    });
+    expect(ssrSelection.full).toBe(false);
+    for (const check of ["ssr:check:a", "ssr:check:b", "fab-menu-items:check", "menu-deferred:check", "preupgrade:check", "tabs-scrollable:check", "progress-hebrew-rtl:check"]) {
+      expect(ssrSelection.checks, check).toContain(check);
     }
   });
 
@@ -222,7 +280,7 @@ describe("release-scope (release PR into main)", () => {
       });
       expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("button");
       expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("chips");
-      expect(selection.full, file).toBe(false);
+      expect(selection.full, file).toBe(true);
       expect(selection.reason, file).not.toContain("unresolved");
       expect(selection.checks, file).toContain("button-part-position:check");
       expect(selection.checks, file).toContain("chip-expressive:check");
@@ -253,7 +311,7 @@ describe("release-scope (release PR into main)", () => {
       });
       expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("progress");
       expect(selection.reason, file).not.toContain("unresolved");
-      expect(selection.full, file).toBe(false);
+      expect(selection.full, file).toBe(true);
       for (const check of expectedChecks) expect(selection.checks, file).toContain(check);
     }
     const vibrantChecks = hotPathImporters.checks.get("src/styles/themes/_vibrant.scss");
@@ -280,9 +338,9 @@ describe("release-scope (release PR into main)", () => {
     expect(res.docsOnly).toBe(false);
   });
 
-  for (const [file, owners, expectedChecks] of [
-    ["src/styles/elements/_index.scss", ["button", "snackbar", "chips"], ["button-part-position:check", "chip-expressive:check"]],
-    ["src/styles/elements/_button.scss", ["button"], ["button-part-position:check"]],
+  for (const [file, owners, expectedChecks, expectsFull] of [
+    ["src/styles/elements/_index.scss", ["button", "snackbar", "chips"], ["button-part-position:check", "chip-expressive:check"], true],
+    ["src/styles/elements/_button.scss", ["button"], ["button-part-position:check"], false],
   ] as const) {
     test(`patch release on ${file} selects its closure with the checks' configured engines`, async () => {
       const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -301,12 +359,12 @@ describe("release-scope (release PR into main)", () => {
         elements,
         hotPathImporters,
       });
-      expect(selection.full).toBe(false);
+      expect(selection.full).toBe(expectsFull);
       const actualOwners = hotPathImporters.components.get(file) ?? new Set();
       for (const owner of owners) expect(actualOwners.has(owner)).toBe(true);
       for (const check of expectedChecks) expect(selection.checks).toContain(check);
       expect(selection.checks).toContain("preupgrade:check");
-      expect(selection.checks).not.toContain("matrix:check");
+      if (!expectsFull) expect(selection.checks).not.toContain("matrix:check");
       if (owners.length === 1) {
         expect([...actualOwners]).toEqual([...owners]);
         expect(selection.checks).not.toContain("chip-expressive:check");
@@ -337,7 +395,7 @@ describe("release-scope (release PR into main)", () => {
     }
   });
 
-  test("every element stylesheet patch keeps the pre-upgrade check without a full run", async () => {
+  test("every element stylesheet patch keeps the pre-upgrade check and scopes when all owners have checks", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
     const elements = await elementIndex(components);
@@ -358,8 +416,10 @@ describe("release-scope (release PR into main)", () => {
         elements,
         hotPathImporters,
       });
-      expect(selection.full, file).toBe(false);
       expect(selection.checks, file).toContain("preupgrade:check");
+      if (name === "_button.scss" || name === "_snackbar.scss") {
+        expect(selection.full, file).toBe(false);
+      }
     }
   });
 
