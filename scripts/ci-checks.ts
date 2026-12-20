@@ -1034,11 +1034,9 @@ export const collectHotPathImporters = (
   };
   const checksLoading = (
     predicate: (file: string, text: string) => boolean,
-    options: { includeConformance?: boolean } = {},
   ): Set<string> => {
     const matched = new Set<string>();
     for (const check of everyCheck()) {
-      if (!options.includeConformance && (check === CONFORMANCE || check === "matrix:variants:check")) continue;
       for (const file of scriptFilesOfCheck(check)) {
         const text = file.startsWith("scripts/") ? readStripped(file) : "";
         if (predicate(file, text)) {
@@ -1098,7 +1096,6 @@ export const collectHotPathImporters = (
         file.startsWith(`src/components/${name}/`) ||
         file === `src/elements/${name}.ts` ||
         loadPattern.test(text),
-      { includeConformance: true },
     );
     if (name === "badge") badgeChecks = derived;
     const compFiles: string[] = [];
@@ -1144,7 +1141,10 @@ export const collectHotPathImporters = (
         }
       }
     }
-    if (comp) recordComponentCheck(comp, CONFORMANCE);
+    if (comp) {
+      recordComponentCheck(comp, CONFORMANCE);
+      recordComponentCheck(comp, "matrix:variants:check");
+    }
   }
 
   return { components: importers, checks, componentChecks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };

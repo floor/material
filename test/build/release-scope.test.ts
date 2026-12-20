@@ -280,13 +280,15 @@ describe("release-scope (release PR into main)", () => {
     expect(buttonSelection.checks.length).toBeLessThan(totalChecks);
     expect(buttonSelection.checks).toContain("button-part-position:check");
     expect(buttonSelection.checks).toContain("matrix:check");
+    expect(buttonSelection.checks).toContain("matrix:variants:check");
 
     // Every component with a module under scripts/conformance/ carries matrix:check
-    // when reached in a patch closure, and NO_CHECK_OF_ITS_OWN is derived per entry.
+    // and matrix:variants:check when reached in a patch closure, and
+    // NO_CHECK_OF_ITS_OWN is derived per entry.
     expect(NO_CHECK_OF_ITS_OWN).toEqual(["badge"]);
     let conformanceMapped = 0;
     for (const checks of hotPathImporters.componentChecks.values()) {
-      if (checks.has("matrix:check")) conformanceMapped++;
+      if (checks.has("matrix:check") && checks.has("matrix:variants:check")) conformanceMapped++;
     }
     expect(conformanceMapped).toBe(conformanceEntries.size);
 
