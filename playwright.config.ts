@@ -15,7 +15,7 @@
  *
  *   PW_ON_DEMAND=1 bunx --bun playwright test browser-checks/on-demand/drift-1040.pw.ts
  */
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { defineConfig } from "@playwright/test";
 import { namedEngines, type Engine } from "./browser-checks/named-engines";
@@ -50,7 +50,7 @@ const ON_DEMAND = "on-demand";
 /** Every spec, as a path under `browser-checks/`. */
 const specs = (): string[] => [
   ...readdirSync("browser-checks").filter((file) => file.endsWith(".pw.ts")),
-  ...readdirSync(`browser-checks/${ON_DEMAND}`).filter((file) => file.endsWith(".pw.ts")).map((file) => `${ON_DEMAND}/${file}`),
+  ...(existsSync(`browser-checks/${ON_DEMAND}`) ? readdirSync(`browser-checks/${ON_DEMAND}`) : []).filter((file) => file.endsWith(".pw.ts")).map((file) => `${ON_DEMAND}/${file}`),
 ];
 
 const notIn = (engine: Engine): string[] =>
