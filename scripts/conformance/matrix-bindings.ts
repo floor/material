@@ -1336,7 +1336,7 @@ export const bindings: FixtureBinding[] = [
         value: "Google Sans Text",
         url: "https://m3.material.io/components/tooltips/specs",
         section: "Tokens & specs · md.comp.rich-tooltip.subhead.font",
-        read: "2026-12-20",
+        read: "2026-12-06",
       },
     ],
     [
@@ -1352,7 +1352,7 @@ export const bindings: FixtureBinding[] = [
         value: "Google Sans Text",
         url: "https://m3.material.io/components/tooltips/specs",
         section: "Tokens & specs · md.comp.rich-tooltip.action.label-text.font",
-        read: "2026-12-20",
+        read: "2026-12-06",
       },
     ],
   ]),

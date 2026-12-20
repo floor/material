@@ -1116,7 +1116,7 @@
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · md.comp.rich-tooltip.action.label-text.font",
-          "read": "2026-12-20"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -1651,7 +1651,7 @@
           "value": "Google Sans Text",
           "url": "https://m3.material.io/components/tooltips/specs",
           "section": "Tokens & specs · md.comp.rich-tooltip.subhead.font",
-          "read": "2026-12-20"
+          "read": "2026-12-06"
         },
         "compose": {
           "value": null,
@@ -2350,7 +2350,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "a549ac8edbbe5daea8c79330afa45a6fa9868b45ba3d105879479598d6f1f20e",
-    "measurementHash": "6481d88b575e41690748b4d338335f2efef1a4dbf417e654085e8595df03fdb0"
+    "inputHash": "0911e2f9c21420dfac5836e24fa4f5d0f232f13fbfa49a2fe0278aca6be4e9f9",
+    "measurementHash": "66acad695516072c8cfe146e1b1579e08c67940a38cc401b0bc6bca7e644d1f1"
   }
 }
