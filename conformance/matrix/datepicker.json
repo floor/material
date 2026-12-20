@@ -1919,16 +1919,16 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurfaceVariant",
+          "value": "OnSurface",
           "engines": null,
           "resolved": {
-            "light": "#49454F",
-            "dark": "#CAC4D0",
-            "seed": "#404943"
+            "light": "#1D1B20",
+            "dark": "#E6E0E9",
+            "seed": "#171D1A"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
@@ -8742,7 +8742,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "89359aac64c4ecfe20e05bf5ca260f1ce044e4dbad434c537e57fbf498b2ed86",
-    "measurementHash": "f304d347670ed6e719d4e9351874a90d333d86b51437d947a87667ac40037550"
+    "inputHash": "147ccde919c0e64ef9380871412d058001cbb9a07a2fab64f9acb7334c7b7e9a",
+    "measurementHash": "aa34c5ee4b33fcf3ee4775bf855a7c0bd32af97756af0a2d485c57330909fa31"
   }
 }
