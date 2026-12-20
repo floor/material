@@ -18,7 +18,9 @@ import { SCAFFOLD_HOST_STYLES, scaffoldSpec, scaffoldTree, type ScaffoldElement,
 import type { Page } from "./fixtures";
 import { engines, test } from "./fixtures";
 
-engines("chromium");
+// No package.json line runs the script itself; scaffold:check runs it in
+// each engine (scripts/check-scaffold.ts, --engine=chromium|firefox|webkit).
+engines("chromium", "firefox", "webkit");
 
 const root = resolve(import.meta.dir, "..");
 // removed: assert(requested in engines, `Unknown engine: ${requested}`);
