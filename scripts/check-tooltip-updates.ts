@@ -29,7 +29,7 @@ type Change = "content" | "position";
 
 const STEP_MS = 3_000;
 
-const entry = resolve("scripts/tooltip-updates-entry.ts");
+const entry = resolve("test/fixtures/tooltip-updates-entry.ts");
 const bundle = await Bun.build({ entrypoints: [entry], target: "browser", format: "esm", minify: true });
 assert(bundle.success, String(bundle.logs));
 const js = await bundle.outputs[0]!.text();
