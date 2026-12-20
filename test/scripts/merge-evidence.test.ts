@@ -1078,15 +1078,15 @@ describe("merge evidence", () => {
       commit: { message: "fix(button): fix typo in aria label" },
     };
     const lookedUp: string[] = [];
-    const unit = await verifyEvidence({
-      ...input({ commits: [outsideCommit, teamCommit] }),
+    const unit = await verifyEvidence(input({
+      commits: [outsideCommit, teamCommit],
       commitPulls: async (sha: string) => {
         lookedUp.push(sha);
         return sha === outsideCommit.sha
           ? [{ number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" }]
           : [];
       },
-    } as EvidenceInput);
+    }));
     expect(unit.ok, unit.gaps.join("\n")).toBe(true);
     expect(unit.gaps).toEqual([]);
     expect(lookedUp).toEqual([outsideCommit.sha]);
@@ -1130,17 +1130,17 @@ describe("merge evidence", () => {
       committer: { login: "alice-contributor" },
       commit: { message: "fix(button): direct trailerless commit" },
     };
-    const cases: [string, unknown[]][] = [
+    const cases: [string, { number: number; user: { login: string; type: string }; author_association: string }[]][] = [
       ["empty pulls list", []],
       ["owner PR only", [{ number: 42, user: { login: "floor", type: "User" }, author_association: "OWNER" }]],
       ["member PR only", [{ number: 43, user: { login: "someone", type: "User" }, author_association: "MEMBER" }]],
       ["collaborator PR only", [{ number: 44, user: { login: "helper", type: "User" }, author_association: "COLLABORATOR" }]],
     ];
     for (const [label, pulls] of cases) {
-      const result = await verifyEvidence({
-        ...input({ commits: [trailerlessCommit, teamCommit] }),
+      const result = await verifyEvidence(input({
+        commits: [trailerlessCommit, teamCommit],
         commitPulls: async () => pulls,
-      } as EvidenceInput);
+      }));
       expect(result.ok, label).toBe(false);
       expect(result.gaps.join("\n"), label).toMatch(/888888888888.*Agent trailer/i);
     }
@@ -1188,13 +1188,13 @@ describe("merge evidence", () => {
     ];
     for (const { label, commit, prefix } of cases) {
       let called = false;
-      const result = await verifyEvidence({
-        ...input({ commits: [commit, teamCommit] }),
+      const result = await verifyEvidence(input({
+        commits: [commit, teamCommit],
         commitPulls: async () => {
           called = true;
           return outsidePullList;
         },
-      } as EvidenceInput);
+      }));
       expect(result.ok, label).toBe(false);
       expect(called, `${label} should not even consult commits/<sha>/pulls`).toBe(false);
       expect(result.gaps.join("\n"), label).toMatch(new RegExp(`${prefix}.*Agent trailer`, "i"));

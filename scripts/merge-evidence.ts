@@ -48,6 +48,12 @@ export interface Commit {
   commit: { message: string };
 }
 
+export interface CommitPull {
+  number?: number;
+  user?: { login?: string; type?: string } | null;
+  author_association?: string;
+}
+
 export interface Comment {
   id?: number;
   user?: { login?: string; type?: string };
@@ -124,6 +130,7 @@ export interface EvidenceInput {
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
+  commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
 }
 
 export interface EvidenceResult {
@@ -498,10 +505,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
-    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
+    if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+      continue;
     }
+    if (outsidePr) continue;
+    const carryingPulls = input.commitPulls ? await input.commitPulls(commit.sha) : null;
+    if (Array.isArray(carryingPulls) && carryingPulls.some(isOutsideContributor)) {
+      continue;
+    }
+    unattributedCommits++;
+    gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
   if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
@@ -694,6 +709,19 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error(`${path} page ${page} did not return a JSON array`);
     values.push(...(data as T[]));
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+};
+
+const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
+  const values: CommitPull[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`commits/${sha}/pulls page ${page} returned ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error(`commits/${sha}/pulls page ${page} did not return a JSON array`);
+    values.push(...(data as CommitPull[]));
     if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
   }
 };
@@ -926,6 +954,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         return await readJson<RunInfo>(response, `run ${id}`);
       },
       runJobs: id => listRunJobs(request, id),
+      commitPulls: sha => listCommitPulls(request, sha),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
