@@ -20,7 +20,7 @@
 // - its membership in the theme, SSR and badge sets (collectHotPathImporters) is the same.
 // No browser runs: the selector only reads files.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { checkExercises, classify, collectHotPathImporters, componentFolders, elementIndex, GROUPS, type ElementIndex } from "../../scripts/ci-checks";
@@ -122,6 +122,7 @@ const withSiblings = (check: string): string[] => [check, ...(LEFT_TO[check] ?? 
 let components: Set<string>;
 let elements: ElementIndex;
 let switchedRoot: string;
+let chainRoot: string;
 
 beforeAll(async () => {
   components = await componentFolders();
@@ -138,6 +139,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   if (switchedRoot) rmSync(switchedRoot, { recursive: true, force: true });
+  if (chainRoot) rmSync(chainRoot, { recursive: true, force: true });
 });
 
 describe("the selector, with each check named by its spec instead of its script", () => {
@@ -211,5 +213,28 @@ describe("the selector, with each check named by its spec instead of its script"
     }
     expect(before.theme.size + before.ssr.size + before.badge.size).toBeGreaterThan(0);
     expect(differ).toEqual([]);
+  }, 120_000);
+
+  test("a spec's helpers under browser-checks/ are followed through their own imports", () => {
+    // A synthetic spec whose SSR load sits two imports deep, in modules the
+    // specs own: spec -> helper -> page, where only the page names dist/ssr.
+    const plain = collectHotPathImporters(switchedRoot, components, elements).derived.ssr;
+    const check = everyCheck.find((name) => !plain.has(name) && switched[name]?.startsWith("bunx --bun playwright test "))!;
+    expect(check).toBeDefined();
+    chainRoot = mkdtempSync(join(tmpdir(), "spec-chain-"));
+    for (const entry of readdirSync(root)) {
+      if (entry !== "package.json" && entry !== "browser-checks") symlinkSync(resolve(root, entry), join(chainRoot, entry));
+    }
+    mkdirSync(join(chainRoot, "browser-checks"));
+    for (const entry of readdirSync(join(root, "browser-checks"))) {
+      symlinkSync(resolve(root, "browser-checks", entry), join(chainRoot, "browser-checks", entry));
+    }
+    writeFileSync(join(chainRoot, "browser-checks/zz-chain.pw.ts"), `import { open } from "./zz-chain-helper";\nopen();\n`);
+    writeFileSync(join(chainRoot, "browser-checks/zz-chain-helper.ts"), `import { page } from "./zz-chain-page";\nexport const open = () => page;\n`);
+    writeFileSync(join(chainRoot, "browser-checks/zz-chain-page.ts"), `export const page = "dist/ssr/index.js";\n`);
+    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>;
+    const chained = { ...switched, [check]: "bunx --bun playwright test browser-checks/zz-chain.pw.ts" };
+    writeFileSync(join(chainRoot, "package.json"), JSON.stringify({ ...pkg, scripts: chained }, null, 2));
+    expect(collectHotPathImporters(chainRoot, components, elements).derived.ssr.has(check)).toBe(true);
   }, 120_000);
 });
