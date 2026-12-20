@@ -26,8 +26,9 @@
  * from the profile's browser, `browser.browser()!.newPage(options)`, a new
  * context of that browser, so the test keeps those lines and replaces only
  * `launchChromium` with `launch`. The script ended by importing
- * check-dialog-ssr-upgrade, which launches its own browsers when it loads; the
- * test imports it at the same place, last, still from ../scripts/.
+ * check-dialog-ssr-upgrade, which launches its own browsers when it loads.
+ * The test leaves that import out: dialog-ssr-upgrade.pw.ts runs the same
+ * body in Chromium and WebKit, so importing it here would run it twice.
  */
 import assert from "node:assert/strict";
 
@@ -137,6 +138,4 @@ test("dialog afteropen", async ({ launch }) => {
   } finally {
     await browser.close();
   }
-
-  await import("../scripts/check-dialog-ssr-upgrade");
 });
