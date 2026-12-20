@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "30bbb6b85867f89f8e92f7cddd038b3d66b99e8a56a7b57df8bd5c31491710e0",
-    "length": 547204
+    "sha256": "1a0f582dafb6f2c49a4fcfdb34b04f1157d6058d470cf3e38c7bb60f211b5915",
+    "length": 548666
   },
   "sources": {
-    "main": "e1d5d8c9f8043551b6caa740b9be7901dc0bc61a79c26d8f329b9c69fe4f132b",
+    "main": "383e3006b3c713a763146280588b0c1a2866dd37ad1bcf21e4dadccfbf8fdc7a",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "f5a843a5a67ef28d53860035d891db9d6cd05f9ef9d14357ece0cd1cdde33ea8",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -218,7 +218,7 @@
     "components/navigation-rail/config.js": "0d94c1098a0de0368fe79656d71e5231c7c0ca9102c8b271177b7bff97e9504b",
     "components/navigation-rail/constants.js": "555a6dc911d8e49d697de2be1e2f147e6d17f787b6544bd85fe6dd2addbd3283",
     "components/navigation-rail/index.js": "3177342011218677c706f93a75c657cdc8687fc2b506224eb71fd32ca2766707",
-    "components/navigation-rail/navigation-rail.js": "dbb7f497219a4bf20e62cfcd5886d87603da77c67336ec8c04c6582cdf4be3a5",
+    "components/navigation-rail/navigation-rail.js": "ca8244c74ed7b0ee52bcfd56abbce689645bb083e80b49e5c4a4d45a4a0f38b8",
     "components/navigation-rail/ripple.js": "07a08b8f3db332a37504316605af54de1489f687ba1a73861f845619d17627de",
     "components/progress/api.js": "aaa7b3883ce767ea0de687544275ad55fbc9e2c34ad9c9d5f8e065adc707d590",
     "components/progress/config.js": "8082a6a361f08868e4d20bf1b62f05cdbd41ccf7321c50bc5f2ff5f3f60f881a",
@@ -669,7 +669,7 @@
     "elements/snackbar.js": "4f23d9b14a18cde44f486100ceb6a34feae3e1ef9413f6cb84e58874ed0e7b60",
     "elements/split-button.js": "e3c0c75c309bed510e3f905e9e14998b59555d0e579c24da70713d401b49a694",
     "elements/styles-m.js": "b654c11599a2311fda791710ce5d2a337ac6afbb3138cdadb42ea0b2be76442f",
-    "elements/styles.js": "f0dbac532b01c7fdae1e6248649650b4cee916c38a7805f8940d3c68e3e77103",
+    "elements/styles.js": "5cc5dbe4ad62c19af95c69c9b956e89ffe0fa312afe315dc4b2a1ecd8ea57d9c",
     "elements/switch.js": "6ee1632259ff17a491d481542f6b8e6c478ab334c2106354d590a6cac9f751c0",
     "elements/tabs.js": "ec1ee94b871de4f2c715f4a58c51577c3ce2990e1ae82e21f037ec71cb641e56",
     "elements/text-field.js": "c17544e3cbd605eab4233a2a4fdd6c655763fa00be42fd5e54f8c6e411957d55",
@@ -796,7 +796,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "af7c08ee0fb66ee3d6f01b2473d34bd05232a0c1b5a7da363c249ebf24495cc4",
+    "styles.css": "76ff5717709c4ba0dfc99d19fc0e32073666f6731d0047f2101d1f0243c08321",
     "styles/badge.css": "3cd00a534e20b49dd6b36b1a33010606455e2b7d7f6450dc83d1c1482e1609f5",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "64b6a1d2749b6ac03ebc139a147ca7c50dcd8753095a739fcc54545dfb261cfd",
