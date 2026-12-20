@@ -169,8 +169,13 @@ const tooltipSpec = {
   },
   observeChildren: (host, component) => {
     if (!host.hasAttribute("text")) {
-      component.setText(textOf(host));
-      retarget(component, true);
+      // `describe()` writes `aria-label` on the host, which wakes this
+      // observer again: only new text is applied, not the observer's own write.
+      const text = textOf(host);
+      if (text !== component.getText()) {
+        component.setText(text);
+        retarget(component, true);
+      }
     }
     return true;
   },

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { execFileSync } from "node:child_process";
 import { internalIdRefs } from "./internal-ids";
+import { inspectCommitAgentTrailer } from "./main-ci-proof";
 import { publicNameRefs } from "./public-names";
 
 // The shared matcher covers the other hyphenated roles, including operator.
@@ -10,8 +11,6 @@ const historicalExceptions: Readonly<Record<string, string>> = {
   "f251804a7d5bd725bde3b02b3f39da593807e0a8": "pushed before the check existed; branch name in the default merge subject",
   "29d1d674a1d31559b18f0af356403e12357772c1": "pushed before the check existed; branch name in the default merge subject",
 };
-
-const AGENT_TRAILER = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i;
 
 export function commitMessageFindings(message: string) {
   return message.split(/\r?\n/).flatMap((text, index) => {
@@ -32,25 +31,19 @@ export interface TerminalAgentContext {
 }
 
 const BOT_AUTHOR = /\[bot\]/i;
-const CARRIES_AGENT = /^Agent:/im;
 
 /**
- * A commit that carries an Agent trailer must end with it: Co-authored-by
- * trailers come before the Agent line, so a Co-authored-by line after it or
- * an Agent line that is not last is a finding. Commits without an Agent
- * trailer are not ours to police. Merge commits, bot authors, and commits
- * already in the base branch are exempt.
+ * A commit that carries an Agent trailer must end with it in a strict final
+ * trailer block: Co-authored-by trailers come before the Agent line, exactly
+ * one Agent entry exists, and no prose or trailer follows it. Commits without
+ * an Agent trailer are not ours to police. Merge commits, bot authors, and
+ * commits already in the base branch are exempt.
  */
 export function terminalAgentFinding(message: string, context: TerminalAgentContext = {}) {
   if ((context.parents ?? 0) > 1 || context.merged || BOT_AUTHOR.test(context.author ?? "")) return null;
-  if (!CARRIES_AGENT.test(message)) return null;
-  const lines = message.split(/\r?\n/);
-  let index = lines.length - 1;
-  while (index >= 0 && lines[index]!.trim() === "") index--;
-  if (index < 0) return null;
-  const text = lines[index]!;
-  if (AGENT_TRAILER.test(text.trim())) return null;
-  return { line: index + 1, match: "terminal Agent line", text };
+  const inspection = inspectCommitAgentTrailer(message);
+  if (!inspection.hasAgentLine || inspection.problem === null) return null;
+  return { line: inspection.problem.line, match: inspection.problem.match, text: inspection.problem.text };
 }
 
 function git(...args: string[]): string {

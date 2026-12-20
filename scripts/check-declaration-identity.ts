@@ -1,7 +1,43 @@
 /** A reference-aware identity proof for a declaration-only package rewrite. */
 import ts from "typescript";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import path, { join, relative, resolve } from "node:path";
+
+export type PathContainment = Pick<typeof path, "relative" | "isAbsolute">;
+export type PathModule = PathContainment & Pick<typeof path, "resolve">;
+
+export function normalizePathSeparators(file: string): string {
+  return file.replace(/\\/g, "/");
+}
+
+export function isWithinRoot(root: string, file: string, pathMod: PathContainment = path): boolean {
+  const relativePath = pathMod.relative(root, file);
+  return relativePath === "" || (!pathMod.isAbsolute(relativePath) && relativePath !== ".." && !/^\.\.[\\/]/.test(relativePath));
+}
+
+export function isExternalDeclaration(root: string, file: string, pathMod: PathContainment = path): boolean {
+  return !isWithinRoot(root, file, pathMod);
+}
+
+export function wildcardExportEntries(
+  key: string,
+  value: string | { types?: string; import?: string },
+  relativeFiles: readonly string[],
+): [string, string][] {
+  const types = typeof value === "string" ? value.endsWith(".d.ts") ? value : undefined : value.types;
+  if (!types) return [];
+  const pattern = types.includes("*") ? types : typeof value === "string" ? value : value.import;
+  if (!pattern?.includes("*")) throw Error(`Cannot enumerate wildcard ${key}`);
+  const [prefix, suffix] = pattern.replace(/^\.\//, "").split("*") as [string, string];
+  const entries: [string, string][] = [];
+  for (const file of relativeFiles) {
+    const normalized = normalizePathSeparators(file);
+    if (!normalized.startsWith(prefix) || !normalized.endsWith(suffix)) continue;
+    const part = normalized.slice(prefix.length, normalized.length - suffix.length);
+    entries.push([key.replace("*", part), types.replace(/^\.\//, "").replace("*", part)]);
+  }
+  return entries;
+}
 function files(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(join(root, e.name)) : [join(root, e.name)]);
 }
@@ -48,17 +84,8 @@ function endpoints(w: World) {
     ][] = [];
     if (!key.includes('*'))
       entries = [[key, types.replace(/^\.\//, '')]];
-    else {
-      const pattern = types.includes('*') ? types : typeof value === 'string' ? value : value.import;
-      if (!pattern?.includes('*'))
-        throw Error(`Cannot enumerate wildcard ${key}`);
-      const [prefix, suffix] = pattern.replace(/^\.\//, '').split('*');
-      for (const file of localfiles)
-        if (file.startsWith(prefix) && file.endsWith(suffix)) {
-          const part = file.slice(prefix.length, file.length - suffix.length);
-          entries.push([key.replace('*', part), types.replace(/^\.\//, '').replace('*', part)]);
-        }
-    }
+    else
+      entries = wildcardExportEntries(key, value, localfiles);
     for (const [entry, file] of entries) {
       const source = w.program.getSourceFile(join(w.root, file));
       if (!source)
@@ -94,8 +121,10 @@ class Proof {
     if ((a.flags & (ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)) !== (b.flags & (ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)))
       this.fail(path, 'symbol meaning changed');
     let ad = a.declarations!, bd = b.declarations!;
-    const external = (w: World, d: ts.Declaration) => !d.getSourceFile().fileName.startsWith(w.root + '/');
+    const external = (w: World, d: ts.Declaration) => isExternalDeclaration(w.root, d.getSourceFile().fileName);
     const ae = ad.filter(d => external(this.before, d)), be = bd.filter(d => external(this.after, d));
+    // External declaration files live outside the rewritten package, so their
+    // source offsets are stable and remain part of their identity.
     const signature = (ds: readonly ts.Declaration[]) => ds.map(d => [resolve(d.getSourceFile().fileName), d.kind, d.pos, d.getText()]);
     if (JSON.stringify(signature(ae)) !== JSON.stringify(signature(be)))
       this.fail(path, 'external declaration identity changed');
@@ -107,7 +136,7 @@ class Proof {
         tags: s.getJsDocTags(w.checker).map(tag => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
       });
       if (JSON.stringify(documentation(this.before, a)) !== JSON.stringify(documentation(this.after, b)))
-        this.fail(path, "documentation or JSDoc tags changed");
+        this.fail(path, `documentation or JSDoc tags changed: ${JSON.stringify({ before: documentation(this.before, a), after: documentation(this.after, b) })}`);
     }
     if (ad.length !== bd.length)
       this.fail(path, `declaration count ${ad.length} -> ${bd.length}`);

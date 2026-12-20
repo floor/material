@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.20.2] - 2026-12-20
+
+### Fixed
+
+- **Tooltip**: An `<m-tooltip for>` with content text updates its text and attributes without freezing the page. (#1985)
+
 ## [3.20.1] - 2026-12-18
 
 ### Fixed
@@ -561,7 +567,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.20.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.20.2...HEAD
+[3.20.2]: https://github.com/floor/material/compare/v3.20.1...v3.20.2
 [3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
 [3.20.0]: https://github.com/floor/material/compare/v3.19.0...v3.20.0
 [3.19.0]: https://github.com/floor/material/compare/v3.18.7...v3.19.0

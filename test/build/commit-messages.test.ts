@@ -39,6 +39,39 @@ test("a commit carrying an Agent line that is not last is refused", () => {
     .toEqual({ line: 4, match: "terminal Agent line", text: "A reviewer checked the result." });
 });
 
+test("an Agent line after prose in the final block is refused: the trailer block must be strict", () => {
+  const message = [
+    "fix: keep the spread operator stable",
+    "",
+    "A reviewer checked the result.",
+    "Agent: GPT Sol 6.2 · medium · builder",
+  ].join("\n");
+  expect(terminalAgentFinding(message))
+    .toEqual({ line: 3, match: "terminal Agent line", text: "A reviewer checked the result." });
+});
+
+test("two Agent entries in the trailer block are refused", () => {
+  const message = [
+    "fix: keep the spread operator stable",
+    "",
+    "Agent: GPT Sol 6.2 · medium · builder",
+    "Agent: Gemini Neon 4 · medium · builder",
+  ].join("\n");
+  expect(terminalAgentFinding(message))
+    .toEqual({ line: 4, match: "duplicate Agent line", text: "Agent: Gemini Neon 4 · medium · builder" });
+});
+
+test("a cherry-pick note after the terminal Agent line is ignored", () => {
+  const message = [
+    "fix: keep the spread operator stable",
+    "",
+    "Agent: GPT Sol 6.2 · medium · builder",
+    "",
+    "(cherry picked from commit " + "1".repeat(40) + ")",
+  ].join("\n");
+  expect(terminalAgentFinding(message)).toBeNull();
+});
+
 test("a commit without an Agent trailer is not refused", () => {
   expect(terminalAgentFinding("fix: keep the spread operator stable\n\nA reviewer checked the result.\n")).toBeNull();
 });
