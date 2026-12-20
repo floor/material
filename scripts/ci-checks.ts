@@ -1065,10 +1065,11 @@ export const collectHotPathImporters = (
   if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
 
   // 2. Theme checks: every browser check whose script (or transitive import)
-  // loads theme Sass, packed theme CSS, or src/theme/**. Checks using
+  // loads theme Sass, packed theme CSS, built stylesheets compiled from
+  // themes (dist/styles.css, dist/styles/), or src/theme/**. Checks using
   // synthetic tokens (such as theme-documents:check) are not matched.
   const themeLoadPattern = new RegExp(
-    `(?:src/styles/themes/|dist/themes/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b` : ""})`,
+    `(?:src/styles/themes/|dist/themes/|dist/styles\\.css\\b|dist/styles/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b` : ""})`,
   );
   const themeChecks = checksLoading((file, text) => file.startsWith("src/theme/") || themeLoadPattern.test(text));
   for (const check of themeChecks) {
