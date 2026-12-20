@@ -105,6 +105,11 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         measured = true;
         // Layout pixels: undo a transform or zoom on the way to the screen.
         const scale = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth : 1;
+        const name = `--${PREFIX}-navigation-rail-label-size`;
+        // An item's first width replaces the full pill at once: a rail that
+        // mounts expanded shows the hugged pill from its first frame instead
+        // of shrinking into it (and a press on the label keeps its target).
+        const settling: HTMLElement[] = [];
         for (const item of items) {
             const element = nodes.get(item.id);
             if (!element)
@@ -117,9 +122,20 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
                 measured = false;
                 break;
             }
-            element.style.setProperty(`--${PREFIX}-navigation-rail-label-size`, `${label}px`);
+            if (!element.style.getPropertyValue(name)) {
+                for (const part of element.querySelectorAll<HTMLElement>(`.${cls('__indicator')}, .${cls('__label')}`)) {
+                    part.style.transition = 'none';
+                    settling.push(part);
+                }
+            }
+            element.style.setProperty(name, `${label}px`);
         }
         probe.remove();
+        if (settling.length) {
+            void root.offsetWidth;
+            for (const part of settling)
+                part.style.transition = '';
+        }
     };
     const fonts = (root.ownerDocument as Document & { fonts?: EventTarget }).fonts;
     fonts?.addEventListener?.('loadingdone', measure);
