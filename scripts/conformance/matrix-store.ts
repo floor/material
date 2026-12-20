@@ -37,7 +37,6 @@ export function sameMatrixIndexContent(first: MatrixIndex, second: MatrixIndex):
 
 export type ComponentRecord<Row = MatrixRowId> = {
   component: MatrixComponent<Row>;
-  provenance: { inputHash: string; measurementHash: string };
 };
 
 export const hasSplitMatrix = (root: string): boolean => existsSync(join(root, matrixDirectory));
@@ -88,8 +87,13 @@ export async function readMatrix<Row = MatrixRowId>(root: string): Promise<Matri
   return composeMatrix(index, records.map(record => record.component), await sourceHash(root));
 }
 
-export function componentRecord<Row>(component: MatrixComponent<Row>, inputHash: string): ComponentRecord<Row> {
-  return { component, provenance: { inputHash, measurementHash: matrixMeasurementHash([component], inputHash) } };
+export function componentRecord<Row>(component: MatrixComponent<Row>): ComponentRecord<Row> {
+  return { component };
+}
+
+/** Whether a committed record matches the component measured in check mode, row for row. */
+export function sameComponentRecord<Row>(committed: unknown, measured: MatrixComponent<Row>): boolean {
+  return canonicalJson(committed) === canonicalJson(componentRecord(measured));
 }
 
 /** A single record is published atomically, and a matching record keeps its bytes and timestamp. */

@@ -2,7 +2,7 @@ import { unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { checkMatrixProvenance, provenanceFailure } from "../check-matrix-provenance";
 import { sha256 } from "./matrix-hash";
-import { matrixBindings, matrixInputs } from "./matrix-inputs";
+import { matrixBindings } from "./matrix-inputs";
 import {
   componentPath, componentRecord, composeMatrix, hasSplitMatrix, legacyMatrixPath,
   matrixIndexPath, matrixJson, readMatrix, writeMatrixFile, type Matrix,
@@ -18,13 +18,13 @@ export async function migrateMatrix(root: string): Promise<void> {
   const { components, sourceHash, measurementHash: _digest, ...header } = JSON.parse(bytes.toString()) as Matrix;
   const composed = Buffer.from(matrixJson(composeMatrix(header, components, sourceHash)));
   assertPublishedMatrixUnchanged(bytes, composed);
-  const inputs = await matrixInputs(root, await matrixBindings(root));
   const ids = components.map(component => component.id);
-  if (new Set(ids).size !== ids.length || inputs.size !== ids.length || ids.some(id => !inputs.has(id))) {
+  const bindingIds = (await matrixBindings(root)).bindings.map(binding => binding.id);
+  if (new Set(ids).size !== ids.length || bindingIds.length !== ids.length || ids.some(id => !bindingIds.includes(id))) {
     throw new Error("The legacy matrix and fixture roster differ");
   }
   for (const component of components) {
-    await writeMatrixFile(root, componentPath(component.id), componentRecord(component, inputs.get(component.id)!));
+    await writeMatrixFile(root, componentPath(component.id), componentRecord(component));
   }
   await writeMatrixFile(root, matrixIndexPath, { ...header, components: ids });
   await unlink(path);

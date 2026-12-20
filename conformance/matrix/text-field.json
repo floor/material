@@ -17325,9 +17325,5 @@
         "issue": null
       }
     ]
-  },
-  "provenance": {
-    "inputHash": "e498c979e0622ecd4cb0daab16d3b07879222a8e0405c81805f423058191ab72",
-    "measurementHash": "2c590dc3c05a43c6e54f1f6c227297e655b2bdff34ae54a99a0bb4718306e2f6"
   }
 }
