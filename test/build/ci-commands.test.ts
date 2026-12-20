@@ -271,12 +271,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(result.stdout.toString()).toContain(`release blocked: nightly red on ${later}`);
   });
 
-  test("nightly gate counts 36h from the origin commit time and blocks a red nightly above the cut", async () => {
+  test("nightly gate uses the origin clock and only the newest nightly above the cut", async () => {
     const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
     const now = Math.floor(Date.now() / 1000);
-    const baseTime = now - 84 * 3600;
     const originTime = now - 74 * 3600;
-    const aboveTime = now - 69 * 3600;
+    const baseTime = originTime - 26 * 3600;
+    const aboveTime = originTime + 24 * 3600;
+    const recoveryTime = originTime + 34 * 3600;
     const gitSync = (cwd: string, args: string[], extraEnv: Record<string, string> = {}): string => {
       const res = Bun.spawnSync(["git", ...args], {
         cwd,
@@ -292,9 +293,11 @@ describe("CI (.github/workflows/ci.yml)", () => {
       return res.stdout.toString().trim();
     };
     const cases = [
-      { name: "green base 74h after origin", base: "success", above: undefined as string | undefined, code: 0, expect: "base-success" },
-      { name: "red nightly above the cut", base: "success", above: "failure", code: 1, expect: "blocked-above" },
-      { name: "green nightly above the cut over a green base", base: "success", above: "success", code: 0, expect: "base-success" },
+      { name: "green base 74h after origin", base: "success", above: undefined, recovery: false, code: 0, expect: "base-success" },
+      { name: "red nightly above the cut", base: "success", above: "failure", recovery: false, code: 1, expect: "blocked-above" },
+      { name: "green nightly above the cut over a green base", base: "success", above: "success", recovery: false, code: 0, expect: "base-success" },
+      { name: "newer green clears the red above the cut", base: "success", above: "failure", recovery: true, code: 0, expect: "base-success" },
+      { name: "newer green still needs a green base", base: "failure", above: "failure", recovery: true, code: 1, expect: "blocked-base" },
     ] as const;
     for (const scenario of cases) {
       const root = await mkdtemp(join(tmpdir(), "ci-nightly-clock-"));
@@ -321,11 +324,13 @@ describe("CI (.github/workflows/ci.yml)", () => {
         if (scenario.above !== undefined) {
           above = await commit("above.txt", "above\n", "above", aboveTime);
         }
+        const recovery = scenario.recovery ? await commit("recovery.txt", "recovery\n", "recovery", recoveryTime) : "";
         gitSync(seed, ["push", "-q", remote, "main", "next"]);
         const work = join(root, "work");
         gitSync(root, ["clone", "-q", "--depth=1", "--branch", "main", `file://${remote}`, work]);
         const statuses: Record<string, string> = { [base]: scenario.base };
         if (above && scenario.above) statuses[above] = scenario.above;
+        if (recovery) statuses[recovery] = "success";
         const mapScript = Object.entries(statuses)
           .map(([sha, st]) => `if [[ "$2" == *"/commits/${sha}/status?per_page=100"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
           .join("\n");
@@ -346,7 +351,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
           expect(stdout, scenario.name).toContain(`nightly status on ${base}: success`);
           expect(stdout, scenario.name).not.toContain(`nightly status on ${above}: success`);
         } else {
-          expect(stdout, scenario.name).toContain(`release blocked: nightly red on ${above}`);
+          const blockedSha = scenario.expect === "blocked-base" ? base : above;
+          expect(stdout, scenario.name).toContain(`release blocked: nightly red on ${blockedSha}`);
         }
       } finally {
         await rm(root, { recursive: true, force: true });

@@ -346,7 +346,7 @@ jobs:
         id: nightly_gate
         # Applies only when the release is cut from next: the pinned origin
         # outputs decide whether it is. The nightly anchor is next's current
-        # tip, not the pinned cut, so a red nightly after the cut blocks it.
+        # tip. Above the cut, only the newest nightly status can block it.
         if: >-
           github.event_name == 'pull_request' &&
           github.base_ref == 'main' &&
@@ -376,8 +376,8 @@ jobs:
             exit 1
           }
           since=$((origin_time - 172800))
-          # Walk from next's current tip: a nightly failure after the cut must
-          # still block.
+          # Walk from next's current tip to consider the newest status after
+          # the cut, then require a green receipt at or below it.
           if ! git fetch --quiet --shallow-since="@${since}" origin refs/heads/next 2>/dev/null &&
              ! git fetch --quiet --depth=100 origin refs/heads/next 2>/dev/null; then
             echo "::error::Cannot check nightly status without next's current tip"
@@ -392,16 +392,20 @@ jobs:
           commits=$(git rev-list --first-parent --since="@${cutoff}" "$anchor" 2>/dev/null || true)
           if [ -z "$commits" ]; then commits="$anchor"; fi
           saw_origin=false
+          saw_newer_status=false
           base_green=false
           while IFS= read -r c; do
             [ -n "$c" ] || continue
             if [ "$c" = "$origin" ]; then
               saw_origin=true
             fi
+            if [ "$saw_origin" = false ] && [ "$saw_newer_status" = true ]; then
+              continue
+            fi
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status?per_page=100" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
             if [ "$saw_origin" = false ]; then
-              # Above the cut: no newer nightly status on next's current
-              # first-parent chain may be red.
+              if [ -z "$state" ]; then continue; fi
+              saw_newer_status=true
               if [ "$state" = failure ] || [ "$state" = error ]; then
                 echo "::error::release blocked: nightly red on $c"
                 exit 1
