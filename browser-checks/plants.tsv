@@ -25,3 +25,5 @@ scaffold-rulers	assert.equal(snap.rulers.spacer, 24, `${tag} spacer`);	assert.eq
 scaffold-server	assert.equal(await cells.first().evaluate((node, previous) => node === previous, first), true);	assert.equal(await cells.first().evaluate((node, previous) => node === previous, first), false);
 toolbar-collapse-label	assert.equal(nested.position, "static");	assert.equal(nested.position, "planted");
 upgrade-control-focus	assert.equal(before.visible, true, "keyboard focus-visible established");	assert.equal(before.visible, false, "keyboard focus-visible established");
+carousel-outlined	assert.equal(rest.outlinedClass, true, `${engine}: outlined class present`);	assert.equal(rest.outlinedClass, false, `${engine}: outlined class present`);
+list-trailing-gap	assert.equal(failures.length, 0, `List content gaps\n${failures.join("\n")}`);	assert.equal(failures.length, 1, `List content gaps\n${failures.join("\n")}`);
