@@ -1,4 +1,5 @@
 # part	name: one part is one job. Sized from the gate's seconds table; a check with no time there counts 30 s.
+# A name is a spec in browser-checks/ or, for the 40 DISPATCH_ONLY checks, in browser-checks/on-demand/; compare.ts finds it in either.
 1	carousel-fluid-sweep
 2	shadow-styles
 3	elements

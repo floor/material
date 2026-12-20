@@ -8,6 +8,12 @@
  * required: without it the runner starts under Node and the specs fail to
  * load. Run it from the repository root; the specs resolve `dist/` and `src/`
  * from there, as the scripts did.
+ *
+ * The specs under `browser-checks/on-demand/` are the scripts CI never ran
+ * (DISPATCH_ONLY in scripts/ci-checks.ts): historical repros, benchmarks and
+ * audits. A run leaves them out unless `PW_ON_DEMAND=1` asks for them:
+ *
+ *   PW_ON_DEMAND=1 bunx --bun playwright test browser-checks/on-demand/drift-1040.pw.ts
  */
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -39,10 +45,22 @@ if (process.versions.bun) {
  * where every test was skipped, without its beforeAll, and a hook that stops
  * a server it never started fails the run.
  */
+const ON_DEMAND = "on-demand";
+
+/** Every spec, as a path under `browser-checks/`. */
+const specs = (): string[] => [
+  ...readdirSync("browser-checks").filter((file) => file.endsWith(".pw.ts")),
+  ...readdirSync(`browser-checks/${ON_DEMAND}`).filter((file) => file.endsWith(".pw.ts")).map((file) => `${ON_DEMAND}/${file}`),
+];
+
 const notIn = (engine: Engine): string[] =>
-  readdirSync("browser-checks")
-    .filter((file) => file.endsWith(".pw.ts") && !namedEngines(readFileSync(`browser-checks/${file}`, "utf8")).includes(engine))
+  specs()
+    .filter((file) => !namedEngines(readFileSync(`browser-checks/${file}`, "utf8")).includes(engine))
     .map((file) => `**/${file}`);
+
+/** What an engine's project leaves out: the specs that do not name it, and the on-demand folder unless asked for. */
+const ignored = (engine: Engine): string[] =>
+  process.env.PW_ON_DEMAND === "1" ? notIn(engine) : [...notIn(engine), `**/${ON_DEMAND}/**`];
 
 export default defineConfig({
   testDir: "browser-checks",
@@ -70,8 +88,8 @@ export default defineConfig({
   // screenshots stay off so a check measures what its script measured; pass
   // `--trace on` to look into a failure.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: notIn("chromium") },
-    { name: "firefox", use: { browserName: "firefox" }, testIgnore: notIn("firefox") },
-    { name: "webkit", use: { browserName: "webkit" }, testIgnore: notIn("webkit") },
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ignored("chromium") },
+    { name: "firefox", use: { browserName: "firefox" }, testIgnore: ignored("firefox") },
+    { name: "webkit", use: { browserName: "webkit" }, testIgnore: ignored("webkit") },
   ],
 });

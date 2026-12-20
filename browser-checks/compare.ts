@@ -8,7 +8,8 @@
  *   bun browser-checks/compare.ts selftest
  *
  * Run from the repository root, after `bun run build`. `<name>` is the spec's
- * name without `.pw.ts`. `part` runs the names `browser-checks/parts.tsv`
+ * name without `.pw.ts`, in `browser-checks/` or `browser-checks/on-demand/`;
+ * an on-demand spec runs with `PW_ON_DEMAND=1`. `part` runs the names `browser-checks/parts.tsv`
  * gives that number (part, name), so one part is one job in its own checkout.
  *
  * `run` prints one line for each pair, starting with `PAIR`, and exits 1 when
@@ -24,10 +25,15 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { ENGINES, namedEngines, type Engine } from "./named-engines";
 
 const root = resolve(import.meta.dir, "..");
+const ON_DEMAND = "browser-checks/on-demand/";
+
+/** A spec's path from the root: in `browser-checks/`, else in its on-demand folder. */
+const specOf = (name: string): string =>
+  existsSync(join(root, `browser-checks/${name}.pw.ts`)) ? `browser-checks/${name}.pw.ts` : `${ON_DEMAND}${name}.pw.ts`;
 /** The gate gave a lane this long. */
 const CHILD_TIMEOUT_MS = 1_800_000;
 
@@ -99,7 +105,10 @@ interface Suite { suites?: Suite[]; specs?: { tests: { projectName: string; resu
 
 const runSpec = async (spec: string): Promise<{ result: SpecResult; seconds: number; loadError: string }> => {
   const report = join(tmpdir(), `browser-checks-compare-${process.pid}.json`);
-  const ran = await child(["bunx", "--bun", "playwright", "test", spec, "--reporter=json"], { PLAYWRIGHT_JSON_OUTPUT_FILE: report });
+  const env: Record<string, string> = { PLAYWRIGHT_JSON_OUTPUT_FILE: report };
+  // The config leaves the on-demand folder out unless asked.
+  if (spec.startsWith(ON_DEMAND)) env.PW_ON_DEMAND = "1";
+  const ran = await child(["bunx", "--bun", "playwright", "test", spec, "--reporter=json"], env);
   const result = Object.fromEntries(ENGINES.map((engine) => [engine, { statuses: [] as string[], message: "" }])) as SpecResult;
   if (!existsSync(report)) return { result, seconds: ran.seconds, loadError: failureLine(ran.output) || `no report, exit ${ran.code}` };
   const json = JSON.parse(readFileSync(report, "utf8")) as Suite & { errors?: { message?: string }[] };
@@ -125,7 +134,7 @@ const runPairs = async (names: string[]): Promise<void> => {
   const counts = { equal: 0, "equal-red": 0, DIFFERS: 0 };
   for (const name of names) {
     const script = `scripts/check-${name}.ts`;
-    const spec = `browser-checks/${name}.pw.ts`;
+    const spec = specOf(name);
     assert(existsSync(join(root, script)), `no ${script}`);
     assert(existsSync(join(root, spec)), `no ${spec}`);
     const baseline: Side = { ok: true, message: "" };
@@ -185,16 +194,18 @@ if (mode === "selftest") {
   assert(names.length, `parts.tsv has no part ${rest[0]}`);
   await runPairs(names);
 } else if (mode === "plants") {
-  const copy = join(root, "browser-checks", "zz-plant.pw.ts");
   let missed = 0;
   for (const [name, text, replacement] of rows("plants.tsv").filter(([name]) => !rest.length || rest.includes(name!))) {
     assert(name && text && replacement && text !== replacement, `plants.tsv: name, text, replacement; got ${name}`);
-    const source = readFileSync(join(root, "browser-checks", `${name}.pw.ts`), "utf8");
+    // The copy sits beside its spec, so the spec's relative imports still resolve.
+    const spec = join(root, specOf(name));
+    const copy = join(dirname(spec), "zz-plant.pw.ts");
+    const source = readFileSync(spec, "utf8");
     assert.equal(source.split(text).length - 1, 1, `${name}: the text to change must occur once`);
     writeFileSync(copy, source.replace(text, () => replacement));
     let line: string;
     try {
-      const { result, loadError } = await runSpec("browser-checks/zz-plant.pw.ts");
+      const { result, loadError } = await runSpec(relative(root, copy));
       const failed = ENGINES.filter((engine) => result[engine].statuses.includes("failed"));
       if (loadError) line = `MISSED: the changed spec did not load: ${loadError}`;
       else if (!failed.length) line = `MISSED: the changed spec did not fail (${engineColumns(result).join(" ")})`;

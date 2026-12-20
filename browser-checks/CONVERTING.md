@@ -27,6 +27,25 @@ A conversion changes how the browser is opened and nothing else. The script
 stays where it is, and its check name in `package.json` keeps pointing at it.
 The names move to the specs in a later change.
 
+## On-demand specs
+
+`on-demand/` holds the specs of the scripts CI never ran: the ones
+`DISPATCH_ONLY` lists in `scripts/ci-checks.ts` (historical repros,
+benchmarks, audits). A run leaves that folder out unless `PW_ON_DEMAND=1` asks
+for it:
+
+```sh
+PW_ON_DEMAND=1 bunx --bun playwright test browser-checks/on-demand/drift-1040.pw.ts
+PW_ON_DEMAND=1 bunx --bun playwright test --project=chromium   # every spec, on-demand ones too
+```
+
+A spec there sits one folder deeper: it imports `../fixtures`, a module under
+`scripts/` is `../../scripts/name`, and the repository root is
+`resolve(import.meta.dir, "../..")`. Paths inside page strings and build
+entries are from the repository root, as the scripts had them, and do not
+change. `compare.ts` finds a name in either folder, and `parts.tsv` and
+`plants.tsv` name it the same way.
+
 Two worked examples:
 
 - `card-browser.pw.ts`, from `scripts/check-card-browser.ts`: check functions
@@ -62,8 +81,9 @@ Leave a script alone, and name it in your report with the reason, when:
    `package.json` lines give it. Write down pass or fail. For a failure, write
    down the assertion (`file:line`). This is what the spec is compared with.
 
-2. **Copy it.** `scripts/check-x.ts` becomes `browser-checks/x.pw.ts`. Do not
-   edit the script.
+2. **Copy it.** `scripts/check-x.ts` becomes `browser-checks/x.pw.ts`, or
+   `browser-checks/on-demand/x.pw.ts` when `DISPATCH_ONLY` lists it (see
+   "On-demand specs" for its paths). Do not edit the script.
 
 3. **Fix the imports.**
    - `./name` becomes `../scripts/name`. `../src/...` stays as it is.
@@ -195,7 +215,7 @@ Leave a script alone, and name it in your report with the reason, when:
 For each spec:
 
 1. `bun browser-checks/count-assertions.ts scripts/check-x.ts browser-checks/x.pw.ts`
-   exits 0. If it says a push, a throw or a failing exit has no counterpart in
+   (or `browser-checks/on-demand/x.pw.ts`) exits 0. If it says a push, a throw or a failing exit has no counterpart in
    the spec, name each removed line. It also fails a spec that kept a
    `process.exit`, that has fewer throws than the script had failing exits,
    that reads the argument list, or that opens Chromium another way than its
