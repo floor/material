@@ -321,7 +321,16 @@ export const withAPI =
     };
     let pointerInTooltip = false;
     let rebuildingContent = false;
-    let leavingWithTab = false;
+    let suppressFocusShow = false;
+    const focusTargetQuietly = () => {
+      if (!target) return;
+      suppressFocusShow = true;
+      try {
+        target.focus();
+      } finally {
+        suppressFocusShow = false;
+      }
+    };
     const handleTooltipPointerDown = () => {
       pointerInTooltip = true;
     };
@@ -344,12 +353,7 @@ export const withAPI =
           // target (including across custom-element shadow roots, radio groups,
           // and disabled fieldsets).
           api.hide(true);
-          leavingWithTab = true;
-          try {
-            target.focus();
-          } finally {
-            leavingWithTab = false;
-          }
+          focusTargetQuietly();
         }
       }
     };
@@ -366,7 +370,7 @@ export const withAPI =
       if (event.key === "Escape" && (isVisible || (labelOnly && showTimer !== null))) {
         const returnFocus = hasFocusInsideTooltip();
         api.hide(true);
-        if (returnFocus) target?.focus();
+        if (returnFocus) focusTargetQuietly();
       }
     };
     // https://m3.material.io/components/tooltips/guidelines (2026-11-09):
@@ -428,7 +432,7 @@ export const withAPI =
       if (event.key === "Enter" || event.key === " ") dismiss();
     };
     const handleTargetFocus = () => {
-      if (!pressed && !leavingWithTab && touchExpiry === undefined) api.show();
+      if (!pressed && !suppressFocusShow && touchExpiry === undefined) api.show();
     };
     // Keyboard dismissal is immediate. The 1.5 s wait is only after the pointer
     // leaves the target region; Escape already hides at once, and so does blur
@@ -503,9 +507,10 @@ export const withAPI =
       // Guard handleTooltipFocusOut while removing the focused button so
       // Chromium's synchronous focusout does not hide/inert the surface before
       // focus is restored to the replacement action button.
+      const hadFocusInside = hasFocusInsideTooltip();
       let focusedActionIndex = -1;
-      if (hasFocusInsideTooltip()) {
-        const prevActions = getActionElements();
+      if (hadFocusInside) {
+        const prevActions = Array.from(component.element.querySelectorAll<HTMLElement>(`.${baseClass}__action`));
         const root = component.element.getRootNode() as Document | ShadowRoot;
         focusedActionIndex = prevActions.indexOf(root.activeElement as HTMLElement);
       }
@@ -577,6 +582,11 @@ export const withAPI =
         }
       } finally {
         rebuildingContent = false;
+      }
+
+      if (hadFocusInside && currentActions.length === 0) {
+        api.hide(true);
+        focusTargetQuietly();
       }
 
       syncAccessibleDescription();

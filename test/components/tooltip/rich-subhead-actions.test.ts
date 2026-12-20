@@ -206,8 +206,42 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(tip.isVisible()).toBe(true);
     expect(document.activeElement).toBe(savedBtn);
 
+    // Calling setActions([]) while focused hides the tooltip and returns focus to the target quietly.
+    tip.setActions([]);
+    expect(tip.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(anchor);
+
     tip.hide(true);
     expect(tip.element.hasAttribute("inert")).toBe(true);
+    tip.destroy();
+  });
+
+  test("Escape on an action keeps the tooltip closed past showDelay", async () => {
+    const anchor = document.createElement("button");
+    anchor.textContent = "Parent";
+    document.body.append(anchor);
+
+    const tip = createTooltip({
+      target: anchor,
+      variant: "rich",
+      subhead: "Head",
+      text: "Body",
+      showDelay: 30,
+      actions: [{ label: "Learn" }],
+    });
+
+    anchor.focus();
+    tip.show(true);
+    anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    const actionBtn = tip.element.querySelector<HTMLButtonElement>(".mtrl-tooltip__action")!;
+    expect(document.activeElement).toBe(actionBtn);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tip.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(anchor);
+
+    await new Promise(resolve => setTimeout(resolve, 80));
+    expect(tip.isVisible()).toBe(false);
     tip.destroy();
   });
 

@@ -81,6 +81,7 @@ try {
       variant: "rich",
       subhead: "Rich subhead",
       text: "Supporting copy",
+      showDelay: 50,
       actions: [{ label: "Learn more", onClick: () => { (window as unknown as { actionClicks: number }).actionClicks += 1; } }],
       position: "bottom",
     });
@@ -164,6 +165,7 @@ try {
       failures.push(`action focus layer ${JSON.stringify(focusedRich.action)}, expected primary @ 0.10`);
     }
     await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
     const afterEscape = await page.evaluate(() => ({
       visibleCount: document.querySelectorAll(".mtrl-tooltip--visible").length,
       activeId: document.activeElement?.id ?? null,
@@ -229,6 +231,7 @@ try {
       el.setAttribute("variant", "rich");
       el.setAttribute("subhead", "Element subhead");
       el.setAttribute("text", "Element copy");
+      el.setAttribute("show-delay", "50");
       const after = document.createElement("button");
       after.id = "el-after-anchor";
       after.style.cssText = "position:fixed;top:320px;left:360px";
@@ -295,6 +298,7 @@ try {
     });
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
     await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
     const elAfterEsc = await page.evaluate(() => {
       const el = document.querySelector("m-tooltip");
       const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
