@@ -34,6 +34,7 @@ export interface Pull {
   state: string;
   draft: boolean;
   author_association?: string;
+  updated_at?: string;
   base: { ref: string; sha: string };
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
@@ -998,6 +999,10 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
     if (latestPull.head.sha !== head) {
       console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
       continue;
     }
 

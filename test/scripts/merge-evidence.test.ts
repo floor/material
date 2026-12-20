@@ -1345,4 +1345,29 @@ describe("merge evidence", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("F12. documents fork signal/comment concurrency split and skips stale publish when pull.updated_at advances", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toMatch(/issue_comment/i);
+    expect(workflow).toMatch(/updated_at/i);
+
+    let pullGets = 0;
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => {
+          pullGets++;
+          return Response.json({
+            ...clone(fixture.pull),
+            updated_at: pullGets === 1 ? "2026-12-20T22:00:00Z" : "2026-12-20T22:00:05Z",
+          });
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(pullGets).toBe(2);
+        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(false);
+      },
+    );
+  });
 });

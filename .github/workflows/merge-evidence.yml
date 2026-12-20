@@ -16,8 +16,12 @@ permissions:
   pull-requests: read
   statuses: write
 
-# GitHub supplies the linked PR number for same-repository runs. Fork runs
-# omit it, so they queue by source repository and branch.
+# GitHub supplies the linked PR number for same-repository workflow_run events,
+# so signals and issue_comment share one queue key. Fork workflow_run events
+# omit pull_requests[0].number (queuing by source repository and branch), while
+# issue_comment omits head repository/branch (queuing by PR number); because
+# fork signals and comments can overlap, merge-evidence re-reads the PR before
+# publishing and skips the write if head.sha or updated_at advanced.
 concurrency:
   group: >-
     ${{ github.event_name == 'workflow_run' &&
