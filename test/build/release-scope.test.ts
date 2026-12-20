@@ -84,6 +84,7 @@ describe("release-scope (release PR into main)", () => {
       expect(res.hotPath).toBe(true);
       expect(res.speedReadings).toBe(true);
       expect(res.runAll).toBe(false);
+      expect(res.reason).toContain("dependent checks + speed readings");
     }
   });
 
@@ -162,6 +163,91 @@ describe("release-scope (release PR into main)", () => {
     }
   });
 
+  test("patches to dependency metadata and unresolved inputs reach every component", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    for (const file of ["bun.lock", "package.json", "src/styles/elements/_removed.scss", "unmapped.js"]) {
+      const selection = select({
+        files: [file],
+        base: "main",
+        releaseType: "patch",
+        components,
+        scripts,
+        imports,
+        elements,
+        hotPathImporters,
+      });
+      expect(selection.full, file).toBe(false);
+      expect(selection.reason, file).toContain(file);
+      expect(selection.reason, file).toContain("every component");
+      expect(selection.checks, file).toContain("button-part-position:check");
+      expect(selection.checks, file).toContain("chip-expressive:check");
+      expect(selection.checks, file).not.toContain("matrix:check");
+    }
+  });
+
+  test("theme generator inputs reach components that consume the theme tokens", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    for (const file of [
+      "scripts/generate-themes.ts",
+      "src/theme/vendor/dynamiccolor/material_dynamic_colors.js",
+      "src/theme/vendor/dynamiccolor/color_spec_2021.js",
+    ]) {
+      const selection = select({
+        files: [file],
+        base: "main",
+        releaseType: "patch",
+        components,
+        scripts,
+        imports,
+        elements,
+        hotPathImporters,
+      });
+      expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("button");
+      expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("chips");
+      expect(selection.full, file).toBe(false);
+      expect(selection.reason, file).not.toContain("unresolved");
+      expect(selection.checks, file).toContain("button-part-position:check");
+      expect(selection.checks, file).toContain("chip-expressive:check");
+      expect(selection.checks, file).toContain("theme-runtime:check");
+    }
+  });
+
+  test("shared entry points reach the components and browser checks that consume them", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    for (const [file, expectedChecks] of [
+      ["src/theme/index.ts", ["theme-documents:check", "theme-runtime:check"]],
+      ["src/elements/index.ts", ["ssr:check:a", "ssr:check:b", "react:check", "svelte:check"]],
+      ["src/styles/themes/_vibrant.scss", ["theme-documents:check", "button-part-position:check"]],
+    ] as const) {
+      const selection = select({
+        files: [file],
+        base: "main",
+        releaseType: "patch",
+        components,
+        scripts,
+        imports,
+        elements,
+        hotPathImporters,
+      });
+      expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain("progress");
+      expect(selection.reason, file).not.toContain("unresolved");
+      expect(selection.full, file).toBe(false);
+      for (const check of expectedChecks) expect(selection.checks, file).toContain(check);
+    }
+  });
+
   test("version decides first: minor bump with only CHANGELOG and package.json is still minor", () => {
     const res = classifyReleasePr({
       files: ["package.json", "CHANGELOG.md"],
@@ -197,7 +283,7 @@ describe("release-scope (release PR into main)", () => {
         hotPathImporters,
       });
       expect(selection.full).toBe(false);
-      const actualOwners = hotPathImporters.get(file) ?? new Set();
+      const actualOwners = hotPathImporters.components.get(file) ?? new Set();
       for (const owner of owners) expect(actualOwners.has(owner)).toBe(true);
       for (const check of expectedChecks) expect(selection.checks).toContain(check);
       expect(selection.checks).toContain("preupgrade:check");
@@ -228,7 +314,7 @@ describe("release-scope (release PR into main)", () => {
       ["src/styles/elements/_shared-drawer.scss", "drawer"],
       ["src/styles/elements/_shared-app-bar.scss", "top-app-bar"],
     ] as const) {
-      expect([...(hotPathImporters.get(file) ?? [])], file).toContain(component);
+      expect([...(hotPathImporters.components.get(file) ?? [])], file).toContain(component);
     }
   });
 
@@ -262,7 +348,7 @@ describe("release-scope (release PR into main)", () => {
     const components = await componentFolders();
     const elements = await elementIndex(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    const importers = hotPathImporters.get("src/styles/components/_scroll-field.scss");
+    const importers = hotPathImporters.components.get("src/styles/components/_scroll-field.scss");
     expect([...(importers ?? [])].sort()).toEqual(["scroll-field", "timepicker"]);
   });
 

@@ -228,7 +228,7 @@ export function classifyReleasePr({
     checks,
     packageJsonVersionOnly,
     reason: hotPath
-      ? `patch release (${oldVersion} -> ${newVersion}) on hot path: full set + speed readings`
+      ? `patch release (${oldVersion} -> ${newVersion}) on hot path: dependent checks + speed readings`
       : `patch release (${oldVersion} -> ${newVersion}): dependent checks`,
   };
 }

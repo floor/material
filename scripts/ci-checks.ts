@@ -625,8 +625,8 @@ export interface SelectInput {
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
   packageJsonVersionOnly?: boolean;
-  /** Components that use each hot-path source or stylesheet. */
-  hotPathImporters?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Release check and component dependencies by source file. */
+  hotPathImporters?: ReleaseImporters;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -639,6 +639,7 @@ export interface SelectInput {
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
+const THEME_GENERATOR = "scripts/generate-themes.ts";
 
 export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
@@ -673,25 +674,30 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
+  const sharedInputs: string[] = [];
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
-    if (scopedPatch && isHotPath(file)) {
-      for (const component of hotPathImporters?.get(file) ?? []) changed.add(component);
-      if (file.startsWith("src/styles/elements/")) {
-        checks.add("preupgrade:check");
-        continue;
-      }
+    const affected = scopedPatch ? hotPathImporters?.components.get(file) : undefined;
+    const directChecks = scopedPatch ? hotPathImporters?.checks.get(file) : undefined;
+    for (const component of affected ?? []) changed.add(component);
+    for (const check of directChecks ?? []) checks.add(check);
+    if (scopedPatch && (file === THEME_GENERATOR || file.startsWith("src/theme/"))) {
+      checks.add("theme-runtime:check");
+    }
+    if (scopedPatch && file.startsWith("src/styles/elements/")) {
+      checks.add("preupgrade:check");
+      if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
+      continue;
     }
     const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") {
       if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
-      if (!hotPathImporters?.get(file)?.size) {
-        for (const check of SMOKE) checks.add(check);
-      }
+      if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
     }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
   }
+  if (sharedInputs.length) for (const name of components) changed.add(name);
   // A component that imports a changed one can break with it: it is touched too.
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
@@ -713,10 +719,13 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
   const built = dependents.size ? `, and ${[...dependents].sort().join(", ")} built on ${changed.size > 1 ? "them" : "it"}` : "";
+  const reason = sharedInputs.length
+    ? `patch release covers every component for shared or unresolved dependencies (${sharedInputs.join(", ")})`
+    : `the fast tier${names ? ` for ${names}${built}` : ""}`;
   return {
     full: false,
     forced: false,
-    reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
+    reason: checks.size ? `${reason}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
     matrix: matrixOf(checks),
   };
@@ -732,6 +741,11 @@ export const componentFolders = async (): Promise<Set<string>> => {
   return names;
 };
 
+interface ReleaseImporters {
+  components: ReadonlyMap<string, ReadonlySet<string>>;
+  checks: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
 /**
  * For hot-path patches (`src/core/`, `src/elements/`, `src/theme/`, `src/styles/`),
  * maps each hot-path source file to the set of components that transitively
@@ -741,8 +755,9 @@ export const collectHotPathImporters = (
   root: string,
   components: ReadonlySet<string>,
   elements: ElementIndex,
-): Map<string, Set<string>> => {
+): ReleaseImporters => {
   const importers = new Map<string, Set<string>>();
+  const checks = new Map<string, Set<string>>();
   const record = (target: string, comp: string): void => {
     let set = importers.get(target);
     if (!set) importers.set(target, (set = new Set()));
@@ -753,9 +768,9 @@ export const collectHotPathImporters = (
   const resolveTs = (fromFile: string, spec: string): string | null => {
     if (!spec.startsWith(".")) return null;
     const base = posix.normalize(posix.join(posix.dirname(fromFile), spec));
-    const candidates = base.endsWith(".ts") || base.endsWith(".tsx")
+    const candidates = /\.[jt]sx?$/.test(base)
       ? [base]
-      : [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
+      : [`${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}/index.ts`, `${base}/index.tsx`, `${base}/index.js`];
     for (const c of candidates) {
       if (existsSync(join(root, c))) return c;
     }
@@ -785,20 +800,21 @@ export const collectHotPathImporters = (
       else if (extension.test(entry.name)) out.push(rel);
     }
   };
-  const walkFrom = (startFile: string, comp: string): void => {
-    const seen = new Set<string>([startFile]);
-    const queue = [startFile];
-    while (queue.length > 0) {
-      const cur = queue.pop()!;
-      for (const dep of tsDepsOf(cur)) {
-        if (seen.has(dep)) continue;
-        seen.add(dep);
-        if (dep.startsWith("src/core/") || dep.startsWith("src/elements/") || dep.startsWith("src/theme/")) {
-          record(dep, comp);
-        }
-        queue.push(dep);
-      }
+  const walkSource = (entries: readonly string[], visit: (file: string) => void): void => {
+    const seen = new Set<string>();
+    const queue = [...entries];
+    while (queue.length) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      visit(file);
+      for (const dep of tsDepsOf(file)) queue.push(dep);
     }
+  };
+  const walkFrom = (startFile: string, comp: string): void => {
+    walkSource([startFile], (file) => {
+      if (isHotPath(file)) record(file, comp);
+    });
   };
   for (const comp of components) {
     const compFiles: string[] = [];
@@ -809,6 +825,29 @@ export const collectHotPathImporters = (
     record(elFile, comp);
     walkFrom(elFile, comp);
   }
+
+  // The barrel affects the element definitions it imports. Adapter and SSR
+  // checks also consume that barrel through their own source entry points.
+  const elementBarrel = "src/elements/index.ts";
+  walkSource([elementBarrel], (file) => {
+    const comp = elements.byFile.get(file);
+    if (comp) record(elementBarrel, comp);
+  });
+  const registerBridgeChecks = (dir: string, commands: readonly string[]): void => {
+    const files: string[] = [];
+    filesUnder(dir, /\.tsx?$/, files);
+    walkSource(files, (file) => {
+      if (!isHotPath(file) && !file.startsWith(`${dir}/`)) return;
+      let mapped = checks.get(file);
+      if (!mapped) checks.set(file, (mapped = new Set()));
+      for (const command of commands) mapped.add(command);
+    });
+  };
+  const adapterChecks = GROUPS.find(({ group }) => group === "adapters")?.checks ?? [];
+  for (const adapter of ["react", "vue", "solid", "svelte"]) {
+    registerBridgeChecks(`src/${adapter}`, adapterChecks.filter((check) => check.startsWith(adapter)));
+  }
+  registerBridgeChecks("src/ssr", GROUPS.filter(({ group }) => group.startsWith("ssr-")).flatMap(({ checks }) => checks));
 
   // 2. Sass @use/@forward/@import graph from src/styles/components/_<comp>.scss.
   const resolveSass = (fromFile: string, spec: string): string | null => {
@@ -909,7 +948,25 @@ export const collectHotPathImporters = (
     });
   }
 
-  return importers;
+  // Theme sheets emit the tokens read by the Sass color helpers. The
+  // runtime theme entry emits the same tokens, and the generator also
+  // supplies metadata to the core theme API.
+  const themeConsumers = new Set([
+    ...(importers.get("src/styles/abstract/_theme.scss") ?? []),
+    ...(importers.get("src/core/theme/index.ts") ?? []),
+  ]);
+  for (const comp of themeConsumers) {
+    for (const sheet of stylesheets) {
+      if (sheet.startsWith("src/styles/themes/")) record(sheet, comp);
+    }
+    walkFrom("src/theme/index.ts", comp);
+    if (existsSync(join(root, THEME_GENERATOR))) {
+      record(THEME_GENERATOR, comp);
+      walkFrom(THEME_GENERATOR, comp);
+    }
+  }
+
+  return { components: importers, checks };
 };
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
@@ -936,9 +993,7 @@ if (import.meta.main && process.argv[2] === "select") {
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
-    hotPathImporters: releaseType === "patch" && files?.some(isHotPath)
-      ? collectHotPathImporters(".", components, elements)
-      : undefined,
+    hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
     imports: await componentImports(components),
