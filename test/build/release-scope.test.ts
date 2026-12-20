@@ -279,6 +279,7 @@ describe("release-scope (release PR into main)", () => {
     expect(baselineSelection.full).toBe(false);
     expect(baselineSelection.checks.length).toBeLessThan(totalChecks);
     expect(baselineSelection.checks).toContain("base-lite:check");
+    expect(baselineSelection.checks).toContain("readme-browser:check");
 
     const buttonSelection = select({
       files: ["src/components/button/button.ts"],

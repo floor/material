@@ -1030,6 +1030,13 @@ export const collectHotPathImporters = (
           }
         }
       }
+      for (const match of text.matchAll(/["'`](?:\.?\/)?([a-zA-Z0-9_./-]+\.md)["'`]/g)) {
+        const raw = posix.normalize(match[1]!);
+        if (!raw.startsWith("..") && existsSync(join(root, raw)) && !seen.has(raw)) {
+          seen.add(raw);
+          collected.push(raw);
+        }
+      }
     }
     checkScriptFilesCache.set(check, collected);
     return collected;
@@ -1040,7 +1047,11 @@ export const collectHotPathImporters = (
     const matched = new Set<string>();
     for (const check of everyCheck()) {
       for (const file of scriptFilesOfCheck(check)) {
-        const text = file.startsWith("scripts/") ? readStripped(file) : "";
+        const text = file.startsWith("scripts/")
+          ? readStripped(file)
+          : file.endsWith(".md")
+            ? readFileSync(join(root, file), "utf8")
+            : "";
         if (predicate(file, text)) {
           matched.add(check);
           break;
@@ -1069,7 +1080,7 @@ export const collectHotPathImporters = (
   // themes (dist/styles.css, dist/styles/), or src/theme/**. Checks using
   // synthetic tokens (such as theme-documents:check) are not matched.
   const themeLoadPattern = new RegExp(
-    `(?:src/styles/themes/|dist/themes/|dist/styles\\.css\\b|dist/styles/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b` : ""})`,
+    `(?:src/styles/themes/|dist/themes/|dist/styles\\.css\\b|dist/styles/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b|${pkgPrefix}/styles(?:/|\\b)` : ""})`,
   );
   const themeChecks = checksLoading((file, text) => file.startsWith("src/theme/") || themeLoadPattern.test(text));
   for (const check of themeChecks) {
