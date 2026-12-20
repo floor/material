@@ -68,10 +68,11 @@ describe("release-scope (release PR into main)", () => {
     });
     expect(selection.full).toBe(false);
     expect(selection.checks).toContain("snackbar-conformance:check");
+    expect(selection.matrix.find(({ checks }) => checks.includes("snackbar-conformance:check"))?.browsers).toBe("chromium webkit");
     expect(selection.checks.length).toBeLessThan(30);
   });
 
-  test("patch release on a hot path runs the full matrix plus speed readings", () => {
+  test("patch release on a hot path keeps scoped checks and runs speed readings", () => {
     for (const file of ["src/core/dom.ts", "src/elements/define.ts", "src/theme/index.ts", "src/styles/abstract/_mixins.scss"]) {
       const res = classifyReleasePr({
         files: ["package.json", "CHANGELOG.md", file],
@@ -82,7 +83,7 @@ describe("release-scope (release PR into main)", () => {
       expect(res.releaseType).toBe("patch");
       expect(res.hotPath).toBe(true);
       expect(res.speedReadings).toBe(true);
-      expect(res.runAll).toBe(true);
+      expect(res.runAll).toBe(false);
     }
   });
 
@@ -133,11 +134,17 @@ describe("release-scope (release PR into main)", () => {
     }).releaseType).toBe("patch");
   });
 
-  test("patches on shared source and Sass partials select the full matrix", async () => {
+  test("patches on shared source and Sass partials run their dependent checks", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
+    const elements = await elementIndex(components);
     const imports = await componentImports(components);
-    for (const file of ["src/core/shapes/material.ts", "src/core/dom/create.ts", "src/styles/abstract/chips/_assist.scss"]) {
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    for (const [file, check] of [
+      ["src/core/shapes/material.ts", "ssr-progress-first-frame:check"],
+      ["src/core/dom/create.ts", "core:check"],
+      ["src/styles/abstract/chips/_assist.scss", "chip-expressive:check"],
+    ] as const) {
       const selection = select({
         files: ["package.json", "CHANGELOG.md", file],
         base: "main",
@@ -146,9 +153,12 @@ describe("release-scope (release PR into main)", () => {
         components,
         scripts,
         imports,
+        elements,
+        hotPathImporters,
       });
-      expect(selection.full, file).toBe(true);
-      expect(selection.matrix, file).toEqual(GROUPS);
+      expect(selection.full, file).toBe(false);
+      expect(selection.checks, file).toContain(check);
+      expect(selection.checks.length, file).toBeLessThan(GROUPS.flatMap((group) => group.checks).length);
     }
   });
 
@@ -165,17 +175,16 @@ describe("release-scope (release PR into main)", () => {
     expect(res.docsOnly).toBe(false);
   });
 
-  for (const [file, mapped] of [
-    ["src/styles/elements/_index.scss", false],
-    ["src/styles/elements/_button.scss", true],
+  for (const [file, owners, expectedChecks] of [
+    ["src/styles/elements/_index.scss", ["button", "snackbar", "chips"], ["button-part-position:check", "chip-expressive:check"]],
+    ["src/styles/elements/_button.scss", ["button"], ["button-part-position:check"]],
   ] as const) {
-    test(`patch release on ${file} selects the full browser matrix`, async () => {
+    test(`patch release on ${file} selects its closure with the checks' configured engines`, async () => {
       const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
       const components = await componentFolders();
       const elements = await elementIndex(components);
       const imports = await componentImports(components);
       const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-      expect(hotPathImporters.has(file)).toBe(mapped);
       const selection = select({
         files: ["package.json", "CHANGELOG.md", file],
         base: "main",
@@ -185,9 +194,23 @@ describe("release-scope (release PR into main)", () => {
         scripts,
         imports,
         elements,
+        hotPathImporters,
       });
-      expect(selection.full).toBe(true);
-      expect(selection.matrix).toEqual(GROUPS);
+      expect(selection.full).toBe(false);
+      const actualOwners = hotPathImporters.get(file) ?? new Set();
+      for (const owner of owners) expect(actualOwners.has(owner)).toBe(true);
+      for (const check of expectedChecks) expect(selection.checks).toContain(check);
+      expect(selection.checks).toContain("preupgrade:check");
+      expect(selection.checks).not.toContain("matrix:check");
+      if (owners.length === 1) {
+        expect([...actualOwners]).toEqual([...owners]);
+        expect(selection.checks).not.toContain("chip-expressive:check");
+      } else {
+        expect(actualOwners.has("ripple")).toBe(false);
+      }
+      for (const group of selection.matrix) {
+        expect(group.browsers).toBe(GROUPS.find(({ group: name }) => name === group.group)?.browsers);
+      }
     });
   }
 
@@ -209,10 +232,12 @@ describe("release-scope (release PR into main)", () => {
     }
   });
 
-  test("every element stylesheet patch takes the full browser matrix", async () => {
+  test("every element stylesheet patch keeps the pre-upgrade check without a full run", async () => {
     const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
     const components = await componentFolders();
+    const elements = await elementIndex(components);
     const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
     const files = readdirSync("src/styles/elements").filter((entry) => entry.endsWith(".scss"));
     expect(files.length).toBeGreaterThan(0);
     for (const name of files) {
@@ -225,9 +250,11 @@ describe("release-scope (release PR into main)", () => {
         components,
         scripts,
         imports,
+        elements,
+        hotPathImporters,
       });
-      expect(selection.full, file).toBe(true);
-      expect(selection.matrix, file).toEqual(GROUPS);
+      expect(selection.full, file).toBe(false);
+      expect(selection.checks, file).toContain("preupgrade:check");
     }
   });
 

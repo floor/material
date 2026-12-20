@@ -9,8 +9,8 @@
 // 2. Within a `patch` bump only:
 //    - `docs`: docs-only or changelog-only release; static checks only, no
 //      browser checks, no speed readings.
-//    - `patch`: changed component checks for an ordinary patch, or the full
-//      matrix plus speed readings when it touches a hot path (`src/core/`,
+//    - `patch`: dependent component checks, plus speed readings when the
+//      patch touches a hot path (`src/core/`,
 //      `src/elements/`, `src/theme/`, `src/styles/`).
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
@@ -223,13 +223,13 @@ export function classifyReleasePr({
     hotPath,
     speedReadings: hotPath,
     docsOnly: false,
-    runAll: hotPath,
+    runAll: false,
     library,
     checks,
     packageJsonVersionOnly,
     reason: hotPath
       ? `patch release (${oldVersion} -> ${newVersion}) on hot path: full set + speed readings`
-      : `patch release (${oldVersion} -> ${newVersion}): changed component checks`,
+      : `patch release (${oldVersion} -> ${newVersion}): dependent checks`,
   };
 }
 

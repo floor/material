@@ -625,6 +625,8 @@ export interface SelectInput {
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
   packageJsonVersionOnly?: boolean;
+  /** Components that use each hot-path source or stylesheet. */
+  hotPathImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -638,7 +640,7 @@ export interface SelectInput {
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -665,7 +667,6 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     };
   }
   const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
-  if (scopedPatch && files.some(isHotPath)) return whole("patch release touches a hot path: the full matrix");
   if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
@@ -674,8 +675,20 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const changed = new Set<string>();
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
+    if (scopedPatch && isHotPath(file)) {
+      for (const component of hotPathImporters?.get(file) ?? []) changed.add(component);
+      if (file.startsWith("src/styles/elements/")) {
+        checks.add("preupgrade:check");
+        continue;
+      }
+    }
     const asked = classify(file, components, scripts, elements);
-    if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+    if (asked.kind === "full") {
+      if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+      if (!hotPathImporters?.get(file)?.size) {
+        for (const check of SMOKE) checks.add(check);
+      }
+    }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
   }
@@ -683,7 +696,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
   for (const name of touched) {
-    if (!NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    if (scopedPatch || !NO_CHECK_OF_ITS_OWN.includes(name)) continue;
     return whole(changed.has(name)
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);
@@ -723,8 +736,6 @@ export const componentFolders = async (): Promise<Set<string>> => {
  * For hot-path patches (`src/core/`, `src/elements/`, `src/theme/`, `src/styles/`),
  * maps each hot-path source file to the set of components that transitively
  * import it (via TS relative imports or Sass `@use`/`@forward`/`@import`).
- * The release selector uses the full matrix until the browser runner supports
- * running the dependent checks in each engine.
  */
 export const collectHotPathImporters = (
   root: string,
@@ -765,13 +776,13 @@ export const collectHotPathImporters = (
     }
     return deps;
   };
-  const walkTsFiles = (dir: string, out: string[]): void => {
+  const filesUnder = (dir: string, extension: RegExp, out: string[]): void => {
     const abs = join(root, dir);
     if (!existsSync(abs)) return;
     for (const entry of readdirSync(abs, { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) walkTsFiles(rel, out);
-      else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(rel);
+      if (entry.isDirectory()) filesUnder(rel, extension, out);
+      else if (extension.test(entry.name)) out.push(rel);
     }
   };
   const walkFrom = (startFile: string, comp: string): void => {
@@ -791,10 +802,11 @@ export const collectHotPathImporters = (
   };
   for (const comp of components) {
     const compFiles: string[] = [];
-    walkTsFiles(`src/components/${comp}`, compFiles);
+    filesUnder(`src/components/${comp}`, /\.tsx?$/, compFiles);
     for (const f of compFiles) walkFrom(f, comp);
   }
   for (const [elFile, comp] of elements.byFile) {
+    record(elFile, comp);
     walkFrom(elFile, comp);
   }
 
@@ -813,42 +825,41 @@ export const collectHotPathImporters = (
     }
     return null;
   };
-  const walkSass = (entry: string, comp: string, includeEntry: boolean): void => {
-    const seen = new Set<string>([entry]);
+  const stripComments = (text: string): string =>
+    text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[ \t])\/\/[^\n]*/g, "$1");
+  const sassInputs = new Map<string, string[]>();
+  const sassDepsOf = (file: string): string[] => {
+    let inputs = sassInputs.get(file);
+    if (!inputs) {
+      inputs = sassImportSpecs(stripComments(readFileSync(join(root, file), "utf8")))
+        .map((spec) => resolveSass(file, spec))
+        .filter((target) => target !== null);
+      sassInputs.set(file, inputs);
+    }
+    return inputs;
+  };
+  const walkSass = (entry: string, visit: (file: string) => void): void => {
+    const seen = new Set<string>();
     const queue = [entry];
-    if (includeEntry) record(entry, comp);
     while (queue.length > 0) {
-      const cur = queue.pop()!;
-      const text = readFileSync(join(root, cur), "utf8");
-      for (const spec of sassImportSpecs(text)) {
-        const target = resolveSass(cur, spec);
-        if (!target || seen.has(target)) continue;
-        seen.add(target);
-        record(target, comp);
-        if (!includeEntry) {
-          // A component's own stylesheet is hot path too: record its owning
-          // component alongside the components that load it.
-          const targetComponent = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(target)?.[1];
-          if (targetComponent && components.has(targetComponent)) record(target, targetComponent);
-        }
-        queue.push(target);
-      }
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      visit(file);
+      for (const target of sassDepsOf(file)) queue.push(target);
     }
   };
+  const stylesheetOwners = new Map<string, Set<string>>();
   for (const comp of components) {
     const entry = `src/styles/components/_${comp}.scss`;
-    if (existsSync(join(root, entry))) walkSass(entry, comp, false);
+    if (existsSync(join(root, entry))) stylesheetOwners.set(entry, new Set([comp]));
   }
 
   // Element pre-upgrade sheets are compiled as their own entry and are not
   // imported by component sheets. Map each to its component from the real
   // references: the element source imports its component folder and names the
   // tags its specs declare; the sheet names those tags (c.host/tag/...) and
-  // shared element partials are reached through its Sass imports. A sheet with
-  // no such reference stays unmapped, so select() widens it instead of
-  // guessing from the filename.
-  const stripComments = (text: string): string =>
-    text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[ \t])\/\/[^\n]*/g, "$1");
+  // shared element partials are reached through its Sass imports.
   const elementSpecs = new Map<string, string>();
   const elementsSourceDir = join(root, "src/elements");
   if (existsSync(elementsSourceDir)) {
@@ -871,40 +882,31 @@ export const collectHotPathImporters = (
   const elementSheets = existsSync(elementStylesDir)
     ? readdirSync(elementStylesDir).filter((entry) => /^_.*\.scss$/.test(entry)).map((entry) => `src/styles/elements/${entry}`)
     : [];
-  const sheetComponents = new Map<string, Set<string>>();
-  const addSheetComponent = (sheet: string, comp: string): void => {
-    let set = sheetComponents.get(sheet);
-    if (!set) sheetComponents.set(sheet, (set = new Set()));
-    set.add(comp);
-  };
   for (const sheet of elementSheets) {
     const text = stripComments(readFileSync(join(root, sheet), "utf8"));
+    const owners = new Set<string>();
     for (const match of text.matchAll(/\b(?:host|declarations|overlay|tag)\(\s*["']([a-z0-9-]+)["']\s*\)/g)) {
       const comp = elementSpecs.get(match[1]!);
-      if (comp) addSheetComponent(sheet, comp);
+      if (comp) owners.add(comp);
     }
+    if (owners.size) stylesheetOwners.set(sheet, owners);
   }
-  // A shared partial affects every element sheet that imports it, directly
-  // or through another shared partial.
-  for (let changed = true; changed;) {
-    changed = false;
-    for (const sheet of elementSheets) {
-      const comps = sheetComponents.get(sheet);
-      if (!comps || comps.size === 0) continue;
-      const text = stripComments(readFileSync(join(root, sheet), "utf8"));
-      for (const spec of sassImportSpecs(text)) {
-        const target = resolveSass(sheet, spec);
-        if (!target || !target.startsWith("src/styles/elements/")) continue;
-        for (const comp of comps) {
-          const before = sheetComponents.get(target)?.size ?? 0;
-          addSheetComponent(target, comp);
-          if ((sheetComponents.get(target)?.size ?? 0) !== before) changed = true;
-        }
-      }
-    }
+  for (const [sheet, owners] of stylesheetOwners) {
+    walkSass(sheet, (file) => {
+      for (const comp of owners) record(file, comp);
+    });
   }
-  for (const [sheet, comps] of sheetComponents) {
-    for (const comp of comps) walkSass(sheet, comp, true);
+
+  // An aggregate entry (such as elements/_index.scss) affects the components
+  // whose owned sheets it loads. Record the closure on that entry only, so a
+  // change to one of the imported sheets keeps its own narrower scope.
+  const stylesheets: string[] = [];
+  filesUnder("src/styles", /\.scss$/, stylesheets);
+  for (const sheet of stylesheets) {
+    if (stylesheetOwners.has(sheet)) continue;
+    walkSass(sheet, (file) => {
+      for (const comp of stylesheetOwners.get(file) ?? []) record(sheet, comp);
+    });
   }
 
   return importers;
@@ -934,6 +936,9 @@ if (import.meta.main && process.argv[2] === "select") {
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
+    hotPathImporters: releaseType === "patch" && files?.some(isHotPath)
+      ? collectHotPathImporters(".", components, elements)
+      : undefined,
     components,
     scripts,
     imports: await componentImports(components),
