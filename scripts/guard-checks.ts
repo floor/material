@@ -28,8 +28,10 @@ import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups,
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
+import { compareMatrix } from "./conformance/matrix-changes";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
+import { hasSplitMatrix, readMatrixIndex } from "./conformance/matrix-store";
 
 export interface GuardCheck {
   check: string;
@@ -282,6 +284,13 @@ export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]
   // Tooling for the picker itself: its tests cover it.
   "scripts/guard-checks.ts": ["bun test test/build"],
 };
+
+/** Components the matrix comparison names between `base` and the current tree. */
+export async function matrixComponentsChanged(root: string, base: string | undefined): Promise<string[]> {
+  if (!hasSplitMatrix(root)) return [];
+  const { components } = await readMatrixIndex(root);
+  return (await compareMatrix(root, components, base)).components;
+}
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
   file.startsWith("src/styles/elements/") ||
@@ -545,7 +554,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -614,6 +623,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
     add("matrix:check", reason);
+  }
+  if (matrixChanged && matrixChanged.length > 0) {
+    add("matrix:check", `matrix comparison names components (${summarizeFiles(matrixChanged)})`);
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);
@@ -881,10 +893,11 @@ if (import.meta.main) {
     }
   }
   const root = process.cwd();
-  const [localPkg, components, matrixInputs] = await Promise.all([
+  const [localPkg, components, matrixInputs, matrixChanged] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
+    matrixComponentsChanged(root, baseCommit),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
@@ -893,7 +906,7 @@ if (import.meta.main) {
   const testFiles = headTree.exitCode === 0
     ? headTree.stdout.toString().split("\n").filter((file) => /\.test\.tsx?$/.test(file))
     : localTestFiles(root);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, matrixChanged, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   console.log(json
     ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
     : formatGuardChecks(checks, changelog));

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { matrixBindings, matrixInputs } from "./matrix-inputs";
 import {
@@ -9,6 +9,8 @@ const comparisonCode = [
   "scripts/conformance/matrix-inputs.ts",
   "scripts/conformance/matrix-hash.ts",
   "scripts/conformance/matrix-changes.ts",
+  "scripts/conformance/overrides.ts",
+  "scripts/conformance/resolver-rule-path.ts",
 ];
 
 function git(root: string, args: string[]) {
@@ -57,9 +59,11 @@ async function headInputs(root: string): Promise<Map<string, string>> {
 }
 
 async function baseInputs(root: string, base: string): Promise<Map<string, string>> {
-  // The temporary checkout sits under the repository root so module resolution
-  // from its scripts still finds the checkout's node_modules.
-  const parent = await mkdtemp(join(root, ".matrix-base-"));
+  // The temporary checkout sits under analysis/ so module resolution from its
+  // scripts still finds the checkout's node_modules and .gitignore covers it.
+  const analysis = join(root, "analysis");
+  await mkdir(analysis, { recursive: true });
+  const parent = await mkdtemp(join(analysis, "matrix-base-"));
   const tree = join(parent, "tree");
   try {
     const add = git(root, ["worktree", "add", "--detach", "--quiet", tree, base]);
