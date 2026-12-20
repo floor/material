@@ -391,7 +391,7 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
   const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript)) {
+  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript) || /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) {
     const checks = checksOfScript(checkScript, scripts);
     if (checks.length) return { kind: "checks", checks };
   }
@@ -532,9 +532,10 @@ export const checkExercises = async (
   const refsOfFile = new Map<string, Set<string>>();
   const refsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
-    // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
-    // dist/ reference is a component ref, already collected by the patterns above.
-    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
+    // Only modules under scripts/, browser-checks/ and test/fixtures/ are
+    // scanned; a src/ or dist/ reference is a component ref, already collected
+    // by the patterns above.
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
       return new Set();
     }
     let refs = refsOfFile.get(path);
@@ -576,13 +577,13 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
-      const file = `scripts/${match[1]!}`;
+    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
+      const file = match[1]!;
       const arg = match[2];
       // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
-      // menu-dense-padding, card-actions-gap) run only that named case (tagged in
-      // COVERS), not the full check-elements suite.
-      if (file === "scripts/check-elements.ts" && arg && arg !== "a" && arg !== "b") continue;
+      // menu-dense-padding, card-actions-gap), or of its spec, run only that
+      // named case (tagged in COVERS), not the full check-elements suite.
+      if ((file === "scripts/check-elements.ts" || file === "browser-checks/elements.pw.ts") && arg && arg !== "a" && arg !== "b") continue;
       for (const name of await refsOf(file)) covered.add(name);
     }
     if (covered.size) exercises.set(check, covered);
@@ -1000,7 +1001,7 @@ export const collectHotPathImporters = (
     const found = checkScriptFilesCache.get(check);
     if (found) return found;
     const command = pkgScripts[check] ?? "";
-    const queue = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
+    const queue = [...command.matchAll(/(?:scripts|browser-checks)\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
     const seen = new Set<string>();
     const collected: string[] = [];
     while (queue.length) {
@@ -1009,7 +1010,7 @@ export const collectHotPathImporters = (
       seen.add(file);
       if (!existsSync(join(root, file))) continue;
       collected.push(file);
-      if (!file.startsWith("scripts/")) continue;
+      if (!file.startsWith("scripts/") && !file.startsWith("browser-checks/")) continue;
       for (const dep of tsDepsOf(file)) {
         if (dep.startsWith("scripts/")) queue.push(dep);
         else if (!seen.has(dep)) {
@@ -1040,7 +1041,7 @@ export const collectHotPathImporters = (
     const matched = new Set<string>();
     for (const check of everyCheck()) {
       for (const file of scriptFilesOfCheck(check)) {
-        const text = file.startsWith("scripts/") ? readStripped(file) : "";
+        const text = file.startsWith("scripts/") || file.startsWith("browser-checks/") ? readStripped(file) : "";
         if (predicate(file, text)) {
           matched.add(check);
           break;
