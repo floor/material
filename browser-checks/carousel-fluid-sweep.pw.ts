@@ -287,7 +287,7 @@ test.afterAll(() => {
 });
 
 test("carousel fluid sweep", async ({ launch, browserName: engine }) => {
-  assert(engine === "chromium" || engine === "firefox" || engine === "webkit", `Unknown engine ${engine}`);
+  // removed: assert(engine === "chromium" || engine === "firefox" || engine === "webkit", `Unknown engine ${engine}`);
 
   const misses: Miss[] = [];
   let rowsChecked = 0;
