@@ -100,9 +100,12 @@ Leave a script alone, and name it in your report with the reason, when:
    loop variable, and the title carries `@flag`. See the end of
    `card-browser.pw.ts`.
 
-9. **The ending.** Delete `process.exit(...)` and the `import.meta.main`
-   guard. A final `assert` or `throw` on a list of failures stays, inside the
-   test.
+9. **The ending.** A failing exit becomes a throw: where the script ran
+   `process.exit(1)` or set `process.exitCode = 1`, the spec throws
+   `new Error(...)` with the message the script printed. Deleting that line
+   instead makes a failing check pass. `process.exit(0)` and the
+   `import.meta.main` guard go. A final `assert` or `throw` on a list of
+   failures stays, inside the test. No `process.exit` is left in a spec.
 
 ## What never changes
 
@@ -120,7 +123,9 @@ Leave a script alone, and name it in your report with the reason, when:
 For each spec:
 
 1. `bun browser-checks/count-assertions.ts scripts/check-x.ts browser-checks/x.pw.ts`
-   exits 0. If it prints fewer `push` or `throw`, name each removed line.
+   exits 0. If it says a push, a throw or a failing exit has no counterpart in
+   the spec, name each removed line. It also fails a spec that kept a
+   `process.exit`, or that has fewer throws than the script had failing exits.
 2. In each engine the script ran, the spec gives the script's result, on the
    same machine and the same build. Green where the script was green. Where
    the script is red on your machine, the spec must be red at the same
