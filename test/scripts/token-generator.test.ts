@@ -798,11 +798,18 @@ test("button spacing uses the label-only case and shadow colour needs elevation"
     part: "root", style: "boxShadow", shadowColour: true,
   });
   expect(rows.some(row => row.m3Token === prefix + "filled.container.shadow-color")).toBe(true);
+  expect(rows.find(row => row.m3Token === prefix + "label-text")).toMatchObject({
+    case: "filled/s/label-role", probe: { part: "text", style: "fontSize" }, spec: { value: "LabelLarge" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "small.label-text")).toMatchObject({
+    case: "filled/s/label-role", probe: { part: "text", style: "fontSize" }, spec: { value: "LabelLarge" },
+  });
+  expect(rows.find(row => row.m3Token === prefix + "xsmall.label-text")).toMatchObject({
+    case: "filled/xs/label-role", probe: { part: "text", style: "fontSize" }, spec: { value: "LabelLarge" },
+  });
   for (const token of ["label-text", "small.label-text", "xsmall.label-text"]) {
-    const entry = notMeasurable.find(row => row.token === prefix + token);
-    expect(entry?.reason).toContain("Roboto, 14px, weight 500, line-height 20px, tracking 0.1px");
+    expect(notMeasurable.some(row => row.token === prefix + token)).toBe(false);
     expect(manual.some(row => row.token === prefix + token)).toBe(false);
-    expect(rows.some(row => row.m3Token === prefix + token)).toBe(false);
   }
 });
 
