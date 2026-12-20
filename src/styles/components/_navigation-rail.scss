@@ -49,6 +49,9 @@ $snap: 0s linear $midpoint;
     // Inherited through the header slot and the FAB's own shadow root. Only
     // extended FABs consume it; no child method or event is involved.
     --#{base.$prefix}-extended-fab-compact: 0;
+    --#{base.$prefix}-extended-fab-label-track: 0fr;
+    // The FAB resizes with the rail's own width motion.
+    --#{base.$prefix}-extended-fab-resize: #{$spatial};
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -64,6 +67,7 @@ $snap: 0s linear $midpoint;
   }
   &--expanded &__header {
     --#{base.$prefix}-extended-fab-compact: initial;
+    --#{base.$prefix}-extended-fab-label-track: initial;
     padding-inline-start: 20px;
   }
   // Expanded, the menu button and the FAB share the 20dp start edge.

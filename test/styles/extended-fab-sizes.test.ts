@@ -39,7 +39,7 @@ for (const [size, height, icon, padding, gap, radius, fontSize, lineHeight, weig
 test('small is the configuration default and fallback geometry', () => {
   expect(createBaseConfig().size).toBe('small');
   expect(value(root, 'height')).toBe('var(--mtrl-extended-fab-height, 56px)');
-  expect(value(root, 'padding')).toBe('0 var(--mtrl-extended-fab-compact, var(--mtrl-extended-fab-padding, 16px))');
+  expect(value(root, 'padding')).toBe('0 var(--mtrl-extended-fab-padding, 16px)');
   expect(value(root, 'gap')).toBe('var(--mtrl-extended-fab-compact, var(--mtrl-extended-fab-gap, 8px))');
   expect(value(`${root}__text`, 'font-size')).toBe('16px');
   expect(value(`${root}__text`, 'margin')).toBe('0');
@@ -57,12 +57,15 @@ test('collapsed uses the corresponding FAB box with no residual spacing or icon 
   // Explicit collapse and the rail's inherited presentation share zero
   // width/spacing; min-width keeps each size at its corresponding FAB box.
   expect(value(selector, '--mtrl-extended-fab-compact')).toBe('0');
-  expect(value(root, 'width')).toBe('var(--mtrl-extended-fab-compact, auto)');
+  // The width stays `auto`: the label track (0fr to 1fr) and the gap carry the
+  // change, so it interpolates in both directions.
+  expect(value(selector, '--mtrl-extended-fab-label-track')).toBe('0fr');
+  expect(value(root, 'width')).toBe('auto');
   expect(value(root, 'min-width')).toBe('var(--mtrl-extended-fab-height, 56px)');
   expect(value(`${root}--fluid`, 'width')).toBe('var(--mtrl-extended-fab-compact, 100%)');
   expect(value(`${selector} ${root}__icon`, 'transform')).toBe('scale(1)');
-  expect(value(`${root}__text`, 'width')).toBe('var(--mtrl-extended-fab-compact, auto)');
-  expect(value(`${root}__text`, 'max-width')).toBe('var(--mtrl-extended-fab-compact, 280px)');
+  expect(value(`${root}__text`, 'grid-template-columns')).toBe('minmax(0, var(--mtrl-extended-fab-label-track, 1fr))');
+  expect(value(`${root}__text`, 'max-width')).toBe('280px');
   expect(value(`${root}__text`, 'opacity')).toBe('var(--mtrl-extended-fab-compact, 1)');
 });
 test('baseline: M3 baseline dimensions, asymmetric trailing padding, and LabelLarge type', () => {
