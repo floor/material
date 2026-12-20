@@ -71,7 +71,7 @@ function fixture() {
     "];",
     "",
   ].join("\n"));
-  for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes"]) {
+  for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
     write(root, `scripts/conformance/${name}.ts`, `// fixture ${name}\n`);
   }
   write(root, "conformance/reference.json", matrixJson(reference));
@@ -206,11 +206,12 @@ describe("matrix freshness comparison", () => {
 
   test("a change to the comparison's own code measures every component", async () => {
     const { root, base } = fixture();
-    write(root, "scripts/conformance/matrix-changes.ts", "// changed comparison\n");
-    expect(await changedComponents(root, ids, base)).toEqual(ids);
-    write(root, "scripts/conformance/matrix-changes.ts", "// fixture matrix-changes\n");
-    write(root, "scripts/conformance/matrix-inputs.ts", "// changed inputs\n");
-    expect(await changedComponents(root, ids, base)).toEqual(ids);
+    for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
+      const path = `scripts/conformance/${name}.ts`;
+      write(root, path, `// changed ${name}\n`);
+      expect(await changedComponents(root, ids, base)).toEqual(ids);
+      write(root, path, `// fixture ${name}\n`);
+    }
   });
 
   test("reference rules changed fails closed without a readable base", () => {

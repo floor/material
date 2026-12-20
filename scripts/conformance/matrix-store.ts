@@ -91,9 +91,9 @@ export function componentRecord<Row>(component: MatrixComponent<Row>): Component
   return { component };
 }
 
-/** Whether a committed record matches the component measured in check mode, row for row. */
-export function sameComponentRecord<Row>(committed: unknown, measured: MatrixComponent<Row>): boolean {
-  return canonicalJson(committed) === canonicalJson(componentRecord(measured));
+/** Whether committed record bytes match the component measured in check mode. */
+export function sameComponentRecord<Row>(committed: string | undefined, measured: MatrixComponent<Row>): boolean {
+  return committed === matrixJson(componentRecord(measured));
 }
 
 /** A single record is published atomically, and a matching record keeps its bytes and timestamp. */

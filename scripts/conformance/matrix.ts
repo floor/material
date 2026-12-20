@@ -940,7 +940,7 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
       const path = componentPath(component.id);
       const record = componentRecord(component);
       if (check) {
-        const committed = await Bun.file(join(root, path)).json().catch(() => undefined);
+        const committed = await Bun.file(join(root, path)).text().catch(() => undefined);
         if (!sameComponentRecord(committed, component)) {
           differences.push(path);
           await Bun.write(join(root, "analysis", "conformance-matrix-actual", `${component.id}.json`), matrixJson(record));
