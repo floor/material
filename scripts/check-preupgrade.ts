@@ -38,7 +38,33 @@ import { type Frame, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { THRESHOLD, MOVE_LIMIT, SIBLINGS, markOf, validateKnownMoves, type KnownMove } from "./preupgrade-moves";
 import { score, snapshot, type Box, type Point, type Snapshot } from "./preupgrade-score";
-import { cases, type PreupgradeCase } from "./fixtures/preupgrade-cases";
+import { cases as fixtureCases, type PreupgradeCase } from "./fixtures/preupgrade-cases";
+
+// Every select field variant (filled Expressive, outlined Expressive, baseline
+// filled), with and without a label and supporting text: the pre-upgrade host
+// and its siblings hold the same geometry and paint as the upgraded select.
+// These cases live here rather than in the shared fixture so the SSR and
+// shadow-style checks keep their existing cases and only this check widens.
+const selectVariantCases: PreupgradeCase[] = [
+  { element: "select", variant: "default", html: `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled label supporting-text", html: `<m-select label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled no-label", html: `<m-select aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled no-label supporting-text", html: `<m-select aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined label", html: `<m-select variant="outlined" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined label supporting-text", html: `<m-select variant="outlined" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined no-label", html: `<m-select variant="outlined" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined no-label supporting-text", html: `<m-select variant="outlined" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline label", html: `<m-select variant="baseline" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline label supporting-text", html: `<m-select variant="baseline" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline no-label", html: `<m-select variant="baseline" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline no-label supporting-text", html: `<m-select variant="baseline" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+];
+const cases: PreupgradeCase[] = fixtureCases.flatMap((item) => {
+  if (item.element !== "select") return [item];
+  if (item.variant === "default") return selectVariantCases;
+  if (item.variant === "variant=outlined" || item.variant === "supporting-text") return [];
+  return [item];
+});
 import { elements } from "../src/elements";
 import { renderElement } from "../dist/ssr/index.js";
 
