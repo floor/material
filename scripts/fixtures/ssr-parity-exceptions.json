@@ -54,5 +54,29 @@
     "server": "2048",
     "browser": "592",
     "issue": "The server paints a linear canvas at the fixed 2048 px first-paint bitmap, the same attributes a client has before layout. Once the bar is laid out, the bitmap is the canvas's own box at the device pixel ratio: the fixture page is 600 px wide and the bar is inset 4 px from each edge, so 592 px."
+  },
+  {
+    "element": "navigation-rail",
+    "phase": "settled",
+    "property": "host/shadow/0/1/0/style:--mtrl-navigation-rail-label-size",
+    "server": null,
+    "browser": "35px",
+    "issue": "The server cannot measure text, so a rail renders without the label width that sizes its expanded indicator; the indicator is the full pill until the first client frame measures each label in the expanded type scale and writes it on the item. The fixture labels measure 35px in the fixture page's fonts."
+  },
+  {
+    "element": "navigation-rail",
+    "phase": "settled",
+    "property": "host/shadow/0/1/1/style:--mtrl-navigation-rail-label-size",
+    "server": null,
+    "browser": "30px",
+    "issue": "The server cannot measure text, so a rail renders without the label width that sizes its expanded indicator; the indicator is the full pill until the first client frame measures each label in the expanded type scale and writes it on the item. The fixture labels measure 30px in the fixture page's fonts."
+  },
+  {
+    "element": "navigation-rail",
+    "phase": "settled",
+    "property": "host/shadow/0/1/2/style:--mtrl-navigation-rail-label-size",
+    "server": null,
+    "browser": "47px",
+    "issue": "The server cannot measure text, so a rail renders without the label width that sizes its expanded indicator; the indicator is the full pill until the first client frame measures each label in the expanded type scale and writes it on the item. The fixture labels measure 47px in the fixture page's fonts."
   }
 ]
