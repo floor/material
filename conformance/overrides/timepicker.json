@@ -102,5 +102,8 @@
    "line": 423,
    "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TimePicker.kt#L423"
   }
+ },
+ "timepicker/probe/scroll-field/container-height": {
+  "reason": "Measured 120px matches the Specs 120dp minimum the component keeps; the pinned md.comp.scroll-field.container.height token is 200dp, a recorded reference conflict with no paint change."
  }
 }

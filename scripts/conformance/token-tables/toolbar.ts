@@ -15,7 +15,6 @@ const tables: ComponentTables = {
     "docked.container.max-spacing": "bar",
     "external-space": "external-space",
     "external-edge": "external-edge",
-    "external-padding": "bar",
     button: "icon",
     "label-text": "labelText",
     icon: "iconGlyph",
@@ -29,6 +28,9 @@ const tables: ComponentTables = {
   propertyAliases: {
     "container.leading-space": "padding-left",
     "container.trailing-space": "padding-right",
+  },
+  approved: {
+    "md.comp.toolbar.floating.container.external-padding": "toolbar/m3/toolbar/floating/container/external-padding",
   },
   cases: [
     { match: { scope: "floating" }, fixtureCase: "floating/standard/base/light" },
