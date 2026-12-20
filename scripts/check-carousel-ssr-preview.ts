@@ -10,8 +10,10 @@
 // then upgrades the element with the client bundle and measures again.
 // Every per-item delta (box x/width, image x/width) must stay within 1 px.
 // Fluid rows server-render multi-browse, hero and hero-center into hosts of
-// 360, 600, 880 and 1200 px with no authored width, then compare each painted
-// item box at first paint and after upgrade in Chromium, Firefox and WebKit.
+// 360, 600, 700, 880 and 1200 px with no authored width, then compare each
+// painted item box at first paint and after upgrade in Chromium, Firefox and
+// WebKit. Each variant also starts at 360 px, resizes its host to 880 px
+// before upgrade, and must match the upgraded boxes at the resized width.
 //
 //   bun run scripts/check-carousel-ssr-preview.ts
 import assert from "node:assert/strict";
@@ -229,30 +231,41 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
 // Fluid contained carousels: no authored width on the host, only the width of
 // its parent. The preview must paint the upgraded boxes at every width.
 const FLUID_VARIANTS = ["multi-browse", "hero", "hero-center"] as const;
-const FLUID_WIDTHS = [360, 600, 880, 1200] as const;
+const FLUID_WIDTHS = [360, 600, 700, 880, 1200] as const;
 const fluidFailures: string[] = [];
 
-const runFluidSpec = async (context: BrowserContext, engine: string, variant: string, width: number): Promise<void> => {
+const runFluidSpec = async (
+  context: BrowserContext,
+  engine: string,
+  variant: string,
+  width: number,
+  resizeTo?: number,
+): Promise<void> => {
   const page = await context.newPage();
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(15_000);
+  const rowLabel = resizeTo === undefined ? `${width}px` : `${width}px resized to ${resizeTo}px`;
   try {
     const items = Array.from({ length: 6 }, (_, i) =>
       `<m-carousel-item src="${baseUrl}img/${i}.svg" label="Slide ${i + 1}"></m-carousel-item>`).join("");
     const markup = renderElement("m-carousel", { variant, style: "height:240px" }, items);
     await page.setContent(
       `<!doctype html><html><head><meta charset="utf-8"></head>` +
-      `<body style="margin:0"><div style="width:${width}px">${markup}</div></body></html>`,
+      `<body style="margin:0"><div id="frame" style="width:${width}px">${markup}</div></body></html>`,
       { waitUntil: "domcontentloaded" },
     );
     await page.addStyleTag({ content: css });
-    assert.equal(await page.evaluate(() => customElements.get("m-carousel")), undefined, `${engine} ${variant}@${width}: upgraded too early`);
+    assert.equal(await page.evaluate(() => customElements.get("m-carousel")), undefined, `${engine} ${variant}@${rowLabel}: upgraded too early`);
     await page.waitForFunction(() => {
       const imgs = [...document.querySelector("m-carousel")!.shadowRoot!.querySelectorAll<HTMLImageElement>(".mtrl-carousel__image")];
       return imgs.some((img) => img.complete && img.naturalWidth === 640 && img.naturalHeight === 480);
     });
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    if (resizeTo !== undefined) {
+      await page.evaluate((next: number) => { document.querySelector<HTMLElement>("#frame")!.style.width = `${next}px`; }, resizeTo);
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    }
     const before = await measure(page, false);
 
     await page.addScriptTag({ content: client });
@@ -279,7 +292,7 @@ const runFluidSpec = async (context: BrowserContext, engine: string, variant: st
       const aVisible = !!a && !a.hidden && a.inView > 0.5 && a.box[1] > 1;
       if (bVisible !== aVisible) {
         fluidFailures.push(
-          `${engine} ${variant}@${width}px item #${index}: visible at first paint=${bVisible} after upgrade=${aVisible}` +
+          `${engine} ${variant}@${rowLabel} item #${index}: visible at first paint=${bVisible} after upgrade=${aVisible}` +
           ` (before ${b ? `${b.box[0].toFixed(1)}+${b.box[1].toFixed(1)}${b.hidden ? " hidden" : ""}` : "absent"}` +
           `, after ${a ? `${a.box[0].toFixed(1)}+${a.box[1].toFixed(1)}${a.hidden ? " hidden" : ""}` : "absent"})`,
         );
@@ -294,13 +307,13 @@ const runFluidSpec = async (context: BrowserContext, engine: string, variant: st
         maxDelta = Math.max(maxDelta, delta);
         if (delta > TOLERANCE_PX) {
           fluidFailures.push(
-            `${engine} ${variant}@${width}px item #${index}: ${label} shifted ${delta.toFixed(1)}px at upgrade` +
+            `${engine} ${variant}@${rowLabel} item #${index}: ${label} shifted ${delta.toFixed(1)}px at upgrade` +
             ` (${bv.toFixed(1)} -> ${av.toFixed(1)})`,
           );
         }
       }
     }
-    console.log(`${engine} ${variant}@${width}px: items=${Object.keys(after).length} maxUpgradeΔ=${maxDelta.toFixed(1)}px`);
+    console.log(`${engine} ${variant}@${rowLabel}: items=${Object.keys(after).length} maxUpgradeΔ=${maxDelta.toFixed(1)}px`);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
@@ -313,6 +326,7 @@ const runFluid = async (): Promise<void> => {
     const run = async (context: BrowserContext): Promise<void> => {
       for (const variant of FLUID_VARIANTS) {
         for (const width of FLUID_WIDTHS) await runFluidSpec(context, engine, variant, width);
+        await runFluidSpec(context, engine, variant, 360, 880);
       }
     };
     if (engine === "chromium") {
