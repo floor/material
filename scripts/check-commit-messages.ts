@@ -24,12 +24,24 @@ export function commitMessageFindings(message: string) {
   });
 }
 
+export interface TerminalAgentContext {
+  parents?: number;
+  author?: string;
+  committer?: string;
+  merged?: boolean;
+}
+
+const BOT_IDENTITY = /\[bot\]|noreply@github\.com/i;
+
 /**
  * The commit message's final non-empty line must be the Agent trailer.
  * Co-authored-by trailers come before it; a Co-authored-by line after the
- * Agent line, or no Agent line at all, is a finding.
+ * Agent line, or no Agent line at all, is a finding. Merge commits, bot
+ * authors or committers, and commits already in the base branch are exempt.
  */
-export function terminalAgentFinding(message: string) {
+export function terminalAgentFinding(message: string, context: TerminalAgentContext = {}) {
+  if ((context.parents ?? 0) > 1 || context.merged ||
+      BOT_IDENTITY.test(context.author ?? "") || BOT_IDENTITY.test(context.committer ?? "")) return null;
   const lines = message.split(/\r?\n/);
   let index = lines.length - 1;
   while (index >= 0 && lines[index]!.trim() === "") index--;
@@ -63,25 +75,24 @@ function checkHistory(args: string[]): number {
   const base = refs[0] === undefined
     ? git("merge-base", git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").trim(), "HEAD").trim()
     : git("rev-parse", "--verify", "--end-of-options", `${refs[0]}^{commit}`).trim();
-  const records = git("log", "-z", "--format=%H%x00%B", `${base}..HEAD`, "--").split("\0");
-  // Commits already merged into an integration branch predate the terminal
-  // Agent rule; the trailer finding is recorded as historical, not blocked.
+  const records = git(
+    "log", "-z", "--format=%H%x00%P%x00%an%x00%ae%x00%cn%x00%ce%x00%B", `${base}..HEAD`, "--",
+  ).split("\0");
   const mergedRefs = ["origin/next", "origin/main"].filter(ref => gitQuiet("rev-parse", "--verify", "--quiet", `${ref}^{commit}`));
   let blocked = 0;
   let historical = 0;
-  for (let i = 0; i + 1 < records.length; i += 2) {
+  for (let i = 0; i + 6 < records.length; i += 7) {
     const sha = records[i]!;
-    const message = records[i + 1]!;
+    const parents = records[i + 1]!.trim().split(/\s+/).filter(Boolean);
+    const author = `${records[i + 2]} <${records[i + 3]}>`;
+    const committer = `${records[i + 4]} <${records[i + 5]}>`;
+    const message = records[i + 6]!;
     const reason = historicalExceptions[sha];
-    const terminal = terminalAgentFinding(message);
+    const merged = mergedRefs.some(ref => gitQuiet("merge-base", "--is-ancestor", sha, ref));
+    const terminal = terminalAgentFinding(message, { parents: parents.length, author, committer, merged });
     const findings = [
       ...commitMessageFindings(message).map(finding => ({ ...finding, historicalReason: reason })),
-      ...(terminal
-        ? [{
-          ...terminal,
-          historicalReason: reason ?? (mergedRefs.some(ref => gitQuiet("merge-base", "--is-ancestor", sha, ref)) ? "already merged" : undefined),
-        }]
-        : []),
+      ...(terminal ? [{ ...terminal, historicalReason: reason }] : []),
     ];
     for (const { line, match, text, historicalReason } of findings) {
       if (historicalReason && !strict) {

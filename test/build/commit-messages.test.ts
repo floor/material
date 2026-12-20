@@ -33,6 +33,23 @@ test("a commit without a terminal Agent line is refused", () => {
     .toEqual({ line: 3, match: "terminal Agent line", text: "A reviewer checked the result." });
 });
 
+test("merge commits are exempt from the terminal Agent rule", () => {
+  const message = "Merge 34dfae02619ebd36c8779c60f2f8f544ac3736c0 into 0fbebe63f77f3768f2ed44388c10503373da9340";
+  expect(terminalAgentFinding(message, { parents: 2, author: "Floor <admin@floor.io>", committer: "GitHub <noreply@github.com>" })).toBeNull();
+});
+
+test("bot-authored or bot-committed commits are exempt from the terminal Agent rule", () => {
+  const message = ["fix: generated change", "", "Agent: Gemini Neon 4 · orchestrator", "Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"].join("\n");
+  const author = "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>";
+  expect(terminalAgentFinding(message, { parents: 1, author, committer: author })).toBeNull();
+  expect(terminalAgentFinding(message, { parents: 1, author: "Floor <admin@floor.io>", committer: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>" })).toBeNull();
+});
+
+test("commits already in the base branch are not enforced", () => {
+  const message = ["conformance(button): measure the three tokens", "", "Agent: Gemini Neon 4 · orchestrator", "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>"].join("\n");
+  expect(terminalAgentFinding(message, { parents: 1, author: "Floor <admin@floor.io>", committer: "Floor <admin@floor.io>", merged: true })).toBeNull();
+});
+
 test("a merge attribution reports the exact line and a single seat match", () => {
   const seat = ["builder", "5"].join("-");
   const text = `Reviewed-by: GPT (${seat} issuecomment-7668977916)`;
