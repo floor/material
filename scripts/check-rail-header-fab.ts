@@ -79,7 +79,7 @@ export async function checkRailHeaderFab(): Promise<void> {
         return {
           rail: { left: clip.left + rail.clientLeft, right: clip.left + rail.clientLeft + rail.clientWidth, width: rail.clientWidth },
           button: bounds, label: text, text: rect(range), opacity: getComputedStyle(label).opacity,
-          overflowX: getComputedStyle(rail).overflowX,
+          overflowX: getComputedStyle(rail).overflowX, shadow: getComputedStyle(button).boxShadow,
         };
       });
       console.log(`${name}: ${JSON.stringify(m)}`);
@@ -89,6 +89,8 @@ export async function checkRailHeaderFab(): Promise<void> {
       const contained = (r: { left: number; right: number }) => r.left >= m.rail.left - 0.5 && r.right <= m.rail.right + 0.5;
       verify(`${name}: button contained by rail`, contained(m.button));
       verify(`${name}: rail width`, m.rail.width === (expanded ? 280 : 96));
+      // A FAB in the rail has no elevation (m3.material.io navigation rail).
+      verify(`${name}: no FAB elevation in the rail (box-shadow ${m.shadow})`, m.shadow === "none");
       if (expanded) {
         verify(`${name}: label visible and contained`, m.label.width > 0 && m.opacity === "1" && contained(m.label) && contained(m.text));
       } else {
