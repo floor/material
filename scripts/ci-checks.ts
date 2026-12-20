@@ -610,6 +610,10 @@ export interface SelectInput {
   fastTier?: boolean;
   /** The branch the pull request targets. Only `main` has a merge queue to run the full matrix before a merge. */
   base?: string;
+  /** Release PR scope (`minor`, `patch`, `docs`), set for `release/*` PRs into `main`. */
+  releaseType?: "minor" | "patch" | "docs";
+  /** True when `package.json` changed only its `version` field. */
+  packageJsonVersionOnly?: boolean;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -623,7 +627,7 @@ export interface SelectInput {
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -640,13 +644,24 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
-  if (!fastTier) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
+  if (releaseType === "docs") {
+    return {
+      full: false,
+      forced: false,
+      reason: "docs-only or changelog-only release: no browser checks",
+      checks: [],
+      matrix: [],
+    };
+  }
+  const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
+  if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
   for (const file of files) {
+    if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
     const asked = classify(file, components, scripts, elements);
     if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
@@ -704,6 +719,8 @@ if (import.meta.main && process.argv[2] === "select") {
   const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
   const components = await componentFolders();
   const elements = await elementIndex(components);
+  const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
+  const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -712,6 +729,8 @@ if (import.meta.main && process.argv[2] === "select") {
     runAll: process.env.CI_RUN_ALL === "true",
     fastTier: process.env.CI_FAST_TIER === "1",
     base: process.env.CI_BASE_REF || undefined,
+    releaseType,
+    packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     components,
     scripts,
     imports: await componentImports(components),

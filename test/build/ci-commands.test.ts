@@ -134,7 +134,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const check = workflow.jobs.check;
     expect(workflow.permissions?.statuses).toBeUndefined();
     for (const [name, job] of Object.entries(workflow.jobs)) {
-      expect(job.permissions?.statuses).toBe(name === "check" ? "write" : undefined);
+      expect(job.permissions?.statuses).toBe(name === "check" ? "write" : name === "changes" ? "read" : undefined);
     }
     expect(check.permissions).toEqual({ statuses: "write" });
     const status = check.steps.find(step => step.name === "Publish nightly status")!;
@@ -158,12 +158,37 @@ describe("CI (.github/workflows/ci.yml)", () => {
       expect(published.stdout.toString().trim().split("\n")).toEqual([
         "api", "--method", "POST", `repos/test/repo/statuses/${revision}`,
         "-f", "context=nightly", "-f", `state=${result === "success" ? "success" : "failure"}`,
+        "-f", `description=${result === "success" ? "nightly green" : "release blocked"}`,
         "-f", "target_url=https://github.example/test/repo/actions/runs/42", "--silent",
       ]);
     }
     const missing = publish("success", "");
     expect(missing.exitCode).toBe(1);
     expect(missing.stdout.toString()).not.toContain("statuses/");
+  });
+
+  test("blocks a release PR when the nightly status on next is red", () => {
+    const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
+    expect(gate).toBeDefined();
+    expect(gate.if).toContain("startsWith(github.head_ref, 'release/')");
+    const sha = "b".repeat(40);
+    const runGate = (state: string) => Bun.spawnSync(
+      ["bash", "-c", `gh() { printf '%s\\n' '${state}'; }\n` + gate.run],
+      { env: {
+        ...process.env, RELEASE_NEXT_SHA: sha,
+        GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
+      }, stdout: "pipe", stderr: "pipe" },
+    );
+    const red = runGate("failure");
+    expect(red.exitCode).toBe(1);
+    expect(red.stdout.toString()).toContain(`release blocked: nightly red on ${sha}`);
+    const err = runGate("error");
+    expect(err.exitCode).toBe(1);
+    expect(err.stdout.toString()).toContain(`release blocked: nightly red on ${sha}`);
+    const green = runGate("success");
+    expect(green.exitCode).toBe(0);
+    const pending = runGate("");
+    expect(pending.exitCode).toBe(0);
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -249,6 +274,7 @@ describe("CI (.github/workflows/ci.yml)", () => {
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
   // The changes job gates entry into CI and can prove that main is covered.
   const fullCi = "${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}";
+  const nonDocsRelease = "${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') && needs.changes.outputs.release_type != 'docs' }}";
   test("uses only the declared job filters and fails on check errors", () => {
     const browser = workflow.jobs.browser;
     const nightlySteps = ["conformance-firefox:check"].map(command =>
@@ -268,6 +294,8 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const ready = "needs.build.result == 'success' && needs.changes.result == 'success'";
     // The browser job runs when the selection is not empty; the comparators with the full matrix only.
     const filters: Record<string, string> = {
+      tests: nonDocsRelease,
+      build: nonDocsRelease,
       browser: `${ready} && needs.changes.outputs.browser == 'true' && ${affected}`,
       comparators: `${ready} && needs.changes.outputs.full == 'true' && ${affected}`,
       // Reads the changes job's outputs, and still runs when that job failed and the build did not.
@@ -452,10 +480,10 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("classifies a pull request before skipping browser jobs and comparators", () => {
     const changes = workflow.jobs.changes;
-    expect(changes.outputs?.library).toBe("${{ steps.classify.outputs.library }}");
-    expect(changes.outputs?.checks).toBe("${{ steps.classify.outputs.checks }}");
-    expect(changes.outputs?.docs_only).toBe("${{ steps.classify.outputs.docs_only }}");
-    expect(changes.outputs?.run_all).toBe("${{ steps.classify.outputs.run_all }}");
+    expect(changes.outputs?.library).toBe("${{ steps.release_scope.outputs.library || steps.classify.outputs.library }}");
+    expect(changes.outputs?.checks).toBe("${{ steps.release_scope.outputs.checks || steps.classify.outputs.checks }}");
+    expect(changes.outputs?.docs_only).toBe("${{ steps.release_scope.outputs.docs_only || steps.classify.outputs.docs_only }}");
+    expect(changes.outputs?.run_all).toBe("${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}");
     const script = changes.steps.map(step => step.run ?? "").join("\n");
     expect(script).toContain("README.md) ;;");
     expect(script).toContain("README.md|test/*");
@@ -474,9 +502,11 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const proof = changes.steps.find(step => step.run === "bun scripts/main-ci-proof.ts check");
     expect(proof?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
     expect(proof?.["continue-on-error"]).toBe(true);
-    for (const root of [staticJob, tests, build]) {
+    expect(staticJob.needs).toBe("changes");
+    expect(staticJob.if).toBe(fullCi);
+    for (const root of [tests, build]) {
       expect(root.needs).toBe("changes");
-      expect(root.if).toBe(fullCi);
+      expect(root.if).toBe(nonDocsRelease);
     }
     const size = pack.steps.findIndex(step => step.name === "Report and gate growth since the previous release");
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
@@ -512,7 +542,9 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(select?.if).toBeUndefined();
     expect(select?.["continue-on-error"]).toBeUndefined();
     expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
-    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.classify.outputs.run_all }}");
+    expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}");
+    expect(select?.env?.CI_RELEASE_TYPE).toBe("${{ steps.release_scope.outputs.release_type }}");
+    expect(select?.env?.CI_PACKAGE_JSON_VERSION_ONLY).toBe("${{ steps.release_scope.outputs.package_json_version_only }}");
     // The fast tier is a repository variable: unset, the selection is every check.
     expect(select?.env?.CI_FAST_TIER).toBe("${{ vars.CI_FAST_TIER }}");
     // And only for a pull request into the branch the merge queue protects.
