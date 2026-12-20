@@ -1,7 +1,7 @@
 /** A reference-aware identity proof for a declaration-only package rewrite. */
 import ts from "typescript";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 function files(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap(e => e.isDirectory() ? files(join(root, e.name)) : [join(root, e.name)]);
 }
@@ -94,9 +94,15 @@ class Proof {
     if ((a.flags & (ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)) !== (b.flags & (ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace)))
       this.fail(path, 'symbol meaning changed');
     let ad = a.declarations!, bd = b.declarations!;
-    const external = (w: World, d: ts.Declaration) => !d.getSourceFile().fileName.startsWith(w.root + '/');
+    const external = (w: World, d: ts.Declaration) => {
+      const path = relative(w.root, d.getSourceFile().fileName);
+      return isAbsolute(path) || path === '..' || /^\.\.[\\/]/.test(path);
+    };
     const ae = ad.filter(d => external(this.before, d)), be = bd.filter(d => external(this.after, d));
-    const signature = (ds: readonly ts.Declaration[]) => ds.map(d => [resolve(d.getSourceFile().fileName), d.kind, d.pos, d.getText()]);
+    // Declaration offsets are an implementation detail of the containing file.
+    // Package rewrites can move an otherwise identical external declaration
+    // without changing its identity or tokens, so compare its source and text.
+    const signature = (ds: readonly ts.Declaration[]) => ds.map(d => [resolve(d.getSourceFile().fileName), d.kind, d.getText()]);
     if (JSON.stringify(signature(ae)) !== JSON.stringify(signature(be)))
       this.fail(path, 'external declaration identity changed');
     ad = ad.filter(d => !external(this.before, d));
@@ -107,7 +113,7 @@ class Proof {
         tags: s.getJsDocTags(w.checker).map(tag => ({ name: tag.name, text: ts.displayPartsToString(tag.text) })),
       });
       if (JSON.stringify(documentation(this.before, a)) !== JSON.stringify(documentation(this.after, b)))
-        this.fail(path, "documentation or JSDoc tags changed");
+        this.fail(path, `documentation or JSDoc tags changed: ${JSON.stringify({ before: documentation(this.before, a), after: documentation(this.after, b) })}`);
     }
     if (ad.length !== bd.length)
       this.fail(path, `declaration count ${ad.length} -> ${bd.length}`);

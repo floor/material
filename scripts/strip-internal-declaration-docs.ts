@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { existsSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { printDeclarationModule } from "./build-modules";
 
 /**
@@ -127,6 +127,11 @@ function statementNameOf(stmt: ts.Statement): string | undefined {
   return undefined;
 }
 
+function isWithinRoot(root: string, file: string): boolean {
+  const path = relative(root, file);
+  return path === "" || (!isAbsolute(path) && path !== ".." && !path.startsWith(`..${process.platform === "win32" ? "\\" : "/"}`));
+}
+
 /**
  * Walk every `exports`-map `types` entry, resolve its re-exports, and follow
  * heritage clauses (`extends` / `implements`) and public-signature type
@@ -171,7 +176,7 @@ export async function collectImportableDeclarations(
       return undefined;
     }
     const sf = cur.getSourceFile();
-    if (!resolve(sf.fileName).startsWith(`${root}/`)) return undefined;
+    if (!isWithinRoot(root, resolve(sf.fileName))) return undefined;
     return cur;
   };
 
@@ -233,7 +238,7 @@ export async function collectImportableDeclarations(
   // Module augmentations contribute members to consumers even when no entry
   // directly re-exports the augmentation file.
   for (const sf of program.getSourceFiles()) {
-    if (!resolve(sf.fileName).startsWith(`${root}/`)) continue;
+    if (!isWithinRoot(root, resolve(sf.fileName))) continue;
     for (const stmt of sf.statements) {
       if (ts.isModuleDeclaration(stmt) && (ts.isStringLiteral(stmt.name) || stmt.flags & ts.NodeFlags.GlobalAugmentation)) {
         enqueueStatement(stmt, "ambient augmentation");
