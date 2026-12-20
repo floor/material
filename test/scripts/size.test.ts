@@ -12,11 +12,13 @@ import { brotliCompressSync, constants } from 'node:zlib';
 import {
   COMPONENTS,
   KNOWN_DEPS,
+  KNOWN_DEFERRED_DEPS,
   SCENARIO_DEFS,
   TABLE_CLOSE,
   TABLE_OPEN,
   buildScenario,
   brotliBytes,
+  leakFailures,
   missingMeasuredScenarios,
   renderSizesMarkdown,
   renderSizesTable,
@@ -63,6 +65,49 @@ describe('size gate', () => {
     for (const name of Object.keys(KNOWN_DEPS) as (keyof typeof KNOWN_DEPS)[]) {
       expect(names.has(name)).toBe(true);
       for (const dep of KNOWN_DEPS[name] ?? []) expect(names.has(dep)).toBe(true);
+    }
+  });
+
+  test('names only real components as deferred dependencies', () => {
+    const names = new Set(COMPONENTS.map((component) => component.name));
+    for (const name of Object.keys(KNOWN_DEFERRED_DEPS) as (keyof typeof KNOWN_DEFERRED_DEPS)[]) {
+      expect(names.has(name)).toBe(true);
+      for (const dep of KNOWN_DEFERRED_DEPS[name] ?? []) expect(names.has(dep)).toBe(true);
+    }
+  });
+
+  test('catches a leaked button marker in another scenario deferred chunk', async () => {
+    const markers = new Map([['button', ['button__progress']], ['badge', ['badge']]] as const);
+    const bundles = new Map([['badge', { initial: '', deferred: '..."button__progress"...' }]]);
+    const failures = leakFailures(
+      new Map([...bundles].map(([name, chunks]) => [name, chunks.initial])),
+      new Map([...bundles].map(([name, chunks]) => [name, chunks.deferred])),
+      markers,
+      () => new Set(['badge'] as const),
+      () => new Set(['badge'] as const),
+    );
+    expect(failures).toEqual([{ scenario: 'badge', leaked: 'button', marker: 'button__progress' }]);
+  });
+
+  test('a scenario that also imports button has button__progress in its deferred chunk', async () => {
+    const scenario = SCENARIO_DEFS.find((entry) => entry.name === 'badge')!;
+    const repoRoot = join(import.meta.dir, '../..');
+    mkdirSync(join(repoRoot, 'tmp'), { recursive: true });
+    const scratch = mkdtempSync(join(repoRoot, 'tmp', 'size-leak-'));
+    try {
+      const built = await buildScenario(repoRoot, { name: 'badge', imports: [...scenario.imports, 'createButton'] }, scratch);
+      if (typeof built === 'string') throw new Error(built);
+      const deferred = built.deferredTexts.join('\n');
+      expect(deferred.includes('"button__progress"') || deferred.includes("'button__progress'")).toBe(true);
+      expect(leakFailures(
+        new Map([['badge', built.texts.join('\n')]]),
+        new Map([['badge', deferred]]),
+        new Map([['button', ['button__progress']], ['badge', ['badge']]] as const),
+        () => new Set(['badge'] as const),
+        () => new Set(['badge'] as const),
+      )).toEqual([{ scenario: 'badge', leaked: 'button', marker: 'button__progress' }]);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
     }
   });
 
