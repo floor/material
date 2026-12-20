@@ -90,10 +90,15 @@ Leave a script alone, and name it in your report with the reason, when:
    arguments and write `const browser = await launch(options);`. Its
    `newContext`, `newPage` and `close` lines stay.
 
-8. **Flags.** One test for each command line that `package.json` gives the
-   script, and one for the bare command if the script is also run without
-   flags. `process.argv.includes("--flag")` becomes the loop variable, and the
-   title carries `@flag`. See the end of `card-browser.pw.ts`.
+8. **Flags.** A flag that only chooses the engine (`--engine=webkit`,
+   `--firefox`) is not a test: the project is the engine. Use `browserName`
+   where the script read the flag, and name in `engines(...)` the engines
+   `package.json` runs the script with; the bare command line is the script's
+   default engine. For any other flag: one test for each command line that
+   `package.json` gives the script, and one for the bare command if the script
+   is also run without flags. `process.argv.includes("--flag")` becomes the
+   loop variable, and the title carries `@flag`. See the end of
+   `card-browser.pw.ts`.
 
 9. **The ending.** Delete `process.exit(...)` and the `import.meta.main`
    guard. A final `assert` or `throw` on a list of failures stays, inside the
