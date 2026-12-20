@@ -10,7 +10,6 @@ const tables: ComponentTables = {
     container: "first",
     "state-layer": "firstLayer",
     "pressed.state-layer": "firstLayer",
-    "focus-visible.indicator.color": "focusRing",
   },
   cases: [
     { match: { state: "hover" }, fixtureCase: "multi-browse/hover" },

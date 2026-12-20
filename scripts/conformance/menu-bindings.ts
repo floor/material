@@ -67,7 +67,7 @@ export const menuCoverageSpecs: RowSpec[] = [
   ["item-top-space/segmented/rest", "Item top padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingTop"), "SegmentedMenuTokens.ItemTopSpace", "segmented"],
   ["item-trailing-space/segmented/rest", "Item end padding", "spacing", "segmented/light/unselected/rest", css("item", "paddingRight"), "SegmentedMenuTokens.ItemTrailingSpace", "segmented"],
   ["trailing-typography/segmented/rest", "Shortcut typography", "typography", "segmented/light/unselected/rest", css("shortcut", "fontWeight"), "SegmentedMenuTokens.ItemTrailingSupportingTextFont", "segmented"],
-  ["item-gap/segmented/rest", "Gap between items within a group", "spacing", "segmented/light/unselected/rest", { part: "item", gap: "vertical", relativeTo: "second" }, "SegmentedMenuTokens.SegmentedGap", "segmented"],
+  ["item-gap/segmented/rest", "Gap between groups", "spacing", "segmented/light/unselected/rest", { part: "group", gap: "vertical", relativeTo: "secondGroup" }, "SegmentedMenuTokens.SegmentedGap", "segmented"],
   // Standard
   ["container-colour/standard/rest", "Item container colour", "colour", "standard/coverage/unselected/rest", itemBackground, "StandardMenuTokens.ItemContainerColor", "standard"],
   ["label-text-colour/standard/disabled", "Label colour", "colour", "standard/coverage/unselected/disabled", css("label", "color"), "StandardMenuTokens.ItemDisabledLabelTextColor", "standard"],
