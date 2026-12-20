@@ -138,14 +138,9 @@ describe("release-scope (release PR into main)", () => {
     const elements = await elementIndex(components);
     const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    // Pick a real src/core/ file imported by a proper subset of components.
-    const narrowedEntry = [...hotPathImporters.entries()].find(
-      ([file, comps]) => file.startsWith("src/core/") && comps.size > 0 && comps.size < components.size,
-    );
-    expect(narrowedEntry).toBeDefined();
-    const [hotFile] = narrowedEntry!;
+    // Narrow src/core/ file (used by a subset of components with browser checks).
     const selection = select({
-      files: ["package.json", "CHANGELOG.md", hotFile],
+      files: ["package.json", "CHANGELOG.md", "src/core/shapes/material.ts"],
       event: "pull_request",
       base: "main",
       fastTier: false,
@@ -159,7 +154,23 @@ describe("release-scope (release PR into main)", () => {
     });
     expect(selection.full).toBe(false);
     expect(selection.checks.length).toBeGreaterThan(0);
-    expect(selection.checks.length).toBeLessThan(200);
+    expect(selection.checks.length).toBeLessThan(30);
+
+    // Universal src/core/ file (imported by components without their own browser check) fails closed to full.
+    const universal = select({
+      files: ["package.json", "CHANGELOG.md", "src/core/dom/create.ts"],
+      event: "pull_request",
+      base: "main",
+      fastTier: false,
+      releaseType: "patch",
+      packageJsonVersionOnly: true,
+      hotPathImporters,
+      components,
+      scripts,
+      imports,
+      elements,
+    });
+    expect(universal.full).toBe(true);
   });
 
   test("version decides first: minor bump with only CHANGELOG and package.json is still minor", () => {
@@ -181,13 +192,8 @@ describe("release-scope (release PR into main)", () => {
     const elements = await elementIndex(components);
     const imports = await componentImports(components);
     const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
-    const stylePartial = [...hotPathImporters.entries()].find(
-      ([file, comps]) => file.startsWith("src/styles/") && !file.startsWith("src/styles/components/") && comps.size > 0 && comps.size < components.size,
-    );
-    expect(stylePartial).toBeDefined();
-    const [partialFile] = stylePartial!;
     const selection = select({
-      files: ["package.json", "CHANGELOG.md", partialFile],
+      files: ["package.json", "CHANGELOG.md", "src/styles/abstract/chips/_assist.scss"],
       event: "pull_request",
       base: "main",
       fastTier: false,
@@ -200,7 +206,9 @@ describe("release-scope (release PR into main)", () => {
       elements,
     });
     expect(selection.full).toBe(false);
-    expect(selection.matrix.some((g) => g.browsers.includes("firefox") || g.browsers.includes("webkit"))).toBe(true);
+    expect(selection.checks.length).toBeGreaterThan(0);
+    expect(selection.checks.length).toBeLessThan(40);
+    expect(selection.matrix.some((g) => g.browsers.includes("firefox") && g.browsers.includes("webkit"))).toBe(true);
   });
 
   test("main-ci-proof accepts scoped patch and docs receipts for patch tags, and rejects them on minor tags", async () => {
