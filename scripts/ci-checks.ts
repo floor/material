@@ -577,9 +577,15 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
+    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
       const file = match[1]!;
-      const arg = match[2];
+      const rest = match[2]!.trim().split(/\s+/);
+      // The case a run names: a script's first argument, or the tag that ends
+      // a spec's -g (--grep) pattern, as in `-g '@card-actions-gap$'`.
+      const grep = rest.findIndex((word) => word === "-g" || word === "--grep");
+      const arg = file.startsWith("browser-checks/")
+        ? grep >= 0 ? /@([\w-]+)/.exec(rest[grep + 1] ?? "")?.[1] : undefined
+        : /^[a-z0-9-]+/.exec(rest[0] ?? "")?.[0];
       // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
       // menu-dense-padding, card-actions-gap), or of its spec, run only that
       // named case (tagged in COVERS), not the full check-elements suite.
