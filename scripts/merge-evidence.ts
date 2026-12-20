@@ -42,7 +42,11 @@ export interface Comment {
   isMinimized?: boolean;
 }
 
-export interface Review extends Comment {
+export interface Review {
+  id?: number;
+  user?: { login?: string; type?: string };
+  author_association?: string;
+  body: string | null;
   state: string;
   commit_id?: string;
   submitted_at?: string;
@@ -402,7 +406,7 @@ const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvi
     else if (review.state === "CHANGES_REQUESTED") verdict = "changes";
     else verdict = commentVerdict(review.body ?? "", head);
     if (!verdict) continue;
-    events.push({ lab, verdict, at: review.submitted_at ?? review.created_at ?? "", seq: seq++ });
+    events.push({ lab, verdict, at: review.submitted_at ?? "", seq: seq++ });
   }
   return events;
 };
