@@ -29,6 +29,18 @@ export async function matrixBindings(root: string): Promise<BindingReader> {
   return import(join(root, "scripts/conformance/matrix-bindings.ts")) as Promise<BindingReader>;
 }
 
+/** Resolve a relative import under scripts/conformance/ to a file, never a folder. */
+function resolveClosureFile(root: string, fromPath: string, spec: string): string | null {
+  if (!spec.startsWith(".")) return null;
+  const base = posix.normalize(posix.join(posix.dirname(fromPath), spec));
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+    if (!candidate.startsWith("scripts/conformance/")) continue;
+    const full = join(root, candidate);
+    if (existsSync(full) && statSync(full).isFile()) return candidate;
+  }
+  return null;
+}
+
 /** The head's matrix-bindings.ts and the value imports it reaches inside scripts/conformance/. */
 export async function matrixBindingsClosure(root: string): Promise<string[]> {
   const start = "scripts/conformance/matrix-bindings.ts";
@@ -40,6 +52,10 @@ export async function matrixBindingsClosure(root: string): Promise<string[]> {
     queue.push(path);
   };
   add(start);
+  // token-generator.ts line 225 loads the 39 tables under this folder with a
+  // require() of a computed path, which no import scan can see. The folder is
+  // named explicitly so a change to any table fails closed too.
+  add("scripts/conformance/token-tables/");
   while (queue.length > 0) {
     const path = queue.pop()!;
     const full = join(root, path);
@@ -48,14 +64,16 @@ export async function matrixBindingsClosure(root: string): Promise<string[]> {
     const source = await readFile(full, "utf8");
     for (const edge of parseModule(source).imports) {
       if (/^(?:import|export)\s+type\b/.test(edge.text)) continue;
-      const resolved = resolveScript(root, path, edge.spec);
+      const resolved = resolveClosureFile(root, path, edge.spec);
       if (resolved) {
         add(resolved);
         continue;
       }
       if (!edge.spec.startsWith(".")) continue;
       const base = posix.normalize(posix.join(posix.dirname(path), edge.spec));
-      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) add(candidate);
+      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, `${base}.js`, posix.join(base, "index.ts")]) {
+        if (candidate.startsWith("scripts/conformance/")) add(candidate);
+      }
     }
   }
   return [...seen].sort();

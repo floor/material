@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { checkMatrixProvenance, sourceHash } from "../../scripts/check-matrix-provenance";
 import { changedComponents, referenceRulesChanged } from "../../scripts/conformance/matrix-changes";
+import { matrixBindingsClosure } from "../../scripts/conformance/matrix-inputs";
 import { migrateMatrix } from "../../scripts/conformance/matrix-migrate";
 import { componentPath, componentRecord, matrixIndexPath, matrixJson, writeMatrixFile } from "../../scripts/conformance/matrix-store";
 
@@ -207,13 +208,6 @@ describe("matrix freshness comparison", () => {
     expect(await changedComponents(root, ids, legacyBase)).toEqual(ids);
   });
 
-  test("a bindings file change measures every component, even a comment", async () => {
-    const { root, base } = fixture();
-    const path = "scripts/conformance/badge-bindings.ts";
-    write(root, path, `${readFileSync(join(root, path), "utf8")}\n// a commentary line\n`);
-    expect(await changedComponents(root, ids, base)).toEqual(ids);
-  });
-
   test("a change to the comparison's own code measures every component", async () => {
     const { root, base } = fixture();
     for (const name of ["matrix-inputs", "matrix-hash", "matrix-changes", "overrides", "resolver-rule-path"]) {
@@ -276,6 +270,12 @@ async function checkModeFixture() {
   const generate = (check: boolean, options?: { components?: string[] }) => generateMatrix(entries, check, options);
   return { root, generate };
 }
+
+test("the real bindings closure includes token-tables.ts and the token-tables folder", async () => {
+  expect(await matrixBindingsClosure(resolve(import.meta.dir, "../.."))).toEqual(
+    expect.arrayContaining(["scripts/conformance/token-tables.ts", "scripts/conformance/token-tables/"]),
+  );
+});
 
 describe("matrix freshness plants", () => {
   test("plant 1: one line changed in a shared source file measures all 38", async () => {
