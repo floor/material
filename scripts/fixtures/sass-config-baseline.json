@@ -445,7 +445,7 @@
     "core/scroll/window.js": "1915087de4b9b0d35db4f3ffe5feb1fcd1f22c88cd8216fd69fa42b1b9c8d353",
     "core/shapes/cubic.js": "b994d3229caefac1aaa79cff1c6488a76fb859a2ff7a2386ca0ef06b1640b4c7",
     "core/shapes/index.js": "1f66a5623b1bd155966fa5e1daa826e446903ab824728752c06bf6d95b3317b8",
-    "core/shapes/material.js": "68968552009dbd1d37a2356b2c6733bd48a21cd39bf4f7602bb8c1aeb28d9a5e",
+    "core/shapes/material.js": "5bc3e325ffd4ae7201cdca3433eb2212549fc84423e3d6cb4a02ecefde7c66ab",
     "core/shapes/polygon.js": "a1fa3dfe27750855948932d03c14490f5fbd5ecddf6cb9d2167f161b375d9b93",
     "core/state/emitter.js": "006ed68524f12f576510ba0a878a9fdf11a326223f961689e4c8a69487c22d34",
     "core/state/events.js": "8050ea03396e99c514324cc87ae5cfa0148054fdde1d6cd006431fd63aa7d8f8",
