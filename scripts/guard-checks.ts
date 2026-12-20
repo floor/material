@@ -21,6 +21,8 @@
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
+// The JSON plan includes the engines for a merge into next. CI_LABELS can
+// request Firefox and/or WebKit for a browser-specific fix.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";
@@ -47,6 +49,20 @@ export interface GuardPick {
   reason: string;
 }
 
+type BrowserEngine = "chromium" | "firefox" | "webkit";
+
+const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
+  ["carousel-layout-padding-chromium:check", "chromium"],
+  ["carousel-layout-padding-webkit:check", "webkit"],
+  ["carousel-fluid-sweep-firefox:check", "firefox"],
+  ["carousel-fluid-sweep-webkit:check", "webkit"],
+  ["conformance-firefox:check", "firefox"],
+  ["scaffold-webkit-zoom:check", "webkit"],
+]);
+
+const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
+  ["chromium", ...(["firefox", "webkit"] as const).filter(engine => labels.includes(`browser:${engine}`))];
+
 export interface PackageJsonDiff {
   scriptsOnly: boolean;
   added: string[];
@@ -61,6 +77,7 @@ export interface CiChecksDiff {
 
 export interface GuardInput {
   files: readonly string[];
+  labels?: readonly string[];
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
@@ -545,7 +562,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -609,7 +626,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     }
   }
 
-  const matrixFiles = effectiveFiles.filter((file) => file.startsWith("src/") || matrixInputs.has(file));
+  const matrixFiles = effectiveFiles.filter(file =>
+    file.startsWith("src/") || file.startsWith("conformance/") ||
+    file.startsWith("scripts/conformance/") || matrixInputs.has(file));
   if (matrixFiles.length > 0) {
     const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
@@ -666,6 +685,12 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
   const explicitlyNamed = new Set<string>();
   for (const file of files) {
     for (const check of checksOfScript(file, scripts)) explicitlyNamed.add(check);
+    // Include direct edits even for fixed-engine checks outside browser groups.
+    for (const check of FIXED_BROWSER_ENGINES.keys()) {
+      if (!(scripts[check] ?? "").split(/\s+/).includes(file)) continue;
+      explicitlyNamed.add(check);
+      add(check, file);
+    }
   }
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) explicitlyNamed.add(name);
@@ -674,26 +699,36 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
   }
 
+  const engines = requestedEngines(labels);
   return ordered.filter(({ check }) => {
+    const engine = FIXED_BROWSER_ENGINES.get(check);
+    if (engine && !engines.includes(engine) && !explicitlyNamed.has(check)) return false;
+    if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
     if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
     return true;
   });
 }
 
-interface ChangelogComparison {
+interface GuardComparison {
   base: string;
   branch: string;
   head: string;
 }
 
-const printCommand = (check: string, changelog?: ChangelogComparison): string =>
-  check === "changelog:check" && changelog
-    ? `CHANGELOG_BASE=${changelog.base} CHANGELOG_BASE_REF=${changelog.branch} CHANGELOG_HEAD=${changelog.head} bun run ${check}`
-    : check;
+const printCommand = (check: string, comparison?: GuardComparison): string => {
+  if (!comparison) return check;
+  if (check === "changelog:check") {
+    return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
+  }
+  if (check === "matrix:check") {
+    return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
+  }
+  return check;
+};
 
-export const formatGuardChecks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): string =>
-  checks.map(({ check, reasons }) => `${printCommand(check, changelog)}  # ${reasons.join("; ")}`).join("\n");
+export const formatGuardChecks = (checks: readonly GuardCheck[], comparison?: GuardComparison): string =>
+  checks.map(({ check, reasons }) => `${printCommand(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
 
 /** Checks the static set runs. */
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
@@ -734,18 +769,29 @@ export const guardKind = (check: string): GuardKind => {
 };
 
 /** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
-export const guardCommand = (check: string, changelog?: ChangelogComparison): string => {
-  const printed = printCommand(check, changelog);
+export const guardCommand = (check: string, comparison?: GuardComparison): string => {
+  const printed = printCommand(check, comparison);
   return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
 };
 
 /** Machine-readable picks for the gate script: command, kind and reason for each check. */
-export const guardPicks = (checks: readonly GuardCheck[], changelog?: ChangelogComparison): GuardPick[] =>
+export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComparison): GuardPick[] =>
   checks.map(({ check, reasons }) => ({
-    command: guardCommand(check, changelog),
+    command: guardCommand(check, comparison),
     kind: guardKind(check),
     reason: reasons.join("; "),
   }));
+
+/** Attach execution engines to the picks without duplicating engine-independent jobs. */
+export function guardJobs(checks: readonly GuardCheck[], labels: readonly string[], comparison?: GuardComparison) {
+  const engines = requestedEngines(labels);
+  return checks.flatMap(({ check }) => {
+    const command = guardCommand(check, comparison);
+    const fixed = FIXED_BROWSER_ENGINES.get(check);
+    const jobEngines = fixed ? [fixed] : guardKind(check) === "browser" ? engines : [null];
+    return jobEngines.map(engine => ({ check, command, engine }));
+  });
+}
 
 function revParse(ref: string, ...options: string[]): string {
   const child = Bun.spawnSync(["git", "rev-parse", ...options, "--verify", "--end-of-options", ref], {
@@ -776,18 +822,16 @@ function changedFilesFromGit(range: string): string[] {
   return child.stdout.toString().split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-const localTestFiles = (root: string): string[] => {
-  const found: string[] = [];
-  const walk = (rel: string): void => {
-    for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
-      const path = rel ? `${rel}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) walk(path);
-      else if (/\.test\.tsx?$/.test(path)) found.push(path);
-    }
-  };
-  if (existsSync(join(root, "test"))) walk("test");
-  return found.sort();
-};
+function testFilesAtGitRef(ref: string): string[] {
+  const tree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", "-z", ref, "--", "test"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (tree.exitCode !== 0) {
+    throw new Error(`Could not list tests at ${ref}: ${tree.stderr.toString().trim()}`);
+  }
+  return tree.stdout.toString().split("\0").filter(file => /\.test\.tsx?$/.test(file));
+}
 
 function readTextAtGitRef(ref: string, path: string): string | null {
   const child = Bun.spawnSync(["git", "show", `${ref}:${path}`], { stdout: "pipe", stderr: "pipe" });
@@ -850,11 +894,13 @@ if (import.meta.main) {
   const baseCommit = revParse(`${baseRef}^{commit}`);
   const headCommit = revParse(`${headRef}^{commit}`);
   if (!baseCommit || !headCommit) throw new Error(`Invalid comparison range: ${range}`);
-  const changelog = {
+  const comparison = {
     base: baseCommit,
     branch: changelogBaseBranch(requestedBase, requestedBase === baseRef ? baseCommit : revParse(`${requestedBase}^{commit}`)),
     head: headCommit,
   };
+  // Read changed package scripts and CI definitions/manifests from the candidate's
+  // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
   if (files.includes("package.json")) {
@@ -880,6 +926,8 @@ if (import.meta.main) {
       ciChecksDiff = diffCiChecks(baseCi, headCi, { base, head });
     }
   }
+  // Unchanged package scripts, component folders, imports, Sass importers and
+  // known conformance inputs come from the base working tree.
   const root = process.cwd();
   const [localPkg, components, matrixInputs] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
@@ -889,12 +937,14 @@ if (import.meta.main) {
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
-  const headTree = Bun.spawnSync(["git", "ls-tree", "-r", "--name-only", headRef], { stdout: "pipe", stderr: "pipe" });
-  const testFiles = headTree.exitCode === 0
-    ? headTree.stdout.toString().split("\n").filter((file) => /\.test\.tsx?$/.test(file))
-    : localTestFiles(root);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
-  console.log(json
-    ? JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, changelog) })
-    : formatGuardChecks(checks, changelog));
+  const testFiles = testFilesAtGitRef(headCommit);
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
+  const checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  if (json) {
+    const picks = guardPicks(checks, comparison);
+    const jobs = guardJobs(checks, labels, comparison);
+    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
+  } else {
+    console.log(formatGuardChecks(checks, comparison));
+  }
 }
