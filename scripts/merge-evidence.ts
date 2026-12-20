@@ -796,15 +796,23 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
+    let statusWriteError: string | null = null;
     try {
-      await request(`statuses/${head}`, "POST", {
+      const statusResponse = await request(`statuses/${head}`, "POST", {
         state: "error",
         context: "merge-evidence",
         description: statusDescription(false, [`evidence read failed: ${reason}`]),
         ...(runUrl ? { target_url: runUrl } : {}),
       });
-    } catch {
-      // Preserve the original evidence-read failure.
+      if (!statusResponse.ok) {
+        const body = await statusResponse.text();
+        statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+      }
+    } catch (writeError) {
+      statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+    }
+    if (statusWriteError) {
+      throw new Error(`${reason}; ${statusWriteError}`);
     }
     throw error;
   }

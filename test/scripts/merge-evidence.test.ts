@@ -542,6 +542,21 @@ describe("merge evidence", () => {
         },
       );
     }
+
+    // If writing the error status itself is refused (e.g. HTTP 403), the CLI must fail loudly and report the 403.
+    await withMockGitHub(
+      defaultMockHandler({
+        reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
+        statusResponse: () => Response.json({ message: "Forbidden" }, { status: 403 }),
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        expect(res.stderr).toMatch(/403/);
+        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(true);
+      },
+    );
   });
 
   test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
