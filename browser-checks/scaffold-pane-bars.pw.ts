@@ -64,8 +64,19 @@ const loadPage = async (p: Page, html: string, width: number): Promise<void> => 
   await p.unroute(`${origin}/test`);
 };
 
+// Two frames start what a change starts: a pane that enters after a selection
+// change springs in from outside its box (@starting-style), its bars with it.
+// Settled is then no finite animation left running; the fit queries' paused
+// animation never finishes and is not waited for.
 const settle = async (p: Page): Promise<void> => {
-  await p.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  await p.evaluate(async () => {
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const running = () => document.getAnimations()
+      .filter((animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity);
+    for (let animations = running(); animations.length; animations = running()) {
+      await Promise.allSettled(animations.map((animation) => animation.finished));
+    }
+  });
 };
 
 const measureFactory = async (p: Page, panes: readonly string[]): Promise<Record<string, Box | null>> => {
