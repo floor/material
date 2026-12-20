@@ -49,7 +49,10 @@ export const failureLine = (output: string): string => {
   const lines = stripAnsi(output).split("\n").map((line) => line.trim()).filter(Boolean);
   const thrown = lines.findIndex((line) => /^error:\s/.test(line));
   const named = lines.findIndex((line) => /^\w*Error\b/.test(line));
-  const at = thrown !== -1 ? thrown : Math.max(0, named);
+  // A script that sets its exit code without throwing prints its failures
+  // last, on stderr, which follows stdout here: with no thrown line, the
+  // last line is the one reported.
+  const at = thrown !== -1 ? thrown : named !== -1 ? named : lines.length - 1;
   const head = lines[at]?.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)*/, "") ?? "";
   if (!head.endsWith(":")) return head.slice(0, 200);
   const stack = lines.findIndex((line, index) => index > at && /^at\s/.test(line));
@@ -173,7 +176,10 @@ if (mode === "selftest") {
   assert.equal(failureLine("FAIL chromium/ltr: dot\nAssertionError: logged, not thrown\nerror: Failed #1082 check (4 failure(s)).\n      at x"), "Failed #1082 check (4 failure(s)).");
   assert.equal(failureLine("error: PROTOTYPE_BASE_SHA must name the base\n generatedMessage: false,\n actual: undefined,\n      at x"), "PROTOTYPE_BASE_SHA must name the base");
   assert.equal(failureLine("TimeoutError: page.waitForFunction: Timeout 15000ms exceeded.\n log: [],\n      at x"), "page.waitForFunction: Timeout 15000ms exceeded.");
-  assert.equal(failureLine("ok one\nok two"), "ok one");
+  assert.equal(failureLine("ok one\nok two"), "ok two");
+  // What the script logged first is not what failed: its collected failures come last.
+  assert.equal(failureLine("inside: captured=true before=-61.2 after=-90.3\n4/5 cases passed\n\nlost capture: the drag moved the field before the loss"), "lost capture: the drag moved the field before the loss");
+  assert.equal(failureLine(""), "");
   assert.deepEqual(namedEngines('import { engines, test } from "./fixtures";\nengines("chromium", "webkit");\n'), ["chromium", "webkit"]);
   assert.deepEqual(namedEngines('import { engines as ranIn, test } from "./fixtures";\nconst engines = [1];\nranIn("firefox");\n'), ["firefox"]);
   assert.deepEqual(namedEngines('import { test } from "./fixtures";\n'), ["chromium", "firefox", "webkit"]);
