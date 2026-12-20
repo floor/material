@@ -1,0 +1,62 @@
+# Compares per-check verdicts after each nightly CI run and each pw-compare run
+# against the previous completed run of the same workflow, and reports checks
+# whose verdict changed while neither their spec, their script, nor `src/`
+# changed between the two heads. Reporting only: no retries, no auto-skip.
+name: Flake tracker
+
+on:
+  workflow_run:
+    workflows:
+      - "CI"
+      - "Script against spec"
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      workflow:
+        description: "Workflow to inspect (ci or pw-compare)"
+        required: false
+        type: choice
+        options:
+          - ci
+          - pw-compare
+        default: ci
+      run_id:
+        description: "Optional workflow run ID to compare against its previous run"
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: flake-tracker
+  cancel-in-progress: false
+
+jobs:
+  track-flakes:
+    name: Compare verdicts with previous run
+    if: >-
+      github.repository == 'floor/material' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion != 'cancelled' &&
+        github.event.workflow_run.conclusion != 'skipped' &&
+        ((github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+          github.event.workflow_run.event == 'schedule') ||
+         github.event.workflow_run.path == '.github/workflows/pw-compare.yml')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - name: Track flaky checks
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bun scripts/flake-tracker.ts
