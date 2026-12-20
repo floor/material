@@ -995,7 +995,7 @@ export const collectHotPathImporters = (
   };
   const checkScriptFilesCache = new Map<string, string[]>();
   const scriptFilesOfCheck = (check: string): string[] => {
-    let found = checkScriptFilesCache.get(check);
+    const found = checkScriptFilesCache.get(check);
     if (found) return found;
     const command = pkgScripts[check] ?? "";
     const queue = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
