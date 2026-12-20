@@ -11,6 +11,8 @@
  * test runner), and a spec that opens Chromium another way than its script:
  * a script that called `chromium.launch()` needs `plainChromium: true` or
  * `launchBrowser`, and a script that called `launchChromium()` neither.
+ * A script that takes its pages from `context.browser()` keeps those lines:
+ * fewer `.browser()` calls in the spec fail.
  * An assertion that only validated a removed engine flag is written in the
  * spec as a comment, `// removed: assert(...)`: those lines count, and are
  * printed.
@@ -37,6 +39,7 @@ const PATTERNS = {
   throw: /\bthrow\b/g,
   failExit: /process\.exit\(\s*(?!0\s*\))[^)]*\)|process\.exitCode\s*=\s*(?!0\b)/g,
   anyExit: /process\.exit\(/g,
+  profileBrowser: /\.browser\(\)/g,
 } as const;
 
 type Kind = keyof typeof PATTERNS;
@@ -77,6 +80,10 @@ if (scriptLaunchesPlain && /\bawait launch\(/.test(specText)) {
 }
 if (scriptUsesProfile && /plainChromium:\s*true/.test(specText)) {
   console.error("FAIL: the script launches Chromium with launchChromium(), and the spec sets plainChromium.");
+  process.exit(1);
+}
+if (spec.profileBrowser < script.profileBrowser) {
+  console.error(`FAIL: the script calls .browser() ${script.profileBrowser} time(s) and the spec ${spec.profileBrowser}. A page taken from context.browser() is in a new context: keep those lines and replace only launchChromium, with launch.`);
   process.exit(1);
 }
 if (spec.anyExit > 0) {

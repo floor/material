@@ -119,6 +119,12 @@ Leave a script alone, and name it in your report with the reason, when:
      `webkit.launch(options)` or `type.launch(options)` becomes
      `launchBrowser(options)`. It returns a browser in every engine.
 
+   - If the script took its pages from the profile's browser
+     (`context.browser()!.newPage(options)`), keep those lines too. Such a
+     page is in a new context of that browser, not in the persistent one, so
+     `page` with `contextOptions` is not the same thing. The counter fails a
+     spec with fewer `.browser()` calls than its script.
+
    The script's `newContext`, `newPage` and `close` lines stay, and a function
    that took the browser keeps taking it.
 
