@@ -1019,14 +1019,18 @@ jobs:
         env:
           PUBLISH: ${{ steps.plan.outputs.publish }}
           SKIP_REASON: ${{ steps.plan.outputs.skip_reason }}
+          LAST_PREVIEW: ${{ steps.plan.outputs.last_preview }}
+          SOURCE_SHA: ${{ steps.head.outputs.sha }}
         run: |
           if [ "$PUBLISH" = false ] && [ "$SKIP_REASON" = already-published-today ]; then
-            echo "A daily npm next preview was already published today (UTC)."
+            msg="Skipped preview publish: a daily npm next preview was already published today (UTC)."
           elif [ "$PUBLISH" = false ]; then
-            echo "npm next already contains this source revision."
+            msg="Skipped preview publish: next (${SOURCE_SHA:0:9}) has no new merge since ${LAST_PREVIEW:-the last preview}."
           else
-            echo "The current next revision has no eligible full CI proof."
+            msg="Skipped preview publish: next (${SOURCE_SHA:0:9}) has no eligible full CI proof."
           fi
+          echo "$msg"
+          { echo "### Preview publish skipped"; echo; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build the preview
         if: steps.proof.outputs.green == 'true'
