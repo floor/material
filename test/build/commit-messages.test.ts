@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { commitMessageFindings } from "../../scripts/check-commit-messages";
+import { commitMessageFindings, terminalAgentFinding } from "../../scripts/check-commit-messages";
 import { personaNames } from "../../scripts/public-names";
 
 test("ordinary prose and valid trailers pass", () => {
@@ -8,10 +8,29 @@ test("ordinary prose and valid trailers pass", () => {
     "",
     "A reviewer checked the result.",
     "",
-    "Agent: GPT Sol 6.2 · medium · builder",
     "Co-authored-by: Codex <noreply@openai.com>",
+    "Agent: GPT Sol 6.2 · medium · builder",
   ].join("\n");
   expect(commitMessageFindings(message)).toEqual([]);
+  expect(terminalAgentFinding(message)).toBeNull();
+});
+
+test("a Co-authored-by line after the Agent line is refused", () => {
+  const last = "Co-authored-by: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>";
+  const message = [
+    "conformance(button): measure the three tokens",
+    "",
+    "Body.",
+    "",
+    "Agent: Gemini Neon 4 · orchestrator",
+    last,
+  ].join("\n");
+  expect(terminalAgentFinding(message)).toEqual({ line: 6, match: "terminal Agent line", text: last });
+});
+
+test("a commit without a terminal Agent line is refused", () => {
+  expect(terminalAgentFinding("fix: keep the spread operator stable\n\nA reviewer checked the result.\n"))
+    .toEqual({ line: 3, match: "terminal Agent line", text: "A reviewer checked the result." });
 });
 
 test("a merge attribution reports the exact line and a single seat match", () => {
