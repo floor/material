@@ -237,9 +237,21 @@ export const cases: PreupgradeCase[] = [
   // item-width="256" keeps all three authored slides visible on exact integer pixels in both ordinary (256+8+256+8+40=568) and reduced motion.
   c("carousel", "default", `<m-carousel aria-label="Photos" item-width="256" style="width:600px;height:200px"><m-carousel-item src="${IMAGE}" alt="One">One</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Two">Two</m-carousel-item><m-carousel-item src="${IMAGE}" alt="Three">Three</m-carousel-item></m-carousel>`),
   c("menu", "default", `<m-menu anchor="nowhere"><m-menu-item value="a">Copy</m-menu-item><m-menu-item value="b">Paste</m-menu-item></m-menu>`),
-  c("select", "default", `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option><m-select-option value="dog">Dog</m-select-option></m-select>`),
-  c("select", "variant=outlined", `<m-select variant="outlined" label="Pet"><m-select-option value="cat">Cat</m-select-option></m-select>`),
-  c("select", "supporting-text", `<m-select label="Pet" supporting-text="Pick one"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  // Every select field variant (filled Expressive, outlined Expressive, baseline
+  // filled), with and without a label and supporting text: the pre-upgrade
+  // host and its siblings hold the same geometry as the upgraded select.
+  c("select", "default", `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "filled label supporting-text", `<m-select label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "filled no-label", `<m-select aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "filled no-label supporting-text", `<m-select aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "outlined label", `<m-select variant="outlined" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "outlined label supporting-text", `<m-select variant="outlined" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "outlined no-label", `<m-select variant="outlined" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "outlined no-label supporting-text", `<m-select variant="outlined" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "baseline label", `<m-select variant="baseline" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "baseline label supporting-text", `<m-select variant="baseline" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "baseline no-label", `<m-select variant="baseline" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
+  c("select", "baseline no-label supporting-text", `<m-select variant="baseline" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>`),
   c("split-button", "default", `<m-split-button>Send<m-menu-item value="later">Send later</m-menu-item></m-split-button>`),
   c("tooltip", "default", `<m-tooltip for="nowhere">Help text</m-tooltip>`),
   c("snackbar", "default", `<m-snackbar>Message sent</m-snackbar>`),
@@ -389,7 +401,7 @@ const ownBoxHosts: Record<string, number> = {
   radios: 144,
 };
 for (const [element, height] of Object.entries(ownBoxHosts)) {
-  const row = cases.find(c => c.element === element && c.variant === "default")!;
+  const row = cases.find(c => c.element === element && (c.variant === "default"))!;
   for (const dir of ["ltr", "rtl"]) {
     const typographies = dir === "ltr" ? ["default", "12/1", "12/2", "24/1", "24/2"] : ["default", "24/2"];
     for (const typography of typographies) {
