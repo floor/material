@@ -36,8 +36,11 @@ const runLabelMeasures = (starts: Iterable<() => LabelMeasure | null>): void => 
 const pendingLabelMeasures = new Set<() => LabelMeasure | null>();
 let labelMeasureFrame = 0;
 const scheduleLabelMeasure = (start: () => LabelMeasure | null): void => {
+    // No frames (a server render): nothing is laid out, so nothing to measure.
+    if (typeof requestAnimationFrame !== 'function')
+        return;
     pendingLabelMeasures.add(start);
-    if (labelMeasureFrame || typeof requestAnimationFrame !== 'function')
+    if (labelMeasureFrame)
         return;
     labelMeasureFrame = requestAnimationFrame(() => {
         labelMeasureFrame = 0;
@@ -183,7 +186,11 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         };
     };
     const measure = (): void => scheduleLabelMeasure(startMeasure);
+    // Measures this rail at once, taking it out of the frame's batch; a rail
+    // that is not connected keeps its queued measure.
     const measureNow = (): void => {
+        if (!hugs || destroyed || !root.isConnected)
+            return;
         pendingLabelMeasures.delete(startMeasure);
         runLabelMeasures([startMeasure]);
     };
@@ -244,6 +251,10 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
     const setExpanded = (value: boolean): NavigationRailComponent => {
         if (destroyed || expanded === value)
             return api;
+        // An expand animates to the pill's size: a measure still waiting
+        // for the frame (a new rail, or new items) runs now.
+        if (value && (!measured || pendingLabelMeasures.has(startMeasure)))
+            measureNow();
         expanded = value;
         startSwitch();
         synchronize();
