@@ -55,7 +55,8 @@ const spec = count(specPath);
 const scriptText = readFileSync(scriptPath, "utf8");
 const specText = readFileSync(specPath, "utf8");
 const removed = specText.match(/^\s*\/\/ removed: .*\bassert(?:\.\w+)?\(.*$/gm) ?? [];
-const scriptUsesProfile = /\blaunchChromium\b/.test(scriptText);
+// The profile launcher is the one imported from browser-profile: a script may name a function of its own launchChromium.
+const scriptUsesProfile = /from\s*"\.\/browser-profile"/.test(scriptText);
 const scriptLaunchesPlain = !scriptUsesProfile && /import\s*(?:type\s*)?\{[^}]*\bchromium\b[^}]*\}\s*from\s*"playwright"/.test(scriptText);
 const specPlain = /plainChromium:\s*true|\blaunchBrowser\b/.test(specText);
 for (const kind of Object.keys(PATTERNS) as Kind[]) {
