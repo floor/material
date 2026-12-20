@@ -1,3 +1,3 @@
 Section: Deprecated
 
-**Components**: `materialShape()`, `materialShapePath()` and `MaterialShapeName` are deprecated aliases. Use shape() instead. (#NNNN)
+**Components**: `materialShape()`, `materialShapePath()` and `MaterialShapeName` are deprecated aliases. Use shape() instead. (#1984)
