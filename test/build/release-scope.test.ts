@@ -187,7 +187,7 @@ describe("release-scope (release PR into main)", () => {
       expect(selection.full, file).toBe(true);
       expect(selection.checks.length, file).toBe(totalChecks);
       expect(selection.reason, file).toContain(file);
-      expect(selection.reason, file).toContain("every check by dependency");
+      expect(selection.reason, file).toContain(`every check depends on ${file}`);
       for (const expected of [
         "button-part-position:check",
         "chip-expressive:check",
@@ -220,7 +220,32 @@ describe("release-scope (release PR into main)", () => {
     });
     expect(badgeSelection.full).toBe(false);
     expect(badgeSelection.checks.length).toBeLessThan(totalChecks);
-    expect(badgeSelection.checks).toContain("core:check");
+    for (const check of ["tabs:check", "matrix:check", "elements:check:a", "elements:check:b", "shadow-styles:check", "preupgrade:check", "core:check"]) {
+      expect(badgeSelection.checks, `badge -> ${check}`).toContain(check);
+    }
+
+    // Pyramus's closure cases stay derived (full: false), never 256.
+    for (const file of [
+      "src/styles/themes/_vibrant.scss",
+      "src/theme/index.ts",
+      "src/elements/index.ts",
+      "scripts/generate-themes.ts",
+      "src/core/dom/create.ts",
+    ]) {
+      const s = select({
+        files: [file],
+        base: "main",
+        releaseType: "patch",
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        hotPathImporters,
+      });
+      expect(s.full, file).toBe(false);
+      expect(s.checks.length, file).toBeLessThan(totalChecks);
+    }
 
     const vibrantSelection = select({
       files: ["src/styles/themes/_vibrant.scss"],
@@ -254,8 +279,8 @@ describe("release-scope (release PR into main)", () => {
     expect(buttonSelection.checks.length).toBeLessThan(totalChecks);
     expect(buttonSelection.checks).toContain("button-part-position:check");
 
-    // src/ssr changes derive every component check that reads src/ssr, dist/ssr,
-    // or material/ssr alongside the ssr-* groups.
+    // src/ssr changes derive every component check whose script (or transitive
+    // import inside scripts/) reads src/ssr, dist/ssr, or material/ssr.
     const ssrSelection = select({
       files: ["src/ssr/render-element.ts"],
       base: "main",
@@ -268,9 +293,24 @@ describe("release-scope (release PR into main)", () => {
       hotPathImporters,
     });
     expect(ssrSelection.full).toBe(false);
-    for (const check of ["ssr:check:a", "ssr:check:b", "fab-menu-items:check", "menu-deferred:check", "preupgrade:check", "tabs-scrollable:check", "progress-hebrew-rtl:check"]) {
-      expect(ssrSelection.checks, check).toContain(check);
+    expect(ssrSelection.checks.length).toBeGreaterThan(54);
+    for (const check of [
+      "ssr:check:a", "ssr:check:b",
+      "tabs:check", "dialog-afteropen:check", "scaffold-adapters:check",
+      "typescale-consumers:check", "core:check", "card-actions-gap:check",
+      "menu-opening-focus:check", "menu-dense-padding:check",
+      "elements:check:a", "elements:check:b",
+      "fab-menu-items:check", "menu-deferred:check", "preupgrade:check",
+      "tabs-scrollable:check", "progress-hebrew-rtl:check",
+    ]) {
+      expect(ssrSelection.checks, `src/ssr -> ${check}`).toContain(check);
     }
+
+    // Floor tests per derivation so none can go silently empty when scripts move.
+    expect(hotPathImporters.derived.theme.size).toBeGreaterThanOrEqual(115);
+    expect(hotPathImporters.derived.ssr.size).toBeGreaterThanOrEqual(64);
+    expect(hotPathImporters.derived.badge.size).toBeGreaterThanOrEqual(85);
+    expect(hotPathImporters.derived.theme.has("theme-documents:check")).toBe(false);
   });
 
   test("theme generator inputs reach components that consume the theme tokens", async () => {

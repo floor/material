@@ -695,7 +695,7 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
     if (asked.kind === "component") changed.add(asked.name);
   }
   if (sharedInputs.length) {
-    return whole(`patch release covers every check by dependency for shared or unmapped inputs (${sharedInputs.join(", ")})`);
+    return whole(`every check depends on ${sharedInputs.join(", ")}`);
   }
   // A component that imports a changed one can break with it: it is touched too.
   const dependents = dependentsOf(changed, imports);
@@ -741,6 +741,11 @@ export const componentFolders = async (): Promise<Set<string>> => {
 interface ReleaseImporters {
   components: ReadonlyMap<string, ReadonlySet<string>>;
   checks: ReadonlyMap<string, ReadonlySet<string>>;
+  derived: {
+    theme: ReadonlySet<string>;
+    ssr: ReadonlySet<string>;
+    badge: ReadonlySet<string>;
+  };
 }
 
 /**
@@ -965,62 +970,94 @@ export const collectHotPathImporters = (
     }
   }
 
-  // Derive the browser checks that load theme Sass, packed theme CSS, or the
-  // runtime theme entry directly from what each check's script loads (rather
-  // than a hand list). Checks that use synthetic tokens (such as
-  // theme-documents:check) are not added here.
+  // One shared transitive-import walker used to derive theme, ssr, and badge
+  // checks directly from what each browser check's script (and its transitive
+  // relative imports / quoted fixture scripts inside scripts/) loads.
   const pkgPath = join(root, "package.json");
   const pkgScripts = existsSync(pkgPath)
     ? ((JSON.parse(readFileSync(pkgPath, "utf8")) as { scripts?: Record<string, string> }).scripts ?? {})
     : {};
-  const ssrLoadPattern = /(?:src\/ssr\b|dist\/ssr\b|material\/ssr\b)/;
-  const ssrChecks = new Set<string>();
-  for (const check of everyCheck()) {
-    if (check === CONFORMANCE || check === "matrix:variants:check") continue;
+  const strippedScriptCache = new Map<string, string>();
+  const readStripped = (file: string): string => {
+    let text = strippedScriptCache.get(file);
+    if (text !== undefined) return text;
+    text = stripComments(readFileSync(join(root, file), "utf8"));
+    strippedScriptCache.set(file, text);
+    return text;
+  };
+  const checkScriptFilesCache = new Map<string, string[]>();
+  const scriptFilesOfCheck = (check: string): string[] => {
+    let found = checkScriptFilesCache.get(check);
+    if (found) return found;
     const command = pkgScripts[check] ?? "";
-    for (const match of command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)) {
-      const full = join(root, match[0]);
-      if (!existsSync(full)) continue;
-      if (ssrLoadPattern.test(stripComments(readFileSync(full, "utf8")))) {
-        ssrChecks.add(check);
-        break;
+    const queue = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
+    const seen = new Set<string>();
+    const collected: string[] = [];
+    while (queue.length) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      if (!existsSync(join(root, file))) continue;
+      collected.push(file);
+      if (!file.startsWith("scripts/")) continue;
+      for (const dep of tsDepsOf(file)) {
+        if (dep.startsWith("scripts/")) queue.push(dep);
+        else if (!seen.has(dep)) {
+          seen.add(dep);
+          collected.push(dep);
+        }
+      }
+      const text = readStripped(file);
+      for (const match of text.matchAll(/["'`](?:\.?\/)?((?:scripts\/)?(?:fixtures\/|conformance\/)?[a-zA-Z0-9_./-]+\.[jt]sx?)["'`]/g)) {
+        const raw = match[1]!;
+        const candidates = raw.startsWith("scripts/")
+          ? [raw]
+          : [posix.normalize(posix.join(posix.dirname(file), raw)), `scripts/${raw}`];
+        for (const c of candidates) {
+          if (c.startsWith("scripts/") && existsSync(join(root, c))) {
+            queue.push(c);
+            break;
+          }
+        }
       }
     }
-  }
-  if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
-  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
-  const themeChecks = new Set<string>();
+    checkScriptFilesCache.set(check, collected);
+    return collected;
+  };
+  const checksLoading = (
+    predicate: (file: string, text: string) => boolean,
+    options: { includeConformance?: boolean } = {},
+  ): Set<string> => {
+    const matched = new Set<string>();
+    for (const check of everyCheck()) {
+      if (!options.includeConformance && (check === CONFORMANCE || check === "matrix:variants:check")) continue;
+      for (const file of scriptFilesOfCheck(check)) {
+        const text = file.startsWith("scripts/") ? readStripped(file) : "";
+        if (predicate(file, text)) {
+          matched.add(check);
+          break;
+        }
+      }
+    }
+    return matched;
+  };
   const recordCheck = (target: string, check: string): void => {
     let mapped = checks.get(target);
     if (!mapped) checks.set(target, (mapped = new Set()));
     mapped.add(check);
   };
-  for (const check of everyCheck()) {
-    if (check === CONFORMANCE || check === "matrix:variants:check") continue;
-    const command = pkgScripts[check] ?? "";
-    const entryScripts = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
-    if (!entryScripts.length) continue;
-    let loadsTheme = false;
-    const filesToInspect = new Set<string>(entryScripts);
-    for (const file of entryScripts) {
-      const full = join(root, file);
-      if (!existsSync(full)) continue;
-      const text = stripComments(readFileSync(full, "utf8"));
-      for (const match of text.matchAll(/["'](scripts\/fixtures\/[a-zA-Z0-9_./-]+\.ts)["']/g)) {
-        filesToInspect.add(match[1]!);
-      }
-    }
-    for (const file of filesToInspect) {
-      const full = join(root, file);
-      if (!existsSync(full)) continue;
-      const text = stripComments(readFileSync(full, "utf8"));
-      if (themeLoadPattern.test(text) || tsDepsOf(file).some((dep) => dep.startsWith("src/theme/"))) {
-        loadsTheme = true;
-        break;
-      }
-    }
-    if (loadsTheme) themeChecks.add(check);
-  }
+
+  // 1. SSR checks: every browser check whose script (or transitive import)
+  // reads src/ssr, dist/ssr, or material/ssr, alongside the ssr-* groups.
+  const ssrLoadPattern = /(?:src\/ssr\b|dist\/ssr\b|material\/ssr\b)/;
+  const ssrChecks = checksLoading((file, text) => file.startsWith("src/ssr/") || ssrLoadPattern.test(text));
+  if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
+
+  // 2. Theme checks: every browser check whose script (or transitive import)
+  // loads theme Sass, packed theme CSS, or src/theme/**. Checks using
+  // synthetic tokens (such as theme-documents:check) are not matched.
+  const themeLoadPattern = /(?:src\/styles\/themes\/|dist\/themes\/|material\/themes\b|@use\s+["']themes(?:\/|["'])|compile\(\s*["'`]themes\/|src\/theme\/|dist\/theme\b|material\/theme\b|dist\/core\/theme\b)/;
+  const themeChecks = checksLoading((file, text) => file.startsWith("src/theme/") || themeLoadPattern.test(text));
   for (const check of themeChecks) {
     for (const sheet of themeSheets) recordCheck(sheet, check);
     for (const file of themeSources) recordCheck(file, check);
@@ -1032,7 +1069,24 @@ export const collectHotPathImporters = (
     }
   }
 
-  return { components: importers, checks };
+  // 3. Badge checks: badge has no browser check of its own, so derive every
+  // check whose script (or transitive import) loads badge directly (including
+  // matrix:check, which measures conformance/badge.ts).
+  const badgeLoadPattern = /(?:components\/badge\b|elements\/badge\b|styles\/badge\b|material\/components\/badge\b|material\/elements\/badge\b|\bcreateBadge\b|<m-badge\b|["'`]m-badge["'`]|conformance\/badge\.ts)/;
+  const badgeChecks = checksLoading(
+    (file, text) => file.startsWith("src/components/badge/") || file === "src/elements/badge.ts" || badgeLoadPattern.test(text),
+    { includeConformance: true },
+  );
+  const badgeFiles: string[] = [];
+  filesUnder("src/components/badge", /\.[jt]sx?$/, badgeFiles);
+  for (const extra of ["src/elements/badge.ts", "src/styles/components/_badge.scss", "src/styles/elements/_badge.scss"]) {
+    if (existsSync(join(root, extra))) badgeFiles.push(extra);
+  }
+  for (const check of badgeChecks) {
+    for (const file of badgeFiles) recordCheck(file, check);
+  }
+
+  return { components: importers, checks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };
 };
 
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
