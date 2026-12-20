@@ -13,6 +13,7 @@ const tables: ComponentTables = {
     subhead: "subhead",
     action: "action",
     "action.state-layer": "action-state-layer",
+    "pressed.action.state-layer": "action-state-layer",
   },
   approved: {
     // Default (non-XR) M3 web/mobile context rows (m3.material.io/components/tooltips/specs, read 2026-12-09);
@@ -28,6 +29,8 @@ const tables: ComponentTables = {
     "md.comp.plain-tooltip.max-height": "tooltip/m3/plain-tooltip/max-height",
     "md.comp.plain-tooltip.supporting-text.font": "tooltip/m3/plain-tooltip/supporting-text/font",
     "md.comp.rich-tooltip.supporting-text.font": "tooltip/m3/rich-tooltip/supporting-text/font",
+    "md.comp.rich-tooltip.subhead.font": "tooltip/m3/rich-tooltip/subhead/font",
+    "md.comp.rich-tooltip.action.label-text.font": "tooltip/m3/rich-tooltip/action/label-text/font",
   },
   cases: [
     { match: { variant: "plain", state: "rest" }, fixtureCase: "plain/short/light" },
