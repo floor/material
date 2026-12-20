@@ -93,9 +93,13 @@ export function readCommitAgentTrailer(message: string | null | undefined): stri
   const clean = (message ?? "").trim()
     .replace(/(?:^|\r?\n)[ \t]*\(cherry picked from commit [0-9a-f]{40}\)[ \t]*$/i, "")
     .trimEnd();
-  const trailerBlock = clean.split(/\r?\n[ \t]*\r?\n/).at(-1) ?? "";
-  const matches = [...trailerBlock.matchAll(/^[ \t]*Agent:[ \t]*(.+?)[ \t]*·[ \t]*[a-z0-9-]+[ \t]*\r?$/gim)];
-  return matches.at(-1)?.[1]?.trim() ?? null;
+  const block = (clean.split(/\r?\n[ \t]*\r?\n/).at(-1) ?? "").split(/\r?\n/);
+  const trailers = block.map((line) => /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i.exec(line.trim()));
+  if (trailers.some((trailer) => !trailer)) return null;
+  const agents = trailers.filter((trailer) => trailer?.[1]?.toLowerCase() === "agent");
+  if (agents.length !== 1) return null;
+  const value = agents[0]?.[2] ?? "";
+  return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
 }
 
 export interface OpenPullHead {

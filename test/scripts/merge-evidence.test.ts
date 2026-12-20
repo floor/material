@@ -765,6 +765,13 @@ describe("merge evidence", () => {
       expect(commitAgentTrailer(signed + suffix)).toBe("Claude Opus 5.5");
     }
     expect(commitAgentTrailer(signed + "\n\nAnother paragraph")).toBeNull();
+    expect(commitAgentTrailer("fix: title\n\nProse before the trailer-looking line.\nAgent: Claude Opus 5.5 · builder")).toBeNull();
+    const duplicate = signed + "\nAgent: Gemini Neon 4 · builder";
+    expect(commitAgentTrailer(duplicate)).toBeNull();
+    const duplicateResult = await verifyEvidence(input({
+      commits: [{ sha: fixture.head, commit: { message: duplicate } }],
+    }));
+    expect(duplicateResult.gaps.join("\n")).toMatch(/has no terminal Agent trailer/i);
     const baseCommit = clone(fixture.commits[0]);
     const noTrailer = { sha: "a".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "feat: missing trailer" } };
     const unknownModel = { sha: "c".repeat(40), parents: [{ sha: "d".repeat(40) }], commit: { message: "feat: unknown\n\nAgent: Mystery 1 · builder" } };
