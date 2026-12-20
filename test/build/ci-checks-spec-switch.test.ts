@@ -3,12 +3,18 @@
 // The switch to the test runner changes a check's command from
 // `scripts/check-x.ts` to `browser-checks/x.pw.ts` and keeps its name. The
 // selector reads a check's files from its command, so the switch must not
-// change what it derives from them. What a script ran, the switched command
-// runs: a child check script the script spawned or imported and its spec no
-// longer names joins the parent's command, as its own spec when it has one
-// (CHILDREN lists them; the package.json switch adds the same). For every
-// check, with every converted script in package.json named by its spec
-// instead:
+// change what it derives from them. The switched commands are the ones the
+// runner takes (REAL_FORM shows them): `bun run scripts/check-x.ts` becomes
+// `bunx --bun playwright test browser-checks/x.pw.ts`, an engine argument
+// becomes `--project=<engine>`, and a case argument (a bare word or another
+// flag) becomes `-g '@case$'`, the tag that ends the spec's test title. What a
+// script ran, the switched command runs: a child check script the script
+// spawned or imported and its spec no longer names joins the parent's
+// command, as its own spec when it has one, unless a check of the same group
+// already runs it on its own line (CHILDREN lists them; the package.json
+// switch adds the same; LEFT_TO lists the siblings, whose findings then count
+// for the parent). For every check, with every converted script in
+// package.json switched:
 // - the components it exercises (checkExercises) are the same;
 // - a change to the spec picks the checks a change to the script picked (classify);
 // - its membership in the theme, SSR and badge sets (collectHotPathImporters) is the same.
@@ -57,27 +63,61 @@ const droppedChildren = (script: string): string[] => {
     .sort();
 };
 
-/** package.json's scripts with every converted script named by its spec, and the children its spec dropped after it. */
+const ENGINES = new Set(["chromium", "firefox", "webkit"]);
+
+/** The runner's command for a converted script and its arguments. */
+const runSpec = (spec: string, args: string[]): string => {
+  const projects: string[] = [];
+  const cases: string[] = [];
+  for (const arg of args) {
+    const engine = /^--(?:engine=)?([a-z]+)$/.exec(arg)?.[1];
+    if (engine && ENGINES.has(engine)) projects.push(`--project=${engine}`);
+    else cases.push(arg.replace(/^--/, ""));
+  }
+  if (cases.length > 1) throw new Error(`${spec}: more than one case in ${args.join(" ")}`);
+  return ["bunx --bun playwright test", spec, ...cases.map((name) => `-g '@${name}$'`), ...projects].join(" ");
+};
+
+/** A converted script's run in a command: `bun run scripts/check-x.ts` and its arguments, up to the next `&&`, `||`, `;` or `|`. */
+const SCRIPT_RUN = /\bbun(?:\s+run)?\s+(scripts\/check-[\w.-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g;
+
+const everyCheck = GROUPS.flatMap((group) => [...group.checks]);
+const groupOf = new Map(GROUPS.flatMap((group) => group.checks.map((check) => [check, group.checks] as const)));
+/** A check of the same group that runs the child alone, so the parent need not. */
+const runInGroup = (name: string, child: string): boolean =>
+  (groupOf.get(name) ?? []).some((other) => other !== name && scripts[other]?.trim() === `bun run ${child}`);
+
+/** package.json's scripts with every converted script run as its spec, and the children its spec dropped after it. */
 const CHILDREN: Record<string, string[]> = {};
+/** A parent's siblings in its group that run a child its spec dropped. */
+const LEFT_TO: Record<string, string[]> = {};
 const switched: Record<string, string> = Object.fromEntries(
   Object.entries(scripts).map(([name, command]) => {
     const added: string[] = [];
-    const words = command.split(/(\s+)/).map((word) => {
-      const spec = specOf(word);
-      if (!spec) return word;
-      for (const child of droppedChildren(word)) if (!added.includes(child) && !command.includes(child)) added.push(child);
-      return spec;
+    const replaced = command.replace(SCRIPT_RUN, (run, script: string, rest: string) => {
+      const spec = specOf(script);
+      if (!spec) return run;
+      for (const child of droppedChildren(script)) {
+        if (added.includes(child) || command.includes(child)) continue;
+        if (!runInGroup(name, child)) added.push(child);
+        else {
+          const sibling = (groupOf.get(name) ?? []).find((other) => other !== name && scripts[other]?.trim() === `bun run ${child}`)!;
+          (LEFT_TO[name] ??= []).push(sibling);
+        }
+      }
+      return runSpec(spec, rest.trim() ? rest.trim().split(/\s+/) : []);
     });
     if (added.length) CHILDREN[name] = added;
-    const chained = added.map((child) => (child.startsWith("browser-checks/") ? `bunx --bun playwright test ${child}` : `bun run ${child}`));
-    return [name, [words.join(""), ...chained].join(" && ")];
+    const chained = added.map((child) => (child.startsWith("browser-checks/") ? runSpec(child, []) : `bun run ${child}`));
+    return [name, [replaced, ...chained].join(" && ")];
   }),
 );
-const everyCheck = GROUPS.flatMap((group) => [...group.checks]);
 const switchedChecks = everyCheck.filter((check) => switched[check] !== scripts[check]);
 const convertedScripts = [...new Set(everyCheck.flatMap((check) => (scripts[check] ?? "").split(/\s+/)).filter((word) => specOf(word)))].sort();
 
 const sorted = (set: ReadonlySet<string> | undefined): string[] => [...(set ?? [])].sort();
+/** A check and the siblings that took the children its spec dropped. */
+const withSiblings = (check: string): string[] => [check, ...(LEFT_TO[check] ?? [])];
 
 let components: Set<string>;
 let elements: ElementIndex;
@@ -106,20 +146,44 @@ describe("the selector, with each check named by its spec instead of its script"
     expect(convertedScripts.length).toBeGreaterThan(100);
   });
 
-  test("the children the specs dropped, which join their parents' commands", () => {
+  test("every converted script is switched to the runner's form", () => {
+    const left = everyCheck.filter((check) => (switched[check] ?? "").split(/\s+/).some((word) => specOf(word)));
+    expect(left).toEqual([]);
+  });
+
+  test("the switched commands are the runner's, its engines as projects and its cases as -g tags", () => {
+    const run = "bunx --bun playwright test";
+    const named = ["elements:check", "elements:check:a", "elements:check:b", "card-actions-gap:check", "card-link:check", "carousel-fluid-sweep:check", "material-compat:check"];
+    // A copy: the matchers below must not reach the map the other tests read.
+    expect(Object.fromEntries(named.map((check) => [check, switched[check]]))).toEqual({
+      "elements:check": `${run} browser-checks/elements.pw.ts`,
+      "elements:check:a": `${run} browser-checks/elements.pw.ts -g '@a$'`,
+      "elements:check:b": expect.stringMatching(/^bunx --bun playwright test browser-checks\/elements\.pw\.ts -g '@b\$' && /),
+      "card-actions-gap:check": `${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' && ${run} browser-checks/elements.pw.ts -g '@card-actions-gap$' --project=webkit`,
+      "card-link:check": `${run} browser-checks/card-browser.pw.ts -g '@link-only$'`,
+      "carousel-fluid-sweep:check": `${run} browser-checks/carousel-fluid-sweep.pw.ts --project=chromium`,
+      "material-compat:check": expect.stringContaining(`${run} browser-checks/material-compat.pw.ts -g '@core$' --project=webkit`),
+    });
+  });
+
+  test("the children the specs dropped, which join their parents' commands or are left to a sibling that runs them", () => {
     expect(CHILDREN).toEqual({
       "dialog-afteropen:check": ["browser-checks/dialog-ssr-upgrade.pw.ts"],
-      "scaffold:check": ["browser-checks/scaffold-element.pw.ts", "browser-checks/scaffold-frame.pw.ts", "scripts/check-scaffold-package.ts"],
-      "scaffold-server:check": ["scripts/check-scaffold-server-package.ts"],
+      "scaffold:check": ["browser-checks/scaffold-element.pw.ts", "browser-checks/scaffold-frame.pw.ts"],
+    });
+    expect(LEFT_TO).toEqual({
+      "scaffold:check": ["scaffold-package:check"],
+      "scaffold-server:check": ["scaffold-server-package:check"],
     });
   });
 
   test("every check exercises the same components", async () => {
     const before = await checkExercises(scripts, components, elements);
     const after = await checkExercises(switched, components, elements);
+    const afterOf = (check: string): string[] => sorted(new Set(withSiblings(check).flatMap((one) => [...(after.get(one) ?? [])])));
     const differ = everyCheck
-      .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(sorted(after.get(check))))
-      .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${sorted(after.get(check)).join(",") || "-"}`);
+      .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
+      .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
     expect(differ).toEqual([]);
   }, 120_000);
 
@@ -141,7 +205,7 @@ describe("the selector, with each check named by its spec instead of its script"
     for (const set of ["theme", "ssr", "badge"] as const) {
       for (const check of everyCheck) {
         const was = before[set].has(check);
-        const is = after[set].has(check);
+        const is = withSiblings(check).some((one) => after[set].has(one));
         if (was !== is) differ.push(`${set}: ${check} ${was ? "left" : "joined"}`);
       }
     }
