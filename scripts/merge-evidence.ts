@@ -45,7 +45,7 @@ export interface Commit {
   parents?: { sha: string }[];
   author?: { login?: string } | null;
   committer?: { login?: string } | null;
-  commit: { message: string };
+  commit: { message: string; committer?: { date?: string } | null };
 }
 
 export interface Comment {
@@ -180,7 +180,7 @@ export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const model = readCommitAgentTrailer(commit.commit?.message);
+    const model = readCommitAgentTrailer(commit.commit?.message, commit.commit?.committer?.date);
     if (!model) continue;
     const lab = labOf(model, rules);
     if (lab && !labs.includes(lab)) labs.push(lab);
@@ -490,7 +490,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
-    const model = readCommitAgentTrailer(commit.commit?.message);
+    const model = readCommitAgentTrailer(commit.commit?.message, commit.commit?.committer?.date);
     if (model !== null) {
       if (!labOf(model, rules)) {
         unattributedCommits++;

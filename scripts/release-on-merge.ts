@@ -22,6 +22,7 @@ import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  readCommitAgentTrailer,
   verifyPrTestedTreeRun,
   type JobSummary,
   type MergeProof,
@@ -93,13 +94,9 @@ export function detectLab(model: string): string | null {
  * non-empty line is accepted, so quoted `Agent:` lines in the commit body never
  * count.
  */
-export function parseCommitAuthorLab(message: string): { model: string; lab: string } | null {
-  const lines = message.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  if (lines.length === 0) return null;
-  const lastLine = lines[lines.length - 1]!;
-  const m = /^Agent:\s*(.+?)\s*·\s*[a-z0-9-]+$/i.exec(lastLine);
-  if (!m) return null;
-  const model = m[1]!.trim();
+export function parseCommitAuthorLab(message: string, committedAt?: string | null): { model: string; lab: string } | null {
+  const model = readCommitAgentTrailer(message, committedAt);
+  if (!model) return null;
   const lab = detectLab(model);
   return lab ? { model, lab } : null;
 }
@@ -244,6 +241,7 @@ export function verifyRollbackVersion(
 interface GitCommit {
   sha: string;
   message: string;
+  committer?: { date?: string } | null;
   tree: { sha: string };
   parents: { sha: string }[];
 }
@@ -255,7 +253,7 @@ interface PullRequest extends PrTestedTreePull {
 
 interface PullRequestCommit {
   sha: string;
-  commit?: { message?: string } | null;
+  commit?: { message?: string; committer?: { date?: string } | null } | null;
 }
 
 /**
@@ -296,7 +294,7 @@ async function resolveAuthorLabs(
         return { ok: false, reason: `merged PR #${mergedPull.number} commit evidence is incomplete (${bySha.size} distinct of ${reported} reported)` };
       }
       for (const prCommit of bySha.values()) {
-        const author = parseCommitAuthorLab(prCommit.commit?.message ?? "");
+        const author = parseCommitAuthorLab(prCommit.commit?.message ?? "", prCommit.commit?.committer?.date);
         if (!author) {
           return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
         }
@@ -305,7 +303,7 @@ async function resolveAuthorLabs(
     }
     return { ok: true, labs: [...labs].sort() };
   }
-  const author = parseCommitAuthorLab(commit.message);
+  const author = parseCommitAuthorLab(commit.message, commit.committer?.date);
   if (!author) return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
   return { ok: true, labs: [author.lab] };
 }

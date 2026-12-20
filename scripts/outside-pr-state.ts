@@ -72,7 +72,7 @@ interface Commit {
   sha: string;
   author: { login: string } | null;
   committer: { login: string } | null;
-  commit: { message: string };
+  commit: { message: string; committer?: { date?: string } | null };
 }
 
 function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
@@ -82,7 +82,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
       commits.at(-1)?.sha !== pr.head.sha) return null;
   const labs = new Set<string>();
   for (const c of commits) {
-    const model = readCommitAgentTrailer(c.commit.message);
+    const model = readCommitAgentTrailer(c.commit.message, c.commit.committer?.date);
     const lab = model && detectLab(model);
     if (lab) labs.add(lab);
     else if (requiresOutsideCommitTrailer(c)) return null;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { execFileSync } from "node:child_process";
 import { internalIdRefs } from "./internal-ids";
+import { inspectCommitAgentTrailer } from "./main-ci-proof";
 import { publicNameRefs } from "./public-names";
 
 // The shared matcher covers the other hyphenated roles, including operator.
@@ -22,8 +23,41 @@ export function commitMessageFindings(message: string) {
   });
 }
 
+export interface TerminalAgentContext {
+  parents?: number;
+  author?: string;
+  committer?: string;
+  merged?: boolean;
+  committedAt?: string | null;
+}
+
+const BOT_AUTHOR = /\[bot\]/i;
+
+/**
+ * A commit that carries an Agent trailer must end with it in a strict final
+ * trailer block: Co-authored-by trailers come before the Agent line, exactly
+ * one Agent entry exists, and no prose or trailer follows it. Commits without
+ * an Agent trailer are not ours to police. Merge commits, bot authors, and
+ * commits already in the base branch are exempt.
+ */
+export function terminalAgentFinding(message: string, context: TerminalAgentContext = {}) {
+  if ((context.parents ?? 0) > 1 || context.merged || BOT_AUTHOR.test(context.author ?? "")) return null;
+  const inspection = inspectCommitAgentTrailer(message, context.committedAt);
+  if (!inspection.hasAgentLine || inspection.problem === null) return null;
+  return { line: inspection.problem.line, match: inspection.problem.match, text: inspection.problem.text };
+}
+
 function git(...args: string[]): string {
   return execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+}
+
+function gitQuiet(...args: string[]): boolean {
+  try {
+    execFileSync("git", args, { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function checkHistory(args: string[]): number {
@@ -37,15 +71,29 @@ function checkHistory(args: string[]): number {
   const base = refs[0] === undefined
     ? git("merge-base", git("describe", "--tags", "--abbrev=0", "--match", "v*", "HEAD").trim(), "HEAD").trim()
     : git("rev-parse", "--verify", "--end-of-options", `${refs[0]}^{commit}`).trim();
-  const records = git("log", "-z", "--format=%H%x00%B", `${base}..HEAD`, "--").split("\0");
+  const records = git(
+    "log", "-z", "--format=%H%x00%P%x00%an%x00%ae%x00%cn%x00%ce%x00%cI%x00%B", `${base}..HEAD`, "--",
+  ).split("\0");
+  const mergedRefs = ["origin/next", "origin/main"].filter(ref => gitQuiet("rev-parse", "--verify", "--quiet", `${ref}^{commit}`));
   let blocked = 0;
   let historical = 0;
-  for (let i = 0; i + 1 < records.length; i += 2) {
+  for (let i = 0; i + 7 < records.length; i += 8) {
     const sha = records[i]!;
+    const parents = records[i + 1]!.trim().split(/\s+/).filter(Boolean);
+    const author = `${records[i + 2]} <${records[i + 3]}>`;
+    const committer = `${records[i + 4]} <${records[i + 5]}>`;
+    const committedAt = records[i + 6]!.trim();
+    const message = records[i + 7]!;
     const reason = historicalExceptions[sha];
-    for (const { line, match, text } of commitMessageFindings(records[i + 1]!)) {
-      if (reason && !strict) {
-        console.log(`${sha}:${line}: historical finding allowed (${reason})`);
+    const merged = mergedRefs.some(ref => gitQuiet("merge-base", "--is-ancestor", sha, ref));
+    const terminal = terminalAgentFinding(message, { parents: parents.length, author, committer, merged, committedAt });
+    const findings = [
+      ...commitMessageFindings(message).map(finding => ({ ...finding, historicalReason: reason })),
+      ...(terminal ? [{ ...terminal, historicalReason: reason }] : []),
+    ];
+    for (const { line, match, text, historicalReason } of findings) {
+      if (historicalReason && !strict) {
+        console.log(`${sha}:${line}: historical finding allowed (${historicalReason})`);
         historical++;
       } else {
         console.error(`${sha}:${line}: ${JSON.stringify(match)} in ${text}`);

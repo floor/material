@@ -835,6 +835,9 @@ describe("pure helpers and rollback validation", () => {
     expect(detectLab("unknown-model")).toBeNull();
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer")).toEqual({ model: "Gemini Neon 4", lab: "google" });
     expect(parseCommitAuthorLab("fix: x\n\nAgent: Gemini Neon 4 · reviewer\nnot terminal")).toBeNull();
+    const coAuthored = "fix: x\n\nAgent: Gemini Neon 4 · reviewer\nCo-authored-by: gemini-code-assist <gemini-code-assist@users.noreply.github.com>";
+    expect(parseCommitAuthorLab(coAuthored, "2026-12-20T23:59:59Z")).toEqual({ model: "Gemini Neon 4", lab: "google" });
+    expect(parseCommitAuthorLab(coAuthored, "2026-12-21T00:00:00Z")).toBeNull();
   });
 
   test("verifyCrossLabSign, verifyVersionBump, verifyChangelogSection", () => {
