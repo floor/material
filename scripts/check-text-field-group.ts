@@ -583,7 +583,7 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
       const fieldClass = (await page.evaluate(() => (window as unknown as { _fieldClass: string })._fieldClass));
       const groupClass = `${fieldClass}-group`;
       const shapePrefix = fieldClass === "m-text-field" ? "m" : "mtrl";
-      await page.evaluate(({ groupClass: g }) => {
+      await page.evaluate(() => {
         const stage = document.getElementById("stage")!;
         stage.innerHTML = "";
         stage.dir = "ltr";
@@ -599,7 +599,7 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
         const w = window as unknown as { _els?: HTMLElement[]; _group?: HTMLElement };
         w._els = els;
         w._group = group;
-      }, { groupClass });
+      });
       await settle(page);
       const measureLayout = async () => page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement; _els: HTMLElement[]; _fieldClass: string };
