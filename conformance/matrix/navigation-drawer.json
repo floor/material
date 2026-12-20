@@ -2106,7 +2106,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.navigation-drawer.label-text.weight",
-        "case": "standard/light/ltr/selected/rest/0",
+        "case": "probe-gap/destination/unselected/rest",
         "element": "label",
         "state": "rest",
         "density": 0,
@@ -2124,22 +2124,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "700",
+          "value": "500",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "700",
+            "weight": "500",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/large-badge-label/color",
@@ -2615,7 +2614,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "294dee919c66598b4eccfffd3faa9629faaf89c4c2cae842d0ad9ef5021d2509",
-    "measurementHash": "69bcfac38f8c42c05ed4ae613ba18c2669263af1034d36a7322fda9c4220f2c4"
+    "inputHash": "afc7160580f6eead60a634a7282b89e8d76ea4f6e716d6a20887ff934ba8d803",
+    "measurementHash": "24315e34c9d4d2c18212ba0b083305aeb8605a3c4c47248cfa9d4f25918fa0e5"
   }
 }

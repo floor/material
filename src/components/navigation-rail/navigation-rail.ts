@@ -4,7 +4,7 @@ import { createBase, withElement } from '../../core/compose/component';
 import { withLifecycle } from '../../core/compose/features/lifecycle';
 import { createElementConfig } from '../../core/config/component';
 import { createEmitter } from '../../core/state/emitter';
-import { mountRailRipple } from '../../core/navigation/ripple';
+import { mountRailRipple } from './ripple';
 import { createBaseConfig } from './config';
 import { NAVIGATION_RAIL_DEFAULTS } from './constants';
 import type { NavigationRailConfig, NavigationRailComponent, NavigationRailItemConfig } from './types';
@@ -48,8 +48,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         root.classList.add(cls('--modal'));
     if (options.hideWhenCollapsed)
         root.classList.add(cls('--hide-collapsed'));
-    if (options.indicatorWidth === 'content-width')
-        root.classList.add(cls('--content-width-indicator'));
+    if (options.indicatorWidth === 'full-width')
+        root.classList.add(cls('--full-width-indicator'));
     const nodes = new Map<string, HTMLElement>();
     const destinations = document.createElement('div');
     destinations.className = cls('__items');
@@ -82,12 +82,68 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
             destinations.append(element);
         }
         updateSelection();
+        measure();
         if (focusedId) {
             const previous = nodes.get(focusedId);
             const target = previous && !previous.hasAttribute('aria-disabled') ? previous : [...nodes.values()].find(element => !element.hasAttribute('aria-disabled')) || toggle;
             target?.focus();
         }
     };
+    // The expanded indicator hugs the icon and the label. Each
+    // label is measured once in the expanded type scale on a hidden probe,
+    // so the pill's size is known before an expand starts and animates with
+    // it; measured again when items or fonts change.
+    const hugs = options.indicatorWidth !== 'full-width';
+    let measured = false;
+    const measure = (): void => {
+        if (!hugs || destroyed || !root.isConnected)
+            return;
+        const probe = document.createElement('span');
+        probe.className = cls('__probe');
+        probe.setAttribute('aria-hidden', 'true');
+        root.append(probe);
+        measured = true;
+        // Layout pixels: undo a transform or zoom on the way to the screen.
+        const scale = root.offsetWidth ? root.getBoundingClientRect().width / root.offsetWidth : 1;
+        const name = `--${PREFIX}-navigation-rail-label-size`;
+        // An item's first width replaces the full pill at once: a rail that
+        // mounts expanded shows the hugged pill from its first frame instead
+        // of shrinking into it (and a press on the label keeps its target).
+        const settling: HTMLElement[] = [];
+        for (const item of items) {
+            const element = nodes.get(item.id);
+            if (!element)
+                continue;
+            probe.textContent = item.label;
+            // Rounded up: a label box a fraction short of its text ellipsizes.
+            const label = Math.ceil(probe.getBoundingClientRect().width / (scale || 1) - 0.01);
+            if (!label) {
+                // Not laid out (hidden): keep the full pill until a later measure.
+                measured = false;
+                break;
+            }
+            if (!element.style.getPropertyValue(name)) {
+                for (const part of element.querySelectorAll<HTMLElement>(`.${cls('__indicator')}, .${cls('__label')}`)) {
+                    part.style.transition = 'none';
+                    settling.push(part);
+                }
+            }
+            element.style.setProperty(name, `${label}px`);
+        }
+        probe.remove();
+        if (settling.length) {
+            void root.offsetWidth;
+            for (const part of settling)
+                part.style.transition = '';
+        }
+    };
+    const fonts = (root.ownerDocument as Document & { fonts?: EventTarget }).fonts;
+    fonts?.addEventListener?.('loadingdone', measure);
+    // The rail is usually created detached: measure once it is first laid out.
+    const layout = hugs && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => { if (!measured) measure(); })
+        : null;
+    layout?.observe(root);
     const showModal = (): void => {
         if (!dialog || destroyed || !expanded)
             return;
@@ -109,6 +165,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         }
     };
     const synchronize = (): void => {
+        if (expanded && !measured)
+            measure();
         root.classList.toggle(cls('--expanded'), expanded);
         toggle?.setAttribute('aria-expanded', String(expanded));
         toggle?.setAttribute('aria-label', (expanded ? options.collapseLabel : options.expandLabel)!);
@@ -188,6 +246,8 @@ export default function createNavigationRail(config: NavigationRailConfig = {}):
         connectionObserver?.disconnect();
         connectionObserver = null;
         focusTrap?.destroy();
+        layout?.disconnect();
+        fonts?.removeEventListener?.('loadingdone', measure);
         dialog?.removeEventListener('cancel', dismiss);
         dialog?.removeEventListener('close', closed);
         if (dialog?.open)
