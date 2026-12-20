@@ -167,28 +167,44 @@ describe("CI (.github/workflows/ci.yml)", () => {
     expect(missing.stdout.toString()).not.toContain("statuses/");
   });
 
-  test("blocks a release PR when the nightly status on next is red", () => {
+  test("blocks a release PR when the nightly status on next is red or missing within 36h", () => {
     const gate = workflow.jobs.changes.steps.find(step => step.id === "nightly_gate")!;
     expect(gate).toBeDefined();
     expect(gate.if).toContain("startsWith(github.head_ref, 'release/')");
-    const sha = "b".repeat(40);
-    const runGate = (state: string) => Bun.spawnSync(
-      ["bash", "-c", `gh() { printf '%s\\n' '${state}'; }\n` + gate.run],
-      { env: {
-        ...process.env, RELEASE_NEXT_SHA: sha,
-        GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
-      }, stdout: "pipe", stderr: "pipe" },
-    );
-    const red = runGate("failure");
-    expect(red.exitCode).toBe(1);
-    expect(red.stdout.toString()).toContain(`release blocked: nightly red on ${sha}`);
-    const err = runGate("error");
-    expect(err.exitCode).toBe(1);
-    expect(err.stdout.toString()).toContain(`release blocked: nightly red on ${sha}`);
-    const green = runGate("success");
-    expect(green.exitCode).toBe(0);
-    const pending = runGate("");
-    expect(pending.exitCode).toBe(0);
+    const tip = "b".repeat(40);
+    const earlier = "c".repeat(40);
+    const runGate = (commits: string[], statuses: Record<string, string>) => {
+      const mapScript = Object.entries(statuses)
+        .map(([sha, st]) => `if [[ "$2" == *"/${sha}/status"* ]]; then printf '%s\\n' '${st}'; return 0; fi`)
+        .join("\n");
+      const shim = [
+        `git() { if [ "$1" = rev-list ]; then printf '%s\\n' ${commits.map(c => `'${c}'`).join(" ")}; return 0; fi; return 0; }`,
+        `gh() { ${mapScript}\n printf '\\n'; }`,
+      ].join("\n");
+      return Bun.spawnSync(
+        ["bash", "-c", shim + "\n" + gate.run],
+        { env: {
+          ...process.env, RELEASE_NEXT_SHA: tip,
+          GITHUB_REPOSITORY: "test/repo", GITHUB_SERVER_URL: "https://github.example",
+        }, stdout: "pipe", stderr: "pipe" },
+      );
+    };
+    // 1. Tip has no status (later merge moved next), earlier first-parent commit is red -> blocked.
+    const movedAfterRed = runGate([tip, earlier], { [earlier]: "failure" });
+    expect(movedAfterRed.exitCode).toBe(1);
+    expect(movedAfterRed.stdout.toString()).toContain(`release blocked: nightly red on ${earlier}`);
+    // 2. Tip itself is error -> blocked.
+    const tipError = runGate([tip], { [tip]: "error" });
+    expect(tipError.exitCode).toBe(1);
+    expect(tipError.stdout.toString()).toContain(`release blocked: nightly red on ${tip}`);
+    // 3. No commit within 36h carries a nightly status -> blocked.
+    const missing = runGate([tip, earlier], {});
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stdout.toString()).toContain("release blocked: no nightly status on next within 36h");
+    // 4. Tip has no status, earlier first-parent commit is green -> passes.
+    const movedAfterGreen = runGate([tip, earlier], { [earlier]: "success" });
+    expect(movedAfterGreen.exitCode).toBe(0);
+    expect(movedAfterGreen.stdout.toString()).toContain(`nightly status on ${earlier}: success`);
   });
 
   test("fails the browser job when the nightly Firefox run is missing", async () => {
@@ -512,8 +528,8 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const record = pack.steps.findIndex(step => step.run === "bun scripts/main-ci-proof.ts record");
     expect(size).toBeGreaterThanOrEqual(0);
     expect(record).toBeGreaterThan(size);
-    // Only a full run is evidence: a fast-tier run records nothing main could reuse.
-    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'";
+    // A full run or scoped patch release records merge proof for stable publish.
+    const sameRepoPr = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')";
     expect(pack.needs).toEqual(["build", "changes"]);
     expect(pack.steps[record].if).toBe(sameRepoPr);
     const upload = pack.steps.findIndex(step => step.with?.name === "pr-merge-proof");

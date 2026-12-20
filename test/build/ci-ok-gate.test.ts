@@ -38,6 +38,7 @@ const passes = (run: Run): boolean => {
       ...process.env,
       LOCAL_GATES: String(run.localGates ?? false),
       RELEASE_PR: String(run.releasePr ?? false),
+      RELEASE_TYPE: run.outputs?.release_type ?? "",
     },
     stdout: "pipe", stderr: "pipe",
   }).exitCode === 0;
@@ -63,9 +64,8 @@ describe("ci-ok", () => {
     expect(gate.if).toBe("always()");
     expect(workflow.jobs.check.if).toBe("always()");
     expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
-    const classify = workflow.jobs.changes.steps.find((step) => step.run?.includes("run_all_outputs"));
-    expect(classify?.env?.HEAD_REF).toBe("${{ github.head_ref }}");
-    expect(classify?.run).toContain('if [[ "$HEAD_REF" == release/* ]]; then');
+    const releaseScope = workflow.jobs.changes.steps.find((step) => step.run === "bun scripts/release-scope.ts");
+    expect(releaseScope).toBeDefined();
   });
 
   test("evaluates changes.if, LOCAL_GATES, and RELEASE_PR across all five event shapes", () => {
@@ -114,15 +114,27 @@ describe("ci-ok", () => {
     }
   });
 
-  test("release PR fails ci-ok if changes, build, package, browser, or comparators is skipped or matrix is not full", () => {
-    expect(passes({ outputs: full, results: skipped("size-comment"), releasePr: true })).toBe(true);
-    for (const job of ["changes", "build", "package", "browser", "comparators"]) {
-      expect(passes({ outputs: full, results: skipped(job), releasePr: true }), `skipped ${job}`).toBe(false);
+  test("release PR enforces scoped requirements by release_type (minor, patch, docs)", () => {
+    const minor = { ...full, release_type: "minor", speed_readings: "true" };
+    expect(passes({ outputs: minor, results: skipped("size-comment"), releasePr: true })).toBe(true);
+    for (const job of ["changes", "static", "tests", "build", "package", "browser", "identity", "comparators", "ssr-worker", "speed-readings"]) {
+      expect(passes({ outputs: minor, results: skipped(job), releasePr: true }), `minor skipped ${job}`).toBe(false);
     }
-    expect(passes({ outputs: fast, results: skipped("comparators"), releasePr: true }), "fast tier").toBe(false);
-    expect(passes({ outputs: { ...full, full: "false" }, releasePr: true }), "full=false").toBe(false);
-    expect(passes({ outputs: { ...full, browser: "false" }, releasePr: true }), "browser=false").toBe(false);
-    // Even if LOCAL_GATES were somehow true, RELEASE_PR enforces the full matrix before it.
+    expect(passes({ outputs: { ...minor, full: "false" }, releasePr: true }), "minor full=false").toBe(false);
+    expect(passes({ outputs: { ...minor, browser: "false" }, releasePr: true }), "minor browser=false").toBe(false);
+
+    const patch = { ...fast, release_type: "patch", speed_readings: "false" };
+    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators", "speed-readings"), releasePr: true }), "scoped patch").toBe(true);
+    expect(passes({ outputs: patch, results: skipped("size-comment", "comparators", "speed-readings", "browser"), releasePr: true }), "patch skipped browser").toBe(false);
+    const hotPatch = { ...fast, release_type: "patch", speed_readings: "true" };
+    expect(passes({ outputs: hotPatch, results: skipped("size-comment", "comparators"), releasePr: true }), "hot-path patch").toBe(true);
+    expect(passes({ outputs: hotPatch, results: skipped("size-comment", "comparators", "speed-readings"), releasePr: true }), "hot-path patch skipped speed-readings").toBe(false);
+
+    const docs = { ...documents, release_type: "docs", full: "false", browser: "false", speed_readings: "false" };
+    expect(passes({ outputs: docs, results: skipped("tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker", "speed-readings"), releasePr: true }), "docs release").toBe(true);
+    expect(passes({ outputs: docs, results: skipped("static", "tests", "build", "package", "size-comment", "browser", "identity", "comparators", "ssr-worker", "speed-readings"), releasePr: true }), "docs release skipped static").toBe(false);
+
+    // Even if LOCAL_GATES were somehow true, RELEASE_PR enforces release checks before it.
     expect(passes({ outputs: {}, results: skipped(...jobs), localGates: true, releasePr: true })).toBe(false);
   });
 
@@ -137,7 +149,7 @@ describe("ci-ok", () => {
   });
 
   test("passes a full run where every job succeeded", () => {
-    expect(passes({ outputs: full, results: skipped("size-comment") })).toBe(true);
+    expect(passes({ outputs: full, results: skipped("size-comment", "speed-readings") })).toBe(true);
   });
 
   for (const job of ["browser", "comparators", "identity", "ssr-worker", "static", "tests", "build", "package"]) {

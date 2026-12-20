@@ -324,12 +324,27 @@ jobs:
             echo "::error::Cannot check nightly status without a valid next SHA"
             exit 1
           }
-          state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/status" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
-          if [ "$state" = failure ] || [ "$state" = error ]; then
-            echo "::error::release blocked: nightly red on $sha"
-            exit 1
-          fi
-          echo "nightly status on $sha: ${state:-none}"
+          git fetch --quiet --shallow-since="48 hours ago" origin "$sha" 2>/dev/null ||
+            git fetch --quiet --depth=50 origin "$sha" 2>/dev/null || true
+          commits=$(git rev-list --first-parent --since="36 hours ago" "$sha" 2>/dev/null || printf '%s\n' "$sha")
+          if [ -z "$commits" ]; then commits="$sha"; fi
+          while IFS= read -r c; do
+            [ -n "$c" ] || continue
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
+            if [ -z "$state" ]; then
+              continue
+            fi
+            if [ "$state" = failure ] || [ "$state" = error ]; then
+              echo "::error::release blocked: nightly red on $c"
+              exit 1
+            fi
+            if [ "$state" = success ]; then
+              echo "nightly status on $c: success"
+              exit 0
+            fi
+          done <<< "$commits"
+          echo "::error::release blocked: no nightly status on next within 36h"
+          exit 1
 
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
@@ -386,6 +401,24 @@ jobs:
       - name: Release tag sync (nightly)
         if: github.event_name == 'schedule'
         run: bun run release-sync:check
+      - name: Record PR merge evidence (docs release)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.release_type == 'docs'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          tag=$(git describe --tags --match 'v*' --abbrev=0 "$BASE_SHA")
+          sha=$(git rev-parse "$tag^{commit}")
+          MTRL_SIZE_TAG="$tag" MTRL_SIZE_BASE_SHA="$sha" bun scripts/main-ci-proof.ts record
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.release_type == 'docs'
+        continue-on-error: true
+        with:
+          name: pr-merge-proof
+          path: analysis/pr-merge-proof.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
 
   tests:
     needs: changes
@@ -722,15 +755,15 @@ jobs:
           retention-days: 7
 
       - name: Record PR merge and size evidence
-        # Only a full run is evidence for main: a fast-tier run leaves no proof.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        # A full run or scoped patch release records merge proof for stable publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Only a full run is evidence for main: a fast-tier run leaves no proof.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        # A full run or scoped patch release records merge proof for stable publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         continue-on-error: true
         with:
           name: pr-merge-proof

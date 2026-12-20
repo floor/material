@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { classifyReleasePr, isHotPath, isPackageJsonVersionOnly, parseSemver } from "../../scripts/release-scope";
-import { componentFolders, componentImports, select } from "../../scripts/ci-checks";
+import { collectHotPathImporters, componentFolders, componentImports, elementIndex, select } from "../../scripts/ci-checks";
 
 describe("release-scope (release PR into main)", () => {
   test("parses semver versions cleanly", () => {
@@ -129,6 +129,36 @@ describe("release-scope (release PR into main)", () => {
       newVersion: "3.20.3",
       packageJsonVersionOnly: false,
     }).releaseType).toBe("patch");
+  });
+
+  test("patch release on a hot path narrows to dependent components' closure instead of full 256", async () => {
+    const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
+    const components = await componentFolders();
+    const elements = await elementIndex(components);
+    const imports = await componentImports(components);
+    const hotPathImporters = collectHotPathImporters(process.cwd(), components, elements);
+    // Pick a real src/core/ file imported by a proper subset of components.
+    const narrowedEntry = [...hotPathImporters.entries()].find(
+      ([file, comps]) => file.startsWith("src/core/") && comps.size > 0 && comps.size < components.size,
+    );
+    expect(narrowedEntry).toBeDefined();
+    const [hotFile] = narrowedEntry!;
+    const selection = select({
+      files: ["package.json", "CHANGELOG.md", hotFile],
+      event: "pull_request",
+      base: "main",
+      fastTier: false,
+      releaseType: "patch",
+      packageJsonVersionOnly: true,
+      hotPathImporters,
+      components,
+      scripts,
+      imports,
+      elements,
+    });
+    expect(selection.full).toBe(false);
+    expect(selection.checks.length).toBeGreaterThan(0);
+    expect(selection.checks.length).toBeLessThan(200);
   });
 
   test("full-ci label overrides patch and docs scoping to full set + speed readings", () => {

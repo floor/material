@@ -17,7 +17,7 @@
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
 
@@ -614,6 +614,8 @@ export interface SelectInput {
   releaseType?: "minor" | "patch" | "docs";
   /** True when `package.json` changed only its `version` field. */
   packageJsonVersionOnly?: boolean;
+  /** For hot-path patches: maps a file under src/core, src/elements, src/theme, or src/styles to the components that transitively import it. */
+  hotPathImporters?: ReadonlyMap<string, ReadonlySet<string>>;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -627,7 +629,7 @@ export interface SelectInput {
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -663,7 +665,18 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   for (const file of files) {
     if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
     const asked = classify(file, components, scripts, elements);
-    if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+    if (asked.kind === "full") {
+      const closure = scopedPatch ? hotPathImporters?.get(file) : undefined;
+      if (closure && closure.size > 0 && closure.size < components.size) {
+        for (const comp of closure) changed.add(comp);
+        if (file.startsWith("src/styles/")) {
+          const styles = GROUPS.find((group) => group.group === "styles");
+          if (styles) for (const check of styles.checks) checks.add(check);
+        }
+        continue;
+      }
+      return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+    }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
   }
@@ -707,6 +720,119 @@ export const componentFolders = async (): Promise<Set<string>> => {
   return names;
 };
 
+/**
+ * For hot-path patches (`src/core/`, `src/elements/`, `src/theme/`, `src/styles/`),
+ * maps each hot-path source file to the set of components that transitively
+ * import it (via TS relative imports or Sass `@use`/`@forward`/`@import`).
+ */
+export const collectHotPathImporters = (
+  root: string,
+  components: ReadonlySet<string>,
+  elements: ElementIndex,
+): Map<string, Set<string>> => {
+  const importers = new Map<string, Set<string>>();
+  const record = (target: string, comp: string): void => {
+    let set = importers.get(target);
+    if (!set) importers.set(target, (set = new Set()));
+    set.add(comp);
+  };
+
+  // 1. TypeScript relative import graph from components and component elements.
+  const resolveTs = (fromFile: string, spec: string): string | null => {
+    if (!spec.startsWith(".")) return null;
+    const base = posix.normalize(posix.join(posix.dirname(fromFile), spec));
+    const candidates = base.endsWith(".ts") || base.endsWith(".tsx")
+      ? [base]
+      : [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`];
+    for (const c of candidates) {
+      if (existsSync(join(root, c))) return c;
+    }
+    return null;
+  };
+  const tsDepsCache = new Map<string, string[]>();
+  const tsDepsOf = (file: string): string[] => {
+    let deps = tsDepsCache.get(file);
+    if (deps) return deps;
+    deps = [];
+    tsDepsCache.set(file, deps);
+    const full = join(root, file);
+    if (!existsSync(full)) return deps;
+    const text = readFileSync(full, "utf8");
+    for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const target = resolveTs(file, match[1]!);
+      if (target) deps.push(target);
+    }
+    return deps;
+  };
+  const walkTsFiles = (dir: string, out: string[]): void => {
+    const abs = join(root, dir);
+    if (!existsSync(abs)) return;
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walkTsFiles(rel, out);
+      else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(rel);
+    }
+  };
+  const walkFrom = (startFile: string, comp: string): void => {
+    const seen = new Set<string>([startFile]);
+    const queue = [startFile];
+    while (queue.length > 0) {
+      const cur = queue.pop()!;
+      for (const dep of tsDepsOf(cur)) {
+        if (seen.has(dep)) continue;
+        seen.add(dep);
+        if (dep.startsWith("src/core/") || dep.startsWith("src/elements/") || dep.startsWith("src/theme/")) {
+          record(dep, comp);
+        }
+        queue.push(dep);
+      }
+    }
+  };
+  for (const comp of components) {
+    const compFiles: string[] = [];
+    walkTsFiles(`src/components/${comp}`, compFiles);
+    for (const f of compFiles) walkFrom(f, comp);
+  }
+  for (const [elFile, comp] of elements.byFile) {
+    walkFrom(elFile, comp);
+  }
+
+  // 2. Sass @use/@forward/@import graph from src/styles/components/_<comp>.scss.
+  const resolveSass = (fromFile: string, spec: string): string | null => {
+    if (!spec || spec.startsWith("sass:")) return null;
+    const clean = spec.replace(/\.scss$/, "");
+    const bases = [posix.normalize(posix.join(posix.dirname(fromFile), clean)), posix.normalize(posix.join("src/styles", clean))];
+    for (const base of bases) {
+      const dir = posix.dirname(base);
+      const name = posix.basename(base);
+      for (const c of [`${dir}/_${name}.scss`, `${base}.scss`, `${base}/_index.scss`, `${base}/index.scss`]) {
+        const norm = posix.normalize(c);
+        if (norm.startsWith("src/styles/") && existsSync(join(root, norm))) return norm;
+      }
+    }
+    return null;
+  };
+  for (const comp of components) {
+    const entry = `src/styles/components/_${comp}.scss`;
+    if (!existsSync(join(root, entry))) continue;
+    const seen = new Set<string>([entry]);
+    const queue = [entry];
+    while (queue.length > 0) {
+      const cur = queue.pop()!;
+      const text = readFileSync(join(root, cur), "utf8");
+      for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
+        const target = resolveSass(cur, match[1]!);
+        if (!target || seen.has(target)) continue;
+        seen.add(target);
+        record(target, comp);
+        queue.push(target);
+      }
+    }
+  }
+
+  return importers;
+};
+
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
 // not a pull request's), CI_EVENT_NAME and CI_REF, the labels from CI_LABELS
@@ -721,6 +847,7 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
+  const hotPathImporters = releaseType === "patch" ? collectHotPathImporters(process.cwd(), components, elements) : undefined;
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -731,6 +858,7 @@ if (import.meta.main && process.argv[2] === "select") {
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
+    hotPathImporters,
     components,
     scripts,
     imports: await componentImports(components),
