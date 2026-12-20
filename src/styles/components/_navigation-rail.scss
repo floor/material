@@ -190,21 +190,28 @@ $snap: 0s linear $midpoint;
     transform: scaleX(1);
     transition: transform $spatial, opacity $effects;
   }
-  &__item:hover &__indicator::after { opacity: v.state('hover-state-layer-opacity'); }
-  &__item:focus-visible &__indicator::after { opacity: v.state('focus-state-layer-opacity'); }
-  &__item:active &__indicator::after {
-    opacity: v.state('pressed-state-layer-opacity');
-    transition: none;
-  }
-  // The ink paints the layer while it expands. If the press outlasts
-  // the ink, the steady layer takes over at the same opacity.
-  &__item &__indicator:has(> &__ripple)::after {
-    opacity: 0;
+  // The ripple adds only what the steady layer lacks: over a hovered or
+  // focused item it composites (source-over) to the pressed opacity inside
+  // the wave, and the hover or focus coverage stays outside it, as in the
+  // navigation drawer. Alone it paints the whole pressed opacity.
+  $hover: v.state('hover-state-layer-opacity');
+  $focus: v.state('focus-state-layer-opacity');
+  $pressed: v.state('pressed-state-layer-opacity');
+  &__item { --#{base.$prefix}-navigation-rail-ripple: #{$pressed}; }
+  &__item:hover { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$hover}) / (1 - #{$hover})); }
+  &__item:focus-visible { --#{base.$prefix}-navigation-rail-ripple: calc((#{$pressed} - #{$focus}) / (1 - #{$focus})); }
+  &__item:hover &__indicator::after { opacity: $hover; }
+  &__item:focus-visible &__indicator::after { opacity: $focus; }
+  // Without a ripple (turned off, or reduced motion) the steady layer shows
+  // the press. If the press outlasts the ripple, it takes over at the same
+  // coverage the ripple reached.
+  &__item:active &__indicator:not(:has(> &__ripple))::after {
+    opacity: $pressed;
     transition: none;
   }
   &__item:active &__ripple {
-    // Override the release fade while the pointer is still held.
-    opacity: v.state('pressed-state-layer-opacity') !important;
+    opacity: var(--#{base.$prefix}-navigation-rail-ripple);
+    transition: none;
   }
   &__item &__ripple:not(:last-child) { visibility: hidden; }
   &__item[aria-disabled='true'] &__indicator::after { opacity: 0; }
@@ -217,7 +224,13 @@ $snap: 0s linear $midpoint;
     border-radius: 50%;
     pointer-events: none;
     background: t.color('on-secondary-container');
+    // Held, the rule above keeps it at its strength; released, it fades from
+    // there while it keeps growing. A keyboard press, which has no :active,
+    // starts at its strength and fades.
+    opacity: 0;
+    transition: opacity $effects;
     animation: #{$component}-ripple v.motion('spring-default-spatial-duration') ease-out forwards;
+    @starting-style { opacity: var(--#{base.$prefix}-navigation-rail-ripple); }
   }
 
   // Icon: glides from above the label to the start of the pill
@@ -454,8 +467,8 @@ $snap: 0s linear $midpoint;
 }
 
 @keyframes #{$component}-ripple {
-  from { transform: scale(0); opacity: v.state('pressed-state-layer-opacity'); }
-  to { transform: scale(1); opacity: 0; }
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 
 @keyframes #{$component}-swap {
