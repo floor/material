@@ -215,10 +215,16 @@ $snap: 0s linear $midpoint;
   // Without a ripple (turned off, or reduced motion) the steady layer shows
   // the press. If the press outlasts the ripple, it takes over at the same
   // coverage the ripple reached.
-  &__item:active &__indicator:not(:has(> &__ripple))::after {
+  &__item:active &__indicator::after {
     opacity: $pressed;
     transition: none;
   }
+  // While a ripple lives, the steady layer keeps the hover or focus coverage
+  // (positive :has() only: WebKit does not re-match :not(:has()) when the
+  // item becomes :active).
+  &__item:not(:hover, :focus-visible) &__indicator:has(> &__ripple)::after { opacity: 0; }
+  &__item:hover &__indicator:has(> &__ripple)::after { opacity: $hover; }
+  &__item:focus-visible &__indicator:has(> &__ripple)::after { opacity: $focus; }
   &__item:active &__ripple {
     opacity: var(--#{base.$prefix}-navigation-rail-ripple);
     transition: none;
