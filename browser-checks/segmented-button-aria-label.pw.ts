@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString, Logger } from "sass";
-import { engines, test, type BrowserContext } from "./fixtures";
+import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 
 const root = resolve(import.meta.dir, "..");
 const compile = (source: string): string => compileString(`@use "${source}";`, {
@@ -93,7 +93,7 @@ test.beforeAll(async () => {
   client = (await bundle.outputs[0]!.text()).replaceAll("\u0000", "\\u0000");
 });
 
-const check = async (context: BrowserContext, engine: string, failures: string[]) => {
+const check = async (context: Browser | BrowserContext, engine: string, failures: string[]) => {
   const page = await context.newPage();
   const pageErrors: Error[] = [];
   page.on("pageerror", error => pageErrors.push(error));
@@ -220,7 +220,7 @@ const check = async (context: BrowserContext, engine: string, failures: string[]
 
 test("segmented button aria label", async ({ launch, browserName }) => {
   const failures: string[] = [];
-  const context = (await launch({ headless: true })) as BrowserContext;
+  const context = await launch({ headless: true });
   try {
     await check(context, browserName, failures);
   } finally {
