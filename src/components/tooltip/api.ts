@@ -95,9 +95,14 @@ export const withAPI =
 
     // Add to body (but hidden initially). A top-layer tooltip waits for its
     // target, and as a closed popover it renders nothing until shown.
+    const setInert = (inert: boolean) => {
+      if (inert) component.element.setAttribute("inert", "");
+      else component.element.removeAttribute("inert");
+    };
     if (topLayer) component.element.setAttribute("popover", "manual");
     else document.body.appendChild(component.element);
     component.element.setAttribute("aria-hidden", "true");
+    setInert(true);
 
     /**
      * Calculate position based on target element and desired position
@@ -314,6 +319,52 @@ export const withAPI =
     const handleTooltipMouseLeave = () => {
       if (isVisible && !hasFocusInsideTooltip()) api.hide();
     };
+    const TABBABLE_SELECTOR =
+      'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), iframe, summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])';
+
+    const isHiddenOrInert = (el: HTMLElement): boolean => {
+      if (el.hasAttribute("inert") || el.hasAttribute("hidden")) return true;
+      const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+      if (style && (style.display === "none" || style.visibility === "hidden")) return true;
+      return false;
+    };
+
+    const collectTabbables = (root: ParentNode, skip: HTMLElement, out: HTMLElement[]): void => {
+      for (const child of Array.from(root.children)) {
+        if (!(child instanceof HTMLElement)) continue;
+        if (child === skip || isHiddenOrInert(child)) continue;
+        if (child.matches(TABBABLE_SELECTOR) && child.tabIndex >= 0) {
+          out.push(child);
+        }
+        if (child.shadowRoot) {
+          collectTabbables(child.shadowRoot, skip, out);
+        }
+        collectTabbables(child, skip, out);
+      }
+    };
+
+    const findNextTabbable = (from: HTMLElement, skip: HTMLElement): HTMLElement | null => {
+      const all: HTMLElement[] = [];
+      const docRoot = from.ownerDocument.body ?? from.ownerDocument.documentElement;
+      if (docRoot) collectTabbables(docRoot, skip, all);
+      const idx = all.indexOf(from);
+      if (idx >= 0) {
+        for (let i = idx + 1; i < all.length; i++) {
+          if (!from.contains(all[i]!)) return all[i]!;
+        }
+        return null;
+      }
+      for (const el of all) {
+        if (from.contains(el)) continue;
+        if (from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) return el;
+      }
+      return null;
+    };
+
+    let pointerInTooltip = false;
+    const handleTooltipPointerDown = () => {
+      pointerInTooltip = true;
+    };
     const handleTooltipFocusOut = (event: FocusEvent) => {
       if (!isVisible) return;
       const next = event.relatedTarget as Node | null;
@@ -321,15 +372,23 @@ export const withAPI =
       api.hide(true);
     };
     const handleTooltipKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Tab" && event.shiftKey && target) {
+      if (event.key === "Tab" && target) {
         const actions = getActionElements();
         const root = component.element.getRootNode() as Document | ShadowRoot;
-        if (actions.length > 0 && root.activeElement === actions[0]) {
+        if (event.shiftKey && actions.length > 0 && root.activeElement === actions[0]) {
           event.preventDefault();
           target.focus();
+        } else if (!event.shiftKey && actions.length > 0 && root.activeElement === actions[actions.length - 1]) {
+          const next = findNextTabbable(target, component.element);
+          api.hide(true);
+          if (next) {
+            event.preventDefault();
+            next.focus();
+          }
         }
       }
     };
+    component.element.addEventListener("pointerdown", handleTooltipPointerDown);
     component.element.addEventListener("mouseenter", handleTooltipMouseEnter);
     component.element.addEventListener("mouseleave", handleTooltipMouseLeave);
     component.element.addEventListener("focusout", handleTooltipFocusOut);
@@ -378,6 +437,7 @@ export const withAPI =
     };
     const release = (event: PointerEvent) => {
       pressed = false;
+      pointerInTooltip = false;
       if (event.pointerId === touchPointer) {
         window.clearTimeout(touchHold);
         touchPointer = touchHold = undefined;
@@ -409,12 +469,68 @@ export const withAPI =
     // leaves the target region; Escape already hides at once, and so does blur
     // unless focus moves into a rich tooltip's action buttons.
     const handleTargetBlur = (event: FocusEvent) => {
-      if (isTooltipOrShadowHost(event.relatedTarget as Node | null)) return;
+      if (pointerInTooltip || isTooltipOrShadowHost(event.relatedTarget as Node | null)) return;
       if (!labelOnly || (!labelHovered && !target?.matches(":hover"))) api.hide(true);
     };
 
     // Create the API object
-    const renderContent = () => {
+    const renderContent = (rebuildActions = true) => {
+      const structured = Boolean(currentSubhead || currentActions.length > 0);
+      const anchor = arrowElement?.parentNode === component.element ? arrowElement : null;
+      const insert = (node: Node) => {
+        if (anchor) component.element.insertBefore(node, anchor);
+        else component.element.appendChild(node);
+      };
+
+      // Update subhead / supporting text in place when structured DOM already
+      // exists so calling setText() or setSubhead() from an action handler does
+      // not detach the focused action button.
+      const existingActionsRow = component.element.querySelector<HTMLElement>(`.${baseClass}__actions`);
+      const existingSubhead = component.element.querySelector<HTMLElement>(`.${baseClass}__subhead`);
+      const existingBody = component.element.querySelector<HTMLElement>(`.${baseClass}__supporting-text`);
+      if (!rebuildActions && structured && (existingActionsRow || existingSubhead || existingBody)) {
+        if (currentSubhead) {
+          if (existingSubhead) {
+            existingSubhead.textContent = currentSubhead;
+          } else {
+            const heading = ownerDocument.createElement("div");
+            heading.className = `${baseClass}__subhead`;
+            heading.setAttribute("role", "heading");
+            heading.setAttribute("aria-level", "3");
+            heading.textContent = currentSubhead;
+            const before = existingBody ?? existingActionsRow ?? anchor;
+            if (before) component.element.insertBefore(heading, before);
+            else component.element.appendChild(heading);
+          }
+        } else if (existingSubhead) {
+          existingSubhead.remove();
+        }
+        if (currentText) {
+          if (existingBody) {
+            existingBody.textContent = currentText;
+          } else {
+            const body = ownerDocument.createElement("div");
+            body.className = `${baseClass}__supporting-text`;
+            body.textContent = currentText;
+            const before = existingActionsRow ?? anchor;
+            if (before) component.element.insertBefore(body, before);
+            else component.element.appendChild(body);
+          }
+        } else if (existingBody) {
+          existingBody.remove();
+        }
+        if (isVisible) api.updatePosition();
+        return;
+      }
+
+      // Preserve focus index if rebuilding actions while an action is focused.
+      let focusedActionIndex = -1;
+      if (hasFocusInsideTooltip()) {
+        const prevActions = getActionElements();
+        const root = component.element.getRootNode() as Document | ShadowRoot;
+        focusedActionIndex = prevActions.indexOf(root.activeElement as HTMLElement);
+      }
+
       clearActionListeners();
       // Clear existing content, stopping at the arrow.
       //
@@ -431,13 +547,8 @@ export const withAPI =
       ) {
         component.element.removeChild(component.element.firstChild);
       }
-      const anchor = arrowElement?.parentNode === component.element ? arrowElement : null;
-      const insert = (node: Node) => {
-        if (anchor) component.element.insertBefore(node, anchor);
-        else component.element.appendChild(node);
-      };
 
-      if (!currentSubhead && currentActions.length === 0) {
+      if (!structured) {
         insert(ownerDocument.createTextNode(currentText));
       } else {
         if (currentSubhead) {
@@ -477,6 +588,10 @@ export const withAPI =
             row.appendChild(el);
           }
           insert(row);
+          if (focusedActionIndex >= 0) {
+            const nextActions = getActionElements();
+            nextActions[Math.min(focusedActionIndex, nextActions.length - 1)]?.focus();
+          }
         }
       }
 
@@ -494,11 +609,14 @@ export const withAPI =
 
       setText(text) {
         currentText = text;
-        renderContent();
+        renderContent(false);
         return this;
       },
 
       getText() {
+        if (currentSubhead || currentActions.length > 0) {
+          return currentText;
+        }
         // Return text content excluding the arrow element
         const clone = component.element.cloneNode(true) as HTMLElement;
         const arrowClone = clone.querySelector(
@@ -512,13 +630,13 @@ export const withAPI =
 
       setSubhead(subhead) {
         currentSubhead = subhead ?? "";
-        renderContent();
+        renderContent(false);
         return this;
       },
 
       setActions(actions) {
         currentActions = actions ? [...actions] : [];
-        renderContent();
+        renderContent(true);
         return this;
       },
 
@@ -629,6 +747,7 @@ export const withAPI =
 
           // Show the tooltip
           if (!labelOnly) component.element.setAttribute("aria-hidden", "false");
+          setInert(false);
           component.element.classList.add(
             `${component.getClass("tooltip")}--visible`
           );
@@ -673,6 +792,7 @@ export const withAPI =
         const hideTooltip = () => {
           // Hide the tooltip
           component.element.setAttribute("aria-hidden", "true");
+          setInert(true);
           component.element.classList.remove(
             `${component.getClass("tooltip")}--visible`
           );
@@ -769,6 +889,7 @@ export const withAPI =
         document.removeEventListener("pointerup", release, true);
         document.removeEventListener("pointercancel", release, true);
         if (labelOnly) ownerDocument.removeEventListener("pointermove", handleLabelPointerMove, true);
+        component.element.removeEventListener("pointerdown", handleTooltipPointerDown);
         component.element.removeEventListener("mouseenter", handleTooltipMouseEnter);
         component.element.removeEventListener("mouseleave", handleTooltipMouseLeave);
         component.element.removeEventListener("focusout", handleTooltipFocusOut);

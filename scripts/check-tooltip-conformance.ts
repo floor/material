@@ -85,6 +85,7 @@ try {
       position: "bottom",
     });
     tip.element.dataset.fixture = "rich-structured";
+    (window as unknown as { richStructuredTip: typeof tip }).richStructuredTip = tip;
     tip.show(true);
   });
   const richSel = '[data-fixture="rich-structured"]';
@@ -143,25 +144,11 @@ try {
     if (restRich.action.fontSize !== "14px" || restRich.action.lineHeight !== "20px" || restRich.action.fontWeight !== "500") {
       failures.push(`action typography ${JSON.stringify(restRich.action)}, expected Label Large (14px/20px/500)`);
     }
-    // Hover state layer
-    await page.locator(actionSel).hover();
-    const hoveredRich = await readRich();
-    if (hoveredRich.action?.layerColor !== restRich.expected.primary || hoveredRich.action?.layerOpacity !== 0.08) {
-      failures.push(`action hover layer ${JSON.stringify(hoveredRich.action)}, expected primary @ 0.08`);
-    }
-    // Pressed state layer
-    await page.mouse.down();
-    const pressedRich = await readRich();
-    await page.mouse.up();
-    if (pressedRich.action?.layerColor !== restRich.expected.primary || pressedRich.action?.layerOpacity !== 0.1) {
-      failures.push(`action pressed layer ${JSON.stringify(pressedRich.action)}, expected primary @ 0.10`);
-    }
-    const clicks = await page.evaluate(() => (window as unknown as { actionClicks: number }).actionClicks);
-    if (clicks !== 1) failures.push(`action clicks ${clicks}, expected 1`);
     // Keyboard-only path (M3 tooltips accessibility): Tab from the parent
     // anchor lands on the action button while keeping the rich tooltip open,
     // paints the 0.10 primary focus state layer, and Escape closes the tooltip
-    // and returns focus to the parent anchor.
+    // and returns focus to the parent anchor. Run before pointer hover/click so
+    // WebKit stays in keyboard-focus mode for :focus-visible.
     await page.mouse.move(0, 0);
     await page.evaluate(() => (document.querySelector<HTMLElement>("#rich-structured-anchor"))?.focus());
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
@@ -184,6 +171,27 @@ try {
     if (afterEscape.visibleCount !== 0 || afterEscape.activeId !== "rich-structured-anchor") {
       failures.push(`Escape from rich action did not close and return focus: ${JSON.stringify(afterEscape)}`);
     }
+    // Re-show for pointer hover, pressed, and click assertions
+    await page.evaluate(() => (window as unknown as { richStructuredTip: { show(immediate?: boolean): void } }).richStructuredTip.show(true));
+    await page.waitForFunction(() => {
+      const el = document.querySelector<HTMLElement>('[data-fixture="rich-structured"]');
+      return el ? getComputedStyle(el).opacity === "1" : false;
+    });
+    // Hover state layer
+    await page.locator(actionSel).hover();
+    const hoveredRich = await readRich();
+    if (hoveredRich.action?.layerColor !== restRich.expected.primary || hoveredRich.action?.layerOpacity !== 0.08) {
+      failures.push(`action hover layer ${JSON.stringify(hoveredRich.action)}, expected primary @ 0.08`);
+    }
+    // Pressed state layer
+    await page.mouse.down();
+    const pressedRich = await readRich();
+    await page.mouse.up();
+    if (pressedRich.action?.layerColor !== restRich.expected.primary || pressedRich.action?.layerOpacity !== 0.1) {
+      failures.push(`action pressed layer ${JSON.stringify(pressedRich.action)}, expected primary @ 0.10`);
+    }
+    const clicks = await page.evaluate(() => (window as unknown as { actionClicks: number }).actionClicks);
+    if (clicks !== 1) failures.push(`action clicks ${clicks}, expected 1`);
     console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks}, tab+escape ok)`);
   }
 
@@ -214,15 +222,20 @@ try {
       anchor.style.cssText = "position:fixed;top:260px;left:360px";
       anchor.textContent = "Element Parent";
       const el = document.createElement("m-tooltip") as HTMLElement & {
-        actions: ReadonlyArray<{ label: string }>;
+        actions: ReadonlyArray<{ label: string; onClick?: () => void }>;
         show(immediate?: boolean): void;
       };
       el.setAttribute("for", "el-rich-anchor");
       el.setAttribute("variant", "rich");
       el.setAttribute("subhead", "Element subhead");
       el.setAttribute("text", "Element copy");
-      hostMount.append(anchor, el);
-      el.actions = [{ label: "Element action" }];
+      const after = document.createElement("button");
+      after.id = "el-after-anchor";
+      after.style.cssText = "position:fixed;top:320px;left:360px";
+      after.textContent = "After";
+      hostMount.append(anchor, el, after);
+      (window as unknown as { __elActionClicks: number }).__elActionClicks = 0;
+      el.actions = [{ label: "Element action", onClick: () => { (window as unknown as { __elActionClicks: number }).__elActionClicks += 1; } }];
       anchor.focus();
       el.show(true);
     });
@@ -231,6 +244,7 @@ try {
       const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
       return surf ? getComputedStyle(surf).opacity === "1" : false;
     });
+    await page.mouse.move(0, 0);
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
     const elAfterTab = await page.evaluate(() => {
       const el = document.querySelector("m-tooltip");
@@ -244,6 +258,7 @@ try {
       probe.remove();
       return {
         hostAriaHidden: el?.getAttribute("aria-hidden") ?? null,
+        hostAriaLabel: el?.getAttribute("aria-label") ?? null,
         visible: surf?.classList.contains("mtrl-tooltip--visible") ?? false,
         shadowActiveIsAction: el?.shadowRoot?.activeElement === act,
         layerColor: layer?.backgroundColor ?? null,
@@ -252,12 +267,33 @@ try {
       };
     });
     if (elAfterTab.hostAriaHidden !== null) failures.push(`<m-tooltip> host kept aria-hidden=${elAfterTab.hostAriaHidden} with actions`);
+    if (elAfterTab.hostAriaLabel !== "Element subhead. Element copy") failures.push(`<m-tooltip> host aria-label=${JSON.stringify(elAfterTab.hostAriaLabel)}, expected "Element subhead. Element copy"`);
     if (!elAfterTab.visible || !elAfterTab.shadowActiveIsAction) {
       failures.push(`<m-tooltip> Tab from parent failed: ${JSON.stringify(elAfterTab)}`);
     }
     if (elAfterTab.layerColor !== elAfterTab.primary || elAfterTab.layerOpacity !== 0.1) {
       failures.push(`<m-tooltip> action focus layer ${elAfterTab.layerColor}@${elAfterTab.layerOpacity}, expected ${elAfterTab.primary}@0.1`);
     }
+    // Tab past last action must close tooltip and move focus to the next control (#el-after-anchor).
+    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    const elAfterLeave = await page.evaluate(() => {
+      const surf = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
+      return {
+        visible: surf?.classList.contains("mtrl-tooltip--visible") ?? false,
+        activeId: document.activeElement?.id ?? null,
+      };
+    });
+    if (elAfterLeave.visible || elAfterLeave.activeId !== "el-after-anchor") {
+      failures.push(`<m-tooltip> Tab past last action failed: ${JSON.stringify(elAfterLeave)}`);
+    }
+    // Re-open and verify Escape closes and returns focus to parent.
+    await page.evaluate(() => {
+      const anchor = document.getElementById("el-rich-anchor") as HTMLElement;
+      const el = document.querySelector("m-tooltip") as HTMLElement & { show(immediate?: boolean): void };
+      anchor.focus();
+      el.show(true);
+    });
+    await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
     await page.keyboard.press("Escape");
     const elAfterEsc = await page.evaluate(() => {
       const el = document.querySelector("m-tooltip");
@@ -270,7 +306,26 @@ try {
     if (elAfterEsc.visible || elAfterEsc.activeId !== "el-rich-anchor") {
       failures.push(`<m-tooltip> Escape from action failed: ${JSON.stringify(elAfterEsc)}`);
     }
-    console.log(`${engine} <m-tooltip> rich subhead+action keyboard ok (aria-hidden=${elAfterTab.hostAriaHidden}, focus=${elAfterTab.layerOpacity})`);
+    // WebKit regression (#4): with target keyboard-focused, mouse click on action must fire.
+    await page.evaluate(() => {
+      const anchor = document.getElementById("el-rich-anchor") as HTMLElement;
+      const el = document.querySelector("m-tooltip") as HTMLElement & { show(immediate?: boolean): void };
+      anchor.focus();
+      el.show(true);
+    });
+    await page.waitForFunction(() => {
+      const surf = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
+      return surf ? getComputedStyle(surf).opacity === "1" : false;
+    });
+    const elActBox = await page.evaluate(() => {
+      const act = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip__action");
+      const r = act?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    });
+    if (elActBox) await page.mouse.click(elActBox.x, elActBox.y);
+    const elClicks = await page.evaluate(() => (window as unknown as { __elActionClicks: number }).__elActionClicks);
+    if (elClicks !== 1) failures.push(`<m-tooltip> mouse click on action while target keyboard-focused fired ${elClicks} clicks, expected 1`);
+    console.log(`${engine} <m-tooltip> rich subhead+action keyboard ok (aria-hidden=${elAfterTab.hostAriaHidden}, clicks=${elClicks}, leave=${elAfterLeave.activeId}, focus=${elAfterTab.layerOpacity})`);
   } finally {
     rmSync(elScratch, { recursive: true, force: true });
   }

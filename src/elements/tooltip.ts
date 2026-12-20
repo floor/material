@@ -71,7 +71,10 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
   const hasActions = (actionsMap.get(component)?.length ?? 0) > 0;
   if (hasActions) host.removeAttribute("aria-hidden");
   else host.setAttribute("aria-hidden", "true");
-  host.setAttribute("aria-label", component.getText());
+  const description = [host.getAttribute("subhead")?.trim(), component.getText().trim()]
+    .filter(Boolean)
+    .join(". ");
+  host.setAttribute("aria-label", description);
   const tree = host.getRootNode();
   if (target.getRootNode() === tree) {
     if (!host.id) host.id = `m-tooltip-${++ids}`;
@@ -86,7 +89,7 @@ const describe = (host: HTMLElement, target: HTMLElement, component: TooltipComp
     return () => void (reflecting.ariaDescribedByElements = previous);
   }
   if (target.hasAttribute("aria-description")) return () => {};
-  target.setAttribute("aria-description", component.getText());
+  target.setAttribute("aria-description", description);
   return () => target.removeAttribute("aria-description");
 };
 

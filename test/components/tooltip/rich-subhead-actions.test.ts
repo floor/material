@@ -127,7 +127,18 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     expect(document.activeElement).toBe(anchor);
     expect(tip.isVisible()).toBe(true);
 
-    // Tab back onto action, then Escape closes tooltip and returns focus to parent.
+    // Tab back onto action, then Tab past the last action closes tooltip and moves focus to the next control.
+    anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(actionBtn);
+    const leaveTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+    actionBtn.dispatchEvent(leaveTab);
+    expect(leaveTab.defaultPrevented).toBe(true);
+    expect(tip.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(outside);
+
+    // Re-open, Tab onto action, then Escape closes tooltip and returns focus to parent.
+    anchor.focus();
+    tip.show(true);
     anchor.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
     expect(document.activeElement).toBe(actionBtn);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -140,6 +151,52 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
     actionBtn.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: outside }));
     expect(tip.isVisible()).toBe(false);
 
+    tip.destroy();
+  });
+
+  test("closed factory tooltip is inert, getText() returns supporting text only, and setText() preserves action focus", () => {
+    const anchor = document.createElement("button");
+    anchor.textContent = "Parent";
+    document.body.append(anchor);
+
+    let clicks = 0;
+    const tip = createTooltip({
+      target: anchor,
+      variant: "rich",
+      subhead: "Head",
+      text: "Body",
+      actions: [
+        { label: "Learn", onClick: () => { clicks += 1; tip.setText("Updated body"); } },
+        { label: "Dismiss" },
+      ],
+    });
+
+    // Closed factory tooltip must be inert so actions are not in the tab order.
+    expect(tip.element.hasAttribute("inert")).toBe(true);
+    // getText() returns supporting text only, never HeadBodyLearnDismiss.
+    expect(tip.getText()).toBe("Body");
+
+    tip.show(true);
+    expect(tip.element.hasAttribute("inert")).toBe(false);
+
+    // Clicking an action after target blur with null relatedTarget (WebKit mouse click) keeps tooltip open so click fires.
+    anchor.focus();
+    const learnBtn = tip.element.querySelectorAll<HTMLButtonElement>(".mtrl-tooltip__action")[0]!;
+    learnBtn.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    anchor.dispatchEvent(new FocusEvent("blur", { relatedTarget: null }));
+    expect(tip.isVisible()).toBe(true);
+    document.dispatchEvent(new Event("pointerup", { bubbles: true }));
+
+    // Triggering an action whose handler calls setText() must not detach the focused button.
+    learnBtn.focus();
+    expect(document.activeElement).toBe(learnBtn);
+    learnBtn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(clicks).toBe(1);
+    expect(tip.getText()).toBe("Updated body");
+    expect(document.activeElement).toBe(learnBtn);
+
+    tip.hide(true);
+    expect(tip.element.hasAttribute("inert")).toBe(true);
     tip.destroy();
   });
 
@@ -158,6 +215,8 @@ describe("rich tooltip subhead and actions (#1158, #1159)", () => {
 
     // Host must not be aria-hidden while focusable actions live in its shadow root.
     expect(host.hasAttribute("aria-hidden")).toBe(false);
+    // aria-label must not concatenate subhead, body and button labels together.
+    expect(host.getAttribute("aria-label")).toBe("Element heading. Element copy");
 
     const surface = host.shadowRoot!.querySelector<HTMLElement>(".mtrl-tooltip")!;
     const actionBtn = host.shadowRoot!.querySelector<HTMLButtonElement>(".mtrl-tooltip__action")!;

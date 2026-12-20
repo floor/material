@@ -611,7 +611,7 @@
         "aspect": "spacing",
         "m3Token": "md.comp.toolbar.floating.container.external-padding",
         "case": "floating/standard/base/light",
-        "element": "bar",
+        "element": "external-space",
         "state": "rest",
         "density": 0,
         "spec": {
@@ -628,16 +628,15 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "8px",
+          "value": "16px",
           "engines": null
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "toolbar/m3/toolbar/floating/container/height",
@@ -4560,7 +4559,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "4d92f99284fc90f9e651b0e7b53593d246d0fb20d2458bed0b3ded6c53a9edc5",
-    "measurementHash": "db72ef490f8bd620050399306d7cabacb927191bc4ac0373285a61fd65185c46"
+    "inputHash": "19289311e2feae6cfd8714e1a30e9607bf20420ada4475242be3b248754a2bf2",
+    "measurementHash": "878e44790af0f9831571d15d605446d82a9855f58cd2c8d46c78a60b7d5c529e"
   }
 }
