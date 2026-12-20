@@ -1,0 +1,10 @@
+{
+  "extends": "../scripts/tsconfig.json",
+  "include": [
+    "./**/*.ts",
+    "../playwright.config.ts"
+  ],
+  "exclude": [
+    "../node_modules"
+  ]
+}

@@ -1,0 +1,146 @@
+# Converting a browser check to the test runner
+
+The browser checks are scripts under `scripts/` that launch their own browsers.
+This folder holds the same checks as specs for Playwright's test runner, where
+the project chooses the engine:
+
+```sh
+bun run build                                      # the specs read dist/, as the scripts do
+bunx --bun playwright test --project=chromium      # every spec, one engine
+bunx --bun playwright test browser-checks/card-browser.pw.ts
+```
+
+`--bun` is required: the specs keep their Bun code. Run from the repository
+root. The report is in `analysis/playwright-report`.
+
+A conversion changes how the browser is opened and nothing else. The script
+stays where it is, and its check name in `package.json` keeps pointing at it.
+The names move to the specs in a later change.
+
+Two worked examples:
+
+- `card-browser.pw.ts`, from `scripts/check-card-browser.ts`: check functions
+  unchanged, a block per engine, a command-line flag.
+- `button-selected-square.pw.ts`, from
+  `scripts/check-button-selected-square.ts`: a loop over three engines.
+
+## Which scripts
+
+`scripts.tsv` lists the 408 scripts that drive a browser, with a class each.
+The class is a guess from the text. Read the script before you trust it.
+
+| Class | Count | In this pass |
+|---|---|---|
+| `one-engine` | 100 | Convert |
+| `several-engines` | 230 | Convert, unless it compares engines (see below) |
+| `no-launch` | 72 | No. Its checks take a page from another script. It moves with that script |
+| `helper` | 2 | No. A module the specs import |
+| `read` | 4 | No. Read it first and say what it is |
+
+Leave a script alone, and name it in your report with the reason, when:
+
+- **It compares engines.** A value measured in one engine is compared with a
+  value measured in another, so two browsers are open in one run. A project
+  runs one engine.
+- **Another script starts it as a child program,** or it starts child programs
+  that launch browsers themselves (`spawns` in the notes is a hint).
+- **You cannot follow one of the steps below without a decision of your own.**
+
+## Steps
+
+1. **Run the script first.** `bun scripts/check-x.ts`, with the flags its
+   `package.json` lines give it. Write down pass or fail. For a failure, write
+   down the assertion (`file:line`). This is what the spec is compared with.
+
+2. **Copy it.** `scripts/check-x.ts` becomes `browser-checks/x.pw.ts`. Do not
+   edit the script.
+
+3. **Fix the imports.**
+   - `./name` becomes `../scripts/name`. `../src/...` stays as it is.
+   - Remove `chromium`, `firefox`, `webkit` and `launchChromium`.
+   - Take `Page`, `Browser` and `BrowserContext` from `./fixtures`.
+   - Add `import { engines, test } from "./fixtures";`.
+   - Remove a `#!/usr/bin/env bun` first line.
+
+4. **Empty the module level.** Imports, types, constants and function
+   declarations stay. Everything else that runs when the file loads (a build, a
+   Sass compile, a file read, a server start, any `await`) moves into
+   `test.beforeAll(async () => { ... })` and assigns to `let` variables declared
+   above it. A server started there is stopped in `test.afterAll`. The runner
+   loads every spec to list its tests, so work left at module level runs on
+   every run, for every file.
+
+5. **Turn the run into one test per engine run.**
+   `test("name", async ({ page, browserName }) => { ... })`.
+   - Delete the launch, the `newPage()`, the `close()` and the `try`/`finally`
+     that only held them. Keep every line between them, in the same order.
+   - A loop over engines goes: its variable becomes `browserName`.
+   - A block per engine becomes `if (browserName === "webkit") { ... }`.
+   - State the engines the script ran, once, above the tests:
+     `engines("chromium", "webkit");`. Never add an engine.
+
+6. **Keep the options.** `headless: true` is the default and goes. Any other
+   option the script gave to `launch` goes in
+   `test.use({ launchOptions: { ... } })`, and any option it gave to
+   `newPage` or `newContext` goes in `test.use({ contextOptions: { ... } })`.
+
+7. **If the script opens more than one page or context for an engine,** or
+   gives one engine other options than another, keep its own code and replace
+   only the launch call: take `launch` instead of `page` in the test's
+   arguments and write `const browser = await launch(options);`. Its
+   `newContext`, `newPage` and `close` lines stay.
+
+8. **Flags.** One test for each command line that `package.json` gives the
+   script, and one for the bare command if the script is also run without
+   flags. `process.argv.includes("--flag")` becomes the loop variable, and the
+   title carries `@flag`. See the end of `card-browser.pw.ts`.
+
+9. **The ending.** Delete `process.exit(...)` and the `import.meta.main`
+   guard. A final `assert` or `throw` on a list of failures stays, inside the
+   test.
+
+## What never changes
+
+- An assertion, a selector, a wait, a timeout, a viewport, an expected value.
+- `assert` stays `assert`. Do not rewrite to `expect`.
+- The order of the checks, and the page they share. Do not split one engine's
+  run into several tests: a later check may rely on what an earlier one left.
+- No `test.only`, `test.fixme`, `test.fail`, no retry, and no skip other than
+  `engines(...)`.
+- The script, `package.json`, `fixtures.ts` and `playwright.config.ts`. If a
+  script needs something they do not give, stop and report it.
+
+## Acceptance
+
+For each spec:
+
+1. `bun browser-checks/count-assertions.ts scripts/check-x.ts browser-checks/x.pw.ts`
+   exits 0. If it prints fewer `push` or `throw`, name each removed line.
+2. In each engine the script ran, the spec gives the script's result, on the
+   same machine and the same build. Green where the script was green. Where
+   the script is red on your machine, the spec must be red at the same
+   assertion, and the pair is marked for a run on a machine where the script
+   passes. A spec is never accepted green against a red script.
+3. In the other engines the spec is skipped.
+
+For each batch:
+
+4. One planted failure. Change one expected value in one spec, run it, see it
+   fail on that line, and restore it. A green spec proves nothing until one of
+   them has been seen red.
+5. `bunx tsc --project browser-checks/tsconfig.json --noEmit` passes.
+
+Report one line per script: script, spec, engines, the script's result, the
+spec's result, the four counts, and any note. List the scripts you left alone
+with the reason.
+
+## What the two examples showed
+
+On macOS arm64 with Playwright 1.66.1:
+
+- `button-selected-square`: the script passes; the spec passes in Chromium,
+  Firefox and WebKit; with `xs: 17` planted it fails in Chromium.
+- `card-browser`: the script fails here in both engines, and the spec fails at
+  the same three assertions (`checkCard`, the focus order in WebKit, the
+  Control-click popup in Chromium). It is skipped in Firefox. It still needs a
+  run on a machine where the script passes.
