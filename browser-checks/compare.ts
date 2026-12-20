@@ -1,0 +1,201 @@
+/**
+ * Run each converted check both ways and compare: the script, as
+ * `package.json` runs it, and its spec, in the three projects.
+ *
+ *   bun browser-checks/compare.ts run <name>...
+ *   bun browser-checks/compare.ts part <number>
+ *   bun browser-checks/compare.ts plants
+ *   bun browser-checks/compare.ts selftest
+ *
+ * Run from the repository root, after `bun run build`. `<name>` is the spec's
+ * name without `.pw.ts`. `part` runs the names `browser-checks/parts.tsv`
+ * gives that number (part, name), so one part is one job in its own checkout.
+ *
+ * `run` prints one line for each pair, starting with `PAIR`, and exits 1 when
+ * a pair differs. A pair is `equal` when the script passes, the spec passes
+ * in every engine it names and is skipped in the others. `equal-red` means
+ * both fail with the same message: a match to read, never an acceptance.
+ *
+ * `plants` reads `browser-checks/plants.tsv` (name, text, replacement). For
+ * each line it runs a copy of the spec with that one text changed, prints a
+ * line starting with `PLANT`, and exits 1 unless every copy fails. A green
+ * spec proves nothing until it has been seen red.
+ */
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const root = resolve(import.meta.dir, "..");
+const ENGINES = ["chromium", "firefox", "webkit"] as const;
+type Engine = (typeof ENGINES)[number];
+/** The gate gave a lane this long. */
+const CHILD_TIMEOUT_MS = 1_800_000;
+
+interface Side { ok: boolean; message: string }
+type SpecResult = Record<Engine, { statuses: string[]; message: string }>;
+
+const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, "");
+
+/** The first line that says what failed, without the prefixes the two runners add. */
+export const failureLine = (output: string): string => {
+  const lines = stripAnsi(output).split("\n").map((line) => line.trim()).filter(Boolean);
+  const found = lines.find((line) => /^(?:error:\s*)?\w*Error\b/.test(line)) ?? lines[0] ?? "";
+  return found.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)+/, "").slice(0, 160);
+};
+
+/** `equal`, `equal-red: message`, or `DIFFERS: why`. */
+export const verdict = (baseline: Side, ran: Engine[], spec: SpecResult): string => {
+  const red = (engine: Engine): boolean => spec[engine].statuses.some((status) => status !== "passed" && status !== "skipped");
+  const failed = ENGINES.filter(red);
+  if (!baseline.ok) {
+    if (!failed.length) return `DIFFERS: the script fails (${baseline.message}), the spec passes`;
+    const same = failed.some((engine) => spec[engine].message === baseline.message);
+    return same ? `equal-red: ${baseline.message}` : `DIFFERS: the script fails at "${baseline.message}", the spec at "${spec[failed[0]!].message}"`;
+  }
+  for (const engine of ENGINES) {
+    const { statuses, message } = spec[engine];
+    if (red(engine)) return `DIFFERS: the script passes, the spec is ${statuses.join(",")} in ${engine}: ${message}`;
+    const passed = statuses.includes("passed");
+    if (ran.includes(engine) && !passed) return `DIFFERS: the script runs in ${engine}, the spec has no passed test there`;
+    if (!ran.includes(engine) && passed) return `DIFFERS: the spec names no ${engine}, and a test passed there`;
+  }
+  return "equal";
+};
+
+/** The engines the spec's `engines(...)` line names, under the name the spec imports it by. */
+export const namedEngines = (text: string): Engine[] => {
+  const helper = /\bengines as (\w+)/.exec(text)?.[1] ?? "engines";
+  const call = new RegExp(`^${helper}\\(([^)]*)\\);`, "m").exec(text);
+  return call ? (call[1]!.match(/chromium|firefox|webkit/g) as Engine[] | null) ?? [...ENGINES] : [...ENGINES];
+};
+
+/** The script's argument lists, one for each different way `package.json` runs it. */
+const commandsFor = (script: string): string[][] => {
+  const scripts = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+  const found = new Set<string>();
+  for (const line of Object.values(scripts)) {
+    for (const step of line.split("&&")) {
+      const words = step.trim().split(/\s+/);
+      if (words.includes(script)) found.add(words.slice(words.indexOf(script) + 1).join(" "));
+    }
+  }
+  return found.size ? [...found].map((args) => (args ? args.split(" ") : [])) : [[]];
+};
+
+const child = async (command: string[], env: Record<string, string> = {}): Promise<{ code: number; output: string; seconds: number }> => {
+  const started = performance.now();
+  const proc = Bun.spawn(command, { cwd: root, stdout: "pipe", stderr: "pipe", env: { ...Bun.env, ...env }, timeout: CHILD_TIMEOUT_MS });
+  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+  return { code, output: `${out}\n${err}`, seconds: Math.round((performance.now() - started) / 1000) };
+};
+
+interface Suite { suites?: Suite[]; specs?: { tests: { projectName: string; results: { status: string; error?: { message?: string } }[] }[] }[] }
+
+const runSpec = async (spec: string): Promise<{ result: SpecResult; seconds: number; loadError: string }> => {
+  const report = join(tmpdir(), `browser-checks-compare-${process.pid}.json`);
+  const ran = await child(["bunx", "--bun", "playwright", "test", spec, "--reporter=json"], { PLAYWRIGHT_JSON_OUTPUT_FILE: report });
+  const result = Object.fromEntries(ENGINES.map((engine) => [engine, { statuses: [] as string[], message: "" }])) as SpecResult;
+  if (!existsSync(report)) return { result, seconds: ran.seconds, loadError: failureLine(ran.output) || `no report, exit ${ran.code}` };
+  const json = JSON.parse(readFileSync(report, "utf8")) as Suite & { errors?: { message?: string }[] };
+  rmSync(report);
+  const walk = (suite: Suite): void => {
+    for (const item of suite.specs ?? []) {
+      for (const test of item.tests) {
+        const last = test.results.at(-1);
+        const slot = result[test.projectName as Engine];
+        slot.statuses.push(last?.status ?? "none");
+        if (last?.error?.message && !slot.message) slot.message = failureLine(last.error.message);
+      }
+    }
+    for (const inner of suite.suites ?? []) walk(inner);
+  };
+  walk(json);
+  return { result, seconds: ran.seconds, loadError: json.errors?.length ? failureLine(json.errors[0]!.message ?? "") || "the report names an error" : "" };
+};
+
+const engineColumns = (result: SpecResult): string[] => ENGINES.map((engine) => `${engine}=${result[engine].statuses.join(",") || "-"}`);
+
+const runPairs = async (names: string[]): Promise<void> => {
+  const counts = { equal: 0, "equal-red": 0, DIFFERS: 0 };
+  for (const name of names) {
+    const script = `scripts/check-${name}.ts`;
+    const spec = `browser-checks/${name}.pw.ts`;
+    assert(existsSync(join(root, script)), `no ${script}`);
+    assert(existsSync(join(root, spec)), `no ${spec}`);
+    const baseline: Side = { ok: true, message: "" };
+    let baselineSeconds = 0;
+    for (const args of commandsFor(script)) {
+      const ran = await child(["bun", "run", script, ...args]);
+      baselineSeconds += ran.seconds;
+      if (ran.code !== 0 && baseline.ok) Object.assign(baseline, { ok: false, message: failureLine(ran.output) || `exit ${ran.code}` });
+    }
+    const { result, seconds, loadError } = await runSpec(spec);
+    const outcome = loadError ? `DIFFERS: the spec did not load: ${loadError}` : verdict(baseline, namedEngines(readFileSync(join(root, spec), "utf8")), result);
+    counts[outcome.split(":")[0] as keyof typeof counts]++;
+    console.log(["PAIR", name, baseline.ok ? "script=passed" : "script=FAILED", ...engineColumns(result), `${baselineSeconds}s/${seconds}s`, outcome].join("\t"));
+  }
+  console.log(`SUM\t${names.length} pairs: ${counts.equal} equal, ${counts["equal-red"]} equal-red, ${counts.DIFFERS} differ`);
+  if (counts.DIFFERS) process.exit(1);
+};
+
+const rows = (file: string): string[][] =>
+  readFileSync(join(root, "browser-checks", file), "utf8").split("\n").filter((row) => row && !row.startsWith("#")).map((row) => row.split("\t"));
+
+const [mode, ...rest] = process.argv.slice(2);
+
+if (mode === "selftest") {
+  const spec = (chromium: string[], firefox: string[], webkit: string[], message = ""): SpecResult => ({
+    chromium: { statuses: chromium, message }, firefox: { statuses: firefox, message }, webkit: { statuses: webkit, message },
+  });
+  const green = { ok: true, message: "" };
+  const red = { ok: false, message: "five at 320px" };
+  assert.equal(verdict(green, ["chromium", "webkit"], spec(["passed"], ["skipped"], ["passed"])), "equal");
+  assert.equal(verdict(green, ["chromium", "webkit"], spec(["passed", "skipped"], ["skipped", "skipped"], ["skipped", "passed"])), "equal");
+  assert.match(verdict(green, ["chromium", "webkit"], spec(["passed"], ["skipped"], ["failed"], "x")), /^DIFFERS: the script passes, the spec is failed in webkit: x/);
+  assert.match(verdict(green, ["chromium"], spec(["passed"], ["passed"], ["skipped"])), /^DIFFERS: the spec names no firefox/);
+  assert.match(verdict(green, ["chromium"], spec([], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium, the spec has no passed test there/);
+  assert.match(verdict(green, ["chromium"], spec(["skipped"], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium/);
+  assert.match(verdict(green, ["chromium"], spec(["timedOut"], ["skipped"], ["skipped"], "Test timeout")), /^DIFFERS: the script passes, the spec is timedOut in chromium/);
+  assert.match(verdict(red, ["chromium"], spec(["passed"], ["skipped"], ["skipped"])), /^DIFFERS: the script fails \(five at 320px\), the spec passes/);
+  assert.equal(verdict(red, ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "five at 320px")), "equal-red: five at 320px");
+  assert.match(verdict(red, ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "six")), /^DIFFERS: the script fails at "five at 320px", the spec at "six"/);
+  assert.equal(failureLine("120 | assert(x)\n\x1b[31merror\x1b[0m: AssertionError [ERR_ASSERTION]: five at 320px\n    at x"), "five at 320px");
+  assert.equal(failureLine("AssertionError [ERR_ASSERTION]: five at 320px"), "five at 320px");
+  assert.equal(failureLine("Error: 2 of 40 checks failed\n  at y"), "2 of 40 checks failed");
+  assert.deepEqual(namedEngines('import { engines, test } from "./fixtures";\nengines("chromium", "webkit");\n'), ["chromium", "webkit"]);
+  assert.deepEqual(namedEngines('import { engines as ranIn, test } from "./fixtures";\nconst engines = [1];\nranIn("firefox");\n'), ["firefox"]);
+  assert.deepEqual(namedEngines('import { test } from "./fixtures";\n'), ["chromium", "firefox", "webkit"]);
+  console.log("selftest passed");
+} else if (mode === "run" && rest.length) {
+  await runPairs(rest);
+} else if (mode === "part" && rest.length === 1) {
+  const names = rows("parts.tsv").filter(([part]) => part === rest[0]).map(([, name]) => name!);
+  assert(names.length, `parts.tsv has no part ${rest[0]}`);
+  await runPairs(names);
+} else if (mode === "plants") {
+  const copy = join(root, "browser-checks", "zz-plant.pw.ts");
+  let missed = 0;
+  for (const [name, text, replacement] of rows("plants.tsv")) {
+    assert(name && text && replacement && text !== replacement, `plants.tsv: name, text, replacement; got ${name}`);
+    const source = readFileSync(join(root, "browser-checks", `${name}.pw.ts`), "utf8");
+    assert.equal(source.split(text).length - 1, 1, `${name}: the text to change must occur once`);
+    writeFileSync(copy, source.replace(text, () => replacement));
+    let line: string;
+    try {
+      const { result, loadError } = await runSpec("browser-checks/zz-plant.pw.ts");
+      const failed = ENGINES.filter((engine) => result[engine].statuses.includes("failed"));
+      if (loadError) line = `MISSED: the changed spec did not load: ${loadError}`;
+      else if (!failed.length) line = `MISSED: the changed spec did not fail (${engineColumns(result).join(" ")})`;
+      else line = `fails in ${failed.join(",")}: ${result[failed[0]!].message}`;
+    } finally {
+      rmSync(copy);
+    }
+    if (line.startsWith("MISSED")) missed++;
+    console.log(["PLANT", name, line].join("\t"));
+  }
+  if (missed) process.exit(1);
+} else {
+  console.error("usage: bun browser-checks/compare.ts run <name>... | part <number> | plants | selftest");
+  process.exit(2);
+}

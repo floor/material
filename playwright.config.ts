@@ -24,8 +24,9 @@ export default defineConfig({
   // A check that passes only on a second try is a failing check.
   retries: 0,
   forbidOnly: true,
-  // The scripts had no time limit of their own. Five minutes ends a hang.
-  timeout: 300_000,
+  // The scripts had no time limit of their own, and the longest runs for
+  // about nine minutes. Thirty minutes is what the gate gives a lane.
+  timeout: 1_800_000,
   reporter: [
     ["list"],
     ["html", { open: "never", outputFolder: "analysis/playwright-report" }],
