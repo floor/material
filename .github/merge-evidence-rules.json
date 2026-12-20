@@ -2,7 +2,7 @@
   "source": {
     "repository": "floor/material-vault",
     "path": "tools/fast-lane-rules.json",
-    "commit": "9f76d2c9ea7a8518f1c1e7805d44b6df95fc7f52"
+    "commit": "c71f15ded62029ced08647f1d166ec9b830c9bff"
   },
   "repository": "floor/material",
   "bases": [
@@ -96,7 +96,9 @@
     ".github/CONTRIBUTING.md",
     "scripts/merge-evidence.ts",
     ".github/merge-evidence-rules.json",
-    "scripts/main-ci-proof.ts"
+    "scripts/main-ci-proof.ts",
+    "scripts/pr-policy-signal.ts",
+    "scripts/release/backport-label.ts"
   ],
   "labs": {
     "anthropic": {

@@ -12,12 +12,7 @@ const knownSchedules = new Map([
   ["outside-pr-state.yml", [{ cron: "7,37 * * * *" }]], // Flag overdue outside PRs and recover missed events every 30 minutes.
 ]);
 
-// Only trusted-base workflows use pull_request_target (backport-label.yml
-// checks out main only; merge-evidence.yml checks out only the trusted base
-// revision and reads PR metadata via API, never executing PR code).
-const allowedPullRequestTarget = new Set(["backport-label.yml", "merge-evidence.yml"]);
-
-test("workflows use no unexpected pull_request_target or new schedules", async () => {
+test("workflows use no pull_request_target or new schedules", async () => {
   const violations: string[] = [];
   const workflows = new Bun.Glob("*.y*ml");
   for await (const name of workflows.scan(".github/workflows")) {
@@ -25,7 +20,7 @@ test("workflows use no unexpected pull_request_target or new schedules", async (
     const triggers = typeof on === "string" ? [on]
       : Array.isArray(on) ? on
       : on && typeof on === "object" ? Object.keys(on) : [];
-    if (triggers.includes("pull_request_target") && !allowedPullRequestTarget.has(name)) {
+    if (triggers.includes("pull_request_target")) {
       violations.push(`${name}: pull_request_target`);
     }
     if (triggers.includes("schedule")) {
@@ -36,4 +31,47 @@ test("workflows use no unexpected pull_request_target or new schedules", async (
     }
   }
   expect(violations.sort()).toEqual([]);
+});
+
+test("the PR policy signal has no permissions and both default-branch jobs trust only that signal's path", async () => {
+  const signalPath = ".github/workflows/pr-policy-signal.yml";
+  const signal = YAML.parse(await Bun.file(signalPath).text()) as {
+    name: string;
+    on: Record<string, unknown>;
+    permissions: Record<string, string>;
+    jobs: { signal: { steps: { run: string }[] } };
+  };
+  expect(signal.on).toEqual({ pull_request: { types: [
+    "opened", "edited", "synchronize", "reopened", "ready_for_review", "labeled", "unlabeled",
+  ] } });
+  expect(signal.permissions).toEqual({});
+  expect(signal.jobs.signal.steps).toEqual([{ run: 'echo "Recompute PR policy on the default branch"' }]);
+
+  for (const [file, job, workflows] of [
+    ["merge-evidence.yml", "verify", ["Merge evidence review signal", signal.name]],
+    ["backport-label.yml", "backport-label", [signal.name]],
+  ] as const) {
+    const source = await Bun.file(`.github/workflows/${file}`).text();
+    const workflow = YAML.parse(source) as {
+      on: { workflow_run: unknown };
+      jobs: Record<string, { if: string; steps: { uses?: string; run?: string; with?: Record<string, string | boolean> }[] }>;
+    };
+    expect(workflow.on.workflow_run).toEqual({ workflows, types: ["completed"] });
+    expect(workflow.jobs[job]?.if).toContain(`github.event.workflow_run.path == '${signalPath}'`);
+    for (const step of workflow.jobs[job]?.steps ?? []) {
+      if (step.uses?.startsWith("actions/checkout@")) {
+        expect(step.with).toEqual({ ref: "${{ github.workflow_sha }}", "persist-credentials": false });
+      }
+      expect(step.uses ?? "").not.toContain("download-artifact");
+      expect(step.run ?? "").not.toContain("gh run download");
+    }
+  }
+});
+
+test("a stale backport signal cannot cancel another head's policy run", async () => {
+  const { concurrency } = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
+    concurrency: { group: string; "cancel-in-progress": boolean };
+  };
+  expect(concurrency.group).toContain("github.event.workflow_run.head_sha");
+  expect(concurrency["cancel-in-progress"]).toBe(false);
 });

@@ -349,21 +349,11 @@ describe("merge evidence", () => {
     expect(statusDescription(true, []).length).toBeLessThanOrEqual(140);
   });
 
-  test("event payloads resolve the PR number for pull_request_target, workflow_run signal, issue_comment and reject others", () => {
-    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBe(42);
-    expect(prNumberFromEvent("pull_request", { pull_request: { number: 42 } })).toBe(42);
-    expect(prNumberFromEvent("pull_request_review", { pull_request: { number: 42 } })).toBe(42);
+  test("only a comment on a pull request supplies a number directly", () => {
     expect(prNumberFromEvent("issue_comment", { issue: { number: 42, pull_request: { url: "x" } } })).toBe(42);
     expect(prNumberFromEvent("issue_comment", { issue: { number: 42 } })).toBeNull();
-    const run = {
-      display_title: "Merge evidence review 42",
-      event: "pull_request_review",
-      path: ".github/workflows/merge-evidence-review-signal.yml",
-    };
-    expect(prNumberFromEvent("workflow_run", { workflow_run: run })).toBe(42);
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, event: "pull_request" } })).toBeNull();
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, path: ".github/workflows/other.yml" } })).toBeNull();
-    expect(prNumberFromEvent("workflow_run", { workflow_run: { ...run, display_title: "Other 42" } })).toBeNull();
+    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBeNull();
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { display_title: "Merge evidence review 42" } })).toBeNull();
   });
 
   test("the vendored rules name the vault source commit and keep only the public fields the verifier uses", () => {
@@ -380,10 +370,10 @@ describe("merge evidence", () => {
 
   test("the status workflow runs only from a trusted revision and the review signal holds no permissions", () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
-    expect(workflow).toMatch(/^\s{2}pull_request_target:/m);
+    expect(workflow).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
     expect(workflow).toMatch(/^\s{2}issue_comment:/m);
-    expect(workflow).toMatch(/workflows: \["Merge evidence review signal"\]/);
+    expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal"\]/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
     expect(workflow).not.toMatch(/actions\/checkout/);
@@ -414,14 +404,14 @@ describe("merge evidence", () => {
     });
     const dir = mkdtempSync(join(tmpdir(), "merge-evidence-test-"));
     const eventPath = join(dir, "event.json");
-    writeFileSync(eventPath, JSON.stringify({ pull_request: { number: fixture.pull.number } }));
+    writeFileSync(eventPath, JSON.stringify({ issue: { number: fixture.pull.number, pull_request: {} } }));
     try {
       await run({
         ...process.env,
         GITHUB_TOKEN: "test-token",
         GITHUB_REPOSITORY: rules.repository,
         GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
-        GITHUB_EVENT_NAME: "pull_request_target",
+        GITHUB_EVENT_NAME: "issue_comment",
         GITHUB_EVENT_PATH: eventPath,
         MERGE_EVIDENCE_RULES: resolve(root, ".github/merge-evidence-rules.json"),
       }, calls);
@@ -625,13 +615,15 @@ describe("merge evidence", () => {
     }
   });
 
-  test("4. uses one concurrency group per PR across all triggers and skips publishing if head moved before POST", async () => {
+  test("4. queues by GitHub metadata and skips publishing if the head moved before POST", async () => {
     const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
-    const groupMatch = /^\s*group:\s*(.+)$/m.exec(workflow);
-    expect(groupMatch).not.toBeNull();
-    const groupExpr = groupMatch![1]!.trim();
-    expect(groupExpr).not.toContain("head_sha");
-    expect(groupExpr).toContain("workflow_run.display_title");
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const concurrency = (YAML.parse(workflow) as { concurrency: { group: string } }).concurrency;
+    expect(concurrency.group).not.toContain("display_title");
+    expect(concurrency.group).not.toContain("head_sha");
+    expect(concurrency.group).toContain("workflow_run.pull_requests[0].number");
+    expect(concurrency.group).toContain("workflow_run.head_repository.id");
+    expect(concurrency.group).toContain("workflow_run.head_branch");
 
     // Re-read PR head right before publishing: if head moved, skip status publish.
     let pullGets = 0;
@@ -704,9 +696,15 @@ describe("merge evidence", () => {
     expect(cleared.reviewerLabs).toEqual(["google", "xai"]);
   });
 
-  test("F1. gate own files are in vendored corePaths (vault 9f76d2c) and hardcoded as core even if stripped from rules", () => {
-    const gateFiles = ["scripts/merge-evidence.ts", ".github/merge-evidence-rules.json", "scripts/main-ci-proof.ts"];
-    expect(rules.source.commit).toBe("9f76d2c9ea7a8518f1c1e7805d44b6df95fc7f52");
+  test("F1. gate own files are in vendored corePaths (vault c71f15d) and hardcoded as core even if stripped from rules", () => {
+    const gateFiles = [
+      "scripts/merge-evidence.ts",
+      ".github/merge-evidence-rules.json",
+      "scripts/main-ci-proof.ts",
+      "scripts/pr-policy-signal.ts",
+      "scripts/release/backport-label.ts",
+    ];
+    expect(rules.source.commit).toBe("c71f15ded62029ced08647f1d166ec9b830c9bff");
     for (const file of gateFiles) {
       expect(rules.corePaths, file).toContain(file);
     }
@@ -719,9 +717,9 @@ describe("merge evidence", () => {
     }
   });
 
-  test("F2. pull_request_target includes edited so retargeting base from next to main refreshes the status", () => {
-    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
-    const block = /pull_request_target:\s*\n\s*types:\s*\[([^\]]+)\]/.exec(workflow);
+  test("F2. the PR policy signal includes edited so retargeting base from next to main refreshes the status", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/pr-policy-signal.yml"), "utf8");
+    const block = /pull_request:\s*\n\s*types:\s*\[([^\]]+)\]/.exec(workflow);
     expect(block).not.toBeNull();
     const types = block![1]!.split(",").map(s => s.trim());
     expect(types).toContain("edited");
