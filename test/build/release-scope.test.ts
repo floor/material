@@ -265,6 +265,21 @@ describe("release-scope (release PR into main)", () => {
       expect(vibrantSelection.checks, `_vibrant.scss -> ${themeCheck}`).toContain(themeCheck);
     }
 
+    const baselineSelection = select({
+      files: ["src/styles/themes/_baseline.scss"],
+      base: "main",
+      releaseType: "patch",
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      hotPathImporters,
+    });
+    expect(baselineSelection.full).toBe(false);
+    expect(baselineSelection.checks.length).toBeLessThan(totalChecks);
+    expect(baselineSelection.checks).toContain("base-lite:check");
+
     const buttonSelection = select({
       files: ["src/components/button/button.ts"],
       base: "main",
