@@ -65,6 +65,33 @@ export interface JobSummary {
   conclusion: string | null;
 }
 
+export interface PullHeadIdentity {
+  number: number;
+  head: { sha: string; ref?: string; repo?: { id?: number } | null };
+}
+
+export interface PullRunIdentity {
+  event?: string;
+  head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
+}
+
+/** True when a workflow run belongs to this pull request's head commit, branch and repo (handling forks' empty pull_requests list). */
+export function matchesPullRequestRun(pr: PullHeadIdentity, run: PullRunIdentity): boolean {
+  // GitHub leaves pull_requests empty for fork heads.
+  const headRepoId = pr.head.repo?.id;
+  return (
+    pr.head.sha === run.head_sha &&
+    typeof pr.head.ref === "string" &&
+    pr.head.ref === run.head_branch &&
+    typeof headRepoId === "number" &&
+    headRepoId === run.head_repository?.id &&
+    (!run.pull_requests?.length || run.pull_requests.some(p => p.number === pr.number))
+  );
+}
+
 export interface PublishTarget {
   repository: string;
   sha: string;

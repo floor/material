@@ -838,99 +838,129 @@ describe("merge evidence", () => {
     );
   });
 
-  test("F8. outside PRs allow trailerless outside commits, require green CI + cross-lab signature, and enforce Agent trailers on our follow-ups", async () => {
+  test("F8. outside PRs require pull_request-event CI for this PR, author+committer match for trailer exemption, and leave approvals to three-lab-review", async () => {
     const outsidePull = {
       ...clone(fixture.pull),
       author_association: "FIRST_TIME_CONTRIBUTOR",
       user: { login: "alice-contributor", type: "User" },
-      head: { sha: fixture.head, repo: { full_name: "alice-contributor/material", fork: true } },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
     };
     const outsideCommit = {
       sha: "1".repeat(40),
       parents: [{ sha: "0".repeat(40) }],
       author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
       commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const mixedAuthorCommitterNoTrailer = {
+      sha: "2".repeat(40),
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "floor" },
+      commit: { message: "fix(button): cherry-picked by maintainer without trailer" },
+    };
+    const outsideBodyAgentLine = {
+      sha: "3".repeat(40),
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
     };
     const ourFollowupWithTrailer = {
       sha: fixture.head,
       parents: [{ sha: "1".repeat(40) }],
       author: { login: "floor" },
+      committer: { login: "floor" },
       commit: { message: "chore: regenerate pins\n\nAgent: Gemini Neon 4 · reviewer" },
     };
     const ourFollowupNoTrailer = {
       sha: fixture.head,
       parents: [{ sha: "1".repeat(40) }],
       author: { login: "floor" },
+      committer: { login: "floor" },
       commit: { message: "chore: regenerate pins without trailer" },
     };
-    const geminiApprove = {
-      id: 3001,
-      user: { login: "floor", type: "User" },
-      author_association: "OWNER",
-      created_at: "2026-12-20T15:00:00Z",
-      body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      head_branch: "fix/typo",
+      head_repository: { id: 777 },
+      pull_requests: [],
     };
-    const claudeApprove = {
-      id: 3002,
-      user: { login: "floor", type: "User" },
-      author_association: "OWNER",
-      created_at: "2026-12-20T15:01:00Z",
-      body: `Approve at ${fixture.head}\n\n**Agent:** Claude Sonnet 5.5 · reviewer`,
-    };
-    const greenCiRun = clone(fixture.runs["12345678"]);
+    const wrongEventCiRun = { ...matchingForkCiRun, event: "push" };
+    const wrongRepoCiRun = { ...matchingForkCiRun, head_repository: { id: 999 } };
+    const wrongBranchCiRun = { ...matchingForkCiRun, head_branch: "other-branch" };
 
-    // Mixed PR: trailerless outside commit + our follow-up WITHOUT Agent trailer -> fails.
+    // (1) Non-pull_request event or wrong head repo/ref must not satisfy outside PR CI.
+    for (const [label, badRun] of [
+      ["push event", wrongEventCiRun],
+      ["wrong repo", wrongRepoCiRun],
+      ["wrong branch", wrongBranchCiRun],
+    ] as const) {
+      const badCi = await verifyEvidence(input({
+        pull: outsidePull,
+        changedFiles: FAST_FILES,
+        commits: [outsideCommit],
+        comments: [],
+        reviews: [],
+        headRuns: [badRun],
+      }));
+      expect(badCi.ok, label).toBe(false);
+      expect(badCi.gaps.join("\n"), label).toMatch(/CI/i);
+    }
+
+    // (2) Mixed author/committer (maintainer committed) without Agent trailer -> fails.
+    const mixedCommitter = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, mixedAuthorCommitterNoTrailer],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+    }));
+    expect(mixedCommitter.ok).toBe(false);
+    expect(mixedCommitter.gaps.join("\n")).toMatch(/222222222222.*Agent trailer/i);
+
+    // (2) Outside commit carrying a non-terminal Agent: line -> fails.
+    const strayAgent = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, outsideBodyAgentLine],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+    }));
+    expect(strayAgent.ok).toBe(false);
+    expect(strayAgent.gaps.join("\n")).toMatch(/333333333333.*Agent trailer/i);
+
+    // (2) Maintainer follow-up without Agent trailer -> fails.
     const missingOurTrailer = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
       commits: [outsideCommit, ourFollowupNoTrailer],
-      comments: [claudeApprove],
+      comments: [],
       reviews: [],
-      headRuns: [greenCiRun],
+      headRuns: [matchingForkCiRun],
     }));
     expect(missingOurTrailer.ok).toBe(false);
     expect(missingOurTrailer.gaps.join("\n")).toMatch(/Agent trailer/i);
 
-    // Mixed PR: trailerless outside commit + our Gemini follow-up + Gemini-only approval -> fails cross-lab.
-    const selfSigned = await verifyEvidence(input({
-      pull: outsidePull,
-      changedFiles: FAST_FILES,
-      commits: [outsideCommit, ourFollowupWithTrailer],
-      comments: [geminiApprove],
-      reviews: [],
-      headRuns: [greenCiRun],
-    }));
-    expect(selfSigned.ok).toBe(false);
-    expect(selfSigned.authorLabs).toEqual(["google"]);
-    expect(selfSigned.gaps.join("\n")).toMatch(/cross-lab signatures/i);
-
-    // Mixed PR: trailerless outside commit + our Gemini follow-up + Claude approval, but NO green CI -> fails.
-    const noCi = await verifyEvidence(input({
-      pull: outsidePull,
-      changedFiles: FAST_FILES,
-      commits: [outsideCommit, ourFollowupWithTrailer],
-      comments: [claudeApprove],
-      reviews: [],
-      headRuns: [],
-    }));
-    expect(noCi.ok).toBe(false);
-    expect(noCi.gaps.join("\n")).toMatch(/CI/i);
-
-    // Mixed PR: trailerless outside commit + our Gemini follow-up + green CI + Claude approval (no gate log needed) -> passes.
+    // (3) Outside PR with green pull_request CI for this PR (even with zero approvals; three-lab-review governs approvals) -> passes.
     const mixedPass = await verifyEvidence(input({
       pull: outsidePull,
       changedFiles: FAST_FILES,
       commits: [outsideCommit, ourFollowupWithTrailer],
-      comments: [claudeApprove],
+      comments: [],
       reviews: [],
-      headRuns: [greenCiRun],
+      headRuns: [matchingForkCiRun],
     }));
     expect(mixedPass.ok, mixedPass.gaps.join("\n")).toBe(true);
     expect(mixedPass.authorLabs).toEqual(["google"]);
-    expect(mixedPass.reviewerLabs).toEqual(["anthropic"]);
+    expect(mixedPass.reviewerLabs).toEqual([]);
 
-    // CONTRIBUTING.md documents that merge-evidence applies this outside-contribution rule.
+    // CONTRIBUTING.md states merge-evidence does not count approvals on outside PRs and three-lab-review governs them.
     const contributing = readFileSync(resolve(root, "CONTRIBUTING.md"), "utf8");
-    expect(contributing).toMatch(/merge-evidence/);
+    expect(contributing).toMatch(/merge-evidence.*does not count approvals/i);
+    expect(contributing).toMatch(/three-lab-review/);
   });
 });

@@ -3,7 +3,7 @@
 // pull request's code: every input comes from the GitHub API.
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
-import { checkRequiredJobs, type JobSummary } from "./main-ci-proof";
+import { checkRequiredJobs, matchesPullRequestRun, type JobSummary } from "./main-ci-proof";
 
 export type { JobSummary };
 
@@ -24,7 +24,7 @@ export interface Pull {
   draft: boolean;
   author_association?: string;
   base: { ref: string; sha: string };
-  head: { sha: string; repo?: { full_name?: string; fork?: boolean } | null };
+  head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
   user?: { login?: string; type?: string };
@@ -73,9 +73,13 @@ export interface RunInfo {
   id: number | string;
   name?: string;
   path?: string;
+  event?: string;
   status: string;
   conclusion: string | null;
   head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
   html_url?: string;
 }
 
@@ -518,7 +522,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       continue;
     }
     const commitAuthor = commit.author?.login?.toLowerCase();
-    const isOutsideAuthored = Boolean(outsidePr && outsideLogin && commitAuthor === outsideLogin);
+    const commitCommitter = commit.committer?.login?.toLowerCase();
+    const hasAgentLine = /^Agent:/im.test(commit.commit?.message ?? "");
+    const isOutsideAuthored = Boolean(
+      outsidePr &&
+      outsideLogin &&
+      commitAuthor === outsideLogin &&
+      commitCommitter === outsideLogin &&
+      !hasAgentLine,
+    );
     if (!isOutsideAuthored) {
       unattributedCommits++;
       gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
@@ -536,16 +548,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   let fullCi: string[] = [];
 
   if (outsidePr) {
-    const greenCi = (input.headRuns ?? []).find(run =>
-      run.name === CI_WORKFLOW_NAME &&
-      run.path === CI_WORKFLOW_PATH &&
-      run.head_sha === head &&
-      run.status === "completed" &&
-      run.conclusion === "success");
-    if (!greenCi) {
-      gaps.push(`outside PR requires a green CI run at head ${head.slice(0, 12)}`);
+    const matchingCi = (input.headRuns ?? [])
+      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
+      .sort((a, b) => Number(b.id) - Number(a.id));
+    const latestCi = matchingCi[0];
+    if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
+      gaps.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
     } else {
-      fullCi = [String(greenCi.id)];
+      fullCi = [String(latestCi.id)];
     }
   } else {
     const marker = String(rules.gateLog.marker ?? "");
@@ -616,27 +626,30 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
 
-  const events = signatureEvents(comments, reviews, rules, head);
-  const latest = new Map<string, SignatureEvent>();
-  for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
-  const reviewerLabs = [...latest.values()]
-    .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
-    .map(event => event.lab)
-    .sort();
-  const changesRequested = [...latest.values()]
-    .filter(event => event.verdict === "changes")
-    .map(event => event.lab)
-    .sort();
-  if (changesRequested.length > 0) {
-    gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
-  }
+  let reviewerLabs: string[] = [];
+  if (!outsidePr) {
+    const events = signatureEvents(comments, reviews, rules, head);
+    const latest = new Map<string, SignatureEvent>();
+    for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
+    reviewerLabs = [...latest.values()]
+      .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
+      .map(event => event.lab)
+      .sort();
+    const changesRequested = [...latest.values()]
+      .filter(event => event.verdict === "changes")
+      .map(event => event.lab)
+      .sort();
+    if (changesRequested.length > 0) {
+      gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
+    }
 
-  if (lane !== undefined) {
-    const laneRule = rules.lanes[lane];
-    if (!laneRule) {
-      gaps.push(`rules have no lane ${lane}`);
-    } else if (reviewerLabs.length < laneRule.reviewers) {
-      gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+    if (lane !== undefined) {
+      const laneRule = rules.lanes[lane];
+      if (!laneRule) {
+        gaps.push(`rules have no lane ${lane}`);
+      } else if (reviewerLabs.length < laneRule.reviewers) {
+        gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
     }
   }
 

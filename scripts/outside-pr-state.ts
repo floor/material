@@ -1,5 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
+import { matchesPullRequestRun } from "./main-ci-proof";
 import { detectLab, parseCommitAuthorLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -62,10 +63,7 @@ function outside(pr: Pull): boolean {
 }
 
 function matches(pr: Pull, run: Run): boolean {
-  // GitHub leaves pull_requests empty for fork heads.
-  return pr.head.sha === run.head_sha && pr.head.ref === run.head_branch &&
-    !!pr.head.repo && pr.head.repo.id === run.head_repository?.id &&
-    (!run.pull_requests.length || run.pull_requests.some(p => p.number === pr.number));
+  return matchesPullRequestRun(pr, run);
 }
 
 function command(line: string): State | undefined {
