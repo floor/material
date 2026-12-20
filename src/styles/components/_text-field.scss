@@ -877,33 +877,75 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // Compose places the text with no singleLine branch,
     // `textPosition = topPaddingValue + labelPlaceable.height`. The textarea's
     // own 12px put the first line under the filled field's floated label.
+    //
+    // M3 Layout (m3.material.io text fields guidelines, read 2026-12-18):
+    // multi-line text grows vertically as text is entered, fixed-height keeps
+    // an expanded height and scrolls inside. field-sizing: content grows the
+    // textarea with its content from the single-line height; an explicit
+    // height on the root, field or host stretches the field and textarea and
+    // leaves the overflow scrolling (fixed-height). The top inset is a
+    // transparent border rather than padding: the padding box is the scroll
+    // area, so a border keeps scrolled lines below the floated label.
     &--multiline {
+        & > .#{$component}__field {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
         .#{$component}__input {
-            // The box takes the field's four steps and stops with it: the
-            // floor is where the single-line field meets its 40px (100 - 16).
-            min-height: f.density(v.text-field('height-multiline'), 84px);
+            field-sizing: content;
+            flex: 1 1 auto;
+            min-height: f.density(v.text-field('height'), 40px);
             height: auto;
-            resize: vertical;
-            padding-top: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+            resize: none;
+            padding-top: 0;
+            border-top-style: solid;
+            border-top-color: transparent;
+            border-top-width: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
+            background-origin: border-box;
+        }
+
+        // rows and maxRows (multiline only). A body-large line is 24px; every
+        // variant, labelled or not, default or compact, sums its top inset
+        // (border-top) and bottom padding and border to twice the no-label
+        // inset (32px default, 16px compact). So rows: 1 is the single-line
+        // height and each further row adds one line; maxRows caps the
+        // auto-growing textarea at the same height, which then scrolls inside.
+        // An explicit height on the root, field or host still wins: the flex
+        // column stretches or shrinks the textarea inside it.
+        &.#{$component}--rows .#{$component}__input {
+            height: calc(var(--#{$component}-rows, 1) * #{m.typography-value("body-large", "line-height", 24px)} + 2 * #{f.density(16px, 8px, 2px)});
+        }
+
+        &.#{$component}--max-rows:not(.#{$component}--rows) .#{$component}__input {
+            max-height: calc(var(--#{$component}-max-rows, 1) * #{m.typography-value("body-large", "line-height", 24px)} + 2 * #{f.density(16px, 8px, 2px)});
         }
 
         // Under the floated label: 8dp, then its 16dp line
         // (TextFieldWithLabelVerticalPadding, MinFocusedLabelLineHeight)
         &.#{$component}--filled:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input,
         &.#{$component}--baseline:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input {
-            padding-top: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
+            border-top-width: f.density(v.text-field('padding-top-multiline-label'), 12px, 3px);
         }
 
-        // The input's own border is the rest of the 16dp
+        // The outlined input's ring border is part of the top inset.
         &.#{$component}--outlined .#{$component}__input {
-            padding-top: calc(#{f.density(v.text-field('padding-top-multiline'), 8px, 2px)} - #{v.text-field('border-width')});
+            border-top-width: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
         }
 
         // Expressive outlined floats its label inside, so its first line sits
-        // under the label like filled (24dp down, compact 12dp); baseline
-        // (legacy) keeps the 16dp padding above.
+        // under the label like filled (24dp including the ring, compact 12dp);
+        // baseline (legacy) keeps the 16dp inset above.
         &.#{$component}--outlined:has(> .#{$component}__field > .#{$component}__label) .#{$component}__input {
-            padding-top: calc(23px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px));
+            border-top-width: calc(24px + var(--#{base.$prefix}-density, 0) * 3px + var(--#{$component}-outlined-legacy, 0) * (-8px - var(--#{base.$prefix}-density, 0) * 1px));
+        }
+
+        // Without a label every variant centres the first line 16dp down
+        // (compact 8dp), the border taking that inset. The variant rules set
+        // padding-top for single-line fields; override them here.
+        &:not(:has(> .#{$component}__field > .#{$component}__label)) .#{$component}__input {
+            padding-top: 0;
+            border-top-width: f.density(v.text-field('padding-top-multiline'), 8px, 2px);
         }
 
         // The baseline outlined affix keeps its multiline line (28dp, compact
@@ -924,25 +966,6 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         // the height's 40px
         .#{$component}__label {
             top: f.density(28px, 20px, 2px);
-        }
-    }
-
-    // Support for multiline inputs
-    &__input[type="multiline"] {
-        // As --multiline: the box takes the field's four steps and stops with
-        // it. The text, the label and the affixes are centred in the box or
-        // anchored to its top, so they follow without a value of their own.
-        min-height: f.density(v.text-field('height-multiline'), 84px);
-        height: auto; // Allow height to adjust based on content
-        max-height: none; // Remove max-height constraint from regular inputs
-        flex-shrink: 1; // Allow some shrinking for multiline
-
-        & ~ .#{$component}__leading-icon,
-        & ~ .#{$component}__trailing-icon,
-        & ~ .#{$component}__prefix,
-        & ~ .#{$component}__suffix {
-            top: 20px;
-            transform: none;
         }
     }
 

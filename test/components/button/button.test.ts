@@ -478,6 +478,16 @@ describe('button', () => {
     button.destroy();
   });
 
+  test('progress options are copied when the button is created', async () => {
+    const progress = { size: 18, value: 10, indeterminate: false };
+    const button = mount({ text: 'Save', progress });
+    progress.value = 90;
+    await button.showProgress();
+    const indicator = button.element.querySelector('[role="progressbar"]')!;
+    expect(indicator.getAttribute('aria-valuenow')).toBe('10');
+    button.destroy();
+  });
+
   test('omitting loading or setting it false leaves the default button unchanged', () => {
     const plain = mount({ text: 'Save' });
     const explicit = mount({ text: 'Save', loading: false });

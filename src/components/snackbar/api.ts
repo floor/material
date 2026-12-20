@@ -17,6 +17,7 @@ import { durationToMs } from './config';
 import { activeElementOf, deepActiveElement } from '../../core/dom/focus';
 import { hideFromTopLayer, showInTopLayer } from '../../core/dom/layer';
 import { placeInLayer } from './layer';
+import { PREFIX } from "../../core/config";
 
 /**
  * Enhances snackbar component with API methods
@@ -31,7 +32,7 @@ export const withAPI =
     }
 
     const element = component.element;
-    const prefix = config.prefix || 'mtrl';
+    const prefix = config.prefix || PREFIX;
     const cls = (name: string): string => `${prefix}-${name}`;
 
     // Closed, the surface is out of the accessibility tree and the Tab order:

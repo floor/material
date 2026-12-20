@@ -1,6 +1,10 @@
 // src/core/compose/features/textlabel.ts
 
 import { BaseComponent, ElementComponent } from "../component";
+import { isServerDocument } from "../../dom/server-document";
+
+/** Label skeletons per document and class/position key, cloned per instance. */
+const labelTemplates = new WeakMap<Document, Map<string, HTMLLabelElement>>();
 
 /**
  * Configuration for text label feature
@@ -82,11 +86,24 @@ export const withTextLabel =
     const position = config.labelPosition || "start";
     const createLabel = (): HTMLLabelElement => {
       if (labelElement) return labelElement;
-      labelElement = document.createElement("label");
-      // BEM, for the same reason as withIcon: this label belongs to whichever
-      // component applied the feature -- checkbox, slider, switch or
-      // text field.
-      labelElement.className = `${config.prefix}-${config.componentName}__label ${config.prefix}-${config.componentName}__label--${position}`;
+      if (isServerDocument(document)) {
+        labelElement = document.createElement("label");
+        labelElement.className = `${config.prefix}-${config.componentName}__label ${config.prefix}-${config.componentName}__label--${position}`;
+      } else {
+        let templates = labelTemplates.get(document);
+        if (!templates) {
+          templates = new Map();
+          labelTemplates.set(document, templates);
+        }
+        const key = `${config.prefix}\u0000${config.componentName}\u0000${position}`;
+        let template = templates.get(key);
+        if (!template) {
+          template = document.createElement("label");
+          template.className = `${config.prefix}-${config.componentName}__label ${config.prefix}-${config.componentName}__label--${position}`;
+          templates.set(key, template);
+        }
+        labelElement = template.cloneNode(false) as HTMLLabelElement;
+      }
       // the label names the input: without the link a screen reader has no
       // name for the field and a click on the label focuses nothing
       const input = (component as { input?: HTMLElement }).input;

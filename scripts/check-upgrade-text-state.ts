@@ -212,7 +212,9 @@ for (const [name, engine] of Object.entries(engines)) {
     });
 
     await check("multiline edit with backward selection and nested scroll", async page => {
-      await render(page, { type: "multiline", value: "Seed" });
+      // A fixed height makes the multi-line field scroll (m3.material.io text
+      // fields Layout: fixed-height maintains an expanded height and scrolls).
+      await render(page, { type: "multiline", value: "Seed", style: "height:120px" });
       const text = Array.from({ length: 25 }, (_, index) => "Edited row " + index).join("\n");
       await typeText(page, text);
       await page.locator("#outside").focus();

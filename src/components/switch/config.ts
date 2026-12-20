@@ -6,12 +6,13 @@ import {
 } from "../../core/config/component";
 import { SwitchConfig, ApiComponent, ApiOptions } from "./types";
 import { SWITCH_DEFAULTS } from "./constants";
+import { PREFIX } from "../../core/config";
 
 /**
  * Default configuration for the Switch component
  */
 export const defaultConfig: SwitchConfig = {
-  prefix: "mtrl",
+  get prefix() { return PREFIX; },
   componentName: "switch",
   // Read from the published constant, so the documented default and the
   // rendered one cannot disagree again.

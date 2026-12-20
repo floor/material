@@ -6,8 +6,8 @@ type Declarations = "tabs" | "list";
 const focusKeyAttribute = "data-mtrl-focus-key";
 
 const rules = {
-  tabs: { selector: `.${PREFIX}-tab[role="tab"]`, label: "label" },
-  list: { selector: `.${PREFIX}-list__item > button.${PREFIX}-list__action`, label: "headline" },
+  tabs: { get selector() { return `.${PREFIX}-tab[role="tab"]`; }, label: "label" },
+  list: { get selector() { return `.${PREFIX}-list__item > button.${PREFIX}-list__action`; }, label: "headline" },
 } as const;
 
 const focusKey = (node: Element, kind: Declarations): string | null => {
