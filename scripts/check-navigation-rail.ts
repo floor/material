@@ -501,6 +501,26 @@ async function checkRailMotion(page: Page, engine: string, url: string): Promise
     const drift = content.frames.map(f => f.badgeX - f.iconX);
     if (Math.max(...drift) - Math.min(...drift) > 1 || Math.abs(drift[0]! - 12) > 1)
         fail(`badge leaves the icon's corner during motion: offset ${Math.min(...drift).toFixed(1)}..${Math.max(...drift).toFixed(1)} (expected 12)`);
+    // An expand in the mounting task, or right after new items, measures the
+    // labels it animates to at once instead of waiting for the next frame.
+    const early = await page.evaluate(async () => {
+        const name = '--mtrl-navigation-rail-label-size';
+        const unset = () => [...window.rail.element.querySelectorAll<HTMLElement>('.mtrl-navigation-rail__item')]
+            .filter(item => !item.style.getPropertyValue(name)).map(item => item.dataset.id);
+        window.mountRail({});
+        window.rail.expand();
+        const afterMount = unset();
+        window.rail.collapse();
+        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const icon = '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/></svg>';
+        window.rail.setItems([{ id: 'inbox', label: 'Inbox', icon, active: true }, { id: 'drafts', label: 'Drafts', icon }]);
+        window.rail.expand();
+        const afterItems = unset();
+        window.rail.collapse();
+        return { afterMount, afterItems };
+    });
+    if (early.afterMount.length || early.afterItems.length)
+        fail(`an early expand animates without measured labels: unmeasured after mount ${early.afterMount.join(',') || 'none'}, after setItems ${early.afterItems.join(',') || 'none'}`);
     return failures;
 }
 
