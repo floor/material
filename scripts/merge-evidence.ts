@@ -2,6 +2,7 @@
 // `merge-evidence` commit status on its head. It never checks out or runs the
 // pull request's code: every input comes from the GitHub API.
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { checkRequiredJobs, type JobSummary } from "./main-ci-proof";
 
 export type { JobSummary };
@@ -38,6 +39,7 @@ export interface Comment {
   author_association?: string;
   created_at: string;
   body: string | null;
+  isMinimized?: boolean;
 }
 
 export interface Review extends Comment {
@@ -89,6 +91,7 @@ export interface EvidenceInput {
   pull: Pull;
   branchTip: string;
   changedFiles: string[];
+  extraCorePaths?: string[];
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
@@ -270,12 +273,17 @@ const containsFullHead = (line: string, head: string): boolean => {
   return false;
 };
 
-/** The last verdict whose own line carries the exact full head sha. */
+const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
+
+/** The last verdict whose own line carries the exact full head sha, or numbered findings (1. ...) with the full head sha and no approve line. */
 const commentVerdict = (body: string, head: string): "approve" | "changes" | null => {
   let verdict: "approve" | "changes" | null = null;
   for (const line of body.split(/\r?\n/)) {
     const kind = APPROVE_LINE.test(line) ? "approve" : CHANGES_LINE.test(line) ? "changes" : null;
     if (kind && containsFullHead(line, head)) verdict = kind;
+  }
+  if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) {
+    return "changes";
   }
   return verdict;
 };
@@ -305,10 +313,54 @@ const compileGlob = (glob: string): RegExp => {
   return new RegExp(`${source}$`);
 };
 
-/** Derive the lane from the pull request's changed files against the rules' corePaths. */
-export const laneOfChangedFiles = (changedFiles: string[], rules: MergeEvidenceRules): "fast" | "core" => {
+/** Derive the lane from the pull request's changed files against the rules' corePaths and resolved base theme imports. */
+export const laneOfChangedFiles = (
+  changedFiles: string[],
+  rules: MergeEvidenceRules,
+  extraCorePaths: readonly string[] = [],
+): "fast" | "core" => {
   const patterns = (Array.isArray(rules.corePaths) ? rules.corePaths : []).map(compileGlob);
-  return changedFiles.some(file => patterns.some(pattern => pattern.test(file))) ? "core" : "fast";
+  const extra = new Set(extraCorePaths);
+  return changedFiles.some(file => extra.has(file) || patterns.some(pattern => pattern.test(file))) ? "core" : "fast";
+};
+
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
+
+/** Resolve files under src/theme/ transitively imported by scripts/generate-themes.ts at the PR's base. */
+export const resolveThemeCorePaths = async (
+  readBaseFile: (path: string) => Promise<string | null>,
+): Promise<string[]> => {
+  const entry = "scripts/generate-themes.ts";
+  const entryText = await readBaseFile(entry);
+  if (entryText === null) throw new Error(`${entry} could not be read at base`);
+
+  const resolved = new Set<string>();
+  const visited = new Set<string>([entry]);
+  const queue: { path: string; text: string }[] = [{ path: entry, text: entryText }];
+
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    for (const match of current.text.matchAll(RELATIVE_IMPORT)) {
+      const spec = match[1]!;
+      if (!spec.startsWith(".")) continue;
+      const base = posix.normalize(posix.join(posix.dirname(current.path), spec));
+      if (base !== "src/theme" && !base.startsWith("src/theme/")) continue;
+      const hasExt = /\.(?:ts|tsx|js|mjs)$/.test(base);
+      const candidates = hasExt
+        ? [base]
+        : [`${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.mjs`, `${base}/index.ts`, `${base}/index.js`];
+      for (const candidate of candidates) {
+        if (visited.has(candidate)) break;
+        const text = await readBaseFile(candidate);
+        if (text === null) continue;
+        visited.add(candidate);
+        resolved.add(candidate);
+        queue.push({ path: candidate, text });
+        break;
+      }
+    }
+  }
+  return [...resolved].sort();
 };
 
 const LANE_RANK: Record<string, number> = { fast: 1, core: 2 };
@@ -324,10 +376,13 @@ interface SignatureEvent {
 
 const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvidenceRules, head: string): SignatureEvent[] => {
   const events: SignatureEvent[] = [];
+  const marker = String(rules.gateLog.marker ?? "");
   let seq = 0;
   for (const comment of comments) {
+    if (comment.isMinimized) continue;
     if (!trustedAuthor(comment)) continue;
     const body = comment.body ?? "";
+    if (marker && body.includes(marker)) continue;
     const line = agentLineOf(body);
     const lab = line ? labOf(line, rules) : null;
     if (!lab) continue;
@@ -374,11 +429,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   if (authors.length === 0) gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
   if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
-  const derivedLane = laneOfChangedFiles(changedFiles, rules);
+  const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
 
   const marker = String(rules.gateLog.marker ?? "");
   const gateComments = comments.filter(comment =>
-    trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
   const atHead = gateComments
     .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
     .filter(entry => entry.parsed.head === head);
@@ -516,8 +571,10 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   const values: T[] = [];
   for (let page = 1; ; page++) {
     const response = await api(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    if (!response.ok) throw new Error(`${path} page ${page} returned ${response.status}`);
     const data = await response.json();
-    values.push(...(Array.isArray(data) ? data : []));
+    if (!Array.isArray(data)) throw new Error(`${path} page ${page} did not return a JSON array`);
+    values.push(...(data as T[]));
     if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
   }
 };
@@ -528,7 +585,8 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
     const response = await request(`actions/runs/${id}/jobs?per_page=100&page=${page}`);
     if (response.status === 404) return null;
     const data = await readJson<{ total_count?: number; jobs?: { name?: unknown; conclusion?: unknown }[] }>(response, `run ${id} jobs`);
-    const pageJobs = Array.isArray(data.jobs) ? data.jobs : [];
+    if (!Array.isArray(data.jobs)) throw new Error(`run ${id} jobs page ${page} did not return a jobs array`);
+    const pageJobs = data.jobs;
     for (const job of pageJobs) {
       jobs.push({ name: String(job.name ?? ""), conclusion: typeof job.conclusion === "string" ? job.conclusion : null });
     }
@@ -537,6 +595,90 @@ const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] |
 };
 
 const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");
+
+const COMMENTS_QUERY = `
+query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login }
+          authorAssociation
+          createdAt
+          body
+          isMinimized
+        }
+      }
+    }
+  }
+}`;
+
+const listCommentsGraphQL = async (
+  repository: string,
+  token: string,
+  pr: number,
+  base: string,
+): Promise<Comment[]> => {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new Error(`invalid repository ${repository}`);
+  const comments: Comment[] = [];
+  let after: string | null = null;
+  for (let page = 1; ; page++) {
+    const response = await fetch(`${base}/graphql`, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query: COMMENTS_QUERY, variables: { owner, name, number: pr, after } }),
+    });
+    if (!response.ok) throw new Error(`graphql comments page ${page} returned ${response.status}`);
+    const payload = await response.json() as {
+      errors?: { message?: string }[];
+      data?: {
+        repository?: {
+          pullRequest?: {
+            comments?: {
+              pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+              nodes?: {
+                databaseId?: number;
+                author?: { login?: string } | null;
+                authorAssociation?: string;
+                createdAt?: string;
+                body?: string | null;
+                isMinimized?: boolean;
+              }[];
+            };
+          };
+        };
+      };
+    };
+    if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+      throw new Error(`graphql comments page ${page} failed: ${payload.errors.map(e => e.message ?? "error").join("; ")}`);
+    }
+    const conn = payload.data?.repository?.pullRequest?.comments;
+    if (!conn || !Array.isArray(conn.nodes)) {
+      throw new Error(`graphql comments page ${page} returned no comments connection`);
+    }
+    for (const node of conn.nodes) {
+      comments.push({
+        id: node.databaseId,
+        user: node.author ? { login: node.author.login } : undefined,
+        author_association: node.authorAssociation,
+        created_at: node.createdAt ?? "",
+        body: node.body ?? null,
+        isMinimized: Boolean(node.isMinimized),
+      });
+    }
+    if (!conn.pageInfo?.hasNextPage) return comments;
+    after = conn.pageInfo.endCursor ?? null;
+  }
+};
 
 const api = (repository: string, token: string, base = process.env.GITHUB_API_URL ?? "https://api.github.com"): Request =>
   async (path, method = "GET", data) => {
@@ -585,25 +727,52 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     pr = fromEvent;
   }
 
-  const request = api(repository, token);
+  const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
+  const request = api(repository, token, apiBase);
   const pullResponse = await request(`pulls/${pr}`);
   if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
   const pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
   const head = pull.head.sha;
-  const [commits, comments, reviews, files, branch] = await Promise.all([
+  const readBaseFile = async (filePath: string): Promise<string | null> => {
+    const encoded = filePath.split("/").map(encodeURIComponent).join("/");
+    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(pull.base.sha)}`);
+    if (response.status === 404) return null;
+    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${pull.base.sha.slice(0, 12)}`);
+    if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
+    return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
+  };
+  const settled = await Promise.allSettled([
     list<Commit>(request, `pulls/${pr}/commits`),
-    list<Comment>(request, `issues/${pr}/comments`),
+    listCommentsGraphQL(repository, token, pr, apiBase),
     list<Review>(request, `pulls/${pr}/reviews`),
-    list<{ filename: string }>(request, `pulls/${pr}/files`),
-    readJson<{ commit: { sha: string } }>(await request(`branches/${branchPath(pull.base.ref)}`), `branch ${pull.base.ref}`),
+    list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
+    request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
+    resolveThemeCorePaths(readBaseFile),
   ]);
+  for (const outcome of settled) {
+    if (outcome.status === "rejected") throw outcome.reason;
+  }
+  const [commits, comments, reviews, files, branch, extraCorePaths] = [
+    (settled[0] as PromiseFulfilledResult<Commit[]>).value,
+    (settled[1] as PromiseFulfilledResult<Comment[]>).value,
+    (settled[2] as PromiseFulfilledResult<Review[]>).value,
+    (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+    (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
+    (settled[5] as PromiseFulfilledResult<string[]>).value,
+  ];
+
+  const changedFiles = files.flatMap(file =>
+    typeof file.previous_filename === "string" && file.previous_filename
+      ? [file.filename, file.previous_filename]
+      : [file.filename]);
 
   const result = await verifyEvidence({
     rules,
     head,
     pull,
     branchTip: branch.commit.sha,
-    changedFiles: files.map(file => file.filename),
+    changedFiles,
+    extraCorePaths,
     commits,
     comments,
     reviews,
@@ -648,6 +817,13 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
   }
 
+  const latestPullResponse = await request(`pulls/${pr}`);
+  const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
+  if (latestPull.head.sha !== head) {
+    console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+    return 0;
+  }
+
   const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
     ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
     : undefined;
@@ -659,10 +835,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
   });
   if (!statusResponse.ok) {
     const body = await statusResponse.text();
-    if (statusResponse.status === 403 || statusResponse.status === 404) {
-      console.log(`merge-evidence: status not posted (HTTP ${statusResponse.status}); a fork pull_request token is read-only and the issue_comment event posts it`);
-      return 0;
-    }
     throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
   }
   return result.ok ? 0 : 1;

@@ -20,7 +20,7 @@ permissions:
   statuses: write
 
 concurrency:
-  group: merge-evidence-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha || github.run_id }}
+  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.display_title || format('Merge evidence review {0}', github.event.pull_request.number || github.event.issue.number || github.run_id) }}
   cancel-in-progress: false
 
 jobs:
