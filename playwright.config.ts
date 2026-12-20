@@ -9,9 +9,28 @@
  * load. Run it from the repository root; the specs resolve `dist/` and `src/`
  * from there, as the scripts did.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import { defineConfig } from "@playwright/test";
 import { namedEngines, type Engine } from "./browser-checks/named-engines";
+
+/**
+ * `--bun` puts a folder first on PATH in which `node` is Bun, so that
+ * Playwright itself runs under Bun. A check that starts `node`, or a tool
+ * that runs on it, means Node: the packed package and the server render are
+ * tested there. Run as a script, the check got Node. Take that folder off
+ * PATH, so a spec's child processes get the same `node`.
+ */
+if (process.versions.bun) {
+  const bun = realpathSync(process.execPath);
+  process.env.PATH = (process.env.PATH ?? "").split(delimiter).filter((folder) => {
+    try {
+      return realpathSync(join(folder, "node")) !== bun;
+    } catch {
+      return true;
+    }
+  }).join(delimiter);
+}
 
 /**
  * The specs that do not name this engine in their `engines(...)` line. The

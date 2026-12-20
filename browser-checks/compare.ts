@@ -37,16 +37,23 @@ type SpecResult = Record<Engine, { statuses: string[]; message: string }>;
 const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 /**
- * What failed, without the prefixes the two runners add: the error's line and
- * the lines under it up to the stack, so that `Expected values to be strictly
- * equal:` comes with its two values.
+ * What failed, without the prefixes the two runners add. Bun prints an
+ * uncaught throw as `error: message`, after whatever the script logged; the
+ * runner's report starts with the error's name. A message that ends with a
+ * colon (`Expected values to be strictly equal:`) carries its values on the
+ * next lines, up to the stack; any other message is its own line and nothing
+ * more, because Bun prints the error's fields under it and the report does
+ * not.
  */
 export const failureLine = (output: string): string => {
   const lines = stripAnsi(output).split("\n").map((line) => line.trim()).filter(Boolean);
-  const at = Math.max(0, lines.findIndex((line) => /^(?:error:\s*)?\w*Error\b/.test(line)));
+  const thrown = lines.findIndex((line) => /^error:\s/.test(line));
+  const named = lines.findIndex((line) => /^\w*Error\b/.test(line));
+  const at = thrown !== -1 ? thrown : Math.max(0, named);
+  const head = lines[at]?.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)*/, "") ?? "";
+  if (!head.endsWith(":")) return head.slice(0, 200);
   const stack = lines.findIndex((line, index) => index > at && /^at\s/.test(line));
-  const said = lines.slice(at, stack === -1 ? at + 6 : Math.min(stack, at + 6)).join(" ");
-  return said.replace(/^(?:error:\s*)?(?:\w*Error(?: \[\w+\])?:\s*)+/, "").slice(0, 200);
+  return [head, ...lines.slice(at + 1, stack === -1 ? at + 6 : Math.min(stack, at + 6))].join(" ").slice(0, 200);
 };
 
 /** `equal`, `equal-red: message`, or `DIFFERS: why`. */
@@ -162,6 +169,11 @@ if (mode === "selftest") {
   assert.equal(failureLine("AssertionError [ERR_ASSERTION]: five at 320px"), "five at 320px");
   assert.equal(failureLine("Error: 2 of 40 checks failed\n  at y"), "2 of 40 checks failed");
   assert.equal(failureLine("AssertionError: Expected values to be strictly equal:\n\ntrue !== false\n\n      at check (x.ts:3:1)"), "Expected values to be strictly equal: true !== false");
+  // Bun's print of a throw comes after the script's own lines and before the error's fields.
+  assert.equal(failureLine("FAIL chromium/ltr: dot\nAssertionError: logged, not thrown\nerror: Failed #1082 check (4 failure(s)).\n      at x"), "Failed #1082 check (4 failure(s)).");
+  assert.equal(failureLine("error: PROTOTYPE_BASE_SHA must name the base\n generatedMessage: false,\n actual: undefined,\n      at x"), "PROTOTYPE_BASE_SHA must name the base");
+  assert.equal(failureLine("TimeoutError: page.waitForFunction: Timeout 15000ms exceeded.\n log: [],\n      at x"), "page.waitForFunction: Timeout 15000ms exceeded.");
+  assert.equal(failureLine("ok one\nok two"), "ok one");
   assert.deepEqual(namedEngines('import { engines, test } from "./fixtures";\nengines("chromium", "webkit");\n'), ["chromium", "webkit"]);
   assert.deepEqual(namedEngines('import { engines as ranIn, test } from "./fixtures";\nconst engines = [1];\nranIn("firefox");\n'), ["firefox"]);
   assert.deepEqual(namedEngines('import { test } from "./fixtures";\n'), ["chromium", "firefox", "webkit"]);

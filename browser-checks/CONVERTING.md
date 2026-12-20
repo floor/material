@@ -13,6 +13,11 @@ bunx --bun playwright test browser-checks/card-browser.pw.ts
 `--bun` is required: the specs keep their Bun code. Run from the repository
 root. The report is in `analysis/playwright-report`.
 
+`--bun` also makes the name `node` mean Bun for every child process. A check
+that starts `node`, `npm` or a tool from `node_modules/.bin` means Node, and
+got Node as a script. The config takes Bun's `node` off `PATH`, so a spec's
+children get the same one; keep those lines as the script has them.
+
 The runner uses one worker. The scripts were written to run alone in a
 checkout: they write fixed temporary files, generated folders and files under
 `analysis/`, and two workers would share them. Parallel runs are lanes in
