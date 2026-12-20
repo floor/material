@@ -66,7 +66,13 @@ export const test = base.extend<{ plainChromium: boolean; launch: Launch; launch
 
 export type Engine = "chromium" | "firefox" | "webkit";
 
-/** Skip every test of the file (or of the enclosing describe) outside the engines the script ran in. */
+/**
+ * The engines the script ran in. At the margin of a file it is also read by
+ * `playwright.config.ts`, which leaves the file out of every other engine, so
+ * no hook of the file runs there. Inside a describe it only skips the tests:
+ * the describe's afterAll still runs in the other engines, without its
+ * beforeAll, and has to hold then.
+ */
 export const engines = (...ran: Engine[]): void => {
   test.skip(({ browserName }) => !ran.includes(browserName), `the script ran in ${ran.join(" and ")} only`);
 };

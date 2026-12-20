@@ -9,7 +9,21 @@
  * load. Run it from the repository root; the specs resolve `dist/` and `src/`
  * from there, as the scripts did.
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
+import { namedEngines, type Engine } from "./browser-checks/named-engines";
+
+/**
+ * The specs that do not name this engine in their `engines(...)` line. The
+ * script never ran there, so the file is not loaded there. Skipping at run
+ * time is not enough: Playwright runs a file's afterAll hook in a project
+ * where every test was skipped, without its beforeAll, and a hook that stops
+ * a server it never started fails the run.
+ */
+const notIn = (engine: Engine): string[] =>
+  readdirSync("browser-checks")
+    .filter((file) => file.endsWith(".pw.ts") && !namedEngines(readFileSync(`browser-checks/${file}`, "utf8")).includes(engine))
+    .map((file) => `**/${file}`);
 
 export default defineConfig({
   testDir: "browser-checks",
@@ -37,8 +51,8 @@ export default defineConfig({
   // screenshots stay off so a check measures what its script measured; pass
   // `--trace on` to look into a failure.
   projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
-    { name: "firefox", use: { browserName: "firefox" } },
-    { name: "webkit", use: { browserName: "webkit" } },
+    { name: "chromium", use: { browserName: "chromium" }, testIgnore: notIn("chromium") },
+    { name: "firefox", use: { browserName: "firefox" }, testIgnore: notIn("firefox") },
+    { name: "webkit", use: { browserName: "webkit" }, testIgnore: notIn("webkit") },
   ],
 });
