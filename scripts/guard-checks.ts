@@ -49,6 +49,20 @@ export interface GuardPick {
   reason: string;
 }
 
+type BrowserEngine = "chromium" | "firefox" | "webkit";
+
+const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
+  ["carousel-layout-padding-chromium:check", "chromium"],
+  ["carousel-layout-padding-webkit:check", "webkit"],
+  ["carousel-fluid-sweep-firefox:check", "firefox"],
+  ["carousel-fluid-sweep-webkit:check", "webkit"],
+  ["conformance-firefox:check", "firefox"],
+  ["scaffold-webkit-zoom:check", "webkit"],
+]);
+
+const requestedEngines = (labels: readonly string[]): BrowserEngine[] =>
+  ["chromium", ...(["firefox", "webkit"] as const).filter(engine => labels.includes(`browser:${engine}`))];
+
 export interface PackageJsonDiff {
   scriptsOnly: boolean;
   added: string[];
@@ -63,6 +77,7 @@ export interface CiChecksDiff {
 
 export interface GuardInput {
   files: readonly string[];
+  labels?: readonly string[];
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
@@ -547,7 +562,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -618,6 +633,9 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     const reason = `conformance matrix input (${summarizeFiles(matrixFiles)})`;
     add("matrix:provenance", reason);
     add("matrix:check", reason);
+    if (matrixFiles.includes("scripts/conformance/firefox.ts")) {
+      add("conformance-firefox:check", "scripts/conformance/firefox.ts");
+    }
   }
 
   const preupgradeFiles = effectiveFiles.filter(isSharedPreupgradeInput);
@@ -678,7 +696,10 @@ export function selectGuardChecks({ files, components, scripts, imports, matrixI
     for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
   }
 
+  const engines = requestedEngines(labels);
   return ordered.filter(({ check }) => {
+    const engine = FIXED_BROWSER_ENGINES.get(check);
+    if (engine && !engines.includes(engine)) return false;
     if (check.startsWith("bun test test/benchmarks/") || /(?:^|\s)MTRL_BENCH=1(?:\s|$)/.test(scripts[check] ?? "")) return false;
     if (check === "matrix:variants:check" && !explicitlyNamed.has(check)) return false;
     if (check === "forced-colors-edges:check" && stylesheetFiles.length === 0 && !explicitlyNamed.has(check)) return false;
@@ -757,6 +778,17 @@ export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComp
     kind: guardKind(check),
     reason: reasons.join("; "),
   }));
+
+/** Attach execution engines to the picks without duplicating engine-independent jobs. */
+export function guardJobs(checks: readonly GuardCheck[], labels: readonly string[], comparison?: GuardComparison) {
+  const engines = requestedEngines(labels);
+  return checks.flatMap(({ check }) => {
+    const command = guardCommand(check, comparison);
+    const fixed = FIXED_BROWSER_ENGINES.get(check);
+    const jobEngines = fixed ? [fixed] : guardKind(check) === "browser" ? engines : [null];
+    return jobEngines.map(engine => ({ check, command, engine }));
+  });
+}
 
 function revParse(ref: string, ...options: string[]): string {
   const child = Bun.spawnSync(["git", "rev-parse", ...options, "--verify", "--end-of-options", ref], {
@@ -903,16 +935,12 @@ if (import.meta.main) {
   const imports = await componentImports(components);
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
-  const checks = selectGuardChecks({ files, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
+  const checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   if (json) {
-    const labels = new Set((process.env.CI_LABELS ?? "").split(/\s+/));
-    const extraEngines = ["firefox", "webkit"].filter(engine => labels.has(`browser:${engine}`));
-    const jobs = checks.flatMap(({ check }) => {
-      const command = guardCommand(check, comparison);
-      const engines = guardKind(check) === "browser" ? ["chromium", ...extraEngines] : [null];
-      return engines.map(engine => ({ check, command, engine }));
-    });
-    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks: guardPicks(checks, comparison), jobs }));
+    const picks = guardPicks(checks, comparison);
+    const jobs = guardJobs(checks, labels, comparison);
+    console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
   } else {
     console.log(formatGuardChecks(checks, comparison));
   }

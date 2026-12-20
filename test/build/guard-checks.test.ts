@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -816,6 +816,33 @@ describe("scripts/guard-checks.ts", () => {
       expect(picks.get("matrix:check") ?? []).toContain(`conformance matrix input (${file})`);
     });
   }
+
+  test("fixed-engine checks run only in their declared engine when selected", () => {
+    const fixed = [
+      { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
+      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
+      { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
+      { check: "conformance-firefox:check", engine: "firefox" },
+      { check: "scaffold-webkit-zoom:check", engine: "webkit" },
+    ];
+    const fixedNames = new Set(fixed.map(({ check }) => check));
+    for (const labels of [[], ["browser:firefox"], ["browser:webkit"], ["browser:firefox", "browser:webkit"]]) {
+      const expected = fixed.filter(({ engine }) => engine === "chromium" || labels.includes(`browser:${engine}`));
+      const checks = selectGuardChecks({
+        files: ["src/components/carousel/carousel.ts", "src/components/scaffold/scaffold.ts", "scripts/conformance/firefox.ts"],
+        labels,
+        components,
+        scripts,
+        imports,
+        matrixInputs,
+      });
+      expect(new Set(checks.filter(({ check }) => fixedNames.has(check)).map(({ check }) => check)))
+        .toEqual(new Set(expected.map(({ check }) => check)));
+      expect(new Set(guardJobs(checks, labels).filter(({ check }) => fixedNames.has(check))))
+        .toEqual(new Set(expected.map(job => ({ ...job, command: `bun run ${job.check}` }))));
+    }
+  });
 
   test("merge picks omit speed measurements even when their tests or scripts change", () => {
     const benchmark = "test/benchmarks/core/dom/classes.test.ts";
