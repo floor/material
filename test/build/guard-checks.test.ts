@@ -825,8 +825,8 @@ describe("scripts/guard-checks.ts", () => {
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
       { check: "conformance-firefox:check", engine: "firefox" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },
-    ];
-    const fixedNames = new Set(fixed.map(({ check }) => check));
+    ] as const;
+    const fixedNames = new Set<string>(fixed.map(({ check }) => check));
     for (const labels of [[], ["browser:firefox"], ["browser:webkit"], ["browser:firefox", "browser:webkit"]]) {
       const expected = fixed.filter(({ engine }) => engine === "chromium" || labels.includes(`browser:${engine}`));
       const checks = selectGuardChecks({
