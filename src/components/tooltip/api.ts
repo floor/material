@@ -13,6 +13,7 @@ import { TOOLTIP_DEFAULTS } from "./constants";
 import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { effectiveZoom } from "../../core/dom/zoom";
+import { shadowHost } from "../../core/dom/shadow-host";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
 const EXIT_DURATION = 150;
@@ -296,10 +297,10 @@ export const withAPI =
     const isTooltipOrShadowHost = (node: Node | null): boolean => {
       if (!node) return false;
       if (component.element.contains(node)) return true;
-      let root = component.element.getRootNode();
-      while (root && "host" in root && root.host instanceof Element) {
-        if (root.host === node) return true;
-        root = root.host.getRootNode();
+      let host = shadowHost(component.element.getRootNode());
+      while (host) {
+        if (host === node) return true;
+        host = shadowHost(host.getRootNode());
       }
       return false;
     };
