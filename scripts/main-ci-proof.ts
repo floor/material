@@ -68,6 +68,100 @@ export interface JobSummary {
   conclusion: string | null;
 }
 
+const team = new Set(["floor", "drjonze"]);
+const teamAssociations = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+export function isTeamLogin(login: string | null | undefined): boolean {
+  return typeof login === "string" && team.has(login.toLowerCase());
+}
+
+export function isOutsideContributor(pull: {
+  user?: { login?: string } | null;
+  author_association?: string;
+}): boolean {
+  return !isTeamLogin(pull.user?.login) && !teamAssociations.has(pull.author_association ?? "");
+}
+
+export function requiresOutsideCommitTrailer(commit: {
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
+  commit: { message: string };
+}): boolean {
+  return isTeamLogin(commit.author?.login) || isTeamLogin(commit.committer?.login) ||
+    /^Agent:/im.test(commit.commit.message);
+}
+
+/** Read the final trailer paragraph, before an optional cherry-pick note. */
+export function readCommitAgentTrailer(message: string | null | undefined): string | null {
+  const clean = (message ?? "").trim()
+    .replace(/(?:^|\r?\n)[ \t]*\(cherry picked from commit [0-9a-f]{40}\)[ \t]*$/i, "")
+    .trimEnd();
+  const block = (clean.split(/\r?\n[ \t]*\r?\n/).at(-1) ?? "").split(/\r?\n/);
+  const trailers = block.map((line) => /^([a-z0-9][a-z0-9-]*):[ \t]*(\S.*)$/i.exec(line.trim()));
+  if (trailers.some((trailer) => !trailer)) return null;
+  const agents = trailers.filter((trailer) => trailer?.[1]?.toLowerCase() === "agent");
+  if (agents.length !== 1) return null;
+  const value = agents[0]?.[2] ?? "";
+  return /^(.+?)\s*·\s*[a-z0-9-]+$/i.exec(value)?.[1]?.trim() ?? null;
+}
+
+export interface OpenPullHead {
+  number: number;
+  state: string;
+  head?: { sha?: string };
+}
+
+export async function listOpenPulls<T extends OpenPullHead = OpenPullHead>(
+  request: (path: string) => Promise<Response>,
+): Promise<T[]> {
+  const values: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`pulls?state=open&per_page=100&page=${page}`);
+    if (!response.ok) throw new Error(`Open pulls inventory page ${page} returned ${response.status}`);
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) throw new Error(`Open pulls inventory page ${page} did not return an array`);
+    for (const entry of data as T[]) {
+      if (!positiveId(entry.number) || !sha.test(entry.head?.sha ?? "")) {
+        throw new Error("Open pulls inventory returned an entry without a valid number or head SHA");
+      }
+      values.push(entry);
+    }
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+}
+
+export function otherOpenPullsAtHead(pulls: OpenPullHead[], head: string, pr: number): number[] {
+  return [...new Set(pulls.filter((pull) => pull.state === "open" && pull.head?.sha === head && pull.number !== pr)
+    .map((pull) => pull.number))].sort((a, b) => a - b);
+}
+
+export interface PullHeadIdentity {
+  number: number;
+  head: { sha: string; ref?: string; repo?: { id?: number } | null };
+}
+
+export interface PullRunIdentity {
+  event?: string;
+  head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
+}
+
+/** True when a workflow run belongs to this pull request's head commit, branch and repo (handling forks' empty pull_requests list). */
+export function matchesPullRequestRun(pr: PullHeadIdentity, run: PullRunIdentity): boolean {
+  // GitHub leaves pull_requests empty for fork heads.
+  const headRepoId = pr.head.repo?.id;
+  return (
+    pr.head.sha === run.head_sha &&
+    typeof pr.head.ref === "string" &&
+    pr.head.ref === run.head_branch &&
+    typeof headRepoId === "number" &&
+    headRepoId === run.head_repository?.id &&
+    (!run.pull_requests?.length || run.pull_requests.some(p => p.number === pr.number))
+  );
+}
+
 export interface PublishTarget {
   repository: string;
   sha: string;

@@ -10,6 +10,7 @@
     "number": 42,
     "state": "open",
     "draft": false,
+    "author_association": "MEMBER",
     "base": { "ref": "next", "sha": "b2c3d4e5f60718293a4b5c6d7e8f901234567890" },
     "head": { "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" },
     "user": { "login": "account-author", "type": "User" }
