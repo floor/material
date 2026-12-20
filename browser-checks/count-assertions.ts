@@ -7,6 +7,13 @@
  * script, when it kept a `process.exit`, or when it has fewer throws than the
  * script had failing exits (`process.exit(1)`, `process.exitCode = 1`): a
  * failing exit that was deleted makes a failing check pass.
+ * It also fails a spec that reads `process.argv` (the runner's, under the
+ * test runner), and a spec that opens Chromium another way than its script:
+ * a script that called `chromium.launch()` needs `plainChromium: true` or
+ * `launchBrowser`, and a script that called `launchChromium()` neither.
+ * An assertion that only validated a removed engine flag is written in the
+ * spec as a comment, `// removed: assert(...)`: those lines count, and are
+ * printed.
  * A lower count of `.push(` onto a failure list or of `throw` is
  * printed, not failed: the lines that only gathered one engine's error for the
  * script's final summary go away with its launch code, and each of them is
@@ -42,6 +49,12 @@ const count = (path: string): Record<Kind, number> => {
 
 const script = count(scriptPath);
 const spec = count(specPath);
+const scriptText = readFileSync(scriptPath, "utf8");
+const specText = readFileSync(specPath, "utf8");
+const removed = specText.match(/^\s*\/\/ removed: .*\bassert(?:\.\w+)?\(.*$/gm) ?? [];
+const scriptUsesProfile = /\blaunchChromium\b/.test(scriptText);
+const scriptLaunchesPlain = !scriptUsesProfile && /import\s*(?:type\s*)?\{[^}]*\bchromium\b[^}]*\}\s*from\s*"playwright"/.test(scriptText);
+const specPlain = /plainChromium:\s*true|\blaunchBrowser\b/.test(specText);
 for (const kind of Object.keys(PATTERNS) as Kind[]) {
   console.log(`${kind.padEnd(8)} script ${String(script[kind]).padStart(4)}   spec ${String(spec[kind]).padStart(4)}`);
 }
@@ -49,6 +62,23 @@ if (spec.push < script.push) console.log(`${script.push - spec.push} fewer push:
 // A failing exit counts as a throw the spec must hold.
 const scriptFails = script.throw + script.failExit;
 if (spec.throw < scriptFails) console.log(`${scriptFails - spec.throw} of the script's throws and failing exits have no throw in the spec: name each removed line in the batch report.`);
+for (const line of removed) console.log(`named as removed: ${line.trim()}`);
+if (/process\.argv/.test(specText.split("\n").filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line)).join("\n"))) {
+  console.error("FAIL: the spec reads process.argv, which is the runner's. An engine flag becomes browserName; a flag no command line passes becomes its default value.");
+  process.exit(1);
+}
+if (scriptLaunchesPlain && !specPlain) {
+  console.error("FAIL: the script launches Chromium with chromium.launch(). The spec sets test.use({ plainChromium: true }), or takes launchBrowser.");
+  process.exit(1);
+}
+if (scriptLaunchesPlain && /\bawait launch\(/.test(specText)) {
+  console.error("FAIL: the script launches Chromium with chromium.launch(), and the spec takes launch (the persistent context). It takes launchBrowser.");
+  process.exit(1);
+}
+if (scriptUsesProfile && /plainChromium:\s*true/.test(specText)) {
+  console.error("FAIL: the script launches Chromium with launchChromium(), and the spec sets plainChromium.");
+  process.exit(1);
+}
 if (spec.anyExit > 0) {
   console.error("FAIL: the spec still calls process.exit. A failing exit becomes a throw; any other goes.");
   process.exit(1);
@@ -57,8 +87,8 @@ if (spec.throw < script.failExit) {
   console.error(`FAIL: the script has ${script.failExit} failing exit(s) and the spec only ${spec.throw} throw(s). Each failing exit becomes a throw.`);
   process.exit(1);
 }
-if (spec.assert + spec.expect < script.assert + script.expect) {
-  console.error(`FAIL: the spec asserts less than the script (${spec.assert + spec.expect} < ${script.assert + script.expect}).`);
+if (spec.assert + spec.expect + removed.length < script.assert + script.expect) {
+  console.error(`FAIL: the spec asserts less than the script (${spec.assert + spec.expect} + ${removed.length} named as removed < ${script.assert + script.expect}).`);
   process.exit(1);
 }
 console.log("OK: the spec asserts at least as much as the script.");

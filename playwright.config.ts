@@ -17,7 +17,10 @@ export default defineConfig({
   testMatch: "**/*.pw.ts",
   // Tests in one file run in order, in one worker. Files run in parallel.
   fullyParallel: false,
-  workers: 2,
+  // One worker: the scripts were written to run alone in a checkout (fixed
+  // temporary files, generated folders, files under analysis/). Parallel runs
+  // are lanes in separate checkouts.
+  workers: 1,
   // A check that passes only on a second try is a failing check.
   retries: 0,
   forbidOnly: true,
