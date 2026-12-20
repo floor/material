@@ -4,7 +4,7 @@
  *
  *   bun browser-checks/compare.ts run <name>...
  *   bun browser-checks/compare.ts part <number>
- *   bun browser-checks/compare.ts plants
+ *   bun browser-checks/compare.ts plants [name...]
  *   bun browser-checks/compare.ts selftest
  *
  * Run from the repository root, after `bun run build`. `<name>` is the spec's
@@ -17,7 +17,7 @@
  * both fail with the same message: a match to read, never an acceptance.
  *
  * `plants` reads `browser-checks/plants.tsv` (name, text, replacement). For
- * each line it runs a copy of the spec with that one text changed, prints a
+ * each line, or each line of the names given, it runs a copy of the spec with that one text changed, prints a
  * line starting with `PLANT`, and exits 1 unless every copy fails. A green
  * spec proves nothing until it has been seen red.
  */
@@ -176,7 +176,7 @@ if (mode === "selftest") {
 } else if (mode === "plants") {
   const copy = join(root, "browser-checks", "zz-plant.pw.ts");
   let missed = 0;
-  for (const [name, text, replacement] of rows("plants.tsv")) {
+  for (const [name, text, replacement] of rows("plants.tsv").filter(([name]) => !rest.length || rest.includes(name!))) {
     assert(name && text && replacement && text !== replacement, `plants.tsv: name, text, replacement; got ${name}`);
     const source = readFileSync(join(root, "browser-checks", `${name}.pw.ts`), "utf8");
     assert.equal(source.split(text).length - 1, 1, `${name}: the text to change must occur once`);
@@ -196,6 +196,6 @@ if (mode === "selftest") {
   }
   if (missed) process.exit(1);
 } else {
-  console.error("usage: bun browser-checks/compare.ts run <name>... | part <number> | plants | selftest");
+  console.error("usage: bun browser-checks/compare.ts run <name>... | part <number> | plants [name...] | selftest");
   process.exit(2);
 }
