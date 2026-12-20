@@ -24,7 +24,15 @@ export interface Pull {
   draft: boolean;
   base: { ref: string; sha: string };
   head: { sha: string };
+  commits?: number;
+  changed_files?: number;
   user?: { login?: string; type?: string };
+}
+
+export interface HeadPull {
+  number: number;
+  state: string;
+  head?: { sha?: string };
 }
 
 export interface Commit {
@@ -95,7 +103,9 @@ export interface EvidenceInput {
   pull: Pull;
   branchTip: string;
   changedFiles: string[];
+  fileCount?: number;
   extraCorePaths?: string[];
+  headPulls?: HeadPull[];
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
@@ -292,8 +302,25 @@ const commentVerdict = (body: string, head: string): "approve" | "changes" | nul
   return verdict;
 };
 
-/** Our signatures and gate logs come from the organization account (owner, member or collaborator). */
-const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+/**
+ * GitHub REST API pagination caps:
+ * - List commits on a pull request: max 250 commits
+ *   https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request
+ * - List pull requests files: max 3000 files
+ *   https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files
+ */
+export const PR_COMMITS_CAP = 250;
+export const PR_FILES_CAP = 3000;
+
+/** The gate's own files are always core, even if edited out of the vendored rules. */
+export const GATE_CORE_PATHS: readonly string[] = [
+  "scripts/merge-evidence.ts",
+  ".github/merge-evidence-rules.json",
+  "scripts/main-ci-proof.ts",
+];
+
+/** Our signatures and gate logs come from the organization account (owner or member). */
+const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER"]);
 const trustedAuthor = (item: { author_association?: string }): boolean =>
   TRUSTED_ASSOCIATIONS.has(item.author_association ?? "");
 
@@ -317,14 +344,14 @@ const compileGlob = (glob: string): RegExp => {
   return new RegExp(`${source}$`);
 };
 
-/** Derive the lane from the pull request's changed files against the rules' corePaths and resolved base theme imports. */
+/** Derive the lane from the pull request's changed files against the rules' corePaths, built-in gate paths and resolved base theme imports. */
 export const laneOfChangedFiles = (
   changedFiles: string[],
   rules: MergeEvidenceRules,
   extraCorePaths: readonly string[] = [],
 ): "fast" | "core" => {
   const patterns = (Array.isArray(rules.corePaths) ? rules.corePaths : []).map(compileGlob);
-  const extra = new Set(extraCorePaths);
+  const extra = new Set([...GATE_CORE_PATHS, ...extraCorePaths]);
   return changedFiles.some(file => extra.has(file) || patterns.some(pattern => pattern.test(file))) ? "core" : "fast";
 };
 
@@ -429,8 +456,42 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
+  const commitCount = Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
+  if (commitCount >= PR_COMMITS_CAP) {
+    gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
+  }
+  const fileCount = Math.max(input.fileCount ?? changedFiles.length, typeof pull.changed_files === "number" ? pull.changed_files : 0);
+  if (fileCount >= PR_FILES_CAP) {
+    gaps.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
+  }
+
+  if (Array.isArray(input.headPulls)) {
+    const otherOpenPrs = [...new Set(
+      input.headPulls
+        .filter(other => other.state === "open" && (other.head?.sha === undefined || other.head.sha === head) && other.number !== pull.number)
+        .map(other => other.number),
+    )].sort((a, b) => a - b);
+    if (otherOpenPrs.length > 0) {
+      gaps.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
+    }
+  }
+
   const authors = authorLabs(commits, rules);
-  if (authors.length === 0) gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+  let unattributedCommits = 0;
+  for (const commit of commits) {
+    if ((commit.parents?.length ?? 0) > 1) continue;
+    const line = agentLineOf(commit.commit?.message);
+    if (!line) {
+      unattributedCommits++;
+      gaps.push(`commit ${commit.sha.slice(0, 12)} has no Agent trailer`);
+    } else if (!labOf(line, rules)) {
+      unattributedCommits++;
+      gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(line)}`);
+    }
+  }
+  if (authors.length === 0 && unattributedCommits === 0) {
+    gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+  }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
   if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
   const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
@@ -758,17 +819,19 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
       request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
       resolveThemeCorePaths(readBaseFile),
+      list<HeadPull>(request, `commits/${head}/pulls`),
     ]);
     for (const outcome of settled) {
       if (outcome.status === "rejected") throw outcome.reason;
     }
-    const [commits, comments, reviews, files, branch, extraCorePaths] = [
+    const [commits, comments, reviews, files, branch, extraCorePaths, headPulls] = [
       (settled[0] as PromiseFulfilledResult<Commit[]>).value,
       (settled[1] as PromiseFulfilledResult<Comment[]>).value,
       (settled[2] as PromiseFulfilledResult<Review[]>).value,
       (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
       (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
       (settled[5] as PromiseFulfilledResult<string[]>).value,
+      (settled[6] as PromiseFulfilledResult<HeadPull[]>).value,
     ];
 
     const changedFiles = files.flatMap(file =>
@@ -782,7 +845,9 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       pull,
       branchTip: branch.commit.sha,
       changedFiles,
+      fileCount: files.length,
       extraCorePaths,
+      headPulls,
       commits,
       comments,
       reviews,
@@ -866,7 +931,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     const body = await statusResponse.text();
     throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
   }
-  return result.ok ? 0 : 1;
+  return 0;
 }
 
 if (import.meta.main) {

@@ -5,7 +5,7 @@ name: Merge evidence
 # branch workflow. Nothing here checks out or executes pull request code.
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled]
   issue_comment:
     types: [created, edited, deleted]
   workflow_run:
