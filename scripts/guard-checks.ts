@@ -22,6 +22,7 @@
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join, posix } from "node:path";
 import ts from "typescript";
 import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
@@ -287,11 +288,29 @@ export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]
   "scripts/guard-checks.ts": ["bun test test/build"],
 };
 
-/** Components the matrix comparison names between `base` and the current tree. */
-export async function matrixComponentsChanged(root: string, base: string | undefined): Promise<string[]> {
-  if (!hasSplitMatrix(root)) return [];
-  const { components } = await readMatrixIndex(root);
-  return (await compareMatrix(root, components, base)).components;
+/** Components the matrix comparison names between `base` and `head`, read from a checkout of head. */
+export async function matrixComponentsChanged(
+  root: string, base: string | undefined, head: string | undefined,
+): Promise<string[]> {
+  if (!head || !/^[0-9a-f]{40}$/i.test(head)) return [];
+  const analysis = join(root, "analysis");
+  await mkdir(analysis, { recursive: true });
+  const parent = await mkdtemp(join(analysis, "matrix-head-"));
+  const tree = join(parent, "tree");
+  try {
+    const add = Bun.spawnSync(["git", "-C", root, "worktree", "add", "--detach", "--quiet", tree, head], {
+      stdout: "pipe", stderr: "pipe",
+    });
+    if (add.exitCode !== 0) {
+      throw new Error(`Could not check out matrix head ${head}: ${add.stderr.toString().trim()}`);
+    }
+    if (!hasSplitMatrix(tree)) return [];
+    const { components } = await readMatrixIndex(tree);
+    return (await compareMatrix(tree, components, base)).components;
+  } finally {
+    Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", tree], { stdout: "pipe", stderr: "pipe" });
+    await rm(parent, { recursive: true, force: true });
+  }
 }
 
 export const isSharedPreupgradeInput = (file: string): boolean =>
@@ -899,7 +918,7 @@ if (import.meta.main) {
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
-    matrixComponentsChanged(root, baseCommit),
+    matrixComponentsChanged(root, baseCommit, headCommit),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
   const imports = await componentImports(components);
