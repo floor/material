@@ -1715,6 +1715,7 @@ describe("merge evidence", () => {
           sha: head3220,
           parents: [{ sha: mainTip }],
           author: { login: "github-actions[bot]", type: "Bot" },
+          committer: { login: "web-flow", type: "User" },
           commit: {
             message: "release: bump material to 3.22.0\n\nAgent: GitHub Actions · release-prepare",
             verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
@@ -1765,6 +1766,19 @@ describe("merge evidence", () => {
       ],
     });
     expect(evReleaseSigned.ok, evReleaseSigned.gaps.join("\n")).toBe(true);
+
+    // 2b. Human-signed commit spoofing bot author email (committer=floor) is REFUSED by shared isVerifiedReleaseBotCommit
+    const evSpoofedCommitter = await verifyEvidence({
+      ...releaseInput,
+      commits: [
+        {
+          ...releaseInput.commits[0]!,
+          committer: { login: "floor", type: "User" },
+        },
+      ],
+    });
+    expect(evSpoofedCommitter.ok).toBe(false);
+    expect(evSpoofedCommitter.gaps.join("\n")).toMatch(/unrecognized Agent trailer/i);
 
     // 3. Fork PR with the same branch name stays outside (passes with green pull_request CI run, no internal gate log).
     const forkCiRun = {

@@ -15,7 +15,7 @@ import {
   type OpenPullHead,
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
-import { verifyCrossLabSign } from "./release-on-merge";
+import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { verifyGateLogCoverage, type GuardJob } from "./gate-log";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
@@ -238,32 +238,16 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-export { readCommitAgentTrailer as commitAgentTrailer };
+export { isVerifiedReleaseBotCommit, readCommitAgentTrailer as commitAgentTrailer };
 
-const RELEASE_BOT_LOGIN = "github-actions[bot]";
 /** Branches the release workflow opens: forward-merge and release PRs. */
-export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
+export const RELEASE_BOT_BRANCH = RELEASE_BOT_BRANCH_RE;
 export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
 
-/**
- * Release-workflow commits are attributed by GitHub's verified identity, never
- * by the trailer text: the branch must be a release branch, GitHub must resolve
- * the author to github-actions[bot], and GitHub must report a verified
- * signature. A human typing `Agent: GitHub Actions` does not qualify.
- */
 export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.user?.login === RELEASE_BOT_LOGIN &&
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;
-
-export const isVerifiedReleaseBotCommit = (commit: Commit, headRef: string | undefined): boolean => {
-  if (!headRef || !RELEASE_BOT_BRANCH.test(headRef)) return false;
-  if (commit.author?.login !== RELEASE_BOT_LOGIN) return false;
-  const verification = commit.commit?.verification;
-  return verification?.verified === true &&
-    typeof verification.signature === "string" &&
-    verification.signature.trim().length > 0;
-};
 
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
 export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
