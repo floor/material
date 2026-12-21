@@ -45,9 +45,12 @@ export interface Pull {
 export interface Commit {
   sha: string;
   parents?: { sha: string }[];
-  author?: { login?: string } | null;
-  committer?: { login?: string } | null;
-  commit: { message: string };
+  author?: { login?: string; type?: string } | null;
+  committer?: { login?: string; type?: string } | null;
+  commit: {
+    message: string;
+    verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
+  };
 }
 
 export interface CommitPull {
@@ -183,11 +186,32 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
 };
 
 export { readCommitAgentTrailer as commitAgentTrailer };
+
+const RELEASE_BOT_LOGIN = "github-actions[bot]";
+/** Branches the release workflow opens: forward-merge and release PRs. */
+export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
+
+/**
+ * Release-workflow commits are attributed by GitHub's verified identity, never
+ * by the trailer text: the branch must be a release branch, GitHub must resolve
+ * the author to github-actions[bot], and GitHub must report a verified
+ * signature. A human typing `Agent: GitHub Actions` does not qualify.
+ */
+export const isVerifiedReleaseBotCommit = (commit: Commit, headRef: string | undefined): boolean => {
+  if (!headRef || !RELEASE_BOT_BRANCH.test(headRef)) return false;
+  if (commit.author?.login !== RELEASE_BOT_LOGIN) return false;
+  const verification = commit.commit?.verification;
+  return verification?.verified === true &&
+    typeof verification.signature === "string" &&
+    verification.signature.trim().length > 0;
+};
+
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
+    if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
@@ -496,10 +520,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   }
 
   const outsidePr = isOutsideContributor(pull);
-  const authors = authorLabs(commits, rules);
+  const authors = authorLabs(commits, rules, pull.head.ref);
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
+    if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {

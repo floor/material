@@ -6,10 +6,12 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
+import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
 
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -56,6 +58,35 @@ export interface VersionFloorInput {
   readonly npmLatestVersion?: string;
 }
 
+export type NextVersionResult =
+  | { readonly ok: true; readonly version: string }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * The version next must carry after a stable release is forward-merged.
+ * A minor release X.Y.0 moves next to X.(Y+1).0 so the forward-merge PR also
+ * declares the next minor (no separate declare PR); a patch keeps next's
+ * version. Next's version must always end above the published main version.
+ */
+export function nextVersionAfterForwardMerge(mainVersion: string, nextVersion: string): NextVersionResult {
+  const main = parseSemver(mainVersion);
+  const next = parseSemver(nextVersion);
+  if (!main) return { ok: false, reason: `Invalid main package.json version: ${mainVersion}` };
+  if (!next) return { ok: false, reason: `Invalid next package.json version: ${nextVersion}` };
+  let target = nextVersion;
+  if (main.core[2] === 0) {
+    const candidate = `${main.core[0]}.${main.core[1] + 1}.0`;
+    if (compareSemver(target, candidate) < 0) target = candidate;
+  }
+  if (compareSemver(target, mainVersion) <= 0) {
+    return {
+      ok: false,
+      reason: `next package.json version ${target} is not above the published main version ${mainVersion}`,
+    };
+  }
+  return { ok: true, version: target };
+}
+
 export type VersionFloorResult =
   | { readonly ok: true; readonly reason?: undefined }
   | { readonly ok: false; readonly reason: string };
@@ -72,6 +103,12 @@ export function checkForwardMergeVersionFloor(input: VersionFloorInput): Version
     return {
       ok: false,
       reason: `Forward-merge would set next package.json version to ${mergedVersion}, below main's ${mainVersion}.`,
+    };
+  }
+  if (compareSemver(mergedVersion, mainVersion) === 0) {
+    return {
+      ok: false,
+      reason: `Forward-merge would set next package.json version to ${mergedVersion}, not above main's ${mainVersion}.`,
     };
   }
   if (nextVersion !== undefined) {
@@ -108,6 +145,13 @@ export interface ForwardMergeRepoOptions {
   readonly npmLatestVersion?: string;
   readonly openForwardMergeBranches?: readonly string[];
   readonly push: boolean;
+  /** Measures the head against the published release and returns the Size line for the PR body. */
+  readonly measureSize?: (
+    cwd: string,
+    context: { version: string; branch: string; baseTag: string | null },
+  ) => Promise<{ sizeLine?: string }>;
+  /** Publishes the merge commit through GitHub's signing API instead of `git push`. */
+  readonly publishSignedBranch?: PublishSignedBranch;
 }
 
 export type ForwardMergeResult =
@@ -191,19 +235,80 @@ function readJsonVersionField(source: string, key: string): string | null {
   }
 }
 
+/** Deletes `.changes/*.md` fragments whose rendered bullet already shipped in the merged CHANGELOG. */
+async function removeShippedFragments(cwd: string): Promise<string[]> {
+  let changelog = "";
+  try {
+    changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+  } catch {
+    return [];
+  }
+  const changelogLines = new Set(changelog.split(/\r?\n/).map((line) => line.trimEnd()));
+  const dir = join(cwd, ".changes");
+  let names: string[] = [];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const { parseFragment, renderSection } = await import("../changelog-fragments");
+  const removed: string[] = [];
+  for (const name of names.sort()) {
+    if (!name.endsWith(".md") || name === "template.txt") continue;
+    const relative = `.changes/${name}`;
+    const source = await readFile(join(cwd, relative), "utf8");
+    try {
+      const rendered = renderSection([parseFragment(relative, source)]).trim();
+      const bullet = rendered.split("\n").find((line) => line.startsWith("- "));
+      if (bullet && changelogLines.has(bullet)) {
+        await mustGit(cwd, ["rm", "--", relative]);
+        removed.push(relative);
+      }
+    } catch {
+      // Malformed fragments are left for changelog:check to report.
+    }
+  }
+  return removed;
+}
+
+export function formatVersionRegressionIssue(version: string, detail: string): { title: string; body: string; labels: readonly ["bug"] } {
+  return {
+    title: `Forward-merge version guard failed: main (v${version}) -> next`,
+    body: [
+      `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` refused to publish; nothing was pushed.`,
+      "",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      `Fix \`next\`'s \`package.json\` version (it must be above the published release) and re-run the release workflow.`,
+    ].join("\n"),
+    labels: ["bug"],
+  };
+}
+
 async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return false;
   const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
   if (unmerged.length === 0) return false;
-  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file))) {
+  const regeneratedTables = new Set(["README.md", "SIZES.md"]);
+  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file) || regeneratedTables.has(file))) {
     return false;
   }
+  for (const file of unmerged) {
+    if (!regeneratedTables.has(file)) continue;
+    // README.md and SIZES.md describe the last release; take main's side.
+    await mustGit(cwd, ["checkout", "--theirs", "--", file]);
+    await mustGit(cwd, ["add", "--", file]);
+  }
+  const versionConflicts = unmerged.filter((file) => !regeneratedTables.has(file));
+  if (versionConflicts.length === 0) return true;
 
   const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
   try {
     const resolvedContents = new Map<string, string>();
-    for (const file of unmerged) {
+    for (const file of versionConflicts) {
       const key = VERSION_CONFLICT_FIELDS[file]!;
       const [baseRes, oursRes, theirsRes] = await Promise.all([
         execGit(cwd, ["show", `:1:${file}`]),
@@ -270,22 +375,25 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   const nextPkg = JSON.parse(await mustGit(cwd, ["show", `${nextRef}:package.json`])) as { version?: string };
   assert(typeof mainPkg.version === "string", `package.json on ${mainRef} is missing version`);
   assert(typeof nextPkg.version === "string", `package.json on ${nextRef} is missing version`);
+  const nextVersion = nextVersionAfterForwardMerge(mainPkg.version, nextPkg.version);
+  if (nextVersion.ok === false) {
+    return {
+      status: "version-regression",
+      ok: false,
+      kind: "version-regression",
+      branch,
+      pushed: false,
+      detail: nextVersion.reason,
+    };
+  }
 
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
 
-  const mergeMessage = `chore(release): forward-merge v${version} from main into next`;
-  const merge = await execGit(cwd, [
-    "merge",
-    "--no-ff",
-    mainRef,
-    "-m",
-    mergeMessage,
-  ]);
+  const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
+  const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
   if (merge.code !== 0) {
     const resolved = await resolveVersionOnlyConflicts(cwd);
-    if (resolved) {
-      await mustGit(cwd, ["commit", "-m", mergeMessage]);
-    } else {
+    if (!resolved) {
       await execGit(cwd, ["merge", "--abort"]);
       const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
       return {
@@ -312,8 +420,39 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     }
   }
 
-  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
-  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", headSha]);
+  await removeShippedFragments(cwd);
+  const versionFiles = ["package.json", "conformance/matrix/index.json"];
+  const packagePath = join(cwd, "package.json");
+  const packageRaw = await readFile(packagePath, "utf8");
+  const updatedPackage = replaceJsonVersionField(packageRaw, "version", nextVersion.version);
+  assert(updatedPackage, "Could not update package.json version for the forward-merge");
+  await writeFile(packagePath, updatedPackage, "utf8");
+  const matrixPath = join(cwd, "conformance/matrix/index.json");
+  let matrixExists = true;
+  try {
+    await readFile(matrixPath, "utf8");
+  } catch {
+    matrixExists = false;
+  }
+  if (matrixExists) {
+    const matrixRaw = await readFile(matrixPath, "utf8");
+    const updatedMatrix = replaceJsonVersionField(matrixRaw, "material", nextVersion.version);
+    assert(updatedMatrix, "Could not update conformance/matrix/index.json material version for the forward-merge");
+    await writeFile(matrixPath, updatedMatrix, "utf8");
+  }
+  const stagedVersionFiles = matrixExists ? versionFiles : ["package.json"];
+  await mustGit(cwd, ["add", "--", ...stagedVersionFiles]);
+
+  const baseTag = await latestReleaseTag(cwd, mainRef);
+  let sizeLine: string | undefined;
+  if (options.measureSize) {
+    const measured = await options.measureSize(cwd, { version, branch, baseTag });
+    sizeLine = measured?.sizeLine;
+  }
+  await mustGit(cwd, ["commit", "-m", mergeMessage]);
+
+  const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", localHeadSha]);
   const parents = parentsLine.split(" ").slice(1);
   assert.equal(parents.length, 2, "Forward-merge must produce a true two-parent merge commit");
 
@@ -336,8 +475,22 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     };
   }
 
+  let headSha = localHeadSha;
   if (push) {
-    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    if (options.publishSignedBranch) {
+      const nextSha = await mustGit(cwd, ["rev-parse", nextRef]);
+      const mainSha = await mustGit(cwd, ["rev-parse", mainRef]);
+      const published = await options.publishSignedBranch({
+        cwd,
+        branch,
+        commits: [localHeadSha],
+        knownParentCommits: { [nextSha]: nextSha, [mainSha]: mainSha },
+        expectedRemoteHead: null,
+      });
+      headSha = published.headSha;
+    } else {
+      await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    }
   }
 
   return {
@@ -349,7 +502,13 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     headSha,
     parents,
     prTitle: `chore(release): forward-merge v${version} into next`,
-    prBody: `Merges \`main\` (\`v${version}\`) back into \`next\` as a true merge commit after the stable release published.`,
+    prBody: [
+      `Merges \`main\` (\`v${version}\`) back into \`next\` as a true merge commit after the stable release published.`,
+      ...(sizeLine ? ["", sizeLine] : []),
+      "",
+      "**Agent:** GitHub Actions · release-forward-merge",
+      "",
+    ].join("\n"),
     prLabels: ["full-ci"],
   };
 }
@@ -395,6 +554,17 @@ async function main(): Promise<void> {
     npmLatestVersion,
     openForwardMergeBranches,
     push: true,
+    publishSignedBranch: publishSignedBranchForWorkflow,
+    measureSize: async (cwd, context) => {
+      const baseRef = context.baseTag ?? "origin/main";
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "measure-line",
+        baseRef,
+        baseLabel: context.baseTag ?? "previous release",
+      });
+      return { sizeLine };
+    },
   });
 
   if (result.status === "conflict") {
@@ -412,6 +582,17 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   if (result.status === "version-regression") {
+    const issue = formatVersionRegressionIssue(version, result.detail);
+    await execGh([
+      "issue",
+      "create",
+      "--title",
+      issue.title,
+      "--body",
+      issue.body,
+      "--label",
+      issue.labels.join(","),
+    ]);
     console.error(`Forward-merge version guard failed: ${result.detail}`);
     process.exit(1);
   }
