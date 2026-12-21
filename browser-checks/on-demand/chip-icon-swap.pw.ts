@@ -147,6 +147,13 @@ test("chip icon swap", async ({ page, browserName }) => {
       const rest = readFrame();
       trigger();
       const frames = [readFrame()];
+      // A busy page can skip the few frames where both icons show. Read them
+      // once at 33 ms into their transitions, then let the transitions run.
+      const fades = [icon, check].flatMap((part) => part.getAnimations());
+      const times = fades.map((fade) => fade.currentTime);
+      for (const fade of fades) fade.currentTime = 33;
+      if (fades.length) frames.push(readFrame());
+      fades.forEach((fade, index) => { fade.currentTime = times[index]!; });
       const t0 = performance.now();
       while (performance.now() - t0 < durationMs) {
         await new Promise(requestAnimationFrame);
