@@ -8,6 +8,14 @@
 
 $component: '#{base.$prefix}-fab';
 
+// A FAB's elevation, which a container flattens through the inherited
+// --<prefix>-fab-shadow: the navigation rail sets it to none, since a FAB
+// nested in another component rests at level 0. It crosses the FAB element's
+// shadow root like any custom property.
+@mixin _fab-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
+}
+
 .#{$component} {
   // Base styles
   padding: 0;
@@ -27,7 +35,7 @@ $component: '#{base.$prefix}-fab';
   overflow: hidden;
   
   // FAB uses elevation in all variants
-  @include m.elevation(3);
+  @include _fab-elevation(3);
   
   // Transitions
   @include m.motion-transition(
@@ -140,30 +148,30 @@ $component: '#{base.$prefix}-fab';
 
   &:hover {
     @include m.state-layer(currentColor, 'hover');
-    @include m.elevation(4);
+    @include _fab-elevation(4);
   }
 
   &:focus-visible {
     @include m.state-layer(currentColor, 'focus');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   &:active {
     @include m.state-layer(currentColor, 'pressed');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   // Lowered FABs use their own elevation ladder.
   &.#{$component}--lowered {
-    @include m.elevation(1);
+    @include _fab-elevation(1);
 
     &:hover {
-      @include m.elevation(2);
+      @include _fab-elevation(2);
     }
 
     &:focus-visible,
     &:active {
-      @include m.elevation(1);
+      @include _fab-elevation(1);
     }
   }
 

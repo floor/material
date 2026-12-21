@@ -54,6 +54,8 @@ $snap: 0s linear $midpoint;
     --#{base.$prefix}-extended-fab-label-track: 0fr;
     // The FAB resizes with the rail's own width motion.
     --#{base.$prefix}-extended-fab-resize: #{$spatial};
+    // A FAB nested in the rail rests at elevation level 0, in every state.
+    --#{base.$prefix}-fab-shadow: none;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
