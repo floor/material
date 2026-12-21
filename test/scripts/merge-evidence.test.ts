@@ -1735,6 +1735,8 @@ describe("merge evidence", () => {
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => releaseCiRun,
       runJobs: () => ciJobs,
+      expectedJobs: [],
+      requireFullGroups: false,
     };
     const evReleaseUnsigned = await verifyEvidence(releaseInput);
     expect(evReleaseUnsigned.ok).toBe(false);

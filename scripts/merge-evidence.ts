@@ -813,9 +813,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           body: comment.body ?? null,
           user: comment.user?.login ? { login: comment.user.login } : null,
         }));
-      const releaseSign = verifyCrossLabSign(issueComments, head, authors, teamLogins);
-      if (!releaseSign.ok) {
-        gaps.push(`release sign (main): ${releaseSign.reason}`);
+      const signAuthorLabs = authors.length === 0 && hasVerifiedBotCommit ? ["github-actions"] : authors;
+      const releaseSign = verifyCrossLabSign(issueComments, head, signAuthorLabs, teamLogins);
+      if (releaseSign.ok === false) {
+        gaps.push(`release sign (main): ${"reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign"}`);
       }
     }
   }
