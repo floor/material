@@ -8,6 +8,7 @@
 //     container at Level2 with CornerExtraSmall, full-width selected rows
 //     painted SurfaceContainerHighest;
 //   - a compact field opens a dense menu, and an explicit menu density wins;
+//   - a press on an option shows the ripple, on either surface;
 //   - an option is the same height inline and in the top layer;
 //   - the trailing arrow is OnSurfaceVariant at rest and on focus (TextField's
 //     rendering), and Error in error;
@@ -240,6 +241,49 @@ const run = async (name: "chromium" | "webkit", type: BrowserType): Promise<void
         if (selectedItem.radius !== "0px") note(`${tag("baseline")}: selected row radius ${selectedItem.radius}, expected square`);
       }
       console.log(`${tag("baseline")}: ${r.background} ${r.radius} vertical=${r.vertical} selected=${selectedItem?.background ?? "none"} ${selectedItem?.width.toFixed(1)}px ${selectedItem?.radius}`);
+
+      // 2b. A press shows the ripple on either surface, as on any menu item:
+      // one wave, clipped to the item, in place of the static pressed layer.
+      // The option is still chosen, and the field keeps the focus.
+      for (const surface of ["expressive", "baseline"] as const) {
+        await fresh({ popupSurface: surface });
+        for (const [index, text] of [[1, "Pear"], [2, "Plum"]] as const) {
+          await open(page);
+          const option = page.locator("#mount .mtrl-menu__item").nth(index);
+          await option.hover();
+          await page.mouse.down();
+          await settle(page, { target: "#mount > *" });
+          const press = await option.evaluate((item) => {
+            const wave = item.querySelector<HTMLElement>(".mtrl-ripple-wave");
+            const clip = item.querySelector<HTMLElement>(".mtrl-ripple");
+            const root = item.getRootNode() as Document | ShadowRoot;
+            return {
+              waves: item.querySelectorAll(".mtrl-ripple-wave").length,
+              opacity: wave ? getComputedStyle(wave).opacity : "",
+              clipped: !!clip && getComputedStyle(clip).overflow === "hidden" && clip.offsetWidth === item.clientWidth && clip.offsetHeight === item.clientHeight,
+              radius: clip ? getComputedStyle(clip).borderRadius === getComputedStyle(item).borderRadius : false,
+              layer: getComputedStyle(item, "::before").opacity,
+              combobox: root.activeElement?.getAttribute("role") ?? "",
+            };
+          });
+          await page.mouse.up();
+          await page.waitForFunction((text) => {
+            const host = document.querySelector<HTMLElement>("#mount > *")!;
+            return (host.shadowRoot ?? host).querySelector("input")?.value === text;
+          }, text, { timeout: 2000 }).catch(() => note(`${tag(`ripple ${surface} ${text}`)}: the pressed option was not chosen`));
+          const expected = { waves: 1, opacity: "0.1", clipped: true, radius: true, combobox: "combobox" };
+          for (const [key, value] of Object.entries(expected)) {
+            const actual = press[key as keyof typeof expected];
+            if (actual !== value) note(`${tag(`ripple ${surface} ${text}`)}: ${key} ${JSON.stringify(actual)}, expected ${JSON.stringify(value)}`);
+          }
+          console.log(`${tag(`ripple ${surface} ${text}`)}: ${JSON.stringify(press)}`);
+          await page.waitForFunction(() => {
+            const host = document.querySelector<HTMLElement>("#mount > *")!;
+            return !(host.shadowRoot ?? document).querySelector(".mtrl-menu--visible");
+          });
+          await settle(page, { target: "#mount > *" });
+        }
+      }
 
       // 3. A compact field opens a dense menu; an explicit density wins.
       await fresh({ density: "compact" });
