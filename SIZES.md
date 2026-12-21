@@ -9,7 +9,7 @@ loads on demand. `vs core` is the gzipped delta against the `core` kernel
 (`pipe`, `createBase`, `withElement`) that every component starts from. A
 scenario that carries another component's code fails the run, not this table.
 
-Measured at 3295ce3d4 on 2026-12-21. Regenerate with
+Measured at 44241e7a on 2026-12-21. Regenerate with
 `bun run size --markdown > SIZES.md` on the release candidate.
 
 <!-- size-table -->
@@ -45,15 +45,15 @@ Measured at 3295ce3d4 on 2026-12-21. Regenerate with
 | radios | 17.1 KB | 6.0 KB | +2.2 KB |  |
 | search | 36.7 KB | 12.6 KB | +8.8 KB |  |
 | segmented-button | 19.1 KB | 7.3 KB | +3.5 KB |  |
-| select | 50.0 KB | 16.5 KB | +12.7 KB | +15.7 KB |
+| select | 50.4 KB | 16.7 KB | +12.8 KB | +15.7 KB |
 | slider | 39.3 KB | 13.9 KB | +10.1 KB |  |
 | snackbar | 38.3 KB | 13.8 KB | +9.9 KB | +12.6 KB |
 | switch | 23.7 KB | 8.0 KB | +4.1 KB |  |
 | tabs | 42.0 KB | 14.3 KB | +10.5 KB | +8.6 KB |
-| text-field | 36.0 KB | 11.8 KB | +8.0 KB | +2.0 KB |
+| text-field | 36.6 KB | 11.9 KB | +8.1 KB | +2.0 KB |
 | timepicker | 78.1 KB | 27.6 KB | +23.7 KB |  |
 | top-app-bar | 15.4 KB | 5.8 KB | +2.0 KB |  |
 | tooltip | 25.2 KB | 8.9 KB | +5.1 KB |  |
 | toolbar | 35.1 KB | 12.6 KB | +8.8 KB | +12.8 KB |
-| all | 541.8 KB | 174.5 KB | +170.6 KB | +6.4 KB |
+| all | 542.8 KB | 174.8 KB | +171.0 KB | +6.4 KB |
 <!-- /size-table -->
