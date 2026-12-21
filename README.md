@@ -193,9 +193,11 @@ Our accessibility target, tested behaviour and reporting routes are in [ACCESSIB
 
 For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
 
-For the 3.19 and 3.20 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18) and [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18). The 3.21 release is not out yet.
+For the 3.19 to 3.22 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18), [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18), [3.21.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3210---2026-12-21) and [3.22.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3220---2026-12-21).
 
 The 3.19 release makes the expressive select popup the default (`popupSurface: 'baseline'` keeps the previous surface). The 3.20 release moves text fields and filter and input chips to Material 3 Expressive defaults and changes the default font stacks; the 3.16 compatibility stylesheet keeps its earlier component visuals, not the font stacks.
+
+The 3.22 release gives selects the text field's variants, with Expressive filled as the default (`variant="baseline"` keeps the former look).
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 
