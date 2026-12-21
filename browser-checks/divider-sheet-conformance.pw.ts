@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { compileString } from "sass";
+import { settle } from "../scripts/browser-settle";
 import { engines, test, type BrowserContext, type Page } from "./fixtures";
 
 const repoRoot = resolve(import.meta.dir, "..");
@@ -58,7 +59,12 @@ engines("chromium");
 test.beforeAll(async () => {
   // The side sheet's inner border color is a custom property. Without the
   // theme the shorthand is invalid and the used width is 0.
-  sideCss = [compile("themes/baseline"), compile("components/side-sheet")].join("\n");
+  sideCss = [
+    compile("themes/baseline"),
+    compile("utilities/ripple"),
+    compile("components/icon-button"),
+    compile("components/side-sheet"),
+  ].join("\n");
   sideJs = await bundleSource(`
 import * as mtrl from ${JSON.stringify(resolve(repoRoot, "src/index.ts"))};
 window.mtrl = mtrl;
@@ -115,15 +121,19 @@ test("divider sheet conformance", async ({ launch }) => {
     const close = side.page.locator(".mtrl-side-sheet--standard.mtrl-side-sheet--end .mtrl-side-sheet__close");
     const rest = await close.evaluate((el) => Number.parseFloat(getComputedStyle(el, "::before").opacity));
     await close.hover();
+    await settle(side.page);
     const hover = await close.evaluate((el) => Number.parseFloat(getComputedStyle(el, "::before").opacity));
     const box = await close.boundingBox();
     assert(box, "the standard close button has no box");
     await side.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await side.page.mouse.down();
-    const pressed = await close.evaluate((el) => ({
-      active: el.matches(":active"),
-      opacity: Number.parseFloat(getComputedStyle(el, "::before").opacity),
-    }));
+    const pressed = await close.evaluate((el) => {
+      const wave = el.querySelector<HTMLElement>(".mtrl-ripple-wave");
+      return {
+        active: el.matches(":active"),
+        opacity: wave ? Number.parseFloat(getComputedStyle(wave).opacity) : Number.parseFloat(getComputedStyle(el, "::before").opacity),
+      };
+    });
     await side.page.mouse.up();
 
     const sideReport = { ...sideMeasured, pressed: { rest, hover, ...pressed }, errors: side.errors };
@@ -132,7 +142,7 @@ test("divider sheet conformance", async ({ launch }) => {
     assert.deepEqual(sideReport.standardEnd, { start: 1, end: 0 });
     assert.deepEqual(sideReport.standardStart, { start: 0, end: 1 });
     assert.deepEqual(sideReport.modalEnd, { start: 0, end: 0 });
-    assert.equal(sideReport.pressed.rest, 0.08);
+    assert.equal(sideReport.pressed.rest, 0);
     assert.equal(sideReport.pressed.hover, 0.08);
     assert.equal(sideReport.pressed.active, true);
     assert.equal(sideReport.pressed.opacity, 0.1);

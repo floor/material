@@ -20,7 +20,7 @@ let server: ReturnType<typeof Bun.serve>;
 
 test.beforeAll(async () => {
   css = {};
-  for (const name of ["button", "progress", "dialog", "divider", "fab", "fab-menu", "menu", "chips"]) {
+  for (const name of ["button", "icon-button", "progress", "dialog", "divider", "fab", "fab-menu", "menu", "chips"]) {
     css[name] = sass.compileString(`@use "${componentStyles[name].source}";`, options).css;
   }
   css.ripple = sass.compileString('@use "utilities/ripple";', options).css;
