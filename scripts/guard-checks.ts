@@ -797,6 +797,9 @@ const printCommand = (check: string, comparison?: GuardComparison): string => {
   if (check === "matrix:check") {
     return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
   }
+  if (check === "bottom-app-bar-toolbar:check") {
+    return `PROTOTYPE_BASE_SHA=${comparison.base} bun run ${check}`;
+  }
   if (check === "tokens:catalogue:check") {
     return `MTRL_CATALOGUE_COMMIT=${comparison.head} bun run ${check}`;
   }

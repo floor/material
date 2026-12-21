@@ -1139,4 +1139,19 @@ describe("scripts/guard-checks.ts", () => {
     expect(styleByCheck.has("tooltip:check")).toBe(true);
     expect(styleByCheck.get("tooltip:check")?.reasons).toContain("changed component beside a shared file");
   });
+
+  test("bottom-app-bar-toolbar:check gets PROTOTYPE_BASE_SHA from the comparison base", () => {
+    const comparison = { base: "a".repeat(40), branch: "next", head: "b".repeat(40) };
+    const checks = [{ check: "bottom-app-bar-toolbar:check", reasons: ["changed component (bottom-app-bar)"] }];
+    expect(guardPicks(checks, comparison)).toEqual([
+      {
+        command: `PROTOTYPE_BASE_SHA=${comparison.base} bun run bottom-app-bar-toolbar:check`,
+        kind: "browser",
+        reason: "changed component (bottom-app-bar)",
+      },
+    ]);
+    expect(formatGuardChecks(checks, comparison)).toBe(
+      `PROTOTYPE_BASE_SHA=${comparison.base} bun run bottom-app-bar-toolbar:check  # changed component (bottom-app-bar)`,
+    );
+  });
 });
