@@ -322,9 +322,19 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
   const addFullCi = (id: string): void => {
     if (!fullCi.includes(id)) fullCi.push(id);
   };
+  const addRunIdsFrom = (text: string): void => {
+    const withoutShas = text.replace(/\b[0-9a-f]{40}\b/gi, "");
+    for (const match of withoutShas.matchAll(/(?<![0-9a-f])(\d{8,})(?![0-9a-f])/gi)) {
+      addFullCi(match[1]!);
+    }
+  };
   for (const match of lineMatches(spec.fullCi, lines)) addFullCi(match[1]!.trim());
+  for (const line of lines) {
+    if (/^\s*Full CI:/i.test(line)) addRunIdsFrom(line);
+  }
   for (const row of parsed.rows) {
-    for (const match of row.result.matchAll(/\b(?:Full\s+CI|CI\s+run)\s+(\d{8,})\b/gi)) addFullCi(match[1]!);
+    addRunIdsFrom(row.result);
+    addRunIdsFrom(row.command);
   }
   parsed.fullCi = fullCi;
 
