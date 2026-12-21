@@ -802,6 +802,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main next --tags
           bun scripts/release/forward-merge.ts
+          pr_num=$(gh pr list --base next --head "forward-merge/v$RELEASE_VERSION" --state open --json number -q '.[0].number // empty')
+          if [ -n "$pr_num" ]; then
+            gh workflow run forward-merge-auto-merge.yml --ref next -f "version=$RELEASE_VERSION" -f "pr_number=$pr_num"
+          fi
 
   # Notifies floor/md3.io after a successful stable npm publish only.
   # Never writes to npm (no OIDC token); skips cleanly with a notice when
