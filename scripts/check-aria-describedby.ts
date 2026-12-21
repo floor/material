@@ -49,6 +49,13 @@ dialog.setContent("");
 const dlgUndescribed = dialog.element.getAttribute("aria-describedby");
 dialog.setContent("Restored body");
 const dlgRestored = dialog.element.getAttribute("aria-describedby");
+// The application's note for the open dialog sits inside it: Chromium leaves
+// a describedby target outside an open modal out of the accessibility tree.
+const dialogNote = document.createElement("p");
+dialogNote.id = "dialog-note";
+dialogNote.textContent = "Dialog note";
+dialog.element.append(dialogNote);
+dialog.element.setAttribute("aria-describedby", \`dialog-note \${contentId}\`);
 (window as unknown as Record<string, unknown>).__openDialog = () => dialog.open();
 
 // 3. List (listbox mode with rendered row carrying app aria-describedby)
@@ -151,7 +158,7 @@ try {
       assert.equal(r.dlgDescribed, `app-note-1 ${r.contentId}`, `${name}: dialog describe`);
       assert.equal(r.dlgUndescribed, "app-note-1", `${name}: dialog undescribe`);
       assert.equal(r.dlgRestored, `app-note-1 ${r.contentId}`, `${name}: dialog restored`);
-      assert.equal(await resolvedText(page, ".mtrl-dialog"), "App note one Restored body", `${name}: dialog resolved description`);
+      assert.equal(await resolvedText(page, ".mtrl-dialog"), "Dialog note Restored body", `${name}: dialog resolved description`);
 
       assert.equal(r.listDescribed, "app-note-1 mtrl-list-0-supporting", `${name}: list describe`);
       assert.equal(await resolvedText(page, '[role="option"]'), "App note one Row details", `${name}: list resolved description`);
@@ -167,7 +174,7 @@ try {
         assert.equal(await getDesc("option", "Alpha"), "App note one Row details", "chromium AX option description");
         await page.evaluate(() => ((window as unknown as Record<string, () => void>).__openDialog)());
         await page.waitForFunction(() => document.querySelector(".mtrl-dialog")?.getAttribute("aria-hidden") !== "true");
-        assert.equal(await getDesc("alertdialog", "Confirm"), "App note one Restored body", "chromium AX dialog description");
+        assert.equal(await getDesc("alertdialog", "Confirm"), "Dialog note Restored body", "chromium AX dialog description");
       }
 
       console.log(`check-aria-describedby: ${name} pass`);
