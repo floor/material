@@ -224,8 +224,8 @@ export async function runForwardMergeAutoMerge(
 
       // Wait for CI at this exact head (never waits on merge-evidence), bounded by overall deadline.
       const ci = await deps.waitForCi(pr, deadlineEpoch);
-      if (!ci.ok) {
-        return await failLoudly(`CI failed at ${pr.headSha}: ${ci.reason}`, pr.headSha);
+      if (ci.ok === false) {
+        return await failLoudly(`CI failed at ${pr.headSha}: ${"reason" in ci ? ci.reason : "unknown"}`, pr.headSha);
       }
       if (now() >= deadlineEpoch) {
         return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded after CI at ${pr.headSha}`, pr.headSha);
@@ -244,8 +244,8 @@ export async function runForwardMergeAutoMerge(
         }
         rebuilds += 1;
         const rebuilt = await deps.rebuildAndDispatch(pr, version);
-        if (!rebuilt.ok) {
-          return await failLoudly(`rebuild after next moved to ${currentNext} failed: ${rebuilt.reason}`, pr.headSha);
+        if (rebuilt.ok === false) {
+          return await failLoudly(`rebuild after next moved to ${currentNext} failed: ${"reason" in rebuilt ? rebuilt.reason : "unknown"}`, pr.headSha);
         }
         // Wait briefly for the PR object to show the newly pushed head before re-entering the loop.
         const syncDeadline = Math.min(now() + headSyncTimeoutMs, deadlineEpoch);
@@ -283,12 +283,12 @@ export async function runForwardMergeAutoMerge(
 
       // Reproduce the forward-merge tree from the exact two verified parents.
       const reproduced = await deps.reproduceTree({ version, baseParent, mainParent });
-      if (!reproduced.ok) {
-        return await failLoudly(`forward-merge tree could not be reproduced: ${reproduced.reason}`, pr.headSha);
+      if (reproduced.ok === false) {
+        return await failLoudly(`forward-merge tree could not be reproduced: ${"reason" in reproduced ? reproduced.reason : "unknown"}`, pr.headSha);
       }
-      if (reproduced.tree !== pr.treeSha) {
+      if (!("tree" in reproduced) || reproduced.tree !== pr.treeSha) {
         return await failLoudly(
-          `forward-merge tree mismatch: expected ${reproduced.tree}, got ${pr.treeSha}`,
+          `forward-merge tree mismatch: expected ${"tree" in reproduced ? reproduced.tree : "none"}, got ${pr.treeSha}`,
           pr.headSha,
         );
       }
@@ -562,8 +562,8 @@ async function main(): Promise<void> {
   };
 
   const result = await runForwardMergeAutoMerge({ version, prNumber }, deps);
-  if (!result.ok) {
-    console.error(`Forward-merge auto-merge failed: ${result.reason}`);
+  if (result.ok === false) {
+    console.error(`Forward-merge auto-merge failed: ${"reason" in result ? result.reason : "unknown"}`);
     process.exit(1);
   }
   console.log(`Merged forward-merge PR #${prNumber} at ${result.mergedHeadSha} (rebuilds: ${result.rebuilds}) and dispatched CI on next.`);

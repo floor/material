@@ -200,7 +200,7 @@ export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
  * the author to github-actions[bot], and GitHub must report a verified
  * signature. A human typing `Agent: GitHub Actions` does not qualify.
  */
-export const isReleaseBotPr = (pull: PullRequest, repository: string): boolean =>
+export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.user?.login === RELEASE_BOT_LOGIN &&
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;

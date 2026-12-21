@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -284,21 +285,21 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(rBadTag.ok).toBe(false);
     expect(badTagParent.mergedCalls).toEqual([]);
     expect(badTagParent.statuses[0]?.state).toBe("failure");
-    expect(rBadTag.ok ? "" : rBadTag.reason).toMatch(/not tag v3\.21\.1 commit/);
+    expect("reason" in rBadTag ? rBadTag.reason : "").toMatch(/not tag v3\.21\.1 commit/);
 
     // 1b. Security refusal: parent 2 is NOT on main
     const notOnMain = makeDeps({ isAncestorOfMain: async () => false });
     const rNotMain = await runForwardMergeAutoMerge(baseOpts, notOnMain);
     expect(rNotMain.ok).toBe(false);
     expect(notOnMain.mergedCalls).toEqual([]);
-    expect(rNotMain.ok ? "" : rNotMain.reason).toMatch(/not an ancestor of main/);
+    expect("reason" in rNotMain ? rNotMain.reason : "").toMatch(/not an ancestor of main/);
 
     // 2. Extra byte in tree -> refused
     const extraByte = makeDeps({ reproduceTree: async () => ({ ok: true, tree: badTreeSha }) });
     const rExtra = await runForwardMergeAutoMerge(baseOpts, extraByte);
     expect(rExtra.ok).toBe(false);
     expect(extraByte.mergedCalls).toEqual([]);
-    expect(rExtra.ok ? "" : rExtra.reason).toMatch(/tree mismatch/);
+    expect("reason" in rExtra ? rExtra.reason : "").toMatch(/tree mismatch/);
 
     // 3. Unsigned commit -> refused
     const unsigned = makeDeps({
@@ -356,7 +357,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(rPost.ok).toBe(false);
     expect(postMismatch.dispatchedNext).toBe(1);
     expect(postMismatch.openedIssues.length).toBe(1);
-    expect(rPost.ok ? "" : rPost.reason).toMatch(/post-merge check failed/);
+    expect("reason" in rPost ? rPost.reason : "").toMatch(/post-merge check failed/);
   });
 
   test("round 2 fail-loudly: thrown errors open issue with redacted token and flip status; overall deadline; concurrent merge on next; stale PR head after rebuild", async () => {
@@ -567,7 +568,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
       mainParent: main3211,
     });
     expect(unbumped.ok).toBe(false);
-    if (!unbumped.ok) expect(unbumped.reason).toMatch(/version-regression/);
+    if ("reason" in unbumped) expect(unbumped.reason).toMatch(/version-regression/);
 
     const scratch = await mkdtemp(join(tmpdir(), "mtrl-3211-repro-"));
     try {
@@ -592,9 +593,9 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
         baseParent: bumpedNext,
         mainParent: main3211,
       });
-      expect(run1.ok, run1.ok ? "" : run1.reason).toBe(true);
-      expect(run2.ok, run2.ok ? "" : run2.reason).toBe(true);
-      if (run1.ok && run2.ok) {
+      expect(run1.ok, "reason" in run1 ? run1.reason : "").toBe(true);
+      expect(run2.ok, "reason" in run2 ? run2.reason : "").toBe(true);
+      if ("tree" in run1 && "tree" in run2) {
         expect(run1.tree).toBe(run2.tree);
       }
     } finally {
@@ -609,7 +610,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
       mainParent: main3211,
     });
     expect(conflict.ok).toBe(false);
-    if (!conflict.ok) {
+    if ("reason" in conflict) {
       expect(conflict.reason).toMatch(/conflict/i);
       expect(conflict.reason).toMatch(/conformance\/matrix/);
     }
@@ -808,11 +809,10 @@ if (args[0] === "api") {
       await writeFile(stateFile, JSON.stringify({ headSha: initialHeadSha, merged: false, mergeCommitSha: null }));
 
       const gitSync = (args: string[], input?: Buffer | string) => {
-        const proc = Bun.spawnSync(["git", ...args], {
+        const proc = spawnSync("git", args, {
           cwd: originBare,
-          stdin: input !== undefined ? Buffer.from(input) : undefined,
-          stdout: "pipe",
-          stderr: "pipe",
+          input,
+          encoding: "utf8",
           env: {
             ...process.env,
             GIT_AUTHOR_NAME: "github-actions[bot]",
@@ -821,8 +821,8 @@ if (args[0] === "api") {
             GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com",
           },
         });
-        if (proc.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${proc.stderr.toString()}`);
-        return proc.stdout.toString().trim();
+        if (proc.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${proc.stderr}`);
+        return (proc.stdout ?? "").trim();
       };
 
       const apiCalls: string[] = [];
