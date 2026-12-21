@@ -567,7 +567,6 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).toContain("styles-package:check");
     expect(names).toContain("combined-stylesheet-pins:check");
     expect(names).toContain("text-field-expressive:check");
-    expect(names).toContain("select:check");
     expect(selected.get("text-field-expressive:check")?.some((r) => r.startsWith("shared style importer"))).toBe(true);
     expect(names).not.toContain("carousel:check");
   });

@@ -261,8 +261,18 @@ describe("scripts/gate-log.ts", () => {
       comparison,
       fullCiCheck: (id, head) => ({ ok: id === "50707464547" && head === releaseHead }),
     });
-    expect(passed.gaps).toEqual([]);
-    expect(passed.ok).toBe(true);
+    // The log is from 3.21.0: a check added to GROUPS since has no row in it,
+    // and those are the only gaps allowed.
+    const newer = [...new Set(groupJobs.map((j) => j.command))]
+      .filter((command) => !RELEASE_LOG_7899660925.includes(`\`${command}\``));
+    expect(passed.gaps).toEqual(newer.map((command) => `missing guard-checks pick: ${command}`));
+    expect(passed.missingEngines).toEqual([]);
+
+    // Losing a row the release did record MUST fail.
+    const lost = RELEASE_LOG_7899660925.split("\n").filter((line) => !line.includes("`bun run select:check`")).join("\n");
+    expect(lost).not.toBe(RELEASE_LOG_7899660925);
+    expect(verifyGateLogCoverage(lost, [], RULES, { requireFullGroups: true, comparison }).missing)
+      .toContain("bun run select:check");
 
     // Downgrading Engines to chromium alone on a minor release log MUST fail.
     const chromiumOnly = RELEASE_LOG_7899660925.replace("Engines: chromium firefox webkit", "Engines: chromium");

@@ -1,13 +1,15 @@
 // src/components/select/constants.ts
 
 /**
- * Select variants
+ * Select variants, the same names and rendering as TextField's variants
  */
 export const SELECT_VARIANTS = {
-  /** Filled select field with solid background */
+  /** Filled M3 Expressive variant: surface container, animated label, no active indicator */
   FILLED: 'filled',
-  /** Outlined select field with border */
-  OUTLINED: 'outlined'
+  /** Outlined M3 Expressive variant: border, label inside, no notch */
+  OUTLINED: 'outlined',
+  /** M3 baseline filled variant: active indicator, 4dp top corners */
+  BASELINE: 'baseline'
 } as const;
 
 /**
@@ -64,7 +66,7 @@ export const SELECT_ICONS = {
  * Default configuration values
  */
 export const SELECT_DEFAULTS = {
-  /** Default variant */
+  /** Default variant: TextField's default, Expressive filled */
   VARIANT: SELECT_VARIANTS.FILLED,
   /** Default menu placement */
   PLACEMENT: SELECT_PLACEMENT.BOTTOM_START,
@@ -110,6 +112,8 @@ export const SELECT_CLASSES = {
   FILLED: 'select--filled',
   /** Outlined variant */
   OUTLINED: 'select--outlined',
+  /** Baseline filled variant */
+  BASELINE: 'select--baseline',
   /** Open state */
   OPEN: 'select--open',
   /** Disabled state */
