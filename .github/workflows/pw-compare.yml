@@ -34,10 +34,26 @@ jobs:
     timeout-minutes: 15
     outputs:
       runs: ${{ steps.runs.outputs.list }}
+      base: ${{ steps.base.outputs.sha }}
     steps:
+      # The whole history: the merge base with next is not in a shallow clone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+      # The opt-in bar prototype is measured against the revision this branch
+      # left next at. A base that is the revision under test would measure it
+      # against itself, so that stops the run.
+      - name: Find the base revision
+        id: base
+        shell: bash
+        run: |
+          base=$(git merge-base HEAD origin/next) || { echo "::error::no merge base with origin/next"; exit 1; }
+          if [ "$base" = "$(git rev-parse HEAD)" ]; then
+            echo "::error::the merge base with next is the revision under test; run this on a branch with commits of its own"
+            exit 1
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -110,7 +126,7 @@ jobs:
           console.log(`The image holds the three engines of Playwright ${version}`)
           NODE
       # As in ci.yml: the opt-in bar prototype compares with a base revision
-      # that builds itself. Here the base is the revision under test.
+      # that builds itself. Here the base is the merge base with next.
       - name: Look for the opt-in bar prototype in this run
         id: prototype
         shell: bash
@@ -124,7 +140,7 @@ jobs:
         if: steps.prototype.outputs.held == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ needs.build.outputs.base }}
           path: .prototype-baseline
           persist-credentials: false
       - name: Build the baseline fixture
@@ -148,7 +164,7 @@ jobs:
         shell: bash
         env:
           RUN: ${{ matrix.run }}
-          PROTOTYPE_BASE_SHA: ${{ github.sha }}
+          PROTOTYPE_BASE_SHA: ${{ needs.build.outputs.base }}
         run: |
           read -r -a arguments <<< "$RUN"
           cd "$BROWSER_CHECKOUT"
@@ -175,8 +191,9 @@ jobs:
         with:
           pattern: lines-*
           path: lines
-      # Red when a pair differs, a planted failure stays green, or a line is
-      # missing: a job that stopped early printed fewer lines than its list.
+      # Red when a pair differs, a pair fails on both sides without an issue in
+      # browser-checks/known-red.tsv, a planted failure stays green, or a line
+      # is missing: a job that stopped early printed fewer lines than its list.
       - name: One table
         shell: bash
         run: |
@@ -188,19 +205,35 @@ jobs:
           ran=$(grep -c '' pairs.tsv || true)
           equal=$(awk -F '\t' '$8 == "equal"' pairs.tsv | grep -c '' || true)
           red=$(awk -F '\t' '$8 ~ /^equal-red/' pairs.tsv | grep -c '' || true)
+          # Red pairs with an issue. A line without an issue number stops the job.
+          known=$(grep -v -e '^#' -e '^$' browser-checks/known-red.tsv || true)
+          bad=$(printf '%s\n' "$known" | grep -v '^$' | grep -cvE "^[a-z0-9-]+$(printf '\t')#[0-9]+$" || true)
+          if [ "$bad" != 0 ]; then
+            echo "::error::browser-checks/known-red.tsv: each line is a check's name, a tab and its issue (#123)"
+            exit 1
+          fi
+          # A listed pair's result says so in the table.
+          printf '%s\n' "$known" | awk -F '\t' -v OFS='\t' '
+            NR == FNR { if ($1 != "") issue[$1] = $2; next }
+            $8 ~ /^equal-red/ && ($2 in issue) { $8 = "known, " issue[$2] ": " $8 }
+            { print }
+          ' - pairs.tsv > marked.tsv
+          mv marked.tsv pairs.tsv
+          listed=$(awk -F '\t' '$8 ~ /^known, #/' pairs.tsv | grep -c '' || true)
+          unlisted=$((red - listed))
           differ=$(awk -F '\t' '$8 ~ /^DIFFERS/' pairs.tsv | grep -c '' || true)
           planted=$(grep -c '' planted.tsv || true)
           missed=$(awk -F '\t' '$3 ~ /^MISSED/' planted.tsv | grep -c '' || true)
           {
             echo "## Script against spec at $GITHUB_SHA"
             echo
-            echo "- Pairs: $ran of $pairs ran. $equal equal, $red equal-red, $differ differ."
+            echo "- Pairs: $ran of $pairs ran. $equal equal, $red equal-red ($listed known, $unlisted without an issue), $differ differ."
             echo "- Planted failures: $planted of $plants ran. $missed stayed green."
             echo
             echo "| check | script | chromium | firefox | webkit | seconds, script/spec | result |"
             echo "| --- | --- | --- | --- | --- | --- | --- |"
             awk -F '\t' '{
-              rank = $8 ~ /^DIFFERS/ ? 0 : $8 ~ /^equal-red/ ? 1 : 2
+              rank = $8 ~ /^DIFFERS/ ? 0 : $8 ~ /^equal-red/ ? 1 : $8 ~ /^known, #/ ? 2 : 3
               for (i = 3; i <= 6; i++) sub(/^[a-z]+=/, "", $i)
               gsub(/\|/, "\\|", $8); gsub(/</, "\\&lt;", $8)
               print rank "\t| " $2 " | " $3 " | " $4 " | " $5 " | " $6 " | " $7 " | " $8 " |"
@@ -210,8 +243,8 @@ jobs:
             echo "| --- | --- |"
             awk -F '\t' '{ gsub(/\|/, "\\|", $3); gsub(/</, "\\&lt;", $3); print "| " $2 " | " $3 " |" }' planted.tsv
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "pairs: $ran of $pairs ran, $equal equal, $red equal-red, $differ differ; planted: $planted of $plants ran, $missed stayed green"
-          [ "$ran" = "$pairs" ] && [ "$differ" = 0 ] && [ "$planted" = "$plants" ] && [ "$missed" = 0 ]
+          echo "pairs: $ran of $pairs ran, $equal equal, $red equal-red ($listed known, $unlisted without an issue), $differ differ; planted: $planted of $plants ran, $missed stayed green"
+          [ "$ran" = "$pairs" ] && [ "$differ" = 0 ] && [ "$unlisted" = 0 ] && [ "$planted" = "$plants" ] && [ "$missed" = 0 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

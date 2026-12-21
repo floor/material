@@ -13,7 +13,9 @@
  * lane's spec files by engine and its expected seconds. `run` runs one lane of that plan, one
  * `playwright test` process for each unit, as the comparison ran them, and
  * prints a START line before each unit, a UNIT line after it and a LANE line
- * at the end; it exits 1 when a unit failed or did not run.
+ * at the end; it exits 1 when a unit failed, did not run or skipped every
+ * test. A spec that leaves an engine out in its file-level `engines(...)` line
+ * has no unit there.
  * `fold` reads UNIT lines from the files it is given and writes the seconds of
  * the units that passed into `timings.json`.
  *
@@ -122,6 +124,9 @@ export const reportOf = (json: Suite): Map<string, { status: string; seconds: nu
   return new Map([...found].map(([file, said]) => [file.replace(/^.*\//, "").replace(/\.pw\.ts$/, ""), said]));
 };
 
+/** Only a passed test counts: a unit is planned where its spec names the engine, so one that skipped every test checked nothing. */
+export const unitFailed = (status: string): boolean => status !== "passed";
+
 const ON_DEMAND = "browser-checks/on-demand/";
 const everySpec = (): string[] => readdirSync(import.meta.dir).filter((file) => file.endsWith(".pw.ts")).map((file) => file.slice(0, -".pw.ts".length)).sort();
 /** A spec's path from the root: in `browser-checks/`, else in its on-demand folder. */
@@ -168,7 +173,8 @@ const run = async (which: string, specs: string[]): Promise<void> => {
       const said = existsSync(report) ? reportOf(JSON.parse(readFileSync(report, "utf8")) as Suite) : new Map<string, { status: string; seconds: number; message: string }>();
       if (existsSync(report)) rmSync(report);
       const got = said.get(spec) ?? { status: "missing", seconds: 0, message: stderr.trim().split("\n").at(-1)?.slice(0, 200) ?? "" };
-      if (got.status === "failed" || got.status === "missing") failed++;
+      if (got.status === "skipped") got.message = "every test was skipped, in an engine the spec names";
+      if (unitFailed(got.status)) failed++;
       // The seconds are the process's own, start included: what a lane pays.
       console.log(`UNIT\t${spec}\t${engine}\t${got.status}\t${((performance.now() - from) / 1000).toFixed(1)}\t${got.message}`);
     }
@@ -194,6 +200,12 @@ const selftest = (): void => {
   const report = reportOf({ suites: [{ file: "a.pw.ts", specs: [{ tests: [{ projectName: "chromium", results: [{ status: "passed", duration: 1500 }] }] }], suites: [{ specs: [{ tests: [{ projectName: "chromium", results: [{ status: "failed", duration: 500, error: { message: "\x1b[31mError: five\x1b[0m\n\n  at x" } }] }] }] }] }, { file: "b.pw.ts", specs: [{ tests: [{ projectName: "chromium", results: [{ status: "skipped", duration: 0 }] }] }] }] });
   assert.deepEqual(report.get("a"), { status: "failed", seconds: 2, message: "Error: five at x" });
   assert.deepEqual(report.get("b"), { status: "skipped", seconds: 0, message: "" });
+  // A unit whose tests were all skipped fails; one skipped test beside a passed one does not.
+  assert.deepEqual([...["a", "b"].map((spec) => unitFailed(report.get(spec)!.status)), unitFailed("missing"), unitFailed("passed")], [true, true, true, false]);
+  const partly = reportOf({ suites: [{ file: "d.pw.ts", specs: [{ tests: ["skipped", "passed", "skipped"].map((status) => ({ projectName: "webkit", results: [{ status, duration: 0 }] })) }] }] });
+  assert.equal(unitFailed(partly.get("d")!.status), false);
+  // An engine left out in the file-level line has no unit to skip.
+  assert.deepEqual(unitsOf(["e"], () => namedEngines('import { engines, test } from "./fixtures";\nengines("webkit");\n'), {}).map((unit) => unit.engine), ["webkit"]);
   assert.deepEqual(reportOf({ suites: [{ file: "on-demand/c.pw.ts", specs: [{ tests: [{ projectName: "webkit", results: [{ status: "passed", duration: 250 }] }] }] }] }).get("c"), { status: "passed", seconds: 0.25, message: "" });
   assert.deepEqual(commandsOf([{ spec: "c", engine: "webkit", seconds: 1 }], (spec) => `browser-checks/on-demand/${spec}.pw.ts`), [{ engine: "webkit", files: ["browser-checks/on-demand/c.pw.ts"] }]);
   // BROWSERS: nothing named is every engine; the names come back in the order the engines run.

@@ -13,9 +13,13 @@
  * gives that number (part, name), so one part is one job in its own checkout.
  *
  * `run` prints one line for each pair, starting with `PAIR`, and exits 1 when
- * a pair differs. A pair is `equal` when the script passes and the spec passes
- * in every engine it names; it has no test in the others. `equal-red` means
- * both fail with the same message: a match to read, never an acceptance.
+ * a pair differs. A pair is `equal` when the script passes, the spec names the
+ * engines the script opened, and the spec passes in each of them; it has no
+ * test in the others. The engines are recorded while the script runs
+ * (`record-launches.ts`), never read from the spec. `equal-red` means both
+ * fail with the same message: a match to read, never an acceptance. The table
+ * of a comparison run fails on one, unless `browser-checks/known-red.tsv`
+ * lists the pair with its issue.
  * Under a pair whose script failed, lines starting with `SCRIPT` give the
  * script's own failing lines, the first five.
  *
@@ -78,10 +82,19 @@ export const failingLines = (output: string): string[] => {
   return (said.length ? said.slice(0, 5) : lines.slice(-5)).map((line) => line.slice(0, 400));
 };
 
-/** `equal`, `equal-red: message`, or `DIFFERS: why`. */
-export const verdict = (baseline: Side, ran: Engine[], spec: SpecResult): string => {
+/**
+ * `equal`, `equal-red: message`, or `DIFFERS: why`. `launched` holds the
+ * engines the script opened, `named` the ones the spec's `engines(...)` line
+ * names. A script that failed may have stopped before its last engine, so
+ * only one that passed is held to opening every engine the spec names.
+ */
+export const verdict = (baseline: Side, launched: Engine[], named: Engine[], spec: SpecResult): string => {
   const red = (engine: Engine): boolean => spec[engine].statuses.some((status) => status !== "passed" && status !== "skipped");
   const failed = ENGINES.filter(red);
+  const unnamed = launched.filter((engine) => !named.includes(engine));
+  if (unnamed.length) return `DIFFERS: the script opened ${unnamed.join(" and ")}, the spec does not name it`;
+  const unopened = named.filter((engine) => !launched.includes(engine));
+  if (baseline.ok && unopened.length) return `DIFFERS: the spec names ${unopened.join(" and ")}, the script did not open it`;
   if (!baseline.ok) {
     if (!failed.length) return `DIFFERS: the script fails (${baseline.message}), the spec passes`;
     const same = failed.some((engine) => spec[engine].message === baseline.message);
@@ -91,8 +104,8 @@ export const verdict = (baseline: Side, ran: Engine[], spec: SpecResult): string
     const { statuses, message } = spec[engine];
     if (red(engine)) return `DIFFERS: the script passes, the spec is ${statuses.join(",")} in ${engine}: ${message}`;
     const passed = statuses.includes("passed");
-    if (ran.includes(engine) && !passed) return `DIFFERS: the script runs in ${engine}, the spec has no passed test there`;
-    if (!ran.includes(engine) && passed) return `DIFFERS: the spec names no ${engine}, and a test passed there`;
+    if (named.includes(engine) && !passed) return `DIFFERS: the script runs in ${engine}, the spec has no passed test there`;
+    if (!named.includes(engine) && passed) return `DIFFERS: the spec names no ${engine}, and a test passed there`;
   }
   return "equal";
 };
@@ -146,6 +159,20 @@ const runSpec = async (spec: string): Promise<{ result: SpecResult; seconds: num
 
 const engineColumns = (result: SpecResult): string[] => ENGINES.map((engine) => `${engine}=${result[engine].statuses.join(",") || "-"}`);
 
+/**
+ * Runs the script and says which engines it opened. `BUN_OPTIONS` reaches the
+ * Bun processes it starts too: some scripts start themselves for each engine.
+ */
+const runScript = async (script: string, args: string[]): Promise<{ code: number; output: string; seconds: number; launched: Engine[] }> => {
+  const record = join(tmpdir(), `browser-checks-launched-${process.pid}.txt`);
+  rmSync(record, { force: true });
+  const options = [Bun.env.BUN_OPTIONS, `--preload=${join(import.meta.dir, "record-launches.ts")}`].filter(Boolean).join(" ");
+  const ran = await child(["bun", "run", script, ...args], { BUN_OPTIONS: options, RECORD_LAUNCHES: record });
+  const names = existsSync(record) ? readFileSync(record, "utf8").split("\n") : [];
+  rmSync(record, { force: true });
+  return { ...ran, launched: ENGINES.filter((engine) => names.includes(engine)) };
+};
+
 const runPairs = async (names: string[]): Promise<void> => {
   const counts = { equal: 0, "equal-red": 0, DIFFERS: 0 };
   for (const name of names) {
@@ -156,14 +183,16 @@ const runPairs = async (names: string[]): Promise<void> => {
     const baseline: Side = { ok: true, message: "" };
     let baselineSeconds = 0;
     const said: string[] = [];
+    const launched = new Set<Engine>();
     for (const args of commandsFor(script)) {
-      const ran = await child(["bun", "run", script, ...args]);
+      const ran = await runScript(script, args);
+      for (const engine of ran.launched) launched.add(engine);
       baselineSeconds += ran.seconds;
       if (ran.code !== 0) said.push(...failingLines(ran.output));
       if (ran.code !== 0 && baseline.ok) Object.assign(baseline, { ok: false, message: failureLine(ran.output) || `exit ${ran.code}` });
     }
     const { result, seconds, loadError } = await runSpec(spec);
-    const outcome = loadError ? `DIFFERS: the spec did not load: ${loadError}` : verdict(baseline, namedEngines(readFileSync(join(root, spec), "utf8")), result);
+    const outcome = loadError ? `DIFFERS: the spec did not load: ${loadError}` : verdict(baseline, [...launched], namedEngines(readFileSync(join(root, spec), "utf8")), result);
     counts[outcome.split(":")[0] as keyof typeof counts]++;
     console.log(["PAIR", name, baseline.ok ? "script=passed" : "script=FAILED", ...engineColumns(result), `${baselineSeconds}s/${seconds}s`, outcome].join("\t"));
     for (const line of said.slice(0, 5)) console.log(["SCRIPT", name, line].join("\t"));
@@ -183,16 +212,23 @@ if (mode === "selftest") {
   });
   const green = { ok: true, message: "" };
   const red = { ok: false, message: "five at 320px" };
-  assert.equal(verdict(green, ["chromium", "webkit"], spec(["passed"], ["skipped"], ["passed"])), "equal");
-  assert.equal(verdict(green, ["chromium", "webkit"], spec(["passed", "skipped"], ["skipped", "skipped"], ["skipped", "passed"])), "equal");
-  assert.match(verdict(green, ["chromium", "webkit"], spec(["passed"], ["skipped"], ["failed"], "x")), /^DIFFERS: the script passes, the spec is failed in webkit: x/);
-  assert.match(verdict(green, ["chromium"], spec(["passed"], ["passed"], ["skipped"])), /^DIFFERS: the spec names no firefox/);
-  assert.match(verdict(green, ["chromium"], spec([], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium, the spec has no passed test there/);
-  assert.match(verdict(green, ["chromium"], spec(["skipped"], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium/);
-  assert.match(verdict(green, ["chromium"], spec(["timedOut"], ["skipped"], ["skipped"], "Test timeout")), /^DIFFERS: the script passes, the spec is timedOut in chromium/);
-  assert.match(verdict(red, ["chromium"], spec(["passed"], ["skipped"], ["skipped"])), /^DIFFERS: the script fails \(five at 320px\), the spec passes/);
-  assert.equal(verdict(red, ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "five at 320px")), "equal-red: five at 320px");
-  assert.match(verdict(red, ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "six")), /^DIFFERS: the script fails at "five at 320px", the spec at "six"/);
+  assert.equal(verdict(green, ["chromium", "webkit"], ["chromium", "webkit"], spec(["passed"], ["skipped"], ["passed"])), "equal");
+  assert.equal(verdict(green, ["chromium", "webkit"], ["chromium", "webkit"], spec(["passed", "skipped"], ["skipped", "skipped"], ["skipped", "passed"])), "equal");
+  assert.match(verdict(green, ["chromium", "webkit"], ["chromium", "webkit"], spec(["passed"], ["skipped"], ["failed"], "x")), /^DIFFERS: the script passes, the spec is failed in webkit: x/);
+  assert.match(verdict(green, ["chromium"], ["chromium"], spec(["passed"], ["passed"], ["skipped"])), /^DIFFERS: the spec names no firefox/);
+  assert.match(verdict(green, ["chromium"], ["chromium"], spec([], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium, the spec has no passed test there/);
+  assert.match(verdict(green, ["chromium"], ["chromium"], spec(["skipped"], ["skipped"], ["skipped"])), /^DIFFERS: the script runs in chromium/);
+  assert.match(verdict(green, ["chromium"], ["chromium"], spec(["timedOut"], ["skipped"], ["skipped"], "Test timeout")), /^DIFFERS: the script passes, the spec is timedOut in chromium/);
+  assert.match(verdict(red, ["chromium"], ["chromium"], spec(["passed"], ["skipped"], ["skipped"])), /^DIFFERS: the script fails \(five at 320px\), the spec passes/);
+  assert.equal(verdict(red, ["chromium"], ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "five at 320px")), "equal-red: five at 320px");
+  assert.match(verdict(red, ["chromium"], ["chromium"], spec(["failed"], ["skipped"], ["skipped"], "six")), /^DIFFERS: the script fails at "five at 320px", the spec at "six"/);
+  // The spec is held to the engines the script opened, not to the ones it names itself.
+  assert.equal(verdict(green, ["chromium", "webkit"], ["chromium"], spec(["passed"], [], [])), "DIFFERS: the script opened webkit, the spec does not name it");
+  assert.equal(verdict(green, ["chromium"], ["chromium", "webkit"], spec(["passed"], [], ["passed"])), "DIFFERS: the spec names webkit, the script did not open it");
+  assert.equal(verdict(green, [], ["chromium"], spec(["passed"], [], [])), "DIFFERS: the spec names chromium, the script did not open it");
+  assert.equal(verdict(red, ["chromium", "firefox"], ["chromium"], spec(["failed"], [], [], "five at 320px")), "DIFFERS: the script opened firefox, the spec does not name it");
+  // A script that failed in its first engine never opened the second.
+  assert.equal(verdict(red, ["chromium"], ["chromium", "webkit"], spec(["failed"], [], ["passed"], "five at 320px")), "equal-red: five at 320px");
   assert.equal(failureLine("120 | assert(x)\n\x1b[31merror\x1b[0m: AssertionError [ERR_ASSERTION]: five at 320px\n    at x"), "five at 320px");
   assert.equal(failureLine("AssertionError [ERR_ASSERTION]: five at 320px"), "five at 320px");
   assert.equal(failureLine("Error: 2 of 40 checks failed\n  at y"), "2 of 40 checks failed");
