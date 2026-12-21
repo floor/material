@@ -149,7 +149,7 @@ export interface ForwardMergeRepoOptions {
   readonly measureSize?: (
     cwd: string,
     context: { version: string; branch: string; baseTag: string | null },
-  ) => Promise<{ sizeLine?: string } | void>;
+  ) => Promise<{ sizeLine?: string }>;
   /** Publishes the merge commit through GitHub's signing API instead of `git push`. */
   readonly publishSignedBranch?: PublishSignedBranch;
   /**
@@ -382,7 +382,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   assert(typeof mainPkg.version === "string", `package.json on ${mainRef} is missing version`);
   assert(typeof nextPkg.version === "string", `package.json on ${nextRef} is missing version`);
   const nextVersion = nextVersionAfterForwardMerge(mainPkg.version, nextPkg.version);
-  if (!nextVersion.ok) {
+  if (nextVersion.ok === false) {
     return {
       status: "version-regression",
       ok: false,

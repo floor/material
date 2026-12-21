@@ -1002,10 +1002,10 @@ describe("forward-merge version-floor guard", () => {
     expect(nextVersionAfterForwardMerge("3.21.1", "3.22.0")).toEqual({ ok: true, version: "3.22.0" });
     const samePatch = nextVersionAfterForwardMerge("3.21.1", "3.21.1");
     expect(samePatch.ok).toBe(false);
-    if (!samePatch.ok) expect(samePatch.reason).toContain("not above the published main version 3.21.1");
+    if (samePatch.ok === false) expect(samePatch.reason).toContain("not above the published main version 3.21.1");
     const stale = nextVersionAfterForwardMerge("3.21.1", "3.21.0");
     expect(stale.ok).toBe(false);
-    if (!stale.ok) expect(stale.reason).toContain("not above the published main version 3.21.1");
+    if (stale.ok === false) expect(stale.reason).toContain("not above the published main version 3.21.1");
   });
 
   test("refuses to push a forward-merge whose package.json version is below npm latest", async () => {
