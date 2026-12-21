@@ -113,29 +113,50 @@ export interface IssueComment {
 export const RELEASE_BOT_LAB = "github-actions";
 export const RELEASE_BOT_LOGIN = "github-actions[bot]";
 export const RELEASE_PR_BRANCH_RE = /^release\/\d+\.\d+\.\d+$/;
+export const RELEASE_BOT_BRANCH_RE = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
 
 export interface RepoCommit {
   sha?: string;
   author?: { login?: string; type?: string } | null;
+  committer?: { login?: string; type?: string } | null;
   commit?: {
     message?: string;
-    verification?: { verified?: boolean; signature?: string | null } | null;
+    verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   } | null;
 }
 
 /**
- * A release/X.Y.Z head commit counts as release-bot-authored only when GitHub's
- * REST commit endpoint proves `author.login === "github-actions[bot]"`,
- * `author.type === "Bot"`, and a verified signature. Trailer text alone never
- * qualifies.
+ * A commit on a release-bot branch (`release/X.Y.Z` or `forward-merge/vX.Y.Z`)
+ * is proven to be GitHub Actions' own commit only when GitHub's REST commit
+ * endpoint reports:
+ * - `author.login === "github-actions[bot]"` and `author.type === "Bot"`
+ * - `committer` is either GitHub's API signing committer (`web-flow`, per
+ *   https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification)
+ *   or `github-actions[bot]` (`type === "Bot"`), never a human committer signing
+ *   with the bot's author email
+ * - `verification.verified === true`, `verification.reason === "valid"`, and a
+ *   non-empty `verification.signature`.
  */
-export function isProvenReleaseBotHead(commit: RepoCommit | null | undefined, headRef: string | undefined): boolean {
-  if (!commit || !headRef || !RELEASE_PR_BRANCH_RE.test(headRef)) return false;
+export function isVerifiedReleaseBotCommit(
+  commit: RepoCommit | null | undefined,
+  headRef: string | undefined,
+  branchPattern: RegExp = RELEASE_BOT_BRANCH_RE,
+): boolean {
+  if (!commit || !headRef || !branchPattern.test(headRef)) return false;
   if (commit.author?.login !== RELEASE_BOT_LOGIN || commit.author?.type !== "Bot") return false;
+  const committerOk =
+    commit.committer?.login === "web-flow" ||
+    (commit.committer?.login === RELEASE_BOT_LOGIN && commit.committer?.type === "Bot");
+  if (!committerOk) return false;
   const verification = commit.commit?.verification;
   return verification?.verified === true &&
+    verification.reason === "valid" &&
     typeof verification.signature === "string" &&
     verification.signature.trim().length > 0;
+}
+
+export function isProvenReleaseBotHead(commit: RepoCommit | null | undefined, headRef: string | undefined): boolean {
+  return isVerifiedReleaseBotCommit(commit, headRef, RELEASE_PR_BRANCH_RE);
 }
 
 /**
@@ -293,17 +314,17 @@ interface PullRequest extends PrTestedTreePull {
   labels: { name: string }[];
 }
 
-interface PullRequestCommit {
+interface PullRequestCommit extends RepoCommit {
   sha: string;
-  commit?: { message?: string } | null;
 }
 
 /**
  * Author labs of the code being released. A plain head commit names its author
- * in its own terminal `Agent:` trailer. A merge head (a merged PR's merge
- * commit, such as the merge of a PR into next later promoted to main) is the
- * merger's commit, so its own trailer names the merger, not the author: take
- * the labs from the merged PRs' own commits instead.
+ * in its own terminal `Agent:` trailer (or is a proven release-bot commit on
+ * `release/X.Y.Z`). A merge head (a merged PR's merge commit, such as the merge
+ * of a PR into next later promoted to main) is the merger's commit, so its own
+ * trailer names the merger, not the author: take the labs from the merged PRs'
+ * own commits instead.
  */
 export async function resolveAuthorLabs(
   sha: string,
@@ -320,13 +341,14 @@ export async function resolveAuthorLabs(
     }
     const labs = new Set<string>();
     for (const mergedPull of merged) {
-      const detail = await evidence.api<{ commits?: number | null }>(`${root}/pulls/${mergedPull.number}`);
+      const detail = await evidence.api<{ commits?: number | null; head?: { ref?: string } }>(`${root}/pulls/${mergedPull.number}`);
       const reported = typeof detail.commits === "number" && Number.isSafeInteger(detail.commits) && detail.commits > 0
         ? detail.commits
         : null;
       if (reported === null) {
         return { ok: false, reason: `merged PR #${mergedPull.number} reports no commit total` };
       }
+      const mergedHeadRef = mergedPull.head?.ref ?? detail.head?.ref;
       const bySha = new Map<string, PullRequestCommit>();
       for (let page = 1; page <= 10; page++) {
         const batch = await evidence.api<PullRequestCommit[]>(`${root}/pulls/${mergedPull.number}/commits?per_page=100&page=${page}`);
@@ -338,10 +360,15 @@ export async function resolveAuthorLabs(
       }
       for (const prCommit of bySha.values()) {
         const author = parseCommitAuthorLab(prCommit.commit?.message ?? "");
-        if (!author) {
-          return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
+        if (author) {
+          labs.add(author.lab);
+          continue;
         }
-        labs.add(author.lab);
+        if (isProvenReleaseBotHead(prCommit, mergedHeadRef)) {
+          labs.add(RELEASE_BOT_LAB);
+          continue;
+        }
+        return { ok: false, reason: `merged PR #${mergedPull.number} commit ${prCommit.sha} lacks an unambiguous terminal Agent: trailer` };
       }
     }
     return { ok: true, labs: [...labs].sort() };

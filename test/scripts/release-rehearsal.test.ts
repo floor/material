@@ -588,9 +588,10 @@ describe("release rehearsal", () => {
             return {
               sha: botHead,
               author: { login: "github-actions[bot]", type: "Bot" },
+              committer: { login: "web-flow", type: "User" },
               commit: {
                 message: weeklyMinorMessage,
-                verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+                verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
               },
             } as T;
           }
@@ -667,6 +668,83 @@ describe("release rehearsal", () => {
     );
     expect(spoofed.ok).toBe(false);
     expect(spoofed.failures.join("\n")).toMatch(/lacks an unambiguous terminal Agent/i);
+
+    // 4. Human-signed commit spoofing the bot's author email (author=github-actions[bot], committer=floor) -> REFUSED
+    const humanSignedBotEmail = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2032, baseRef: "main", baseSha: BASE_SHA, headRef: "release/3.22.0", headSha: botHead, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${botHead}`)) {
+            return { sha: botHead, message: weeklyMinorMessage, tree: { sha: TREE_SHA }, parents: [{ sha: BASE_SHA }] } as T;
+          }
+          if (path.endsWith(`/commits/${botHead}`)) {
+            return {
+              sha: botHead,
+              author: { login: "github-actions[bot]", type: "Bot" },
+              committer: { login: "floor", type: "User" },
+              commit: {
+                message: weeklyMinorMessage,
+                verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nhuman\n-----END PGP SIGNATURE-----" },
+              },
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2032", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: botHead }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2032, head: botHead, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(humanSignedBotEmail.ok).toBe(false);
+    expect(humanSignedBotEmail.failures.join("\n")).toMatch(/lacks an unambiguous terminal Agent/i);
+
+    // 5. Merge head of a bot-prepared release/3.22.0 PR promoted from next -> main resolves to ["github-actions"]
+    const mergeHeadOfBotPr = "3333333333333333333333333333333333333333";
+    const botCommitInMergedPr = {
+      sha: botHead,
+      author: { login: "github-actions[bot]", type: "Bot" },
+      committer: { login: "web-flow", type: "User" },
+      commit: {
+        message: weeklyMinorMessage,
+        verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+      },
+    };
+    const mergedFromNext = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2033, baseRef: "main", baseSha: BASE_SHA, headRef: "next", headSha: mergeHeadOfBotPr, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${mergeHeadOfBotPr}`)) {
+            return {
+              sha: mergeHeadOfBotPr,
+              message: "Merge pull request #3000\n\nAgent: DeepSeek V4.1 Flash · operator",
+              tree: { sha: TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: botHead }],
+            } as T;
+          }
+          if (path.includes(`/commits/${mergeHeadOfBotPr}/pulls`)) {
+            return [{ number: 3000, merge_commit_sha: mergeHeadOfBotPr, merged_at: "2026-12-22T00:00:00Z", head: { ref: "release/3.22.0", sha: botHead } }] as T;
+          }
+          if (path.endsWith("/pulls/3000")) {
+            return { number: 3000, commits: 1, head: { ref: "release/3.22.0", sha: botHead } } as T;
+          }
+          if (path.includes("/pulls/3000/commits")) {
+            return [botCommitInMergedPr] as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2033", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: mergeHeadOfBotPr }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2033, head: mergeHeadOfBotPr, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(mergedFromNext.ok, mergedFromNext.failures.join("\n")).toBe(true);
+    expect(mergedFromNext.authorLabs).toEqual(["github-actions"]);
   });
 
   test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and skips docs-only release PRs", () => {
