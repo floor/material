@@ -1979,6 +1979,8 @@
     ".mtrl-select--open",
     ".mtrl-select--open .mtrl-text-field__trailing-icon svg",
     ".mtrl-select--open:not(:focus-within) .mtrl-text-field__trailing-icon",
+    ".mtrl-select.mtrl-text-field--baseline.mtrl-text-field--focused:not(.mtrl-text-field--error):not(.mtrl-text-field--disabled) .mtrl-text-field__trailing-icon",
+    ".mtrl-select.mtrl-text-field--baseline:hover:not(.mtrl-text-field--focused):not(.mtrl-text-field--disabled):not(.mtrl-text-field--error):not(:has(.mtrl-text-field__input:disabled)) .mtrl-text-field__label",
     ".mtrl-select>.mtrl-menu",
     ".mtrl-select__menu.mtrl-menu .mtrl-menu__item-icon",
     ".mtrl-select__menu.mtrl-menu .mtrl-menu__item-icon svg",

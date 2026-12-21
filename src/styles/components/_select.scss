@@ -60,6 +60,22 @@ $menu: "#{base.$prefix}-menu";
         }
     }
 
+    // Baseline keeps the former select colours: focused trailing icon Primary
+    // (Material select table #1047) and hovered label OnSurface (#1042),
+    // without error or disabled. Filled and outlined follow the Expressive
+    // text field on purpose (#1949), so these two rules stop at baseline.
+    &.#{$field}--baseline {
+        &.#{$field}--focused:not(.#{$field}--error):not(.#{$field}--disabled) .#{$field}__trailing-icon {
+            color: t.color("primary");
+        }
+
+        &:hover:not(.#{$field}--focused):not(.#{$field}--disabled):not(.#{$field}--error):not(:has(.#{$field}__input:disabled)) {
+            .#{$field}__label {
+                color: t.color("on-surface");
+            }
+        }
+    }
+
     // State when menu is open
     &--open {
         z-index: f.get-z-index("menu");
