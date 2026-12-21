@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Type-checks the test tree against the real shipped source.
+// Type-checks the test tree and the browser checks against the real shipped source.
 //
 // `test/tsconfig.json` (then tsconfig.test.json) existed for months and ran never. Two faults kept it
 // from reading a single test file: `noStrictGenericChecks` was removed from
@@ -32,9 +32,9 @@ const DRIFTED: string[] = [];
 
 const EXCLUDED = new Set(DRIFTED);
 
-const raw = (() => {
+const typecheck = (project: string): string => {
   try {
-    execFileSync("bunx", ["tsc", "-p", "test/tsconfig.json", "--noEmit"], {
+    execFileSync("bunx", ["tsc", "-p", project, "--noEmit"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -43,7 +43,9 @@ const raw = (() => {
     const e = error as { stdout?: string; stderr?: string };
     return `${e.stdout ?? ""}${e.stderr ?? ""}`;
   }
-})();
+};
+
+const raw = typecheck("test/tsconfig.json");
 
 const ERROR_LINE = /^(\S+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/;
 
@@ -83,7 +85,22 @@ if (stale.length > 0) {
   process.exit(1);
 }
 
+// The Playwright checks are a separate project: their own tsconfig maps the
+// built dist/ names to src/, so they type-check without a build.
+const browserRaw = typecheck("browser-checks/tsconfig.json");
+const browserErrors = browserRaw
+  .split("\n")
+  .filter((line) => /\(\d+,\d+\): error TS\d+:/.test(line));
+if (browserErrors.length > 0) {
+  console.error(browserRaw.trimEnd());
+  console.error(
+    `\n${browserErrors.length} type error(s) in the browser checks.\n` +
+      `Fix them. browser-checks/ is part of test:types so a broken .pw.ts cannot go unseen.`,
+  );
+  process.exit(1);
+}
+
 console.log(
-  `check-test-types: the test tree type-checks, ` +
+  `check-test-types: the test tree and browser checks type-check, ` +
     `${DRIFTED.length} drifted mock suite(s) still excluded (F6)`,
 );
