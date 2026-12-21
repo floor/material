@@ -61,8 +61,8 @@ export function planBrowserChecks(
       const applicable = project ? named.filter((engine) => engine === project) : named;
       const name = file.split("/").at(-1)!.replace(/\.pw\.ts$/, "");
       for (const engine of engines) {
-        if (!applicable.includes(engine)) {
-          check.omitted.push({ file, engine, reason: project && project !== engine ? `selects ${project}` : `does not name ${engine}` });
+        if ((!project || project === engine) && !applicable.includes(engine)) {
+          check.omitted.push({ file, engine, reason: `does not name ${engine}` });
         }
       }
       for (const { engine, seconds } of unitsOf([name], () => applicable, timings, engines)) {

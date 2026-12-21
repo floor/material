@@ -38,6 +38,9 @@ test("the planner keeps projects, cases and mixed commands, sharing identical un
     ["browser-checks/tagged.pw.ts", "webkit", "@case$", ["bun run alpha"]],
   ]);
   expect(browserPlan.checks.get("bun run gamma")?.units.size).toBe(0);
+  expect(browserPlan.checks.get("bun run alpha")?.omitted).toEqual([
+    { file: "browser-checks/shared.pw.ts", engine: "webkit", reason: "does not name webkit" },
+  ]);
   expect(browserPlan.checks.has("bun run delta")).toBe(false);
   const oldPlan = planBrowserChecks(withBrowserSpecs([jobs[0]!], scripts), readSpec);
   expect(oldPlan.checks.has("bun run alpha")).toBe(false);
