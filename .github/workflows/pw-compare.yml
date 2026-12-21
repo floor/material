@@ -7,11 +7,13 @@
 # table. A push that changes a spec, the tool, a list, the runner's config or
 # this file starts a run.
 #
-# It gates nothing. Only this branch has it, and it is deleted before the
-# branch is merged.
+# It gates nothing. It stays while a check has both a script and a spec: start
+# it by hand on a branch that changes one of the two. It is deleted with the
+# last converted script.
 name: Script against spec
 
 on:
+  workflow_dispatch:
   push:
     branches: [pw-all]
     paths:
@@ -23,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pw-compare
+  group: pw-compare-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
