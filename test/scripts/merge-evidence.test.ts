@@ -2369,5 +2369,48 @@ describe("merge evidence", () => {
     });
     expect(skippedCompMinor.ok).toBe(false);
     expect(skippedCompMinor.gaps.join("\n")).toMatch(/comparator: skipped/);
+
+    // 7. Docs-only log naming a docs CI run (static + ci-ok success, rest skipped) -> PASS
+    const docsLogWithCi = docsLog.replace("Lane: fast\n", "Lane: fast\nFull CI: 50725000000\n");
+    const docsWithCiEv = await verifyEvidence({
+      rules,
+      head: docsHead,
+      pull: {
+        number: 2040,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: docsHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "docs/guide.md"],
+      commits: [{
+        sha: docsHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 201, author_association: "OWNER", user: { login: "floor" }, body: docsLogWithCi, created_at: "2026-12-21T03:11:00Z" },
+        ...signsFor(docsHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(docsHead, "release/3.21.2"),
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "skipped" },
+        { name: "package", conclusion: "skipped" },
+        { name: "browser (host-01)", conclusion: "skipped" },
+        { name: "comparator (material-elements)", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    });
+    expect(docsWithCiEv.ok, docsWithCiEv.gaps.join("\n")).toBe(true);
   });
 });
