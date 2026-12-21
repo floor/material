@@ -275,7 +275,7 @@ describe('side sheet: Escape on a standard sheet', () => {
 // would fail here.
 const CLOSE_GLYPH = '<svg viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"></path></svg>';
 const closeGlyph = (sheet: { element: HTMLElement }) =>
-  sheet.element.querySelector('.mtrl-side-sheet__close')!.innerHTML;
+  sheet.element.querySelector('.mtrl-side-sheet__close .mtrl-icon-button__icon')!.innerHTML;
 
 describe('side sheet: the icon registry', () => {
   test('the close button draws the exact built-in glyph while the registry is empty', () => {

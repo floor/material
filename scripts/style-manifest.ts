@@ -41,7 +41,7 @@ export const componentStyles: Record<
     sharedLeaves: ["bottom-app-bar/config", "bottom-app-bar/constants"],
   },
   "bottom-sheet": { source: "components/bottom-sheet", dependencies: [] },
-  "side-sheet": { source: "components/side-sheet", dependencies: [] },
+  "side-sheet": { source: "components/side-sheet", dependencies: ["icon-button"] },
   menu: { source: "components/menu", dependencies: [] },
   slider: { source: "components/slider", dependencies: [] },
   switch: { source: "components/switch", dependencies: [] },
@@ -58,7 +58,7 @@ export const componentStyles: Record<
   carousel: { source: "components/carousel", dependencies: [] },
   checkbox: { source: "components/checkbox", dependencies: [] },
   chips: { source: "components/chips", dependencies: [] },
-  dialog: { source: "components/dialog", dependencies: ["button", "divider"] },
+  dialog: { source: "components/dialog", dependencies: ["button", "icon-button", "divider"] },
   divider: { source: "components/divider", dependencies: [] },
   drawer: { source: "components/drawer", dependencies: [] },
   progress: { source: "components/progress", dependencies: [] },
@@ -73,7 +73,7 @@ export const componentStyles: Record<
   "navigation-bar": { source: "components/navigation-bar", dependencies: [] },
   "navigation-rail": { source: "components/navigation-rail", dependencies: [] },
   list: { source: "components/list", dependencies: [] },
-  tooltip: { source: "components/tooltip", dependencies: [] },
+  tooltip: { source: "components/tooltip", dependencies: ["button"] },
   toolbar: { source: "components/toolbar", dependencies: ["button", "icon-button"] },
   // The lean selection popup: `material/styles/listbox` is the only sheet that
   // carries it. It is not in main.scss, so it never reaches `material/styles`.
