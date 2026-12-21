@@ -24,6 +24,7 @@ import { extendedFabElement, defineExtendedFab } from "./extended-fab";
 import { checkboxElement, defineCheckbox } from "./checkbox";
 import { sliderElement, defineSlider } from "./slider";
 import { textFieldElement, defineTextField } from "./text-field";
+import { textFieldGroupElement, defineTextFieldGroup } from "./text-field-group";
 import { radiosElement, radioDeclaration, defineRadios } from "./radios";
 import { navigationBarElement, navigationBarItemDeclaration, defineNavigationBar } from "./navigation-bar";
 import { navigationRailElement, navigationRailItemDeclaration, defineNavigationRail } from "./navigation-rail";
@@ -95,6 +96,11 @@ export type {
   TextFieldElement,
   TextFieldElementComponent,
 } from "./text-field";
+export { textFieldGroupElement, defineTextFieldGroup } from "./text-field-group";
+export type {
+  TextFieldGroupSpec,
+  TextFieldGroupElement,
+} from "./text-field-group";
 export { radiosElement, radioDeclaration, defineRadios } from "./radios";
 export type { RadiosSpec, RadiosElement, RadioAttributes } from "./radios";
 export { navigationBarElement, navigationBarItemDeclaration, defineNavigationBar } from "./navigation-bar";
@@ -178,6 +184,7 @@ export const elements = {
   checkbox: checkboxElement,
   slider: sliderElement,
   textField: textFieldElement,
+  textFieldGroup: textFieldGroupElement,
   radios: radiosElement,
   navigationBar: navigationBarElement,
   navigationRail: navigationRailElement,
@@ -255,6 +262,7 @@ export const defineAll = (options?: DefineOptions): void => {
   defineCheckbox(options);
   defineSlider(options);
   defineTextField(options);
+  defineTextFieldGroup(options);
   defineRadios(options);
   defineNavigationBar(options);
   defineNavigationRail(options);

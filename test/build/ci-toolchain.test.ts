@@ -34,6 +34,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/ci.yml",
       ".github/workflows/combined-stylesheet-pins.yml",
       ".github/workflows/conformance-export.yml",
+      ".github/workflows/forward-merge-auto-merge.yml",
       ".github/workflows/heap-budgets.yml",
       ".github/workflows/issue-status-pr.yml",
       ".github/workflows/issue-status.yml",
@@ -47,6 +48,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/pr-policy-signal.yml",
       ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
+      ".github/workflows/pw-compare.yml",
       ".github/workflows/review-current.yml",
       ".github/workflows/weekly-minor.yml",
     ]);

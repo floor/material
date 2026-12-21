@@ -71,20 +71,38 @@ scenario(variants, {
   mount: (body) => mountSelect(body, "select-filled"),
 });
 
+scenario(variants, {
+  title: "Outlined and baseline fields",
+  lookFor: "compare the outlined ring with the text field, and the baseline filled field",
+  expected: "filled (default) and outlined use the text field's Expressive variants (16 px corners; outlined draws the continuous ring with the label inside); baseline keeps the old filled look: 4 px top corners and the active indicator, with the baseline menu by default",
+  measure: () => {
+    const outlined = document.getElementById("select-outlined")?.querySelector(".mtrl-text-field__input");
+    const baseline = document.getElementById("select-baseline")?.querySelector(".mtrl-text-field__input");
+    if (!outlined || !baseline) return "no select";
+    const o = getComputedStyle(outlined);
+    const b = getComputedStyle(baseline);
+    return `outlined ${o.borderTopLeftRadius} ${o.backgroundColor} · baseline ${b.borderTopLeftRadius} ${b.borderBottomWidth} ${b.borderBottomColor}`;
+  },
+  mount: (body) => {
+    mountSelect(body, "select-outlined", { variant: "outlined" });
+    mountSelect(body, "select-baseline", { variant: "baseline" });
+  },
+});
+
 
 let popupExamples;
 scenario(variants, {
   title: "Default and baseline popup surfaces",
   lookFor: "open each select and compare the surface, the corners and the rows",
-  expected: "the default is the expressive surface, SurfaceContainerLow with 16 px corners and pill rows; popupSurface: \"baseline\" uses SurfaceContainer with 4 px corners and full-width rows",
+  expected: "the default is the expressive surface, SurfaceContainerLow with 16 px corners and pill rows; popupSurface: \"baseline\" or variant: \"baseline\" uses SurfaceContainer with 4 px corners and full-width rows",
   mount: (body) => {
     popupExamples = body;
-    for (const popupSurface of ["default", "baseline"]) {
-      const select = createSelect({
-        label: popupSurface === "baseline" ? "Baseline popup" : "Default popup",
-        options,
-        ...(popupSurface === "baseline" ? { popupSurface } : {}),
-      });
+    for (const [label, config] of [
+      ["Default popup", {}],
+      ["Baseline popup", { popupSurface: "baseline" }],
+      ["Baseline variant popup", { variant: "baseline" }],
+    ]) {
+      const select = createSelect({ label, options, ...config });
       body.append(select.element);
     }
   },
@@ -100,6 +118,22 @@ scenario(variants, {
 });
 
 const states = section(main, "States");
+let rippleExample;
+let ripples = 0;
+scenario(states, {
+  title: "Ripple on a pressed option",
+  lookFor: "Open each popup, then press an option: the ripple spreads from the pointer",
+  expected: "One ripple per press, on the expressive and the baseline popup, clipped to the option.",
+  mount(body) {
+    rippleExample = body;
+    mountSelect(body, "select-ripple", {});
+    mountSelect(body, "select-ripple-baseline", { variant: "baseline" });
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records) for (const node of addedNodes) if (node.classList?.contains("mtrl-ripple-wave")) ripples++;
+    }).observe(rippleExample, { childList: true, subtree: true });
+  },
+  measure: () => `${ripples} ripples so far`,
+});
 let pressedExample;
 scenario(states, {
   title: "Pressed option in a vibrant popup",

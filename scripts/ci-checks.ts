@@ -61,7 +61,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
@@ -145,7 +145,7 @@ export const GROUPS: readonly Group[] = [
   { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-focus-ring:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
@@ -161,6 +161,7 @@ export const GROUPS: readonly Group[] = [
   { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check", "prefix-m:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-pressed-state:check"] },
+  { group: "close-icon-button-ripple", browsers: "chromium webkit", checks: ["close-icon-button-ripple:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },
@@ -178,13 +179,13 @@ export const GROUPS: readonly Group[] = [
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
   { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
-  { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check"] },
+  { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
   { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-error-alert:check"] },
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
   { group: "listbox", browsers: "chromium firefox webkit", checks: ["listbox:check"] },
-  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-server:check"] },
+  { group: "scaffold-a", browsers: "chromium firefox webkit", checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check"] },
   { group: "scaffold-b", browsers: "chromium firefox webkit", checks: ["scaffold-adapters:check", "scaffold-split-pane:check", "scaffold-pane-bars:check", "scaffold-rail-regions:check", "scaffold-drag-handle:check", "scaffold-rulers:check", "scaffold-third-pane:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"] },
   { group: "segmented-button", browsers: "chromium webkit", checks: ["segmented-button:check", "segmented-button-keyboard:check", "segmented-button-server:check", "segmented-button-adapters:check"] },
   { group: "timepicker-element-motion", browsers: "chromium firefox webkit", checks: ["timepicker-element-motion:check", "timepicker-dialog-targets:check", "timepicker-inline-targets:check", "timepicker-keyboard:check", "timepicker-input-focus-border:check", "timepicker-focus-ring:check"] },
@@ -392,7 +393,7 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
   const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript)) {
+  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript) || /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) {
     const checks = checksOfScript(checkScript, scripts);
     if (checks.length) return { kind: "checks", checks };
   }
@@ -533,9 +534,10 @@ export const checkExercises = async (
   const refsOfFile = new Map<string, Set<string>>();
   const refsOf = async (rawPath: string): Promise<Set<string>> => {
     const path = posix.normalize(rawPath);
-    // Only modules under scripts/ and test/fixtures/ are scanned; a src/ or
-    // dist/ reference is a component ref, already collected by the patterns above.
-    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
+    // Only modules under scripts/, browser-checks/ and test/fixtures/ are
+    // scanned; a src/ or dist/ reference is a component ref, already collected
+    // by the patterns above.
+    if (SKIP_EXERCISE_MODULES.has(path) || !(path.startsWith("scripts/") || path.startsWith("browser-checks/") || path.startsWith("test/fixtures/")) || !path.endsWith(".ts") || !existsSync(path)) {
       return new Set();
     }
     let refs = refsOfFile.get(path);
@@ -577,13 +579,19 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of (scripts[check] ?? "").matchAll(/scripts\/([\w./-]+\.ts)(?:\s+([a-z0-9-]+))?/g)) {
-      const file = `scripts/${match[1]!}`;
-      const arg = match[2];
+    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
+      const file = match[1]!;
+      const rest = match[2]!.trim().split(/\s+/);
+      // The case a run names: a script's first argument, or the tag that ends
+      // a spec's -g (--grep) pattern, as in `-g '@card-actions-gap$'`.
+      const grep = rest.findIndex((word) => word === "-g" || word === "--grep");
+      const arg = file.startsWith("browser-checks/")
+        ? grep >= 0 ? /@([\w-]+)/.exec(rest[grep + 1] ?? "")?.[1] : undefined
+        : /^[a-z0-9-]+/.exec(rest[0] ?? "")?.[0];
       // Single-case invocations of scripts/check-elements.ts (menu-opening-focus,
-      // menu-dense-padding, card-actions-gap) run only that named case (tagged in
-      // COVERS), not the full check-elements suite.
-      if (file === "scripts/check-elements.ts" && arg && arg !== "a" && arg !== "b") continue;
+      // menu-dense-padding, card-actions-gap), or of its spec, run only that
+      // named case (tagged in COVERS), not the full check-elements suite.
+      if ((file === "scripts/check-elements.ts" || file === "browser-checks/elements.pw.ts") && arg && arg !== "a" && arg !== "b") continue;
       for (const name of await refsOf(file)) covered.add(name);
     }
     if (covered.size) exercises.set(check, covered);
@@ -1001,7 +1009,7 @@ export const collectHotPathImporters = (
     const found = checkScriptFilesCache.get(check);
     if (found) return found;
     const command = pkgScripts[check] ?? "";
-    const queue = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
+    const queue = [...command.matchAll(/(?:scripts|browser-checks)\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
     const seen = new Set<string>();
     const collected: string[] = [];
     while (queue.length) {
@@ -1010,9 +1018,9 @@ export const collectHotPathImporters = (
       seen.add(file);
       if (!existsSync(join(root, file))) continue;
       collected.push(file);
-      if (!file.startsWith("scripts/")) continue;
+      if (!file.startsWith("scripts/") && !file.startsWith("browser-checks/")) continue;
       for (const dep of tsDepsOf(file)) {
-        if (dep.startsWith("scripts/")) queue.push(dep);
+        if (dep.startsWith("scripts/") || dep.startsWith("browser-checks/")) queue.push(dep);
         else if (!seen.has(dep)) {
           seen.add(dep);
           collected.push(dep);
@@ -1061,7 +1069,7 @@ export const collectHotPathImporters = (
     const matched = new Set<string>();
     for (const check of everyCheck()) {
       for (const file of scriptFilesOfCheck(check)) {
-        const text = file.startsWith("scripts/")
+        const text = file.startsWith("scripts/") || file.startsWith("browser-checks/")
           ? readStripped(file)
           : file.endsWith(".md")
             ? readRunnableMarkdown(file)

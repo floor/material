@@ -91,7 +91,9 @@ describe("the browser matrix", () => {
     expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
     expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
       "scaffold:check",
+      "scaffold-package:check",
       "scaffold-server:check",
+      "scaffold-server-package:check",
       "scaffold-adapters:check",
       "scaffold-split-pane:check",
       "scaffold-pane-bars:check",

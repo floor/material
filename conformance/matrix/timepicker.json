@@ -10304,74 +10304,6 @@
         "issue": null
       },
       {
-        "id": "timepicker/probe/scroll-field/container-3-digits-min-width",
-        "property": "Scroll field 3-digit min width",
-        "aspect": "size",
-        "m3Token": "md.comp.scroll-field.container-3-digits.min-width",
-        "case": "standalone/scroll-field-medium/light",
-        "element": "standaloneScroll",
-        "variant": "scroll",
-        "state": "container-3-digits-min-width",
-        "density": 0,
-        "spec": {
-          "value": "120dp",
-          "url": "https://m3.material.io/components/scroll-fields/specs",
-          "section": "Tokens & specs · md.comp.scroll-field.container-3-digits.min-width",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "120px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
-        "id": "timepicker/probe/scroll-field/container-4-digits-min-width",
-        "property": "Scroll field 4-digit min width",
-        "aspect": "size",
-        "m3Token": "md.comp.scroll-field.container-4-digits.min-width",
-        "case": "standalone/scroll-field-large/light",
-        "element": "standaloneScroll",
-        "variant": "scroll",
-        "state": "container-4-digits-min-width",
-        "density": 0,
-        "spec": {
-          "value": "186dp",
-          "url": "https://m3.material.io/components/scroll-fields/specs",
-          "section": "Tokens & specs · md.comp.scroll-field.container-4-digits.min-width",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "186px",
-          "engines": null
-        },
-        "status": {
-          "spec": "match",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null
-      },
-      {
         "id": "timepicker/probe/scroll-field/container-color",
         "property": "Scroll field container colour",
         "aspect": "colour",
@@ -10480,8 +10412,9 @@
           "spec": "drift",
           "compose": "no-value"
         },
-        "note": "Measured 120px matches the Specs 120dp minimum the component keeps; the pinned md.comp.scroll-field.container.height token is 200dp, a recorded reference conflict with no paint change.",
-        "issue": null
+        "note": "",
+        "issue": null,
+        "candidate": true
       },
       {
         "id": "timepicker/probe/scroll-field/container-min-height",
@@ -11756,7 +11689,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "2bc79adba7fc182bf4341c76599f84b359faaec47e62deb984c48ab6e3006969",
-    "measurementHash": "309e174f986ec5de6e37d39ec65a9f99fa82ae875b2f120018db58752e39ff72"
+    "inputHash": "8a340bb507ae0196999f93f81d6f06450bcbddb856b121a165979481bcf4f8a8",
+    "measurementHash": "bb79f38ee6a8c4e1676fa3171b4b3affd68dd6826e6a3dff40bbccce074f3b4e"
   }
 }

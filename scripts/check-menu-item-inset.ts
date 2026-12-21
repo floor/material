@@ -17,7 +17,7 @@
 // spacing, the 2px group gap and the min/max width rules must not move.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { webkit, type Page } from "playwright";
+import { webkit, type Browser, type BrowserContext, type Page } from "playwright";
 import * as sass from "sass";
 import { launchChromium } from "./browser-profile";
 import { baseStyles, componentStyles } from "./style-manifest";
@@ -265,9 +265,11 @@ const near = (actual: number, expected: number, what: string, where: string): vo
   assert.ok(Math.abs(actual - expected) < 0.6, `${where}: ${what} ${round(actual)} expected ${expected}`);
 };
 
-async function verify(browser: { newPage: (options?: { viewport?: { width: number; height: number } }) => Promise<Page> }, engine: string, api: Api): Promise<string[]> {
+async function verify(browser: Browser | BrowserContext, engine: string, api: Api): Promise<string[]> {
   const lines: string[] = [];
-  const page = await browser.newPage({ viewport: { width: 800, height: 700 } });
+  // Chromium comes as a context, whose newPage takes no viewport.
+  const page = await browser.newPage();
+  await page.setViewportSize({ width: 800, height: 700 });
   page.on("pageerror", (e) => console.error(`${engine} ${api} pageerror:`, e.stack ?? e.message));
   page.on("console", (m) => { if (m.type() === "error") console.error(`${engine} ${api} console:`, m.text()); });
   await page.emulateMedia({ reducedMotion: "reduce" });

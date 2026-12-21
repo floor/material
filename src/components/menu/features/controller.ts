@@ -75,9 +75,9 @@ const withController =
   // As the listbox of a combobox, options need ids the combobox can point at
   // with aria-activedescendant, and nothing inside may take focus from it
   const listbox = config.listbox === true;
-  // Combobox options keep their static press. Server-rendered menu items
+  // Every item ripples on a press, a combobox option too. Server-rendered items
   // gain the ripple when the browser creates the live component.
-  const ripple = !listbox && config.ripple !== false &&
+  const ripple = config.ripple !== false &&
     typeof component.element.ownerDocument.defaultView?.PointerEvent === "function" ? createRipple() : null;
   const itemClass = component.getClass("menu__item");
   const chosenClass = component.getClass("menu__item--chosen");

@@ -567,7 +567,6 @@ describe("scripts/guard-checks.ts", () => {
     expect(names).toContain("styles-package:check");
     expect(names).toContain("combined-stylesheet-pins:check");
     expect(names).toContain("text-field-expressive:check");
-    expect(names).toContain("select:check");
     expect(selected.get("text-field-expressive:check")?.some((r) => r.startsWith("shared style importer"))).toBe(true);
     expect(names).not.toContain("carousel:check");
   });
@@ -652,6 +651,22 @@ describe("scripts/guard-checks.ts", () => {
     expect(namesOf(["scripts/check-forced-colors-edges.ts"])).toContain("forced-colors-edges:check");
   });
 
+  test("select and text-field changes pick the select drift check", () => {
+    for (const files of [
+      ["src/components/select/select.ts"],
+      ["src/components/select/features.ts"],
+      ["src/components/text-field/text-field.ts"],
+      ["src/styles/components/_select.scss"],
+      ["src/styles/components/_text-field.scss"],
+      ["src/styles/abstract/_text-field-baseline.scss"],
+    ]) {
+      expect(namesOf(files), files.join(", ")).toContain("scripts/check-drift-1040.ts");
+    }
+    expect(namesOf(["scripts/check-drift-1040.ts"])).toContain("scripts/check-drift-1040.ts");
+    expect(namesOf(["src/components/button/button.ts"])).not.toContain("scripts/check-drift-1040.ts");
+    expect(guardKind("bun run scripts/check-drift-1040.ts")).toBe("browser");
+  });
+
   test("scripts/changelog-fragments.ts maps to its unit test without browser checks (#1945)", () => {
     const names = namesOf(["scripts/changelog-fragments.ts"]);
     expect(names).toEqual([
@@ -684,6 +699,7 @@ describe("scripts/guard-checks.ts", () => {
     const mapped = Object.keys(STANDALONE_CHECK_SCRIPTS).sort();
     expect(mapped).toEqual([
       "scripts/changelog-fragments.ts",
+      "scripts/check-drift-1040.ts",
       "scripts/check-menu-dense-padding.ts",
       "scripts/check-prefix.ts",
       "scripts/check-release-sync.ts",

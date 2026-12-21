@@ -426,8 +426,8 @@ jobs:
     if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/next' && !github.event.deleted
     runs-on: ubuntu-24.04
     container:
-      # Playwright 1.63.0 Noble (linux/amd64), with Chromium and its system libraries.
-      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      # Playwright 1.66.1 Noble (linux/amd64), with Chromium and its system libraries.
+      image: mcr.microsoft.com/playwright@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e
       options: --ipc=host
     permissions:
       contents: read
@@ -771,7 +771,7 @@ jobs:
     if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
     needs: [release-verify, release-publish, release-github]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     permissions:
       actions: write
       contents: write
@@ -786,6 +786,12 @@ jobs:
         with:
           bun-version: "1.4.5"
 
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+
+      - run: bun install --frozen-lockfile
+
       - name: Open forward-merge PR from main into next
         env:
           GH_TOKEN: ${{ github.token }}
@@ -796,14 +802,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main next --tags
           bun scripts/release/forward-merge.ts
-
-      - name: Open declare-next-minor PR on next after a minor release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.release-verify.outputs.version }}
-        run: |
-          set -euo pipefail
-          bun scripts/release/declare-next-minor.ts
 
   # Notifies floor/md3.io after a successful stable npm publish only.
   # Never writes to npm (no OIDC token); skips cleanly with a notice when
