@@ -4,12 +4,12 @@
 
 @include c.host('text-field-group') {
   display: flex;
-  flex-direction: row;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: stretch;
   gap: 2px;
 
-  &[orientation='vertical'] {
-    flex-direction: column;
-    align-items: stretch;
+  &[orientation='horizontal'] {
+    flex-direction: row;
+    align-items: flex-start;
   }
 }

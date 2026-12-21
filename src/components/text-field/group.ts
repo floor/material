@@ -15,13 +15,16 @@ const COMPONENT = "text-field-group";
 /**
  * Creates a connected group of text fields (M3 Expressive connected text fields).
  *
+ * Fields stack by default, the arrangement Material shows for connected fields;
+ * `orientation: "horizontal"` connects them side by side.
+ *
  * Outer corners stay 16dp (`large`), inner connected corners tighten to 4dp
  * (`extra-small`) with a 2dp gap, and a field showing an error disconnects so
  * the corners on both sides of the break return to 16dp until the error clears.
  */
 export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFieldGroupComponent {
   const prefix = config.prefix ?? PREFIX;
-  const orientation: TextFieldGroupOrientation = config.orientation === "vertical" ? "vertical" : "horizontal";
+  const orientation: TextFieldGroupOrientation = config.orientation === "horizontal" ? "horizontal" : "vertical";
   const baseClass = `${prefix}-${COMPONENT}`;
 
   const element = document.createElement("div");

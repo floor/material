@@ -5,7 +5,7 @@ import { callbacksFixture } from "../callbacks.fixture";
 const mount = callbacksFixture();
 
 describe("createTextFieldGroup", () => {
-  test("creates a horizontal group by default with role=group and mounts fields in order", () => {
+  test("creates a stacked (vertical) group by default with role=group and mounts fields in order", () => {
     const f1 = createTextField({ label: "First" });
     const f2 = createTextField({ label: "Second" });
     const group = mount(createTextFieldGroup({
@@ -13,11 +13,11 @@ describe("createTextFieldGroup", () => {
       ariaLabel: "Full name",
     }));
 
-    expect(group.orientation).toBe("horizontal");
+    expect(group.orientation).toBe("vertical");
     expect(group.element.getAttribute("role")).toBe("group");
     expect(group.element.getAttribute("aria-label")).toBe("Full name");
     expect(group.element.classList.contains("mtrl-text-field-group")).toBe(true);
-    expect(group.element.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
+    expect(group.element.classList.contains("mtrl-text-field-group--vertical")).toBe(true);
     expect(group.element.children.length).toBe(2);
     expect(group.element.children[0]).toBe(f1.element);
     expect(group.element.children[1]).toBe(f2.element);
@@ -29,17 +29,17 @@ describe("createTextFieldGroup", () => {
     f2.destroy();
   });
 
-  test("supports vertical orientation, ariaLabelledBy, custom class, and raw HTMLElement fields", () => {
+  test("supports horizontal orientation, ariaLabelledBy, custom class, and raw HTMLElement fields", () => {
     const el = document.createElement("div");
     const group = mount(createTextFieldGroup({
-      orientation: "vertical",
+      orientation: "horizontal",
       fields: [el],
       ariaLabelledBy: "address-heading",
       class: "custom-a custom-b",
     }));
 
-    expect(group.orientation).toBe("vertical");
-    expect(group.element.classList.contains("mtrl-text-field-group--vertical")).toBe(true);
+    expect(group.orientation).toBe("horizontal");
+    expect(group.element.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
     expect(group.element.classList.contains("custom-a")).toBe(true);
     expect(group.element.classList.contains("custom-b")).toBe(true);
     expect(group.element.getAttribute("aria-labelledby")).toBe("address-heading");

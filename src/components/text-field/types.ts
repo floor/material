@@ -438,7 +438,7 @@ export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElemen
  * Configuration for `createTextFieldGroup`.
  */
 export interface TextFieldGroupConfig {
-  /** Layout axis of the connected fields. @default "horizontal" */
+  /** Layout axis of the connected fields. @default "vertical" */
   orientation?: TextFieldGroupOrientation;
   /** Connected text field components or elements to mount in order. */
   fields?: readonly TextFieldGroupField[];

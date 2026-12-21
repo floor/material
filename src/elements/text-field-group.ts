@@ -1,6 +1,7 @@
 // src/elements/text-field-group.ts
 /**
  * `<m-text-field-group>`: connected group of `<m-text-field>` elements.
+ * They stack by default; `orientation="horizontal"` puts them side by side.
  *
  * Outer corners stay 16dp (`large`), inner connected corners tighten to 4dp
  * (`extra-small`) with a 2dp gap, and a field showing an error disconnects so
@@ -148,7 +149,7 @@ const textFieldGroupSpec = {
       type: "string",
       config: "orientation",
       update: (c, v, host) => {
-        const next: TextFieldGroupOrientation = v === "vertical" ? "vertical" : "horizontal";
+        const next: TextFieldGroupOrientation = v === "horizontal" ? "horizontal" : "vertical";
         const group = GROUP_CLASS();
         c.element.classList.toggle(`${group}--vertical`, next === "vertical");
         c.element.classList.toggle(`${group}--horizontal`, next === "horizontal");
@@ -182,7 +183,7 @@ const textFieldGroupSpec = {
     }
 
     const currentOrientation = (): TextFieldGroupOrientation =>
-      host.getAttribute("orientation") === "vertical" ? "vertical" : "horizontal";
+      host.getAttribute("orientation") === "horizontal" ? "horizontal" : "vertical";
 
     const sync = (): void => {
       if (disposed) return;

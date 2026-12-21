@@ -577,7 +577,7 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
       );
     }
 
-    // Thisbe's prefix rows: orientation updates change the group classes and
+    // Prefix rows: the default is a stack, orientation updates change the group classes and
     // layout, and the extra-small shape token drives inner corners.
     {
       const fieldClass = (await page.evaluate(() => (window as unknown as { _fieldClass: string })._fieldClass));
@@ -588,7 +588,6 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
         stage.innerHTML = "";
         stage.dir = "ltr";
         const group = document.createElement("m-text-field-group");
-        group.setAttribute("orientation", "vertical");
         const els = ["First", "Second", "Third"].map((label) => {
           const el = document.createElement("m-text-field");
           el.setAttribute("label", label);

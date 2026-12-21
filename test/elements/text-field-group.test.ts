@@ -41,7 +41,6 @@ describe("<m-text-field-group>", () => {
     expect("aria-labelledby" in attrs).toBe(true);
 
     const group = document.createElement("m-text-field-group");
-    group.setAttribute("orientation", "vertical");
     group.setAttribute("aria-label", "Address");
     document.body.appendChild(group);
 
@@ -53,6 +52,10 @@ describe("<m-text-field-group>", () => {
     group.setAttribute("orientation", "horizontal");
     expect(root?.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
     expect(root?.classList.contains("mtrl-text-field-group--vertical")).toBe(false);
+
+    group.removeAttribute("orientation");
+    expect(root?.classList.contains("mtrl-text-field-group--vertical")).toBe(true);
+    expect(root?.classList.contains("mtrl-text-field-group--horizontal")).toBe(false);
 
     const heading = document.createElement("h2");
     heading.id = "heading-1";
