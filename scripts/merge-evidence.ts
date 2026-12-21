@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import {
+  checkPublishJobs,
   checkRequiredJobs,
   isOutsideContributor,
   listOpenPulls,
@@ -14,7 +15,56 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+
+const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
+
+export const expectedCoverageJobs = (
+  changedFiles: readonly string[],
+  comparison: { base: string; branch: string; head: string },
+): GuardJob[] => {
+  const jobs: GuardJob[] = [
+    { check: "build", command: "bun run build", engine: null },
+    { check: "lint", command: "bun run lint", engine: null },
+    { check: "ts:check", command: "bun run ts:check", engine: null },
+    { check: "test:naming", command: "bun run test:naming", engine: null },
+    { check: "test:types", command: "bun run test:types", engine: null },
+    { check: "tooling:check", command: "bun run tooling:check", engine: null },
+    { check: "size:check", command: "bun run size:check", engine: null },
+    { check: "ids:check", command: "bun run ids:check", engine: null },
+    { check: "public-names:check", command: "bun run public-names:check", engine: null },
+    { check: "prefix:check", command: "bun run prefix:check", engine: null },
+    {
+      check: "changelog:check",
+      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      engine: null,
+    },
+    { check: "bun test test/build", command: "bun test test/build", engine: null },
+  ];
+  const hasStyles = changedFiles.some(
+    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
+  );
+  if (hasStyles) {
+    jobs.push(
+      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
+      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
+      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
+      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
+    );
+  }
+  const seen = new Set(jobs.map(job => job.command));
+  for (const file of changedFiles) {
+    if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
+    const command = `bun test ${file}`;
+    if (seen.has(command)) continue;
+    seen.add(command);
+    jobs.push({ check: command, command, engine: null });
+  }
+  return jobs;
+};
 
 export type { JobSummary };
 
@@ -34,19 +84,31 @@ export interface Pull {
   state: string;
   draft: boolean;
   author_association?: string;
+  updated_at?: string;
   base: { ref: string; sha: string };
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  labels?: { name?: string }[];
   user?: { login?: string; type?: string };
 }
 
 export interface Commit {
   sha: string;
   parents?: { sha: string }[];
-  author?: { login?: string } | null;
-  committer?: { login?: string } | null;
-  commit: { message: string };
+  author?: { login?: string; type?: string } | null;
+  committer?: { login?: string; type?: string } | null;
+  commit: {
+    message: string;
+    tree?: { sha?: string } | null;
+    verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
+  };
+}
+
+export interface CommitPull {
+  number?: number;
+  user?: { login?: string; type?: string } | null;
+  author_association?: string;
 }
 
 export interface Comment {
@@ -125,13 +187,19 @@ export interface EvidenceInput {
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
+  teamLogins?: readonly string[];
+  expectedJobs?: readonly GuardJob[];
+  requireFullGroups?: boolean;
+  readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
+  commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
 }
 
 export interface EvidenceResult {
   ok: boolean;
+  pending?: boolean;
   gaps: string[];
   lane?: string;
   reviewerLabs: string[];
@@ -177,12 +245,23 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-export { readCommitAgentTrailer as commitAgentTrailer };
+export { isVerifiedReleaseBotCommit, readCommitAgentTrailer as commitAgentTrailer };
+
+/** Branches the release workflow opens: forward-merge and release PRs. */
+export const RELEASE_BOT_BRANCH = RELEASE_BOT_BRANCH_RE;
+export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
+
+export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
+  pull.user?.login === RELEASE_BOT_LOGIN &&
+  Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
+  pull.head.repo?.full_name === repository;
+
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
-export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
   const labs: string[] = [];
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
+    if (isVerifiedReleaseBotCommit(commit, headRef)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (!model) continue;
     const lab = labOf(model, rules);
@@ -285,8 +364,27 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
   const addFullCi = (id: string): void => {
     if (!fullCi.includes(id)) fullCi.push(id);
   };
-  for (const match of lineMatches(spec.fullCi, lines)) addFullCi(match[1]!.trim());
-  for (const match of body.matchAll(/\bCI run\s+(\d{8,})\b/gi)) addFullCi(match[1]!);
+  const addRunIdsFrom = (text: string): void => {
+    const withoutShas = text.replace(/\b[0-9a-f]{40}\b/gi, "");
+    for (const match of withoutShas.matchAll(/(?<![0-9a-f])(\d{8,})(?![0-9a-f])/gi)) {
+      addFullCi(match[1]!);
+    }
+  };
+  const fullCiExact = typeof spec.fullCi === "string" ? new RegExp(spec.fullCi) : null;
+  for (const line of lines) {
+    if (!/^\s*Full CI:/i.test(line)) continue;
+    const exact = fullCiExact ? fullCiExact.exec(line) : null;
+    if (exact?.[1]) {
+      addFullCi(exact[1].trim());
+    } else {
+      gaps.push(`malformed Full CI line: ${line.trim()}`);
+      addRunIdsFrom(line);
+    }
+  }
+  for (const row of parsed.rows) {
+    addRunIdsFrom(row.result);
+    addRunIdsFrom(row.command);
+  }
   parsed.fullCi = fullCi;
 
   return parsed;
@@ -515,11 +613,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const outsidePr = isOutsideContributor(pull);
-  const authors = authorLabs(commits, rules);
+  const releaseBotPr = isReleaseBotPr(pull, rules.repository);
+  const outsidePr = !releaseBotPr && isOutsideContributor(pull);
+  const authors = authorLabs(commits, rules, pull.head.ref);
+  const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
+    if (isVerifiedReleaseBotCommit(commit, pull.head.ref)) continue;
     const model = readCommitAgentTrailer(commit.commit?.message);
     if (model !== null) {
       if (!labOf(model, rules)) {
@@ -528,12 +629,50 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
-    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
+    if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+      continue;
     }
+    if (outsidePr) continue;
+    const carryingPulls = input.commitPulls ? await input.commitPulls(commit.sha) : null;
+    if (Array.isArray(carryingPulls) && carryingPulls.some(isOutsideContributor)) {
+      continue;
+    }
+    unattributedCommits++;
+    gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
-  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
+  const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
+  const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
+    ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)
+    : null;
+  const headCommit = commits.find(c => c.sha === head);
+  const marker = String(rules.gateLog.marker ?? "");
+  const hasHumanGateLog = comments.some(comment =>
+    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+  const isDelegatedBotForwardMerge = !!(
+    forwardMergeMatch &&
+    headCommit &&
+    (headCommit.parents?.length ?? 0) === 2 &&
+    isVerifiedReleaseBotCommit(headCommit, pull.head.ref) &&
+    !hasHumanGateLog
+  );
+
+  if (isDelegatedBotForwardMerge) {
+    const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
+    return {
+      ok: false,
+      pending: true,
+      gaps: ["checked by the auto-merge workflow"],
+      lane: derivedLane,
+      reviewerLabs: [],
+      authorLabs: authors,
+      fullCi: [],
+      behindBy: null,
+    };
+  }
+
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -591,12 +730,54 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     } else if (atHead.length > 1) {
       gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
     } else {
-      const { parsed } = atHead[0]!;
+      const { comment: gateComment, parsed } = atHead[0]!;
       gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
-      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+      const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
+      let requireFullGroups: boolean;
+      let releaseType: "minor" | "patch" | "docs" | null = null;
+      if (input.requireFullGroups !== undefined) {
+        requireFullGroups = input.requireFullGroups;
+      } else if (pull.base.ref === "main") {
+        let basePkg: Record<string, unknown> | null = null;
+        let headPkg: Record<string, unknown> | null = null;
+        if (input.readPackageJson) {
+          try {
+            [basePkg, headPkg] = await Promise.all([
+              input.readPackageJson(pull.base.sha),
+              input.readPackageJson(head),
+            ]);
+          } catch {
+            basePkg = null;
+            headPkg = null;
+          }
+        }
+        const scope = classifyReleasePr({
+          files: changedFiles,
+          oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
+          newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
+          packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
+          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+        });
+        releaseType = scope.releaseType;
+        requireFullGroups = releaseType === "minor";
+      } else {
+        requireFullGroups = false;
+      }
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const requiredJobs = releaseType === "docs"
+        ? allJobs.filter(job => gateOfJob(job) === "static")
+        : allJobs;
+      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+        requireFullGroups,
+        comparison,
+      });
+      for (const gap of coverage.gaps) {
+        if (!parsed.gaps.includes(gap)) gaps.push(`gate log: ${gap}`);
+      }
+      if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
         gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
       if (next) {
@@ -609,6 +790,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
+      const fullCiLineRe = typeof rules.gateLog.fullCi === "string" ? new RegExp(rules.gateLog.fullCi) : null;
+      const headerFullCiIds = new Set<string>();
+      if (fullCiLineRe) {
+        for (const line of (gateComment.body ?? "").split(/\r?\n/)) {
+          const match = fullCiLineRe.exec(line);
+          if (match?.[1]) headerFullCiIds.add(match[1].trim());
+        }
+      }
+      let greenHeaderFullCi = 0;
       for (const id of fullCi) {
         const run = await input.run(id);
         if (!run) {
@@ -631,12 +821,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           if (!jobs) {
             gaps.push(`named full CI run ${id} jobs could not be read`);
           } else {
-            const badFamilies = checkRequiredJobs(jobs);
+            const badFamilies = pull.base.ref === "main"
+              ? checkPublishJobs(jobs, releaseType ?? "minor")
+              : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            } else if (headerFullCiIds.has(id)) {
+              greenHeaderFullCi++;
             }
           }
         }
+      }
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
+        gaps.push("release PR into main names no green Full CI run at this head");
       }
     }
   }
@@ -668,6 +865,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         gaps.push(`rules have no lane ${lane}`);
       } else if (reviewerLabs.length < laneRule.reviewers) {
         gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
+    }
+
+    if (pull.base.ref === "main") {
+      const teamLogins = input.teamLogins ?? DEFAULT_TEAM_LOGINS;
+      const issueComments = comments
+        .filter(comment => !comment.isMinimized)
+        .map(comment => ({
+          id: comment.id ?? 0,
+          body: comment.body ?? null,
+          user: comment.user?.login ? { login: comment.user.login } : null,
+        }));
+      const signAuthorLabs = authors.length === 0 && hasVerifiedBotCommit ? ["github-actions"] : authors;
+      const releaseSign = verifyCrossLabSign(issueComments, head, signAuthorLabs, teamLogins);
+      if (releaseSign.ok === false) {
+        gaps.push(`release sign (main): ${"reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign"}`);
       }
     }
   }
@@ -707,6 +920,19 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error(`${path} page ${page} did not return a JSON array`);
     values.push(...(data as T[]));
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+};
+
+const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
+  const values: CommitPull[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`commits/${sha}/pulls page ${page} returned ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error(`commits/${sha}/pulls page ${page} did not return a JSON array`);
+    values.push(...(data as CommitPull[]));
     if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
   }
 };
@@ -832,178 +1058,206 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
   const request = prPolicyRequest(repository, token, apiBase);
-  let pr = Number(argValue("--pr"));
-  let pull: Pull | undefined;
-  if (!Number.isSafeInteger(pr) || pr < 1) {
+  const prArg = Number(argValue("--pr"));
+  const targets: { pr: number; pull?: Pull }[] = [];
+  if (Number.isSafeInteger(prArg) && prArg >= 1) {
+    targets.push({ pr: prArg });
+  } else {
     const eventName = env.GITHUB_EVENT_NAME ?? "";
     const payload = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
     if (eventName === "workflow_run") {
-      const current = await resolvePrPolicySignal<Pull & SignalPull>(request, payload, repository, { allowReview: true });
-      if (!current) {
+      const resolved = await resolvePrPolicyTargets<Pull & SignalPull>(request, payload, repository, { allowReview: true, allowCi: true });
+      if (!resolved.length) {
         console.log("merge-evidence: signal does not identify a current pull request");
         return 0;
       }
-      pull = current;
-      pr = pull.number;
+      for (const entry of resolved) targets.push({ pr: entry.number, pull: entry });
     } else {
       const fromEvent = prNumberFromEvent(eventName, payload);
       if (fromEvent === null) {
         console.error(`merge-evidence: no pull request in ${eventName || "the event"}`);
         return 2;
       }
-      pr = fromEvent;
+      targets.push({ pr: fromEvent });
     }
   }
 
-  if (!pull) {
-    const pullResponse = await request(`pulls/${pr}`);
-    if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
-    pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
-  }
-  const head = pull.head.sha;
-  const baseSha = pull.base.sha;
-  const readBaseFile = async (filePath: string): Promise<string | null> => {
-    const encoded = filePath.split("/").map(encodeURIComponent).join("/");
-    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
-    if (response.status === 404) return null;
-    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
-    if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
-    return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
-  };
   const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
     ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
     : undefined;
 
-  let result: EvidenceResult;
-  try {
-    const outsidePr = isOutsideContributor(pull);
-    const settled = await Promise.allSettled([
-      list<Commit>(request, `pulls/${pr}/commits`),
-      listCommentsGraphQL(repository, token, pr, apiBase),
-      list<Review>(request, `pulls/${pr}/reviews`),
-      list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
-      request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
-      resolveThemeCorePaths(readBaseFile),
-      listOpenPulls(request),
-      outsidePr
-        ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
-          const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
-          if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
-          return data.workflow_runs;
-        })
-        : Promise.resolve<RunInfo[]>([]),
-    ]);
-    for (const outcome of settled) {
-      if (outcome.status === "rejected") throw outcome.reason;
+  for (const target of targets) {
+    const pr = target.pr;
+    let pull = target.pull;
+    if (!pull) {
+      const pullResponse = await request(`pulls/${pr}`);
+      if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
+      pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
     }
-    const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
-      (settled[0] as PromiseFulfilledResult<Commit[]>).value,
-      (settled[1] as PromiseFulfilledResult<Comment[]>).value,
-      (settled[2] as PromiseFulfilledResult<Review[]>).value,
-      (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
-      (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
-      (settled[5] as PromiseFulfilledResult<string[]>).value,
-      (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
-      (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
-    ];
+    const head = pull.head.sha;
+    const baseSha = pull.base.sha;
+    const readBaseFile = async (filePath: string): Promise<string | null> => {
+      const encoded = filePath.split("/").map(encodeURIComponent).join("/");
+      const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
+      if (response.status === 404) return null;
+      const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
+      if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
+      return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
+    };
 
-    const changedFiles = files.flatMap(file =>
-      typeof file.previous_filename === "string" && file.previous_filename
-        ? [file.filename, file.previous_filename]
-        : [file.filename]);
-
-    result = await verifyEvidence({
-      rules,
-      head,
-      pull,
-      branchTip: branch.commit.sha,
-      changedFiles,
-      fileCount: files.length,
-      extraCorePaths,
-      openPulls,
-      headRuns,
-      commits,
-      comments,
-      reviews,
-      compare: async (base, h) => {
-        const response = await request(`compare/${base}...${h}`);
-        if (response.status === 404) return null;
-        return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
-      },
-      run: async id => {
-        const response = await request(`actions/runs/${id}`);
-        if (response.status === 404) return null;
-        return await readJson<RunInfo>(response, `run ${id}`);
-      },
-      runJobs: id => listRunJobs(request, id),
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    let statusWriteError: string | null = null;
+    let result: EvidenceResult;
     try {
-      const statusResponse = await request(`statuses/${head}`, "POST", {
-        state: "error",
-        context: "merge-evidence",
-        description: statusDescription(false, [`evidence read failed: ${reason}`]),
-        ...(runUrl ? { target_url: runUrl } : {}),
-      });
-      if (!statusResponse.ok) {
-        const body = await statusResponse.text();
-        statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+      const outsidePr = isOutsideContributor(pull);
+      const settled = await Promise.allSettled([
+        list<Commit>(request, `pulls/${pr}/commits`),
+        listCommentsGraphQL(repository, token, pr, apiBase),
+        list<Review>(request, `pulls/${pr}/reviews`),
+        list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
+        request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
+        resolveThemeCorePaths(readBaseFile),
+        listOpenPulls(request),
+        outsidePr
+          ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
+            const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
+            if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
+            return data.workflow_runs;
+          })
+          : Promise.resolve<RunInfo[]>([]),
+      ]);
+      for (const outcome of settled) {
+        if (outcome.status === "rejected") throw outcome.reason;
       }
-    } catch (writeError) {
-      statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
+        (settled[0] as PromiseFulfilledResult<Commit[]>).value,
+        (settled[1] as PromiseFulfilledResult<Comment[]>).value,
+        (settled[2] as PromiseFulfilledResult<Review[]>).value,
+        (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+        (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
+        (settled[5] as PromiseFulfilledResult<string[]>).value,
+        (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
+        (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
+      ];
+
+      const changedFiles = files.flatMap(file =>
+        typeof file.previous_filename === "string" && file.previous_filename
+          ? [file.filename, file.previous_filename]
+          : [file.filename]);
+
+      result = await verifyEvidence({
+        rules,
+        head,
+        pull,
+        branchTip: branch.commit.sha,
+        changedFiles,
+        fileCount: files.length,
+        extraCorePaths,
+        openPulls,
+        headRuns,
+        commits,
+        comments,
+        reviews,
+        compare: async (base, h) => {
+          const response = await request(`compare/${base}...${h}`);
+          if (response.status === 404) return null;
+          return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
+        },
+        run: async id => {
+          const response = await request(`actions/runs/${id}`);
+          if (response.status === 404) return null;
+          return await readJson<RunInfo>(response, `run ${id}`);
+        },
+        runJobs: id => listRunJobs(request, id),
+        commitPulls: sha => listCommitPulls(request, sha),
+        readPackageJson: async ref => {
+          const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
+          if (!response.ok) return null;
+          const payload = await response.json() as { content?: string; encoding?: string };
+          if (typeof payload.content !== "string") return null;
+          try {
+            const decoded = payload.encoding === "base64"
+              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
+              : payload.content;
+            const parsed = JSON.parse(decoded) as unknown;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed as Record<string, unknown>
+              : null;
+          } catch {
+            return null;
+          }
+        },
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      let statusWriteError: string | null = null;
+      try {
+        const statusResponse = await request(`statuses/${head}`, "POST", {
+          state: "error",
+          context: "merge-evidence",
+          description: statusDescription(false, [`evidence read failed: ${reason}`]),
+          ...(runUrl ? { target_url: runUrl } : {}),
+        });
+        if (!statusResponse.ok) {
+          const body = await statusResponse.text();
+          statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+        }
+      } catch (writeError) {
+        statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+      }
+      if (statusWriteError) {
+        throw new Error(`${reason}; ${statusWriteError}`);
+      }
+      throw error;
     }
-    if (statusWriteError) {
-      throw new Error(`${reason}; ${statusWriteError}`);
+
+    const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
+    if (result.ok) {
+      console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
+    } else {
+      console.log(`merge-evidence: fail PR #${pr} head ${head}`);
+      for (const gap of result.gaps) console.log(`- ${gap}`);
     }
-    throw error;
-  }
 
-  const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
-  if (result.ok) {
-    console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
-  } else {
-    console.log(`merge-evidence: fail PR #${pr} head ${head}`);
-    for (const gap of result.gaps) console.log(`- ${gap}`);
-  }
+    if (env.GITHUB_STEP_SUMMARY) {
+      const lines = [
+        "## Merge evidence",
+        "",
+        `- **Result:** ${result.ok ? "pass" : "fail"}`,
+        `- **PR:** #${pr}`,
+        `- **Head:** ${head}`,
+        `- **Lane:** ${result.lane ?? "unknown"}`,
+        `- **Author lab(s):** ${result.authorLabs.join(", ") || "unknown"}`,
+        `- **Reviewer labs:** ${result.reviewerLabs.join(", ") || "none"}`,
+        `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
+        `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
+        "",
+        result.ok ? "Every merge evidence check passed." : "### Gaps\n",
+        ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
+        "",
+      ];
+      await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+    }
 
-  if (env.GITHUB_STEP_SUMMARY) {
-    const lines = [
-      "## Merge evidence",
-      "",
-      `- **Result:** ${result.ok ? "pass" : "fail"}`,
-      `- **PR:** #${pr}`,
-      `- **Head:** ${head}`,
-      `- **Lane:** ${result.lane ?? "unknown"}`,
-      `- **Author lab(s):** ${result.authorLabs.join(", ") || "unknown"}`,
-      `- **Reviewer labs:** ${result.reviewerLabs.join(", ") || "none"}`,
-      `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
-      `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
-      "",
-      result.ok ? "Every merge evidence check passed." : "### Gaps\n",
-      ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
-      "",
-    ];
-    await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
-  }
+    const latestPullResponse = await request(`pulls/${pr}`);
+    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
+    if (latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
+    }
 
-  const latestPullResponse = await request(`pulls/${pr}`);
-  const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-  if (latestPull.head.sha !== head) {
-    console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-    return 0;
-  }
-
-  const statusResponse = await request(`statuses/${head}`, "POST", {
-    state: result.ok ? "success" : "failure",
-    context: "merge-evidence",
-    description: statusDescription(result.ok, result.gaps),
-    ...(runUrl ? { target_url: runUrl } : {}),
-  });
-  if (!statusResponse.ok) {
-    const body = await statusResponse.text();
-    throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+    const statusResponse = await request(`statuses/${head}`, "POST", {
+      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
+      context: "merge-evidence",
+      description: statusDescription(result.ok, result.gaps),
+      ...(runUrl ? { target_url: runUrl } : {}),
+    });
+    if (!statusResponse.ok) {
+      const body = await statusResponse.text();
+      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+    }
   }
   return 0;
 }

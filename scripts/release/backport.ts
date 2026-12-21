@@ -19,6 +19,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
+import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
 
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
@@ -143,8 +145,10 @@ export interface BackportRepoOptions {
   readonly existingPrBody?: string;
   readonly push: boolean;
   readonly regenerate?: (cwd: string, conflictedGenerated: readonly string[]) => Promise<void>;
-  readonly prepare: (cwd: string, version: string) => Promise<void>;
+  readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
   readonly verify?: (cwd: string) => Promise<void>;
+  /** Publishes the backport commit chain through GitHub's signing API instead of `git push`. */
+  readonly publishSignedBranch?: PublishSignedBranch;
 }
 
 export type BackportResult =
@@ -213,12 +217,15 @@ export function formatReleasePrBody(
   version: string,
   entries: readonly BackportEntry[],
   existingBody?: string,
+  sizeLine?: string,
 ): string {
   const header = `## Release ${version}\n\nAutomated patch backport from \`next\`.\n\n### Included fixes\n`;
   const lines: string[] = [];
+  let existingSizeLine: string | undefined;
   if (existingBody) {
     for (const line of existingBody.split("\n")) {
       if (/^- #\d+\b/.test(line.trim())) lines.push(line.trim());
+      else if (/^Size:[ \t]*\S/.test(line.trim())) existingSizeLine = line.trim();
     }
   }
   for (const entry of entries) {
@@ -227,7 +234,8 @@ export function formatReleasePrBody(
       lines.push(`- #${entry.prNumber} ${entry.title} (${entry.sha.slice(0, 9)})`);
     }
   }
-  return `${header}${lines.join("\n")}\n`;
+  const size = sizeLine ?? existingSizeLine;
+  return `${header}${lines.join("\n")}\n${size ? `\n${size}\n` : ""}`;
 }
 
 export function formatConflictComment(
@@ -348,10 +356,13 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
   const target = nextPatchVersion(tags, openReleaseBranches);
 
   let strippedPriorPrepare = false;
+  let expectedRemoteHead: string | null = null;
+  let baseSha: string;
   if (target.reused) {
     const remoteBranch = await execGit(cwd, ["rev-parse", "--verify", `${remote}/${target.branch}`]);
     if (remoteBranch.code === 0) {
-      await mustGit(cwd, ["checkout", "-B", target.branch, `${remote}/${target.branch}`]);
+      expectedRemoteHead = await mustGit(cwd, ["rev-parse", `${remote}/${target.branch}`]);
+      await mustGit(cwd, ["checkout", "-B", target.branch, expectedRemoteHead]);
     } else {
       await mustGit(cwd, ["checkout", target.branch]);
     }
@@ -360,8 +371,10 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
       await mustGit(cwd, ["reset", "--hard", "HEAD~1"]);
       strippedPriorPrepare = true;
     }
+    baseSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   } else {
     await mustGit(cwd, ["checkout", "-B", target.branch, mainRef]);
+    baseSha = await mustGit(cwd, ["rev-parse", mainRef]);
   }
 
   const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", commitSha]);
@@ -414,9 +427,11 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     }
   }
 
+  let sizeLine: string | undefined;
   try {
     if (regenerate) await regenerate(cwd, conflictedGenerated);
-    await prepare(cwd, target.version);
+    const prepared = await prepare(cwd, target.version);
+    sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
     if (verify) await verify(cwd);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -433,21 +448,37 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     };
   }
 
-  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  let headSha = localHeadSha;
   if (push) {
-    // Reusing an open release branch strips the previous release:prepare commit
-    // (its subject comes from releaseCommitSubject in release-prepare.ts) and
-    // amends that commit; the lease-guarded force keeps a rewritten branch from
-    // overwriting unseen remote work.
-    const pushArgs = strippedPriorPrepare
-      ? ["push", "--force-with-lease", remote, `HEAD:refs/heads/${target.branch}`]
-      : ["push", remote, `HEAD:refs/heads/${target.branch}`];
-    await mustGit(cwd, pushArgs);
+    if (options.publishSignedBranch) {
+      const commits = (await mustGit(cwd, ["rev-list", "--reverse", `${baseSha}..HEAD`])).split("\n").filter(Boolean);
+      assert(commits.length > 0, "backport produced no commit to publish");
+      const published = await options.publishSignedBranch({
+        cwd,
+        branch: target.branch,
+        commits,
+        knownParentCommits: { [baseSha]: baseSha },
+        expectedRemoteHead,
+        force: strippedPriorPrepare,
+      });
+      headSha = published.headSha;
+    } else {
+      // Reusing an open release branch strips the previous release:prepare commit
+      // (its subject comes from releaseCommitSubject in release-prepare.ts) and
+      // amends that commit; the lease-guarded force keeps a rewritten branch from
+      // overwriting unseen remote work.
+      const pushArgs = strippedPriorPrepare
+        ? ["push", "--force-with-lease", remote, `HEAD:refs/heads/${target.branch}`]
+        : ["push", remote, `HEAD:refs/heads/${target.branch}`];
+      await mustGit(cwd, pushArgs);
+    }
   }
   const prBody = formatReleasePrBody(
     target.version,
     [{ prNumber, title: prTitle, sha: commitSha }],
     existingPrBody,
+    sizeLine,
   );
   return {
     status: "ok",
@@ -559,6 +590,7 @@ async function main(): Promise<void> {
     openReleaseBranches,
     existingPrBody: existingPr?.body,
     push: true,
+    publishSignedBranch: publishSignedBranchForWorkflow,
     regenerate: regenerateBackportArtifacts,
     prepare: async (cwd, version) => {
       await execCommand(cwd, [
@@ -570,6 +602,14 @@ async function main(): Promise<void> {
         "--trailer",
         "Agent: GitHub Actions · backport",
       ]);
+      const baseTag = await latestReleaseTag(cwd, "origin/main");
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "line",
+        baseRef: baseTag ?? "origin/main",
+        baseLabel: baseTag ?? "previous release",
+      });
+      return { sizeLine };
     },
     verify: verifyBackportRelease,
   });

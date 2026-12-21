@@ -5,8 +5,9 @@
 @use 'field';
 
 // As components/_select.scss: the 24px icon, 12px from the end and 16px from the text.
+// The supporting row is the Expressive field's: 2dp gap + label-small 12dp line.
 @include c.host('select') {
-  @include field.field(36px);
+  @include field.field(36px, 14px);
 
   // The value is an option's, shown on upgrade; the label floats above it.
   &::before {

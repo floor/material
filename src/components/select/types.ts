@@ -4,9 +4,12 @@ import type { MenuOwner } from "../menu/inner";
 import type { TextFieldComponent } from "../text-field/types";
 
 /**
- * Available Select variants
+ * Available Select variants:
+ * - `filled`: M3 Expressive filled field (no active indicator, 16dp corners)
+ * - `outlined`: M3 Expressive outlined field (label inside, no notch, 16dp corners)
+ * - `baseline`: M3 baseline filled field (active indicator, 4dp top corners)
  */
-export type SelectVariant = "filled" | "outlined";
+export type SelectVariant = "filled" | "outlined" | "baseline";
 
 /**
  * Select variant constants
@@ -14,6 +17,7 @@ export type SelectVariant = "filled" | "outlined";
 export const SELECT_VARIANTS = {
   FILLED: "filled",
   OUTLINED: "outlined",
+  BASELINE: "baseline",
 } as const;
 
 /**
@@ -73,7 +77,8 @@ export interface SelectConfig {
   value?: string;
 
   /**
-   * Visual variant (filled, outlined)
+   * Visual variant (filled, outlined, baseline), rendered by the text field's
+   * own variant. Defaults to TextField's default, Expressive filled.
    */
   variant?: SelectVariant | string;
 
@@ -152,10 +157,12 @@ export interface SelectConfig {
   };
 
   /**
-   * The popup's look. Omitted, the menu's expressive surface: its rounded
-   * container with the expressive rows. `"baseline"` is M3's select token set
-   * instead: a SurfaceContainer container with CornerExtraSmall at Level2, and
+   * The popup's look. Omitted, it follows the variant: `"baseline"` when the
+   * variant is `"baseline"`, otherwise the menu's expressive surface: its
+   * rounded container with the expressive rows. `"baseline"` is the baseline
+   * menu: a SurfaceContainer container with CornerExtraSmall at Level2, and
    * full-width baseline rows whose selected row is SurfaceContainerHighest.
+   * An explicit `popupSurface` or `menu.variant` wins.
    */
   popupSurface?: "baseline" | "expressive";
 

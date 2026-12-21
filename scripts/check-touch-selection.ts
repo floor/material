@@ -37,7 +37,6 @@ const controlStylesheets = [
   "dist/styles/carousel.css",
   "dist/styles/checkbox.css",
   "dist/styles/chips.css",
-  "dist/styles/dialog.css",
   "dist/styles/drawer.css",
   "dist/styles/extended-fab.css",
   "dist/styles/fab.css",
@@ -99,7 +98,7 @@ const pageHtml = `<!doctype html><html lang="en" data-theme="baseline"><head><me
   <div class="mtrl-card mtrl-card--interactive" data-ctrl="card-interactive"><div class="mtrl-card__content">Interactive</div></div>
   <div class="mtrl-card"><div class="mtrl-card__content" data-content="card-static">Static card text</div></div>
   <div class="mtrl-dialog">
-    <button class="mtrl-dialog__header-close" data-ctrl="dialog-close">X</button>
+    <button class="mtrl-icon-button mtrl-dialog__header-close" data-ctrl="dialog-close">X</button>
     <div class="mtrl-dialog__content" data-content="dialog-content">Dialog body text</div>
   </div>
   <div class="mtrl-snackbar"><div class="mtrl-snackbar__text" data-content="snackbar-text">Snackbar message</div></div>

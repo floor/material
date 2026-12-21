@@ -125,7 +125,9 @@ export async function checkCard(page: Page, artifacts: string): Promise<void> {
       image: style(".mtrl-card__media-img").objectFit,
     };
   });
-  assert.deepEqual(styles, { header: "flex", title: "22px", subtitle: "14px", avatar: "40px", padding: "16px", actions: "flex", alignment: "flex-end", image: "contain" });
+  // Chromium 161 reads `flex-end` back as `flow-end`. The row and its action
+  // have the same boxes under both names, measured on Chromium 153 and 161.
+  assert.deepEqual({ ...styles, alignment: styles.alignment === "flow-end" ? "flex-end" : styles.alignment }, { header: "flex", title: "22px", subtitle: "14px", avatar: "40px", padding: "16px", actions: "flex", alignment: "flex-end", image: "contain" });
   // The card-owned header icon: primary at 24dp in all three variants, after
   // the avatar and before the text.
   const icon = await page.evaluate(() => {
