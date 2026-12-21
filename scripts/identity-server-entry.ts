@@ -8,6 +8,8 @@
  * is a case in test/build/catalogue-server-entry.test.ts; the gate runs this
  * same function over the tarball.
  */
+import browserCommandSwitch from "../browser-checks/command-switch.json";
+
 export const SERVER_KEY = /^\.\/components\/([\w-]+)\/server$/;
 export const SERVER_MEMBER = /^dist\/components\/([\w-]+)\/server(?:\.js|\.d\.ts)$/;
 
@@ -46,7 +48,8 @@ export function serverEntryProblems(shipment: ServerEntryShipment): string[] {
       }
     }
     const spec = `browser-checks/${name}-server.pw.ts`;
-    if (shipment.scripts[`${name}-server:check`] !== `bunx --bun playwright test ${spec}`) {
+    const command = name === "scaffold" ? browserCommandSwitch["scaffold-server:check"].after : `bunx --bun playwright test ${spec}`;
+    if (shipment.scripts[`${name}-server:check`] !== command) {
       problems.push(`server subpath ${key} has no ${name}-server:check script running ${spec}`);
     }
   }

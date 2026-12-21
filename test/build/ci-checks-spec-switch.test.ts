@@ -10,11 +10,8 @@
 // flag) becomes `-g '@case$'`, the tag that ends the spec's test title. What a
 // script ran, the switched command runs: a child check script the script
 // spawned or imported and its spec no longer names joins the parent's
-// command, as its own spec when it has one, unless a check of the same group
-// already runs it on its own line (CHILDREN lists them; the package.json
-// switch adds the same; LEFT_TO lists the siblings, whose findings then count
-// for the parent). For every check, with every converted script in
-// package.json switched:
+// command, as its own spec when it has one. Each independently selected
+// check runs its own steps. With every converted script in package.json switched:
 // - the components it exercises (checkExercises) are the same;
 // - a change to the spec picks the checks a change to the script picked (classify);
 // - its membership in the theme, SSR and badge sets (collectHotPathImporters) is the same.
@@ -87,15 +84,8 @@ const runSpec = (spec: string, args: string[]): string => {
 const SCRIPT_RUN = /\bbun(?:\s+run)?\s+(scripts\/check-[\w.-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g;
 
 const everyCheck = GROUPS.flatMap((group) => [...group.checks]);
-const groupOf = new Map(GROUPS.flatMap((group) => group.checks.map((check) => [check, group.checks] as const)));
-/** A check of the same group that runs the child alone, so the parent need not. */
-const runInGroup = (name: string, child: string): boolean =>
-  (groupOf.get(name) ?? []).some((other) => other !== name && scripts[other]?.trim() === `bun run ${child}`);
-
 /** package.json's scripts with every converted script run as its spec, and the children its spec dropped after it. */
 const CHILDREN: Record<string, string[]> = {};
-/** A parent's siblings in its group that run a child its spec dropped. */
-const LEFT_TO: Record<string, string[]> = {};
 const switched: Record<string, string> = Object.fromEntries(
   Object.entries(scripts).map(([name, command]) => {
     const added: string[] = [];
@@ -104,11 +94,7 @@ const switched: Record<string, string> = Object.fromEntries(
       if (!spec) return run;
       for (const child of droppedChildren(script)) {
         if (added.includes(child) || command.includes(child)) continue;
-        if (!runInGroup(name, child)) added.push(child);
-        else {
-          const sibling = (groupOf.get(name) ?? []).find((other) => other !== name && scripts[other]?.trim() === `bun run ${child}`)!;
-          (LEFT_TO[name] ??= []).push(sibling);
-        }
+        added.push(child);
       }
       return runSpec(spec, rest.trim() ? rest.trim().split(/\s+/) : []);
     });
@@ -172,13 +158,14 @@ describe("the selector, with each check named by its spec instead of its script"
     });
   });
 
-  test("the children the specs dropped, which join their parents' commands or are left to a sibling that runs them", () => {
+  test("child checks still run when their parent is selected independently", () => {
     expect(CHILDREN).toEqual({
-      "scaffold:check": ["browser-checks/scaffold-element.pw.ts", "browser-checks/scaffold-frame.pw.ts"],
-    });
-    expect(LEFT_TO).toEqual({
-      "scaffold:check": ["scaffold-package:check"],
-      "scaffold-server:check": ["scaffold-server-package:check"],
+      "scaffold:check": [
+        "browser-checks/scaffold-element.pw.ts",
+        "browser-checks/scaffold-frame.pw.ts",
+        "scripts/check-scaffold-package.ts",
+      ],
+      "scaffold-server:check": ["scripts/check-scaffold-server-package.ts"],
     });
   });
 

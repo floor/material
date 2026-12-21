@@ -601,11 +601,11 @@
   },
   "scaffold:check": {
     "before": "bun run scripts/check-scaffold.ts",
-    "after": "bunx --bun playwright test browser-checks/scaffold.pw.ts && bunx --bun playwright test browser-checks/scaffold-element.pw.ts && bunx --bun playwright test browser-checks/scaffold-frame.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/scaffold.pw.ts && bunx --bun playwright test browser-checks/scaffold-element.pw.ts && bunx --bun playwright test browser-checks/scaffold-frame.pw.ts && bun run scripts/check-scaffold-package.ts"
   },
   "scaffold-server:check": {
     "before": "bun run scripts/check-scaffold-server.ts",
-    "after": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts"
+    "after": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts && bun run scripts/check-scaffold-server-package.ts"
   },
   "segmented-button-keyboard:check": {
     "before": "bun run scripts/check-segmented-button-keyboard.ts",

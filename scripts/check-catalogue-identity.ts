@@ -439,7 +439,7 @@ for (const key of Object.keys(branchScripts)) {
   // A declared opt-in entry's server check: `<name>-server:check`, running its own file.
   const serverCheckKey = /^([\w-]+)-server:check$/.exec(key);
   const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
-    && branchScripts[key] === specCommand(`${serverCheckKey[1]}-server`);
+    && branchScripts[key] === (commandSwitch[key]?.after ?? specCommand(`${serverCheckKey[1]}-server`));
   const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === browserCommandSwitch["material-compat:check"].after;
   const adapterCheck = adapterAdditions.checks.has(key);
   if (!adapterCheck && !lookCheck && !/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {

@@ -387,7 +387,7 @@ describe("catalogue identity gate", () => {
       "dist/components/scaffold/server.js": "export {};\n",
       "dist/components/scaffold/server.d.ts": "export {};\n",
     };
-    const check = { "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts" };
+    const check = { "scaffold-server:check": browserCommandSwitch["scaffold-server:check"].after };
     const gate = (branch: { exports?: Record<string, unknown>; files?: Record<string, string>; scripts?: Record<string, string>; omit?: string[] } = {}): { code: number; out: string } => {
       const root = mkdtempSync(join(tmpdir(), "identity-server-"));
       try {

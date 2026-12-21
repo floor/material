@@ -528,22 +528,6 @@ const SKIP_EXERCISE_MODULES = new Set([
   "scripts/conformance/matrix-inputs.ts",
 ]);
 
-// Each scaffold script used to run its package check. The specs leave those
-// checks to their own commands in the same group. Keep that coverage when
-// deriving the parent check's component and hot-path inputs.
-const scaffoldPackageChecks: Readonly<Record<string, string>> = {
-  "scaffold:check": "scaffold-package:check",
-  "scaffold-server:check": "scaffold-server-package:check",
-};
-
-function commandsForCoverage(check: string, scripts: Readonly<Record<string, string>>): string {
-  const command = scripts[check] ?? "";
-  const packageCheck = scaffoldPackageChecks[check];
-  return packageCheck && command.includes("browser-checks/")
-    ? `${command} && ${scripts[packageCheck] ?? ""}`
-    : command;
-}
-
 export const checkExercises = async (
   scripts: Readonly<Record<string, string>>,
   components: ReadonlySet<string>,
@@ -603,7 +587,7 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of commandsForCoverage(check, scripts).matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
+    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
       const file = match[1]!;
       const rest = match[2]!.trim().split(/\s+/);
       // The case a run names: a script's first argument, or the tag that ends
@@ -1032,7 +1016,7 @@ export const collectHotPathImporters = (
   const scriptFilesOfCheck = (check: string): string[] => {
     const found = checkScriptFilesCache.get(check);
     if (found) return found;
-    const command = commandsForCoverage(check, pkgScripts);
+    const command = pkgScripts[check] ?? "";
     const queue = [...command.matchAll(/(?:scripts|browser-checks)\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
     const seen = new Set<string>();
     const collected: string[] = [];
