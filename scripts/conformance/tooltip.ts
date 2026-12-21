@@ -114,6 +114,10 @@ const richProbe: Config = {
 const probe = (id: string, state: ReadState) => {
   const options = { ...richProbe, state };
   const witness = interaction("verifiedState", richAction, state);
+  // The held ripple wave paints the pressed state layer on Button actions.
+  const probeParts = state === "pressed"
+    ? parts.map(p => p.name === "action-state-layer" ? part("action-state-layer", `${tooltip} .mtrl-ripple-wave`) : p)
+    : parts;
   cases.push({
     id, mount, config: options, scheme: "light", properties,
     state,
@@ -121,7 +125,7 @@ const probe = (id: string, state: ReadState) => {
     ...(state === "hover" || state === "pressed"
       ? { stateProbe: { target: { selector: richAction, document: true } } }
       : {}),
-    parts: [...parts, ...witness],
+    parts: [...probeParts, ...witness],
   });
 };
 probe("probe/rich/rest", "rest");

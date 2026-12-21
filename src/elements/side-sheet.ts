@@ -73,7 +73,7 @@ const sideSheetSpec = {
   name: "side-sheet",
   slots: ["headline"] as const,
   create: (config) => create(config as SideSheetElementConfig),
-  styles: ["side-sheet"],
+  styles: ["icon-button", "side-sheet"],
   hostStyles: ":host{display:contents}",
   attributes: {
     open: { type: "boolean", update: (c, v) => setSheetOpen(c, !!v) },

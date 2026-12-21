@@ -53,7 +53,8 @@ describe('dialog hero icon', () => {
     });
     const wrapper = dialog.element.querySelector('.mtrl-dialog__icon')!;
     expect(wrapper.children[0]).toBe(icon);
-    expect(Array.from(dialog.element.querySelector('.mtrl-dialog__header')!.children).map((child) => child.classList[0])).toEqual([
+    expect(Array.from(dialog.element.querySelector('.mtrl-dialog__header')!.children).map((child) =>
+      Array.from(child.classList).find((name) => name.startsWith('mtrl-dialog__')))).toEqual([
       'mtrl-dialog__icon', 'mtrl-dialog__header-content', 'mtrl-dialog__header-close',
     ]);
     dialog.destroy();
@@ -83,7 +84,8 @@ describe('dialog hero icon', () => {
     dialog.setSize('medium');
     const wrapper = dialog.element.querySelector('.mtrl-dialog__icon')!;
     expect(wrapper.children[0]).toBe(icon);
-    expect(Array.from(dialog.element.querySelector('.mtrl-dialog__header')!.children).map((child) => child.classList[0])).toEqual([
+    expect(Array.from(dialog.element.querySelector('.mtrl-dialog__header')!.children).map((child) =>
+      Array.from(child.classList).find((name) => name.startsWith('mtrl-dialog__')))).toEqual([
       'mtrl-dialog__icon', 'mtrl-dialog__header-content', 'mtrl-dialog__header-close',
     ]);
     expect(dialog.element.classList.contains('mtrl-dialog--with-icon')).toBe(true);
@@ -99,7 +101,8 @@ describe('dialog hero icon', () => {
     expect(dialog.element.querySelector('.mtrl-dialog__icon')).toBeNull();
     dialog.setSize('medium');
     const header = dialog.element.querySelector('.mtrl-dialog__header')!;
-    expect(Array.from(header.children).map((child) => child.classList[0])).toEqual([
+    expect(Array.from(header.children).map((child) =>
+      Array.from(child.classList).find((name) => name.startsWith('mtrl-dialog__')))).toEqual([
       'mtrl-dialog__icon', 'mtrl-dialog__header-content', 'mtrl-dialog__header-close',
     ]);
     expect(header.querySelector('.mtrl-dialog__icon svg')).not.toBeNull();
