@@ -498,6 +498,59 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   };
 }
 
+export interface ReproduceForwardMergeTreeOptions {
+  readonly cwd: string;
+  readonly version: string;
+  readonly baseParent: string;
+  readonly mainParent: string;
+  readonly npmLatestVersion?: string;
+  readonly measureSize?: ForwardMergeRepoOptions["measureSize"];
+}
+
+export type ReproduceForwardMergeTreeResult =
+  | { readonly ok: true; readonly tree: string }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * Re-run `runForwardMergeInRepo` in an isolated detached worktree on the exact
+ * two parents `[baseParent, mainParent]` and return the resulting Git tree SHA.
+ * Used by `merge-evidence` to prove a release-bot forward-merge commit carries
+ * zero extra bytes beyond what the trusted release script produces.
+ */
+export async function reproduceForwardMergeTreeInRepo(
+  options: ReproduceForwardMergeTreeOptions,
+): Promise<ReproduceForwardMergeTreeResult> {
+  const { cwd, version, baseParent, mainParent, npmLatestVersion, measureSize } = options;
+  const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-repro-"));
+  const cloneDir = join(scratch, "repo");
+  try {
+    await mustGit(cwd, ["clone", "--shared", "--no-checkout", cwd, cloneDir]);
+    await mustGit(cloneDir, ["config", "user.name", "github-actions[bot]"]);
+    await mustGit(cloneDir, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+    await mustGit(cloneDir, ["checkout", "--detach", baseParent]);
+    const result = await runForwardMergeInRepo({
+      cwd: cloneDir,
+      remote: "origin",
+      mainRef: mainParent,
+      nextRef: baseParent,
+      version,
+      npmLatestVersion,
+      push: false,
+      measureSize,
+    });
+    if (result.status !== "merged") {
+      const reason = result.status === "skipped" ? result.reason : result.detail;
+      return { ok: false, reason: `reproducing forward-merge v${version} returned ${result.status}: ${reason}` };
+    }
+    const tree = await mustGit(cloneDir, ["rev-parse", `${result.headSha}^{tree}`]);
+    return { ok: true, tree };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
 async function execGh(args: readonly string[]): Promise<string> {
   const proc = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
