@@ -51,7 +51,26 @@ export interface GuardPick {
   reason: string;
 }
 
-type BrowserEngine = "chromium" | "firefox" | "webkit";
+export type BrowserEngine = "chromium" | "firefox" | "webkit";
+
+export interface BrowserSpec {
+  file: string;
+  grep?: string;
+  project?: BrowserEngine;
+}
+
+/** A check can use the planner only when every step is a literal spec invocation. */
+export function browserSpecs(check: string, command: string, script: string | undefined): BrowserSpec[] | undefined {
+  if (!script || command !== `bun run ${check}`) return undefined;
+  const specs: BrowserSpec[] = [];
+  for (const step of script.split(" && ")) {
+    const match = /^bunx --bun playwright test (browser-checks\/(?:on-demand\/)?[\w-]+\.pw\.ts)(?: -g '(@[\w-]+\$)')?(?: --project=(chromium|firefox|webkit))?$/.exec(step);
+    if (!match) return undefined;
+    const [, file, grep, project] = match;
+    specs.push({ file: file!, ...(grep ? { grep } : {}), ...(project ? { project: project as BrowserEngine } : {}) });
+  }
+  return specs;
+}
 
 const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
   ["carousel-layout-padding-chromium:check", "chromium"],
@@ -907,7 +926,8 @@ export function guardJobs(
     const jobEngines = guardKind(check) === "browser"
       ? new Set([...(fixed ? [fixed] : engines), ...required])
       : [null];
-    return [...jobEngines].map(engine => ({ check, command, engine }));
+    const specs = browserSpecs(check, command, scripts[check]);
+    return [...jobEngines].map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
   });
 }
 

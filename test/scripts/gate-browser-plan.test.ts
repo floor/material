@@ -1,0 +1,95 @@
+import { expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pack } from "../../browser-checks/timings";
+import { planBrowserChecks, withBrowserSpecs } from "../../scripts/gate-browser-plan";
+import { parseRunRecords, renderGateLog, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
+
+const rules = await Bun.file(".github/merge-evidence-rules.json").json() as MergeEvidenceRules;
+const base = "a".repeat(40);
+const head = "b".repeat(40);
+const browser = "bunx --bun playwright test";
+const scripts = {
+  alpha: `${browser} browser-checks/shared.pw.ts && ${browser} browser-checks/tagged.pw.ts -g '@case$' --project=webkit`,
+  beta: `${browser} browser-checks/shared.pw.ts`,
+  gamma: `${browser} browser-checks/tagged.pw.ts`,
+  delta: `${browser} browser-checks/shared.pw.ts && bun run scripts/check-package.ts`,
+};
+const jobs: GuardJob[] = [
+  { check: "alpha", command: "bun run alpha", engine: "chromium" },
+  { check: "alpha", command: "bun run alpha", engine: "webkit" },
+  { check: "beta", command: "bun run beta", engine: "chromium" },
+  { check: "gamma", command: "bun run gamma", engine: "firefox" },
+  { check: "delta", command: "bun run delta", engine: "chromium" },
+];
+const readSpec = (file: string): string => file.endsWith("shared.pw.ts") ? 'engines("chromium");' : 'engines("webkit");';
+const browserPlan = planBrowserChecks(withBrowserSpecs(jobs, scripts), readSpec, {
+  shared: { chromium: 20 },
+  tagged: { webkit: 10 },
+});
+
+test("the planner keeps projects, cases and mixed commands, sharing identical units across checks", () => {
+  const lanes = pack(browserPlan.units, 4);
+  expect(lanes).toHaveLength(4);
+  expect(lanes.flat().map(({ file, engine, grep, commands }) => [file, engine, grep, commands])).toEqual([
+    ["browser-checks/shared.pw.ts", "chromium", undefined, ["bun run alpha", "bun run beta"]],
+    ["browser-checks/tagged.pw.ts", "webkit", "@case$", ["bun run alpha"]],
+  ]);
+  expect(browserPlan.checks.get("bun run gamma")?.units.size).toBe(0);
+  expect(browserPlan.checks.has("bun run delta")).toBe(false);
+  const oldPlan = planBrowserChecks(withBrowserSpecs([jobs[0]!], scripts), readSpec);
+  expect(oldPlan.checks.has("bun run alpha")).toBe(false);
+});
+
+test("gate logs cover each check once and verify a no-unit row from the plan", () => {
+  const records: RunRecord[] = browserPlan.units.flatMap((unit) => unit.commands.map((command) => ({
+    command, exitCode: 0, seconds: unit.seconds, planner: { head, unit: unit.spec },
+  })));
+  records.push(
+    { command: "bun run gamma", exitCode: 0, seconds: 0, planner: { head, unit: null } },
+    { command: "bun run delta", exitCode: 0, seconds: 2, declaredEngines: ["chromium"] },
+  );
+  const options = { base, head, lane: "core" as const, size: "1 B packed", signature: "**Agent:** GPT · builder", jobs, browserPlan };
+  const log = renderGateLog({ ...options, records });
+  expect(log).toContain("| browser | `bun run alpha` | pass | 30 |");
+  expect(log).toContain("| browser | `bun run beta` | pass | 20 |");
+  expect(log).toContain("| browser | `bun run gamma` | n/a: no Playwright units for firefox | 0 |");
+  expect(log.match(/\| `bun run alpha` \|/g)).toHaveLength(1);
+  expect(verifyGateLogCoverage(log, jobs, rules, { browserPlan }).ok).toBe(true);
+  expect(verifyGateLogCoverage(log, jobs, rules).ok).toBe(false);
+  expect(verifyGateLogCoverage(log.replace("units for firefox", "units for webkit"), jobs, rules, { browserPlan }).ok).toBe(false);
+  expect(verifyGateLogCoverage(log.replace("units for firefox | 0", "units for firefox | 2"), jobs, rules, { browserPlan }).ok).toBe(false);
+  expect(() => renderGateLog({ ...options, records: records.slice(1) })).toThrow("Incomplete or unexpected");
+  expect(() => renderGateLog({ ...options, records: [...records, records[0]!] })).toThrow("Incomplete or unexpected");
+  const failed = renderGateLog({ ...options, records: records.map((record) =>
+    record.planner?.unit === browserPlan.units[0]?.spec ? { ...record, exitCode: 1 } : record) });
+  expect(verifyGateLogCoverage(failed, jobs, rules, { browserPlan }).failed).toEqual(["bun run alpha", "bun run beta"]);
+});
+
+test("the configured planner falls back on an older checkout and commands mode can override it", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "gate-browser-fallback-"));
+  try {
+    const config = join(cwd, "merge-gate.json");
+    const plan = join(cwd, "plan.json");
+    const out = join(cwd, "runs.jsonl");
+    const command = "bun -e 'console.log(123)'";
+    writeFileSync(config, JSON.stringify({ browserRunner: "planner", lanes: 4 }));
+    writeFileSync(plan, JSON.stringify({ base, head, jobs: [{ check: "fixture:check", command, engine: "chromium" }] }));
+    const run = (flags: string[]) => Bun.spawnSync([
+      process.execPath, resolve("scripts/gate-log.ts"), "run", "--plan", plan, "--out", out,
+      "--config", config, "--only", "browser", ...flags,
+    ], { cwd, stdout: "pipe", stderr: "pipe" });
+    const old = run([]);
+    expect(old.exitCode, old.stderr.toString()).toBe(0);
+    mkdirSync(join(cwd, "browser-checks"));
+    writeFileSync(join(cwd, "browser-checks", "timings.ts"), "");
+    const override = run(["--browser-runner", "commands"]);
+    expect(override.exitCode, override.stderr.toString()).toBe(0);
+    expect(parseRunRecords(readFileSync(out, "utf8")).map(({ command, exitCode, planner }) => [command, exitCode, planner]))
+      .toEqual([[command, 0, undefined], [command, 0, undefined]]);
+  } finally {
+    rmSync(cwd, { force: true, recursive: true });
+  }
+});
