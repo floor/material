@@ -33,7 +33,7 @@ Older releases:
 
 ## [3.22.0] - 2026-12-21
 
-Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,906 B (+5,612 B vs 3.21.1; unpacked 6,593,605 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
+Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,954 B (+5,660 B vs 3.21.1; unpacked 6,593,800 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
 
 ### Added
 
