@@ -200,6 +200,11 @@ export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
  * the author to github-actions[bot], and GitHub must report a verified
  * signature. A human typing `Agent: GitHub Actions` does not qualify.
  */
+export const isReleaseBotPr = (pull: PullRequest, repository: string): boolean =>
+  pull.user?.login === RELEASE_BOT_LOGIN &&
+  Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
+  pull.head.repo?.full_name === repository;
+
 export const isVerifiedReleaseBotCommit = (commit: Commit, headRef: string | undefined): boolean => {
   if (!headRef || !RELEASE_BOT_BRANCH.test(headRef)) return false;
   if (commit.author?.login !== RELEASE_BOT_LOGIN) return false;
@@ -522,8 +527,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const outsidePr = isOutsideContributor(pull);
+  const releaseBotPr = isReleaseBotPr(pull, rules.repository);
+  const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   const authors = authorLabs(commits, rules, pull.head.ref);
+  const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
@@ -579,7 +586,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     };
   }
 
-  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -642,7 +649,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
-      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+      if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
         gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
       if (next) {
