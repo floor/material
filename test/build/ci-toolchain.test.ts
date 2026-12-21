@@ -48,6 +48,7 @@ describe("the CI toolchain is pinned", () => {
       ".github/workflows/pr-policy-signal.yml",
       ".github/workflows/preview-after-nightly.yml",
       ".github/workflows/publish.yml",
+      ".github/workflows/pw-compare.yml",
       ".github/workflows/review-current.yml",
       ".github/workflows/weekly-minor.yml",
     ]);

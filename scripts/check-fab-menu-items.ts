@@ -334,7 +334,8 @@ try {
           if (!item.classes.split(" ").includes("mtrl-button")) fail(`${where}: missing the button class`);
           if (item.role !== "menuitem" || item.tag !== "BUTTON") fail(`${where}: ${item.tag} role=${item.role}`);
           if (item.height !== "56px") fail(`${where}: height ${item.height}`);
-          if (item.justify !== "flex-end") fail(`${where}: justify-content ${item.justify}`);
+          // Chromium 161 reads `flex-end` back as `flow-end`; the boxes are the same under both names.
+          if (item.justify !== "flex-end" && item.justify !== "flow-end") fail(`${where}: justify-content ${item.justify}`);
           if (item.delay !== "0ms") fail(`${where}: reduced-motion delay ${item.delay}`);
           if (Math.abs(item.itemWidth - item.contentWidth) > 1) fail(`${where}: item width ${item.itemWidth} is not the content width ${item.contentWidth}`);
           if (Math.abs(item.endDelta) > 1) fail(`${where}: content end is ${item.endDelta.toFixed(2)}px off the item end`);

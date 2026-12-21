@@ -146,7 +146,10 @@ async function checkSelect() {
           await mount(page, { variant, error });
           await page.locator("input").focus();
           await settle(page, { target: ".mtrl-select" });
-          const colour = await readColour(page, ".mtrl-text-field__trailing-icon svg", error ? "error" : "on-surface-variant");
+          // The baseline select's focused arrow is Primary (#1047); filled and
+          // outlined follow the Expressive text field's OnSurfaceVariant.
+          const role = error ? "error" : variant === "baseline" ? "primary" : "on-surface-variant";
+          const colour = await readColour(page, ".mtrl-text-field__trailing-icon svg", role);
           compare(`${variant} ${error ? "error focus" : "focus"} arrow`, colour.actual, colour.expected);
         }
       }

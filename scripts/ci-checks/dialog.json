@@ -1,5 +1,6 @@
 {
   "checks": [
+    "close-icon-button-ripple:check",
     "closed-surfaces:check",
     "dialog-afteropen:check",
     "dialog-reduced-motion:check",

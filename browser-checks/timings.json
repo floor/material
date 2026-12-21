@@ -1,0 +1,1293 @@
+{
+ "a11y-name-role-a": {
+  "chromium": 5.0
+ },
+ "a11y-name-role-b": {
+  "chromium": 8.0
+ },
+ "a11y-name-role-d": {
+  "chromium": 9.0
+ },
+ "a11y-name-role-e": {
+  "chromium": 3.0
+ },
+ "a11y-series-c": {
+  "chromium": 5.0
+ },
+ "a11y-svg-f": {
+  "chromium": 2.0
+ },
+ "a11y-wrapper-opt-in": {
+  "chromium": 4.0
+ },
+ "a18-card-actions": {
+  "chromium": 2.0
+ },
+ "app-bar-actions": {
+  "chromium": 30.0,
+  "firefox": 30.0,
+  "webkit": 30.0
+ },
+ "app-bar-conformance": {
+  "chromium": 3.0
+ },
+ "app-bar-flexible": {
+  "chromium": 8.3,
+  "firefox": 8.3,
+  "webkit": 8.3
+ },
+ "app-bar-geometry": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "app-bar-scroll-layout": {
+  "chromium": 2.0
+ },
+ "app-bar-subtitle": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "aria-describedby": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "badge-announcement": {
+  "chromium": 2.0
+ },
+ "base-elements": {
+  "chromium": 26.0
+ },
+ "base-lite": {
+  "chromium": 1.0
+ },
+ "boolean-value-default": {
+  "chromium": 5.7,
+  "firefox": 5.7,
+  "webkit": 5.7
+ },
+ "bottom-app-bar-hidden-inert": {
+  "chromium": 5.0
+ },
+ "bottom-app-bar-slots": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "bottom-app-bar-toolbar": {
+  "chromium": 2.0
+ },
+ "bottom-sheet-drag": {
+  "chromium": 24.0
+ },
+ "bottom-sheet-focus": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "bottom-sheet-top-inset": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "browser-settle": {
+  "chromium": 7.5,
+  "webkit": 7.5
+ },
+ "button-disabled-container": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "button-group-coupled": {
+  "chromium": 23.0,
+  "firefox": 23.0,
+  "webkit": 23.0
+ },
+ "button-group-equal-width": {
+  "chromium": 4.3,
+  "firefox": 4.3,
+  "webkit": 4.3
+ },
+ "button-group-pressed-corner": {
+  "chromium": 18.5,
+  "webkit": 18.5
+ },
+ "button-group-xs-density": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "button-loading-initial": {
+  "chromium": 2.0
+ },
+ "button-part-position": {
+  "chromium": 9.0,
+  "firefox": 9.0,
+  "webkit": 9.0
+ },
+ "button-profile": {
+  "chromium": 11.0
+ },
+ "button-progress-forwarding": {
+  "chromium": 2.0
+ },
+ "button-selected-square": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "card-browser": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "card-last-region": {
+  "chromium": 2.3,
+  "firefox": 2.3,
+  "webkit": 2.3
+ },
+ "card-names": {
+  "chromium": 1.0,
+  "webkit": 1.0
+ },
+ "card-state-layers": {
+  "chromium": 19.0,
+  "webkit": 19.0
+ },
+ "card-vertical-actions": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "carousel-arrow-exit": {
+  "chromium": 5.0,
+  "firefox": 5.0,
+  "webkit": 5.0
+ },
+ "carousel-ax-tree": {
+  "chromium": 7.0,
+  "webkit": 7.0
+ },
+ "carousel-click-drag": {
+  "chromium": 7.5,
+  "webkit": 7.5
+ },
+ "carousel-click-retarget": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "carousel-clipped-corners": {
+  "chromium": 10.5,
+  "webkit": 10.5
+ },
+ "carousel-disabled": {
+  "chromium": 14.5,
+  "webkit": 14.5
+ },
+ "carousel-edge-widths": {
+  "chromium": 13.5,
+  "webkit": 13.5
+ },
+ "carousel-fluid-sweep": {
+  "chromium": 224.3,
+  "firefox": 224.3,
+  "webkit": 224.3
+ },
+ "carousel-fullscreen-focus-ring": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "carousel-iframe-drag": {
+  "chromium": 8.3,
+  "firefox": 8.3,
+  "webkit": 8.3
+ },
+ "carousel-item-activation": {
+  "chromium": 2.0,
+  "firefox": 2.0,
+  "webkit": 2.0
+ },
+ "carousel-layout-count": {
+  "chromium": 2.0
+ },
+ "carousel-loop-inset": {
+  "chromium": 9.3,
+  "firefox": 9.3,
+  "webkit": 9.3
+ },
+ "carousel-offscreen-sliver": {
+  "chromium": 13.5,
+  "webkit": 13.5
+ },
+ "carousel-outlined": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "carousel-owned-styles": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "carousel-reduced-hero": {
+  "chromium": 3.3,
+  "firefox": 3.3,
+  "webkit": 3.3
+ },
+ "carousel-reference": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "carousel-repeat": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "carousel-size-stability": {
+  "chromium": 12.0,
+  "webkit": 12.0
+ },
+ "carousel-snap-attribute": {
+  "chromium": 41.0,
+  "firefox": 41.0,
+  "webkit": 41.0
+ },
+ "carousel-ssr-preview": {
+  "chromium": 13.5,
+  "webkit": 13.5
+ },
+ "carousel-uncontained-widths": {
+  "chromium": 3.0,
+  "firefox": 3.0,
+  "webkit": 3.0
+ },
+ "carousel-wheel-snap": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "carousel-zoom-drag": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "chip-avatar-shape": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "chip-hit-target": {
+  "chromium": 15.3,
+  "firefox": 15.3,
+  "webkit": 15.3
+ },
+ "chip-icon-swap": {
+  "chromium": 16.0,
+  "firefox": 16.0,
+  "webkit": 16.0
+ },
+ "closed-dialog-snackbar": {
+  "chromium": 19.0
+ },
+ "colour-probe-theme": {
+  "chromium": 2.0
+ },
+ "component-sheets": {
+  "chromium": 1.0
+ },
+ "consumer": {
+  "chromium": 4.0
+ },
+ "contrast-emit": {
+  "chromium": 3.0
+ },
+ "core": {
+  "chromium": 65.5,
+  "webkit": 65.5
+ },
+ "datepicker-default-format": {
+  "chromium": 2.0
+ },
+ "datepicker-deferred": {
+  "chromium": 2.0
+ },
+ "datepicker-early-years": {
+  "chromium": 2.0
+ },
+ "datepicker-enter": {
+  "chromium": 4.0
+ },
+ "datepicker-family": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "datepicker-load-failure": {
+  "chromium": 3.0
+ },
+ "datepicker-menu-buttons": {
+  "chromium": 7.3,
+  "firefox": 7.3,
+  "webkit": 7.3
+ },
+ "datepicker-pressed-state": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "datepicker-range-outside-days": {
+  "chromium": 2.0
+ },
+ "density": {
+  "chromium": 2.0
+ },
+ "dialog-afteropen": {
+  "chromium": 5.0
+ },
+ "dialog-browser": {
+  "chromium": 8.0
+ },
+ "dialog-reduced-motion": {
+  "chromium": 3.0
+ },
+ "dialog-small-viewport": {
+  "chromium": 13.0,
+  "webkit": 13.0
+ },
+ "dialog-ssr-upgrade": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "direction-connect": {
+  "chromium": 8.3,
+  "firefox": 8.3,
+  "webkit": 8.3
+ },
+ "direction-growth": {
+  "chromium": 13.3,
+  "firefox": 13.3,
+  "webkit": 13.3
+ },
+ "direction-late-mount": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "divider-sheet-conformance": {
+  "chromium": 2.0
+ },
+ "drawer": {
+  "chromium": 12.5,
+  "webkit": 12.5
+ },
+ "drawer-dense-section-target": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "drawer-divider": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drawer-focus-offset": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "drawer-header": {
+  "chromium": 8.0,
+  "firefox": 8.0,
+  "webkit": 8.0
+ },
+ "drawer-headline": {
+  "chromium": 2.3,
+  "firefox": 2.3,
+  "webkit": 2.3
+ },
+ "drawer-label-weight": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drawer-modal-focus": {
+  "chromium": 1.3,
+  "firefox": 1.3,
+  "webkit": 1.3
+ },
+ "drawer-pressed-layer": {
+  "chromium": 12.5,
+  "webkit": 12.5
+ },
+ "drift-1040": {
+  "chromium": 9.0,
+  "webkit": 9.0
+ },
+ "drift-1049": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "drift-1052": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "drift-1054": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drift-1055": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "drift-1061": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "drift-1073": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "drift-1082": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drift-1086": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drift-1087": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "drift-1122": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "drift-1130": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "drift-1215": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "drift-1217": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "drift-1218": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "drift-1221": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "drift-1222": {
+  "chromium": 8.0,
+  "webkit": 8.0
+ },
+ "drift-1223": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "drift-1224": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "drift-827": {
+  "chromium": 5.7,
+  "firefox": 5.7,
+  "webkit": 5.7
+ },
+ "drift-875": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "elements": {
+  "chromium": 214.5,
+  "webkit": 214.5
+ },
+ "extended-fab-baseline-typography": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "extended-fab-branded-variant": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "fab-baseline-options": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "fab-branded-variant": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "fab-list-escape": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "fab-menu-items": {
+  "chromium": 9.0,
+  "webkit": 9.0
+ },
+ "fab-menu-position": {
+  "chromium": 14.0
+ },
+ "fab-menu-ripple": {
+  "chromium": 5.0
+ },
+ "fab-menu-shadow": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "fab-surface": {
+  "chromium": 47.0,
+  "webkit": 47.0
+ },
+ "focus-visibility-source": {
+  "chromium": 69.0
+ },
+ "forced-colors-buttons": {
+  "chromium": 3.3,
+  "firefox": 3.3,
+  "webkit": 3.3
+ },
+ "forced-colors-edges": {
+  "chromium": 117.5,
+  "firefox": 117.5
+ },
+ "forced-colors-state": {
+  "chromium": 17.0,
+  "firefox": 17.0,
+  "webkit": 17.0
+ },
+ "form-control-state": {
+  "chromium": 17.3,
+  "firefox": 17.3,
+  "webkit": 17.3
+ },
+ "form-reconnect": {
+  "chromium": 19.0,
+  "firefox": 19.0,
+  "webkit": 19.0
+ },
+ "icon-button-shape-default": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "icon-button-spring-motion": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "icon-button-tooltip": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "icon-registry-close": {
+  "chromium": 4.0
+ },
+ "icon-registry-expand-more": {
+  "chromium": 3.0
+ },
+ "input-chip-selection": {
+  "chromium": 1.0,
+  "webkit": 1.0
+ },
+ "keyboard-focus": {
+  "chromium": 64.0
+ },
+ "layout-count": {
+  "chromium": 9.0
+ },
+ "list-aria-children": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "list-conformance": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "list-drifts": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "list-item-trailing-slot": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "list-row-targets": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "list-segmented-rows": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "list-selected-state-layer": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "list-trailing-gap": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "listbox": {
+  "chromium": 4.0,
+  "firefox": 4.0,
+  "webkit": 4.0
+ },
+ "listbox-forced-colors": {
+  "chromium": 2.0
+ },
+ "listbox-rtl": {
+  "chromium": 2.0
+ },
+ "material-compat": {
+  "chromium": 22.0,
+  "webkit": 22.0
+ },
+ "md2": {
+  "chromium": 6.0,
+  "webkit": 6.0
+ },
+ "menu-appearance": {
+  "chromium": 19.0,
+  "firefox": 19.0,
+  "webkit": 19.0
+ },
+ "menu-container-space": {
+  "chromium": 26.0,
+  "webkit": 26.0
+ },
+ "menu-deferred": {
+  "chromium": 14.0
+ },
+ "menu-drifts": {
+  "chromium": 7.5,
+  "webkit": 7.5
+ },
+ "menu-hidden-opener": {
+  "chromium": 4.0
+ },
+ "menu-horizontal": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "menu-item-checked": {
+  "chromium": 4.0
+ },
+ "menu-item-inset": {
+  "chromium": 32.0,
+  "webkit": 32.0
+ },
+ "menu-m3-geometry": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "menu-owned-icon-button": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "menu-role-name": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "menu-section-label": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "menu-submenu-state": {
+  "chromium": 51.0,
+  "firefox": 51.0,
+  "webkit": 51.0
+ },
+ "menu-trailing-icon": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "menu-visible-startup": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "menu-zoom": {
+  "chromium": 12.5,
+  "webkit": 12.5
+ },
+ "modal-focus-trap": {
+  "chromium": 2.0,
+  "firefox": 2.0,
+  "webkit": 2.0
+ },
+ "navigation-bar": {
+  "chromium": 5.0
+ },
+ "navigation-rail": {
+  "chromium": 22.5,
+  "webkit": 22.5
+ },
+ "parsed-label": {
+  "chromium": 3.3,
+  "firefox": 3.3,
+  "webkit": 3.3
+ },
+ "pending-menu-keys": {
+  "chromium": 52.3,
+  "firefox": 52.3,
+  "webkit": 52.3
+ },
+ "prefix-m": {
+  "chromium": 6.0,
+  "webkit": 6.0
+ },
+ "preupgrade": {
+  "chromium": 118.0
+ },
+ "progress-buffer": {
+  "chromium": 11.0
+ },
+ "progress-context-retry": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "progress-dpr": {
+  "chromium": 3.0
+ },
+ "progress-hebrew-rtl": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "progress-layout-count": {
+  "chromium": 3.0
+ },
+ "progress-page-values": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "progress-updates": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "progress-wave-ramp": {
+  "chromium": 4.0
+ },
+ "radio-pressed-state": {
+  "chromium": 6.0,
+  "webkit": 6.0
+ },
+ "rail-header-fab": {
+  "chromium": 24.0
+ },
+ "react": {
+  "chromium": 8.0
+ },
+ "react-ssr": {
+  "chromium": 67.0
+ },
+ "readme-browser": {
+  "chromium": 3.0
+ },
+ "ripple-zoom": {
+  "chromium": 6.7,
+  "firefox": 6.7,
+  "webkit": 6.7
+ },
+ "rtl": {
+  "chromium": 36.0
+ },
+ "rtl-direction": {
+  "chromium": 9.0
+ },
+ "scaffold": {
+  "chromium": 44.0,
+  "firefox": 44.0,
+  "webkit": 44.0
+ },
+ "scaffold-drag-handle": {
+  "chromium": 14.3,
+  "firefox": 14.3,
+  "webkit": 14.3
+ },
+ "scaffold-element": {
+  "chromium": 27.7,
+  "firefox": 27.7,
+  "webkit": 27.7
+ },
+ "scaffold-frame": {
+  "chromium": 2.7,
+  "firefox": 2.7,
+  "webkit": 2.7
+ },
+ "scaffold-nav-swap": {
+  "chromium": 8.3,
+  "firefox": 8.3,
+  "webkit": 8.3
+ },
+ "scaffold-pane-bars": {
+  "chromium": 13.7,
+  "firefox": 13.7,
+  "webkit": 13.7
+ },
+ "scaffold-rail-regions": {
+  "chromium": 4.0,
+  "firefox": 4.0,
+  "webkit": 4.0
+ },
+ "scaffold-reflow": {
+  "chromium": 6.3,
+  "firefox": 6.3,
+  "webkit": 6.3
+ },
+ "scaffold-rulers": {
+  "chromium": 8.7,
+  "firefox": 8.7,
+  "webkit": 8.7
+ },
+ "scaffold-server": {
+  "chromium": 10.3,
+  "firefox": 10.3,
+  "webkit": 10.3
+ },
+ "scaffold-split-pane": {
+  "chromium": 9.7,
+  "firefox": 9.7,
+  "webkit": 9.7
+ },
+ "scaffold-third-pane": {
+  "chromium": 14.7,
+  "firefox": 14.7,
+  "webkit": 14.7
+ },
+ "scaffold-webkit-zoom": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "scroll-field": {
+  "chromium": 5.5,
+  "webkit": 5.5
+ },
+ "scroll-field-border": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "scroll-field-element": {
+  "chromium": 15.5,
+  "webkit": 15.5
+ },
+ "scroll-field-repeat": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "scroll-field-sizing": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "search-avatar": {
+  "chromium": 6.5,
+  "webkit": 6.5
+ },
+ "search-focus-margins": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "search-input-focus": {
+  "chromium": 25.3,
+  "firefox": 25.3,
+  "webkit": 25.3
+ },
+ "search-trailing-space": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "search-zoom": {
+  "chromium": 18.0,
+  "firefox": 18.0,
+  "webkit": 18.0
+ },
+ "segmented-button-adapters": {
+  "chromium": 2.0
+ },
+ "segmented-button-aria-label": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "segmented-button-focus": {
+  "chromium": 2.7,
+  "firefox": 2.7,
+  "webkit": 2.7
+ },
+ "segmented-button-keyboard": {
+  "chromium": 1.0
+ },
+ "segmented-button-server": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "select-flipped-option": {
+  "chromium": 5.0
+ },
+ "select-menu-flip": {
+  "chromium": 11.3,
+  "firefox": 11.3,
+  "webkit": 11.3
+ },
+ "select-on-demand": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "select-opening-keys": {
+  "chromium": 27.0,
+  "firefox": 27.0,
+  "webkit": 27.0
+ },
+ "select-outlined-hover-layer": {
+  "chromium": 5.0,
+  "webkit": 5.0
+ },
+ "select-popup": {
+  "chromium": 18.0,
+  "webkit": 18.0
+ },
+ "shadow-host": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "shadow-styles": {
+  "chromium": 75.0
+ },
+ "sheet-closed-focus": {
+  "chromium": 12.7,
+  "firefox": 12.7,
+  "webkit": 12.7
+ },
+ "side-sheet-detached": {
+  "chromium": 6.5,
+  "webkit": 6.5
+ },
+ "side-sheet-divider": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "side-sheet-pressed-state": {
+  "chromium": 10.5,
+  "webkit": 10.5
+ },
+ "slider": {
+  "chromium": 31.5,
+  "webkit": 31.5
+ },
+ "slider-baseline-teardrop": {
+  "chromium": 4.0,
+  "webkit": 4.0
+ },
+ "slider-click-sync": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "slider-overlap": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "slider-pressed-gap": {
+  "chromium": 5.0
+ },
+ "slider-ticks": {
+  "chromium": 12.5,
+  "webkit": 12.5
+ },
+ "slider-value-indicator": {
+  "chromium": 10.0,
+  "webkit": 10.0
+ },
+ "solid": {
+  "chromium": 3.0
+ },
+ "solid-forms": {
+  "chromium": 1.0,
+  "firefox": 1.0,
+  "webkit": 1.0
+ },
+ "solid-ssr": {
+  "chromium": 4.0
+ },
+ "split-button-chevron": {
+  "chromium": 5.0
+ },
+ "split-button-chevron-alignment": {
+  "chromium": 9.7,
+  "firefox": 9.7,
+  "webkit": 9.7
+ },
+ "split-button-on-demand": {
+  "chromium": 2.0
+ },
+ "spring-tokens": {
+  "chromium": 10.0
+ },
+ "ssr-fallback": {
+  "chromium": 10.7,
+  "firefox": 10.7,
+  "webkit": 10.7
+ },
+ "ssr-nonce-csp-browser": {
+  "chromium": 2.0
+ },
+ "ssr-parity": {
+  "chromium": 21.0
+ },
+ "ssr-progress-first-frame": {
+  "chromium": 9.3,
+  "firefox": 9.3,
+  "webkit": 9.3
+ },
+ "ssr-prune": {
+  "chromium": 3.0
+ },
+ "ssr-security": {
+  "chromium": 6.0
+ },
+ "ssr-upgrade": {
+  "chromium": 91.5,
+  "webkit": 91.5
+ },
+ "surface-tint-role": {
+  "chromium": 2.0
+ },
+ "svelte": {
+  "chromium": 8.0
+ },
+ "svelte-ssr": {
+  "chromium": 4.0
+ },
+ "switch-transition": {
+  "chromium": 6.0
+ },
+ "tabs": {
+  "chromium": 16.0
+ },
+ "tabs-divider-hit-target": {
+  "chromium": 1.5,
+  "webkit": 1.5
+ },
+ "tabs-fixed-row": {
+  "chromium": 4.7,
+  "firefox": 4.7,
+  "webkit": 4.7
+ },
+ "tabs-scrollable": {
+  "chromium": 6.3,
+  "firefox": 6.3,
+  "webkit": 6.3
+ },
+ "tabs-ssr-name": {
+  "chromium": 4.0
+ },
+ "text-field-error-alert": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "text-field-expressive": {
+  "chromium": 11.5,
+  "webkit": 11.5
+ },
+ "text-field-focus-tokens": {
+  "chromium": 4.5,
+  "webkit": 4.5
+ },
+ "text-field-label-typography": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "text-field-layouts": {
+  "chromium": 18.5,
+  "webkit": 18.5
+ },
+ "text-field-pressed-state": {
+  "chromium": 2.5,
+  "webkit": 2.5
+ },
+ "text-field-select-preupgrade": {
+  "chromium": 23.7,
+  "firefox": 23.7,
+  "webkit": 23.7
+ },
+ "text-field-ssr-counter": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "text-field-ssr-notch": {
+  "chromium": 6.0,
+  "webkit": 6.0
+ },
+ "text-field-submit-invalid": {
+  "chromium": 2.0,
+  "firefox": 2.0,
+  "webkit": 2.0
+ },
+ "text-field-suggestions": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "text-field-trailing": {
+  "chromium": 4.0
+ },
+ "text-field-warning": {
+  "chromium": 5.0
+ },
+ "theme-documents": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "theme-origins": {
+  "chromium": 4.0
+ },
+ "theme-roles": {
+  "chromium": 2.0
+ },
+ "theme-root-scope": {
+  "chromium": 2.0
+ },
+ "theme-runtime": {
+  "chromium": 2.0
+ },
+ "timepicker-capture-loss": {
+  "chromium": 6.0,
+  "firefox": 6.0,
+  "webkit": 6.0
+ },
+ "timepicker-dial-focus": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "timepicker-dial-targets": {
+  "chromium": 14.0,
+  "webkit": 14.0
+ },
+ "timepicker-dialog-targets": {
+  "chromium": 14.0,
+  "firefox": 14.0,
+  "webkit": 14.0
+ },
+ "timepicker-element-motion": {
+  "chromium": 14.3,
+  "firefox": 14.3,
+  "webkit": 14.3
+ },
+ "timepicker-focus-ring": {
+  "chromium": 5.0,
+  "firefox": 5.0,
+  "webkit": 5.0
+ },
+ "timepicker-inline-targets": {
+  "chromium": 8.7,
+  "firefox": 8.7,
+  "webkit": 8.7
+ },
+ "timepicker-keyboard": {
+  "chromium": 3.3,
+  "firefox": 3.3,
+  "webkit": 3.3
+ },
+ "timepicker-scroll": {
+  "chromium": 59.0,
+  "firefox": 59.0,
+  "webkit": 59.0
+ },
+ "timepicker-scroll-bounds": {
+  "chromium": 1.7,
+  "firefox": 1.7,
+  "webkit": 1.7
+ },
+ "timepicker-seconds-width": {
+  "chromium": 29.5,
+  "webkit": 29.5
+ },
+ "timepicker-throw": {
+  "chromium": 19.0,
+  "firefox": 19.0,
+  "webkit": 19.0
+ },
+ "timepicker-transitions": {
+  "chromium": 21.0
+ },
+ "token-catalogue-browser": {
+  "chromium": 3.0
+ },
+ "token-render": {
+  "chromium": 10.0
+ },
+ "toolbar-card": {
+  "chromium": 3.0
+ },
+ "toolbar-collapse-label": {
+  "chromium": 2.3,
+  "firefox": 2.3,
+  "webkit": 2.3
+ },
+ "toolbar-disabled-tabstop": {
+  "chromium": 5.0
+ },
+ "tooltip": {
+  "chromium": 20.0
+ },
+ "tooltip-badge-conformance": {
+  "chromium": 2.0
+ },
+ "tooltip-hide-delay": {
+  "chromium": 3.5,
+  "webkit": 3.5
+ },
+ "tooltip-menu": {
+  "chromium": 3.0
+ },
+ "tooltip-stacking": {
+  "chromium": 2.0,
+  "webkit": 2.0
+ },
+ "top-app-bar-plain-button": {
+  "chromium": 3.0
+ },
+ "top-app-bar-scroll-target": {
+  "chromium": 8.0,
+  "webkit": 8.0
+ },
+ "touch-selection": {
+  "chromium": 3.0,
+  "webkit": 3.0
+ },
+ "typescale-consumers": {
+  "chromium": 11.0
+ },
+ "typescale-profile": {
+  "chromium": 11.0
+ },
+ "upgrade-checked-adapters": {
+  "chromium": 13.7,
+  "firefox": 13.7,
+  "webkit": 13.7
+ },
+ "upgrade-checked-state": {
+  "chromium": 7.7,
+  "firefox": 7.7,
+  "webkit": 7.7
+ },
+ "upgrade-control-focus": {
+  "chromium": 4.3,
+  "firefox": 4.3,
+  "webkit": 4.3
+ },
+ "upgrade-focus": {
+  "chromium": 8.0,
+  "firefox": 8.0,
+  "webkit": 8.0
+ },
+ "upgrade-focus-rest": {
+  "chromium": 9.0,
+  "firefox": 9.0,
+  "webkit": 9.0
+ },
+ "upgrade-text-state": {
+  "chromium": 11.0,
+  "firefox": 11.0,
+  "webkit": 11.0
+ },
+ "vue": {
+  "chromium": 4.0
+ },
+ "vue-ssr": {
+  "chromium": 3.0
+ },
+ "zoom-shadow": {
+  "chromium": 10.3,
+  "firefox": 10.3,
+  "webkit": 10.3
+ }
+}

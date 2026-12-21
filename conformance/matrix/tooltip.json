@@ -24,12 +24,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The website rich tooltip anatomy includes an action slot.",
         "issue": null
@@ -2306,12 +2306,12 @@
           "url": "https://github.com/androidx/androidx/blob/919e948eaa351c590e7e6fc89d4014fad7a6e78c/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tooltip.kt#L426"
         },
         "material": {
-          "value": "Absent",
+          "value": "Present",
           "engines": null
         },
         "status": {
-          "spec": "drift",
-          "compose": "drift"
+          "spec": "match",
+          "compose": "match"
         },
         "note": "The website rich tooltip anatomy includes a subhead slot.",
         "issue": null
@@ -2350,7 +2350,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fae8e461c3b18c1dd47264e06fc0959fc86e27f0de6ba70b7392ec0f6d41831e",
-    "measurementHash": "7881e1b456cf2c5b22fc9e6087673566073b8bed593829f86fb52984a7b22e7e"
+    "inputHash": "6e6fa63618f734069512846f044e48b9d34dfb6640a310ad14052a425c052185",
+    "measurementHash": "3686204cd3dcd8437bdfb7be76f4fb5572edb7fc874ae1a79440e13aa5c8e56d"
   }
 }
