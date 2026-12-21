@@ -110,6 +110,18 @@ test("chip icon swap", async ({ page, browserName }) => {
 
     const round2 = (n: number) => Math.round(n * 100) / 100;
 
+    // WebKit 27.2 now and then reports, in the last millisecond of a
+    // transition, the opacity of its first frame: a plain box without our
+    // styles does it too. There, read the value the transition ends on.
+    function opacityOf(part: HTMLElement): number {
+      const fade = engineName === "webkit"
+        ? part.getAnimations().find((one) => (one as CSSTransition).transitionProperty === "opacity")
+        : undefined;
+      const effect = fade?.effect as KeyframeEffect | undefined;
+      const left = effect ? Number(effect.getComputedTiming().endTime) - Number(fade!.currentTime) : Infinity;
+      return Number(left <= 2 ? effect!.getKeyframes().at(-1)!.opacity : getComputedStyle(part).opacity);
+    }
+
     async function sampleTransition(
       chipEl: HTMLElement,
       nextEl: HTMLElement | null,
@@ -130,16 +142,14 @@ test("chip icon swap", async ({ page, browserName }) => {
         const kRect = check.getBoundingClientRect();
         const labelOffset = dir === "rtl" ? cRect.right - lRect.right : lRect.left - cRect.left;
         const nextEdge = nRect ? (dir === "rtl" ? nRect.right : nRect.left) : 0;
-        const iconStyle = getComputedStyle(icon);
-        const checkStyle = getComputedStyle(check);
         return {
           chipW: cRect.width,
           labelOffset,
           nextEdge,
           iconW: iRect.width,
           checkW: kRect.width,
-          iconOpacity: Number(iconStyle.opacity),
-          checkOpacity: Number(checkStyle.opacity),
+          iconOpacity: opacityOf(icon),
+          checkOpacity: opacityOf(check),
           padStart: getComputedStyle(action).paddingInlineStart,
         };
       };
