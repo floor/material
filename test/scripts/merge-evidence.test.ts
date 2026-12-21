@@ -725,6 +725,66 @@ describe("merge evidence", () => {
     expect(types).toContain("edited");
   });
 
+  describe("a release PR into main", () => {
+    const releasePull = (patch: Record<string, unknown> = {}) => ({
+      ...clone(fixture.pull),
+      base: { ...clone(fixture.pull.base), ref: "main" },
+      head: { ...clone(fixture.pull.head), ref: "release/3.22.0", repo: { full_name: rules.repository, fork: false } },
+      commits: 380,
+      ...patch,
+    });
+    const ownCommits = () => clone(fixture.commits);
+    const notInNext = (patch: Record<string, unknown> = {}) => {
+      const commits = ownCommits();
+      return { [`next...${fixture.head}`]: { status: "ahead", total_commits: commits.length, commits, ...patch } };
+    };
+    // Every lab has commits in next; GitHub lists only the first 250 of the 380.
+    const listed = () => Array.from({ length: 250 }, (_, i) => ({
+      ...clone(fixture.commits[0]),
+      sha: i.toString(16).padStart(40, "0"),
+      commit: { message: `feat: change ${i}\n\nAgent: ${["Grok 4.7", "Gemini Neon 4", "Claude Opus 5.5"][i % 3]} · implementer` },
+    }));
+    const commitGaps = (gaps: string[]) => gaps.filter(gap => /commits? /.test(gap));
+
+    test("is judged by its commits that are not in next, beyond GitHub's 250-commit list", async () => {
+      const result = await verifyEvidence(input({ pull: releasePull(), commits: listed(), compareOverride: notInNext() }));
+      expect(commitGaps(result.gaps)).toEqual([]);
+      const own = await verifyEvidence(input());
+      expect(result.authorLabs).toEqual(own.authorLabs);
+      expect(result.reviewerLabs).toEqual(own.reviewerLabs);
+    });
+
+    test("still refuses a commit without a known author among them", async () => {
+      const commits = ownCommits();
+      commits[0].commit.message = "fix: something\n\nAgent: Nobody 1.0 · implementer";
+      const result = await verifyEvidence(input({
+        pull: releasePull(), commits: listed(), compareOverride: notInNext({ commits, total_commits: commits.length }),
+      }));
+      expect(result.gaps.join("\n")).toMatch(/unrecognized Agent trailer "Nobody 1\.0"/);
+    });
+
+    test.each([
+      ["no answer", { [`next...${fixture.head}`]: null }],
+      ["no total", notInNext({ total_commits: undefined })],
+      ["no list", notInNext({ commits: undefined })],
+      ["a shortened list", notInNext({ total_commits: 251 })],
+      ["a list at the cap", notInNext({ total_commits: 250, commits: listed() })],
+    ])("fails closed when the comparison with next gives %s", async (_name, compareOverride) => {
+      const result = await verifyEvidence(input({ pull: releasePull(), commits: listed(), compareOverride }));
+      expect(result.ok).toBe(false);
+      expect(result.gaps.join("\n")).toMatch(/release commits not in next cannot be verified/);
+    });
+
+    test.each([
+      ["a base other than main", { base: { ...clone(fixture.pull.base), ref: "next" } }],
+      ["another branch name", { head: { ...clone(fixture.pull.head), ref: "release/3.22.0-extra", repo: { full_name: rules.repository, fork: false } } }],
+      ["a fork's release branch", { head: { ...clone(fixture.pull.head), ref: "release/3.22.0", repo: { full_name: "someone/material", fork: true } } }],
+    ])("keeps the full list and its cap for %s", async (_name, patch) => {
+      const result = await verifyEvidence(input({ pull: releasePull(patch), commits: listed(), compareOverride: notInNext() }));
+      expect(result.gaps.join("\n")).toMatch(/PR commits reached GitHub API cap \(380 >= 250\)/);
+    });
+  });
+
   test("F3. fails closed with a gap at the GitHub REST API caps (250 commits, 3000 files)", async () => {
     const baseCommit = clone(fixture.commits[0]);
     const commitsAtCap = Array.from({ length: 250 }, (_, i) => ({
