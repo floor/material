@@ -71,6 +71,7 @@ export interface AutoMergeDeps {
   readonly readTagCommit: (tag: string) => Promise<string | null>;
   readonly isAncestorOfMain: (sha: string) => Promise<boolean>;
   readonly waitForCi: (pr: ForwardMergePrInfo, deadlineEpoch: number) => Promise<CheckWaitResult>;
+  readonly checkChangelog: (pr: ForwardMergePrInfo, baseSha: string) => Promise<ChangelogCheckResult>;
   readonly reproduceTree: (params: {
     version: string;
     baseParent: string;
@@ -96,9 +97,43 @@ const DEFAULT_CI_ATTEMPT_MS = 45 * 60 * 1000;
 
 export interface CiRunSummary {
   readonly id: number;
+  readonly event: string;
   readonly status: string;
   readonly conclusion: string | null;
   readonly head_branch: string;
+  readonly head_sha: string;
+}
+
+export type ChangelogCheckResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+
+export interface ChangelogRunResult {
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** Environment that makes changelog:check evaluate the PR base and head like its pull_request CI job. */
+export function changelogCheckEnvironment(pr: ForwardMergePrInfo, baseSha: string): Record<string, string> {
+  return {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_HEAD_REF: pr.headRef,
+    CHANGELOG_BASE: baseSha,
+    CHANGELOG_BASE_REF: "next",
+    CHANGELOG_HEAD: pr.headSha,
+  };
+}
+
+export async function checkForwardMergeChangelog(
+  pr: ForwardMergePrInfo,
+  baseSha: string,
+  run: (env: Record<string, string>) => Promise<ChangelogRunResult>,
+): Promise<ChangelogCheckResult> {
+  const result = await run(changelogCheckEnvironment(pr, baseSha));
+  if (result.code === 0) return { ok: true };
+  const output = `${result.stderr}${result.stdout}`.trim();
+  return { ok: false, reason: output || `changelog:check exited ${result.code}` };
 }
 
 export interface WaitForCiDeps {
@@ -110,9 +145,9 @@ export interface WaitForCiDeps {
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
-/** A run GitHub holds for approval (for example a bot-opened PR's pull_request run with no jobs). */
+/** A pull_request run GitHub holds for approval (for example a bot-opened PR's run with no jobs). */
 export function isHeldCiRun(run: CiRunSummary): boolean {
-  return run.status === "completed" && run.conclusion === "action_required";
+  return run.event === "pull_request" && run.status === "completed" && run.conclusion === "action_required";
 }
 
 /** Waits for the CI run testing this PR head and checks its required jobs. */
@@ -131,7 +166,9 @@ export async function waitForCiAtHead(
     const runsData = await deps.api(
       `repos/${deps.repo}/actions/workflows/ci.yml/runs?head_sha=${pr.headSha}&per_page=10`,
     ) as { workflow_runs?: CiRunSummary[] };
-    const matching = (runsData.workflow_runs ?? []).filter((r) => r.head_branch === pr.headRef);
+    const matching = (runsData.workflow_runs ?? []).filter(
+      (r) => r.head_branch === pr.headRef && r.head_sha === pr.headSha,
+    );
     heldRuns = matching.filter(isHeldCiRun);
     const ciRun = matching.find((r) => !isHeldCiRun(r));
     if (ciRun?.status === "completed") {
@@ -369,6 +406,11 @@ export async function runForwardMergeAutoMerge(
         );
       }
 
+      const changelog = await deps.checkChangelog(pr, baseParent);
+      if (changelog.ok === false) {
+        return await failLoudly(`changelog:check failed at ${pr.headSha}: ${changelog.reason}`, pr.headSha);
+      }
+
       if (now() >= deadlineEpoch) {
         return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded before merge`, pr.headSha);
       }
@@ -535,6 +577,23 @@ async function main(): Promise<void> {
         pollMs,
         api: async (path) => JSON.parse(await execCmd(["gh", "api", path])),
         sleep,
+      });
+    },
+    async checkChangelog(pr: ForwardMergePrInfo, baseSha: string): Promise<ChangelogCheckResult> {
+      await execCmd(["git", "fetch", "origin", pr.headRef]).catch(() => {});
+      return await checkForwardMergeChangelog(pr, baseSha, async (env) => {
+        const proc = Bun.spawn(["bun", "run", "changelog:check"], {
+          cwd: process.cwd(),
+          env: { ...process.env, ...env },
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        return { code, stdout, stderr };
       });
     },
     async reproduceTree({ version: ver, baseParent, mainParent }) {

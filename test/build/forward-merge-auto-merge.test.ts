@@ -10,6 +10,8 @@ import {
   runForwardMergeInRepo,
 } from "../../scripts/release/forward-merge";
 import {
+  changelogCheckEnvironment,
+  checkForwardMergeChangelog,
   runForwardMergeAutoMerge,
   waitForCiAtHead,
   type AutoMergeDeps,
@@ -72,6 +74,14 @@ async function git(cwd: string, args: readonly string[]): Promise<string> {
   return stdout.trim();
 }
 
+function fixturePackage(version: string): string {
+  return JSON.stringify({
+    name: "material",
+    version,
+    scripts: { "changelog:check": "bun -e 'process.exit(0)'" },
+  }, null, 2) + "\n";
+}
+
 async function setupReleaseFixture(opts: {
   baseVersion: string;
   mainVersion: string;
@@ -83,7 +93,7 @@ async function setupReleaseFixture(opts: {
   await git(dir, ["init", "-b", "main"]);
   await git(dir, ["config", "user.name", "Test"]);
   await git(dir, ["config", "user.email", "test@example.invalid"]);
-  await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.baseVersion }, null, 2) + "\n");
+  await writeFile(join(dir, "package.json"), fixturePackage(opts.baseVersion));
   await writeFile(join(dir, "CHANGELOG.md"), `# Changelog\n\n## [${opts.baseVersion}] - 2026-12-20\n\n### Fixed\n\n- Base fix.\n`);
   await writeFile(join(dir, "README.md"), "# Material\nbase readme\n");
   await writeFile(join(dir, "SIZES.md"), "base sizes\n");
@@ -91,7 +101,7 @@ async function setupReleaseFixture(opts: {
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "chore: base"]);
   await git(dir, ["checkout", "-b", "next"]);
-  await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.nextVersion }, null, 2) + "\n");
+  await writeFile(join(dir, "package.json"), fixturePackage(opts.nextVersion));
   await writeFile(join(dir, "README.md"), "# Material\nnext readme\n");
   if (opts.shippedFragment) {
     await Bun.write(join(dir, ".changes", opts.shippedFragment.name), opts.shippedFragment.content);
@@ -104,7 +114,7 @@ async function setupReleaseFixture(opts: {
   const nextSha = await git(dir, ["rev-parse", "HEAD"]);
 
   await git(dir, ["checkout", "main"]);
-  await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.mainVersion }, null, 2) + "\n");
+  await writeFile(join(dir, "package.json"), fixturePackage(opts.mainVersion));
   await writeFile(join(dir, "README.md"), `# Material\nrelease ${opts.mainVersion} readme\n`);
   await writeFile(join(dir, "SIZES.md"), `release ${opts.mainVersion} sizes\n`);
   const entry = opts.shippedFragment?.changelogEntry ?? `- Release ${opts.mainVersion} change.`;
@@ -285,6 +295,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
         readTagCommit: async () => mainSha,
         isAncestorOfMain: async () => true,
         waitForCi: async () => ({ ok: true as const, runId: 50800001 }),
+        checkChangelog: async () => ({ ok: true as const }),
         reproduceTree: async () => ({ ok: true as const, tree: treeSha }),
         setMergeEvidenceStatus: async (headSha: string, state: "success" | "failure", description: string) => {
           statuses.push({ headSha, state, description });
@@ -353,6 +364,24 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     const rRed = await runForwardMergeAutoMerge(baseOpts, redCi);
     expect(rRed.ok).toBe(false);
     expect(redCi.mergedCalls).toEqual([]);
+
+    // 5b. Red changelog:check at the PR base and head -> refused before merge
+    const changelogCalls: Array<{ headRef: string; headSha: string; baseSha: string }> = [];
+    const redChangelog = makeDeps({
+      checkChangelog: async (pr, baseSha) => {
+        changelogCalls.push({ headRef: pr.headRef, headSha: pr.headSha, baseSha });
+        return {
+          ok: false as const,
+          reason: "changelog:check: .changes/adapter-button-styles.md: fragments are deleted by the release assembler, not by a pull request",
+        };
+      },
+    });
+    const rChangelog = await runForwardMergeAutoMerge(baseOpts, redChangelog);
+    expect(rChangelog.ok).toBe(false);
+    expect(changelogCalls).toEqual([{ headRef: "forward-merge/v3.21.1", headSha: headSha1, baseSha: nextSha1 }]);
+    expect("reason" in rChangelog ? rChangelog.reason : "").toMatch(/changelog:check failed at 4444444444444444444444444444444444444444/);
+    expect(redChangelog.mergedCalls).toEqual([]);
+    expect(redChangelog.openedIssues.length).toBe(1);
 
     // 6. next moved -> rebuilds and merges new head; conflict on rebuild -> refused + issue
     let curHead = headSha1;
@@ -434,6 +463,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
         readTagCommit: async () => mainSha,
         isAncestorOfMain: async () => true,
         waitForCi: async () => ({ ok: true as const, runId: 50800001 }),
+        checkChangelog: async () => ({ ok: true as const }),
         reproduceTree: async () => ({ ok: true as const, tree: treeSha }),
         setMergeEvidenceStatus: async (headSha: string, state: "success" | "failure", description: string) => {
           statuses.push({ headSha, state, description });
@@ -737,7 +767,7 @@ if (args[0] === "api") {
     try { sha = readFileSync(mergedShaFile, "utf8").trim(); } catch {}
     console.log(JSON.stringify({ object: { sha } }));
   } else if (path.includes("/actions/workflows/ci.yml/runs")) {
-    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, event: "workflow_dispatch", head_sha: prHead, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
   } else if (path.includes("/actions/runs/50800001/jobs")) {
     console.log(JSON.stringify({ jobs: [
       { name: "build", conclusion: "success" },
@@ -992,7 +1022,7 @@ if (args[0] === "api") {
     const sha = gitOut(["rev-parse", "refs/heads/next"]);
     console.log(JSON.stringify({ object: { sha } }));
   } else if (path.includes("/actions/workflows/ci.yml/runs")) {
-    console.log(JSON.stringify({ workflow_runs: [{ id: 50800002, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800002, event: "workflow_dispatch", head_sha: state.headSha, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
   } else if (path.includes("/actions/runs/50800002/jobs")) {
     console.log(JSON.stringify({ jobs: [
       { name: "build", conclusion: "success" },
@@ -1137,7 +1167,7 @@ if (args[0] === "api") {
   } else if (path.endsWith("/git/ref/heads/next")) {
     console.log(JSON.stringify({ object: { sha: nextSha } }));
   } else if (path.includes("/actions/workflows/ci.yml/runs")) {
-    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, event: "workflow_dispatch", head_sha: prHead, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
   } else if (path.includes("/actions/runs/50800001/jobs")) {
     console.log(JSON.stringify({ jobs: [
       { name: "build", conclusion: "success" },
@@ -1274,7 +1304,7 @@ if (args[0] === "api") {
   } else if (path.endsWith("/git/ref/heads/next")) {
     console.log(JSON.stringify({ object: { sha: nextSha } }));
   } else if (path.includes("/actions/workflows/ci.yml/runs")) {
-    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, event: "workflow_dispatch", head_sha: prHead, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
   } else if (path.includes("/actions/runs/50800001/jobs")) {
     console.log(JSON.stringify({ jobs: [
       { name: "build", conclusion: "success" },
@@ -1375,6 +1405,7 @@ if (args[0] === "api") {
         readTagCommit: async () => mainSha,
         isAncestorOfMain: async () => true,
         waitForCi: async () => ({ ok: true, runId: 50800001 }),
+        checkChangelog: async () => ({ ok: true }),
         reproduceTree: async () => ({ ok: true, tree: treeSha }),
         setMergeEvidenceStatus: async () => {},
         rebuildAndDispatch: async () => {
@@ -1559,8 +1590,8 @@ if (args[0] === "pr" && args[1] === "list") {
         if (path.includes("/actions/workflows/ci.yml/runs")) {
           return {
             workflow_runs: [
-              { id: 50901324248, status: "completed", conclusion: "action_required", head_branch: pr.headRef },
-              { id: 50901323001, status: "completed", conclusion: "failure", head_branch: pr.headRef },
+              { id: 50901324248, event: "pull_request", status: "completed", conclusion: "action_required", head_branch: pr.headRef, head_sha: pr.headSha },
+              { id: 50901323001, event: "workflow_dispatch", status: "completed", conclusion: "failure", head_branch: pr.headRef, head_sha: pr.headSha },
             ],
           };
         }
@@ -1588,7 +1619,7 @@ if (args[0] === "pr" && args[1] === "list") {
           polls += 1;
           return {
             workflow_runs: [
-              { id: 50901324248, status: "completed", conclusion: "action_required", head_branch: pr.headRef },
+              { id: 50901324248, event: "pull_request", status: "completed", conclusion: "action_required", head_branch: pr.headRef, head_sha: pr.headSha },
             ],
           };
         }
@@ -1603,6 +1634,90 @@ if (args[0] === "pr" && args[1] === "list") {
     expect(reason).toMatch(/only held/i);
     expect(reason).toContain("action_required");
     expect(reason).toContain("50901324248");
+  });
+
+  test("waitForCi ignores a run at another head_sha", async () => {
+    const pr = recordedForwardMergePr();
+    let polls = 0;
+    let clock = 0;
+    const wrongHead = { id: 90000001, event: "workflow_dispatch", status: "completed", conclusion: "success", head_branch: pr.headRef, head_sha: "f".repeat(40) };
+    const rightHead = { id: 90000002, event: "workflow_dispatch", status: "queued", conclusion: null, head_branch: pr.headRef, head_sha: pr.headSha };
+    const result = await waitForCiAtHead(pr, 10_000, {
+      repo: "floor/material",
+      pollMs: 10,
+      now: () => clock,
+      sleep: async (ms) => { clock += ms; },
+      api: async (path) => {
+        if (path.includes("/actions/workflows/ci.yml/runs")) {
+          polls += 1;
+          return {
+            workflow_runs: [
+              wrongHead,
+              polls === 1 ? rightHead : { ...rightHead, status: "completed", conclusion: "success" },
+            ],
+          };
+        }
+        if (path === "repos/floor/material/actions/runs/90000002/jobs?per_page=100") {
+          return { jobs: greenForwardMergeJobs() };
+        }
+        throw new Error(`unexpected API path ${path}`);
+      },
+    });
+    expect(result).toEqual({ ok: true, runId: 90000002 });
+    expect(polls).toBe(2);
+  });
+
+  test("waitForCi only treats action_required as held for pull_request runs", async () => {
+    const pr = recordedForwardMergePr();
+    let polls = 0;
+    let clock = 0;
+    const result = await waitForCiAtHead(pr, 100, {
+      repo: "floor/material",
+      pollMs: 30,
+      now: () => clock,
+      sleep: async (ms) => { clock += ms; },
+      api: async (path) => {
+        if (path.includes("/actions/workflows/ci.yml/runs")) {
+          polls += 1;
+          return {
+            workflow_runs: [
+              { id: 90000003, event: "workflow_dispatch", status: "completed", conclusion: "action_required", head_branch: pr.headRef, head_sha: pr.headSha },
+            ],
+          };
+        }
+        throw new Error(`unexpected API path ${path}`);
+      },
+    });
+    expect(result.ok).toBe(false);
+    const reason = "reason" in result ? result.reason : "";
+    expect(polls).toBe(1);
+    expect(reason).toContain("90000003");
+    expect(reason).toContain("completed with action_required");
+  });
+
+  test("changelog check environment matches the pull_request CI job and refuses its red output", async () => {
+    const pr = recordedForwardMergePr();
+    const base = "178ba1ed23ac41bcd2806ab886cd9f9edc0855ac";
+    const env = changelogCheckEnvironment(pr, base);
+    expect(env).toEqual({
+      GITHUB_EVENT_NAME: "pull_request",
+      GITHUB_HEAD_REF: "forward-merge/v3.22.0",
+      CHANGELOG_BASE: base,
+      CHANGELOG_BASE_REF: "next",
+      CHANGELOG_HEAD: pr.headSha,
+    });
+    const red = await checkForwardMergeChangelog(pr, base, async (seen) => {
+      expect(seen).toEqual(env);
+      return {
+        code: 1,
+        stdout: "",
+        stderr: "changelog:check: .changes/adapter-button-styles.md: fragments are deleted by the release assembler, not by a pull request\n",
+      };
+    });
+    expect(red.ok).toBe(false);
+    expect("reason" in red ? red.reason : "").toContain(".changes/adapter-button-styles.md");
+    const green = await checkForwardMergeChangelog(pr, base, async () => ({ code: 0, stdout: "", stderr: "" }));
+    expect(green).toEqual({ ok: true });
   });
 
   test("workflow wiring: concurrency group, timeout 75, statuses:write, runs from next, no pull_request_target, no token in git URLs", () => {
