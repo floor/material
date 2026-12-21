@@ -228,6 +228,43 @@ print(json.dumps(global_totals(families)))`);
         seenDates.add(fam.measured.material.date);
       }
       expect(seenDates.size).toBe(1);
+      const [resolvedHeadDate] = [...seenDates];
+      expect(resolvedHeadDate! <= headRawDate, `resolved ${resolvedHeadDate} > raw ${headRawDate}`).toBe(true);
+      const has20261221Measure = Bun.spawnSync(
+        ["git", "-C", repo, "merge-base", "--is-ancestor", "975d8745f", expectedCommit],
+      ).exitCode === 0;
+      const minExpectedHeadDate = has20261221Measure ? "2026-12-21" : "2026-12-20";
+      expect(
+        resolvedHeadDate! >= minExpectedHeadDate,
+        `resolved ${resolvedHeadDate} < ${minExpectedHeadDate}`,
+      ).toBe(true);
+
+      // Pin the exact resolved dates on immutable commits when their history is present.
+      for (const [sha, expectedDate] of [
+        ["b03d023a9aecbdc0d35040001c2ecac982e1bae6", "2026-12-20"],
+        ["0cdc74a4b81cdce45c557455c2d44656c7573901", "2026-12-21"],
+      ] as const) {
+        if (Bun.spawnSync(["git", "-C", repo, "cat-file", "-e", `${sha}^{commit}`]).exitCode !== 0) continue;
+        const pinOut = mkdtempSync(join(tmpdir(), "md3io-export-pin-"));
+        try {
+          const pinProc = Bun.spawnSync(["python3", "-I", join(md3ioDir, "export-families.py")], {
+            cwd: repo,
+            env: {
+              ...process.env,
+              M3_EXPORT_OUT: pinOut,
+              M3_MATRIX_WORKTREE: repo,
+              M3_MATRIX_REF: sha,
+            },
+            stdout: "pipe",
+            stderr: "pipe",
+          });
+          expect(pinProc.exitCode, pinProc.stderr.toString()).toBe(0);
+          const pinButtons = JSON.parse(readFileSync(join(pinOut, "buttons-family.json"), "utf8"));
+          expect(pinButtons.measured?.material).toEqual({ version: sha, date: expectedDate });
+        } finally {
+          rmSync(pinOut, { recursive: true, force: true });
+        }
+      }
 
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
