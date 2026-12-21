@@ -353,4 +353,36 @@ describe("scripts/gate-log.ts", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("CLI run sets MTRL_CATALOGUE_COMMIT from the plan head for tokens:catalogue:check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-catalogue-env."));
+    try {
+      const plan: GuardPlan = {
+        base: BASE,
+        head: HEAD,
+        jobs: [
+          {
+            check: "tokens:catalogue:check",
+            command: `test "$MTRL_CATALOGUE_COMMIT" = "${HEAD}"`,
+            engine: null,
+          },
+        ],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const env = { ...process.env };
+      delete env.MTRL_CATALOGUE_COMMIT;
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, runRes.stderr.toString()).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

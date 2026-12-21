@@ -567,7 +567,14 @@ function runSubcommand(argv: readonly string[]): number {
     const gate = gateOfJob(job);
     const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
     const t0 = Date.now();
-    const child = Bun.spawnSync(["sh", "-c", job.command], { stdout: "pipe", stderr: "pipe" });
+    const child = Bun.spawnSync(["sh", "-c", job.command], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env: {
+        ...process.env,
+        ...(plan.head ? { MTRL_CATALOGUE_COMMIT: plan.head } : {}),
+      },
+    });
     const seconds = Math.round((Date.now() - t0) / 1000);
     const record: RunRecord = {
       command: job.command,
