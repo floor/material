@@ -1,0 +1,20 @@
+// src/styles/m.scss
+// Opt-in Sass entry using the `m-` class and `--m-*` custom-property prefix (#1950).
+// Pair with `setPrefix('m')` (or `import 'material/elements/styles-m'`) before
+// creating any component or element.
+//
+// Includes the baseline and highcontrast themes under `--m-*`. For standalone
+// themes (e.g. vibrant), configure the public gateway before loading the theme:
+//   @use 'material/src/styles/config' with ($prefix: 'm');
+//   @use 'material/src/styles/themes/vibrant';
+// The prebuilt `material/themes/<name>.css` files keep the default `mtrl-`
+// prefix; standalone themes compiled with `$prefix: 'm'` emit `--m-*` only.
+// Pre-upgrade rules built into `material/elements/preupgrade` follow the active
+// `PREFIX` through `preupgradeStyles()`. Server-rendered `styles: "link"`
+// serves the default `mtrl-` stylesheets and throws under another prefix; use
+// the default `styles: "inline"` with `m-`.
+// Runtime theming via `applyTheme()` reads `PREFIX` automatically.
+//
+// The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0.
+@use 'abstract/base' with ($prefix: 'm');
+@use 'main';

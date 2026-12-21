@@ -50,6 +50,19 @@ describe('switch', () => {
     expect(s.element.querySelector('.mtrl-switch__track .mtrl-switch__thumb')).not.toBeNull();
   });
 
+  test('cloned skeletons are independent nodes per instance and label position', () => {
+    const first = mount({ label: 'One' });
+    const second = mount({ label: 'Two', labelPosition: 'end' });
+    expect(first.input).not.toBe(second.input);
+    expect(first.element.querySelector('.mtrl-switch__track')).not.toBe(second.element.querySelector('.mtrl-switch__track'));
+    expect(first.element.querySelector('.mtrl-switch__thumb')).not.toBe(second.element.querySelector('.mtrl-switch__thumb'));
+    expect(first.element.querySelector('label')).not.toBe(second.element.querySelector('label'));
+    expect(first.element.querySelector('label')?.className).toContain('mtrl-switch__label--start');
+    expect(second.element.querySelector('label')?.className).toContain('mtrl-switch__label--end');
+    expect(first.element.querySelector('.mtrl-switch__container')).not.toBe(second.element.querySelector('.mtrl-switch__container'));
+    expect(first.element.querySelector('.mtrl-switch__content')).not.toBe(second.element.querySelector('.mtrl-switch__content'));
+  });
+
   test('form attributes reach the input', () => {
     const s = mount({ name: 'wifi', value: 'on', required: true });
     expect(s.input.name).toBe('wifi');

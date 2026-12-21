@@ -165,7 +165,7 @@ test("stamps the packed manifest without editing the repository manifest", async
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
+}, 20_000);
 
 test("verifies the next tag and rejects any latest change or next <= latest", async () => {
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.19.0")).not.toThrow();

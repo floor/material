@@ -487,10 +487,10 @@ $text-field: (
   'height': 56px,
   'height-small': 48px,
   'height-large': 64px,
-  // The textarea's box (components/_text-field.scss, &--multiline). The height
-  // is not an M3 measure: TextFieldDefaults.MinHeight is the 56px line above,
-  // and m3.material.io gives a text area no number ("Text areas are taller
-  // than text fields", text fields guidelines, "Input text").
+  // Former minimum height of the multi-line textarea, no longer applied: the
+  // field starts at the single-line 'height' above and grows with its content
+  // (m3.material.io text fields guidelines, Layout, read 2026-12-18). Kept
+  // for Sass consumers that read the map.
   'height-multiline': 100px,
   // Where the first line starts, which a sibling on the field's line aligns
   // to: the single-line field's text. 16px, the content padding

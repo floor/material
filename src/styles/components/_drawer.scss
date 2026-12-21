@@ -192,37 +192,21 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         // separator). It is logical, so a direction toggled at runtime on a
         // live element host moves it with the divider's margin instead of
         // leaving it on the side the sheet was mounted under.
+        // The standard sheet keeps the large end corners (0, 16, 16, 0,
+        // mirrored in RTL) from the position variants above.
         &.#{$component}--start {
             .#{$component}__sheet {
                 border-inline-end: $standard-border-width solid t.color("outline-variant");
-                border-top-right-radius: 0;
-                border-bottom-right-radius: 0;
-            }
-
-            @include m.rtl {
-                .#{$component}__sheet {
-                    border-top-left-radius: 0;
-                    border-bottom-left-radius: 0;
-                }
             }
         }
 
         &.#{$component}--end {
             .#{$component}__sheet {
                 border-inline-start: $standard-border-width solid t.color("outline-variant");
-                border-top-left-radius: 0;
-                border-bottom-left-radius: 0;
             }
 
             .#{$component}__item {
                 inset-inline-start: -$standard-border-width;
-            }
-
-            @include m.rtl {
-                .#{$component}__sheet {
-                    border-top-right-radius: 0;
-                    border-bottom-right-radius: 0;
-                }
             }
         }
     }

@@ -1006,19 +1006,18 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "0px",
+          "value": "CornerLarge",
           "engines": null,
           "resolved": {
-            "radius": "0px"
+            "radius": "16px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "The measured value could not be assigned a unique role.",
-        "issue": null,
-        "candidate": true
+        "note": "",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/divider/color",
@@ -2107,7 +2106,7 @@
         "property": "Label text weight",
         "aspect": "typography",
         "m3Token": "md.comp.navigation-drawer.label-text.weight",
-        "case": "standard/light/ltr/selected/rest/0",
+        "case": "probe-gap/destination/unselected/rest",
         "element": "label",
         "state": "rest",
         "density": 0,
@@ -2125,22 +2124,21 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "700",
+          "value": "500",
           "engines": null,
           "resolved": {
             "size": "14px",
-            "weight": "700",
+            "weight": "500",
             "lineHeight": "20px",
             "tracking": "0.1px"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
-        "note": "",
-        "issue": null,
-        "candidate": true
+        "note": "Manual: the measured typography could not be resolved to a unique typescale value.",
+        "issue": null
       },
       {
         "id": "navigation-drawer/m3/navigation-drawer/large-badge-label/color",
@@ -2616,7 +2614,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "d55f7322db5bc95595b7bb6a8d398e7d983dc100d8fbc8cb46a7b77ac172c964",
-    "measurementHash": "19aca7a441b44a8b6e4f4eb7aeda77e7c787be0fb1319eb31eaf49ab51a1667c"
+    "inputHash": "38d28b05bcd9bcf13ac8bfb6855136d7e3291cca1fef22f370e1e60567bd9b7c",
+    "measurementHash": "67e1ae6c22de8c0aab54340aaa4b848a4258c72b53e2e800474b8e82add4346b"
   }
 }

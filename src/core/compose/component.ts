@@ -12,6 +12,7 @@ import {
   removeEventHandlers,
 } from "../dom/create";
 import { trackFactoryDirection } from "../dom/direction";
+import { markPrefixUsed, PREFIX } from "../config";
 import {
   normalizeEvent,
   hasTouchSupport,
@@ -141,7 +142,7 @@ export const createBase = <T extends BaseConfig & object = BaseConfig & object>(
   // the hand-written pre-API interfaces could never match.
   config: config as BaseComponent["config"] & T,
   componentName: config.componentName,
-  ...withPrefix(config.prefix || "mtrl"),
+  ...withPrefix((markPrefixUsed(), config.prefix || PREFIX)),
 
   /**
    * Manages the touch interaction state for the component.
@@ -273,15 +274,14 @@ export const withElement =
     }
 
     // Create element options from component options
+    const touchInteractive = !!options.interactive && hasTouchSupport();
     const elementOptions: CreateElementOptions = {
       tag: options.tag || "div",
       className: [
         base.getClass(
           options.componentName || base.componentName || "component",
         ),
-        hasTouchSupport() && options.interactive
-          ? base.getClass("interactive")
-          : null,
+        touchInteractive ? base.getClass("interactive") : null,
         ...(Array.isArray(options.className)
           ? options.className
           : [options.className]),
@@ -313,7 +313,7 @@ export const withElement =
     // The root carries the direction it resolved instead (core/dom/direction).
     const untrackDirection = trackFactoryDirection(element);
 
-    const cleanupTouch = hasTouchSupport() && options.interactive
+    const cleanupTouch = touchInteractive
       ? setupTouch(element, base, options)
       : undefined;
 

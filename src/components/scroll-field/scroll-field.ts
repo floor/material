@@ -8,6 +8,7 @@
 import { SCROLL_FIELD_DEFAULTS, SCROLL_FIELD_EVENTS } from "./constants";
 import { attachScrollInput, createScrollEngine, type ScrollEngine, type Track } from "../../core/scroll/engine";
 import { createWindow, uniformRange, type WindowPlan } from "../../core/scroll/window";
+import { markPrefixUsed } from "../../core/config";
 import type {
   ScrollFieldComponent,
   ScrollFieldConfig,
@@ -57,6 +58,7 @@ const inferSize = (labels: readonly string[]): Exclude<ScrollFieldSize, "auto"> 
 };
 
 export const createScrollField = (config: ScrollFieldConfig): ScrollFieldComponent => {
+  markPrefixUsed();
   const prefix = config.prefix ?? SCROLL_FIELD_DEFAULTS.PREFIX;
   const cls = (part?: string) => (part ? `${prefix}-scroll-field__${part}` : `${prefix}-scroll-field`);
   const modCls = (modifier: string) => `${prefix}-scroll-field--${modifier}`;

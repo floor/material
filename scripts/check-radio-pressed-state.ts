@@ -8,7 +8,7 @@ import { parseColour } from "./conformance/matrix-colours";
 const dist = resolve("dist");
 const fixture = "/test/pages/shared/forced-control-states.js";
 const surfaces = ["factory", "element"] as const;
-const pressedOpacity = 0.1; // Compose Material 3 1.5.0, StateTokens.PressedStateLayerOpacity.
+const pressedOpacity = 0.1; // Compose Material 3 1.5.0, StateTokens.PressedStateLayerOpacity. M3 specs read 2026-12-19: unselected pressed is Primary, selected pressed OnSurface.
 assert(await Bun.file(resolve(dist, "styles.css")).exists(), "Run bun run build before checking radio presses.");
 
 const server = Bun.serve({
@@ -79,7 +79,7 @@ async function run(page: Page, engine: string) {
             const actual = parseColour(reading);
             const role = actual.opacity === 0 ? "transparent" :
               actual.hex === onSurface ? "OnSurface" : actual.hex === primary ? "Primary" : actual.hex;
-            const expectedRole = disabled ? "transparent" : "OnSurface";
+            const expectedRole = disabled ? "transparent" : checked ? "OnSurface" : "Primary";
             const expectedOpacity = disabled ? 0 : pressedOpacity;
             const message = `${name}: ${role} at ${actual.opacity}, expected ${expectedRole} at ${expectedOpacity}`;
             console.log(message);

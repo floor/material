@@ -9,14 +9,16 @@ import {
 import { composeFabMenu } from "../components/fab-menu/fab-menu";
 import type { FabMenuComponent, FabMenuConfig } from "../components/fab-menu/types";
 
-const fabMenu = `.${PREFIX}-fab-menu`;
-const menu = `.${PREFIX}-menu`;
-const anchor = `--${PREFIX}-fab-menu-anchor`;
+const rendered = "data-mtrl-fab-menu-ssr";
 const gap = `${FAB_MENU_MENU_GAP}px`;
 const listGap = `${FAB_MENU_LIST_GAP}px`;
-const list = `${fabMenu}__list`;
-const rendered = "data-mtrl-fab-menu-ssr";
-const surface = `${menu}[${rendered}]`;
+
+const buildStyles = (prefix: string) => {
+  const fabMenu = `.${prefix}-fab-menu`;
+  const menu = `.${prefix}-menu`;
+  const anchor = `--${prefix}-fab-menu-anchor`;
+  const list = `${fabMenu}__list`;
+  const surface = `${menu}[${rendered}]`;
 
 // Try the uncapped sides first. If neither fits, half the total room
 // rules out the tighter side while keeping the preferred side on a tie.
@@ -117,24 +119,27 @@ ${fabMenu} > ${list} { width: max-content; }
 /** Settled open-list preview styles for auto presentation below the breakpoint. */
 const autoNarrowList = `
 ${fabMenu} > ${surface} { display: none; }
-${fabMenu} > .${PREFIX}-fab${fabMenu}__fab {
+${fabMenu} > .${prefix}-fab${fabMenu}__fab {
   width: 56px;
   height: 56px;
   border-radius: 28px;
-  background-color: var(--${PREFIX}-fab-menu-close);
-  color: var(--${PREFIX}-fab-menu-on-close);
+  background-color: var(--${prefix}-fab-menu-close);
+  color: var(--${prefix}-fab-menu-on-close);
   transition: none;
 }
-${fabMenu} > .${PREFIX}-fab${fabMenu}__fab .${PREFIX}-fab__icon { visibility: hidden; transition: none; }
-${fabMenu} > .${PREFIX}-fab${fabMenu}__fab ${fabMenu}__close { visibility: visible; transition: none; }
+${fabMenu} > .${prefix}-fab${fabMenu}__fab .${prefix}-fab__icon { visibility: hidden; transition: none; }
+${fabMenu} > .${prefix}-fab${fabMenu}__fab ${fabMenu}__close { visibility: visible; transition: none; }
 ${fabMenu} > ${list} { display: flex; visibility: visible; transition: none; }
 ${fabMenu} > ${list} > ${fabMenu}__item { opacity: 1; width: auto; transition: none; }
 ${listPosition}
 `;
+  return { menu, menuPosition, listPosition, autoNarrowList };
+};
 
 export function renderFabMenu(host: HTMLElement, config: FabMenuConfig): FabMenuComponent {
   const component = composeFabMenu(config, { open: host.hasAttribute("open"), createMenu });
   if (!component.isOpen()) return component;
+  const { menu, menuPosition, listPosition, autoNarrowList } = buildStyles(PREFIX);
   const style = host.ownerDocument.createElement("style");
   const mode = config.presentation ?? getComponentDefaults("fab-menu")?.presentation ?? FAB_MENU_PRESENTATIONS.AUTO;
   if (component.getPresentation() === "menu") {

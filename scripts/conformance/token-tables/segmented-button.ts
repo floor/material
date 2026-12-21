@@ -26,7 +26,7 @@ const tables: ComponentTables = {
     "state-layer": "state layer",
     "hover.state-layer": "state layer",
     "focus.state-layer": "state layer",
-    "pressed.state-layer": "state layer",
+    "pressed.state-layer": "ripple wave",
     "disabled.state-layer": "state layer",
   },
   cases: [

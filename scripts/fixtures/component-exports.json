@@ -1242,6 +1242,11 @@
       "status": "public"
     },
     {
+      "name": "getPrefix",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "hasAttribute",
       "kind": "value",
       "status": "public"
@@ -1462,6 +1467,11 @@
     },
     {
       "name": "setIcons",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setPrefix",
       "kind": "value",
       "status": "public"
     },
@@ -6458,6 +6468,11 @@
     {
       "name": "TOOLTIP_VARIANTS",
       "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TooltipAction",
+      "kind": "type",
       "status": "public"
     },
     {

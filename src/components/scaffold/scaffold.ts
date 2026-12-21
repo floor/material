@@ -7,7 +7,7 @@ import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, marginsOf, paneLabel, PANES, paneOrder } from "./controller";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
-import { EXTRA_WIDTH_OPTION, paneWidth, paneWidths } from "./pane-widths";
+import { extraWidthOption, paneWidth, paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
 import type {
   ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
@@ -85,7 +85,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   if (extra) {
     if (options.extraOpen) root.setAttribute("data-extra-open", "");
     const width = paneWidth(options.extraWidth);
-    if (width !== undefined) root.style.setProperty(EXTRA_WIDTH_OPTION, `${width}px`);
+    if (width !== undefined) root.style.setProperty(extraWidthOption(), `${width}px`);
   }
 
   const declared = new Set<string>(options.paneBars);

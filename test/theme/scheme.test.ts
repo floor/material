@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import * as theme from "../../src/theme";
 import {
   applyScheme,
@@ -6,9 +7,11 @@ import {
   createScheme,
   expressive,
   fidelity,
+  fruitSalad,
   Hct,
   monochrome,
   neutral,
+  rainbow,
   tonalSpot,
   vibrant,
   type DynamicScheme,
@@ -63,6 +66,8 @@ const VARIANTS: Record<ThemeVariant, SchemeFactory> = {
   content,
   neutral,
   monochrome,
+  rainbow,
+  "fruit-salad": fruitSalad,
 };
 
 /** The reference: DynamicScheme constructed directly with each Variant enum value. */
@@ -74,6 +79,8 @@ const SCHEME_VARIANTS: Record<ThemeVariant, (source: Hct, dark: boolean, contras
   content: (sourceColorHct, isDark, contrastLevel) => new VendorDynamicScheme({ sourceColorHct, variant: Variant.CONTENT, isDark, contrastLevel }),
   neutral: (sourceColorHct, isDark, contrastLevel) => new VendorDynamicScheme({ sourceColorHct, variant: Variant.NEUTRAL, isDark, contrastLevel }),
   monochrome: (sourceColorHct, isDark, contrastLevel) => new VendorDynamicScheme({ sourceColorHct, variant: Variant.MONOCHROME, isDark, contrastLevel }),
+  rainbow: (sourceColorHct, isDark, contrastLevel) => new VendorDynamicScheme({ sourceColorHct, variant: Variant.RAINBOW, isDark, contrastLevel }),
+  "fruit-salad": (sourceColorHct, isDark, contrastLevel) => new VendorDynamicScheme({ sourceColorHct, variant: Variant.FRUIT_SALAD, isDark, contrastLevel }),
 };
 
 test("every variant, mode and contrast level matches the reference constructor call", () => {
@@ -95,7 +102,7 @@ test("every variant, mode and contrast level matches the reference constructor c
       }
     }
   }
-  expect(compared).toBe(210);
+  expect(compared).toBe(270);
 });
 
 test("the entry exports variant factories, not the scheme classes", () => {
@@ -164,6 +171,43 @@ test("the default seed's scheme matches the pinned reference values", () => {
     const roles = rolesOf(createSchemeByName("#6750a4", { mode }));
     expect(roles, mode).toEqual(REFERENCE[mode]);
     expect(Object.keys(roles).sort()).toEqual(Object.keys(REFERENCE[mode]).sort());
+  }
+});
+
+/** The prebuilt theme sheet's role values, light and dark, as generated. */
+function prebuiltRoles(name: string): Record<"light" | "dark", Record<string, string>> {
+  const text = readFileSync(`src/styles/themes/_${name}.scss`, "utf8");
+  const [lightText, darkText] = text.split('&[data-theme-mode="dark"]');
+  const parse = (block: string): Record<string, string> => {
+    const roles: Record<string, string> = {};
+    for (const match of block.matchAll(/--#\{\$prefix\}-sys-color-([a-z-]+): (#[0-9a-f]{6});/g)) roles[match[1]!] = match[2]!;
+    return roles;
+  };
+  return { light: parse(lightText!), dark: parse(darkText ?? "") };
+}
+
+test("the baseline seed rebuilds the prebuilt rainbow and fruit-salad role values", () => {
+  for (const variant of ["rainbow", "fruit-salad"] as const) {
+    const prebuilt = prebuiltRoles(variant);
+    for (const mode of ["light", "dark"] as const) {
+      const roles = rolesOf(createSchemeByName("#6750a4", { variant, mode }));
+      for (const role of SCHEME_ROLES) {
+        if (role === "surface-tint") continue;
+        expect(prebuilt[mode][role], `${variant} ${mode} ${role} missing from the sheet`).toBeDefined();
+        expect(roles[role], `${variant} ${mode} ${role}`).toBe(prebuilt[mode][role]);
+      }
+    }
+  }
+});
+
+test("a non-baseline seed gives rainbow and fruit-salad their own roles, distinct from tonal spot", () => {
+  for (const variant of ["rainbow", "fruit-salad"] as const) {
+    for (const mode of ["light", "dark"] as const) {
+      const variantRoles = rolesOf(createSchemeByName("#9a7a3e", { variant, mode }));
+      const tonal = rolesOf(createSchemeByName("#9a7a3e", { variant: "tonal-spot", mode }));
+      expect(variantRoles, `${variant} ${mode}`).not.toEqual(tonal);
+      expect(variantRoles.primary, `${variant} ${mode} primary`).not.toBe(tonal.primary);
+    }
   }
 });
 

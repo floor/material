@@ -1,0 +1,988 @@
+// Read the merge evidence for one pull request from GitHub and post the
+// `merge-evidence` commit status on its head. It never checks out or runs the
+// pull request's code: every input comes from the GitHub API.
+import { readFileSync } from "node:fs";
+import { posix } from "node:path";
+import {
+  checkRequiredJobs,
+  isOutsideContributor,
+  listOpenPulls,
+  matchesPullRequestRun,
+  otherOpenPullsAtHead,
+  readCommitAgentTrailer,
+  requiresOutsideCommitTrailer,
+  type JobSummary,
+  type OpenPullHead,
+} from "./main-ci-proof";
+import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+
+export type { JobSummary };
+
+export interface MergeEvidenceRules {
+  source: { repository: string; path: string; commit: string };
+  repository: string;
+  bases: string[];
+  lanes: Record<string, { reviewers: number; distinctLabs?: boolean }>;
+  corePaths: string[];
+  labs: Record<string, { models: string[] }>;
+  labMatch: string;
+  gateLog: Record<string, unknown>;
+}
+
+export interface Pull {
+  number: number;
+  state: string;
+  draft: boolean;
+  author_association?: string;
+  base: { ref: string; sha: string };
+  head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
+  commits?: number;
+  changed_files?: number;
+  user?: { login?: string; type?: string };
+}
+
+export interface Commit {
+  sha: string;
+  parents?: { sha: string }[];
+  author?: { login?: string } | null;
+  committer?: { login?: string } | null;
+  commit: { message: string };
+}
+
+export interface Comment {
+  id?: number;
+  user?: { login?: string; type?: string };
+  author_association?: string;
+  created_at: string;
+  body: string | null;
+  isMinimized?: boolean;
+}
+
+export interface Review {
+  id?: number;
+  user?: { login?: string; type?: string };
+  author_association?: string;
+  body: string | null;
+  state: string;
+  commit_id?: string;
+  submitted_at?: string;
+}
+
+export interface CompareInfo {
+  status: string;
+  ahead_by?: number;
+  behind_by?: number;
+}
+
+export interface RunInfo {
+  id: number | string;
+  name?: string;
+  path?: string;
+  event?: string;
+  status: string;
+  conclusion: string | null;
+  head_sha: string;
+  head_branch?: string;
+  head_repository?: { id?: number } | null;
+  pull_requests?: { number: number }[];
+  html_url?: string;
+}
+
+export interface GateLogRow {
+  gate: string;
+  command: string;
+  result: string;
+  seconds: number;
+}
+
+export interface ParsedGateLog {
+  rows: GateLogRow[];
+  head?: string;
+  next?: string;
+  lane?: string;
+  engines?: string;
+  size?: string;
+  fullCi: string[];
+  result?: string;
+  total?: number;
+  signatureLab: string | null;
+  gaps: string[];
+}
+
+export interface EvidenceInput {
+  rules: MergeEvidenceRules;
+  head: string;
+  pull: Pull;
+  branchTip: string;
+  changedFiles: string[];
+  fileCount?: number;
+  extraCorePaths?: string[];
+  openPulls?: OpenPullHead[];
+  headRuns?: RunInfo[];
+  commits: Commit[];
+  comments: Comment[];
+  reviews: Review[];
+  compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
+  run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
+  runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
+}
+
+export interface EvidenceResult {
+  ok: boolean;
+  gaps: string[];
+  lane?: string;
+  reviewerLabs: string[];
+  authorLabs: string[];
+  fullCi: string[];
+  behindBy: number | null;
+}
+
+type GateLogRules = {
+  marker?: string;
+  header?: string;
+  head?: string;
+  next?: string;
+  lane?: string;
+  row?: string;
+  engines?: string;
+  size?: string;
+  fullCi?: string;
+  result?: string;
+  total?: string;
+  signature?: string;
+};
+
+const CI_WORKFLOW_NAME = "CI";
+const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
+const AGENT_LINE = /^\s*(?:\*\*)?Agent:\s*(?:\*\*)?\s*(.+?)\s*$/mi;
+const APPROVE_LINE = /^\s*(?:[*_`~]+)?(?:approve[ds]?|sign(?:ed)?|lgtm)\b/i;
+const CHANGES_LINE = /^\s*(?:[*_`~]+)?(?:changes\s+(?:needed|requested)|request(?:ed)?\s+changes|blocking|blocked|do\s+not\s+merge|not\s+approved)\b/i;
+
+/** The first Agent line's text (model · role) in a comment, review or commit message. */
+export const agentLineOf = (body: string | null | undefined): string | null => {
+  const match = (body ?? "").match(AGENT_LINE);
+  return match ? match[1]!.trim() : null;
+};
+
+/** Map an Agent line to its lab: the first lab whose model prefixes the model text before " · ". */
+export const labOf = (agentText: string, rules: MergeEvidenceRules): string | null => {
+  const model = agentText.split("·", 1)[0]!.trim().toLowerCase();
+  if (!model) return null;
+  for (const [lab, entry] of Object.entries(rules.labs)) {
+    if ((entry.models ?? []).some(prefix => model.startsWith(prefix.toLowerCase()))) return lab;
+  }
+  return null;
+};
+
+export { readCommitAgentTrailer as commitAgentTrailer };
+/** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
+export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules): string[] => {
+  const labs: string[] = [];
+  for (const commit of commits) {
+    if ((commit.parents?.length ?? 0) > 1) continue;
+    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (!model) continue;
+    const lab = labOf(model, rules);
+    if (lab && !labs.includes(lab)) labs.push(lab);
+  }
+  return labs;
+};
+
+const lineMatches = (pattern: string | undefined, lines: string[]): RegExpMatchArray[] => {
+  if (!pattern) return [];
+  let regex: RegExp;
+  try {
+    regex = new RegExp(pattern);
+  } catch {
+    return [];
+  }
+  const matches: RegExpMatchArray[] = [];
+  for (const line of lines) {
+    const match = line.match(regex);
+    if (match) matches.push(match);
+  }
+  return matches;
+};
+
+/** Parse one gate log v1 comment against the vendored rules. */
+export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGateLog => {
+  const spec = rules.gateLog as GateLogRules;
+  const lines = body.split(/\r?\n/);
+  const gaps: string[] = [];
+  const parsed: ParsedGateLog = { rows: [], fullCi: [], signatureLab: null, gaps };
+
+  if (!spec.marker || !body.includes(spec.marker)) gaps.push("marker missing");
+  if (lineMatches(spec.header, lines).length !== 1) gaps.push("Gate log v1 header missing or repeated");
+
+  const one = (pattern: string | undefined, label: string): string | undefined => {
+    const matches = lineMatches(pattern, lines);
+    if (matches.length === 0) {
+      gaps.push(`${label} missing`);
+      return undefined;
+    }
+    if (matches.length > 1) gaps.push(`${label} appears ${matches.length} times`);
+    return (matches[0]![1] ?? matches[0]![0]).trim();
+  };
+  parsed.head = one(spec.head, "Head");
+  parsed.next = one(spec.next, "Next");
+  parsed.lane = one(spec.lane, "Lane");
+  parsed.engines = one(spec.engines, "Engines");
+  parsed.size = one(spec.size, "Size");
+  parsed.result = one(spec.result, "Result");
+  const total = one(spec.total, "Total");
+  if (total !== undefined) {
+    const value = Number.parseInt(total, 10);
+    if (Number.isFinite(value)) parsed.total = value;
+    else gaps.push("Total is not a number");
+  }
+
+  const rowPattern = spec.row;
+  let rowRegex: RegExp | null = null;
+  if (rowPattern) {
+    try {
+      rowRegex = new RegExp(rowPattern);
+    } catch {
+      gaps.push("row pattern cannot be read");
+    }
+  }
+  for (const line of lines) {
+    if (!line.trimStart().startsWith("|")) continue;
+    const rowMatch = rowRegex?.exec(line);
+    if (rowMatch) {
+      const [, gate, command, result, seconds] = rowMatch;
+      parsed.rows.push({ gate: gate!, command: command!.trim(), result: result!, seconds: Number(seconds) });
+      if (result === "fail") gaps.push(`row failed: ${gate} ${command!.trim()}`);
+      continue;
+    }
+    const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+    const header = cells[0]?.toLowerCase() === "gate" && cells.some(cell => /^command$/i.test(cell));
+    const separator = cells.length > 0 && cells.every(cell => /^:?-+:?$/.test(cell));
+    if (!header && !separator) gaps.push(`malformed row: ${line.trim()}`);
+  }
+  if (parsed.rows.length === 0) gaps.push("no rows");
+
+  if (parsed.engines !== undefined) {
+    const hasBrowserRow = parsed.rows.some(row => row.gate === "browser");
+    if (hasBrowserRow && parsed.engines === "none") gaps.push("Engines: none with a browser row");
+    if (!hasBrowserRow && parsed.engines !== "none") gaps.push("Engines must be none when there is no browser row");
+  }
+
+  if (parsed.result !== undefined && parsed.result !== "pass") gaps.push(`Result is ${parsed.result}`);
+
+  const signaturePattern = spec.signature ?? "^\\*\\*Agent:\\*\\* (.+?) · (.+)$";
+  const signatures = lineMatches(signaturePattern, lines);
+  if (signatures.length === 0) gaps.push("Agent signature missing");
+  for (const match of signatures) {
+    const agent = `${match[1]!.trim()} · ${match[2]!.trim()}`;
+    parsed.signatureLab = labOf(agent, rules);
+    if (!parsed.signatureLab) gaps.push(`signature model ${JSON.stringify(match[1]!.trim())} has no known lab`);
+  }
+
+  const fullCi: string[] = [];
+  const addFullCi = (id: string): void => {
+    if (!fullCi.includes(id)) fullCi.push(id);
+  };
+  for (const match of lineMatches(spec.fullCi, lines)) addFullCi(match[1]!.trim());
+  for (const match of body.matchAll(/\bCI run\s+(\d{8,})\b/gi)) addFullCi(match[1]!);
+  parsed.fullCi = fullCi;
+
+  return parsed;
+};
+
+const hexBoundary = (char: string | undefined): boolean => char !== undefined && /[0-9a-f]/i.test(char);
+const containsFullHead = (line: string, head: string): boolean => {
+  const lower = line.toLowerCase();
+  const needle = head.toLowerCase();
+  if (needle.length !== 40) return false;
+  for (let at = lower.indexOf(needle); at !== -1; at = lower.indexOf(needle, at + 1)) {
+    if (!hexBoundary(lower[at - 1]) && !hexBoundary(lower[at + needle.length])) return true;
+  }
+  return false;
+};
+
+const NUMBERED_FINDING_LINE = /^\s*1\.\s+\S/m;
+
+/** The last verdict whose own line carries the exact full head sha, or numbered findings (1. ...) with the full head sha and no approve line. */
+const commentVerdict = (body: string, head: string): "approve" | "changes" | null => {
+  let verdict: "approve" | "changes" | null = null;
+  for (const line of body.split(/\r?\n/)) {
+    const kind = APPROVE_LINE.test(line) ? "approve" : CHANGES_LINE.test(line) ? "changes" : null;
+    if (kind && containsFullHead(line, head)) verdict = kind;
+  }
+  if (verdict === null && NUMBERED_FINDING_LINE.test(body) && containsFullHead(body, head)) {
+    return "changes";
+  }
+  return verdict;
+};
+
+/**
+ * GitHub REST API pagination caps:
+ * - List commits on a pull request: max 250 commits
+ *   https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request
+ * - List pull requests files: max 3000 files
+ *   https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files
+ */
+export const PR_COMMITS_CAP = 250;
+export const PR_FILES_CAP = 3000;
+
+/** The gate's own files are always core, even if edited out of the vendored rules. */
+export const GATE_CORE_PATHS: readonly string[] = [
+  "scripts/merge-evidence.ts",
+  ".github/merge-evidence-rules.json",
+  "scripts/main-ci-proof.ts",
+  "scripts/pr-policy-signal.ts",
+  "scripts/release/backport-label.ts",
+];
+
+/** Our signatures and gate logs come from the organization account (owner or member). */
+const TRUSTED_ASSOCIATIONS = new Set(["OWNER", "MEMBER"]);
+const trustedAuthor = (item: { author_association?: string }): boolean =>
+  TRUSTED_ASSOCIATIONS.has(item.author_association ?? "");
+
+const compileGlob = (glob: string): RegExp => {
+  let source = "^";
+  for (let i = 0; i < glob.length; i++) {
+    const char = glob[i]!;
+    if (char === "*") {
+      if (glob[i + 1] === "*") {
+        source += ".*";
+        i++;
+      } else {
+        source += "[^/]*";
+      }
+    } else if (char === "?") {
+      source += "[^/]";
+    } else {
+      source += char.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    }
+  }
+  return new RegExp(`${source}$`);
+};
+
+/** Derive the lane from the pull request's changed files against the rules' corePaths, built-in gate paths and resolved base theme imports. */
+export const laneOfChangedFiles = (
+  changedFiles: string[],
+  rules: MergeEvidenceRules,
+  extraCorePaths: readonly string[] = [],
+): "fast" | "core" => {
+  const patterns = (Array.isArray(rules.corePaths) ? rules.corePaths : []).map(compileGlob);
+  const extra = new Set([...GATE_CORE_PATHS, ...extraCorePaths]);
+  return changedFiles.some(file => extra.has(file) || patterns.some(pattern => pattern.test(file))) ? "core" : "fast";
+};
+
+const RELATIVE_IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
+
+/** Resolve files under src/theme/ transitively imported by scripts/generate-themes.ts at the PR's base. */
+export const resolveThemeCorePaths = async (
+  readBaseFile: (path: string) => Promise<string | null>,
+): Promise<string[]> => {
+  const entry = "scripts/generate-themes.ts";
+  const entryText = await readBaseFile(entry);
+  if (entryText === null) throw new Error(`${entry} could not be read at base`);
+
+  const resolved = new Set<string>();
+  const visited = new Set<string>([entry]);
+  const queue: { path: string; text: string }[] = [{ path: entry, text: entryText }];
+
+  while (queue.length > 0) {
+    const current = queue.pop()!;
+    for (const match of current.text.matchAll(RELATIVE_IMPORT)) {
+      const spec = match[1]!;
+      if (!spec.startsWith(".")) continue;
+      const base = posix.normalize(posix.join(posix.dirname(current.path), spec));
+      if (base !== "src/theme" && !base.startsWith("src/theme/")) continue;
+      const hasExt = /\.(?:ts|tsx|js|mjs)$/.test(base);
+      const candidates = hasExt
+        ? [base]
+        : [`${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.mjs`, `${base}/index.ts`, `${base}/index.js`];
+      for (const candidate of candidates) {
+        if (visited.has(candidate)) break;
+        const text = await readBaseFile(candidate);
+        if (text === null) continue;
+        visited.add(candidate);
+        resolved.add(candidate);
+        queue.push({ path: candidate, text });
+        break;
+      }
+    }
+  }
+  return [...resolved].sort();
+};
+
+const LANE_RANK: Record<string, number> = { fast: 1, core: 2 };
+const stricterLane = (derived: "fast" | "core", logged: "fast" | "core"): "fast" | "core" =>
+  LANE_RANK[derived]! >= LANE_RANK[logged]! ? derived : logged;
+
+interface SignatureEvent {
+  lab: string;
+  verdict: "approve" | "changes";
+  at: string;
+  seq: number;
+}
+
+const signatureEvents = (comments: Comment[], reviews: Review[], rules: MergeEvidenceRules, head: string): SignatureEvent[] => {
+  const events: SignatureEvent[] = [];
+  const marker = String(rules.gateLog.marker ?? "");
+  let seq = 0;
+  for (const comment of comments) {
+    if (comment.isMinimized) continue;
+    if (!trustedAuthor(comment)) continue;
+    const body = comment.body ?? "";
+    if (marker && body.includes(marker)) continue;
+    const line = agentLineOf(body);
+    const lab = line ? labOf(line, rules) : null;
+    if (!lab) continue;
+    const verdict = commentVerdict(body, head);
+    if (!verdict) continue;
+    events.push({ lab, verdict, at: comment.created_at ?? "", seq: seq++ });
+  }
+  for (const review of reviews) {
+    if (!trustedAuthor(review)) continue;
+    if (review.commit_id !== head) continue;
+    if (!["APPROVED", "CHANGES_REQUESTED", "COMMENTED"].includes(review.state)) continue;
+    const line = agentLineOf(review.body);
+    const lab = line ? labOf(line, rules) : null;
+    if (!lab) continue;
+    let verdict: "approve" | "changes" | null = null;
+    if (review.state === "APPROVED") verdict = "approve";
+    else if (review.state === "CHANGES_REQUESTED") verdict = "changes";
+    else verdict = commentVerdict(review.body ?? "", head);
+    if (!verdict) continue;
+    events.push({ lab, verdict, at: review.submitted_at ?? "", seq: seq++ });
+  }
+  return events;
+};
+
+const statusOf = async (compare: EvidenceInput["compare"], base: string, head: string): Promise<CompareInfo | null> => {
+  try {
+    return await compare(base, head);
+  } catch {
+    return null;
+  }
+};
+
+/** The complete evidence check; returns every gap instead of stopping at the first. */
+export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
+  const { rules, head, pull, branchTip, changedFiles, commits, comments, reviews } = input;
+  const gaps: string[] = [];
+
+  if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
+  if (pull.draft) gaps.push("PR is a draft");
+  if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
+  if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
+
+  const commitCount = Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
+  if (commitCount >= PR_COMMITS_CAP) {
+    gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
+  }
+  const fileCount = Math.max(input.fileCount ?? changedFiles.length, typeof pull.changed_files === "number" ? pull.changed_files : 0);
+  if (fileCount >= PR_FILES_CAP) {
+    gaps.push(`PR files reached GitHub API cap (${fileCount} >= ${PR_FILES_CAP}); full file list cannot be verified`);
+  }
+
+  if (Array.isArray(input.openPulls)) {
+    const otherOpenPrs = otherOpenPullsAtHead(input.openPulls, head, pull.number);
+    if (otherOpenPrs.length > 0) {
+      gaps.push(`head ${head.slice(0, 12)} is carried by multiple open PRs (also #${otherOpenPrs.join(", #")}); status is per commit`);
+    }
+  }
+
+  const outsidePr = isOutsideContributor(pull);
+  const authors = authorLabs(commits, rules);
+  let unattributedCommits = 0;
+  for (const commit of commits) {
+    if ((commit.parents?.length ?? 0) > 1) continue;
+    const model = readCommitAgentTrailer(commit.commit?.message);
+    if (model !== null) {
+      if (!labOf(model, rules)) {
+        unattributedCommits++;
+        gaps.push(`commit ${commit.sha.slice(0, 12)} has unrecognized Agent trailer ${JSON.stringify(model)}`);
+      }
+      continue;
+    }
+    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
+      unattributedCommits++;
+      gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+    }
+  }
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
+    gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
+  }
+  const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
+  if (!hasCorePaths) gaps.push("rules have no corePaths to derive the lane");
+  const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
+
+  let loggedLane: string | undefined;
+  let next: string | undefined;
+  let fullCi: string[] = [];
+
+  if (outsidePr) {
+    const matchingCi = (input.headRuns ?? [])
+      .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
+      .sort((a, b) => Number(b.id) - Number(a.id));
+    const latestCi = matchingCi[0];
+    if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
+      gaps.push(`outside PR requires a green pull_request CI run at head ${head.slice(0, 12)}`);
+    } else {
+      const id = String(latestCi.id);
+      let jobs: JobSummary[] | null = null;
+      try {
+        jobs = await input.runJobs(id);
+      } catch {
+        jobs = null;
+      }
+      if (!jobs) {
+        gaps.push(`outside PR CI run ${id} jobs could not be read`);
+      } else {
+        // The workflow's aggregate knows which browser and comparator jobs
+        // were required. A local-gate shortcut can also report green, but its
+        // changes job never classified the pull request.
+        const changes = jobs.find((job) => job.name === "changes");
+        const aggregate = jobs.find((job) => job.name === "ci-ok");
+        if (changes?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} changes classification: ${changes?.conclusion ?? "missing"}`);
+        } else if (aggregate?.conclusion !== "success") {
+          gaps.push(`outside PR CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
+        } else {
+          fullCi = [id];
+        }
+      }
+    }
+  } else {
+    const marker = String(rules.gateLog.marker ?? "");
+    const gateComments = comments.filter(comment =>
+      !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+    const atHead = gateComments
+      .map(comment => ({ comment, parsed: parseGateLog(comment.body ?? "", rules) }))
+      .filter(entry => entry.parsed.head === head);
+
+    if (gateComments.length === 0) {
+      gaps.push("no gate log v1 comment on the PR");
+    } else if (atHead.length === 0) {
+      gaps.push(`no gate log v1 comment at head ${head}`);
+    } else if (atHead.length > 1) {
+      gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
+    } else {
+      const { parsed } = atHead[0]!;
+      gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
+      loggedLane = parsed.lane;
+      next = parsed.next;
+      fullCi = parsed.fullCi;
+      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+        gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
+      }
+      if (next) {
+        const headContains = await statusOf(input.compare, next, head);
+        if (!headContains || !["ahead", "identical"].includes(headContains.status)) {
+          gaps.push(`head ${head.slice(0, 12)} does not contain gate log Next ${next.slice(0, 12)}`);
+        }
+        const baseContains = await statusOf(input.compare, next, branchTip);
+        if (!baseContains || !["ahead", "identical"].includes(baseContains.status)) {
+          gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
+        }
+      }
+      for (const id of fullCi) {
+        const run = await input.run(id);
+        if (!run) {
+          gaps.push(`named full CI run ${id} could not be read`);
+        } else if (run.name !== CI_WORKFLOW_NAME || run.path !== CI_WORKFLOW_PATH) {
+          gaps.push(`named full CI run ${id} is workflow ${JSON.stringify(run.name ?? "unknown")}, not the CI workflow`);
+        } else if (run.head_sha !== head) {
+          gaps.push(`named full CI run ${id} is for ${run.head_sha.slice(0, 12)}, not head ${head.slice(0, 12)}`);
+        } else if (run.status !== "completed") {
+          gaps.push(`named full CI run ${id} is ${run.status}, not completed`);
+        } else if (run.conclusion !== "success") {
+          gaps.push(`named full CI run ${id} conclusion is ${run.conclusion ?? "none"}, not success`);
+        } else {
+          let jobs: JobSummary[] | null = null;
+          try {
+            jobs = await input.runJobs(id);
+          } catch {
+            jobs = null;
+          }
+          if (!jobs) {
+            gaps.push(`named full CI run ${id} jobs could not be read`);
+          } else {
+            const badFamilies = checkRequiredJobs(jobs);
+            if (badFamilies.length > 0) {
+              gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const lane = outsidePr
+    ? derivedLane
+    : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
+
+  let reviewerLabs: string[] = [];
+  if (!outsidePr) {
+    const events = signatureEvents(comments, reviews, rules, head);
+    const latest = new Map<string, SignatureEvent>();
+    for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
+    reviewerLabs = [...latest.values()]
+      .filter(event => event.verdict === "approve" && !authors.includes(event.lab))
+      .map(event => event.lab)
+      .sort();
+    const changesRequested = [...latest.values()]
+      .filter(event => event.verdict === "changes")
+      .map(event => event.lab)
+      .sort();
+    if (changesRequested.length > 0) {
+      gaps.push(`changes needed at head from ${changesRequested.join(", ")}`);
+    }
+
+    if (lane !== undefined) {
+      const laneRule = rules.lanes[lane];
+      if (!laneRule) {
+        gaps.push(`rules have no lane ${lane}`);
+      } else if (reviewerLabs.length < laneRule.reviewers) {
+        gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
+    }
+  }
+
+  const behindCompare = await statusOf(input.compare, branchTip, head);
+  let behindBy: number | null = null;
+  if (!behindCompare) {
+    gaps.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} unavailable: behind count unknown`);
+  } else if (typeof behindCompare.behind_by !== "number") {
+    gaps.push(`base comparison ${branchTip.slice(0, 12)}...${head.slice(0, 12)} returned no behind count`);
+  } else {
+    behindBy = Math.max(0, behindCompare.behind_by);
+  }
+
+  return { ok: gaps.length === 0, gaps, lane, reviewerLabs, authorLabs: authors, fullCi, behindBy };
+};
+
+export const statusDescription = (ok: boolean, gaps: string[]): string => {
+  const text = ok ? "Merge evidence passes at this head" : (gaps.join("; ") || "Merge evidence missing");
+  return text.length <= 140 ? text : `${text.slice(0, 137).trimEnd()}...`;
+};
+
+export const prNumberFromEvent = (eventName: string, payload: unknown): number | null => {
+  const data = payload as { issue?: { number?: unknown; pull_request?: unknown } } | null;
+  if (eventName !== "issue_comment" || !data?.issue?.pull_request) return null;
+  const number = data.issue.number;
+  return typeof number === "number" && Number.isSafeInteger(number) && number > 0 ? number : null;
+};
+
+type Request = PrSignalRequest;
+
+const list = async <T>(api: Request, path: string): Promise<T[]> => {
+  const values: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await api(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`);
+    if (!response.ok) throw new Error(`${path} page ${page} returned ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error(`${path} page ${page} did not return a JSON array`);
+    values.push(...(data as T[]));
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+};
+
+const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] | null> => {
+  const jobs: JobSummary[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`actions/runs/${id}/jobs?per_page=100&page=${page}`);
+    if (response.status === 404) return null;
+    const data = await readJson<{ total_count?: number; jobs?: { name?: unknown; conclusion?: unknown }[] }>(response, `run ${id} jobs`);
+    if (!Array.isArray(data.jobs)) throw new Error(`run ${id} jobs page ${page} did not return a jobs array`);
+    const pageJobs = data.jobs;
+    for (const job of pageJobs) {
+      jobs.push({ name: String(job.name ?? ""), conclusion: typeof job.conclusion === "string" ? job.conclusion : null });
+    }
+    if (pageJobs.length < 100 || jobs.length >= (data.total_count ?? jobs.length)) return jobs;
+  }
+};
+
+const branchPath = (branch: string): string => branch.split("/").map(encodeURIComponent).join("/");
+
+const COMMENTS_QUERY = `
+query($owner: String!, $name: String!, $number: Int!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          databaseId
+          author { login }
+          authorAssociation
+          createdAt
+          body
+          isMinimized
+        }
+      }
+    }
+  }
+}`;
+
+const listCommentsGraphQL = async (
+  repository: string,
+  token: string,
+  pr: number,
+  base: string,
+): Promise<Comment[]> => {
+  const [owner, name] = repository.split("/");
+  if (!owner || !name) throw new Error(`invalid repository ${repository}`);
+  const comments: Comment[] = [];
+  let after: string | null = null;
+  for (let page = 1; ; page++) {
+    const response = await fetch(`${base}/graphql`, {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query: COMMENTS_QUERY, variables: { owner, name, number: pr, after } }),
+    });
+    if (!response.ok) throw new Error(`graphql comments page ${page} returned ${response.status}`);
+    const payload = await response.json() as {
+      errors?: { message?: string }[];
+      data?: {
+        repository?: {
+          pullRequest?: {
+            comments?: {
+              pageInfo?: { hasNextPage?: boolean; endCursor?: string | null };
+              nodes?: {
+                databaseId?: number;
+                author?: { login?: string } | null;
+                authorAssociation?: string;
+                createdAt?: string;
+                body?: string | null;
+                isMinimized?: boolean;
+              }[];
+            };
+          };
+        };
+      };
+    };
+    if (Array.isArray(payload.errors) && payload.errors.length > 0) {
+      throw new Error(`graphql comments page ${page} failed: ${payload.errors.map(e => e.message ?? "error").join("; ")}`);
+    }
+    const conn = payload.data?.repository?.pullRequest?.comments;
+    if (!conn || !Array.isArray(conn.nodes)) {
+      throw new Error(`graphql comments page ${page} returned no comments connection`);
+    }
+    for (const node of conn.nodes) {
+      comments.push({
+        id: node.databaseId,
+        user: node.author ? { login: node.author.login } : undefined,
+        author_association: node.authorAssociation,
+        created_at: node.createdAt ?? "",
+        body: node.body ?? null,
+        isMinimized: Boolean(node.isMinimized),
+      });
+    }
+    if (!conn.pageInfo?.hasNextPage) return comments;
+    after = conn.pageInfo.endCursor ?? null;
+  }
+};
+
+const readJson = async <T>(response: Response, label: string): Promise<T> => {
+  if (!response.ok) throw new Error(`${label} returned ${response.status}`);
+  return await response.json() as T;
+};
+
+export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number> {
+  const args = process.argv.slice(2);
+  const argValue = (name: string): string | undefined => {
+    const index = args.indexOf(name);
+    return index >= 0 ? args[index + 1] : undefined;
+  };
+  const rulesPath = argValue("--rules") ?? env.MERGE_EVIDENCE_RULES ?? ".github/merge-evidence-rules.json";
+  const rules = JSON.parse(readFileSync(rulesPath, "utf8")) as MergeEvidenceRules;
+  const token = env.GITHUB_TOKEN;
+  if (!token) throw new Error("GITHUB_TOKEN is required");
+  const repository = env.GITHUB_REPOSITORY || rules.repository;
+  if (repository !== rules.repository) throw new Error(`repository ${repository} does not match vendored rules ${rules.repository}`);
+
+  const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
+  const request = prPolicyRequest(repository, token, apiBase);
+  let pr = Number(argValue("--pr"));
+  let pull: Pull | undefined;
+  if (!Number.isSafeInteger(pr) || pr < 1) {
+    const eventName = env.GITHUB_EVENT_NAME ?? "";
+    const payload = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
+    if (eventName === "workflow_run") {
+      const current = await resolvePrPolicySignal<Pull & SignalPull>(request, payload, repository, { allowReview: true });
+      if (!current) {
+        console.log("merge-evidence: signal does not identify a current pull request");
+        return 0;
+      }
+      pull = current;
+      pr = pull.number;
+    } else {
+      const fromEvent = prNumberFromEvent(eventName, payload);
+      if (fromEvent === null) {
+        console.error(`merge-evidence: no pull request in ${eventName || "the event"}`);
+        return 2;
+      }
+      pr = fromEvent;
+    }
+  }
+
+  if (!pull) {
+    const pullResponse = await request(`pulls/${pr}`);
+    if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
+    pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
+  }
+  const head = pull.head.sha;
+  const baseSha = pull.base.sha;
+  const readBaseFile = async (filePath: string): Promise<string | null> => {
+    const encoded = filePath.split("/").map(encodeURIComponent).join("/");
+    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
+    if (response.status === 404) return null;
+    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
+    if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
+    return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
+  };
+  const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
+    ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
+    : undefined;
+
+  let result: EvidenceResult;
+  try {
+    const outsidePr = isOutsideContributor(pull);
+    const settled = await Promise.allSettled([
+      list<Commit>(request, `pulls/${pr}/commits`),
+      listCommentsGraphQL(repository, token, pr, apiBase),
+      list<Review>(request, `pulls/${pr}/reviews`),
+      list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
+      request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
+      resolveThemeCorePaths(readBaseFile),
+      listOpenPulls(request),
+      outsidePr
+        ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
+          const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
+          if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
+          return data.workflow_runs;
+        })
+        : Promise.resolve<RunInfo[]>([]),
+    ]);
+    for (const outcome of settled) {
+      if (outcome.status === "rejected") throw outcome.reason;
+    }
+    const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
+      (settled[0] as PromiseFulfilledResult<Commit[]>).value,
+      (settled[1] as PromiseFulfilledResult<Comment[]>).value,
+      (settled[2] as PromiseFulfilledResult<Review[]>).value,
+      (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+      (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
+      (settled[5] as PromiseFulfilledResult<string[]>).value,
+      (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
+      (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
+    ];
+
+    const changedFiles = files.flatMap(file =>
+      typeof file.previous_filename === "string" && file.previous_filename
+        ? [file.filename, file.previous_filename]
+        : [file.filename]);
+
+    result = await verifyEvidence({
+      rules,
+      head,
+      pull,
+      branchTip: branch.commit.sha,
+      changedFiles,
+      fileCount: files.length,
+      extraCorePaths,
+      openPulls,
+      headRuns,
+      commits,
+      comments,
+      reviews,
+      compare: async (base, h) => {
+        const response = await request(`compare/${base}...${h}`);
+        if (response.status === 404) return null;
+        return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
+      },
+      run: async id => {
+        const response = await request(`actions/runs/${id}`);
+        if (response.status === 404) return null;
+        return await readJson<RunInfo>(response, `run ${id}`);
+      },
+      runJobs: id => listRunJobs(request, id),
+    });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    let statusWriteError: string | null = null;
+    try {
+      const statusResponse = await request(`statuses/${head}`, "POST", {
+        state: "error",
+        context: "merge-evidence",
+        description: statusDescription(false, [`evidence read failed: ${reason}`]),
+        ...(runUrl ? { target_url: runUrl } : {}),
+      });
+      if (!statusResponse.ok) {
+        const body = await statusResponse.text();
+        statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+      }
+    } catch (writeError) {
+      statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+    }
+    if (statusWriteError) {
+      throw new Error(`${reason}; ${statusWriteError}`);
+    }
+    throw error;
+  }
+
+  const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
+  if (result.ok) {
+    console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
+  } else {
+    console.log(`merge-evidence: fail PR #${pr} head ${head}`);
+    for (const gap of result.gaps) console.log(`- ${gap}`);
+  }
+
+  if (env.GITHUB_STEP_SUMMARY) {
+    const lines = [
+      "## Merge evidence",
+      "",
+      `- **Result:** ${result.ok ? "pass" : "fail"}`,
+      `- **PR:** #${pr}`,
+      `- **Head:** ${head}`,
+      `- **Lane:** ${result.lane ?? "unknown"}`,
+      `- **Author lab(s):** ${result.authorLabs.join(", ") || "unknown"}`,
+      `- **Reviewer labs:** ${result.reviewerLabs.join(", ") || "none"}`,
+      `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
+      `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
+      "",
+      result.ok ? "Every merge evidence check passed." : "### Gaps\n",
+      ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
+      "",
+    ];
+    await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+  }
+
+  const latestPullResponse = await request(`pulls/${pr}`);
+  const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
+  if (latestPull.head.sha !== head) {
+    console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+    return 0;
+  }
+
+  const statusResponse = await request(`statuses/${head}`, "POST", {
+    state: result.ok ? "success" : "failure",
+    context: "merge-evidence",
+    description: statusDescription(result.ok, result.gaps),
+    ...(runUrl ? { target_url: runUrl } : {}),
+  });
+  if (!statusResponse.ok) {
+    const body = await statusResponse.text();
+    throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+  }
+  return 0;
+}
+
+if (import.meta.main) {
+  main().then(code => process.exit(code)).catch(error => {
+    console.error(`merge-evidence: ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(2);
+  });
+}
