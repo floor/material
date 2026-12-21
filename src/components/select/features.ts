@@ -579,6 +579,9 @@ const setupCombobox = (
     if (activeElementOf(input) === input) {
       windowBlurred = true;
       focused = false;
+      // An open listbox closes on the window switch as it does on any other
+      // focus loss; keep `keyboard` so the ring returns with the window.
+      if (menu.isOpen()) close(e);
       syncKeyboardFocus();
       return;
     }

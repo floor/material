@@ -392,6 +392,22 @@ try {
           await page.evaluate(() => (window as unknown as { __windowSwitch(): void }).__windowSwitch());
           assertRingShown(await measure(page), secondary, rest.rect, `${tag} tab-window-switch`);
 
+          // Menu open by keyboard -> window switch: closes the menu and keeps the keyboard ring
+          await page.locator("#before").focus();
+          await page.keyboard.press("Tab");
+          await page.keyboard.press("ArrowDown");
+          await waitExpanded(page, true, `${tag} key-open-window-switch`);
+          await page.evaluate(() => (window as unknown as { __windowSwitch(): void }).__windowSwitch());
+          await waitExpanded(page, false, `${tag} key-open-window-switch-close`);
+          assertRingShown(await measure(page), secondary, rest.rect, `${tag} key-open-window-switch`);
+
+          // Menu open by pointer -> window switch: closes the menu, no ring
+          await page.locator(".mtrl-text-field__field").click();
+          await waitExpanded(page, true, `${tag} pointer-open-window-switch`);
+          await page.evaluate(() => (window as unknown as { __windowSwitch(): void }).__windowSwitch());
+          await waitExpanded(page, false, `${tag} pointer-open-window-switch-close`);
+          assertRingHidden(await measure(page), `${tag} pointer-open-window-switch`);
+
           // Mouse click on external button that focuses select by script: no ring
           await page.locator("#focus-btn").click();
           assertRingHidden(await measure(page), `${tag} mouse-btn-focus`);
