@@ -48,14 +48,6 @@ const sheetsM = {
 };
 const pageCssM = `${compileM(...baseStyles)}\n${sheetsM.ripple}\n${sheetsM["text-field"]}\n${sheetsM.menu}\n${sheetsM.select}`;
 
-const componentBuilt = await Bun.build({
-  entrypoints: [resolve(root, "src/components/text-field/index.ts")],
-  target: "browser",
-  format: "esm",
-});
-assert(componentBuilt.success, String(componentBuilt.logs));
-const componentJs = await componentBuilt.outputs[0]!.text();
-
 const elementsBuilt = await Bun.build({
   entrypoints: [resolve(root, "src/elements/index.ts")],
   target: "browser",
@@ -65,11 +57,21 @@ assert(elementsBuilt.success, String(elementsBuilt.logs));
 const elementsJs = await elementsBuilt.outputs[0]!.text();
 
 const tmp = mkdtempSync(join(tmpdir(), "text-field-group-check-"));
+let componentJs = "";
 let mJs = "";
 try {
+  const componentEntry = join(tmp, "component.ts");
+  writeFileSync(componentEntry, [
+    `export * from ${JSON.stringify(resolve(root, "src/components/text-field/index.ts"))};`,
+    `export { createSelect } from ${JSON.stringify(resolve(root, "src/components/select/index.ts"))};`,
+  ].join("\n"));
+  const componentBuilt = await Bun.build({ entrypoints: [componentEntry], target: "browser", format: "esm" });
+  assert(componentBuilt.success, String(componentBuilt.logs));
+  componentJs = await componentBuilt.outputs[0]!.text();
+
   const entry = join(tmp, "entry.ts");
   writeFileSync(entry, [
-    `import * as tf from ${JSON.stringify(resolve(root, "src/components/text-field/index.ts"))};`,
+    `import * as tf from ${JSON.stringify(componentEntry)};`,
     `import * as elements from ${JSON.stringify(resolve(root, "src/elements/index.ts"))};`,
     `import { setPrefix } from ${JSON.stringify(resolve(root, "src/core/config.ts"))};`,
     `export { tf, elements, setPrefix };`,
@@ -94,7 +96,8 @@ const pageHtmlFor = (mode: "default" | "m"): string => {
   if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
   elements.defineSelect();
   window.tfGroup = {
-    createTextField: tf.createTextField ?? tf.default,
+    createTextField: tf.createTextField,
+    createSelect: tf.createSelect,
     createTextFieldGroup: tf.createTextFieldGroup,
     hasElement: typeof elements.defineTextFieldGroup === "function",
   };`
@@ -105,7 +108,8 @@ const pageHtmlFor = (mode: "default" | "m"): string => {
   if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
   elements.defineSelect();
   window.tfGroup = {
-    createTextField: tf.createTextField ?? tf.default,
+    createTextField: tf.createTextField,
+    createSelect: tf.createSelect,
     createTextFieldGroup: tf.createTextFieldGroup,
     hasElement: typeof elements.defineTextFieldGroup === "function",
   };`;
@@ -648,25 +652,41 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
       }, { shapePrefix });
     }
 
-    // A select is a text field with a menu, so it connects like one: the
-    // element, stacked by default between two text fields.
-    {
-      await page.evaluate(() => {
+    // A select is a text field with a menu, so it connects like one, in both
+    // APIs: stacked by default between two text fields.
+    for (const api of ["factory", "element"] as const) {
+      await page.evaluate((api) => {
         const stage = document.getElementById("stage")!;
         stage.dir = "ltr";
-        stage.innerHTML = `<m-text-field-group aria-label="Address"><m-text-field label="Street"></m-text-field>
-          <m-select label="Country" value="fr"><m-select-option value="fr">France</m-select-option><m-select-option value="ca">Canada</m-select-option></m-select>
-          <m-text-field label="Zip"></m-text-field></m-text-field-group>`;
-      });
+        if (api === "element") {
+          stage.innerHTML = `<m-text-field-group aria-label="Address"><m-text-field label="Street"></m-text-field>
+            <m-select label="Country" value="fr"><m-select-option value="fr">France</m-select-option><m-select-option value="ca">Canada</m-select-option></m-select>
+            <m-text-field label="Zip"></m-text-field></m-text-field-group>`;
+          return;
+        }
+        type Create = (config: Record<string, unknown>) => { element: HTMLElement };
+        const { createTextField, createSelect, createTextFieldGroup } = (window as unknown as {
+          tfGroup: Record<"createTextField" | "createSelect" | "createTextFieldGroup", Create>;
+        }).tfGroup;
+        stage.replaceChildren(createTextFieldGroup({
+          ariaLabel: "Address",
+          fields: [
+            createTextField({ label: "Street" }),
+            createSelect({ label: "Country", value: "fr", options: [{ id: "fr", text: "France" }, { id: "ca", text: "Canada" }] }),
+            createTextField({ label: "Zip" }),
+          ],
+        }).element);
+      }, api);
       await settle(page);
       const withSelect = await page.evaluate(() => {
         const fieldClass = (window as unknown as { _fieldClass: string })._fieldClass;
-        return [...document.querySelector("m-text-field-group")!.children].map((el) => {
-          const painted = el.shadowRoot!.querySelector(`.${fieldClass}__input`) as HTMLInputElement;
+        const group = document.getElementById("stage")!.firstElementChild!;
+        return [...group.children].map((el) => {
+          const painted = (el.shadowRoot ?? el).querySelector(`.${fieldClass}__input`) as HTMLInputElement;
           const cs = getComputedStyle(painted);
           const r = el.getBoundingClientRect();
           return {
-            tag: el.localName,
+            role: painted.getAttribute("role"),
             value: painted.value,
             width: r.width,
             top: r.top,
@@ -675,14 +695,16 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
           };
         });
       });
+      const tag = `${engine} ${mode} ${api}`;
+      check(withSelect.length === 3, `${tag} group holds ${withSelect.length} fields, expected 3`);
       const [street, country, zip] = withSelect;
-      check(country!.tag === "m-select" && country!.value === "France", `${engine} ${mode} select in the group shows its value: ${JSON.stringify(country)}`);
-      assertCorners(`${engine} ${mode} field above the select`, street!.corners, [16, 16, 4, 4]);
-      assertCorners(`${engine} ${mode} select in the group`, country!.corners, [4, 4, 4, 4]);
-      assertCorners(`${engine} ${mode} field below the select`, zip!.corners, [4, 4, 16, 16]);
-      assertGap(`${engine} ${mode} above the select`, country!.top - street!.bottom, 2);
-      assertGap(`${engine} ${mode} below the select`, zip!.top - country!.bottom, 2);
-      check(Math.abs(country!.width - street!.width) <= 0.5, `${engine} ${mode} select width ${country!.width} matches the field's ${street!.width}`);
+      check(country!.role === "combobox" && country!.value === "France", `${tag} select in the group shows its value: ${JSON.stringify(country)}`);
+      assertCorners(`${tag} field above the select`, street!.corners, [16, 16, 4, 4]);
+      assertCorners(`${tag} select in the group`, country!.corners, [4, 4, 4, 4]);
+      assertCorners(`${tag} field below the select`, zip!.corners, [4, 4, 16, 16]);
+      assertGap(`${tag} above the select`, country!.top - street!.bottom, 2);
+      assertGap(`${tag} below the select`, zip!.top - country!.bottom, 2);
+      check(Math.abs(country!.width - street!.width) <= 0.5, `${tag} select width ${country!.width} matches the field's ${street!.width}`);
     }
   } finally {
     await page.close();
@@ -693,10 +715,10 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
 const chromium = await launchChromium({ viewport: { width: 900, height: 800 } });
 const wk = await webkit.launch({ headless: true });
 try {
-  for (const mode of ["default", "m"] as const) {
-    await runEngine("chromium", chromium, mode);
-    await runEngine("webkit", wk, mode);
-  }
+  // The engines share nothing, so they run side by side; the modes stay in turn.
+  await Promise.all(([["chromium", chromium], ["webkit", wk]] as const).map(async ([engine, host]) => {
+    for (const mode of ["default", "m"] as const) await runEngine(engine, host, mode);
+  }));
 } finally {
   await Promise.all([chromium.close(), wk.close()]);
   server.stop(true);
