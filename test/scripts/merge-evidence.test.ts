@@ -817,9 +817,10 @@ describe("merge evidence", () => {
       },
       ...overrides,
     });
-    const withBranch = (ref: string, commits: unknown[]) => input({
+    const withBranch = (ref: string, commits: unknown[], rest: Partial<EvidenceInput> = {}) => input({
       pull: { ...clone(fixture.pull), head: { ...clone(fixture.pull.head), ref } },
       commits: commits as EvidenceInput["commits"],
+      ...rest,
     });
 
     for (const branch of ["release/3.21.1", "forward-merge/v3.21.1"]) {
@@ -827,6 +828,16 @@ describe("merge evidence", () => {
       expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
       expect(result.authorLabs).toEqual(["deepseek"]);
     }
+
+    // Until the tree check exists, accepting the verified bot identity must not
+    // count as a cross-lab signature: the bot PR still needs its reviewers.
+    const botWithoutSignatures = await verifyEvidence(withBranch("forward-merge/v3.21.1", [clone(human), makeBot()], {
+      comments: [clone(fixture.comments[0])],
+      reviews: [],
+    }));
+    expect(botWithoutSignatures.ok).toBe(false);
+    expect(botWithoutSignatures.reviewerLabs).toEqual([]);
+    expect(botWithoutSignatures.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
 
     const bot = makeBot();
     const spoofs: [string, string, Record<string, unknown>][] = [
