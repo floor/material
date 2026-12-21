@@ -485,7 +485,8 @@ for (const engine of [chromium, firefox, webkit]) {
         }
         const w1 = chip.element.getBoundingClientRect().width;
         const hasIntermediate = widths.some(w => w > w0 + 1 && w < w1 - 1);
-        noIconGrows = Math.abs(w1 - w0 - 18) <= 1 && hasIntermediate;
+        // 18 checkmark + 4 gap (Expressive) - 8 start padding (16 to 8).
+        noIconGrows = Math.abs(w1 - w0 - 14) <= 1 && hasIntermediate;
         chip.destroy();
         stage.replaceChildren();
       }
