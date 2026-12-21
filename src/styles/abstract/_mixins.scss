@@ -118,14 +118,6 @@ $icons: (
   box-shadow: f.get-elevation($level);
 }
 
-// A FAB's elevation, which a container flattens through the inherited
-// --<prefix>-fab-shadow: the navigation rail sets it to none, since a FAB
-// nested in another component rests at level 0. It crosses the FAB element's
-// shadow root like any custom property.
-@mixin fab-elevation($level) {
-  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
-}
-
 // Motion
 //
 // One transition on an M3 Expressive spring token: `spring(transform,
