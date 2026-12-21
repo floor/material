@@ -71,6 +71,7 @@ export interface AutoMergeDeps {
   readonly readTagCommit: (tag: string) => Promise<string | null>;
   readonly isAncestorOfMain: (sha: string) => Promise<boolean>;
   readonly waitForCi: (pr: ForwardMergePrInfo, deadlineEpoch: number) => Promise<CheckWaitResult>;
+  readonly checkChangelog: (pr: ForwardMergePrInfo, baseSha: string) => Promise<ChangelogCheckResult>;
   readonly reproduceTree: (params: {
     version: string;
     baseParent: string;
@@ -91,6 +92,129 @@ export type AutoMergeResult =
 const DEFAULT_DEADLINE_MS = 55 * 60 * 1000;
 const DEFAULT_HEAD_SYNC_TIMEOUT_MS = 30_000;
 const DEFAULT_HEAD_SYNC_POLL_MS = 2_000;
+const DEFAULT_CI_POLL_MS = 15_000;
+const DEFAULT_CI_ATTEMPT_MS = 45 * 60 * 1000;
+
+export interface CiRunSummary {
+  readonly id: number;
+  readonly event: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly head_branch: string;
+  readonly head_sha: string;
+}
+
+export type ChangelogCheckResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+
+export interface ChangelogRunResult {
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+/** Environment that makes changelog:check evaluate the PR base and head like its pull_request CI job. */
+export function changelogCheckEnvironment(pr: ForwardMergePrInfo, baseSha: string): Record<string, string> {
+  return {
+    GITHUB_EVENT_NAME: "pull_request",
+    GITHUB_HEAD_REF: pr.headRef,
+    CHANGELOG_BASE: baseSha,
+    CHANGELOG_BASE_REF: "next",
+    CHANGELOG_HEAD: pr.headSha,
+    // A forward-merge PR cannot carry Merge-resolution: hand-resolution declarations.
+    CHANGELOG_PR_BODY: "",
+  };
+}
+
+/** The child environment for changelog:check, with its own values overriding the parent's. */
+export function changelogCheckProcessEnvironment(
+  pr: ForwardMergePrInfo,
+  baseSha: string,
+  inherited: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  return { ...inherited, ...changelogCheckEnvironment(pr, baseSha) };
+}
+
+export async function checkForwardMergeChangelog(
+  pr: ForwardMergePrInfo,
+  baseSha: string,
+  run: (env: Record<string, string>) => Promise<ChangelogRunResult>,
+): Promise<ChangelogCheckResult> {
+  const result = await run(changelogCheckEnvironment(pr, baseSha));
+  if (result.code === 0) return { ok: true };
+  const output = `${result.stderr}${result.stdout}`.trim();
+  return { ok: false, reason: output || `changelog:check exited ${result.code}` };
+}
+
+export interface WaitForCiDeps {
+  readonly repo: string;
+  readonly api: (path: string) => Promise<unknown>;
+  readonly pollMs?: number;
+  readonly attemptMs?: number;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+}
+
+/** A pull_request run GitHub holds for approval (for example a bot-opened PR's run with no jobs). */
+export function isHeldCiRun(run: CiRunSummary): boolean {
+  return run.event === "pull_request" && run.status === "completed" && run.conclusion === "action_required";
+}
+
+/** Waits for the CI run testing this PR head and checks its required jobs. */
+export async function waitForCiAtHead(
+  pr: ForwardMergePrInfo,
+  deadlineEpoch: number,
+  deps: WaitForCiDeps,
+): Promise<CheckWaitResult> {
+  const now = deps.now ?? Date.now;
+  const sleepFn = deps.sleep ?? sleep;
+  const pollMs = deps.pollMs ?? DEFAULT_CI_POLL_MS;
+  const perAttemptDeadline = now() + (deps.attemptMs ?? DEFAULT_CI_ATTEMPT_MS);
+  const effectiveDeadline = Math.min(perAttemptDeadline, deadlineEpoch);
+  let heldRuns: CiRunSummary[] = [];
+  while (now() < effectiveDeadline) {
+    const runsData = await deps.api(
+      `repos/${deps.repo}/actions/workflows/ci.yml/runs?head_sha=${pr.headSha}&per_page=10`,
+    ) as { workflow_runs?: CiRunSummary[] };
+    const matching = (runsData.workflow_runs ?? []).filter(
+      (r) => r.head_branch === pr.headRef && r.head_sha === pr.headSha,
+    );
+    heldRuns = matching.filter(isHeldCiRun);
+    const ciRun = matching.find((r) => !isHeldCiRun(r));
+    if (ciRun?.status === "completed") {
+      if (ciRun.conclusion !== "success") {
+        return { ok: false, reason: `CI run ${ciRun.id} completed with ${ciRun.conclusion}` };
+      }
+      const jobsData = await deps.api(
+        `repos/${deps.repo}/actions/runs/${ciRun.id}/jobs?per_page=100`,
+      ) as { jobs?: JobSummary[] };
+      const jobs = jobsData.jobs ?? [];
+      const ciOk = jobs.find((j) => j.name === "ci-ok");
+      const bad = checkRequiredJobs(jobs);
+      if (ciOk?.conclusion !== "success") {
+        return { ok: false, reason: `CI run ${ciRun.id} ci-ok is ${ciOk?.conclusion ?? "missing"}` };
+      }
+      if (bad.length > 0) {
+        return { ok: false, reason: `CI run ${ciRun.id} failed required jobs: ${bad.join("; ")}` };
+      }
+      return { ok: true, runId: ciRun.id };
+    }
+    const remaining = effectiveDeadline - now();
+    if (remaining <= 0) break;
+    await sleepFn(Math.min(pollMs, remaining));
+  }
+  const heldNote = heldRuns.length > 0
+    ? `; only held CI runs (action_required): ${heldRuns.map((run) => run.id).join(", ")}`
+    : "";
+  return {
+    ok: false,
+    reason:
+      now() >= deadlineEpoch
+        ? `overall auto-merge deadline exceeded while waiting for CI at ${pr.headSha}${heldNote}`
+        : `timed out waiting for CI at ${pr.headSha}${heldNote}`,
+  };
+}
 
 export function redactSecrets(text: string, extraSecrets: readonly string[] = []): string {
   const secrets = [
@@ -293,6 +417,11 @@ export async function runForwardMergeAutoMerge(
         );
       }
 
+      const changelog = await deps.checkChangelog(pr, baseParent);
+      if (changelog.ok === false) {
+        return await failLoudly(`changelog:check failed at ${pr.headSha}: ${changelog.reason}`, pr.headSha);
+      }
+
       if (now() >= deadlineEpoch) {
         return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded before merge`, pr.headSha);
       }
@@ -454,46 +583,29 @@ async function main(): Promise<void> {
       return (await execCode(["git", "merge-base", "--is-ancestor", sha, "origin/main"])) === 0;
     },
     async waitForCi(pr: ForwardMergePrInfo, deadlineEpoch: number): Promise<CheckWaitResult> {
-      const perAttemptDeadline = Date.now() + 45 * 60 * 1000;
-      const effectiveDeadline = Math.min(perAttemptDeadline, deadlineEpoch);
-      while (Date.now() < effectiveDeadline) {
-        const runsData = JSON.parse(
-          await execCmd([
-            "gh",
-            "api",
-            `repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${pr.headSha}&per_page=10`,
-          ]),
-        ) as { workflow_runs?: Array<{ id: number; status: string; conclusion: string | null; head_branch: string }> };
-        const ciRun = (runsData.workflow_runs ?? []).find((r) => r.head_branch === pr.headRef);
-        if (ciRun?.status === "completed") {
-          if (ciRun.conclusion !== "success") {
-            return { ok: false, reason: `CI run ${ciRun.id} completed with ${ciRun.conclusion}` };
-          }
-          const jobsData = JSON.parse(
-            await execCmd(["gh", "api", `repos/${repo}/actions/runs/${ciRun.id}/jobs?per_page=100`]),
-          ) as { jobs?: JobSummary[] };
-          const jobs = jobsData.jobs ?? [];
-          const ciOk = jobs.find((j) => j.name === "ci-ok");
-          const bad = checkRequiredJobs(jobs);
-          if (ciOk?.conclusion !== "success") {
-            return { ok: false, reason: `CI run ${ciRun.id} ci-ok is ${ciOk?.conclusion ?? "missing"}` };
-          }
-          if (bad.length > 0) {
-            return { ok: false, reason: `CI run ${ciRun.id} failed required jobs: ${bad.join("; ")}` };
-          }
-          return { ok: true, runId: ciRun.id };
-        }
-        const remaining = effectiveDeadline - Date.now();
-        if (remaining <= 0) break;
-        await sleep(Math.min(pollMs, remaining));
-      }
-      return {
-        ok: false,
-        reason:
-          Date.now() >= deadlineEpoch
-            ? `overall auto-merge deadline exceeded while waiting for CI at ${pr.headSha}`
-            : `timed out waiting for CI at ${pr.headSha}`,
-      };
+      return await waitForCiAtHead(pr, deadlineEpoch, {
+        repo,
+        pollMs,
+        api: async (path) => JSON.parse(await execCmd(["gh", "api", path])),
+        sleep,
+      });
+    },
+    async checkChangelog(pr: ForwardMergePrInfo, baseSha: string): Promise<ChangelogCheckResult> {
+      await execCmd(["git", "fetch", "origin", pr.headRef]).catch(() => {});
+      return await checkForwardMergeChangelog(pr, baseSha, async () => {
+        const proc = Bun.spawn(["bun", "run", "changelog:check"], {
+          cwd: process.cwd(),
+          env: changelogCheckProcessEnvironment(pr, baseSha),
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        const [stdout, stderr, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          new Response(proc.stderr).text(),
+          proc.exited,
+        ]);
+        return { code, stdout, stderr };
+      });
     },
     async reproduceTree({ version: ver, baseParent, mainParent }) {
       await execCmd(["git", "fetch", "origin", "main", "next", "--tags"]);
