@@ -536,6 +536,17 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
       expect(res.code, res.err || res.out).toBe(0);
       const badgeFamily = JSON.parse(readFileSync(join(res.outDir, "badges-family.json"), "utf8"));
       expect(badgeFamily.measured?.material?.date).toBe("2026-12-18");
+
+      // When a record carries its own stamped measured date, the exporter reads it first.
+      badge.measured = "2026-12-23";
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "chore: record-native measured date"], "2026-12-27T12:00:00Z");
+
+      const stampedRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(stampedRes.code, stampedRes.err || stampedRes.out).toBe(0);
+      const stampedFamily = JSON.parse(readFileSync(join(stampedRes.outDir, "badges-family.json"), "utf8"));
+      expect(stampedFamily.measured?.material?.date).toBe("2026-12-23");
     } finally {
       rmSync(wt, { recursive: true, force: true });
     }

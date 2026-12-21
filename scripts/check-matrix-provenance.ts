@@ -160,6 +160,9 @@ export async function checkMatrixProvenance(root: string): Promise<ProvenanceRes
 export function verifyComponentRecord(record: ComponentRecord, expectedIds: string[], inputHash: string): boolean {
   const { component, provenance } = record;
   const id = component.id;
+  if (record.measured !== undefined && !isIsoDate(record.measured)) {
+    throw new Error(`${id} measured must be a real YYYY-MM-DD date`);
+  }
   if (!isSha256(provenance?.inputHash) || !isSha256(provenance?.measurementHash)) {
     throw new Error(`${id} has invalid provenance hashes`);
   }
