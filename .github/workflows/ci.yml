@@ -1410,6 +1410,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.changes.outputs.nightly_next_revision }}
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
@@ -1418,7 +1419,7 @@ jobs:
         with:
           name: pr-merge-proof
           path: analysis
-      - name: Rehearse publish checks on the release PR head
+      - name: Rehearse publish and after-release checks on the release PR head
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -1428,6 +1429,7 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_MERGE_PROOF_PATH: analysis/pr-merge-proof.json
         run: |
+          git fetch origin next --tags
           PR_MERGE_TREE_SHA=$(git rev-parse HEAD^{tree})
           export PR_MERGE_TREE_SHA
           bun scripts/release-rehearsal.ts

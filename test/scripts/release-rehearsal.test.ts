@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { verifyGateLogCoverage } from "../../scripts/gate-log";
+import { runForwardMergeAutoMerge } from "../../scripts/release/auto-merge-forward-merge";
+import { reproduceForwardMergeTreeInRepo, runForwardMergeInRepo } from "../../scripts/release/forward-merge";
 import type { JobSummary, MergeProof } from "../../scripts/main-ci-proof";
 import { verifyEvidence, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 import {
@@ -99,6 +104,9 @@ function baseEvidence(overrides: Partial<ReleaseRehearsalEvidence> = {}): Releas
         head: HEAD_SHA,
         merge: MERGE_SHA,
         scope: "minor",
+        body: "",
+        sizeTag: "",
+        sizeBase: "",
       };
     },
     async jobs(): Promise<JobSummary[]> {
@@ -254,7 +262,7 @@ describe("release rehearsal", () => {
       baseInput({ packageVersion: "3.22.0" }),
       baseEvidence({
         async receipt(): Promise<MergeProof> {
-          return { run: RUN_ID, pull: 2020, head: HEAD_SHA, merge: MERGE_SHA, scope: "patch" };
+          return { run: RUN_ID, pull: 2020, head: HEAD_SHA, merge: MERGE_SHA, scope: "patch", body: "", sizeTag: "", sizeBase: "" };
         },
       }),
     );
@@ -322,6 +330,9 @@ describe("release rehearsal", () => {
           head: head3210,
           merge: MERGE_SHA,
           scope: "minor",
+          body: "",
+          sizeTag: "",
+          sizeBase: "",
         }),
       }),
     );
@@ -366,6 +377,9 @@ describe("release rehearsal", () => {
           head: head3211,
           merge: MERGE_SHA,
           scope: "patch",
+          body: "",
+          sizeTag: "",
+          sizeBase: "",
         }),
       }),
     );
@@ -373,43 +387,179 @@ describe("release rehearsal", () => {
     expect(r3211.kind).toBe("patch");
     expect(r3211.authorLabs).toEqual(["deepseek"]);
 
-    // 3.21.0 at a10530dbc goes red on its short gate log (missing required picks + full groups via #2017)
+    // 3.21.0 at a10530dbc goes red on its short gate log (missing required picks via verifyGateLogCoverage)
     const shortHead3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
     const shortLog = `<!-- material-gate-log v1 -->\nGate log v1\nHead: ${shortHead3210}\nNext: ${BASE_SHA}\nLane: core\n\n| Gate | Command | Result | Seconds |\n| --- | --- | --- | ---: |\n| build | \`bun run build\` | pass | 40 |\n| browser | \`bun run core:check\` | n/a: covered by Full CI 50702944259 | 0 |\n\nEngines: chromium firefox webkit\nFull CI: 50702944259\nSize: 1,150,040 B packed\nResult: pass\nTotal: 40 s\n\n**Agent:** Gemini Neon 4 · reviewer\n`;
-    const shortEv = await verifyEvidence({
-      rules,
-      head: shortHead3210,
-      pull: {
-        number: 2008,
-        state: "open",
-        draft: false,
-        author_association: "MEMBER",
-        base: { ref: "main", sha: BASE_SHA },
-        head: { ref: "release/3.21.0", sha: shortHead3210 },
-        user: { login: "floor" },
-      },
-      branchTip: BASE_SHA,
-      changedFiles: ["package.json", "CHANGELOG.md"],
-      commits: [{ sha: shortHead3210, commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" } }],
-      comments: [
-        { id: 7898169028, body: shortLog, author_association: "MEMBER", created_at: "2026-12-21T00:40:00Z", user: { login: "floor" } },
-        { id: 1, body: `Approve at ${shortHead3210}\n\n**Agent:** Claude Opus 5.5 · reviewer`, author_association: "OWNER", created_at: "2026-12-21T00:45:00Z", user: { login: "floor" } },
-        { id: 2, body: `Approve at ${shortHead3210}\n\n**Agent:** Grok 4.7 · reviewer`, author_association: "OWNER", created_at: "2026-12-21T00:46:00Z", user: { login: "floor" } },
+    const cov = verifyGateLogCoverage(
+      shortLog,
+      [
+        { check: "build", command: "bun run build", engine: null },
+        { check: "lint", command: "bun run lint", engine: null },
+        { check: "core:check", command: "bun run core:check", engine: "chromium" },
       ],
-      reviews: [],
-      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
-      run: () => ({ id: 50702944259, name: "CI", path: ".github/workflows/ci.yml", head_sha: shortHead3210, status: "completed", conclusion: "success" }),
-      runJobs: () => FULL_GREEN_JOBS,
-    });
-    expect(shortEv.ok).toBe(false);
-    expect(shortEv.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
+      rules,
+    );
+    expect(cov.ok).toBe(false);
+    expect(cov.missing).toContain("bun run lint");
   });
+
+  test("after-release (#2024) rehearsal: catches forward-merge conflict, version regression, missing CI/export/auto-merge workflow_dispatch triggers, and proves issue-on-failure", async () => {
+    const git = async (cwd: string, args: readonly string[]): Promise<string> => {
+      const proc = Bun.spawn(["git", ...args], {
+        cwd,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          GIT_AUTHOR_NAME: "Test",
+          GIT_AUTHOR_EMAIL: "test@example.invalid",
+          GIT_COMMITTER_NAME: "Test",
+          GIT_COMMITTER_EMAIL: "test@example.invalid",
+        },
+      });
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${stderr || stdout}`);
+      return stdout.trim();
+    };
+
+    // 1. Clean minor 3.22.0 forward-merge fixture -> reproduces tree + bumps next to 3.23.0 + all 3 workflow_dispatch triggers pass
+    const dir = await mkdtemp(join(tmpdir(), "mtrl-rehearsal-2024-"));
+    try {
+      await git(dir, ["init", "-b", "main"]);
+      await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(dir, "CHANGELOG.md"), "# Changelog\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- Base.\n");
+      await writeFile(join(dir, "README.md"), "# Material\nbase\n");
+      await writeFile(join(dir, "SIZES.md"), "base\n");
+      await git(dir, ["add", "."]);
+      await git(dir, ["commit", "-m", "chore: base"]);
+
+      await git(dir, ["checkout", "-b", "next"]);
+      await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await git(dir, ["add", "."]);
+      await git(dir, ["commit", "-m", "chore: next 3.22.0"]);
+      const nextSha = await git(dir, ["rev-parse", "HEAD"]);
+
+      await git(dir, ["checkout", "main"]);
+      await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(join(dir, "CHANGELOG.md"), "# Changelog\n\n## [3.22.0] - 2026-12-22\n\n### Added\n\n- Release 3.22.0.\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- Base.\n");
+      await git(dir, ["add", "."]);
+      await git(dir, ["commit", "-m", "release: 3.22.0"]);
+      const releaseSha = await git(dir, ["rev-parse", "HEAD"]);
+
+      const merged = await runForwardMergeInRepo({
+        cwd: dir,
+        remote: "origin",
+        mainRef: releaseSha,
+        nextRef: nextSha,
+        version: "3.22.0",
+        npmLatestVersion: "3.22.0",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      expect(JSON.parse(await readFile(join(dir, "package.json"), "utf8")).version).toBe("3.23.0");
+
+      const okRes = await verifyReleaseRehearsal(
+        baseInput({ packageVersion: "3.22.0", changelog: "# Changelog\n\n## [3.22.0] - 2026-12-22\n\n### Added\n\n- Release 3.22.0.\n" }),
+        baseEvidence({
+          npmLatest: async () => "3.21.1",
+          rehearseForwardMerge: async (ver) => {
+            const r = await reproduceForwardMergeTreeInRepo({ cwd: dir, version: ver, baseParent: nextSha, mainParent: releaseSha, npmLatestVersion: ver });
+            return r.ok === false ? { ok: false, reason: "reason" in r ? r.reason : "failed" } : { ok: true, tree: "tree" in r ? r.tree : undefined };
+          },
+          readWorkflowFile: async (_ref, path) => readFileSync(resolve(root, path), "utf8"),
+        }),
+      );
+      expect(okRes.ok, okRes.failures.join("\n")).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+
+    // 2. Planted fault: forward-merge conflict -> rehearsal fails loudly
+    const conflictRes = await verifyReleaseRehearsal(
+      baseInput(),
+      baseEvidence({
+        rehearseForwardMerge: async () => ({ ok: false, reason: "conflict on conformance/matrix/index.json" }),
+        readWorkflowFile: async (_ref, path) => readFileSync(resolve(root, path), "utf8"),
+      }),
+    );
+    expect(conflictRes.ok).toBe(false);
+    expect(conflictRes.failures.join("\n")).toMatch(/forward-merge rehearsal failed.*conformance\/matrix/i);
+
+    // 3. Planted fault: version regression -> rehearsal fails loudly
+    const regRes = await verifyReleaseRehearsal(
+      baseInput(),
+      baseEvidence({
+        rehearseForwardMerge: async () => ({ ok: false, reason: "version-regression: next 3.21.0 <= published 3.22.0" }),
+        readWorkflowFile: async (_ref, path) => readFileSync(resolve(root, path), "utf8"),
+      }),
+    );
+    expect(regRes.ok).toBe(false);
+    expect(regRes.failures.join("\n")).toMatch(/version-regression/i);
+
+    // 4. Planted faults: missing workflow_dispatch on next ci.yml, next conformance-export.yml, or release PR forward-merge-auto-merge.yml
+    for (const badPath of [
+      ".github/workflows/ci.yml",
+      ".github/workflows/conformance-export.yml",
+      ".github/workflows/forward-merge-auto-merge.yml",
+    ]) {
+      const noDispatch = await verifyReleaseRehearsal(
+        baseInput(),
+        baseEvidence({
+          rehearseForwardMerge: async () => ({ ok: true, tree: TREE_SHA }),
+          readWorkflowFile: async (_ref, path) => (path === badPath ? "on:\n  push:\n    branches: [next]\n" : readFileSync(resolve(root, path), "utf8")),
+        }),
+      );
+      expect(noDispatch.ok, badPath).toBe(false);
+      expect(noDispatch.failures.join("\n"), badPath).toMatch(/lacks workflow_dispatch trigger/i);
+    }
+
+    // 5. Issue-on-failure check: if post-merge CI or conformance-export start fails after merge, #2024 opens an issue and fails loudly
+    const issues: Array<{ title: string; body: string }> = [];
+    const autoRes = await runForwardMergeAutoMerge(
+      { version: "3.22.0", prNumber: 2050 },
+      {
+        readPr: async () => ({
+          number: 2050,
+          state: "open",
+          baseRef: "next",
+          headRef: "forward-merge/v3.22.0",
+          headSha: HEAD_SHA,
+          treeSha: TREE_SHA,
+          userLogin: "github-actions[bot]",
+          authorLogin: "github-actions[bot]",
+          verified: true,
+          signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
+          parents: [BASE_SHA, MERGE_SHA],
+        }),
+        readNextTip: async () => BASE_SHA,
+        readPrMergeCommit: async () => ({ sha: MERGE_SHA, treeSha: TREE_SHA, parents: [BASE_SHA, HEAD_SHA] }),
+        readTagCommit: async () => MERGE_SHA,
+        isAncestorOfMain: async () => true,
+        waitForCi: async () => ({ ok: true, runId: 50800001 }),
+        reproduceTree: async () => ({ ok: true, tree: TREE_SHA }),
+        setMergeEvidenceStatus: async () => {},
+        rebuildAndDispatch: async () => ({ ok: true, headSha: HEAD_SHA, nextParent: BASE_SHA }),
+        mergePr: async () => {},
+        dispatchNextCi: async () => {},
+        dispatchNextConformanceExport: async () => { throw new Error("conformance-export dispatch failed"); },
+        openIssue: async (title, body) => { issues.push({ title, body }); },
+      },
+    );
+    expect(autoRes.ok).toBe(false);
+    expect(issues.length).toBe(1);
+    expect(issues[0]!.body).toMatch(/conformance-export\.yml/);
+  }, 30_000);
 
   test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and before docs-only exit", () => {
     const ci = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
     expect(ci).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(ci).toMatch(/^\s{2}release-rehearsal:/m);
     expect(ci).toMatch(/bun scripts\/release-rehearsal\.ts/);
+    expect(ci).toMatch(/git fetch origin next --tags/);
     expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
     const rehearsalIdx = ci.indexOf("needs.release-rehearsal.result");
     const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');

@@ -484,7 +484,7 @@ export async function verifyPrTestedTreeRun(
     if (receiptCheck.ok) {
       return { ok: true, run: prRun.id, tree: tested.tree.sha };
     }
-    lastReason = receiptCheck.reason;
+    lastReason = "reason" in receiptCheck ? receiptCheck.reason : "receipt verification failed";
   }
   return { ok: false, reason: lastReason };
 }
