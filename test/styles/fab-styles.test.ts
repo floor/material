@@ -17,6 +17,7 @@ const value = (selector: string, property: string) =>
     .map(([, , result]) => result.trim()).pop();
 const colour = (role: string) => `var(--mtrl-sys-color-${role})`;
 const fabShadow = (level: number) => `var(--mtrl-fab-shadow, ${value(`.elevation-${level}`, 'box-shadow')})`;
+const fabHoverShadow = (level: number) => `var(--mtrl-fab-shadow-hover, ${fabShadow(level)})`;
 const alpha = (opacity: number) => `color-mix(in srgb, ${colour('on-surface')} ${opacity}%, transparent)`;
 const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary', 'surface'];
 const expressive = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'];
@@ -100,7 +101,7 @@ for (const component of ['fab', 'extended-fab']) {
     });
     for (const [state, level, opacity] of [['hover', 4, '0.08'], ['focus-visible', 3, '0.1'], ['active', 3, '0.1']] as const) {
       test(`${state} elevation and currentColor layer`, () => {
-        expect(value(`${root}:${state}`, 'box-shadow')).toBe(fabShadow(level));
+        expect(value(`${root}:${state}`, 'box-shadow')).toBe(state === 'hover' ? fabHoverShadow(level) : fabShadow(level));
         // The pressed layer yields to the ripple.
         const layer = `${root}:${state}${state === 'active' ? ':not(:has(> .mtrl-ripple))' : ''}::before`;
         expect(value(layer, 'background-color')).toBe('currentColor');
@@ -110,7 +111,7 @@ for (const component of ['fab', 'extended-fab']) {
     test('lowered rest/hover/focus/pressed use 1/2/1/1 and do not translate', () => {
       for (const [state, level] of [['', 1], [':hover', 2], [':focus-visible', 1], [':active', 1]] as const) {
         const selector = `${root}${root}--lowered${state}`;
-        expect(value(selector, 'box-shadow')).toBe(fabShadow(level));
+        expect(value(selector, 'box-shadow')).toBe(state === ':hover' ? fabHoverShadow(level) : fabShadow(level));
         expect(value(selector, 'transform')).toBeUndefined();
       }
       expect(css).not.toContain('translateY(1px)');

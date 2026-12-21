@@ -217,6 +217,160 @@ export async function checkRailHeaderFab(): Promise<void> {
     });
     verify("unrelated header methods untouched", guards.called === 0);
     verify("ordinary FAB untouched", guards.unchanged);
+
+    // M3 navigation rail + elevation guidelines: a plain FAB or extended FAB
+    // nested in a rail rests at level 0 (none), lifts to level 1 on hover, and
+    // returns to level 0 on focus-visible and pressed (both collapsed and
+    // expanded). Standalone FABs outside a rail keep their 3/4/3/3 ladder.
+    await page.goto(`http://127.0.0.1:${server.port}/`);
+    await page.waitForFunction(() => !!window.railHeaderFab);
+    await page.evaluate(() => {
+      const { createNavigationRail, createFab, createExtendedFab, defineFab, defineExtendedFab } = window.railHeaderFab;
+      defineFab();
+      defineExtendedFab();
+      const stage = document.getElementById("stage")!;
+      stage.style.display = "grid";
+      stage.style.gridTemplateColumns = "repeat(2, 280px)";
+      stage.style.gridAutoRows = "260px";
+      stage.style.width = "580px";
+      const outside = document.getElementById("outside")!;
+      const icon = '<svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg>';
+
+      const elFabRail = document.createElement("m-navigation-rail");
+      elFabRail.id = "elev-el-fab-rail";
+      elFabRail.innerHTML = `<m-fab id="elev-el-fab" slot="header" aria-label="Create" icon='${icon}'></m-fab>`;
+      stage.append(elFabRail);
+
+      const elExtRail = document.createElement("m-navigation-rail");
+      elExtRail.id = "elev-el-ext-rail";
+      elExtRail.innerHTML = `<m-extended-fab id="elev-el-ext" slot="header" icon='${icon}'>Compose</m-extended-fab>`;
+      stage.append(elExtRail);
+
+      const facFab = createFab({ ariaLabel: "Create", icon });
+      facFab.element.id = "elev-fac-fab";
+      const facFabRail = createNavigationRail({ header: facFab.element });
+      facFabRail.element.id = "elev-fac-fab-rail";
+      stage.append(facFabRail.element);
+
+      const facExt = createExtendedFab({ text: "Compose", icon });
+      facExt.element.id = "elev-fac-ext";
+      const facExtRail = createNavigationRail({ header: facExt.element });
+      facExtRail.element.id = "elev-fac-ext-rail";
+      stage.append(facExtRail.element);
+
+      const standaloneFab = createFab({ ariaLabel: "Standalone", icon });
+      standaloneFab.element.id = "elev-standalone-fab";
+      outside.append(standaloneFab.element);
+
+      const standaloneExt = createExtendedFab({ text: "Standalone", icon });
+      standaloneExt.element.id = "elev-standalone-ext";
+      outside.append(standaloneExt.element);
+
+      // Reference probe for level-1 box-shadow from the rail header's custom property.
+      const probe = document.createElement("div");
+      probe.id = "elev-level-1-probe";
+      probe.style.boxShadow = "0px 1px 2px rgba(0, 0, 0, 0.3), 0px 1px 3px 1px rgba(0, 0, 0, 0.15)";
+      outside.append(probe);
+
+      (window as unknown as Record<string, unknown>).elevRails = { elFabRail, elExtRail, facFabRail, facExtRail };
+    });
+
+    const level1Shadow = await page.evaluate(() => getComputedStyle(document.getElementById("elev-level-1-probe")!).boxShadow);
+
+    const readBoxShadow = (id: string, selector: string): Promise<string> =>
+      page.evaluate(({ id, selector }) => {
+        const host = document.getElementById(id)!;
+        const btn = host.shadowRoot?.querySelector<HTMLElement>(selector) ?? host;
+        return getComputedStyle(btn).boxShadow;
+      }, { id, selector });
+
+    const targetRect = (id: string, selector: string): Promise<{ x: number; y: number }> =>
+      page.evaluate(({ id, selector }) => {
+        const host = document.getElementById(id)!;
+        const btn = host.shadowRoot?.querySelector<HTMLElement>(selector) ?? host;
+        const r = btn.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }, { id, selector });
+
+    const checkRailFabStates = async (label: string, id: string, selector: string): Promise<void> => {
+      // Rest: level 0
+      await page.mouse.move(1, 1);
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await settle(page);
+      const rest = await readBoxShadow(id, selector);
+      verify(`${label} rest box-shadow is none (got ${rest})`, rest === "none");
+
+      // Hover: level 1
+      const pt = await targetRect(id, selector);
+      await page.mouse.move(pt.x, pt.y);
+      await settle(page);
+      const hover = await readBoxShadow(id, selector);
+      verify(`${label} hover box-shadow is level 1 (got ${hover})`, hover === level1Shadow);
+
+      // Pressed: level 0
+      await page.mouse.down();
+      await settle(page);
+      const pressed = await readBoxShadow(id, selector);
+      verify(`${label} pressed box-shadow is none (got ${pressed})`, pressed === "none");
+      await page.mouse.up();
+
+      // Focus-visible (keyboard focus after pointer leaves): level 0
+      await page.mouse.move(1, 1);
+      await page.evaluate(({ id, selector }) => {
+        const host = document.getElementById(id)!;
+        const btn = host.shadowRoot?.querySelector<HTMLElement>(selector) ?? host;
+        btn.focus();
+      }, { id, selector });
+      await settle(page);
+      const focus = await readBoxShadow(id, selector);
+      verify(`${label} focus-visible box-shadow is none (got ${focus})`, focus === "none");
+    };
+
+    const railFabs: ReadonlyArray<[string, string, string]> = [
+      ["element FAB", "elev-el-fab", ".mtrl-fab"],
+      ["element extended FAB", "elev-el-ext", ".mtrl-extended-fab"],
+      ["factory FAB", "elev-fac-fab", ".mtrl-fab"],
+      ["factory extended FAB", "elev-fac-ext", ".mtrl-extended-fab"],
+    ];
+
+    for (const [label, id, selector] of railFabs) {
+      await checkRailFabStates(`collapsed ${label}`, id, selector);
+    }
+
+    await page.evaluate(() => {
+      const rails = (window as unknown as { elevRails: {
+        elFabRail: HTMLElement;
+        elExtRail: HTMLElement;
+        facFabRail: NavigationRailComponent;
+        facExtRail: NavigationRailComponent;
+      } }).elevRails;
+      rails.elFabRail.setAttribute("expanded", "");
+      rails.elExtRail.setAttribute("expanded", "");
+      rails.facFabRail.expand();
+      rails.facExtRail.expand();
+    });
+    await settle(page);
+
+    for (const [label, id, selector] of railFabs) {
+      await checkRailFabStates(`expanded ${label}`, id, selector);
+    }
+
+    // Standalone FABs outside a rail keep their resting (level 3) and hover (level 4) shadows.
+    for (const [label, id, selector] of [
+      ["standalone FAB", "elev-standalone-fab", ".mtrl-fab"],
+      ["standalone extended FAB", "elev-standalone-ext", ".mtrl-extended-fab"],
+    ] as const) {
+      await page.mouse.move(1, 1);
+      await settle(page);
+      const rest = await readBoxShadow(id, selector);
+      verify(`${label} keeps resting box-shadow (got ${rest})`, rest !== "none" && rest !== level1Shadow);
+      const pt = await targetRect(id, selector);
+      await page.mouse.move(pt.x, pt.y);
+      await settle(page);
+      const hover = await readBoxShadow(id, selector);
+      verify(`${label} keeps hover box-shadow (got ${hover})`, hover !== "none" && hover !== rest);
+    }
+
     assert.deepEqual(errors, [], "browser errors");
     assert.deepEqual(failures, [], `${failures.length}/${checks} header FAB checks failed`);
     console.log(`Passed ${checks} rail header FAB checks: LTR/RTL bounds, factory/wrapper/elements, late upgrade, rebuild, replacement, event targets/counts, detach and unrelated headers.`);
