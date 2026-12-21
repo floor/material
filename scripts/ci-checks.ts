@@ -61,7 +61,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
@@ -161,6 +161,7 @@ export const GROUPS: readonly Group[] = [
   { group: "app-bar-conformance", browsers: "chromium firefox webkit", checks: ["app-bar-conformance:check", "app-bar-actions:check", "top-app-bar:check", "app-bar-flexible:check", "app-bar-subtitle:check", "bottom-app-bar-slots:check", "app-bar-scroll-layout:check"] },
   { group: "material-compat", browsers: "chromium webkit", checks: ["material-compat:check", "prefix-m:check"] },
   { group: "closed-surfaces", browsers: "chromium firefox webkit", checks: ["closed-surfaces:check", "sheet-closed-focus:check", "side-sheet-detached:check", "side-sheet-divider:check", "side-sheet-pressed-state:check"] },
+  { group: "close-icon-button-ripple", browsers: "chromium webkit", checks: ["close-icon-button-ripple:check"] },
   { group: "divider-sheet-conformance", browsers: "chromium", checks: ["divider-sheet-conformance:check"] },
   { group: "list-conformance", browsers: "chromium webkit", checks: ["list-conformance:check", "list-item-trailing-slot:check"] },
   { group: "list-drifts", browsers: "chromium webkit", checks: ["list-drifts:check", "list-trailing-gap:check", "list-row-targets:check", "list-selected-state-layer:check"] },

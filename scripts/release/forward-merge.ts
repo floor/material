@@ -152,6 +152,11 @@ export interface ForwardMergeRepoOptions {
   ) => Promise<{ sizeLine?: string }>;
   /** Publishes the merge commit through GitHub's signing API instead of `git push`. */
   readonly publishSignedBranch?: PublishSignedBranch;
+  /**
+   * Lease for rebuilding an existing `forward-merge/vX.Y.Z` branch.
+   * When omitted or null, publishing expects a brand-new branch.
+   */
+  readonly expectedRemoteHead?: string | null;
 }
 
 export type ForwardMergeResult =
@@ -287,22 +292,23 @@ export function formatVersionRegressionIssue(version: string, detail: string): {
   };
 }
 
+const MAIN_RELEASE_TABLE_FILES = new Set(["README.md", "SIZES.md"]);
+
 async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return false;
   const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
   if (unmerged.length === 0) return false;
-  const regeneratedTables = new Set(["README.md", "SIZES.md"]);
-  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file) || regeneratedTables.has(file))) {
+  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file) || MAIN_RELEASE_TABLE_FILES.has(file))) {
     return false;
   }
   for (const file of unmerged) {
-    if (!regeneratedTables.has(file)) continue;
+    if (!MAIN_RELEASE_TABLE_FILES.has(file)) continue;
     // README.md and SIZES.md describe the last release; take main's side.
     await mustGit(cwd, ["checkout", "--theirs", "--", file]);
     await mustGit(cwd, ["add", "--", file]);
   }
-  const versionConflicts = unmerged.filter((file) => !regeneratedTables.has(file));
+  const versionConflicts = unmerged.filter((file) => !MAIN_RELEASE_TABLE_FILES.has(file));
   if (versionConflicts.length === 0) return true;
 
   const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
@@ -345,7 +351,7 @@ async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
     for (const [file, content] of resolvedContents) {
       await writeFile(join(cwd, file), content, "utf8");
     }
-    await mustGit(cwd, ["add", ...unmerged]);
+    await mustGit(cwd, ["add", ...versionConflicts]);
     return true;
   } finally {
     await rm(scratch, { recursive: true, force: true });
@@ -394,8 +400,11 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   if (merge.code !== 0) {
     const resolved = await resolveVersionOnlyConflicts(cwd);
     if (!resolved) {
+      const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
       await execGit(cwd, ["merge", "--abort"]);
-      const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
+      const conflictFiles = unmergedList.stdout.trim();
+      const rawDetail = merge.stderr || merge.stdout || "merge failed with conflicts";
+      const detail = conflictFiles ? `Conflicting files:\n${conflictFiles}\n\n${rawDetail}` : rawDetail;
       return {
         status: "conflict",
         ok: false,
@@ -449,6 +458,13 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     const measured = await options.measureSize(cwd, { version, branch, baseTag });
     sizeLine = measured?.sizeLine;
   }
+  for (const tableFile of MAIN_RELEASE_TABLE_FILES) {
+    const onMain = await execGit(cwd, ["cat-file", "-e", `${mainRef}:${tableFile}`]);
+    if (onMain.code === 0) {
+      await mustGit(cwd, ["checkout", mainRef, "--", tableFile]);
+      await mustGit(cwd, ["add", "--", tableFile]);
+    }
+  }
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
   const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
@@ -480,12 +496,20 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     if (options.publishSignedBranch) {
       const nextSha = await mustGit(cwd, ["rev-parse", nextRef]);
       const mainSha = await mustGit(cwd, ["rev-parse", mainRef]);
+      const expectedRemoteHead = options.expectedRemoteHead ?? null;
+      if (expectedRemoteHead !== null) {
+        assert(
+          /^forward-merge\/v\d+\.\d+\.\d+$/.test(branch),
+          `Refusing to replace non-forward-merge branch ${branch}`,
+        );
+      }
       const published = await options.publishSignedBranch({
         cwd,
         branch,
         commits: [localHeadSha],
         knownParentCommits: { [nextSha]: nextSha, [mainSha]: mainSha },
-        expectedRemoteHead: null,
+        expectedRemoteHead,
+        ...(expectedRemoteHead !== null ? { force: true } : {}),
       });
       headSha = published.headSha;
     } else {
@@ -513,6 +537,59 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   };
 }
 
+export interface ReproduceForwardMergeTreeOptions {
+  readonly cwd: string;
+  readonly version: string;
+  readonly baseParent: string;
+  readonly mainParent: string;
+  readonly npmLatestVersion?: string;
+  readonly measureSize?: ForwardMergeRepoOptions["measureSize"];
+}
+
+export type ReproduceForwardMergeTreeResult =
+  | { readonly ok: true; readonly tree: string }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * Re-run `runForwardMergeInRepo` in an isolated detached worktree on the exact
+ * two parents `[baseParent, mainParent]` and return the resulting Git tree SHA.
+ * Used by `merge-evidence` to prove a release-bot forward-merge commit carries
+ * zero extra bytes beyond what the trusted release script produces.
+ */
+export async function reproduceForwardMergeTreeInRepo(
+  options: ReproduceForwardMergeTreeOptions,
+): Promise<ReproduceForwardMergeTreeResult> {
+  const { cwd, version, baseParent, mainParent, npmLatestVersion, measureSize } = options;
+  const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-repro-"));
+  const cloneDir = join(scratch, "repo");
+  try {
+    await mustGit(cwd, ["clone", "--shared", "--no-checkout", cwd, cloneDir]);
+    await mustGit(cloneDir, ["config", "user.name", "github-actions[bot]"]);
+    await mustGit(cloneDir, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+    await mustGit(cloneDir, ["checkout", "--detach", baseParent]);
+    const result = await runForwardMergeInRepo({
+      cwd: cloneDir,
+      remote: "origin",
+      mainRef: mainParent,
+      nextRef: baseParent,
+      version,
+      npmLatestVersion,
+      push: false,
+      measureSize,
+    });
+    if (result.status !== "merged") {
+      const reason = result.status === "skipped" ? result.reason : result.detail;
+      return { ok: false, reason: `reproducing forward-merge v${version} returned ${result.status}: ${reason}` };
+    }
+    const tree = await mustGit(cloneDir, ["rev-parse", `${result.headSha}^{tree}`]);
+    return { ok: true, tree };
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+}
+
 async function execGh(args: readonly string[]): Promise<string> {
   const proc = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, code] = await Promise.all([
@@ -536,6 +613,42 @@ async function fetchNpmLatestVersion(packageName = "material"): Promise<string> 
   return tags.latest.trim();
 }
 
+async function dispatchAutoMergeOrFail(version: string, prNumber: number): Promise<void> {
+  try {
+    await execGh([
+      "workflow",
+      "run",
+      "forward-merge-auto-merge.yml",
+      "--ref",
+      "next",
+      "-f",
+      `version=${version}`,
+      "-f",
+      `pr_number=${prNumber}`,
+    ]);
+    console.log(`Dispatched forward-merge-auto-merge.yml on next for PR #${prNumber}`);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const title = `Forward-merge auto-merge dispatch failed: v${version} -> next (PR #${prNumber})`;
+    const body = [
+      `Could not start \`forward-merge-auto-merge.yml\` on \`next\` for forward-merge PR #${prNumber} (\`forward-merge/v${version}\`).`,
+      "",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      "Start the workflow manually or review and merge the PR once resolved.",
+    ].join("\n");
+    try {
+      await execGh(["issue", "create", "--title", title, "--body", body, "--label", "bug"]);
+    } catch {
+      // Still exit non-zero below.
+    }
+    console.error(`Forward-merge auto-merge dispatch failed: ${detail}`);
+    process.exit(1);
+  }
+}
+
 async function main(): Promise<void> {
   const version = process.env.RELEASE_VERSION ?? "";
   assert(/^\d+\.\d+\.\d+$/.test(version), "RELEASE_VERSION must be X.Y.Z");
@@ -544,6 +657,7 @@ async function main(): Promise<void> {
     await execGh(["pr", "list", "--base", "next", "--state", "open", "--json", "number,headRefName"]),
   ) as { number: number; headRefName: string }[];
   const openForwardMergeBranches = openPrs.map((pr) => pr.headRefName);
+  const expectedBranch = `forward-merge/v${version}`;
 
   const result = await runForwardMergeInRepo({
     cwd: process.cwd(),
@@ -598,6 +712,10 @@ async function main(): Promise<void> {
   }
   if (result.status === "skipped") {
     console.log(result.reason);
+    const existingPr = openPrs.find((pr) => pr.headRefName === expectedBranch);
+    if (existingPr) {
+      await dispatchAutoMergeOrFail(version, existingPr.number);
+    }
     return;
   }
 
@@ -616,8 +734,21 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened forward-merge PR ${url} (${result.branch}) at ${result.headSha}`);
-  await dispatchCiForReleaseBranch(result.branch, prNumberFromUrl(url));
+  const prNumber = prNumberFromUrl(url);
+  if (prNumber === null) {
+    const title = `Forward-merge PR number missing: v${version} -> next`;
+    const body = `Opened forward-merge PR (${result.branch}) but could not parse a PR number from \`${url}\`; auto-merge was not started.`;
+    try {
+      await execGh(["issue", "create", "--title", title, "--body", body, "--label", "bug"]);
+    } catch {
+      // Still exit non-zero below.
+    }
+    console.error(body);
+    process.exit(1);
+  }
+  await dispatchCiForReleaseBranch(result.branch, prNumber);
   console.log(`Dispatched ci.yml on ${result.branch}`);
+  await dispatchAutoMergeOrFail(version, prNumber);
 }
 
 if (import.meta.main) await main();
