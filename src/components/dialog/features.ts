@@ -12,6 +12,9 @@ import {
 } from "./types";
 import type { ApiOptions } from "./api";
 import createButton from "../button";
+import createIconButton from "../icon-button";
+import { PREFIX } from "../../core/config";
+import { getCleanup, type CleanupScope } from "../../core/compose/cleanup";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { addClass, removeClass } from "../../core/dom/classes";
 
@@ -110,15 +113,21 @@ export const withStructure =
     }
 
     if (showCloseButton) {
-      const closeButton = document.createElement("button");
-      closeButton.classList.add(component.getClass("dialog__header-close"));
-      closeButton.setAttribute("aria-label", "Close dialog");
-      setHTML(closeButton, getIcon("close", `
+      const iconButton = createIconButton({
+        icon: getIcon("close", `
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
-      `));
+      `),
+        variant: "standard",
+        size: "s",
+        ariaLabel: "Close dialog",
+        prefix: (config as { prefix?: string }).prefix || PREFIX,
+        class: component.getClass("dialog__header-close"),
+      });
+      const closeButton = iconButton.element;
+      getCleanup(component as { resources?: CleanupScope }).add(() => iconButton.destroy());
 
       // Close button click handler with event-based communication
       closeButton.addEventListener("click", (e) => {
