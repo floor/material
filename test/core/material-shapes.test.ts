@@ -118,6 +118,8 @@ describe("CSS shape clips", () => {
       expect(clip).toBe(polygonClip(materialShape(name)));
       expect(clip.startsWith("shape(from ")).toBe(true);
       expect(clip.endsWith(", close)")).toBe(true);
+      expect(clip.match(/curve to /g)).toHaveLength(materialShape(name).cubics.length);
+      expect(clip).toMatch(/^shape\(from -?\d+(?:\.\d+)?% -?\d+(?:\.\d+)?%(?:, curve to -?\d+(?:\.\d+)?% -?\d+(?:\.\d+)?% with -?\d+(?:\.\d+)?% -?\d+(?:\.\d+)?% \/ -?\d+(?:\.\d+)?% -?\d+(?:\.\d+)?%)*, close\)$/);
       expect(clip).not.toMatch(/NaN|Infinity/);
     }
   });
