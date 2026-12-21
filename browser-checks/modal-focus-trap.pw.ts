@@ -4,7 +4,6 @@
  * the open surface and wrap at both ends across Chromium, Firefox and WebKit,
  * while Escape still returns focus to the trigger.
  */
-import assert from "node:assert/strict";
 import { test } from "./fixtures";
 
 interface SurfaceResult {

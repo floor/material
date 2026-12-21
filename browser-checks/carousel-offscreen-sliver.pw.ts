@@ -286,10 +286,9 @@ const checkEngine = async (engine: "chromium" | "webkit", ctx: BrowserContext): 
 engines("chromium", "webkit");
 
 test("carousel off-screen sliver", async ({ launch, browserName: engine }) => {
-  let browser: Browser | undefined;
   const ctx: BrowserContext = engine === "chromium"
     ? await launch({ viewport: { width: 900, height: 600 } }) as BrowserContext
-    : await (browser = await launch() as Browser).newContext({ viewport: { width: 900, height: 600 } });
+    : await (await launch() as Browser).newContext({ viewport: { width: 900, height: 600 } });
   await checkEngine(engine as "chromium" | "webkit", ctx);
 
   if (failures.length > 0) {

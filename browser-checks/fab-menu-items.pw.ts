@@ -99,12 +99,6 @@ bundle = await bundleBuild.outputs[0]!.text();
 
 pageCss = `${themeCss}\n${rippleCss}\n${buttonCss}\n${fabCss}\n${menuCss}\n${fabMenuCss}`;
 
-type Route = "factory" | "element";
-type Dir = "ltr" | "rtl";
-type Color = "primary" | "secondary" | "tertiary";
-type Box = { x: number; y: number; width: number; height: number };
-
-
 });
 
 const failures: string[] = [];

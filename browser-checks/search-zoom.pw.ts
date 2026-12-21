@@ -164,6 +164,7 @@ const failures: string[] = [];
             });
             count++;
             const name = `${engine} ${kind} ${variant} ${dir} ${topLayer ? "modal" : "page"} ${outer} × ${inner} × ${surfaceZoom} ${fallback ? "fallback " : ""}${phase}`;
+            // eslint-disable-next-line no-constant-condition -- debug logging stays off.
             if (false) console.log(JSON.stringify({ name, ...reading }));
             const wrongBox = reading.bar.some((value, i) => Math.abs(value - reading.surface[i]!) > 0.15);
             const wrongInline = outer === "1" && inner === "1" && surfaceZoom === "1"
@@ -204,6 +205,7 @@ const failures: string[] = [];
             };
           });
           const name = `${engine} ${kind} ${variant} ${viewMode} ${outer} viewport ${width}`;
+          // eslint-disable-next-line no-constant-condition -- debug logging stays off.
           if (false) console.log(JSON.stringify({ name, ...reading }));
           if ([0, 0, width, 900].some((value, i) => Math.abs(value - reading.box[i]!) > 0.15)
               || reading.inset.some(value => value !== "0px") || reading.content !== "none" || !reading.layered

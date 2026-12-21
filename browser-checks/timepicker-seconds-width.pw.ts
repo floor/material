@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
 import * as sass from "sass";
-import type { Browser, Page } from "./fixtures";
+import type { Page } from "./fixtures";
 
 import { directionArmsPrelude, sassOptions } from "../scripts/build-styles";
 import { engines, test } from "./fixtures";
