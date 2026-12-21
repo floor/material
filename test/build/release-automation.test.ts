@@ -704,13 +704,10 @@ describe("release automation workflow files", () => {
     }
 
     const labelWf = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
-      on: { pull_request_target: { branches: string[]; types: string[] } };
       jobs: { "backport-label": { permissions: Record<string, string>; steps: { with?: { ref?: string } }[] } };
     };
-    expect(labelWf.on.pull_request_target.branches).toEqual(["next"]);
-    expect(labelWf.on.pull_request_target.types).toEqual(expect.arrayContaining(["labeled", "unlabeled", "edited", "synchronize"]));
-    expect(labelWf.jobs["backport-label"].permissions).toEqual({ contents: "read" });
-    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("main");
+    expect(labelWf.jobs["backport-label"].permissions).toEqual({ actions: "read", contents: "read", "pull-requests": "read", statuses: "write" });
+    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("${{ github.workflow_sha }}");
 
     const minorWf = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
       on: { schedule: { cron: string }[]; workflow_dispatch: unknown };
@@ -734,7 +731,7 @@ describe("release automation workflow files", () => {
       on: { schedule: { cron: string }[]; workflow_run?: unknown };
       jobs: { "release-forward-merge": { needs: string[]; permissions: Record<string, string> } };
     };
-    expect(publishWf.on.schedule).toEqual([{ cron: "17 18 * * *" }]);
+    expect(publishWf.on.schedule).toEqual([{ cron: "17 2 * * *" }, { cron: "17 14 * * *" }]);
     expect(publishWf.on.workflow_run).toBeUndefined();
     expect(publishWf.jobs["release-forward-merge"].needs).toContain("release-github");
     expect(publishWf.jobs["release-forward-merge"].permissions).toEqual({
@@ -743,8 +740,8 @@ describe("release automation workflow files", () => {
       "pull-requests": "write",
       issues: "write",
     });
-    // One-a-day guard runs on both schedule and workflow_dispatch.
-    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json "$today"');
+    // Preview planner runs without a once-per-day cap so the optional second daily run can publish new merges.
+    expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"');
 
     // Forward-merge never force-pushes.
     const fmSrc = await Bun.file("scripts/release/forward-merge.ts").text();

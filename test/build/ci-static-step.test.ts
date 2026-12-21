@@ -24,47 +24,50 @@ const promotion = workflow.jobs.changes.steps.find(candidate => candidate.id ===
 const release = workflow.jobs.changes.steps.find(candidate => candidate.id === "release")!;
 const identity = workflow.jobs.identity.steps.find(candidate => candidate.run?.includes("bun run catalogue:identity:check"))!;
 
-const runPromotion = async (mergeTree: string, headTree: string, ancestry: "0" | "1") => {
+const runPromotion = async (headRef: string, headSha: string) => {
   const directory = await mkdtemp(join(tmpdir(), "ci-promotion-"));
   const output = join(directory, "github-output");
   try {
     // Actions provides a regular file for step outputs.
     await Bun.write(output, "");
     const result = Bun.spawnSync({
-      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
-git() {
-  case "$*" in
-    'fetch --quiet --depth=1 origin refs/heads/next'|'fetch --quiet --unshallow origin head') ;;
-    'rev-parse FETCH_HEAD') echo next ;;
-    'rev-parse next^{tree}') echo staged-tree ;;
-    'rev-parse HEAD^{tree}') echo "$MERGE_TREE" ;;
-    'rev-parse head^{tree}') echo "$HEAD_TREE" ;;
-    'merge-base --is-ancestor next head') return "$ANCESTRY" ;;
-    *) echo "unexpected git command: $*" >&2; exit 99 ;;
-  esac
-}
-${promotion.run}
-`],
+      cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", promotion.run!],
       env: {
         ...process.env,
         GITHUB_OUTPUT: output,
-        PR_HEAD_SHA: "head",
-        MERGE_TREE: mergeTree,
-        HEAD_TREE: headTree,
-        ANCESTRY: ancestry,
+        HEAD_REF: headRef,
+        PR_HEAD_SHA: headSha,
       },
       stdout: "pipe",
       stderr: "pipe",
     });
-    expect(result.exitCode, result.stderr.toString()).toBe(0);
-    return await Bun.file(output).text();
+    return { code: result.exitCode, output: await Bun.file(output).text(), stderr: result.stderr.toString() };
   } finally {
     await rm(output, { force: true });
     await rmdir(directory);
   }
 };
 
-const runRelease = async (ancestry: "0" | "1", baseRef = "main", headRef = "release/demo") => {
+const runRelease = async (options: {
+  baseRef?: string;
+  headRef?: string;
+  headSha?: string;
+  mergeBase?: string;
+  nextRef?: boolean;
+  headFetch?: boolean;
+  version?: string;
+  lastTag?: string;
+} = {}) => {
+  const {
+    baseRef = "main",
+    headRef = "release/3.21.0",
+    headSha = "b".repeat(40),
+    mergeBase = "c".repeat(40),
+    nextRef = true,
+    headFetch = true,
+    version = "3.21.0",
+    lastTag = "v3.20.3",
+  } = options;
   const directory = await mkdtemp(join(tmpdir(), "ci-release-"));
   const output = join(directory, "github-output");
   try {
@@ -73,23 +76,28 @@ const runRelease = async (ancestry: "0" | "1", baseRef = "main", headRef = "rele
       cmd: ["bash", "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", `
 git() {
   case "$*" in
-    'fetch --quiet --depth=1 origin refs/heads/next'|'fetch --quiet --unshallow origin head') ;;
-    'rev-parse FETCH_HEAD') echo next ;;
-    'merge-base --is-ancestor next head') return "$ANCESTRY" ;;
+    'fetch --quiet --unshallow origin ${headSha}'|'fetch --quiet origin ${headSha}') return "$HEAD_FETCH" ;;
+    'fetch --quiet --tags origin') return 0 ;;
+    'show ${headSha}:package.json') printf '{"name":"material","version":"%s"}\\n' "$PACKAGE_VERSION" ;;
+    'tag --list v*') printf '%s\\n' "$LAST_TAG" ;;
+    'fetch --quiet origin refs/heads/next') return "$NEXT_REF" ;;
+    'rev-parse --verify FETCH_HEAD^{commit}') echo next ;;
+    'merge-base next ${headSha}') printf '%s\\n' "$MERGE_BASE" ;;
     *) echo "unexpected git command: $*" >&2; exit 99 ;;
   esac
 }
 ${release.run}
 `],
       env: {
-        ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: "head", ANCESTRY: ancestry,
+        ...process.env, GITHUB_OUTPUT: output, PR_HEAD_SHA: headSha,
         BASE_REF: baseRef, HEAD_REF: headRef,
+        NEXT_REF: nextRef ? "0" : "1", HEAD_FETCH: headFetch ? "0" : "1",
+        MERGE_BASE: mergeBase, PACKAGE_VERSION: version, LAST_TAG: lastTag,
       },
       stdout: "pipe",
       stderr: "pipe",
     });
-    expect(result.exitCode, result.stderr.toString()).toBe(0);
-    return await Bun.file(output).text();
+    return { code: result.exitCode, output: await Bun.file(output).text(), stderr: result.stderr.toString() };
   } finally {
     await rm(output, { force: true });
     await rmdir(directory);
@@ -139,11 +147,39 @@ describe("CI's static step", () => {
       "github.event_name == 'pull_request' && github.base_ref == 'main' && " +
       "github.event.pull_request.head.repo.full_name == github.repository",
     );
+    expect(promotion.env?.HEAD_REF).toBe("${{ github.head_ref }}");
+    expect(promotion.env?.PR_HEAD_SHA).toBe("${{ github.event.pull_request.head.sha }}");
     expect(workflow.jobs.changes.outputs?.promotion_base).toBe("${{ steps.promotion.outputs.sha }}");
   });
 
-  test("selects next when both trees match and the PR head carries next", async () => {
-    expect(await runPromotion("staged-tree", "staged-tree", "0")).toBe("sha=next\n");
+  test("selects the pinned PR head for a promotion from next", async () => {
+    const head = "a".repeat(40);
+    const result = await runPromotion("next", head);
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe(`sha=${head}\n`);
+  });
+
+  test("does not select a promotion for another head branch", async () => {
+    const result = await runPromotion("fix/example", "a".repeat(40));
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
+  });
+
+  test("fails closed when a promotion has no valid pinned head", async () => {
+    for (const head of ["", "not-a-sha"]) {
+      const result = await runPromotion("next", head);
+      expect(result.code, `${JSON.stringify(head)} should fail`).not.toBe(0);
+      expect(result.output).toBe("");
+    }
+  });
+
+  test("only classifies release scope for same-repository pull requests", () => {
+    const scope = workflow.jobs.changes.steps.find(candidate => candidate.id === "release_scope")!;
+    expect(scope.if?.trim()).toBe(
+      "github.event_name == 'pull_request' && github.base_ref == 'main' && " +
+      "(startsWith(github.head_ref, 'release/') || github.head_ref == 'next') && " +
+      "github.event.pull_request.head.repo.full_name == github.repository",
+    );
   });
 
   test("only considers same-repository release pull requests into main, based on next", () => {
@@ -156,29 +192,77 @@ describe("CI's static step", () => {
     expect(workflow.jobs.changes.outputs?.release_base).toBe("${{ steps.release.outputs.sha }}");
   });
 
-  test("selects next as the release base when next is an ancestor of the release head", async () => {
-    expect(await runRelease("0")).toBe("sha=next\n");
+  test("selects the pinned next merge base for a minor release bump cut from next", async () => {
+    const mergeBase = "c".repeat(40);
+    const result = await runRelease({ mergeBase });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe(`sha=${mergeBase}\n`);
   });
 
-  test("uses the usual base when the release head does not carry next", async () => {
-    expect(await runRelease("1")).toBe("");
+  test("a patch release bump cut from main is not gated by next", async () => {
+    const result = await runRelease({
+      headRef: "release/3.20.4", version: "3.20.4", lastTag: "v3.20.3", mergeBase: "d".repeat(40),
+    });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
+  });
+
+  test("a minor SemVer bump is gated whatever the branch is named", async () => {
+    for (const headRef of ["release/3.21.1", "Release/3.21.0", "promotion/3.21.0", "other/3.21.0"]) {
+      const mergeBase = "e".repeat(40);
+      const result = await runRelease({ headRef, version: "3.21.0", lastTag: "v3.20.3", mergeBase });
+      expect(result.code, `${headRef}: ${result.stderr}`).toBe(0);
+      expect(result.output, headRef).toBe(`sha=${mergeBase}\n`);
+    }
+  });
+
+  test("a patch SemVer bump is not gated even on a release/X.Y.0 branch name", async () => {
+    const result = await runRelease({
+      headRef: "release/3.21.0", version: "3.20.4", lastTag: "v3.20.3", mergeBase: "d".repeat(40),
+    });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
   });
 
   test.each([
-    ["Release/demo", "main"],
-    ["RELEASE/demo", "main"],
-    ["other/demo", "main"],
-    ["release/demo", "Main"],
-  ] as const)("does not select next for %s on base %s", async (headRef, baseRef) => {
-    expect(await runRelease("0", baseRef, headRef)).toBe("");
+    ["release/3.21.0", "next"],
+    ["release/3.21.0", "Main"],
+  ] as const)("does not gate %s on base %s", async (headRef, baseRef) => {
+    const result = await runRelease({ headRef, baseRef });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
   });
 
-  test.each([
-    ["ordinary merge", "different-tree", "different-tree", "0"],
-    ["different PR head tree", "staged-tree", "different-tree", "0"],
-    ["equal trees without ancestry", "staged-tree", "staged-tree", "1"],
-  ] as const)("uses the usual base for %s", async (_name, mergeTree, headTree, ancestry) => {
-    expect(await runPromotion(mergeTree, headTree, ancestry)).toBe("");
+  test("does not gate a promotion from next in the release step", async () => {
+    const result = await runRelease({ headRef: "next" });
+    expect(result.code, result.stderr).toBe(0);
+    expect(result.output).toBe("");
+  });
+
+  test("does not gate an unchanged or lower version", async () => {
+    for (const version of ["3.20.3", "3.20.2"]) {
+      const result = await runRelease({ version, lastTag: "v3.20.3" });
+      expect(result.code, `${version}: ${result.stderr}`).toBe(0);
+      expect(result.output, version).toBe("");
+    }
+  });
+
+  test("fails closed without a readable version or last tag, or without a readable next origin", async () => {
+    const missingNext = await runRelease({ nextRef: false });
+    expect(missingNext.code).not.toBe(0);
+    expect(missingNext.output).toBe("");
+    const missingHead = await runRelease({ headFetch: false });
+    expect(missingHead.code).not.toBe(0);
+    expect(missingHead.output).toBe("");
+    const noMergeBase = await runRelease({ mergeBase: "" });
+    expect(noMergeBase.code).not.toBe(0);
+    expect(noMergeBase.output).toBe("");
+    const malformedVersion = await runRelease({ version: "not-a-version" });
+    expect(malformedVersion.code).not.toBe(0);
+    expect(malformedVersion.output).toBe("");
+    const missingTag = await runRelease({ lastTag: "" });
+    expect(missingTag.code).not.toBe(0);
+    expect(missingTag.output).toBe("");
   });
 
   test.each([

@@ -1,31 +1,35 @@
-# Fix-triage label gate for pull requests targeting `next`.
-#
-# Any PR into `next` whose title begins with `fix:` or `fix(scope):` must carry
-# exactly one of `backport` or `no-backport`. Non-fix PRs pass at once.
+# A fix PR into next must carry exactly one triage label.
 name: Backport Label Gate
 
 on:
-  pull_request_target:
-    branches: [next]
-    types: [opened, edited, reopened, labeled, unlabeled, synchronize]
+  workflow_run:
+    workflows: ["PR policy signal"]
+    types: [completed]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
-  group: backport-label-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: backport-label-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
 
 jobs:
   backport-label:
+    if: >-
+      github.repository == 'floor/material' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/pr-policy-signal.yml'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
+      pull-requests: read
+      statuses: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -34,6 +38,5 @@ jobs:
 
       - name: Require backport or no-backport label on fix PRs
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels) }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun scripts/release/backport-label.ts
