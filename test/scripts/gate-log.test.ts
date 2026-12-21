@@ -3,12 +3,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  declaredEnginesOfCheck,
   fullGroupsJobs,
   gateOfJob,
   parseRunRecords,
   renderGateLog,
   verifyGateLogCoverage,
   withFullGroups,
+  type GuardComparisonRef,
   type GuardJob,
   type GuardPlan,
   type RunRecord,
@@ -19,6 +21,11 @@ import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evide
 const RULES = JSON.parse(
   readFileSync(resolve(import.meta.dir, "../../.github/merge-evidence-rules.json"), "utf8"),
 ) as MergeEvidenceRules;
+
+const RELEASE_LOG_7899660925 = readFileSync(
+  resolve(import.meta.dir, "fixtures/release-gate-log-7899660925.md"),
+  "utf8",
+);
 
 const BASE = "393aaf84e0ed5358f4f2b5039437176b56566611";
 const HEAD = "305f4d2042eabf27b380ec4775adbab92aacff98";
@@ -41,16 +48,18 @@ const SAMPLE_RECORDS: RunRecord[] = [
   { command: "bun run size:check", exitCode: 0, seconds: 6 },
   { command: CHANGELOG_CMD, exitCode: 0, seconds: 0 },
   { command: "bun test test/build", exitCode: 0, seconds: 70 },
-  { command: "bun run elements:check:a", exitCode: 0, seconds: 200, engine: "chromium" },
+  { command: "bun run elements:check:a", exitCode: 0, seconds: 200, declaredEngines: ["chromium", "webkit"] },
 ];
 
 describe("scripts/gate-log.ts", () => {
-  test("maps guard-checks jobs to gate-log categories", () => {
+  test("maps guard-checks jobs to gate-log categories and reads declared engines from GROUPS", () => {
     expect(gateOfJob({ check: "build", engine: null })).toBe("build");
     expect(gateOfJob({ check: "bun test test/build", engine: null })).toBe("tests");
     expect(gateOfJob({ check: "size:check", engine: null })).toBe("package");
     expect(gateOfJob({ check: "lint", engine: null })).toBe("static");
     expect(gateOfJob({ check: "elements:check:a", engine: "chromium" })).toBe("browser");
+    expect(declaredEnginesOfCheck("elements:check:a")).toContain("chromium");
+    expect(declaredEnginesOfCheck("lint")).toEqual([]);
   });
 
   test("renderGateLog builds a valid v1 log from guard-checks jobs and actual run outputs", () => {
@@ -69,7 +78,7 @@ describe("scripts/gate-log.ts", () => {
     expect(parsed.head).toBe(HEAD);
     expect(parsed.next).toBe(BASE);
     expect(parsed.lane).toBe("core");
-    expect(parsed.engines).toBe("chromium");
+    expect(parsed.engines).toBe("chromium webkit");
     expect(parsed.result).toBe("pass");
     expect(parsed.total).toBe(358);
 
@@ -114,8 +123,22 @@ describe("scripts/gate-log.ts", () => {
     expect(coverage.failed).toEqual(["bun run lint"]);
   });
 
-  test("renderGateLog covers browser rows via Full CI while still requiring non-browser runs", () => {
-    const nonBrowserOnly = SAMPLE_RECORDS.filter((r) => r.engine !== "chromium");
+  test("renderGateLog and verifyGateLogCoverage enforce Full CI run verification when fullCiCheck is supplied", () => {
+    const nonBrowserOnly = SAMPLE_RECORDS.filter((r) => !r.declaredEngines);
+    expect(() =>
+      renderGateLog({
+        base: BASE,
+        head: HEAD,
+        lane: "core",
+        jobs: SAMPLE_JOBS,
+        records: nonBrowserOnly,
+        fullCi: "50649580466",
+        fullCiCheck: () => ({ ok: false, reason: "Full CI 50649580466 status is in_progress (expected completed)" }),
+        size: "own 0 B",
+        signature: "**Agent:** Gemini Neon 4 · reviewer",
+      }),
+    ).toThrow(/in_progress/);
+
     const markdown = renderGateLog({
       base: BASE,
       head: HEAD,
@@ -123,36 +146,51 @@ describe("scripts/gate-log.ts", () => {
       jobs: SAMPLE_JOBS,
       records: nonBrowserOnly,
       fullCi: "50649580466",
+      fullCiCheck: () => ({ ok: true }),
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
     expect(markdown).toContain("Full CI: 50649580466");
     expect(markdown).toContain("| browser | `bun run elements:check:a` | n/a: covered by Full CI 50649580466 | 0 |");
     expect(markdown).toContain("Engines: chromium firefox webkit");
-    expect(verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES).ok).toBe(true);
+
+    const ok = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, {
+      fullCiCheck: (id, head) => ({ ok: id === "50649580466" && head === HEAD }),
+    });
+    expect(ok.ok).toBe(true);
+
+    const badCi = verifyGateLogCoverage(markdown, SAMPLE_JOBS, RULES, {
+      fullCiCheck: () => ({ ok: false, reason: "Full CI 50649580466 conclusion is failure (expected success)" }),
+    });
+    expect(badCi.ok).toBe(false);
+    expect(badCi.gaps.some((g) => g.includes("conclusion is failure"))).toBe(true);
   });
 
-  test("renderGateLog combines multi-engine browser runs and lists all engines", () => {
-    const jobs: GuardJob[] = [
-      ...SAMPLE_JOBS,
-      { check: "elements:check:a", command: "bun run elements:check:a", engine: "webkit" },
-    ];
-    const records: RunRecord[] = [
-      ...SAMPLE_RECORDS,
-      { command: "bun run elements:check:a", exitCode: 0, seconds: 150, engine: "webkit" },
-    ];
-    const markdown = renderGateLog({
+  test("verifyGateLogCoverage rejects 'n/a: not selected' on any required pick (browser or non-browser)", () => {
+    const baseLog = renderGateLog({
       base: BASE,
       head: HEAD,
       lane: "core",
-      jobs,
-      records,
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
-    expect(markdown).toContain("| browser | `bun run elements:check:a` | pass | 350 |");
-    expect(markdown).toContain("Engines: chromium webkit");
-    expect(verifyGateLogCoverage(markdown, jobs, RULES).ok).toBe(true);
+    const browserNa = baseLog.replace(
+      "| browser | `bun run elements:check:a` | pass | 200 |",
+      "| browser | `bun run elements:check:a` | n/a: not selected | 0 |",
+    );
+    const browserRes = verifyGateLogCoverage(browserNa, SAMPLE_JOBS, RULES);
+    expect(browserRes.ok).toBe(false);
+    expect(browserRes.invalidNa.some((s) => s.includes("elements:check:a"))).toBe(true);
+
+    const staticNa = baseLog.replace(
+      "| static | `bun run lint` | pass | 15 |",
+      "| static | `bun run lint` | n/a: not selected | 0 |",
+    );
+    const staticRes = verifyGateLogCoverage(staticNa, SAMPLE_JOBS, RULES);
+    expect(staticRes.ok).toBe(false);
+    expect(staticRes.invalidNa.some((s) => s.includes("bun run lint"))).toBe(true);
   });
 
   test("verifyGateLogCoverage fails when bun test test/build is dropped even if bun test is present", () => {
@@ -206,41 +244,55 @@ describe("scripts/gate-log.ts", () => {
     expect(result.ok).toBe(true);
   });
 
-  test("minor release mode requires the full GROUPS browser set in both render and verify", () => {
-    const totalGroupChecks = GROUPS.flatMap((group) => group.checks).length;
-    expect(fullGroupsJobs().length).toBe(totalGroupChecks);
+  test("minor release mode uses guard-checks command form (MATRIX_BASE_SHA), requires all three engines, and passes signed release log 7899660925", () => {
+    const releaseBase = "7490ec6b620848cf7fae42b8121e40ca05116997";
+    const releaseHead = "99253b716b516cc9f3eddfb013f73c475ebf29c8";
+    const comparison: GuardComparisonRef = { base: releaseBase, branch: "main", head: releaseHead };
 
-    // A log with only guard-checks picks fails requireFullGroups (missing the rest of GROUPS).
-    const partialLog = renderGateLog({
-      base: BASE,
-      head: HEAD,
-      lane: "core",
-      jobs: SAMPLE_JOBS,
-      records: SAMPLE_RECORDS,
-      size: "own 0 B",
-      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    const groupJobs = fullGroupsJobs(comparison);
+    const uniqueChecks = new Set(groupJobs.map((j) => j.check));
+    expect(uniqueChecks.size).toBe(GROUPS.flatMap((g) => g.checks).length);
+    expect(groupJobs.some((j) => j.command === `MATRIX_BASE_SHA=${releaseBase} bun run matrix:check`)).toBe(true);
+    expect(new Set(groupJobs.map((j) => j.engine))).toEqual(new Set(["chromium", "firefox", "webkit"]));
+
+    // Real signed release log 7899660925 passes minor full-GROUPS verification.
+    const passed = verifyGateLogCoverage(RELEASE_LOG_7899660925, [], RULES, {
+      requireFullGroups: true,
+      comparison,
+      fullCiCheck: (id, head) => ({ ok: id === "50707464547" && head === releaseHead }),
     });
-    const failed = verifyGateLogCoverage(partialLog, SAMPLE_JOBS, RULES, { requireFullGroups: true });
-    expect(failed.ok).toBe(false);
-    expect(failed.missing.length).toBeGreaterThan(200);
+    expect(passed.gaps).toEqual([]);
+    expect(passed.ok).toBe(true);
+
+    // Downgrading Engines to chromium alone on a minor release log MUST fail.
+    const chromiumOnly = RELEASE_LOG_7899660925.replace("Engines: chromium firefox webkit", "Engines: chromium");
+    const failedEngines = verifyGateLogCoverage(chromiumOnly, [], RULES, {
+      requireFullGroups: true,
+      comparison,
+    });
+    expect(failedEngines.ok).toBe(false);
+    expect(failedEngines.missingEngines).toEqual(expect.arrayContaining(["firefox", "webkit"]));
 
     // Rendering with withFullGroups + Full CI covers every GROUPS check and passes verify.
     const fullLog = renderGateLog({
       base: BASE,
       head: HEAD,
       lane: "core",
-      jobs: withFullGroups(SAMPLE_JOBS),
-      records: SAMPLE_RECORDS.filter((r) => r.engine !== "chromium"),
+      jobs: withFullGroups(SAMPLE_JOBS, { base: BASE, branch: "next", head: HEAD }),
+      records: SAMPLE_RECORDS.filter((r) => !r.declaredEngines),
       fullCi: "50649580466",
       size: "own 0 B",
       signature: "**Agent:** Gemini Neon 4 · reviewer",
     });
-    const passed = verifyGateLogCoverage(fullLog, SAMPLE_JOBS, RULES, { requireFullGroups: true });
-    expect(passed.ok).toBe(true);
-    expect(passed.missing).toEqual([]);
+    expect(fullLog).toContain(`MATRIX_BASE_SHA=${BASE} bun run matrix:check`);
+    const verifiedRendered = verifyGateLogCoverage(fullLog, SAMPLE_JOBS, RULES, {
+      requireFullGroups: true,
+      comparison: { base: BASE, branch: "next", head: HEAD },
+    });
+    expect(verifiedRendered.ok).toBe(true);
   });
 
-  test("CLI run -> render -> verify round-trip executes real commands and verifies the output", () => {
+  test("CLI run -> render -> verify round-trip executes real commands without inventing plan engines", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-test."));
     try {
       const plan: GuardPlan = {
@@ -263,9 +315,9 @@ describe("scripts/gate-log.ts", () => {
       });
       expect(runRes.exitCode).toBe(0);
       const recorded = parseRunRecords(readFileSync(runsPath, "utf8"));
-      expect(recorded.map((r) => ({ command: r.command, exitCode: r.exitCode }))).toEqual([
-        { command: "printf ok", exitCode: 0 },
-        { command: "true", exitCode: 0 },
+      expect(recorded.map((r) => ({ command: r.command, exitCode: r.exitCode, declaredEngines: r.declaredEngines }))).toEqual([
+        { command: "printf ok", exitCode: 0, declaredEngines: undefined },
+        { command: "true", exitCode: 0, declaredEngines: undefined },
       ]);
 
       const renderRes = Bun.spawnSync(

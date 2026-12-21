@@ -7,15 +7,17 @@
 //
 // Subcommands:
 //   run    Execute jobs from a guard-checks --json plan and record actual
-//          { command, exitCode, seconds, engine, gate } JSONL lines.
+//          { command, exitCode, seconds, gate, declaredEngines } JSONL lines.
 //   render Build a v1 gate-log comment from a guard-checks --json plan plus
 //          one or more recorded JSONL run files (never hand-typed results).
 //   verify Parse a posted gate-log comment with merge-evidence's parseGateLog
-//          and assert that every pick from guard-checks --json at Next..Head
-//          is covered verbatim.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+//          and assert that every pick from the base branch's guard-checks.ts
+//          (and every GROUPS check on a minor release) is covered verbatim.
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { GROUPS } from "./ci-checks";
+import { guardCommand } from "./guard-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -32,13 +34,27 @@ export interface GuardPlan {
   jobs: GuardJob[];
 }
 
+export interface GuardComparisonRef {
+  base: string;
+  branch: string;
+  head: string;
+}
+
 export interface RunRecord {
   command: string;
   exitCode: number;
   seconds: number;
-  engine?: string | null;
   gate?: GateKind;
+  /** Engines declared by the check's group in GROUPS (never invented from the plan). */
+  declaredEngines?: string[];
 }
+
+export interface FullCiVerification {
+  ok: boolean;
+  reason?: string;
+}
+
+export type FullCiChecker = (runId: string, head: string) => FullCiVerification;
 
 export interface RenderGateLogOptions {
   base: string;
@@ -49,7 +65,17 @@ export interface RenderGateLogOptions {
   size: string;
   signature: string;
   fullCi?: string;
+  fullCiCheck?: FullCiChecker;
   extraRecords?: readonly RunRecord[];
+}
+
+export interface VerifyGateLogOptions {
+  /** Require every browser check in `GROUPS` (e.g. for a minor release gate log). */
+  requireFullGroups?: boolean;
+  /** Comparison metadata for formatting GROUPS commands (e.g. MATRIX_BASE_SHA=<base>). */
+  comparison?: GuardComparisonRef;
+  /** Optional verifier for Full CI runs referenced by the log (defaults to no-op in pure calls; CLI passes gh api verifier). */
+  fullCiCheck?: FullCiChecker;
 }
 
 export interface GateLogCoverageResult {
@@ -57,13 +83,9 @@ export interface GateLogCoverageResult {
   parsed: ParsedGateLog;
   missing: string[];
   failed: string[];
+  invalidNa: string[];
   missingEngines: string[];
   gaps: string[];
-}
-
-export interface VerifyGateLogOptions {
-  /** Require every browser check in `GROUPS` (e.g. for a minor release gate log). */
-  requireFullGroups?: boolean;
 }
 
 const PACKAGE_CHECKS = new Set([
@@ -83,6 +105,8 @@ const PACKAGE_CHECKS = new Set([
 ]);
 
 const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
+const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
+const FULL_BUN_TEST_NA_RE = /^n\/a:\s*covered by full bun test\b/i;
 
 export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
   if (job.engine !== null) return "browser";
@@ -92,14 +116,30 @@ export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
   return "static";
 }
 
-/** Build the full `GROUPS` browser job list (required on minor release logs). */
-export function fullGroupsJobs(engines: readonly string[] = ["chromium"]): GuardJob[] {
-  const targetEngines = engines.length > 0 ? engines : ["chromium"];
+/** Return the engines declared by `GROUPS` for a browser check, or `[]` if none. */
+export function declaredEnginesOfCheck(check: string): string[] {
+  for (const group of GROUPS) {
+    if (group.checks.includes(check)) {
+      return group.browsers.split(/\s+/).filter(Boolean);
+    }
+  }
+  return [];
+}
+
+/**
+ * Build the full `GROUPS` browser job list (required on minor release logs),
+ * using `guardCommand` (e.g. `MATRIX_BASE_SHA=<base> bun run matrix:check`)
+ * and each group's declared `browsers` engines.
+ */
+export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
   const out: GuardJob[] = [];
   for (const group of GROUPS) {
+    const engines = group.browsers.split(/\s+/).filter(Boolean);
+    const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
+      const command = guardCommand(check, comparison);
       for (const engine of targetEngines) {
-        out.push({ check, command: `bun run ${check}`, engine });
+        out.push({ check, command, engine });
       }
     }
   }
@@ -107,10 +147,10 @@ export function fullGroupsJobs(engines: readonly string[] = ["chromium"]): Guard
 }
 
 /** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
-export function withFullGroups(jobs: readonly GuardJob[], engines: readonly string[] = ["chromium"]): GuardJob[] {
+export function withFullGroups(jobs: readonly GuardJob[], comparison?: GuardComparisonRef): GuardJob[] {
   const out: GuardJob[] = [...jobs];
   const seen = new Set(jobs.map((job) => `${job.command}\0${job.engine ?? ""}`));
-  for (const job of fullGroupsJobs(engines)) {
+  for (const job of fullGroupsJobs(comparison)) {
     const key = `${job.command}\0${job.engine ?? ""}`;
     if (!seen.has(key)) {
       seen.add(key);
@@ -118,6 +158,34 @@ export function withFullGroups(jobs: readonly GuardJob[], engines: readonly stri
     }
   }
   return out;
+}
+
+/** Verify via `gh api` that a GitHub Actions Full CI run is a completed success at `head`. */
+export function verifyFullCiRun(runId: string, head: string, repo = "floor/material"): FullCiVerification {
+  if (!/^\d{8,}$/.test(runId)) return { ok: false, reason: `invalid Full CI run id: ${runId}` };
+  const child = Bun.spawnSync(
+    ["gh", "api", `repos/${repo}/actions/runs/${runId}`],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (child.exitCode !== 0) {
+    return { ok: false, reason: `gh api failed for Full CI ${runId}: ${child.stderr.toString().trim()}` };
+  }
+  let data: { status?: string; conclusion?: string | null; head_sha?: string };
+  try {
+    data = JSON.parse(child.stdout.toString()) as { status?: string; conclusion?: string | null; head_sha?: string };
+  } catch {
+    return { ok: false, reason: `unparseable gh api response for Full CI ${runId}` };
+  }
+  if (data.status !== "completed") {
+    return { ok: false, reason: `Full CI ${runId} status is ${data.status ?? "unknown"} (expected completed)` };
+  }
+  if (data.conclusion !== "success") {
+    return { ok: false, reason: `Full CI ${runId} conclusion is ${data.conclusion ?? "none"} (expected success)` };
+  }
+  if (data.head_sha !== head) {
+    return { ok: false, reason: `Full CI ${runId} head_sha is ${data.head_sha ?? "missing"} (expected ${head})` };
+  }
+  return { ok: true };
 }
 
 function validateRecord(record: RunRecord, index: number): void {
@@ -147,10 +215,11 @@ export function parseRunRecords(jsonl: string): RunRecord[] {
 /**
  * Build a `<!-- material-gate-log v1 -->` comment from `guard-checks --json`
  * jobs and actual recorded run outputs (`exitCode` and `seconds`). Throws if
- * any expected job has no matching run output (or `--full-ci` for browser rows).
+ * any expected job has no matching run output (or verified `--full-ci` for
+ * browser rows).
  */
 export function renderGateLog(options: RenderGateLogOptions): string {
-  const { base, head, lane, jobs, records, size, signature, fullCi, extraRecords = [] } = options;
+  const { base, head, lane, jobs, records, size, signature, fullCi, fullCiCheck, extraRecords = [] } = options;
   if (!/^[0-9a-f]{40}$/.test(head)) throw new Error(`Invalid Head SHA: ${head}`);
   if (!/^[0-9a-f]{40}$/.test(base)) throw new Error(`Invalid Next SHA: ${base}`);
   if (lane !== "fast" && lane !== "core") throw new Error(`Invalid Lane: ${lane}`);
@@ -158,51 +227,49 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   if (!/^\*\*Agent:\*\* .+ · .+$/.test(signature.trim())) {
     throw new Error(`Invalid Agent signature line: ${signature}`);
   }
-  if (fullCi !== undefined && !/^\d{8,}$/.test(fullCi)) {
-    throw new Error(`Invalid Full CI run id: ${fullCi}`);
+  if (fullCi !== undefined) {
+    if (!/^\d{8,}$/.test(fullCi)) throw new Error(`Invalid Full CI run id: ${fullCi}`);
+    if (fullCiCheck) {
+      const verified = fullCiCheck(fullCi, head);
+      if (!verified.ok) throw new Error(verified.reason ?? `Full CI ${fullCi} is not a completed success at ${head}`);
+    }
   }
 
   for (const [i, rec] of records.entries()) validateRecord(rec, i);
   for (const [i, rec] of extraRecords.entries()) validateRecord(rec, i);
 
-  // Index actual runs by (command, engine ?? "").
-  const byKey = new Map<string, RunRecord>();
   const byCommand = new Map<string, RunRecord[]>();
   for (const rec of records) {
-    const key = `${rec.command}\0${rec.engine ?? ""}`;
-    byKey.set(key, rec);
     let list = byCommand.get(rec.command);
     if (!list) byCommand.set(rec.command, (list = []));
     list.push(rec);
   }
 
   // Group expected jobs by exact command in selector order.
-  const grouped = new Map<string, { job: GuardJob; engines: string[] }>();
+  const grouped = new Map<string, { job: GuardJob; isBrowser: boolean }>();
   for (const job of jobs) {
     let entry = grouped.get(job.command);
     if (!entry) {
-      entry = { job, engines: [] };
+      entry = { job, isBrowser: job.engine !== null };
       grouped.set(job.command, entry);
+    } else if (job.engine !== null) {
+      entry.isBrowser = true;
     }
-    if (job.engine && !entry.engines.includes(job.engine)) entry.engines.push(job.engine);
   }
 
   const missing: string[] = [];
   const rows: Array<{ gate: GateKind; command: string; result: string; seconds: number }> = [];
   const usedEngines = new Set<string>();
 
-  for (const { job, engines } of grouped.values()) {
+  for (const { job, isBrowser } of grouped.values()) {
     const gate = gateOfJob(job);
-    if (engines.length > 0) {
-      const matched: RunRecord[] = [];
-      let allPresent = true;
-      for (const engine of engines) {
-        const rec = byKey.get(`${job.command}\0${engine}`) ?? (engines.length === 1 ? byCommand.get(job.command)?.[0] : undefined);
-        if (rec) matched.push(rec);
-        else allPresent = false;
-      }
-      if (allPresent && matched.length > 0) {
-        for (const engine of engines) usedEngines.add(engine);
+    const matched = byCommand.get(job.command);
+    if (isBrowser) {
+      if (matched && matched.length > 0) {
+        const declared = declaredEnginesOfCheck(job.check);
+        for (const rec of matched) {
+          for (const engine of rec.declaredEngines ?? declared) usedEngines.add(engine);
+        }
         const passed = matched.every((rec) => rec.exitCode === 0);
         const seconds = matched.reduce((sum, rec) => sum + rec.seconds, 0);
         rows.push({ gate, command: job.command, result: passed ? "pass" : "fail", seconds });
@@ -215,11 +282,11 @@ export function renderGateLog(options: RenderGateLogOptions): string {
       continue;
     }
 
-    const rec = byKey.get(`${job.command}\0`) ?? byCommand.get(job.command)?.[0];
-    if (!rec) {
+    if (!matched || matched.length === 0) {
       missing.push(job.command);
       continue;
     }
+    const rec = matched[matched.length - 1]!;
     rows.push({
       gate: rec.gate ?? gate,
       command: job.command,
@@ -237,8 +304,10 @@ export function renderGateLog(options: RenderGateLogOptions): string {
   for (const rec of extraRecords) {
     if (seenCommands.has(rec.command)) continue;
     seenCommands.add(rec.command);
-    const gate: GateKind = rec.gate ?? (rec.engine ? "browser" : "extra");
-    if (gate === "browser" && rec.engine) usedEngines.add(rec.engine);
+    const gate: GateKind = rec.gate ?? (rec.declaredEngines?.length ? "browser" : "extra");
+    if (gate === "browser") {
+      for (const engine of rec.declaredEngines ?? []) usedEngines.add(engine);
+    }
     rows.push({
       gate,
       command: rec.command,
@@ -281,7 +350,8 @@ export function renderGateLog(options: RenderGateLogOptions): string {
 
 /**
  * Verify that a posted gate-log v1 comment parses cleanly under the vendored
- * rules AND covers every command picked by `guard-checks --json` verbatim.
+ * rules AND covers every command picked by `guard-checks --json` (and every
+ * `GROUPS` check when `requireFullGroups` is true) verbatim.
  * Designed so `scripts/merge-evidence.ts` can call it directly.
  */
 export function verifyGateLogCoverage(
@@ -295,30 +365,65 @@ export function verifyGateLogCoverage(
   for (const row of parsed.rows) {
     byCommand.set(row.command, { result: row.result, gate: row.gate });
   }
+  const hasPassingFullBunTest = byCommand.get("bun test")?.result === "pass";
 
-  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs) : expectedJobs;
-  const expectedCommands = new Set<string>();
+  const comparison = options.comparison ?? (parsed.next && parsed.head
+    ? { base: parsed.next, branch: "next", head: parsed.head }
+    : undefined);
+  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs, comparison) : expectedJobs;
+
+  const expectedByCommand = new Map<string, { isBrowser: boolean }>();
   const expectedEngines = new Set<string>();
   for (const job of jobsToCheck) {
     // When guard-checks.ts is invoked with a historical Next SHA (no longer at
     // origin/next tip), it emits `CHANGELOG_BASE_REF= ` empty; a gate log's
-    // `Next:` header identifies the destination branch as `next`.
+    // `Next:` header identifies the destination branch as `next` unless
+    // comparison.branch specifies otherwise.
+    const branch = comparison?.branch || "next";
     const command = parsed.next
-      ? job.command.replace("CHANGELOG_BASE_REF= ", "CHANGELOG_BASE_REF=next ")
+      ? job.command.replace("CHANGELOG_BASE_REF= ", `CHANGELOG_BASE_REF=${branch} `)
       : job.command;
-    expectedCommands.add(command);
+    const prev = expectedByCommand.get(command);
+    if (!prev) expectedByCommand.set(command, { isBrowser: job.engine !== null });
+    else if (job.engine !== null) prev.isBrowser = true;
     if (job.engine) expectedEngines.add(job.engine);
   }
 
   const missing: string[] = [];
   const failed: string[] = [];
-  for (const command of expectedCommands) {
+  const invalidNa: string[] = [];
+  const referencedFullCiIds = new Set<string>(parsed.fullCi);
+
+  for (const [command, { isBrowser }] of expectedByCommand) {
     const row = byCommand.get(command);
     if (!row) {
       missing.push(command);
-    } else if (row.result === "fail") {
-      failed.push(command);
+      continue;
     }
+    if (row.result === "pass") continue;
+    if (row.result === "fail") {
+      failed.push(command);
+      continue;
+    }
+    // Only specific, justified n/a forms may cover a required pick:
+    // - browser pick: `n/a: covered by Full CI <runId>` (and <runId> must be in Full CI header)
+    // - focused `bun test <path>` pick: `n/a: covered by full bun test...` when `bun test` passed
+    if (isBrowser) {
+      const m = FULL_CI_NA_RE.exec(row.result);
+      if (m) {
+        referencedFullCiIds.add(m[1]!);
+        if (!parsed.fullCi.includes(m[1]!)) {
+          invalidNa.push(`${command} (references Full CI ${m[1]} not listed in Full CI header)`);
+        }
+        continue;
+      }
+      invalidNa.push(`${command} (${row.result})`);
+      continue;
+    }
+    if (command.startsWith("bun test ") && hasPassingFullBunTest && FULL_BUN_TEST_NA_RE.test(row.result)) {
+      continue;
+    }
+    invalidNa.push(`${command} (${row.result})`);
   }
 
   const reportedEngines = new Set((parsed.engines ?? "").split(/\s+/).filter((e) => e && e !== "none"));
@@ -327,10 +432,20 @@ export function verifyGateLogCoverage(
     if (!reportedEngines.has(engine)) missingEngines.push(engine);
   }
 
+  const fullCiGaps: string[] = [];
+  if (options.fullCiCheck && parsed.head) {
+    for (const runId of referencedFullCiIds) {
+      const verified = options.fullCiCheck(runId, parsed.head);
+      if (!verified.ok) fullCiGaps.push(verified.reason ?? `Full CI ${runId} failed verification`);
+    }
+  }
+
   const gaps = [
     ...parsed.gaps,
     ...missing.map((command) => `missing guard-checks pick: ${command}`),
+    ...invalidNa.map((detail) => `disallowed n/a on required pick: ${detail}`),
     ...missingEngines.map((engine) => `missing browser engine in Engines line: ${engine}`),
+    ...fullCiGaps,
   ];
 
   return {
@@ -338,6 +453,7 @@ export function verifyGateLogCoverage(
     parsed,
     missing,
     failed,
+    invalidNa,
     missingEngines,
     gaps,
   };
@@ -348,15 +464,46 @@ function loadDefaultRules(): MergeEvidenceRules {
   return JSON.parse(readFileSync(path, "utf8")) as MergeEvidenceRules;
 }
 
-function loadGuardPlanFromGit(base: string, head: string): GuardPlan {
-  const child = Bun.spawnSync(
-    ["bun", "run", resolve(import.meta.dir, "guard-checks.ts"), base, head, "--json"],
+/**
+ * Run the base commit's own `scripts/guard-checks.ts` from a detached worktree
+ * checked out at `base`, never the current working tree's selector.
+ */
+export function loadGuardPlanFromBase(
+  base: string,
+  head: string,
+  repoRoot = resolve(import.meta.dir, ".."),
+  selectorRef = base,
+): GuardPlan {
+  const worktreeDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
+  // `git worktree add` needs the target directory not to exist or be empty.
+  rmSync(worktreeDir, { recursive: true, force: true });
+  const add = Bun.spawnSync(
+    ["git", "-C", repoRoot, "worktree", "add", "--detach", "--quiet", worktreeDir, selectorRef],
     { stdout: "pipe", stderr: "pipe" },
   );
-  if (child.exitCode !== 0) {
-    throw new Error(`guard-checks.ts failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
+  if (add.exitCode !== 0) {
+    throw new Error(`git worktree add at ${selectorRef} failed: ${add.stderr.toString().trim()}`);
   }
-  return JSON.parse(child.stdout.toString()) as GuardPlan;
+  try {
+    const repoNodeModules = join(repoRoot, "node_modules");
+    const wtNodeModules = join(worktreeDir, "node_modules");
+    if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+      symlinkSync(repoNodeModules, wtNodeModules, "dir");
+    }
+    const child = Bun.spawnSync(
+      ["bun", "run", join(worktreeDir, "scripts/guard-checks.ts"), base, head, "--json"],
+      { cwd: worktreeDir, stdout: "pipe", stderr: "pipe" },
+    );
+    if (child.exitCode !== 0) {
+      throw new Error(`base guard-checks.ts (${base.slice(0, 9)}) failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
+    }
+    return JSON.parse(child.stdout.toString()) as GuardPlan;
+  } finally {
+    Bun.spawnSync(["git", "-C", repoRoot, "worktree", "remove", "--force", worktreeDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+  }
 }
 
 function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map<string, string[]> } {
@@ -394,9 +541,14 @@ function runSubcommand(argv: readonly string[]): number {
   }
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
   const only = flags.get("only")?.[0];
+  // Deduplicate by exact command: browser checks control their own engines and
+  // ignore BROWSERS, so run each command once and record its declared engines.
+  const seen = new Set<string>();
   let jobs = plan.jobs.filter((job) => {
-    if (only === "browser") return job.engine !== null;
-    if (only === "non-browser") return job.engine === null;
+    if (only === "browser" && job.engine === null) return false;
+    if (only === "non-browser" && job.engine !== null) return false;
+    if (seen.has(job.command)) return false;
+    seen.add(job.command);
     return true;
   });
 
@@ -413,17 +565,16 @@ function runSubcommand(argv: readonly string[]): number {
 
   for (const job of jobs) {
     const gate = gateOfJob(job);
-    const env: Record<string, string | undefined> = { ...process.env };
-    if (job.engine) env.BROWSERS = job.engine;
+    const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
     const t0 = Date.now();
-    const child = Bun.spawnSync(["sh", "-c", job.command], { env, stdout: "pipe", stderr: "pipe" });
+    const child = Bun.spawnSync(["sh", "-c", job.command], { stdout: "pipe", stderr: "pipe" });
     const seconds = Math.round((Date.now() - t0) / 1000);
     const record: RunRecord = {
       command: job.command,
       exitCode: child.exitCode,
       seconds,
-      engine: job.engine,
       gate,
+      ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
     };
     appendFileSync(outPath, `${JSON.stringify(record)}\n`);
     const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
@@ -448,6 +599,8 @@ function renderSubcommand(argv: readonly string[]): number {
   const outPath = flags.get("out")?.[0];
   const extraPaths = flags.get("extra-runs") ?? [];
   const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const branch = flags.get("branch")?.[0] ?? "next";
+  const repo = flags.get("repo")?.[0] ?? "floor/material";
 
   if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
     console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-runs <c.jsonl>] [--out <log.md>]");
@@ -455,7 +608,8 @@ function renderSubcommand(argv: readonly string[]): number {
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  const jobs = fullGroups ? withFullGroups(plan.jobs) : plan.jobs;
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
   const records = runPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
   const extraRecords = extraPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
@@ -469,6 +623,7 @@ function renderSubcommand(argv: readonly string[]): number {
     size,
     signature,
     fullCi,
+    fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
   });
 
   if (outPath) writeFileSync(outPath, markdown);
@@ -480,7 +635,7 @@ function verifySubcommand(argv: readonly string[]): number {
   const { positional, flags } = parseFlags(argv);
   const logPath = positional[0];
   if (!logPath) {
-    console.error("Usage: bun scripts/gate-log.ts verify <log.md | -> [--plan <guard.json>] [--rules <rules.json>]");
+    console.error("Usage: bun scripts/gate-log.ts verify <log.md | -> [--plan <guard.json>] [--base <sha>] [--branch <next|main>] [--full-groups | --release minor] [--rules <rules.json>] [--repo <owner/name>]");
     return 2;
   }
   const body = logPath === "-" ? readFileSync(0, "utf8") : readFileSync(logPath, "utf8");
@@ -491,21 +646,31 @@ function verifySubcommand(argv: readonly string[]): number {
 
   const preliminary = parseGateLog(body, rules);
   const planPath = flags.get("plan")?.[0];
+  const baseOverride = flags.get("base")?.[0];
+  const branch = flags.get("branch")?.[0] ?? (baseOverride ? "main" : "next");
+  const repo = flags.get("repo")?.[0] ?? "floor/material";
   let plan: GuardPlan;
   if (planPath) {
     plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
   } else {
-    if (!preliminary.next || !preliminary.head) {
+    const base = baseOverride ?? preliminary.next;
+    if (!base || !preliminary.head) {
       console.error("Cannot verify coverage: gate log is missing valid Head or Next SHA.");
       for (const gap of preliminary.gaps) console.error(`  - ${gap}`);
       return 1;
     }
-    plan = loadGuardPlanFromGit(preliminary.next, preliminary.head);
+    const selectorRef = flags.get("selector-ref")?.[0] ?? base;
+    plan = loadGuardPlanFromBase(base, preliminary.head, undefined, selectorRef);
   }
 
   const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
-  const result = verifyGateLogCoverage(body, plan.jobs, rules, { requireFullGroups: fullGroups });
-  const expectedCount = fullGroups ? withFullGroups(plan.jobs).length : plan.jobs.length;
+  const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  const result = verifyGateLogCoverage(body, plan.jobs, rules, {
+    requireFullGroups: fullGroups,
+    comparison,
+    fullCiCheck: (id, head) => verifyFullCiRun(id, head, repo),
+  });
+  const expectedCount = fullGroups ? withFullGroups(plan.jobs, comparison).length : plan.jobs.length;
   if (result.ok) {
     console.log(`gate-log verify: pass (${expectedCount} ${fullGroups ? "full-GROUPS + guard-checks" : "guard-checks"} picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
     return 0;
