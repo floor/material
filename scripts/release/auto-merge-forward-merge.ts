@@ -49,6 +49,12 @@ export interface AutoMergeOptions {
   readonly version: string;
   readonly prNumber: number;
   readonly maxRebuilds?: number;
+  readonly deadlineMs?: number;
+  readonly headSyncTimeoutMs?: number;
+  readonly headSyncPollMs?: number;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly redactTokens?: readonly string[];
 }
 
 export type CheckWaitResult =
@@ -62,10 +68,10 @@ export type RebuildResult =
 export interface AutoMergeDeps {
   readonly readPr: (prNumber: number) => Promise<ForwardMergePrInfo>;
   readonly readNextTip: () => Promise<string>;
-  readonly readNextTipCommit: () => Promise<NextTipCommit>;
+  readonly readPrMergeCommit: (prNumber: number) => Promise<NextTipCommit | null>;
   readonly readTagCommit: (tag: string) => Promise<string | null>;
   readonly isAncestorOfMain: (sha: string) => Promise<boolean>;
-  readonly waitForCi: (pr: ForwardMergePrInfo) => Promise<CheckWaitResult>;
+  readonly waitForCi: (pr: ForwardMergePrInfo, deadlineEpoch: number) => Promise<CheckWaitResult>;
   readonly reproduceTree: (params: {
     version: string;
     baseParent: string;
@@ -82,6 +88,23 @@ export type AutoMergeResult =
   | { readonly ok: true; readonly mergedHeadSha: string; readonly rebuilds: number }
   | { readonly ok: false; readonly reason: string };
 
+const DEFAULT_DEADLINE_MS = 55 * 60 * 1000;
+const DEFAULT_HEAD_SYNC_TIMEOUT_MS = 30_000;
+const DEFAULT_HEAD_SYNC_POLL_MS = 2_000;
+
+export function redactSecrets(text: string, extraSecrets: readonly string[] = []): string {
+  const secrets = [
+    process.env.GH_TOKEN ?? "",
+    process.env.GITHUB_TOKEN ?? "",
+    ...extraSecrets,
+  ].filter((s) => s.length > 0);
+  let out = text;
+  for (const secret of secrets) {
+    out = out.split(secret).join("[REDACTED]");
+  }
+  return out;
+}
+
 function clipStatus(text: string): string {
   return text.length <= 140 ? text : `${text.slice(0, 137).trimEnd()}...`;
 }
@@ -92,11 +115,23 @@ export async function runForwardMergeAutoMerge(
 ): Promise<AutoMergeResult> {
   const { version, prNumber } = options;
   const maxRebuilds = options.maxRebuilds ?? 2;
+  const deadlineMs = options.deadlineMs ?? DEFAULT_DEADLINE_MS;
+  const headSyncTimeoutMs = options.headSyncTimeoutMs ?? DEFAULT_HEAD_SYNC_TIMEOUT_MS;
+  const headSyncPollMs = options.headSyncPollMs ?? DEFAULT_HEAD_SYNC_POLL_MS;
+  const now = options.now ?? (() => Date.now());
+  const sleepFn = options.sleep ?? sleep;
+  const redactTokens = options.redactTokens ?? [];
+  const deadlineEpoch = now() + deadlineMs;
   const expectedBranch = `forward-merge/v${version}`;
   const expectedTag = `v${version}`;
   let rebuilds = 0;
+  let lastHeadSha: string | undefined;
+  let merged = false;
+  let dispatchedNextCi = false;
+  let prefetchedPr: ForwardMergePrInfo | undefined;
 
-  const failLoudly = async (reason: string, headSha?: string): Promise<AutoMergeResult> => {
+  const failLoudly = async (rawReason: string, headSha?: string): Promise<AutoMergeResult> => {
+    const reason = redactSecrets(rawReason, redactTokens);
     if (headSha) {
       try {
         await deps.setMergeEvidenceStatus(headSha, "failure", clipStatus(reason));
@@ -105,109 +140,182 @@ export async function runForwardMergeAutoMerge(
       }
     }
     const title = `Forward-merge auto-merge failed: v${version} -> next (PR #${prNumber})`;
-    const body = [
-      `Automatic merge of forward-merge PR #${prNumber} (\`${expectedBranch}\`) into \`next\` was refused.`,
-      "",
-      "```text",
-      reason.trim(),
-      "```",
-      "",
-      "Inspect the PR checks and merge or rebuild once resolved.",
-    ].join("\n");
+    const body = redactSecrets(
+      [
+        `Automatic merge of forward-merge PR #${prNumber} (\`${expectedBranch}\`) into \`next\` was refused.`,
+        "",
+        "```text",
+        reason.trim(),
+        "```",
+        "",
+        "Inspect the PR checks and merge or rebuild once resolved.",
+      ].join("\n"),
+      redactTokens,
+    );
     await deps.openIssue(title, body);
     return { ok: false, reason };
   };
 
-  for (;;) {
-    const pr = await deps.readPr(prNumber);
-    if (pr.state.toLowerCase() !== "open") {
-      return failLoudly(`PR #${prNumber} is ${pr.state}, not open`);
-    }
-    if (pr.baseRef !== "next") {
-      return failLoudly(`PR #${prNumber} targets ${pr.baseRef}, expected next`, pr.headSha);
-    }
-    if (pr.headRef !== expectedBranch || !FORWARD_MERGE_BRANCH.test(pr.headRef)) {
-      return failLoudly(`PR #${prNumber} head branch ${pr.headRef} does not match ${expectedBranch}`, pr.headSha);
-    }
-    if (pr.userLogin !== RELEASE_BOT_LOGIN) {
-      return failLoudly(`PR #${prNumber} was opened by ${pr.userLogin}, not ${RELEASE_BOT_LOGIN}`, pr.headSha);
-    }
-    if (pr.authorLogin !== RELEASE_BOT_LOGIN || !pr.verified || !pr.signature.trim()) {
-      return failLoudly(`PR #${prNumber} head ${pr.headSha} is not a GitHub-verified ${RELEASE_BOT_LOGIN} commit`, pr.headSha);
-    }
-    if (pr.parents.length !== 2) {
-      return failLoudly(`PR #${prNumber} head ${pr.headSha} has ${pr.parents.length} parent(s), expected a 2-parent merge commit`, pr.headSha);
-    }
+  try {
+    for (;;) {
+      if (now() >= deadlineEpoch) {
+        return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded before merge`, lastHeadSha);
+      }
 
-    const [baseParent, mainParent] = [pr.parents[0]!, pr.parents[1]!];
+      const pr = prefetchedPr ?? (await deps.readPr(prNumber));
+      prefetchedPr = undefined;
+      lastHeadSha = pr.headSha;
 
-    // Security: parent 2 must be the exact commit of tag vX.Y.Z and must be on main.
-    const tagCommit = await deps.readTagCommit(expectedTag);
-    if (!tagCommit) {
-      return failLoudly(`tag ${expectedTag} could not be resolved to a commit`, pr.headSha);
-    }
-    if (mainParent !== tagCommit) {
-      return failLoudly(`parent 2 (${mainParent}) is not tag ${expectedTag} commit (${tagCommit})`, pr.headSha);
-    }
-    const onMain = await deps.isAncestorOfMain(mainParent);
-    if (!onMain) {
-      return failLoudly(`parent 2 (${mainParent}, tag ${expectedTag}) is not an ancestor of main`, pr.headSha);
-    }
+      if (pr.state.toLowerCase() !== "open") {
+        return await failLoudly(`PR #${prNumber} is ${pr.state}, not open`);
+      }
+      if (pr.baseRef !== "next") {
+        return await failLoudly(`PR #${prNumber} targets ${pr.baseRef}, expected next`, pr.headSha);
+      }
+      if (pr.headRef !== expectedBranch || !FORWARD_MERGE_BRANCH.test(pr.headRef)) {
+        return await failLoudly(`PR #${prNumber} head branch ${pr.headRef} does not match ${expectedBranch}`, pr.headSha);
+      }
+      if (pr.userLogin !== RELEASE_BOT_LOGIN) {
+        return await failLoudly(`PR #${prNumber} was opened by ${pr.userLogin}, not ${RELEASE_BOT_LOGIN}`, pr.headSha);
+      }
+      if (pr.authorLogin !== RELEASE_BOT_LOGIN || !pr.verified || !pr.signature.trim()) {
+        return await failLoudly(`PR #${prNumber} head ${pr.headSha} is not a GitHub-verified ${RELEASE_BOT_LOGIN} commit`, pr.headSha);
+      }
+      if (pr.parents.length !== 2) {
+        return await failLoudly(`PR #${prNumber} head ${pr.headSha} has ${pr.parents.length} parent(s), expected a 2-parent merge commit`, pr.headSha);
+      }
 
-    // Wait for CI at this exact head (never waits on merge-evidence).
-    const ci = await deps.waitForCi(pr);
-    if (!ci.ok) {
-      return failLoudly(`CI failed at ${pr.headSha}: ${ci.reason}`, pr.headSha);
-    }
+      const [baseParent, mainParent] = [pr.parents[0]!, pr.parents[1]!];
 
-    // Parent 1 must equal next's current tip; if next moved, rebuild and re-check.
-    const currentNext = await deps.readNextTip();
-    if (currentNext !== baseParent) {
-      if (rebuilds >= maxRebuilds) {
-        return failLoudly(
-          `next moved from ${baseParent} to ${currentNext} after ${rebuilds} rebuild(s); giving up without merging`,
+      // Security: parent 2 must be the exact commit of tag vX.Y.Z and must be on main.
+      const tagCommit = await deps.readTagCommit(expectedTag);
+      if (!tagCommit) {
+        return await failLoudly(`tag ${expectedTag} could not be resolved to a commit`, pr.headSha);
+      }
+      if (mainParent !== tagCommit) {
+        return await failLoudly(`parent 2 (${mainParent}) is not tag ${expectedTag} commit (${tagCommit})`, pr.headSha);
+      }
+      const onMain = await deps.isAncestorOfMain(mainParent);
+      if (!onMain) {
+        return await failLoudly(`parent 2 (${mainParent}, tag ${expectedTag}) is not an ancestor of main`, pr.headSha);
+      }
+
+      // Wait for CI at this exact head (never waits on merge-evidence), bounded by overall deadline.
+      const ci = await deps.waitForCi(pr, deadlineEpoch);
+      if (!ci.ok) {
+        return await failLoudly(`CI failed at ${pr.headSha}: ${ci.reason}`, pr.headSha);
+      }
+      if (now() >= deadlineEpoch) {
+        return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded after CI at ${pr.headSha}`, pr.headSha);
+      }
+
+      // Parent 1 must equal next's current tip; if next moved, rebuild and re-check.
+      const currentNext = await deps.readNextTip();
+      if (currentNext !== baseParent) {
+        if (rebuilds >= maxRebuilds) {
+          return await failLoudly(
+            `next moved from ${baseParent} to ${currentNext} after ${rebuilds} rebuild(s); giving up without merging`,
+            pr.headSha,
+          );
+        }
+        rebuilds += 1;
+        const rebuilt = await deps.rebuildAndDispatch(pr, version);
+        if (!rebuilt.ok) {
+          return await failLoudly(`rebuild after next moved to ${currentNext} failed: ${rebuilt.reason}`, pr.headSha);
+        }
+        // Wait briefly for the PR object to show the newly pushed head before re-entering the loop.
+        const syncDeadline = Math.min(now() + headSyncTimeoutMs, deadlineEpoch);
+        let syncedPr: ForwardMergePrInfo | undefined;
+        while (now() < syncDeadline) {
+          const candidate = await deps.readPr(prNumber);
+          if (candidate.headSha === rebuilt.headSha) {
+            syncedPr = candidate;
+            break;
+          }
+          const remaining = syncDeadline - now();
+          if (remaining <= 0) break;
+          await sleepFn(Math.min(headSyncPollMs, remaining));
+        }
+        if (!syncedPr) {
+          const hitOverall = now() >= deadlineEpoch;
+          return await failLoudly(
+            hitOverall
+              ? `overall auto-merge deadline (${deadlineMs} ms) exceeded while waiting for PR #${prNumber} to show rebuilt head ${rebuilt.headSha}`
+              : `PR #${prNumber} did not update to rebuilt head ${rebuilt.headSha} within ${headSyncTimeoutMs} ms`,
+            pr.headSha,
+          );
+        }
+        prefetchedPr = syncedPr;
+        continue;
+      }
+
+      // Reproduce the forward-merge tree from the exact two verified parents.
+      const reproduced = await deps.reproduceTree({ version, baseParent, mainParent });
+      if (!reproduced.ok) {
+        return await failLoudly(`forward-merge tree could not be reproduced: ${reproduced.reason}`, pr.headSha);
+      }
+      if (reproduced.tree !== pr.treeSha) {
+        return await failLoudly(
+          `forward-merge tree mismatch: expected ${reproduced.tree}, got ${pr.treeSha}`,
           pr.headSha,
         );
       }
-      rebuilds += 1;
-      const rebuilt = await deps.rebuildAndDispatch(pr, version);
-      if (!rebuilt.ok) {
-        return failLoudly(`rebuild after next moved to ${currentNext} failed: ${rebuilt.reason}`, pr.headSha);
+
+      if (now() >= deadlineEpoch) {
+        return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded before merge`, pr.headSha);
       }
-      continue;
-    }
 
-    // Reproduce the forward-merge tree from the exact two verified parents.
-    const reproduced = await deps.reproduceTree({ version, baseParent, mainParent });
-    if (!reproduced.ok) {
-      return failLoudly(`forward-merge tree could not be reproduced: ${reproduced.reason}`, pr.headSha);
-    }
-    if (reproduced.tree !== pr.treeSha) {
-      return failLoudly(
-        `forward-merge tree mismatch: expected ${reproduced.tree}, got ${pr.treeSha}`,
-        pr.headSha,
-      );
-    }
+      // Publish merge-evidence: success, then merge through the pull request.
+      await deps.setMergeEvidenceStatus(pr.headSha, "success", "Verified forward-merge bot commit and reproduced tree");
+      await deps.mergePr(pr.number, pr.headSha);
+      merged = true;
 
-    // Publish merge-evidence: success, then merge through the pull request.
-    await deps.setMergeEvidenceStatus(pr.headSha, "success", "Verified forward-merge bot commit and reproduced tree");
-    await deps.mergePr(pr.number, pr.headSha);
+      // Always start CI on next after a merge happened, even if post-merge verification finds a difference.
+      let dispatchError: string | undefined;
+      try {
+        dispatchedNextCi = true;
+        await deps.dispatchNextCi();
+      } catch (err) {
+        dispatchError = err instanceof Error ? err.message : String(err);
+      }
 
-    // Post-merge verification: check next's new merge commit has expected parent 1 and identical tree.
-    const afterMerge = await deps.readNextTipCommit();
-    if (afterMerge.parents[0] !== baseParent) {
-      return failLoudly(
-        `post-merge check failed: next merge commit ${afterMerge.sha} parent 1 is ${afterMerge.parents[0] ?? "none"}, expected ${baseParent}`,
-      );
-    }
-    if (afterMerge.treeSha !== pr.treeSha) {
-      return failLoudly(
-        `post-merge check failed: next merge commit ${afterMerge.sha} tree ${afterMerge.treeSha} differs from PR head tree ${pr.treeSha}`,
-      );
-    }
+      // Post-merge verification: read the PR's own merge_commit_sha (immune to concurrent merges on next).
+      const afterMerge = await deps.readPrMergeCommit(pr.number);
+      if (!afterMerge) {
+        return await failLoudly(
+          `post-merge check failed: PR #${prNumber} has no merge_commit_sha after merge`,
+        );
+      }
+      if (afterMerge.parents[0] !== baseParent) {
+        return await failLoudly(
+          `post-merge check failed: merge commit ${afterMerge.sha} parent 1 is ${afterMerge.parents[0] ?? "none"}, expected ${baseParent}`,
+        );
+      }
+      if (afterMerge.treeSha !== pr.treeSha) {
+        return await failLoudly(
+          `post-merge check failed: merge commit ${afterMerge.sha} tree ${afterMerge.treeSha} differs from PR head tree ${pr.treeSha}`,
+        );
+      }
+      if (dispatchError) {
+        return await failLoudly(`post-merge CI dispatch on next failed: ${dispatchError}`);
+      }
 
-    await deps.dispatchNextCi();
-    return { ok: true, mergedHeadSha: pr.headSha, rebuilds };
+      return { ok: true, mergedHeadSha: pr.headSha, rebuilds };
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (merged && !dispatchedNextCi) {
+      dispatchedNextCi = true;
+      try {
+        await deps.dispatchNextCi();
+      } catch {
+        // Still open the issue below.
+      }
+    }
+    return await failLoudly(
+      merged ? `post-merge error: ${msg}` : `unexpected error: ${msg}`,
+      merged ? undefined : lastHeadSha,
+    );
   }
 }
 
@@ -279,9 +387,20 @@ async function main(): Promise<void> {
       };
       return ref.object.sha;
     },
-    async readNextTipCommit(): Promise<NextTipCommit> {
-      const sha = await deps.readNextTip();
-      const commit = JSON.parse(await execCmd(["gh", "api", `repos/${repo}/git/commits/${sha}`])) as {
+    async readPrMergeCommit(num: number): Promise<NextTipCommit | null> {
+      let mergeSha: string | null = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const pr = JSON.parse(await execCmd(["gh", "api", `repos/${repo}/pulls/${num}`])) as {
+          merge_commit_sha?: string | null;
+        };
+        if (pr.merge_commit_sha) {
+          mergeSha = pr.merge_commit_sha;
+          break;
+        }
+        await sleep(Math.min(pollMs, 2000));
+      }
+      if (!mergeSha) return null;
+      const commit = JSON.parse(await execCmd(["gh", "api", `repos/${repo}/git/commits/${mergeSha}`])) as {
         sha: string;
         tree: { sha: string };
         parents: Array<{ sha: string }>;
@@ -302,9 +421,10 @@ async function main(): Promise<void> {
     async isAncestorOfMain(sha: string): Promise<boolean> {
       return (await execCode(["git", "merge-base", "--is-ancestor", sha, "origin/main"])) === 0;
     },
-    async waitForCi(pr: ForwardMergePrInfo): Promise<CheckWaitResult> {
-      const deadline = Date.now() + 45 * 60 * 1000;
-      while (Date.now() < deadline) {
+    async waitForCi(pr: ForwardMergePrInfo, deadlineEpoch: number): Promise<CheckWaitResult> {
+      const perAttemptDeadline = Date.now() + 45 * 60 * 1000;
+      const effectiveDeadline = Math.min(perAttemptDeadline, deadlineEpoch);
+      while (Date.now() < effectiveDeadline) {
         const runsData = JSON.parse(
           await execCmd([
             "gh",
@@ -331,9 +451,17 @@ async function main(): Promise<void> {
           }
           return { ok: true, runId: ciRun.id };
         }
-        await sleep(pollMs);
+        const remaining = effectiveDeadline - Date.now();
+        if (remaining <= 0) break;
+        await sleep(Math.min(pollMs, remaining));
       }
-      return { ok: false, reason: `timed out waiting for CI at ${pr.headSha}` };
+      return {
+        ok: false,
+        reason:
+          Date.now() >= deadlineEpoch
+            ? `overall auto-merge deadline exceeded while waiting for CI at ${pr.headSha}`
+            : `timed out waiting for CI at ${pr.headSha}`,
+      };
     },
     async reproduceTree({ version: ver, baseParent, mainParent }) {
       await execCmd(["git", "fetch", "origin", "main", "next", "--tags"]);

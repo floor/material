@@ -245,7 +245,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
           parents: [nextSha1, mainSha],
         }),
         readNextTip: async () => nextSha1,
-        readNextTipCommit: async () => ({
+        readPrMergeCommit: async () => ({
           sha: mergeCommitSha,
           treeSha,
           parents: [nextSha1, headSha1],
@@ -327,7 +327,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     const movedDeps = makeDeps({
       readPr: async () => ({ ...(await makeDeps().readPr(2050)), headSha: curHead, parents: [curParent, mainSha] }),
       readNextTip: async () => nextSha2,
-      readNextTipCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha2, headSha2] }),
+      readPrMergeCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha2, headSha2] }),
       rebuildAndDispatch: async () => {
         curHead = headSha2;
         curParent = nextSha2;
@@ -347,14 +347,207 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(conflictDeps.mergedCalls).toEqual([]);
     expect(conflictDeps.openedIssues.length).toBe(1);
 
-    // 7. Post-merge verification mismatch -> opens issue and fails
+    // 7. Post-merge verification mismatch -> still dispatches CI on next, opens issue, and fails
     const postMismatch = makeDeps({
-      readNextTipCommit: async () => ({ sha: mergeCommitSha, treeSha: badTreeSha, parents: [nextSha1, headSha1] }),
+      readPrMergeCommit: async () => ({ sha: mergeCommitSha, treeSha: badTreeSha, parents: [nextSha1, headSha1] }),
     });
     const rPost = await runForwardMergeAutoMerge(baseOpts, postMismatch);
     expect(rPost.ok).toBe(false);
+    expect(postMismatch.dispatchedNext).toBe(1);
     expect(postMismatch.openedIssues.length).toBe(1);
     expect(rPost.ok ? "" : rPost.reason).toMatch(/post-merge check failed/);
+  });
+
+  test("round 2 fail-loudly: thrown errors open issue with redacted token and flip status; overall deadline; concurrent merge on next; stale PR head after rebuild", async () => {
+    const nextSha1 = "1111111111111111111111111111111111111111";
+    const nextSha2 = "2222222222222222222222222222222222222222";
+    const nextSha3 = "3333333333333333333333333333333333333330";
+    const mainSha = "3333333333333333333333333333333333333333";
+    const headSha1 = "4444444444444444444444444444444444444444";
+    const headSha2 = "5555555555555555555555555555555555555555";
+    const treeSha = "6666666666666666666666666666666666666666";
+    const mergeCommitSha = "8888888888888888888888888888888888888888";
+    const fakeSecret = "ghs_secret_token_9876543210";
+
+    const makeDeps = (overrides: Partial<AutoMergeDeps> = {}) => {
+      const statuses: Array<{ headSha: string; state: string; description: string }> = [];
+      const openedIssues: Array<{ title: string; body: string }> = [];
+      const mergedCalls: Array<{ prNumber: number; headSha: string }> = [];
+      let dispatchedNext = 0;
+      return {
+        statuses,
+        openedIssues,
+        mergedCalls,
+        get dispatchedNext() { return dispatchedNext; },
+        readPr: async () => ({
+          number: 2050,
+          state: "open",
+          baseRef: "next",
+          headRef: "forward-merge/v3.21.1",
+          headSha: headSha1,
+          treeSha,
+          userLogin: "github-actions[bot]",
+          authorLogin: "github-actions[bot]",
+          verified: true,
+          signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
+          parents: [nextSha1, mainSha],
+        }),
+        readNextTip: async () => nextSha1,
+        readPrMergeCommit: async () => ({
+          sha: mergeCommitSha,
+          treeSha,
+          parents: [nextSha1, headSha1],
+        }),
+        readTagCommit: async () => mainSha,
+        isAncestorOfMain: async () => true,
+        waitForCi: async () => ({ ok: true as const, runId: 50800001 }),
+        reproduceTree: async () => ({ ok: true as const, tree: treeSha }),
+        setMergeEvidenceStatus: async (headSha: string, state: "success" | "failure", description: string) => {
+          statuses.push({ headSha, state, description });
+        },
+        rebuildAndDispatch: async () => ({ ok: true as const, headSha: headSha2, nextParent: nextSha2 }),
+        mergePr: async (prNumber: number, headSha: string) => {
+          mergedCalls.push({ prNumber, headSha });
+        },
+        dispatchNextCi: async () => { dispatchedNext += 1; },
+        openIssue: async (title: string, body: string) => { openedIssues.push({ title, body }); },
+        ...overrides,
+      };
+    };
+
+    // 1a. mergePr throws (with token in error message) -> flips merge-evidence back to failure, opens redacted issue
+    const mergeThrows = makeDeps({
+      mergePr: async () => { throw new Error(`gh pr merge failed using token ${fakeSecret}: 405 Method Not Allowed`); },
+    });
+    const rMergeErr = await runForwardMergeAutoMerge(
+      { version: "3.21.1", prNumber: 2050, redactTokens: [fakeSecret] },
+      mergeThrows,
+    );
+    expect(rMergeErr.ok).toBe(false);
+    expect(mergeThrows.statuses.map((s) => s.state)).toEqual(["success", "failure"]);
+    expect(mergeThrows.openedIssues.length).toBe(1);
+    expect(mergeThrows.openedIssues[0]!.body).toContain("[REDACTED]");
+    expect(mergeThrows.openedIssues[0]!.body).not.toContain(fakeSecret);
+    expect(mergeThrows.dispatchedNext).toBe(0);
+
+    // 1b. waitForCi throws -> sets merge-evidence failure + opens redacted issue
+    const ciThrows = makeDeps({
+      waitForCi: async () => { throw new Error(`network drop with ${fakeSecret}`); },
+    });
+    const rCiErr = await runForwardMergeAutoMerge(
+      { version: "3.21.1", prNumber: 2050, redactTokens: [fakeSecret] },
+      ciThrows,
+    );
+    expect(rCiErr.ok).toBe(false);
+    expect(ciThrows.statuses.at(-1)?.state).toBe("failure");
+    expect(ciThrows.openedIssues.length).toBe(1);
+    expect(ciThrows.openedIssues[0]!.body).not.toContain(fakeSecret);
+
+    // 1c. reproduceTree throws -> sets merge-evidence failure + opens issue
+    const reproThrows = makeDeps({
+      reproduceTree: async () => { throw new Error("git clone failed: disk full"); },
+    });
+    const rReproErr = await runForwardMergeAutoMerge({ version: "3.21.1", prNumber: 2050 }, reproThrows);
+    expect(rReproErr.ok).toBe(false);
+    expect(reproThrows.statuses.at(-1)?.state).toBe("failure");
+    expect(reproThrows.openedIssues.length).toBe(1);
+    expect(reproThrows.openedIssues[0]!.body).toContain("disk full");
+
+    // 2. Overall deadline: two rebuilds + slow CI ends in an issue instead of being killed by the 60-min job limit
+    let clock = 1_000_000;
+    let attempt = 0;
+    let currentPrHead = headSha1;
+    let currentPrBase = nextSha1;
+    let currentNextTip = nextSha2;
+    const deadlineDeps = makeDeps({
+      readPr: async () => ({
+        ...(await makeDeps().readPr(2050)),
+        headSha: currentPrHead,
+        parents: [currentPrBase, mainSha],
+      }),
+      readNextTip: async () => currentNextTip,
+      waitForCi: async (_pr, deadlineEpoch) => {
+        attempt += 1;
+        // Each CI run takes 20 minutes; on the 3rd attempt (after 2 rebuilds) we pass the 55-minute deadline.
+        clock += 20 * 60 * 1000;
+        if (clock >= deadlineEpoch) {
+          return { ok: false, reason: "overall auto-merge deadline exceeded while waiting for CI" };
+        }
+        return { ok: true, runId: 50800000 + attempt };
+      },
+      rebuildAndDispatch: async () => {
+        const nextHead = attempt === 1 ? headSha2 : "5555555555555555555555555555555555555556";
+        const nextBase = attempt === 1 ? nextSha2 : nextSha3;
+        currentPrHead = nextHead;
+        currentPrBase = nextBase;
+        currentNextTip = attempt === 1 ? nextSha3 : nextBase;
+        return { ok: true, headSha: nextHead, nextParent: nextBase };
+      },
+    });
+    const rDeadline = await runForwardMergeAutoMerge(
+      {
+        version: "3.21.1",
+        prNumber: 2050,
+        deadlineMs: 55 * 60 * 1000,
+        now: () => clock,
+        sleep: async (ms) => { clock += ms; },
+      },
+      deadlineDeps,
+    );
+    expect(rDeadline.ok).toBe(false);
+    expect(attempt).toBe(3);
+    expect(deadlineDeps.mergedCalls).toEqual([]);
+    expect(deadlineDeps.statuses.at(-1)?.state).toBe("failure");
+    expect(deadlineDeps.openedIssues.length).toBe(1);
+    expect(deadlineDeps.openedIssues[0]!.body).toMatch(/deadline/i);
+
+    // 3. Post-merge check reads PR's merge_commit_sha even if another PR landed on next immediately after
+    const concurrentNextDeps = makeDeps({
+      // Next tip has already moved on, but PR's merge_commit_sha still has our baseParent + treeSha
+      readPrMergeCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha1, headSha1] }),
+    });
+    const rConcurrent = await runForwardMergeAutoMerge({ version: "3.21.1", prNumber: 2050 }, concurrentNextDeps);
+    expect(rConcurrent.ok).toBe(true);
+    expect(concurrentNextDeps.dispatchedNext).toBe(1);
+    expect(concurrentNextDeps.openedIssues).toEqual([]);
+
+    // 4. After a rebuild, PR initially still reports old headSha1 twice before showing headSha2 -> uses only 1 rebuild
+    let readCountAfterRebuild = 0;
+    let rebuildCount = 0;
+    let syncedClock = 0;
+    const staleHeadDeps = makeDeps({
+      readPr: async () => {
+        if (rebuildCount === 0) {
+          return { ...(await makeDeps().readPr(2050)), headSha: headSha1, parents: [nextSha1, mainSha] };
+        }
+        readCountAfterRebuild += 1;
+        if (readCountAfterRebuild <= 2) {
+          return { ...(await makeDeps().readPr(2050)), headSha: headSha1, parents: [nextSha1, mainSha] };
+        }
+        return { ...(await makeDeps().readPr(2050)), headSha: headSha2, parents: [nextSha2, mainSha] };
+      },
+      readNextTip: async () => nextSha2,
+      readPrMergeCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha2, headSha2] }),
+      rebuildAndDispatch: async () => {
+        rebuildCount += 1;
+        return { ok: true, headSha: headSha2, nextParent: nextSha2 };
+      },
+    });
+    const rStale = await runForwardMergeAutoMerge(
+      {
+        version: "3.21.1",
+        prNumber: 2050,
+        headSyncTimeoutMs: 30_000,
+        headSyncPollMs: 1_000,
+        now: () => syncedClock,
+        sleep: async (ms) => { syncedClock += ms; },
+      },
+      staleHeadDeps,
+    );
+    expect(rStale.ok).toBe(true);
+    expect(rebuildCount).toBe(1);
+    expect(readCountAfterRebuild).toBe(3);
+    expect(staleHeadDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
   });
 
   test("real 3.21.1 parents: 887ff4410 + d4b82d2ef reproduces identical tree twice; 9fe6802d7 + d4b82d2ef refuses loudly naming conflicting files", async () => {
@@ -481,8 +674,11 @@ function gitOut(cwd, a) {
 if (args[0] === "api") {
   const path = args.find(a => a.startsWith("repos/")) ?? "";
   if (path.endsWith("/pulls/2050")) {
+    let mergeCommitSha = null;
+    try { mergeCommitSha = readFileSync(mergedShaFile, "utf8").trim(); } catch {}
     console.log(JSON.stringify({
-      number: 2050, state: "open",
+      number: 2050, state: mergeCommitSha ? "closed" : "open",
+      merge_commit_sha: mergeCommitSha,
       base: { ref: "next" },
       head: { ref: "forward-merge/v3.21.0", sha: prHead },
       user: { login: "github-actions[bot]" },
