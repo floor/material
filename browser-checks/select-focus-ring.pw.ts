@@ -104,7 +104,6 @@ const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: 
         el.append(child);
       }
       mount.append(el);
-      if (hasSubmenu) el.component.setOptions(submenuOptions);
     } else {
       select = createSelect({
         label: "Fruit",
@@ -381,8 +380,9 @@ test("select focus ring", async ({ launchBrowser, browserName }) => {
       passed++;
     }
 
-    // 4b. Submenu selects (menu-button, no listbox): ring on Tab, none on a pointer
-    for (const kind of ["factory", "element"] as const) {
+    // 4b. Submenu selects (menu-button, no listbox): ring on Tab, none on a pointer.
+    // Element selects are not built here: <m-select-option> has no submenu and setOptions keeps the listbox kind.
+    for (const kind of ["factory"] as const) {
       for (const variant of ["filled", "outlined"] as const) {
         const tag = `${engine}/${kind}/${variant}/submenu`;
         const q = new URLSearchParams({ kind, variant, value: "b", submenu: "1" });
