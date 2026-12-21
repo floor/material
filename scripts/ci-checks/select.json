@@ -4,6 +4,7 @@
     "form-reconnect:check",
     "material-compat:check",
     "select-check-dense:check",
+    "select-focus-ring:check",
     "select-opening-keys:check",
     "select-popup:check",
     "select-pressed-state:check",
