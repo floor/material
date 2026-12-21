@@ -3,14 +3,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
+  fullGroupsJobs,
   gateOfJob,
   parseRunRecords,
   renderGateLog,
   verifyGateLogCoverage,
+  withFullGroups,
   type GuardJob,
   type GuardPlan,
   type RunRecord,
 } from "../../scripts/gate-log";
+import { GROUPS } from "../../scripts/ci-checks";
 import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 const RULES = JSON.parse(
@@ -201,6 +204,40 @@ describe("scripts/gate-log.ts", () => {
     );
     const result = verifyGateLogCoverage(markdown, historicalJobs, RULES);
     expect(result.ok).toBe(true);
+  });
+
+  test("minor release mode requires the full GROUPS browser set in both render and verify", () => {
+    const totalGroupChecks = GROUPS.flatMap((group) => group.checks).length;
+    expect(fullGroupsJobs().length).toBe(totalGroupChecks);
+
+    // A log with only guard-checks picks fails requireFullGroups (missing the rest of GROUPS).
+    const partialLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: SAMPLE_JOBS,
+      records: SAMPLE_RECORDS,
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const failed = verifyGateLogCoverage(partialLog, SAMPLE_JOBS, RULES, { requireFullGroups: true });
+    expect(failed.ok).toBe(false);
+    expect(failed.missing.length).toBeGreaterThan(200);
+
+    // Rendering with withFullGroups + Full CI covers every GROUPS check and passes verify.
+    const fullLog = renderGateLog({
+      base: BASE,
+      head: HEAD,
+      lane: "core",
+      jobs: withFullGroups(SAMPLE_JOBS),
+      records: SAMPLE_RECORDS.filter((r) => r.engine !== "chromium"),
+      fullCi: "50649580466",
+      size: "own 0 B",
+      signature: "**Agent:** Gemini Neon 4 · reviewer",
+    });
+    const passed = verifyGateLogCoverage(fullLog, SAMPLE_JOBS, RULES, { requireFullGroups: true });
+    expect(passed.ok).toBe(true);
+    expect(passed.missing).toEqual([]);
   });
 
   test("CLI run -> render -> verify round-trip executes real commands and verifies the output", () => {

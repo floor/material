@@ -15,6 +15,7 @@
 //          is covered verbatim.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { GROUPS } from "./ci-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -60,6 +61,11 @@ export interface GateLogCoverageResult {
   gaps: string[];
 }
 
+export interface VerifyGateLogOptions {
+  /** Require every browser check in `GROUPS` (e.g. for a minor release gate log). */
+  requireFullGroups?: boolean;
+}
+
 const PACKAGE_CHECKS = new Set([
   "tooling:check",
   "dist-modules:check",
@@ -84,6 +90,34 @@ export function gateOfJob(job: Pick<GuardJob, "check" | "engine">): GateKind {
   if (job.check.startsWith("bun test")) return "tests";
   if (PACKAGE_CHECKS.has(job.check)) return "package";
   return "static";
+}
+
+/** Build the full `GROUPS` browser job list (required on minor release logs). */
+export function fullGroupsJobs(engines: readonly string[] = ["chromium"]): GuardJob[] {
+  const targetEngines = engines.length > 0 ? engines : ["chromium"];
+  const out: GuardJob[] = [];
+  for (const group of GROUPS) {
+    for (const check of group.checks) {
+      for (const engine of targetEngines) {
+        out.push({ check, command: `bun run ${check}`, engine });
+      }
+    }
+  }
+  return out;
+}
+
+/** Merge `guard-checks --json` jobs with the full `GROUPS` browser set. */
+export function withFullGroups(jobs: readonly GuardJob[], engines: readonly string[] = ["chromium"]): GuardJob[] {
+  const out: GuardJob[] = [...jobs];
+  const seen = new Set(jobs.map((job) => `${job.command}\0${job.engine ?? ""}`));
+  for (const job of fullGroupsJobs(engines)) {
+    const key = `${job.command}\0${job.engine ?? ""}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(job);
+    }
+  }
+  return out;
 }
 
 function validateRecord(record: RunRecord, index: number): void {
@@ -254,6 +288,7 @@ export function verifyGateLogCoverage(
   body: string,
   expectedJobs: readonly GuardJob[],
   rules: MergeEvidenceRules,
+  options: VerifyGateLogOptions = {},
 ): GateLogCoverageResult {
   const parsed = parseGateLog(body, rules);
   const byCommand = new Map<string, { result: string; gate: string }>();
@@ -261,9 +296,10 @@ export function verifyGateLogCoverage(
     byCommand.set(row.command, { result: row.result, gate: row.gate });
   }
 
+  const jobsToCheck = options.requireFullGroups ? withFullGroups(expectedJobs) : expectedJobs;
   const expectedCommands = new Set<string>();
   const expectedEngines = new Set<string>();
-  for (const job of expectedJobs) {
+  for (const job of jobsToCheck) {
     // When guard-checks.ts is invoked with a historical Next SHA (no longer at
     // origin/next tip), it emits `CHANGELOG_BASE_REF= ` empty; a gate log's
     // `Next:` header identifies the destination branch as `next`.
@@ -411,13 +447,15 @@ function renderSubcommand(argv: readonly string[]): number {
   const fullCi = flags.get("full-ci")?.[0];
   const outPath = flags.get("out")?.[0];
   const extraPaths = flags.get("extra-runs") ?? [];
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
 
   if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
-    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--extra-runs <c.jsonl>] [--out <log.md>]");
+    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-runs <c.jsonl>] [--out <log.md>]");
     return 2;
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const jobs = fullGroups ? withFullGroups(plan.jobs) : plan.jobs;
   const records = runPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
   const extraRecords = extraPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
@@ -425,7 +463,7 @@ function renderSubcommand(argv: readonly string[]): number {
     base: plan.base,
     head: plan.head,
     lane,
-    jobs: plan.jobs,
+    jobs,
     records,
     extraRecords,
     size,
@@ -465,9 +503,11 @@ function verifySubcommand(argv: readonly string[]): number {
     plan = loadGuardPlanFromGit(preliminary.next, preliminary.head);
   }
 
-  const result = verifyGateLogCoverage(body, plan.jobs, rules);
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const result = verifyGateLogCoverage(body, plan.jobs, rules, { requireFullGroups: fullGroups });
+  const expectedCount = fullGroups ? withFullGroups(plan.jobs).length : plan.jobs.length;
   if (result.ok) {
-    console.log(`gate-log verify: pass (${plan.jobs.length} guard-checks picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
+    console.log(`gate-log verify: pass (${expectedCount} ${fullGroups ? "full-GROUPS + guard-checks" : "guard-checks"} picks covered at ${plan.head.slice(0, 9)} over ${plan.base.slice(0, 9)})`);
     return 0;
   }
   console.error(`gate-log verify: FAIL (${result.gaps.length} gap(s), ${result.missing.length} missing pick(s))`);
