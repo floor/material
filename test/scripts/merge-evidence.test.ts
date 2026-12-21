@@ -1262,13 +1262,13 @@ describe("merge evidence", () => {
     }));
     try {
       await withMockGitHub(
-        (req, url, calls) => {
+        (req, url) => {
           if (url.pathname.endsWith("/pulls/9999")) return Response.json(siblingClosedPull);
           if (url.pathname.endsWith(`/pulls/${fixture.pull.number}`)) return Response.json(remainingOpenPull);
           if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") {
             return Response.json([remainingOpenPull]);
           }
-          return defaultMockHandler()(req, url, calls);
+          return defaultMockHandler()(req, url);
         },
         async (env, calls) => {
           const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: closeEventPath });
@@ -1326,13 +1326,13 @@ describe("merge evidence", () => {
     }));
     try {
       await withMockGitHub(
-        (req, url, calls) => {
+        (req, url) => {
           if (url.pathname.endsWith(`/pulls/${outsidePull.number}`)) return Response.json(outsidePull);
           if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") return Response.json([outsidePull]);
           if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
           if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
           if (url.pathname.includes("/actions/runs/12345678/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
-          return defaultMockHandler()(req, url, calls);
+          return defaultMockHandler()(req, url);
         },
         async (env, calls) => {
           const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: ciEventPath });
