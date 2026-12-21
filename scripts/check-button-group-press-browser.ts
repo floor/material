@@ -19,6 +19,59 @@ type PressSample = {
 };
 
 /**
+ * Wait until the group and all of its buttons keep the same bounding-box widths
+ * (within 0.01 px) across `stableFrames` consecutive animation frames, or until
+ * `timeoutMs` elapses. Runs in-page so rAF-driven press springs settle cleanly
+ * even under CPU throttling.
+ */
+async function waitForSettledWidths(
+  page: Page,
+  opts: { sceneId?: string; groupId: string; inElementShadow?: boolean; timeoutMs?: number; stableFrames?: number },
+): Promise<{ settled: boolean; elapsedMs: number }> {
+  const { sceneId, groupId, inElementShadow = false, timeoutMs = 2500, stableFrames = 4 } = opts;
+  return page.evaluate(
+    ({ sceneId, groupId, inElementShadow, timeoutMs, stableFrames }) =>
+      new Promise<{ settled: boolean; elapsedMs: number }>((resolve) => {
+        const readWidths = (): number[] => {
+          const root: ParentNode = sceneId
+            ? (inElementShadow
+                ? document.getElementById(sceneId)!.querySelector("m-button-group")!.shadowRoot!
+                : document.getElementById(sceneId)!)
+            : document;
+          const group = root.querySelector(`#${groupId}`) as HTMLElement | null;
+          if (!group) return [];
+          const buttons = [...group.querySelectorAll("button")];
+          return [group.getBoundingClientRect().width, ...buttons.map((b) => b.getBoundingClientRect().width)];
+        };
+        const start = performance.now();
+        let prev = readWidths();
+        let stable = 0;
+        const step = () => {
+          const now = performance.now();
+          const cur = readWidths();
+          const same =
+            cur.length > 0 &&
+            cur.length === prev.length &&
+            cur.every((w, i) => Math.abs(w - prev[i]!) <= 0.01);
+          stable = same ? stable + 1 : 0;
+          prev = cur;
+          if (stable >= stableFrames) {
+            resolve({ settled: true, elapsedMs: Math.round(now - start) });
+            return;
+          }
+          if (now - start >= timeoutMs) {
+            resolve({ settled: false, elapsedMs: Math.round(now - start) });
+            return;
+          }
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+    { sceneId, groupId, inElementShadow, timeoutMs, stableFrames },
+  );
+}
+
+/**
  * The press interaction of a standard button group, in a real browser.
  *
  * m3.material.io (button groups, specs) sets the pressed width multiplier
@@ -119,13 +172,22 @@ export async function checkButtonGroupPress(page: Page, check: (name: string) =>
         assert.ok(box, `no box for ${id}`);
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
-        // The :active spatial spring is 450ms: 80ms is mid-ease, 560ms settled.
+        // The :active spatial spring is 450ms: 80ms is mid-ease, then wait
+        // until the rAF spring settles before sampling the held target.
         await page.waitForTimeout(80); // stays: a sample mid-press, by design
         const mid = await sample(id, pressedIndex);
-        await page.waitForTimeout(480); // stays: a sample mid-press, by design
+        const heldSettle = await waitForSettledWidths(page, { groupId: `${id}-group` });
+        assert.ok(
+          heldSettle.settled,
+          `${size} ${dir}, ${pressed} button pressed: held widths did not settle within ${heldSettle.elapsedMs} ms`,
+        );
         const settled = await sample(id, pressedIndex);
         await page.mouse.up();
-        await page.waitForTimeout(520); // stays: a sample mid-press, by design
+        const releaseSettle = await waitForSettledWidths(page, { groupId: `${id}-group` });
+        assert.ok(
+          releaseSettle.settled,
+          `${size} ${dir}, ${pressed} button pressed: released widths did not settle within ${releaseSettle.elapsedMs} ms`,
+        );
         const released = await sample(id, pressedIndex);
 
         const where = `${size} ${dir}, ${pressed} button pressed`;
@@ -255,10 +317,22 @@ export async function checkButtonGroupPressZoom(page: Page, check: (name: string
             await page.mouse.move(point.x, point.y);
             await page.mouse.down();
             let held;
+            let heldSettled = true;
+            let heldElapsedMs = 0;
             try {
+              const settle = await waitForSettledWidths(page, {
+                sceneId: "bg-press-zoom",
+                groupId: "bg-press-zoom-group",
+                inElementShadow: form === "element",
+              });
+              heldSettled = settle.settled;
+              heldElapsedMs = settle.elapsedMs;
               held = await measure();
             } finally {
               await page.mouse.up();
+            }
+            if (!heldSettled) {
+              failures.push(`${where} at ${zoom}×: held widths did not settle within ${heldElapsedMs} ms`);
             }
             samples.push({ zoom, rest, held });
           }
