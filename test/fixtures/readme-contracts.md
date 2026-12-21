@@ -51,7 +51,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createScrollField` | `scroll-field` | `scroll-field` |
 | `createTimePicker` | `timepicker` | `progress`, `button`, `icon-button`, `timepicker` |
 | `createToolbar` | `toolbar` | `icon-button`, `toolbar` |
-| `createTooltip` | `tooltip` | `tooltip` |
+| `createTooltip` | `tooltip` | `button`, `tooltip` |
 | `createTopAppBar` | `top-app-bar` | `top-app-bar` |
 
 ## Markup and sanitizing

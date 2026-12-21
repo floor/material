@@ -115,6 +115,7 @@ export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>
   // (menu/inner, its symbol module, is the only menu module still initial).
   "split-button": ["button"],
   toolbar: ["button", "icon-button"],
+  tooltip: ["button"],
   "fab-menu": ["button", "fab"],
 };
 

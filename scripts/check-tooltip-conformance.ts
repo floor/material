@@ -160,6 +160,10 @@ try {
     if (!tabTarget.isAction || !tabTarget.stillVisible) {
       failures.push(`Tab from parent did not land on rich tooltip action while open: ${JSON.stringify(tabTarget)}`);
     }
+    await page.waitForFunction(
+      sel => Number.parseFloat(getComputedStyle(document.querySelector(sel)!, "::before").opacity) === 0.1,
+      actionSel,
+    ).catch(() => {});
     const focusedRich = await readRich();
     if (focusedRich.action?.layerColor !== restRich.expected.primary || focusedRich.action?.layerOpacity !== 0.1) {
       failures.push(`action focus layer ${JSON.stringify(focusedRich.action)}, expected primary @ 0.10`);
@@ -179,22 +183,37 @@ try {
       const el = document.querySelector<HTMLElement>('[data-fixture="rich-structured"]');
       return el ? getComputedStyle(el).opacity === "1" : false;
     });
-    // Hover state layer
+    // Hover state layer (Button transitions ::before opacity over duration-short2)
     await page.locator(actionSel).hover();
+    await page.waitForFunction(
+      sel => Number.parseFloat(getComputedStyle(document.querySelector(sel)!, "::before").opacity) === 0.08,
+      actionSel,
+    ).catch(() => {});
     const hoveredRich = await readRich();
     if (hoveredRich.action?.layerColor !== restRich.expected.primary || hoveredRich.action?.layerOpacity !== 0.08) {
       failures.push(`action hover layer ${JSON.stringify(hoveredRich.action)}, expected primary @ 0.08`);
     }
-    // Pressed state layer and ripple wave on button action
+    // Pressed state layer is painted by the held ripple wave on a real Button
+    // (Button clears ::before while .mtrl-ripple-wave.active is held so the
+    // pressed opacity is not double-painted).
     await page.mouse.down();
-    const pressedRich = await readRich();
-    const btnWaves = await page.locator(`${actionSel} .mtrl-ripple-wave`).count();
+    const pressedWave = await page.evaluate(sel => {
+      const waves = document.querySelectorAll<HTMLElement>(`${sel} .mtrl-ripple-wave`);
+      const wave = waves[0];
+      const style = wave ? getComputedStyle(wave) : null;
+      return {
+        count: waves.length,
+        color: style?.backgroundColor ?? null,
+        opacity: style ? Number.parseFloat(style.opacity) : 0,
+      };
+    }, actionSel);
     await page.mouse.up();
-    if (pressedRich.action?.layerColor !== restRich.expected.primary || pressedRich.action?.layerOpacity !== 0.1) {
-      failures.push(`action pressed layer ${JSON.stringify(pressedRich.action)}, expected primary @ 0.10`);
-    }
+    const btnWaves = pressedWave.count;
     if (btnWaves !== 1) {
       failures.push(`factory button action press produced ${btnWaves} .mtrl-ripple-wave, expected 1`);
+    }
+    if (pressedWave.color !== restRich.expected.primary || pressedWave.opacity !== 0.1) {
+      failures.push(`action pressed ripple wave ${JSON.stringify(pressedWave)}, expected primary @ 0.10`);
     }
     const clicks = await page.evaluate(() => (window as unknown as { actionClicks: number }).actionClicks);
     if (clicks !== 1) failures.push(`action clicks ${clicks}, expected 1`);
@@ -223,7 +242,7 @@ try {
     if (linkWaves !== 1) {
       failures.push(`factory link action press produced ${linkWaves} .mtrl-ripple-wave, expected 1`);
     }
-    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedRich.action?.layerOpacity}, clicks=${clicks}, btnWaves=${btnWaves}, linkWaves=${linkWaves}, tab+escape ok)`);
+    console.log(`${engine} rich subhead+action ok (hover=${hoveredRich.action?.layerOpacity}, focus=${focusedRich.action?.layerOpacity}, pressed=${pressedWave.opacity}, clicks=${clicks}, btnWaves=${btnWaves}, linkWaves=${linkWaves}, tab+escape ok)`);
   }
 
   // <m-tooltip> custom element keyboard path: shadow-DOM blur retargets
@@ -278,6 +297,10 @@ try {
     });
     await page.mouse.move(0, 0);
     await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+    await page.waitForFunction(() => {
+      const act = document.querySelector("m-tooltip")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip__action");
+      return act ? Number.parseFloat(getComputedStyle(act, "::before").opacity) === 0.1 : false;
+    }).catch(() => {});
     const elAfterTab = await page.evaluate(() => {
       const el = document.querySelector("m-tooltip");
       const surf = el?.shadowRoot?.querySelector<HTMLElement>(".mtrl-tooltip");
