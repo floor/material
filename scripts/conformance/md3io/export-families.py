@@ -168,6 +168,88 @@ for f in mat_files:
     MAT[f] = json.loads(show.stdout)
 
 
+def _strip_provenance_hashes(raw):
+    if raw is None:
+        return None
+    try:
+        doc = json.loads(raw)
+    except Exception:
+        return raw
+    if not isinstance(doc, dict):
+        return doc
+    out = dict(doc)
+    prov = out.get("provenance")
+    if isinstance(prov, dict):
+        trimmed = {k: v for k, v in prov.items() if k not in ("inputHash", "measurementHash")}
+        if trimmed:
+            out["provenance"] = trimmed
+        else:
+            out.pop("provenance", None)
+    return out
+
+
+def _read_git_blobs(repo, oids):
+    if not oids:
+        return {}
+    proc = subprocess.run(
+        ["git", "-C", repo, "cat-file", "--batch"],
+        input=("\n".join(oids) + "\n").encode("utf-8"),
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        fail(f"git cat-file --batch failed: {(proc.stderr or b'').decode('utf-8', 'replace').strip()}")
+    buf = proc.stdout
+    pos = 0
+    out = {}
+    for oid in oids:
+        nl = buf.index(b"\n", pos)
+        header = buf[pos:nl].decode("utf-8", "replace").split()
+        pos = nl + 1
+        if len(header) >= 2 and header[1] == "missing":
+            out[oid] = None
+            continue
+        size = int(header[2])
+        out[oid] = buf[pos:pos + size].decode("utf-8", "replace")
+        pos += size + 1
+    return out
+
+
+def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
+    cmd = [
+        "git", "-C", repo, "log", "--no-merges", "--raw", "--root",
+        "--no-abbrev", "--no-renames", "--format=COMMIT %H %cs",
+    ]
+    if limit is not None:
+        cmd.extend(["-n", str(limit)])
+    cmd.extend([ref_sha, "--", *paths])
+    log_proc = subprocess.run(cmd, capture_output=True, text=True)
+    if log_proc.returncode != 0:
+        fail(f"failed to read matrix history at {ref_sha}: {(log_proc.stderr or '').strip()}")
+    commits = []
+    cur = None
+    for line in log_proc.stdout.splitlines():
+        if line.startswith("COMMIT "):
+            parts = line.split()
+            if len(parts) >= 3:
+                cur = (parts[1], parts[2], [])
+                commits.append(cur)
+        elif line.startswith(":") and cur is not None:
+            meta, _path = line.split("\t", 1)
+            fields = meta.split()
+            if len(fields) >= 4:
+                cur[2].append((fields[2], fields[3]))
+    zero = "0" * 40
+    for _sha, date, entries in commits:
+        if not entries or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            continue
+        oids = sorted({o for a, b in entries for o in (a, b) if o != zero})
+        blobs = _read_git_blobs(repo, oids)
+        for a, b in entries:
+            if _strip_provenance_hashes(blobs.get(a)) != _strip_provenance_hashes(blobs.get(b)):
+                return date
+    return None
+
+
 def resolve_material_measured_date(repo, ref_sha, files, records):
     """Return the YYYY-MM-DD date material was measured at ref_sha.
 
@@ -175,7 +257,8 @@ def resolve_material_measured_date(repo, ref_sha, files, records):
     inputHash and measurementHash) and conformance/matrix/index.json is only
     updated on full index rebuilds. Prefer an explicit YYYY-MM-DD date on the
     loaded records if present; otherwise use the commit date of the newest
-    measured record under conformance/matrix/ at ref_sha.
+    non-merge commit that changed a loaded matrix record beyond
+    provenance.inputHash and provenance.measurementHash.
     """
     explicit = []
     for rec in records.values():
@@ -189,14 +272,12 @@ def resolve_material_measured_date(repo, ref_sha, files, records):
     if explicit:
         return max(explicit)
     paths = [f"conformance/matrix/{f}" for f in files]
-    log_proc = subprocess.run(
-        ["git", "-C", repo, "log", "-1", "--format=%cs", ref_sha, "--", *paths],
-        capture_output=True, text=True,
-    )
-    date = log_proc.stdout.strip() if log_proc.returncode == 0 else ""
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+    date = _find_substantive_matrix_date(repo, ref_sha, paths, limit=64)
+    if date is None:
+        date = _find_substantive_matrix_date(repo, ref_sha, paths, limit=None)
+    if date:
         return date
-    fail(f"failed to resolve material measurement date at {ref_sha}: {(log_proc.stderr or '').strip()}")
+    fail(f"failed to resolve material measurement date at {ref_sha}")
 
 
 MATERIAL_MEASURED_DATE = resolve_material_measured_date(REPO, REF_SHA, mat_files, MAT)
