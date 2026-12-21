@@ -49,6 +49,7 @@ export interface Commit {
   committer?: { login?: string; type?: string } | null;
   commit: {
     message: string;
+    tree?: { sha?: string } | null;
     verification?: { verified?: boolean; reason?: string; signature?: string | null } | null;
   };
 }
@@ -140,6 +141,7 @@ export interface EvidenceInput {
 
 export interface EvidenceResult {
   ok: boolean;
+  pending?: boolean;
   gaps: string[];
   lane?: string;
   reviewerLabs: string[];
@@ -190,6 +192,7 @@ export { readCommitAgentTrailer as commitAgentTrailer };
 const RELEASE_BOT_LOGIN = "github-actions[bot]";
 /** Branches the release workflow opens: forward-merge and release PRs. */
 export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
+export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
 
 /**
  * Release-workflow commits are attributed by GitHub's verified identity, never
@@ -197,6 +200,11 @@ export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d
  * the author to github-actions[bot], and GitHub must report a verified
  * signature. A human typing `Agent: GitHub Actions` does not qualify.
  */
+export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
+  pull.user?.login === RELEASE_BOT_LOGIN &&
+  Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
+  pull.head.repo?.full_name === repository;
+
 export const isVerifiedReleaseBotCommit = (commit: Commit, headRef: string | undefined): boolean => {
   if (!headRef || !RELEASE_BOT_BRANCH.test(headRef)) return false;
   if (commit.author?.login !== RELEASE_BOT_LOGIN) return false;
@@ -519,8 +527,10 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const outsidePr = isOutsideContributor(pull);
+  const releaseBotPr = isReleaseBotPr(pull, rules.repository);
+  const outsidePr = !releaseBotPr && isOutsideContributor(pull);
   const authors = authorLabs(commits, rules, pull.head.ref);
+  const hasVerifiedBotCommit = commits.some(commit => isVerifiedReleaseBotCommit(commit, pull.head.ref));
   let unattributedCommits = 0;
   for (const commit of commits) {
     if ((commit.parents?.length ?? 0) > 1) continue;
@@ -546,7 +556,37 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     unattributedCommits++;
     gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
-  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
+  const sameRepoHead = !pull.head.repo?.full_name || pull.head.repo.full_name === rules.repository;
+  const forwardMergeMatch = sameRepoHead && pull.base.ref === "next" && pull.user?.login === RELEASE_BOT_LOGIN && pull.head.ref
+    ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)
+    : null;
+  const headCommit = commits.find(c => c.sha === head);
+  const marker = String(rules.gateLog.marker ?? "");
+  const hasHumanGateLog = comments.some(comment =>
+    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+  const isDelegatedBotForwardMerge = !!(
+    forwardMergeMatch &&
+    headCommit &&
+    (headCommit.parents?.length ?? 0) === 2 &&
+    isVerifiedReleaseBotCommit(headCommit, pull.head.ref) &&
+    !hasHumanGateLog
+  );
+
+  if (isDelegatedBotForwardMerge) {
+    const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
+    return {
+      ok: false,
+      pending: true,
+      gaps: ["checked by the auto-merge workflow"],
+      lane: derivedLane,
+      reviewerLabs: [],
+      authorLabs: authors,
+      fullCi: [],
+      behindBy: null,
+    };
+  }
+
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0 && !hasVerifiedBotCommit) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -609,7 +649,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
-      if (parsed.signatureLab && !authors.includes(parsed.signatureLab)) {
+      if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
         gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
       if (next) {
@@ -1032,7 +1072,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     }
 
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.ok ? "success" : "failure",
+      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
       context: "merge-evidence",
       description: statusDescription(result.ok, result.gaps),
       ...(runUrl ? { target_url: runUrl } : {}),
