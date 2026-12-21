@@ -76,6 +76,22 @@ $menu: "#{base.$prefix}-menu";
         }
     }
 
+    // Keyboard focus ring on Expressive filled and outlined fields (3.22.0).
+    // Baseline keeps its Primary active-indicator underline and gets no ring.
+    // Shown only while the menu is closed so the field and active option never
+    // draw two rings at once.
+    &--keyboard-focus:not(.#{$component}--open):not(.#{$field}--baseline):not(.#{$field}--disabled) {
+        $corner: var(--#{$field}-container-corner, #{f.get-shape("large")});
+
+        > .#{$field}__field {
+            border-start-start-radius: var(--#{$field}-corner-ss, #{$corner});
+            border-start-end-radius: var(--#{$field}-corner-se, #{$corner});
+            border-end-start-radius: var(--#{$field}-corner-es, var(--#{$field}-container-corner-bottom, #{$corner}));
+            border-end-end-radius: var(--#{$field}-corner-ee, var(--#{$field}-container-corner-bottom, #{$corner}));
+            @include m.focus-ring($wrap: false);
+        }
+    }
+
     // State when menu is open
     &--open {
         z-index: f.get-z-index("menu");
