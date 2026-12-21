@@ -288,6 +288,27 @@ export const polygonPath = (polygon: RoundedPolygon, size = 1): string => {
 /** A Material shape as an SVG path in a `size` × `size` box. Carries every shape, as materialShape does. */
 export const materialShapePath = (name: MaterialShapeName, size = 1): string => polygonPath(materialShape(name), size);
 
+const percentage = (value: number): string => `${num(value * 100)}%`;
+
+/** A polygon outline as a CSS shape() value, fitted to the element's box. */
+export const polygonClip = (polygon: RoundedPolygon): string => {
+  const fitted = normalizePolygon(polygon);
+  const cubics = fitted.cubics;
+  if (!cubics.length) return "shape(from 0% 0%, close)";
+  const point = (x: number, y: number): string => `${percentage(x)} ${percentage(y)}`;
+  const commands = [`from ${point(cubics[0]![0], cubics[0]![1])}`];
+  for (const cubic of cubics) {
+    commands.push(
+      `curve to ${point(cubic[6], cubic[7])} with ${point(cubic[2], cubic[3])} / ${point(cubic[4], cubic[5])}`,
+    );
+  }
+  commands.push("close");
+  return `shape(${commands.join(", ")})`;
+};
+
+/** A Material shape as a CSS shape() clip path, in percentages of the element's box. */
+export const shapeClip = (name: MaterialShapeName): string => polygonClip(materialShape(name));
+
 /** A shape's outline as radii at evenly spaced angles around its centre */
 export interface RadialProfile {
   /** Radius at angle i * 2π / radii.length, clockwise from the positive x axis on a y-down canvas */
@@ -403,3 +424,4 @@ export const radialProfile = (polygon: RoundedPolygon, samples = 360, stepsPerCu
 };
 
 export { polygonMaxRadius };
+

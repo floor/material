@@ -8,9 +8,11 @@ import { describe, expect, test } from "bun:test";
 import {
   materialShape,
   materialShapePath,
+  polygonClip,
   polygonBounds,
   polygonPath,
   radialProfile,
+  shapeClip,
   shapeCookie4Sided,
   shapeCookie9Sided,
   shapeHeart,
@@ -103,6 +105,24 @@ describe("SVG paths", () => {
   });
 });
 
+describe("CSS shape clips", () => {
+  test("polygonClip returns a percentage-based shape() outline", () => {
+    expect(polygonClip(shapeSquare())).toBe(
+      "shape(from 91.213% 91.213%, curve to 70% 100% with 85.784% 96.642% / 78.284% 100%, curve to 30% 100% with 56.667% 100% / 43.333% 100%, curve to 0% 70% with 13.431% 100% / 0% 86.569%, curve to 0% 30% with 0% 56.667% / 0% 43.333%, curve to 30% 0% with 0% 13.431% / 13.431% 0%, curve to 70% 0% with 43.333% 0% / 56.667% 0%, curve to 100% 30% with 86.569% 0% / 100% 13.431%, curve to 100% 70% with 100% 43.333% / 100% 56.667%, curve to 91.213% 91.213% with 100% 78.284% / 96.642% 85.784%, close)",
+    );
+  });
+
+  test("shapeClip matches polygonClip for all 35 Material shapes", () => {
+    for (const name of names) {
+      const clip = shapeClip(name);
+      expect(clip).toBe(polygonClip(materialShape(name)));
+      expect(clip.startsWith("shape(from ")).toBe(true);
+      expect(clip.endsWith(", close)")).toBe(true);
+      expect(clip).not.toMatch(/NaN|Infinity/);
+    }
+  });
+});
+
 describe("radial profiles", () => {
   const notStarShaped = ["puffy", "pixelTriangle"];
 
@@ -120,3 +140,4 @@ describe("radial profiles", () => {
     }
   });
 });
+
