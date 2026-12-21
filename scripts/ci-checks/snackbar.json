@@ -5,7 +5,6 @@
     "material-compat:check",
     "snackbar-close-state-layer:check",
     "snackbar-conformance:check",
-    "spring-tokens:check",
-    "touch-selection:check"
+    "spring-tokens:check"
   ]
 }

@@ -672,6 +672,15 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of STYLESHEET_CHECKS) add(check, reason);
   }
 
+  const touchSelectionFiles = effectiveFiles.filter((file) =>
+    file.startsWith("src/components/") ||
+    file.startsWith("src/elements/") ||
+    file.startsWith("src/styles/"),
+  );
+  if (touchSelectionFiles.length > 0) {
+    add("touch-selection:check", `touch-selection (${summarizeFiles(touchSelectionFiles)})`);
+  }
+
   const pkgScripts = packageJobScripts(scripts);
   const packageFiles = effectiveFiles.filter((file) => isPackageJobInput(file, pkgScripts));
   if (packageFiles.length > 0) {
@@ -763,16 +772,6 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
           const reason = `shared style importer (${summarizeFiles(stylesheetFiles)})`;
           for (const [check, covered] of Object.entries(COVERS)) {
             if (covered.some((c) => affected.has(c))) add(check, reason);
-          }
-          if (exercises) {
-            for (const [check, covered] of exercises) {
-              for (const c of covered) {
-                if (affected.has(c)) {
-                  add(check, reason);
-                  break;
-                }
-              }
-            }
           }
         }
       }

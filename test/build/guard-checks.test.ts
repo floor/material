@@ -1458,10 +1458,12 @@ describe("scripts/guard-checks.ts", () => {
     }
   });
 
-  test("snackbar and src/styles/abstract/_mixins.scss diffs pick touch-selection:check", () => {
+  test("any change under src/components, src/elements or src/styles picks touch-selection:check; docs-only does not", () => {
     for (const files of [
       ["src/components/snackbar/snackbar.ts"],
       ["src/styles/components/_snackbar.scss"],
+      ["src/components/side-sheet/features/structure.ts"],
+      ["src/elements/select.ts"],
       ["src/styles/abstract/_mixins.scss"],
     ]) {
       const names = new Set(
@@ -1478,5 +1480,19 @@ describe("scripts/guard-checks.ts", () => {
       );
       expect(names.has("touch-selection:check"), `${files.join(", ")} missing touch-selection:check`).toBe(true);
     }
+
+    const docsOnly = new Set(
+      selectGuardChecks({
+        files: ["AGENTS.md"],
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    expect(docsOnly.has("touch-selection:check")).toBe(false);
   });
 });
