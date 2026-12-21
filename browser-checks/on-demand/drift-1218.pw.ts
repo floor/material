@@ -79,7 +79,11 @@ test("app bar drift #1218", async ({ launchBrowser, browserName }) => {
             bar.setScrollState(true);
             return { type, bar, restingShadow };
           });
-          await new Promise((r) => setTimeout(r, 400));
+          // The shadow is a 0.3s transition that starts with the next frame, which
+          // a busy page can hold back: wait for the transitions, not for a time.
+          await Promise.all([refBar, ...bars.map(({ bar }) => bar)]
+            .flatMap(({ element }) => element.getAnimations())
+            .map((animation) => animation.finished));
           const expectedShadow = getComputedStyle(refBar.element).boxShadow;
           return bars.map(({ type, bar, restingShadow }) => ({
             type,

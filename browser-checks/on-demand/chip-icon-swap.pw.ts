@@ -147,6 +147,13 @@ test("chip icon swap", async ({ page, browserName }) => {
       const rest = readFrame();
       trigger();
       const frames = [readFrame()];
+      // A busy page can skip the few frames where both icons show. Read them
+      // once at 33 ms into their transitions, then let the transitions run.
+      const fades = [icon, check].flatMap((part) => part.getAnimations());
+      const times = fades.map((fade) => fade.currentTime);
+      for (const fade of fades) fade.currentTime = 33;
+      if (fades.length) frames.push(readFrame());
+      fades.forEach((fade, index) => { fade.currentTime = times[index]!; });
       const t0 = performance.now();
       while (performance.now() - t0 < durationMs) {
         await new Promise(requestAnimationFrame);
@@ -436,7 +443,8 @@ test("chip icon swap", async ({ page, browserName }) => {
       }
       const w1 = chip.element.getBoundingClientRect().width;
       const hasIntermediate = widths.some(w => w > w0 + 1 && w < w1 - 1);
-      noIconGrows = Math.abs(w1 - w0 - 18) <= 1 && hasIntermediate;
+      // 18 checkmark + 4 gap (Expressive) - 8 start padding (16 to 8).
+        noIconGrows = Math.abs(w1 - w0 - 14) <= 1 && hasIntermediate;
       chip.destroy();
       stage.replaceChildren();
     }

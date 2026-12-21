@@ -16,6 +16,8 @@
  * a pair differs. A pair is `equal` when the script passes and the spec passes
  * in every engine it names; it has no test in the others. `equal-red` means
  * both fail with the same message: a match to read, never an acceptance.
+ * Under a pair whose script failed, lines starting with `SCRIPT` give the
+ * script's own failing lines, the first five.
  *
  * `plants` reads `browser-checks/plants.tsv` (name, text, replacement). For
  * each line, or each line of the names given, it runs a copy of the spec with that one text changed, prints a
@@ -63,6 +65,17 @@ export const failureLine = (output: string): string => {
   if (!head.endsWith(":")) return head.slice(0, 200);
   const stack = lines.findIndex((line, index) => index > at && /^at\s/.test(line));
   return [head, ...lines.slice(at + 1, stack === -1 ? at + 6 : Math.min(stack, at + 6))].join(" ").slice(0, 200);
+};
+
+/**
+ * The lines a failed script printed about its failures, the first five: those
+ * that say FAIL, or, from a script that never does, the last five it printed
+ * before the stack.
+ */
+export const failingLines = (output: string): string[] => {
+  const lines = stripAnsi(output).split("\n").map((line) => line.trim()).filter((line) => line && !/^at\s/.test(line));
+  const said = lines.filter((line) => /\bFAIL\b/.test(line));
+  return (said.length ? said.slice(0, 5) : lines.slice(-5)).map((line) => line.slice(0, 400));
 };
 
 /** `equal`, `equal-red: message`, or `DIFFERS: why`. */
@@ -142,15 +155,18 @@ const runPairs = async (names: string[]): Promise<void> => {
     assert(existsSync(join(root, spec)), `no ${spec}`);
     const baseline: Side = { ok: true, message: "" };
     let baselineSeconds = 0;
+    const said: string[] = [];
     for (const args of commandsFor(script)) {
       const ran = await child(["bun", "run", script, ...args]);
       baselineSeconds += ran.seconds;
+      if (ran.code !== 0) said.push(...failingLines(ran.output));
       if (ran.code !== 0 && baseline.ok) Object.assign(baseline, { ok: false, message: failureLine(ran.output) || `exit ${ran.code}` });
     }
     const { result, seconds, loadError } = await runSpec(spec);
     const outcome = loadError ? `DIFFERS: the spec did not load: ${loadError}` : verdict(baseline, namedEngines(readFileSync(join(root, spec), "utf8")), result);
     counts[outcome.split(":")[0] as keyof typeof counts]++;
     console.log(["PAIR", name, baseline.ok ? "script=passed" : "script=FAILED", ...engineColumns(result), `${baselineSeconds}s/${seconds}s`, outcome].join("\t"));
+    for (const line of said.slice(0, 5)) console.log(["SCRIPT", name, line].join("\t"));
   }
   console.log(`SUM\t${names.length} pairs: ${counts.equal} equal, ${counts["equal-red"]} equal-red, ${counts.DIFFERS} differ`);
   if (counts.DIFFERS) process.exit(1);
@@ -189,6 +205,10 @@ if (mode === "selftest") {
   // What the script logged first is not what failed: its collected failures come last.
   assert.equal(failureLine("inside: captured=true before=-61.2 after=-90.3\n4/5 cases passed\n\nlost capture: the drag moved the field before the loss"), "lost capture: the drag moved the field before the loss");
   assert.equal(failureLine(""), "");
+  assert.deepEqual(failingLines("PASS a\nPASS b\n\n\x1b[31mFAIL\x1b[0m c: got 1, want 2\nFAIL d\nCHECK FAILED (2/4 failed)"), ["FAIL c: got 1, want 2", "FAIL d"]);
+  assert.deepEqual(failingLines("FAIL 1\nFAIL 2\nFAIL 3\nFAIL 4\nFAIL 5\nFAIL 6"), ["FAIL 1", "FAIL 2", "FAIL 3", "FAIL 4", "FAIL 5"]);
+  assert.deepEqual(failingLines("ok\nFAILURES (1):\nwebkit: no growth\n    at x (y.ts:1:1)"), ["ok", "FAILURES (1):", "webkit: no growth"]);
+  assert.deepEqual(failingLines(""), []);
   assert.deepEqual(namedEngines('import { engines, test } from "./fixtures";\nengines("chromium", "webkit");\n'), ["chromium", "webkit"]);
   assert.deepEqual(namedEngines('import { engines as ranIn, test } from "./fixtures";\nconst engines = [1];\nranIn("firefox");\n'), ["firefox"]);
   assert.deepEqual(namedEngines('import { test } from "./fixtures";\n'), ["chromium", "firefox", "webkit"]);
