@@ -208,6 +208,102 @@ const processMenuItems = (
 };
 
 /**
+ * The field's keyboard focus ring and the input modality it follows: shown
+ * only on keyboard focus, while the menu is closed, not disabled and not
+ * baseline. Shared by listbox (combobox) and menu-button (submenu) selects.
+ */
+const setupKeyboardFocus = (
+  textField: NonNullable<BaseComponent["textField"]>,
+  menu: OnDemandMenu,
+  prefix: string,
+): {
+  keyboard: () => boolean;
+  onKey: () => void;
+} => {
+  const input = textField.input as HTMLInputElement;
+  const field = textField.element;
+  const keyboardFocusClass = `${prefix}-select--keyboard-focus`;
+  const docModality = modalityFor(input);
+  let keyboard = false;
+  let pointer = false;
+  let focused = false;
+  let windowBlurred = false;
+  let boundMenu: HTMLElement | null = null;
+  const baseline = (): boolean =>
+    Array.from(field.classList).some((name) => name.endsWith("-text-field--baseline"));
+  const sync = (): void => {
+    field.classList.toggle(
+      keyboardFocusClass,
+      focused && keyboard && !menu.isOpen() && !input.disabled && !baseline(),
+    );
+  };
+  const markPointer = (): void => {
+    pointer = true;
+    keyboard = false;
+    docModality.keyboard = false;
+    sync();
+  };
+  const bindMenuPointer = (): void => {
+    if (boundMenu === menu.element) return;
+    boundMenu = menu.element;
+    boundMenu.addEventListener("pointerdown", markPointer);
+    boundMenu.addEventListener("mousedown", markPointer);
+  };
+
+  field.addEventListener("pointerdown", markPointer);
+  field.addEventListener("mousedown", markPointer);
+  field.addEventListener("click", () => {
+    keyboard = false;
+    sync();
+  });
+  input.addEventListener("focus", () => {
+    if (windowBlurred) {
+      windowBlurred = false;
+      focused = true;
+      sync();
+      return;
+    }
+    focused = true;
+    keyboard = !pointer && docModality.keyboard;
+    pointer = false;
+    sync();
+  });
+  // When the browser window itself blurs, the input stays activeElement: keep
+  // `keyboard` so returning to the window preserves the pre-switch modality.
+  input.addEventListener("blur", (e: FocusEvent) => {
+    if (activeElementOf(input) === input) {
+      windowBlurred = true;
+      focused = false;
+      sync();
+      return;
+    }
+    windowBlurred = false;
+    const next = e.relatedTarget as Node | null;
+    const leaving = !field.contains(next) && !menu.element.contains(next);
+    focused = false;
+    keyboard = false;
+    if (leaving) pointer = false;
+    sync();
+  });
+  menu.on("open", () => {
+    bindMenuPointer();
+    sync();
+  });
+  menu.on("close", sync);
+  menu.whenReady(bindMenuPointer);
+
+  return {
+    keyboard: () => keyboard,
+    onKey: () => {
+      pointer = false;
+      keyboard = true;
+      docModality.keyboard = true;
+      sync();
+    },
+  };
+};
+
+/**
  * Makes the select's input a select-only combobox over the menu's listbox
  * (WAI-ARIA Authoring Practices, "Select-Only Combobox"). Focus never leaves
  * the input: the active option is marked with a class and named by
@@ -228,7 +324,7 @@ const setupCombobox = (
   // stays in the input, so :focus-visible cannot mark it, and a pointer
   // opening or a hover must not draw one.
   const keyboardClass = `${prefix}-menu__item--keyboard-active`;
-  const keyboardFocusClass = `${prefix}-select--keyboard-focus`;
+  const ring = setupKeyboardFocus(textField, menu, prefix);
   const TYPEAHEAD_DELAY = 500;
   const PAGE = 10;
 
@@ -242,33 +338,11 @@ const setupCombobox = (
   // and parks the option above the popup. The opening scroll uses the
   // option's layout position, which the scale does not move.
   let positioned = false;
-  let keyboard = false;
-  let focused = false;
-  let pointer = false;
-  let windowBlurred = false;
-  let boundMenu: HTMLElement | null = null;
-  const docModality = modalityFor(input);
   let pending: "selected" | "first" | "last" = "selected";
   let buffer = "";
   let lastTyped = 0;
   let connected = false;
   let queued: KeyboardEvent[] = [];
-
-  const syncKeyboardFocus = (): void => {
-    field.classList.toggle(keyboardFocusClass, focused && keyboard && !menu.isOpen() && !input.disabled);
-  };
-  const markPointer = (): void => {
-    pointer = true;
-    keyboard = false;
-    docModality.keyboard = false;
-    syncKeyboardFocus();
-  };
-  const bindMenuPointer = (): void => {
-    if (boundMenu === menu.element) return;
-    boundMenu = menu.element;
-    boundMenu.addEventListener("pointerdown", markPointer);
-    boundMenu.addEventListener("mousedown", markPointer);
-  };
 
   const options = (): HTMLElement[] =>
     Array.from(menu.element.querySelectorAll<HTMLElement>('[role="option"]'));
@@ -305,7 +379,7 @@ const setupCombobox = (
     active = element;
     options().forEach((option) => {
       option.classList.toggle(activeClass, option === element);
-      option.classList.toggle(keyboardClass, option === element && keyboard);
+      option.classList.toggle(keyboardClass, option === element && ring.keyboard());
     });
     if (element) {
       input.setAttribute("aria-activedescendant", element.id);
@@ -395,7 +469,6 @@ const setupCombobox = (
   // The menu renders its listbox when it is created; until its chunk arrives
   // the stand-in has none, and whenReady places instead
   const place = (): void => {
-    bindMenuPointer();
     connect();
     if (menu.isOpen() && !connected) setTimeout(connect, 0);
   };
@@ -403,7 +476,6 @@ const setupCombobox = (
   menu.on("open", () => {
     positioned = false;
     input.setAttribute("aria-expanded", "true");
-    syncKeyboardFocus();
     place();
   });
 
@@ -424,17 +496,13 @@ const setupCombobox = (
     input.removeAttribute("aria-controls");
     setActive(null);
     pending = "selected";
-    syncKeyboardFocus();
   });
 
   function handleKeydown(e: KeyboardEvent): void {
     if (input.disabled) return;
     // A key is the keyboard: whatever it does below, an option it marks is
     // keyboard-reached, and the pointer paths below clear this again.
-    pointer = false;
-    keyboard = true;
-    docModality.keyboard = true;
-    syncKeyboardFocus();
+    ring.onKey();
     const isOpen = menu.isOpen();
     const printable = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey;
     if (isOpen && !connected && (printable || /^(Arrow(Down|Up)|Page(Down|Up)|Home|End|Enter| )$/.test(e.key))) {
@@ -536,13 +604,9 @@ const setupCombobox = (
   }
   input.addEventListener("keydown", handleKeydown);
 
-  field.addEventListener("pointerdown", markPointer);
-
   // A press anywhere on the field, its label or icon included, puts focus on
   // the combobox, as a native select does
   field.addEventListener("mousedown", (e: MouseEvent) => {
-    // A press is the pointer: the option it opens on draws no ring
-    markPointer();
     if (input.disabled || menu.element.contains(e.target as Node) || e.target === input) return;
     e.preventDefault();
     input.focus();
@@ -551,47 +615,22 @@ const setupCombobox = (
   // A press on the field opens or closes the listbox; a press inside the
   // listbox is the option's own
   field.addEventListener("click", (e: MouseEvent) => {
-    keyboard = false;
-    syncKeyboardFocus();
     if (input.disabled || menu.element.contains(e.target as Node)) return;
     if (menu.isOpen()) close(e);
     else open("selected", e);
   });
 
-  input.addEventListener("focus", () => {
-    if (windowBlurred) {
-      windowBlurred = false;
-      focused = true;
-      syncKeyboardFocus();
-      return;
-    }
-    focused = true;
-    keyboard = !pointer && docModality.keyboard;
-    pointer = false;
-    syncKeyboardFocus();
-  });
-
   // Focus leaving the select closes the listbox without choosing. A
-  // top-layer listbox is beside the field rather than inside it.
-  // When the browser window itself blurs, the input stays activeElement: keep
-  // `keyboard` so returning to the window preserves the pre-switch modality.
+  // top-layer listbox is beside the field rather than inside it. An open
+  // listbox also closes on a window switch, as on any other focus loss; the
+  // ring's focus handler keeps `keyboard` so the ring returns with the window.
   input.addEventListener("blur", (e: FocusEvent) => {
     if (activeElementOf(input) === input) {
-      windowBlurred = true;
-      focused = false;
-      // An open listbox closes on the window switch as it does on any other
-      // focus loss; keep `keyboard` so the ring returns with the window.
       if (menu.isOpen()) close(e);
-      syncKeyboardFocus();
       return;
     }
-    windowBlurred = false;
     const next = e.relatedTarget as Node | null;
     const leaving = !field.contains(next) && !menu.element.contains(next);
-    focused = false;
-    keyboard = false;
-    if (leaving) pointer = false;
-    syncKeyboardFocus();
     if (menu.isOpen() && (!connected || leaving)) close(e);
   });
 };
@@ -782,27 +821,29 @@ export const withMenu =
 
     if (listbox) {
       setupCombobox(component, textField, menu, state, choose, config.prefix || DEFAULT_PREFIX);
+    } else {
+      const ring = setupKeyboardFocus(textField, menu, config.prefix || DEFAULT_PREFIX);
+      // Add keyboard event listener for text field (menu-button selects only)
+      textField.element.addEventListener("keydown", (e) => {
+        if (textField.input.disabled) return;
+        ring.onKey();
+
+        // Handle keyboard-based open
+        if (
+          (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") &&
+          !menu.isOpen()
+        ) {
+          e.preventDefault();
+
+          // Open menu with keyboard interaction. The open event is emitted from
+          // the menu's own open handler below, for every way of opening.
+          menu.open(e, "keyboard");
+        } else if (e.key === "Escape" && menu.isOpen()) {
+          e.preventDefault();
+          menu.close(e);
+        }
+      });
     }
-
-    // Add keyboard event listener for text field (menu-button selects only)
-    if (!listbox) textField.element.addEventListener("keydown", (e) => {
-      if (textField.input.disabled) return;
-
-      // Handle keyboard-based open
-      if (
-        (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") &&
-        !menu.isOpen()
-      ) {
-        e.preventDefault();
-
-        // Open menu with keyboard interaction. The open event is emitted from
-        // the menu's own open handler below, for every way of opening.
-        menu.open(e, "keyboard");
-      } else if (e.key === "Escape" && menu.isOpen()) {
-        e.preventDefault();
-        menu.close(e);
-      }
-    });
 
     // Update text field styling when menu opens/closes
     menu.on("open", () => {
