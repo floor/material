@@ -264,47 +264,48 @@ export const NIGHTLY_ONLY: Readonly<Record<string, NonGroupCheck>> = {
  */
 export const DISPATCH_ONLY: Readonly<Record<string, NonGroupCheck>> = {
   "themes:origins:check": { event: "dispatch", reason: "On-demand theme origins regeneration check; browser theme-origins:check runs in GROUPS." },
-  "scripts/check-a11y-series-c.ts": { event: "dispatch", reason: "Historical browser accessibility repro check for menu/listbox/submenu series C, run on demand." },
-  "scripts/check-badge-announcement.ts": { event: "dispatch", reason: "Helper/repro check for badge announcements invoked on demand." },
-  "scripts/check-bottom-app-bar-hidden-inert.ts": { event: "dispatch", reason: "Historical browser repro check for hidden bottom app bar inertness, run on demand." },
-  "scripts/check-button-group-xs-density.ts": { event: "dispatch", reason: "Historical #820 xs button-group density repro check; density:check and preupgrade:check run in GROUPS." },
-  "scripts/check-carousel-layout-count.ts": { event: "dispatch", reason: "On-demand #1103 200-instance carousel layout-count benchmark script." },
-  "scripts/check-chip-icon-swap.ts": { event: "dispatch", reason: "Historical chip icon-swap browser repro script, run on demand." },
-  "scripts/check-colour-probe-theme.ts": { event: "dispatch", reason: "On-demand runtime colour probe verification script." },
-  "scripts/check-datepicker-family.ts": { event: "dispatch", reason: "Historical datepicker conformance family repro script (#1068-#1075), run on demand." },
-  "scripts/check-direction-connect.ts": { event: "dispatch", reason: "On-demand connect-time direction scheduling check against built dist." },
-  "scripts/check-direction-growth.ts": { event: "dispatch", reason: "On-demand direction-growth ratio benchmark against built dist." },
-  "scripts/check-drift-1040.ts": { event: "dispatch", reason: "Historical M3 drift repro script for select family (#1040-#1048), run on demand." },
-  "scripts/check-drift-1049.ts": { event: "dispatch", reason: "Historical M3 drift repro script for progress circular geometry (#1049), run on demand." },
-  "scripts/check-drift-1052.ts": { event: "dispatch", reason: "Historical M3 drift repro script for wavy progress stop indicator (#1052), run on demand." },
-  "scripts/check-drift-1054.ts": { event: "dispatch", reason: "Historical M3 drift repro script for input chip close target (#1054), run on demand." },
-  "scripts/check-drift-1055.ts": { event: "dispatch", reason: "Historical M3 drift repro script for chip label tracking (#1055), run on demand." },
-  "scripts/check-drift-1061.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dragged chip icons (#1061), run on demand." },
-  "scripts/check-drift-1073.ts": { event: "dispatch", reason: "Historical M3 drift repro script (#1073), run on demand." },
-  "scripts/check-drift-1082.ts": { event: "dispatch", reason: "Historical M3 drift repro script for slider stop indicator colour (#1082), run on demand." },
-  "scripts/check-drift-1086.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog divider colour (#1086), run on demand." },
-  "scripts/check-drift-1087.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tabs divider colour (#1087), run on demand." },
-  "scripts/check-drift-1122.ts": { event: "dispatch", reason: "Historical M3 drift repro script for carousel fluid SSR reduced motion (#1122), run on demand." },
-  "scripts/check-drift-1130.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button-group lazy press motion (#1130), run on demand." },
-  "scripts/check-drift-1215.ts": { event: "dispatch", reason: "Historical M3 drift repro script for navigation-bar tokens (#1215), run on demand." },
-  "scripts/check-drift-1217.ts": { event: "dispatch", reason: "Historical M3 drift repro script for menu tokens (#1217), run on demand." },
-  "scripts/check-drift-1218.ts": { event: "dispatch", reason: "Historical M3 drift repro script for app-bar scroll elevation (#1218), run on demand." },
-  "scripts/check-drift-1221.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button disabled colour (#1221), run on demand." },
-  "scripts/check-drift-1222.ts": { event: "dispatch", reason: "Historical M3 drift repro script for bottom-sheet wide margins (#1222), run on demand." },
-  "scripts/check-drift-1223.ts": { event: "dispatch", reason: "Historical M3 drift repro script for drawer active label weight (#1223), run on demand." },
-  "scripts/check-drift-1224.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tooltip max-width (#1224), run on demand." },
-  "scripts/check-drift-827.ts": { event: "dispatch", reason: "Historical M3 drift repro script for timepicker spinbutton input (#827), run on demand." },
-  "scripts/check-drift-875.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog scale animation (#875), run on demand." },
+  "browser-checks/fixtures.pw.ts": { event: "dispatch", reason: "Exercises Playwright's browser fixtures when validating the runner itself." },
+  "browser-checks/on-demand/a11y-series-c.pw.ts": { event: "dispatch", reason: "Historical browser accessibility repro check for menu/listbox/submenu series C, run on demand." },
+  "browser-checks/on-demand/badge-announcement.pw.ts": { event: "dispatch", reason: "Helper/repro check for badge announcements invoked on demand." },
+  "browser-checks/on-demand/bottom-app-bar-hidden-inert.pw.ts": { event: "dispatch", reason: "Historical browser repro check for hidden bottom app bar inertness, run on demand." },
+  "browser-checks/on-demand/button-group-xs-density.pw.ts": { event: "dispatch", reason: "Historical #820 xs button-group density repro check; density:check and preupgrade:check run in GROUPS." },
+  "browser-checks/on-demand/carousel-layout-count.pw.ts": { event: "dispatch", reason: "On-demand #1103 200-instance carousel layout-count benchmark script." },
+  "browser-checks/on-demand/chip-icon-swap.pw.ts": { event: "dispatch", reason: "Historical chip icon-swap browser repro script, run on demand." },
+  "browser-checks/on-demand/colour-probe-theme.pw.ts": { event: "dispatch", reason: "On-demand runtime colour probe verification script." },
+  "browser-checks/on-demand/datepicker-family.pw.ts": { event: "dispatch", reason: "Historical datepicker conformance family repro script (#1068-#1075), run on demand." },
+  "browser-checks/on-demand/direction-connect.pw.ts": { event: "dispatch", reason: "On-demand connect-time direction scheduling check against built dist." },
+  "browser-checks/on-demand/direction-growth.pw.ts": { event: "dispatch", reason: "On-demand direction-growth ratio benchmark against built dist." },
+  "browser-checks/on-demand/drift-1040.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for select family (#1040-#1048), run on demand." },
+  "browser-checks/on-demand/drift-1049.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for progress circular geometry (#1049), run on demand." },
+  "browser-checks/on-demand/drift-1052.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for wavy progress stop indicator (#1052), run on demand." },
+  "browser-checks/on-demand/drift-1054.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for input chip close target (#1054), run on demand." },
+  "browser-checks/on-demand/drift-1055.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for chip label tracking (#1055), run on demand." },
+  "browser-checks/on-demand/drift-1061.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dragged chip icons (#1061), run on demand." },
+  "browser-checks/on-demand/drift-1073.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script (#1073), run on demand." },
+  "browser-checks/on-demand/drift-1082.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for slider stop indicator colour (#1082), run on demand." },
+  "browser-checks/on-demand/drift-1086.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog divider colour (#1086), run on demand." },
+  "browser-checks/on-demand/drift-1087.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tabs divider colour (#1087), run on demand." },
+  "browser-checks/on-demand/drift-1122.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for carousel fluid SSR reduced motion (#1122), run on demand." },
+  "browser-checks/on-demand/drift-1130.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button-group lazy press motion (#1130), run on demand." },
+  "browser-checks/on-demand/drift-1215.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for navigation-bar tokens (#1215), run on demand." },
+  "browser-checks/on-demand/drift-1217.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for menu tokens (#1217), run on demand." },
+  "browser-checks/on-demand/drift-1218.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for app-bar scroll elevation (#1218), run on demand." },
+  "browser-checks/on-demand/drift-1221.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for button disabled colour (#1221), run on demand." },
+  "browser-checks/on-demand/drift-1222.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for bottom-sheet wide margins (#1222), run on demand." },
+  "browser-checks/on-demand/drift-1223.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for drawer active label weight (#1223), run on demand." },
+  "browser-checks/on-demand/drift-1224.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for tooltip max-width (#1224), run on demand." },
+  "browser-checks/on-demand/drift-827.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for timepicker spinbutton input (#827), run on demand." },
+  "browser-checks/on-demand/drift-875.pw.ts": { event: "dispatch", reason: "Historical M3 drift repro script for dialog scale animation (#875), run on demand." },
   "scripts/check-focus-ring-m3.ts": { event: "dispatch", reason: "On-demand M3 keyboard focus ring conformance audit script." },
-  "scripts/check-focus-visibility-source.ts": { event: "dispatch", reason: "Source-mode focus visibility runner for local red/green measurements; packed elements run in GROUPS." },
-  "scripts/check-list-aria-children.ts": { event: "dispatch", reason: "Historical #1189 list ARIA children repro script, run on demand." },
-  "scripts/check-list-segmented-rows.ts": { event: "dispatch", reason: "Historical segmented list row height repro script, run on demand." },
-  "scripts/check-parsed-label.ts": { event: "dispatch", reason: "On-demand parsed-label shadow-tree equality gate script." },
-  "scripts/check-progress-layout-count.ts": { event: "dispatch", reason: "On-demand #1098 200-instance progress layout-count benchmark script." },
-  "scripts/check-search-avatar.ts": { event: "dispatch", reason: "Helper/repro check for search avatar layout invoked on demand." },
-  "scripts/check-select-flipped-option.ts": { event: "dispatch", reason: "Historical select flip-above selected-option repro script, run on demand." },
-  "scripts/check-select-menu-flip.ts": { event: "dispatch", reason: "Historical #1035 select menu flip-above repro script, run on demand." },
-  "scripts/check-text-field-ssr-counter.ts": { event: "dispatch", reason: "Historical text-field SSR upgrade counter repro script, run on demand." },
+  "browser-checks/on-demand/focus-visibility-source.pw.ts": { event: "dispatch", reason: "Source-mode focus visibility runner for local red/green measurements; packed elements run in GROUPS." },
+  "browser-checks/on-demand/list-aria-children.pw.ts": { event: "dispatch", reason: "Historical #1189 list ARIA children repro script, run on demand." },
+  "browser-checks/on-demand/list-segmented-rows.pw.ts": { event: "dispatch", reason: "Historical segmented list row height repro script, run on demand." },
+  "browser-checks/on-demand/parsed-label.pw.ts": { event: "dispatch", reason: "On-demand parsed-label shadow-tree equality gate script." },
+  "browser-checks/on-demand/progress-layout-count.pw.ts": { event: "dispatch", reason: "On-demand #1098 200-instance progress layout-count benchmark script." },
+  "browser-checks/on-demand/search-avatar.pw.ts": { event: "dispatch", reason: "Helper/repro check for search avatar layout invoked on demand." },
+  "browser-checks/on-demand/select-flipped-option.pw.ts": { event: "dispatch", reason: "Historical select flip-above selected-option repro script, run on demand." },
+  "browser-checks/on-demand/select-menu-flip.pw.ts": { event: "dispatch", reason: "Historical #1035 select menu flip-above repro script, run on demand." },
+  "browser-checks/on-demand/text-field-ssr-counter.pw.ts": { event: "dispatch", reason: "Historical text-field SSR upgrade counter repro script, run on demand." },
 };
 
 /**
@@ -392,9 +393,11 @@ export const classify = (file: string, components: ReadonlySet<string>, scripts:
   }
   const component = /^src\/components\/([^/]+)\//.exec(file) ?? /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
   if (component && components.has(component[1]!)) return { kind: "component", name: component[1]! };
-  const checkScript = file === "scripts/preupgrade-score.ts" ? "scripts/check-preupgrade.ts" : file;
-  if (/^scripts\/check-[\w.-]+\.ts$/.test(checkScript) || /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) {
-    const checks = checksOfScript(checkScript, scripts);
+  const checkFiles = file === "scripts/preupgrade-score.ts"
+    ? ["scripts/check-preupgrade.ts", "browser-checks/preupgrade.pw.ts"]
+    : [file];
+  if (checkFiles.some((path) => /^scripts\/check-[\w.-]+\.ts$|^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(path))) {
+    const checks = [...new Set(checkFiles.flatMap((path) => checksOfScript(path, scripts)))];
     if (checks.length) return { kind: "checks", checks };
   }
   // The conformance matrix: its data and the modules that measure each component.
@@ -525,6 +528,22 @@ const SKIP_EXERCISE_MODULES = new Set([
   "scripts/conformance/matrix-inputs.ts",
 ]);
 
+// Each scaffold script used to run its package check. The specs leave those
+// checks to their own commands in the same group. Keep that coverage when
+// deriving the parent check's component and hot-path inputs.
+const scaffoldPackageChecks: Readonly<Record<string, string>> = {
+  "scaffold:check": "scaffold-package:check",
+  "scaffold-server:check": "scaffold-server-package:check",
+};
+
+function commandsForCoverage(check: string, scripts: Readonly<Record<string, string>>): string {
+  const command = scripts[check] ?? "";
+  const packageCheck = scaffoldPackageChecks[check];
+  return packageCheck && command.includes("browser-checks/")
+    ? `${command} && ${scripts[packageCheck] ?? ""}`
+    : command;
+}
+
 export const checkExercises = async (
   scripts: Readonly<Record<string, string>>,
   components: ReadonlySet<string>,
@@ -584,7 +603,7 @@ export const checkExercises = async (
   const exercises = new Map<string, ReadonlySet<string>>();
   for (const check of everyCheck()) {
     const covered = new Set<string>();
-    for (const match of (scripts[check] ?? "").matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
+    for (const match of commandsForCoverage(check, scripts).matchAll(/((?:scripts|browser-checks)\/[\w./-]+\.ts)((?:[ \t]+[^\s&|;]+)*)/g)) {
       const file = match[1]!;
       const rest = match[2]!.trim().split(/\s+/);
       // The case a run names: a script's first argument, or the tag that ends
@@ -1013,7 +1032,7 @@ export const collectHotPathImporters = (
   const scriptFilesOfCheck = (check: string): string[] => {
     const found = checkScriptFilesCache.get(check);
     if (found) return found;
-    const command = pkgScripts[check] ?? "";
+    const command = commandsForCoverage(check, pkgScripts);
     const queue = [...command.matchAll(/(?:scripts|browser-checks)\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
     const seen = new Set<string>();
     const collected: string[] = [];

@@ -18,7 +18,8 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { namedEngines, type Engine } from "./browser-checks/named-engines";
+import { namedEngines, projectEngines, type Engine } from "./browser-checks/named-engines";
+import { askedEngines } from "./browser-checks/timings";
 
 /**
  * `--bun` puts a folder first on PATH in which `node` is Bun, so that
@@ -62,6 +63,21 @@ const notIn = (engine: Engine): string[] =>
 const ignored = (engine: Engine): string[] =>
   process.env.PW_ON_DEMAND === "1" ? notIn(engine) : [...notIn(engine), `**/${ON_DEMAND}/**`];
 
+const browsers = process.env.BROWSERS;
+const selectedEngines = askedEngines(browsers);
+const args = process.argv.slice(2);
+const unavailable = projectEngines(args).filter((engine) => !selectedEngines.includes(engine));
+if (unavailable.length) {
+  // Bunx supplies its own lifecycle name. Match the spec invocation back to
+  // the package command, including an explicit project inside a chain.
+  const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+  const step = `bunx --bun playwright ${args.join(" ")}`;
+  const checks = Object.entries(scripts).filter(([, command]) =>
+    command.split(" && ").some((part) => part.replaceAll("'", "") === step));
+  const check = checks.map(([name]) => name).join(", ") || args.find((arg) => arg.endsWith(".pw.ts")) || "Playwright";
+  throw new Error(`${check} requires ${unavailable.join(", ")} but BROWSERS=${browsers}`);
+}
+
 export default defineConfig({
   testDir: "browser-checks",
   // Not `.spec.ts` or `.test.ts`: `bun test` would pick those up as unit tests.
@@ -80,6 +96,7 @@ export default defineConfig({
   timeout: 1_800_000,
   reporter: [
     ["list"],
+    ["./browser-checks/require-test-reporter.ts"],
     ["html", { open: "never", outputFolder: "analysis/playwright-report" }],
   ],
   outputDir: "analysis/playwright-results",
@@ -87,9 +104,9 @@ export default defineConfig({
   // other context defaults stay the library's, as in the scripts. Tracing and
   // screenshots stay off so a check measures what its script measured; pass
   // `--trace on` to look into a failure.
-  projects: [
-    { name: "chromium", use: { browserName: "chromium" }, testIgnore: ignored("chromium") },
-    { name: "firefox", use: { browserName: "firefox" }, testIgnore: ignored("firefox") },
-    { name: "webkit", use: { browserName: "webkit" }, testIgnore: ignored("webkit") },
-  ],
+  projects: selectedEngines.map((engine) => ({
+    name: engine,
+    use: { browserName: engine },
+    testIgnore: ignored(engine),
+  })),
 });

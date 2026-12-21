@@ -23,10 +23,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import browserCommandSwitch from "../../browser-checks/command-switch.json";
 import { checkExercises, classify, collectHotPathImporters, componentFolders, elementIndex, GROUPS, type ElementIndex } from "../../scripts/ci-checks";
 
 const root = process.cwd();
-const scripts = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
+const scripts = {
+  ...pkg.scripts,
+  ...Object.fromEntries(Object.entries(browserCommandSwitch).map(([name, { before }]) => [name, before])),
+};
 
 /** The spec of a converted script, in browser-checks/ or its on-demand folder; null when there is none. */
 const specOf = (word: string): string | null => {
@@ -112,33 +117,29 @@ const switched: Record<string, string> = Object.fromEntries(
     return [name, [replaced, ...chained].join(" && ")];
   }),
 );
-const switchedChecks = everyCheck.filter((check) => switched[check] !== scripts[check]);
+const switchedChecks = Object.keys(scripts).filter((check) => switched[check] !== scripts[check]);
 const convertedScripts = [...new Set(everyCheck.flatMap((check) => (scripts[check] ?? "").split(/\s+/)).filter((word) => specOf(word)))].sort();
 
 const sorted = (set: ReadonlySet<string> | undefined): string[] => [...(set ?? [])].sort();
-/** A check and the siblings that took the children its spec dropped. */
-const withSiblings = (check: string): string[] => [check, ...(LEFT_TO[check] ?? [])];
-
 let components: Set<string>;
 let elements: ElementIndex;
-let switchedRoot: string;
+let beforeRoot: string;
 let chainRoot: string;
 
 beforeAll(async () => {
   components = await componentFolders();
   elements = await elementIndex(components);
   // collectHotPathImporters reads package.json from the root it is given: a
-  // root that links every entry of this one, but holds the switched package.json.
-  switchedRoot = mkdtempSync(join(tmpdir(), "spec-switch-"));
+  // root that links every entry of this one, but holds the pre-switch manifest.
+  beforeRoot = mkdtempSync(join(tmpdir(), "spec-switch-"));
   for (const entry of readdirSync(root)) {
-    if (entry !== "package.json") symlinkSync(resolve(root, entry), join(switchedRoot, entry));
+    if (entry !== "package.json") symlinkSync(resolve(root, entry), join(beforeRoot, entry));
   }
-  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>;
-  writeFileSync(join(switchedRoot, "package.json"), JSON.stringify({ ...pkg, scripts: switched }, null, 2));
+  writeFileSync(join(beforeRoot, "package.json"), JSON.stringify({ ...pkg, scripts }, null, 2));
 });
 
 afterAll(() => {
-  if (switchedRoot) rmSync(switchedRoot, { recursive: true, force: true });
+  if (beforeRoot) rmSync(beforeRoot, { recursive: true, force: true });
   if (chainRoot) rmSync(chainRoot, { recursive: true, force: true });
 });
 
@@ -151,6 +152,9 @@ describe("the selector, with each check named by its spec instead of its script"
   test("every converted script is switched to the runner's form", () => {
     const left = everyCheck.filter((check) => (switched[check] ?? "").split(/\s+/).some((word) => specOf(word)));
     expect(left).toEqual([]);
+    expect(pkg.scripts).toEqual(switched);
+    expect(Object.fromEntries(switchedChecks.map((name) => [name, switched[name]])))
+      .toEqual(Object.fromEntries(Object.entries(browserCommandSwitch).map(([name, { after }]) => [name, after])));
   });
 
   test("the switched commands are the runner's, its engines as projects and its cases as -g tags", () => {
@@ -180,8 +184,8 @@ describe("the selector, with each check named by its spec instead of its script"
 
   test("every check exercises the same components", async () => {
     const before = await checkExercises(scripts, components, elements);
-    const after = await checkExercises(switched, components, elements);
-    const afterOf = (check: string): string[] => sorted(new Set(withSiblings(check).flatMap((one) => [...(after.get(one) ?? [])])));
+    const after = await checkExercises(pkg.scripts, components, elements);
+    const afterOf = (check: string): string[] => sorted(after.get(check));
     const differ = everyCheck
       .filter((check) => JSON.stringify(sorted(before.get(check))) !== JSON.stringify(afterOf(check)))
       .map((check) => `${check}: ${sorted(before.get(check)).join(",") || "-"} -> ${afterOf(check).join(",") || "-"}`);
@@ -193,20 +197,20 @@ describe("the selector, with each check named by its spec instead of its script"
     for (const script of convertedScripts) {
       const spec = specOf(script)!;
       const before = classify(script, components, scripts, elements);
-      const after = classify(spec, components, switched, elements);
+      const after = classify(spec, components, pkg.scripts, elements);
       if (JSON.stringify(before) !== JSON.stringify(after)) differ.push(`${script}: ${JSON.stringify(before)} -> ${spec}: ${JSON.stringify(after)}`);
     }
     expect(differ).toEqual([]);
   });
 
   test("every check keeps its place in the theme, SSR and badge sets", () => {
-    const before = collectHotPathImporters(root, components, elements).derived;
-    const after = collectHotPathImporters(switchedRoot, components, elements).derived;
+    const before = collectHotPathImporters(beforeRoot, components, elements).derived;
+    const after = collectHotPathImporters(root, components, elements).derived;
     const differ: string[] = [];
     for (const set of ["theme", "ssr", "badge"] as const) {
       for (const check of everyCheck) {
         const was = before[set].has(check);
-        const is = withSiblings(check).some((one) => after[set].has(one));
+        const is = after[set].has(check);
         if (was !== is) differ.push(`${set}: ${check} ${was ? "left" : "joined"}`);
       }
     }
@@ -217,7 +221,7 @@ describe("the selector, with each check named by its spec instead of its script"
   test("a spec's helpers under browser-checks/ are followed through their own imports", () => {
     // A synthetic spec whose SSR load sits two imports deep, in modules the
     // specs own: spec -> helper -> page, where only the page names dist/ssr.
-    const plain = collectHotPathImporters(switchedRoot, components, elements).derived.ssr;
+    const plain = collectHotPathImporters(root, components, elements).derived.ssr;
     const check = everyCheck.find((name) => !plain.has(name) && switched[name]?.startsWith("bunx --bun playwright test "))!;
     expect(check).toBeDefined();
     chainRoot = mkdtempSync(join(tmpdir(), "spec-chain-"));
@@ -231,8 +235,7 @@ describe("the selector, with each check named by its spec instead of its script"
     writeFileSync(join(chainRoot, "browser-checks/zz-chain.pw.ts"), `import { open } from "./zz-chain-helper";\nopen();\n`);
     writeFileSync(join(chainRoot, "browser-checks/zz-chain-helper.ts"), `import { page } from "./zz-chain-page";\nexport const open = () => page;\n`);
     writeFileSync(join(chainRoot, "browser-checks/zz-chain-page.ts"), `export const page = "dist/ssr/index.js";\n`);
-    const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as Record<string, unknown>;
-    const chained = { ...switched, [check]: "bunx --bun playwright test browser-checks/zz-chain.pw.ts" };
+    const chained = { ...pkg.scripts, [check]: "bunx --bun playwright test browser-checks/zz-chain.pw.ts" };
     writeFileSync(join(chainRoot, "package.json"), JSON.stringify({ ...pkg, scripts: chained }, null, 2));
     expect(collectHotPathImporters(chainRoot, components, elements).derived.ssr.has(check)).toBe(true);
   }, 120_000);

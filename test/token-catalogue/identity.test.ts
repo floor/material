@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
+import browserCommandSwitch from "../../browser-checks/command-switch.json";
 import { filledSmallRoundCss } from "../../scripts/button-style-profile";
 import { profileStyleModule } from "../../scripts/optional-style-profiles";
 import {
@@ -119,9 +120,7 @@ describe("catalogue identity gate", () => {
         "./compat/3.16-elements": { types: "./dist/compat/3.16-elements.d.ts", import: "./dist/compat/3.16-elements.js" },
       };
       const base = pack(root, "base", { ...defaults, "package.json": manifest({ sideEffects }) });
-      const prepareScript = "bun run scripts/check-material-compat.ts";
-      const script = [prepareScript, prepareScript + " --webkit", prepareScript + " --core",
-        prepareScript + " --core --webkit"].join(" && ");
+      const script = browserCommandSwitch["material-compat:check"].after;
       const valid = {
         ...defaults,
         "package.json": manifest({ exports, sideEffects: compatEffects, scripts: { "material-compat:check": script } }),
@@ -161,7 +160,7 @@ describe("catalogue identity gate", () => {
       const devDependencies = { sass: "1.85.1" };
       const base = pack(root, "base", { ...withButton, "package.json": manifest({ devDependencies }) });
       const additions = { devDependencies: { ...devDependencies, postcss: "8.5.28" },
-        scripts: { "button-profile:check": "bun run scripts/check-button-profile.ts" } };
+        scripts: { "button-profile:check": browserCommandSwitch["button-profile:check"].after } };
       expect(runGate(pack(root, "valid", { ...withButton, ...optionalPair, "package.json": manifest(additions) }), base).code).toBe(0);
       expect(runGate(pack(root, "no-profile", { ...withButton, "package.json": manifest(additions) }), base).code).toBe(1);
       const wrongParser = runGate(pack(root, "parser", { ...withButton, ...optionalPair,
@@ -250,7 +249,9 @@ describe("catalogue identity gate", () => {
         const base = pack(root, "base", defaults);
         const branch = pack(root, "branch", {
           ...defaults,
-          "package.json": manifest({ exports: { ".": "./index.js", ...exports }, scripts: { [`${script}:check`]: `bun run scripts/check-${script}.ts` } }),
+          "package.json": manifest({ exports: { ".": "./index.js", ...exports }, scripts: {
+            [`${script}:check`]: script === "scaffold" ? browserCommandSwitch["scaffold:check"].after : `bunx --bun playwright test browser-checks/${script}.pw.ts`,
+          } }),
           ...added,
         });
         return runGate(branch, base);
@@ -386,7 +387,7 @@ describe("catalogue identity gate", () => {
       "dist/components/scaffold/server.js": "export {};\n",
       "dist/components/scaffold/server.d.ts": "export {};\n",
     };
-    const check = { "scaffold-server:check": "bun run scripts/check-scaffold-server.ts" };
+    const check = { "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts" };
     const gate = (branch: { exports?: Record<string, unknown>; files?: Record<string, string>; scripts?: Record<string, string>; omit?: string[] } = {}): { code: number; out: string } => {
       const root = mkdtempSync(join(tmpdir(), "identity-server-"));
       try {
@@ -924,14 +925,14 @@ describe("catalogue identity gate", () => {
     const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
     try {
       git(root, "init", "-q");
-      const check = (name: string) => `bun run scripts/check-${name}.ts`;
+      const check = (name: string) => `bunx --bun playwright test browser-checks/${name}.pw.ts`;
       const scripts = { "core:check": check("core") };
       const base = pack(root, "base", defaults);
       const added = pack(root, "added", { ...defaults, "package.json": manifest({ scripts }) });
-      commit(root, { "scripts/check-unregistered.ts": "" });
-      writeFileSync(join(root, "scripts/check-core.ts"), "");
+      commit(root, { "browser-checks/unregistered.pw.ts": "" });
+      writeFileSync(join(root, "browser-checks/core.pw.ts"), "");
       expect(runGate(added, base, { cwd: root }).out).toContain("new script core:check");
-      commit(root, { "scripts/check-core.ts": "" });
+      commit(root, { "browser-checks/core.pw.ts": "" });
       const invalid = pack(root, "invalid", { ...defaults, "package.json": manifest({ scripts: {
         "core:check": check("core") + " && echo extra",
         "unregistered:check": check("unregistered"),
@@ -950,11 +951,11 @@ describe("catalogue identity gate", () => {
     try {
       git(root, "init", "-q");
       const names = ["preupgrade", "postbuild", "button-profile", "material-compat", "listbox", "scaffold-server", "scaffold-adapters", "md2"];
-      commit(root, Object.fromEntries([...names, "core"].map(name => [`scripts/check-${name}.ts`, ""])));
+      commit(root, Object.fromEntries([...names, "core"].map(name => [`browser-checks/${name}.pw.ts`, ""])));
       const base = pack(root, "base", { ...defaults, "package.json": manifest({ scripts: {
         "core:check": "bun run original.ts", "carousel:check": "bun run scripts/check-carousel.ts",
       } }) });
-      const scripts = Object.fromEntries([...names, "core"].map(name => [`${name}:check`, `bun run scripts/check-${name}.ts`]));
+      const scripts = Object.fromEntries([...names, "core"].map(name => [`${name}:check`, `bunx --bun playwright test browser-checks/${name}.pw.ts`]));
       for (const hook of ["prepare", "prepublishOnly", "postinstall"]) scripts[hook] = scripts["core:check"]!;
       const branch = pack(root, "branch", { ...defaults, "package.json": manifest({ scripts }) });
       const denied = runGate(branch, base, { cwd: root });
@@ -985,6 +986,34 @@ describe("catalogue identity gate", () => {
       expect(runGate(changed, base).out).toContain("script build changed");
       expect(runGate(removed, base).out).toContain("script build was removed");
       expect(runGate(foreign, base).out).toContain("new script lint outside the catalogue gate allowlist");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("the complete browser command switch admits no extra or partial edits", () => {
+    const root = mkdtempSync(join(tmpdir(), "mtrl-identity-"));
+    try {
+      const entries = Object.entries(browserCommandSwitch);
+      const scripts = {
+        build: "bun run scripts/build.ts",
+        ...Object.fromEntries(entries.map(([name, { before }]) => [name, before])),
+      };
+      const switched = {
+        ...scripts,
+        ...Object.fromEntries(entries.map(([name, { after }]) => [name, after])),
+      };
+      const packed = (name: string, commands: Record<string, string>) =>
+        pack(root, name, { ...defaults, "package.json": manifest({ scripts: commands }) });
+      const base = packed("base", scripts);
+      expect(runGate(packed("switched", switched), base).code).toBe(0);
+      const extra = runGate(packed("extra", { ...switched, build: "bun run other.ts" }), base);
+      expect(extra.code).toBe(1);
+      expect(extra.out).toContain("script build changed");
+      const [name, { before }] = entries[0]!;
+      const partial = runGate(packed("partial", { ...switched, [name]: before }), base);
+      expect(partial.code).toBe(1);
+      expect(partial.out).toContain(`script ${entries[1]![0]} changed`);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

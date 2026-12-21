@@ -13,7 +13,7 @@ const TARGETS = { types: "./dist/components/scaffold/server.d.ts", import: "./di
 
 const shipment = (overrides: Partial<ServerEntryShipment> = {}): ServerEntryShipment => ({
   exports: { [KEY]: TARGETS },
-  scripts: { "scaffold-server:check": "bun run scripts/check-scaffold-server.ts" },
+  scripts: { "scaffold-server:check": "bunx --bun playwright test browser-checks/scaffold-server.pw.ts" },
   members: new Set(["dist/components/scaffold/server.js", "dist/components/scaffold/server.d.ts"]),
   optIn: new Set(["scaffold"]),
   ...overrides,

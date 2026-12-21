@@ -114,7 +114,7 @@ describe("the browser matrix", () => {
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {
-    const selected = pick(["scripts/check-theme-documents.ts"]).matrix;
+    const selected = pick(["browser-checks/theme-documents.pw.ts"]).matrix;
     expect(selected).toHaveLength(1);
     const group = { ...selected[0], args: "--fixture-arg" };
     expect(browserShards([group]).flatMap(shard => shard.groups)).toEqual([group]);
@@ -297,7 +297,7 @@ describe("the fast tier", () => {
   });
 
   test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
-    const result = pick(["scripts/check-sheet-closed-focus.ts"]);
+    const result = pick(["browser-checks/sheet-closed-focus.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.matrix).toEqual([{
       group: "closed-surfaces",
@@ -307,7 +307,7 @@ describe("the fast tier", () => {
   });
 
   test("checks canvas theme changes across documents in all three engines", () => {
-    const result = pick(["scripts/check-theme-documents.ts"]);
+    const result = pick(["browser-checks/theme-documents.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.matrix).toEqual([{
       group: "theme-documents",
@@ -339,8 +339,8 @@ describe("the fast tier", () => {
     expect(pick(["README.md"]).checks).toEqual(["readme-browser:check"]);
   });
 
-  test("a changed check script runs the checks that use it", () => {
-    const result = pick(["scripts/check-carousel-click-drag.ts"]);
+  test("a changed check spec runs the checks that use it", () => {
+    const result = pick(["browser-checks/carousel-click-drag.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
   });

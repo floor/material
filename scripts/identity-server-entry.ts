@@ -45,8 +45,9 @@ export function serverEntryProblems(shipment: ServerEntryShipment): string[] {
         problems.push(`server subpath ${key} ships without dist/components/${name}/${file}`);
       }
     }
-    if (shipment.scripts[`${name}-server:check`] !== `bun run scripts/check-${name}-server.ts`) {
-      problems.push(`server subpath ${key} has no ${name}-server:check script running scripts/check-${name}-server.ts`);
+    const spec = `browser-checks/${name}-server.pw.ts`;
+    if (shipment.scripts[`${name}-server:check`] !== `bunx --bun playwright test ${spec}`) {
+      problems.push(`server subpath ${key} has no ${name}-server:check script running ${spec}`);
     }
   }
   return problems;
