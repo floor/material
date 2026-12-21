@@ -1803,4 +1803,84 @@ describe("merge evidence", () => {
     });
     expect(evFork.ok, evFork.gaps.join("\n")).toBe(true);
   });
+
+  test("F14. real PR #2008 comment 7898169028 at a10530dbc (46 rows) goes red on short gate log coverage", async () => {
+    const head3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
+    const next3210 = "3295ce3d48b4b8a8d5dad8f1f2bd93239f719d8a";
+    const realComment7898169028 = readFileSync(
+      resolve(root, "test/scripts/fixtures/merge-evidence/comment-7898169028.md"),
+      "utf8",
+    );
+    const fullCiRun = {
+      id: 50702944259,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head3210,
+      head_branch: "release/3.21.0",
+      status: "completed",
+      conclusion: "success",
+    };
+    const ciJobs = [
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const ev = await verifyEvidence({
+      rules,
+      head: head3210,
+      pull: {
+        number: 2008,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: next3210 },
+        head: { ref: "release/3.21.0", sha: head3210, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next3210,
+      changedFiles: ["package.json", "CHANGELOG.md", "README.md"],
+      commits: [
+        {
+          sha: head3210,
+          parents: [{ sha: next3210 }],
+          author: { login: "floor" },
+          commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" },
+        },
+      ],
+      comments: [
+        {
+          id: 7898169028,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: realComment7898169028,
+          created_at: "2026-12-21T00:40:00Z",
+        },
+        {
+          id: 1,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3210}\n\n**Agent:** Grok 4.7 · reviewer`,
+          created_at: "2026-12-21T00:45:00Z",
+        },
+        {
+          id: 2,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3210}\n\n**Agent:** Mistral Large 4 · reviewer`,
+          created_at: "2026-12-21T00:46:00Z",
+        },
+      ],
+      reviews: [],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => fullCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(ev.ok).toBe(false);
+    expect(ev.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
+    // Comment 7898169028 only had the 34-check core set, missing the 39 full-group browser checks (e.g. timepicker-dial-targets:check)
+    expect(ev.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+  });
 });
