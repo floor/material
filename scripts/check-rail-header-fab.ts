@@ -292,49 +292,66 @@ export async function checkRailHeaderFab(): Promise<void> {
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       }, { id, selector });
 
-    const checkRailFabStates = async (label: string, id: string, selector: string): Promise<void> => {
+    const readState = (id: string, selector: string): Promise<{ shadow: string; hover: boolean; active: boolean; focusVisible: boolean }> =>
+      page.evaluate(({ id, selector }) => {
+        const host = document.getElementById(id)!;
+        const btn = host.shadowRoot?.querySelector<HTMLElement>(selector) ?? host;
+        return {
+          shadow: getComputedStyle(btn).boxShadow,
+          hover: btn.matches(":hover"),
+          active: btn.matches(":active"),
+          focusVisible: btn.matches(":focus-visible"),
+        };
+      }, { id, selector });
+
+    const checkRailFabStates = async (label: string, railId: string, id: string, selector: string): Promise<void> => {
       // Rest: level 0
       await page.mouse.move(1, 1);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await settle(page);
-      const rest = await readBoxShadow(id, selector);
-      verify(`${label} rest box-shadow is none (got ${rest})`, rest === "none");
+      const rest = await readState(id, selector);
+      verify(`${label} rest box-shadow is none (got ${rest.shadow})`, rest.shadow === "none");
 
       // Hover: level 1
       const pt = await targetRect(id, selector);
       await page.mouse.move(pt.x, pt.y);
       await settle(page);
-      const hover = await readBoxShadow(id, selector);
-      verify(`${label} hover box-shadow is level 1 (got ${hover})`, hover === level1Shadow);
+      const hover = await readState(id, selector);
+      verify(`${label} hover matches :hover`, hover.hover);
+      verify(`${label} hover box-shadow is level 1 (got ${hover.shadow})`, hover.shadow === level1Shadow);
 
       // Pressed: level 0
       await page.mouse.down();
       await settle(page);
-      const pressed = await readBoxShadow(id, selector);
-      verify(`${label} pressed box-shadow is none (got ${pressed})`, pressed === "none");
+      const pressed = await readState(id, selector);
+      verify(`${label} pressed matches :active`, pressed.active);
+      verify(`${label} pressed box-shadow is none (got ${pressed.shadow})`, pressed.shadow === "none");
       await page.mouse.up();
 
-      // Focus-visible (keyboard focus after pointer leaves): level 0
+      // Focus-visible (real keyboard Tab from the rail's toggle button): level 0
       await page.mouse.move(1, 1);
-      await page.evaluate(({ id, selector }) => {
-        const host = document.getElementById(id)!;
-        const btn = host.shadowRoot?.querySelector<HTMLElement>(selector) ?? host;
-        btn.focus();
-      }, { id, selector });
+      await page.evaluate((railId) => {
+        const railHost = document.getElementById(railId)!;
+        const toggle = railHost.shadowRoot?.querySelector<HTMLElement>(".mtrl-navigation-rail__toggle")
+          ?? railHost.querySelector<HTMLElement>(".mtrl-navigation-rail__toggle");
+        toggle?.focus();
+      }, railId);
+      await page.keyboard.press("Tab");
       await settle(page);
-      const focus = await readBoxShadow(id, selector);
-      verify(`${label} focus-visible box-shadow is none (got ${focus})`, focus === "none");
+      const focus = await readState(id, selector);
+      verify(`${label} focus-visible matches :focus-visible`, focus.focusVisible);
+      verify(`${label} focus-visible box-shadow is none (got ${focus.shadow})`, focus.shadow === "none");
     };
 
-    const railFabs: ReadonlyArray<[string, string, string]> = [
-      ["element FAB", "elev-el-fab", ".mtrl-fab"],
-      ["element extended FAB", "elev-el-ext", ".mtrl-extended-fab"],
-      ["factory FAB", "elev-fac-fab", ".mtrl-fab"],
-      ["factory extended FAB", "elev-fac-ext", ".mtrl-extended-fab"],
+    const railFabs: ReadonlyArray<[string, string, string, string]> = [
+      ["element FAB", "elev-el-fab-rail", "elev-el-fab", ".mtrl-fab"],
+      ["element extended FAB", "elev-el-ext-rail", "elev-el-ext", ".mtrl-extended-fab"],
+      ["factory FAB", "elev-fac-fab-rail", "elev-fac-fab", ".mtrl-fab"],
+      ["factory extended FAB", "elev-fac-ext-rail", "elev-fac-ext", ".mtrl-extended-fab"],
     ];
 
-    for (const [label, id, selector] of railFabs) {
-      await checkRailFabStates(`collapsed ${label}`, id, selector);
+    for (const [label, railId, id, selector] of railFabs) {
+      await checkRailFabStates(`collapsed ${label}`, railId, id, selector);
     }
 
     await page.evaluate(() => {
@@ -351,8 +368,8 @@ export async function checkRailHeaderFab(): Promise<void> {
     });
     await settle(page);
 
-    for (const [label, id, selector] of railFabs) {
-      await checkRailFabStates(`expanded ${label}`, id, selector);
+    for (const [label, railId, id, selector] of railFabs) {
+      await checkRailFabStates(`expanded ${label}`, railId, id, selector);
     }
 
     // Standalone FABs outside a rail keep their resting (level 3) and hover (level 4) shadows.
