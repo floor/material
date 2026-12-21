@@ -192,17 +192,37 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
     const resolved = presentation === "auto" ? (width >= 600 ? "menu" : "list") : presentation;
     const selector = resolved === "menu" ? ".mtrl-menu--visible" : ".mtrl-fab-menu__list";
     const read = () => page.locator(`m-fab-menu ${selector}`).evaluate(element => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-      return { box: [x, y, width, height], maxHeight: getComputedStyle(element).maxHeight };
+      const r = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const paddingLeft = parseFloat(style.paddingLeft) || 0;
+      const paddingRight = parseFloat(style.paddingRight) || 0;
+      const paddingTop = parseFloat(style.paddingTop) || 0;
+      const paddingBottom = parseFloat(style.paddingBottom) || 0;
+      const items = Array.from(element.querySelectorAll(".mtrl-fab-menu__item, .mtrl-menu__item"), item => {
+        const { x, y, width, height } = item.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+      return {
+        box: [r.x + paddingLeft, r.y + paddingTop, r.width - paddingLeft - paddingRight, r.height - paddingTop - paddingBottom],
+        items,
+        maxHeight: style.maxHeight,
+      };
     });
     const before = await read();
+    if (before.items.length !== items) fail(`${engine} ${name} read ${before.items.length} items before upgrade, expected ${items}`);
     await page.addScriptTag({ content: bundle });
     await page.locator("m-fab-menu .mtrl-menu[data-mtrl-fab-menu-ssr]").waitFor({ state: "detached" });
     await page.locator(`m-fab-menu ${selector}`).waitFor({ state: "visible" });
     const after = await read();
     const delta = Math.max(...before.box.map((value, i) => Math.abs(value - after.box[i]!)));
-    console.log(`MEASURE ${engine} ${name} ${JSON.stringify(before)} -> ${JSON.stringify(after)}, delta=${delta.toFixed(2)}px`);
-    if (delta > 0.5) fail(`${engine} ${name} changed its box on upgrade`);
+    const sameItems = before.items.length === after.items.length;
+    const itemsDelta = sameItems
+      ? Math.max(0, ...before.items.flatMap((box, i) => box.map((value, j) => Math.abs(value - after.items[i]![j]!))))
+      : Infinity;
+    console.log(`MEASURE ${engine} ${name} ${JSON.stringify(before)} -> ${JSON.stringify(after)}, delta=${delta.toFixed(2)}px itemsDelta=${itemsDelta.toFixed(2)}px`);
+    if (delta > 0.5) fail(`${engine} ${name} changed its content box on upgrade`);
+    if (!sameItems) fail(`${engine} ${name} changed its item count on upgrade (${before.items.length} -> ${after.items.length})`);
+    else if (itemsDelta > 0.5) fail(`${engine} ${name} moved an item on upgrade (${itemsDelta.toFixed(2)}px)`);
   }
   await page.close();
 };

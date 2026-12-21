@@ -599,6 +599,81 @@ describe("fab menu cleanup", () => {
   });
 });
 
+describe("fab menu: the scrolling list's shadow room", () => {
+  const press = (m: FabMenuComponent, x: number, y: number, target: HTMLElement = m.list) =>
+    target.dispatchEvent(new dom.window.MouseEvent("pointerdown", { bubbles: true, composed: true, clientX: x, clientY: y }));
+  const click = (m: FabMenuComponent, x: number, y: number, target: HTMLElement = m.list) =>
+    target.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, composed: true, clientX: x, clientY: y }));
+  const scrollable = () => {
+    const m = make();
+    m.open();
+    m.element.classList.add("mtrl-fab-menu--list-scroll");
+    Object.defineProperty(m.list, "clientLeft", { value: 0, configurable: true });
+    Object.defineProperty(m.list, "clientWidth", { value: 177, configurable: true });
+    Object.defineProperty(m.list, "offsetWidth", { value: 192, configurable: true });
+    Object.defineProperty(m.list, "getBoundingClientRect", {
+      value: () => ({ left: 100, top: 100, right: 292, bottom: 250, width: 192, height: 150, x: 100, y: 100, toJSON() {} }),
+      configurable: true,
+    });
+    m.list.style.paddingTop = "8px";
+    m.list.style.paddingRight = "16px";
+    m.list.style.paddingBottom = "20px";
+    m.list.style.paddingLeft = "16px";
+    return m;
+  };
+
+  test("a click on the scrolling list's padding closes it", () => {
+    for (const [x, y] of [[108, 160], [150, 104], [150, 240]]) {
+      const m = scrollable();
+      click(m, x, y);
+      expect(m.isOpen()).toBe(false);
+    }
+  });
+
+  test("a pointerdown in the padding, a click in the content column and an item press keep it open", () => {
+    const padding = scrollable();
+    press(padding, 108, 160);
+    expect(padding.isOpen()).toBe(true);
+    const content = scrollable();
+    click(content, 150, 160);
+    expect(content.isOpen()).toBe(true);
+    const strip = scrollable();
+    press(strip, 285, 160);
+    expect(strip.isOpen()).toBe(true);
+    const item = scrollable();
+    press(item, 150, 160, items(item)[0]!);
+    expect(item.isOpen()).toBe(true);
+  });
+
+  test("a mousedown in the room calls preventDefault so focus stays put, and a room click returns item focus to the FAB", () => {
+    const m = scrollable();
+    const item = items(m)[0]!;
+    item.focus();
+    expect(document.activeElement).toBe(item);
+    const roomDown = new dom.window.MouseEvent("mousedown", { bubbles: true, composed: true, cancelable: true, clientX: 108, clientY: 160 });
+    m.list.dispatchEvent(roomDown);
+    expect(roomDown.defaultPrevented).toBe(true);
+    const contentDown = new dom.window.MouseEvent("mousedown", { bubbles: true, composed: true, cancelable: true, clientX: 150, clientY: 160 });
+    m.list.dispatchEvent(contentDown);
+    expect(contentDown.defaultPrevented).toBe(false);
+    click(m, 108, 160);
+    expect(m.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(m.fab);
+  });
+
+  test("the fit list keeps the list open for a click on it", () => {
+    const m = make();
+    m.open();
+    Object.defineProperty(m.list, "getBoundingClientRect", {
+      value: () => ({ left: 100, top: 100, right: 292, bottom: 250, width: 192, height: 150, x: 100, y: 100, toJSON() {} }),
+      configurable: true,
+    });
+    m.list.style.paddingLeft = "16px";
+    click(m, 108, 160);
+    expect(m.isOpen()).toBe(true);
+  });
+});
+
 // The close control's built-in glyph, as the DOM serializes it (a
 // self-closing path comes back closed). closeIcon and component defaults
 // stay above the registry.

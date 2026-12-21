@@ -31,6 +31,31 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.22.0] - 2026-12-21
+
+Connected text-field groups, Expressive filled Select variants with keyboard focus ring and option ripple, CSS `shape()` clip-path helpers, Material Button/IconButton controls in Dialog, Side sheet and Rich tooltip, M3 date-picker state-layer conformance, and unclipped scrolling FAB menu shadows. Tarball compressed: 1,155,954 B (+5,660 B vs 3.21.1; unpacked 6,593,800 B, 1,451 files); packed `all-js` 180,583 B gzip (+1,524 B); component `all` 180,231 B gzip (+1,582 B).
+
+### Added
+
+- **Shapes**: Add `shapeClip` and `polygonClip` CSS `shape()` clip-path helpers. (#1999)
+- **Text field**: `createTextFieldGroup` and `<m-text-field-group>` connect fields and selects in a stack or a row; a field in error separates. (#1915)
+
+### Changed
+
+- **Components**: The React, Vue and Solid Dialog, Side sheet and Tooltip load the styles of their new buttons. (#2021)
+- **Dialog**: Dialog header close button now uses the standard IconButton with ripple instead of a bare button (#2021)
+- **Select**: Takes the text field's variants; the default is now Expressive filled. `variant="baseline"` keeps the former filled look. (#1973)
+- **Side sheet**: Side-sheet close button now uses the standard IconButton with ripple instead of a bare button (#2021)
+- **Tooltip**: Rich tooltip actions now render with the library's text Button and ripple (including `href` links) instead of flat action elements (#1159)
+
+### Fixed
+
+- **Date picker**: today, in-range and year state layers match M3; docked selected icon is OnSurface at rest and OnSurfaceVariant on focus/hover/press. (#1977)
+- **FAB menu**: The scrolling list no longer clips item shadows; a click in the room closes the list while wheel, touch and scrollbar still scroll it. (#1935)
+- **Select**: Filled and outlined selects draw the 3px focus ring on keyboard focus; a pointer press shows none, baseline keeps its line. (#2028)
+- **Select**: Options show the ripple when pressed, as other menu items do. (#1949)
+- **Tooltip**: Rich tooltip link actions follow the Button defaults for size and shape, as button actions do. (#2028)
+
 ## [3.21.1] - 2026-12-21
 
 ### Fixed
@@ -604,7 +629,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.21.1...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.22.0...HEAD
+[3.22.0]: https://github.com/floor/material/compare/v3.21.1...v3.22.0
 [3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0
 [3.20.2]: https://github.com/floor/material/compare/v3.20.1...v3.20.2

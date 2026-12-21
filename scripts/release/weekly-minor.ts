@@ -88,7 +88,7 @@ export function formatWeeklyMinorPrBody(version: string, fragments: readonly str
     "",
     "### Release checklist",
     "- [ ] Full CI green at the exact PR head",
-    "- [ ] One cross-lab review approval at the exact PR head",
+    "- [ ] Two cross-lab review approvals from distinct labs at the exact PR head",
     "- [ ] Merge into `next`, then open and merge the promotion PR `next` → `main` (which tags and publishes `latest`)",
     "",
     "### Included fragments",
