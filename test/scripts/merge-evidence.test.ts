@@ -185,6 +185,57 @@ describe("merge evidence", () => {
     expect(parsedProseOnly.fullCi).toEqual([]);
   });
 
+  test("collects any 8+ digit run id in Full CI: lines and gate row Result/Command cells without confusing 40-hex SHAs", async () => {
+    // 1. Row Result variants beyond 'Full CI <id>' / 'CI run <id>'
+    for (const resultCell of [
+      "n/a: covered by 22222222",
+      "n/a: Full CI: 22222222",
+      "n/a: https://github.com/floor/material/actions/runs/22222222",
+    ]) {
+      const body = gateLog(text =>
+        text.replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          `| browser | \`bun run core:check\` | ${resultCell} | 0 |`,
+        ),
+      );
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, resultCell).toBe(false);
+      expect(res.fullCi, resultCell).toEqual(["12345678", "22222222"]);
+    }
+
+    // 2. Run id in row Command cell is collected; 40-hex commit SHAs with 8+ decimal digits are ignored.
+    const cmdRed = gateLog(text =>
+      text.replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `CI run 22222222` | pass | 0 |",
+      ),
+    );
+    const cmdRedRes = await verifyEvidence(input({ body: cmdRed }));
+    expect(cmdRedRes.ok).toBe(false);
+    expect(cmdRedRes.fullCi).toEqual(["12345678", "22222222"]);
+
+    const shaInCmd = gateLog(text =>
+      text.replace(
+        "| build | `bun run build` | pass | 42 |",
+        "| static | `CHANGELOG_BASE=1234567890abcdef1234567890abcdef12345678 bun run changelog:check` | pass | 1 |",
+      ),
+    );
+    const shaRes = await verifyEvidence(input({ body: shaInCmd }));
+    expect(shaRes.ok, shaRes.gaps.join("\n")).toBe(true);
+    expect(shaRes.fullCi).toEqual(["12345678"]);
+
+    // 3. Full CI: lines with extra wording or trailing text still collect the run id.
+    for (const fullCiLine of [
+      "Full CI: CI run 22222222",
+      "Full CI: 22222222 (all green)",
+    ]) {
+      const body = gateLog(text => text.replace("Full CI: 12345678", fullCiLine));
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, fullCiLine).toBe(false);
+      expect(res.fullCi, fullCiLine).toEqual(["22222222"]);
+    }
+  });
+
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
     const red = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 22222222"));
     const failed = await verifyEvidence(input({ body: red }));
