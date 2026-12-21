@@ -3,7 +3,7 @@ name: PR policy signal
 # The pull request revision supplies no executable input to the listeners.
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled, closed]
 
 permissions: {}
 
