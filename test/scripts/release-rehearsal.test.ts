@@ -341,7 +341,9 @@ describe("release rehearsal", () => {
     expect(r3210.kind).toBe("minor");
     expect(r3210.authorLabs).toEqual(["deepseek"]);
 
-    // 3.21.1 (patch, PR #2013, head 7981e5ab0660e5648fb2d0589118b4b0b3ec984f, prior 3.21.0)
+    // 3.21.1 (patch, PR #2013, head 7981e5ab0660e5648fb2d0589118b4b0b3ec984f, prior 3.21.0):
+    // Its 4 pre-merge publish prerequisites pass, while its real bad sign-off form (comment 7902324692)
+    // is refused by verifyCrossLabSign (enforced pre-merge on main PRs by #2017).
     const head3211 = "7981e5ab0660e5648fb2d0589118b4b0b3ec984f";
     const changelog3211 = `# Changelog\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Navigation rail**: rest a FAB in the rail at elevation level 0. (#2007)\n`;
     const r3211 = await verifyReleaseRehearsal(
@@ -387,6 +389,19 @@ describe("release rehearsal", () => {
     expect(r3211.ok, r3211.failures.join("\n")).toBe(true);
     expect(r3211.kind).toBe("patch");
     expect(r3211.authorLabs).toEqual(["deepseek"]);
+    const badSign3211 = verifyCrossLabSign(
+      [
+        {
+          id: 7902324692,
+          user: { login: "floor" },
+          body: `Reviewed 7981e5ab0660e5648fb2d0589118b4b0b3ec984f.\n\nApprove at ${head3211}\n\n**Agent:** Mistral Large 4 · reviewer\n\nLooks good.`,
+        },
+      ],
+      head3211,
+      r3211.authorLabs,
+      ["floor"],
+    );
+    expect(badSign3211.ok).toBe(false);
 
     // 3.21.0 at a10530dbc goes red on its short gate log (missing required picks via verifyGateLogCoverage)
     const shortHead3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
@@ -658,9 +673,14 @@ describe("release rehearsal", () => {
     const ci = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
     expect(ci).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(ci).toMatch(/^\s{2}release-rehearsal:/m);
-    expect(ci).toMatch(/bun scripts\/release-rehearsal\.ts/);
-    expect(ci).toMatch(/git fetch origin next --tags/);
-    expect(ci).toMatch(/needs\.changes\.outputs\.release_type != 'docs'/);
+    const rehearsalBlock = ci.slice(ci.indexOf("  release-rehearsal:"), ci.indexOf("  ci-ok:"));
+    expect(rehearsalBlock).toMatch(/actions: read/);
+    expect(rehearsalBlock).toMatch(/contents: read/);
+    expect(rehearsalBlock).toMatch(/pull-requests: read/);
+    expect(rehearsalBlock).toMatch(/bun install --frozen-lockfile/);
+    expect(rehearsalBlock).toMatch(/bun scripts\/release-rehearsal\.ts/);
+    expect(rehearsalBlock).toMatch(/git fetch origin next --tags/);
+    expect(rehearsalBlock).toMatch(/needs\.changes\.outputs\.release_type != 'docs'/);
     expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
     const rehearsalIdx = ci.indexOf("needs.release-rehearsal.result");
     const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');
