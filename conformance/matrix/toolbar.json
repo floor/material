@@ -612,6 +612,9 @@
         "m3Token": "md.comp.toolbar.floating.container.external-padding",
         "case": "floating/standard/base/light",
         "element": "external-space",
+        "m3Tokens": [
+          "md.comp.toolbar.floating.container.external-padding"
+        ],
         "state": "rest",
         "density": 0,
         "spec": {
@@ -4559,7 +4562,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "fc6ad3d922558dc912f0008e0c616a36a1c962acafaf2c7b75670b99f1bbc792",
-    "measurementHash": "71a293f4c85616969c7338d1b9f7b257facc50614ddfc3e0d7e174356d8102ed"
+    "inputHash": "f45153ca60d4a40151b7665f9bae4c71c628f36980f5fb8def37b2e8ab7e1b62",
+    "measurementHash": "2ef12da05e6ed13118b0f20d6d945d84cc78aa05be6d7c164c994c4a0168933e"
   }
 }
