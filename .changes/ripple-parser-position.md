@@ -1,3 +1,3 @@
 Section: Fixed
 
-**Ripple**: Elements parsed with the page have their ripple position checked once after parsing instead of once per element, so pages with many ripple components no longer grow quadratically. (#2027)
+**Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
