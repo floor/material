@@ -53,6 +53,8 @@ async function setupReleaseFixture(opts: {
 }): Promise<{ dir: string; mainSha: string; nextSha: string }> {
   const dir = await mkdtemp(join(tmpdir(), "mtrl-fm-auto-"));
   await git(dir, ["init", "-b", "main"]);
+  await git(dir, ["config", "user.name", "Test"]);
+  await git(dir, ["config", "user.email", "test@example.invalid"]);
   await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.baseVersion }, null, 2) + "\n");
   await writeFile(join(dir, "CHANGELOG.md"), `# Changelog\n\n## [${opts.baseVersion}] - 2026-12-20\n\n### Fixed\n\n- Base fix.\n`);
   await writeFile(join(dir, "README.md"), "# Material\nbase readme\n");

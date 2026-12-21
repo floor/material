@@ -21,7 +21,7 @@ import { isSha256, matrixMeasurementHash, sourceHash } from "./conformance/matri
 import { matrixBindings, matrixInputs } from "./conformance/matrix-inputs";
 import { readRemovedRows } from "./conformance/removed-rows";
 import {
-  componentPath, hasSplitMatrix, legacyMatrixPath, matrixIndexPath, readComponentRecords, readMatrixIndex,
+  componentPath, hasSplitMatrix, isIsoDate, legacyMatrixPath, matrixIndexPath, readComponentRecords, readMatrixIndex,
   type ComponentRecord, type MatrixRowId,
 } from "./conformance/matrix-store";
 
@@ -40,12 +40,6 @@ type Reference = {
   reference?: { compose?: { commit?: unknown; version?: unknown } };
   tokenHashes?: unknown;
 };
-
-function isIsoDate(value: unknown): boolean {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 const isNonEmptyString = (value: unknown): boolean => typeof value === "string" && value.trim().length > 0;
 
@@ -160,6 +154,9 @@ export async function checkMatrixProvenance(root: string): Promise<ProvenanceRes
 export function verifyComponentRecord(record: ComponentRecord, expectedIds: string[], inputHash: string): boolean {
   const { component, provenance } = record;
   const id = component.id;
+  if (record.measured !== undefined && !isIsoDate(record.measured)) {
+    throw new Error(`${id} measured must be a real YYYY-MM-DD date`);
+  }
   if (!isSha256(provenance?.inputHash) || !isSha256(provenance?.measurementHash)) {
     throw new Error(`${id} has invalid provenance hashes`);
   }

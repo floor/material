@@ -23,8 +23,8 @@
       "webkit"
     ],
     "engines": {
-      "chromium": "153.0.8010.12",
-      "webkit": "26.6"
+      "chromium": "161.0.8219.4",
+      "webkit": "27.2"
     },
     "note": "Both engines measure every value. Separate engine values appear where they differ."
   },

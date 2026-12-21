@@ -106,15 +106,17 @@ export type ComponentName = (typeof COMPONENTS)[number]["name"];
 // growth limit is the guard on first-load code.
 export const KNOWN_DEPS: Partial<Record<ComponentName, readonly ComponentName[]>> = {
   "button-group": ["button", "icon-button"],
-  dialog: ["button", "divider"],
+  dialog: ["button", "icon-button", "divider"],
   snackbar: ["button", "icon-button"],
   select: ["text-field", "menu"],
+  "side-sheet": ["icon-button"],
   tabs: ["button", "badge"],
   timepicker: ["scroll-field"],
   // The menu's chunk is not listed: split button loads the menu on first open
   // (menu/inner, its symbol module, is the only menu module still initial).
   "split-button": ["button"],
   toolbar: ["button", "icon-button"],
+  tooltip: ["button"],
   "fab-menu": ["button", "fab"],
 };
 

@@ -23,10 +23,12 @@
 //   always-run suite that covers it.
 // The JSON plan includes the engines for a merge into next. CI_LABELS can
 // request Firefox and/or WebKit for a browser-specific fix.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
-import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -81,6 +83,8 @@ export interface GuardInput {
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
+  elements?: ElementIndex;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
   matrixInputs: ReadonlySet<string>;
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
@@ -268,6 +272,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "prefix:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
+  { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
 ];
 
 const STYLESHEET_CHECKS: readonly string[] = [
@@ -290,6 +295,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
+  "scripts/check-drift-1040.ts": ["scripts/check-drift-1040.ts"],
   "scripts/check-prefix.ts": ["prefix:check"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
@@ -312,6 +318,49 @@ export const isStylesheetChange = (file: string): boolean =>
   file.endsWith(".css") ||
   file === "scripts/build-styles.ts" ||
   file === "scripts/style-manifest.ts";
+
+export const PACKAGE_JOB_CHECKS: readonly string[] = [
+  "dist-modules:check",
+  "syntax:check",
+  "typescale-defaults:check",
+  "elements-css:check",
+  "tooling:check",
+  "tokens:catalogue:check",
+  "classes:check",
+  "ssr-comments:check",
+  "ssr-consumer:check",
+  "size:check",
+  "styles-package:check",
+  "readme:check",
+  "notice:check",
+  "docs-imports:check",
+  "declaration-docs:check",
+  "declaration-exports:check",
+  "size",
+  "adapters:size",
+];
+
+const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
+  const out = new Set<string>();
+  for (const check of PACKAGE_JOB_CHECKS) {
+    for (const token of (scripts[check] ?? "").split(/\s+/)) {
+      if (/^scripts\/[\w./-]+\.ts$/.test(token)) out.add(token);
+    }
+  }
+  return out;
+};
+
+const isPackageJobInput = (file: string, pkgScripts: ReadonlySet<string>): boolean =>
+  file.startsWith("src/") ||
+  file.startsWith("scripts/build") ||
+  file === "scripts/style-manifest.ts" ||
+  file === "README.md" ||
+  file.startsWith("docs/") ||
+  file === "NOTICE" ||
+  file === "package.json" ||
+  file === "bun.lock" ||
+  pkgScripts.has(file) ||
+  isStylesheetChange(file);
 
 const summarizeFiles = (files: readonly string[]): string => {
   const unique = [...new Set(files)].sort();
@@ -562,7 +611,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -601,6 +650,9 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of ciChecksDiff.checks) {
       add(check, `scripts/ci-checks ${check} added/changed`);
     }
+    if (!testFiles || testFiles.some((file) => /^test\/scripts\/.*\.test\.tsx?$/.test(file))) {
+      add("bun test test/scripts", "scripts/ci-checks entries changed");
+    }
   }
   for (const file of files) {
     const checks = STANDALONE_CHECK_SCRIPTS[file];
@@ -620,6 +672,33 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of STYLESHEET_CHECKS) add(check, reason);
   }
 
+  const touchSelectionFiles = effectiveFiles.filter((file) =>
+    file.startsWith("src/components/") ||
+    file.startsWith("src/elements/") ||
+    file.startsWith("src/styles/"),
+  );
+  if (touchSelectionFiles.length > 0) {
+    add("touch-selection:check", `touch-selection (${summarizeFiles(touchSelectionFiles)})`);
+  }
+
+  const pkgScripts = packageJobScripts(scripts);
+  const packageFiles = effectiveFiles.filter((file) => isPackageJobInput(file, pkgScripts));
+  if (packageFiles.length > 0) {
+    const reason = `package job (${summarizeFiles(packageFiles)})`;
+    for (const check of PACKAGE_JOB_CHECKS) add(check, reason);
+  }
+
+  // Select and text field colour drift check (#1040-#1048): select and
+  // text-field components and their stylesheets (including the shared field
+  // baseline partial) carry the rules the drift script measures.
+  const driftFiles = effectiveFiles.filter((file) =>
+    /^src\/components\/(?:select|text-field)\//.test(file) ||
+    /^src\/styles\/components\/_(?:select|text-field)\.scss$/.test(file) ||
+    /^src\/styles\/elements\/_(?:select|text-field)(?:-group)?\.scss$/.test(file) ||
+    file === "src/styles/abstract/_text-field-baseline.scss");
+  if (driftFiles.length > 0) {
+    add("scripts/check-drift-1040.ts", `select/text-field drift (${summarizeFiles(driftFiles)})`);
+  }
   if (testFiles) {
     for (const target of matchingUnitTestTargets(files, testFiles)) {
       add(`bun test ${target}`, `matching unit tests (${target})`);
@@ -652,9 +731,34 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       components,
       scripts,
       imports,
+      elements,
+      exercises,
     });
     if (ci.full) {
       for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
+      const componentFiles = effectiveFiles.filter((file) => {
+        const compMatch = /^src\/components\/([^/]+)\//.exec(file);
+        if (compMatch) return components.has(compMatch[1]!);
+        const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
+        if (styleMatch) return components.has(styleMatch[1]!);
+        if (elements?.byFile.has(file)) return true;
+        return false;
+      });
+      if (componentFiles.length > 0) {
+        const componentCi = select({
+          files: componentFiles,
+          fastTier: true,
+          base: QUEUED_BRANCH,
+          components,
+          scripts,
+          imports,
+          elements,
+          exercises,
+        });
+        if (!componentCi.full) {
+          for (const check of componentCi.checks) add(check, "changed component beside a shared file");
+        }
+      }
       // Shared style change: also run the checks of components whose
       // stylesheets import the changed partial (directly or transitively).
       if (stylesheetFiles.length > 0 && styleImporters) {
@@ -724,6 +828,12 @@ const printCommand = (check: string, comparison?: GuardComparison): string => {
   if (check === "matrix:check") {
     return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
   }
+  if (check === "bottom-app-bar-toolbar:check") {
+    return `PROTOTYPE_BASE_SHA=${comparison.base} bun run ${check}`;
+  }
+  if (check === "tokens:catalogue:check") {
+    return `MTRL_CATALOGUE_COMMIT=${comparison.head} bun run ${check}`;
+  }
   return check;
 };
 
@@ -741,13 +851,12 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "prefix:check",
   "changelog:check",
   "matrix:provenance",
+  "scripts/generate-adapters.ts --check",
 ]);
 
 /** Checks the package set runs. */
 const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
-  "tooling:check",
-  "size:check",
-  "styles-package:check",
+  ...PACKAGE_JOB_CHECKS,
   "combined-stylesheet-pins:check",
   "release-sync:check",
 ]);
@@ -881,6 +990,153 @@ function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: st
   return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD", requestedBase: arg };
 }
 
+export const isSelectorFile = (file: string): boolean =>
+  file === "scripts/guard-checks.ts" ||
+  file === "scripts/ci-checks.ts" ||
+  file.startsWith("scripts/ci-checks/");
+
+export function mergeBaseSelectorChecks(
+  headChecks: readonly GuardCheck[],
+  baseCheckNames: readonly string[],
+): GuardCheck[] {
+  const merged = headChecks.map((entry) => ({ check: entry.check, reasons: [...entry.reasons] }));
+  const present = new Set(merged.map((entry) => entry.check));
+  for (const check of baseCheckNames) {
+    if (present.has(check)) continue;
+    present.add(check);
+    merged.push({ check, reasons: ["picked by the base selector"] });
+  }
+  return merged;
+}
+
+function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit: string): string[] {
+  // Historical commits that predate scripts/guard-checks.ts have no base selector to run.
+  const hasBaseSelector = Bun.spawnSync(
+    ["git", "-C", repoRoot, "cat-file", "-e", `${baseCommit}:scripts/guard-checks.ts`],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (hasBaseSelector.exitCode !== 0) return [];
+
+  const gitDirRes = Bun.spawnSync(
+    ["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (gitDirRes.exitCode !== 0) {
+    const err = gitDirRes.stderr.toString().trim() || gitDirRes.stdout.toString().trim();
+    throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: rev-parse --absolute-git-dir failed: ${err}`);
+  }
+  const gitDir = gitDirRes.stdout.toString().trim();
+
+  const tempDir = mkdtempSync(join(tmpdir(), "guard-checks-base."));
+  const tarPath = join(tempDir, ".base-archive.tar");
+  try {
+    // Extract the base tree via `git archive` instead of `git worktree add` so
+    // parallel runs never contend on `.git/worktrees` locks or leave worktree entries.
+    const archive = Bun.spawnSync(["git", "-C", repoRoot, "archive", "-o", tarPath, baseCommit], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (archive.exitCode !== 0) {
+      const err = archive.stderr.toString().trim() || archive.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: git archive failed: ${err}`);
+    }
+    const untar = Bun.spawnSync(["tar", "-xf", tarPath, "-C", tempDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(tarPath, { force: true });
+    if (untar.exitCode !== 0) {
+      const err = untar.stderr.toString().trim() || untar.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: tar extract failed: ${err}`);
+    }
+
+    const repoNodeModules = join(repoRoot, "node_modules");
+    const wtNodeModules = join(tempDir, "node_modules");
+    if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+      symlinkSync(repoNodeModules, wtNodeModules, "dir");
+    }
+    const baseScript = join(tempDir, "scripts/guard-checks.ts");
+    if (!existsSync(baseScript)) {
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: scripts/guard-checks.ts is missing`);
+    }
+    // Pair an ephemeral nonce file in tempDir with an env token so only this
+    // inner invocation can suppress recursion; external callers cannot skip the union.
+    const nonce = randomUUID();
+    writeFileSync(join(tempDir, ".guard-checks-inner-nonce"), nonce);
+    const childEnv: Record<string, string | undefined> = { ...process.env, GIT_DIR: gitDir, GUARD_CHECKS_BASE_UNION_NONCE: nonce };
+    delete childEnv.GUARD_CHECKS_SKIP_BASE_UNION;
+    const child = Bun.spawnSync(
+      ["bun", "run", baseScript, baseCommit, headCommit, "--json"],
+      {
+        cwd: tempDir,
+        env: childEnv,
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    if (child.exitCode !== 0) {
+      const err = child.stderr.toString().trim() || child.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)} (exit ${child.exitCode}): ${err}`);
+    }
+    let parsed: { jobs?: Array<{ check?: string; command?: string }>; picks?: Array<{ command?: string }> };
+    try {
+      parsed = JSON.parse(child.stdout.toString().trim()) as typeof parsed;
+    } catch (err) {
+      throw new Error(`Failed to parse base selector JSON at ${baseCommit.slice(0, 9)}: ${String(err)}`);
+    }
+    if (!parsed || (!Array.isArray(parsed.jobs) && !Array.isArray(parsed.picks))) {
+      throw new Error(`Base selector at ${baseCommit.slice(0, 9)} returned no jobs or picks`);
+    }
+    const names: string[] = [];
+    const seen = new Set<string>();
+    const addName = (name: string) => {
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      names.push(name);
+    };
+    if (Array.isArray(parsed.jobs) && parsed.jobs.length > 0) {
+      for (const job of parsed.jobs) {
+        if (typeof job.check === "string" && job.check.trim()) {
+          addName(job.check.trim());
+        } else if (typeof job.command === "string") {
+          const stripped = job.command.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+          addName(stripped.startsWith("bun run ") ? stripped.slice("bun run ".length).trim() : stripped);
+        }
+      }
+    } else if (Array.isArray(parsed.picks)) {
+      for (const pick of parsed.picks) {
+        if (typeof pick.command !== "string") continue;
+        const stripped = pick.command.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+        addName(stripped.startsWith("bun run ") ? stripped.slice("bun run ".length).trim() : stripped);
+      }
+    }
+    if (names.length === 0) {
+      throw new Error(`Base selector at ${baseCommit.slice(0, 9)} returned no check names`);
+    }
+    return names;
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
+function consumeInnerBaseUnionNonce(root: string): boolean {
+  if (process.env.GUARD_CHECKS_SKIP_BASE_UNION !== undefined) {
+    throw new Error("GUARD_CHECKS_SKIP_BASE_UNION is not supported; base selector union cannot be skipped from the environment");
+  }
+  const envNonce = process.env.GUARD_CHECKS_BASE_UNION_NONCE;
+  if (envNonce === undefined) return false;
+  const noncePath = join(root, ".guard-checks-inner-nonce");
+  if (!existsSync(noncePath)) {
+    throw new Error("GUARD_CHECKS_BASE_UNION_NONCE is set without a matching inner nonce file");
+  }
+  const fileNonce = readFileSync(noncePath, "utf8").trim();
+  rmSync(noncePath, { force: true });
+  if (!fileNonce || fileNonce !== envNonce) {
+    throw new Error("GUARD_CHECKS_BASE_UNION_NONCE does not match the inner nonce file");
+  }
+  return true;
+}
+
 if (import.meta.main) {
   const rawArgs = process.argv.slice(2);
   const json = rawArgs.includes("--json");
@@ -929,17 +1185,26 @@ if (import.meta.main) {
   // Unchanged package scripts, component folders, imports, Sass importers and
   // known conformance inputs come from the base working tree.
   const root = process.cwd();
+  const isInnerBaseRun = consumeInnerBaseUnionNonce(root);
   const [localPkg, components, matrixInputs] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
-  const imports = await componentImports(components);
+  const [imports, elements] = await Promise.all([
+    componentImports(components),
+    existsSync(join(root, "src/elements")) ? elementIndex(components) : Promise.resolve(undefined),
+  ]);
+  const exercises = elements ? await checkExercises(scripts, components, elements) : undefined;
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  const checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  if (files.some(isSelectorFile) && !isInnerBaseRun) {
+    const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
+    checks = mergeBaseSelectorChecks(checks, baseCheckNames);
+  }
   if (json) {
     const picks = guardPicks(checks, comparison);
     const jobs = guardJobs(checks, labels, comparison);

@@ -20,7 +20,7 @@
   carousel-fluid [chromium]: carousel-fluid-sweep:check
   carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check
   carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check
-  components-b [chromium webkit]: consumer:check
+  components-b [chromium webkit]: consumer:check touch-selection:check
   zoom-shadow [chromium firefox webkit]: zoom-shadow:check
   styles [chromium]: preupgrade:check
   ssr-a [chromium]: ssr:check:a

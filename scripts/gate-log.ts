@@ -88,18 +88,24 @@ export interface GateLogCoverageResult {
 }
 
 const PACKAGE_CHECKS = new Set([
-  "tooling:check",
   "dist-modules:check",
   "syntax:check",
+  "typescale-defaults:check",
   "elements-css:check",
+  "tooling:check",
+  "tokens:catalogue:check",
+  "classes:check",
   "ssr-comments:check",
   "ssr-consumer:check",
   "size:check",
   "styles-package:check",
   "readme:check",
+  "notice:check",
   "docs-imports:check",
   "declaration-docs:check",
   "declaration-exports:check",
+  "size",
+  "adapters:size",
   "combined-stylesheet-pins:check",
 ]);
 
@@ -475,35 +481,47 @@ export function loadGuardPlanFromBase(
   repoRoot = resolve(import.meta.dir, ".."),
   selectorRef = base,
 ): GuardPlan {
-  const worktreeDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
-  // `git worktree add` needs the target directory not to exist or be empty.
-  rmSync(worktreeDir, { recursive: true, force: true });
-  const add = Bun.spawnSync(
-    ["git", "-C", repoRoot, "worktree", "add", "--detach", "--quiet", worktreeDir, selectorRef],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  if (add.exitCode !== 0) {
-    throw new Error(`git worktree add at ${selectorRef} failed: ${add.stderr.toString().trim()}`);
+  const gitDirRes = Bun.spawnSync(["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (gitDirRes.exitCode !== 0) {
+    throw new Error(`rev-parse --absolute-git-dir failed: ${gitDirRes.stderr.toString().trim()}`);
   }
+  const gitDir = gitDirRes.stdout.toString().trim();
+  const tempDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
+  const tarPath = join(tempDir, ".base-archive.tar");
   try {
+    const archive = Bun.spawnSync(["git", "-C", repoRoot, "archive", "-o", tarPath, selectorRef], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (archive.exitCode !== 0) {
+      throw new Error(`git archive at ${selectorRef} failed: ${archive.stderr.toString().trim()}`);
+    }
+    const untar = Bun.spawnSync(["tar", "-xf", tarPath, "-C", tempDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(tarPath, { force: true });
+    if (untar.exitCode !== 0) {
+      throw new Error(`tar extract at ${selectorRef} failed: ${untar.stderr.toString().trim()}`);
+    }
     const repoNodeModules = join(repoRoot, "node_modules");
-    const wtNodeModules = join(worktreeDir, "node_modules");
+    const wtNodeModules = join(tempDir, "node_modules");
     if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
       symlinkSync(repoNodeModules, wtNodeModules, "dir");
     }
     const child = Bun.spawnSync(
-      ["bun", "run", join(worktreeDir, "scripts/guard-checks.ts"), base, head, "--json"],
-      { cwd: worktreeDir, stdout: "pipe", stderr: "pipe" },
+      ["bun", "run", join(tempDir, "scripts/guard-checks.ts"), base, head, "--json"],
+      { cwd: tempDir, env: { ...process.env, GIT_DIR: gitDir }, stdout: "pipe", stderr: "pipe" },
     );
     if (child.exitCode !== 0) {
       throw new Error(`base guard-checks.ts (${base.slice(0, 9)}) failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
     }
     return JSON.parse(child.stdout.toString()) as GuardPlan;
   } finally {
-    Bun.spawnSync(["git", "-C", repoRoot, "worktree", "remove", "--force", worktreeDir], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
+    rmSync(tempDir, { recursive: true, force: true });
   }
 }
 
@@ -530,6 +548,103 @@ function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map
     }
   }
   return { positional, flags };
+}
+
+function buildRunEnv(baseEnv: Record<string, string | undefined>, planHead?: string): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...baseEnv };
+  delete env.GIT_AUTHOR_NAME;
+  delete env.GIT_AUTHOR_EMAIL;
+  delete env.GIT_COMMITTER_NAME;
+  delete env.GIT_COMMITTER_EMAIL;
+  delete env.EMAIL;
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_CONFIG_GLOBAL = "/dev/null";
+  const parsedCount = Number(env.GIT_CONFIG_COUNT);
+  const idx = Number.isInteger(parsedCount) && parsedCount >= 0 ? parsedCount : 0;
+  env.GIT_CONFIG_COUNT = String(idx + 1);
+  env[`GIT_CONFIG_KEY_${idx}`] = "user.useConfigOnly";
+  env[`GIT_CONFIG_VALUE_${idx}`] = "true";
+  if (planHead) env.MTRL_CATALOGUE_COMMIT = planHead;
+  return env;
+}
+
+/**
+ * Prepare `.prototype-baseline` inside `worktreeRoot` at `baseSha` with its
+ * own `bun install --frozen-lockfile` and `bun run scripts/build.ts`, matching
+ * `.github/workflows/ci.yml` for `bottom-app-bar-toolbar:check`.
+ * Returns a cleanup callback that removes the baseline worktree.
+ */
+export function preparePrototypeBaseline(
+  baseSha: string,
+  worktreeRoot = process.cwd(),
+  env: Record<string, string | undefined> = process.env,
+): () => void {
+  const baselineDir = join(worktreeRoot, ".prototype-baseline");
+  const cleanup = () => {
+    Bun.spawnSync(["git", "-C", worktreeRoot, "worktree", "remove", "--force", baselineDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(baselineDir, { recursive: true, force: true });
+  };
+
+  if (!baseSha) {
+    throw new Error("Cannot prepare .prototype-baseline: plan.base is empty");
+  }
+  if (existsSync(baselineDir)) {
+    throw new Error(`Cannot prepare .prototype-baseline: ${baselineDir} already exists; remove it first`);
+  }
+
+  const add = Bun.spawnSync(
+    ["git", "-C", worktreeRoot, "worktree", "add", "--detach", "--quiet", baselineDir, baseSha],
+    { stdout: "pipe", stderr: "pipe", env },
+  );
+  if (add.exitCode !== 0) {
+    if (existsSync(baselineDir)) cleanup();
+    const err = add.stderr.toString().trim() || add.stdout.toString().trim();
+    throw new Error(`Failed to prepare .prototype-baseline at ${baseSha}: git worktree add failed: ${err}`);
+  }
+
+  try {
+    const rev = Bun.spawnSync(["git", "-C", baselineDir, "rev-parse", "HEAD"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    const actualHead = rev.stdout.toString().trim();
+    if (rev.exitCode !== 0 || actualHead !== baseSha) {
+      throw new Error(
+        `Failed to prepare .prototype-baseline: expected HEAD ${baseSha}, got ${actualHead || "(none)"}`,
+      );
+    }
+
+    const install = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (install.exitCode !== 0) {
+      const err = install.stderr.toString().trim() || install.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun install --frozen-lockfile failed: ${err}`);
+    }
+
+    const build = Bun.spawnSync(["bun", "run", "scripts/build.ts"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (build.exitCode !== 0) {
+      const err = build.stderr.toString().trim() || build.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun run scripts/build.ts failed: ${err}`);
+    }
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+
+  return cleanup;
 }
 
 function runSubcommand(argv: readonly string[]): number {
@@ -564,26 +679,39 @@ function runSubcommand(argv: readonly string[]): number {
     jobs = jobs.slice((part - 1) * size, part * size);
   }
 
+  const runEnv = buildRunEnv(process.env, plan.head);
+
   for (const job of jobs) {
     const gate = gateOfJob(job);
     const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
-    const t0 = Date.now();
-    const child = Bun.spawnSync(["sh", "-c", job.command], { stdout: "pipe", stderr: "pipe" });
-    const seconds = Math.round((Date.now() - t0) / 1000);
-    const record: RunRecord = {
-      command: job.command,
-      exitCode: child.exitCode,
-      seconds,
-      gate,
-      ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
-    };
-    appendFileSync(outPath, `${JSON.stringify(record)}\n`);
-    const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
-    console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
-    if (child.exitCode !== 0) {
-      const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
-      if (err) console.error(err.split("\n").slice(-30).join("\n"));
-      return child.exitCode;
+    const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
+      ? preparePrototypeBaseline(plan.base, process.cwd(), runEnv)
+      : null;
+    try {
+      const t0 = Date.now();
+      const child = Bun.spawnSync(["sh", "-c", job.command], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env: runEnv,
+      });
+      const seconds = Math.round((Date.now() - t0) / 1000);
+      const record: RunRecord = {
+        command: job.command,
+        exitCode: child.exitCode,
+        seconds,
+        gate,
+        ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
+      };
+      appendFileSync(outPath, `${JSON.stringify(record)}\n`);
+      const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
+      console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
+      if (child.exitCode !== 0) {
+        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
+        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        return child.exitCode;
+      }
+    } finally {
+      cleanupBaseline?.();
     }
   }
   return 0;
