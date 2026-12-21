@@ -28,7 +28,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
-import { checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -84,6 +84,7 @@ export interface GuardInput {
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
   elements?: ElementIndex;
+  exercises?: ReadonlyMap<string, ReadonlySet<string>>;
   matrixInputs: ReadonlySet<string>;
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
@@ -610,7 +611,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -722,6 +723,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       scripts,
       imports,
       elements,
+      exercises,
     });
     if (ci.full) {
       for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
@@ -742,6 +744,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
           scripts,
           imports,
           elements,
+          exercises,
         });
         if (!componentCi.full) {
           for (const check of componentCi.checks) add(check, "changed component beside a shared file");
@@ -1184,10 +1187,11 @@ if (import.meta.main) {
     componentImports(components),
     existsSync(join(root, "src/elements")) ? elementIndex(components) : Promise.resolve(undefined),
   ]);
+  const exercises = elements ? await checkExercises(scripts, components, elements) : undefined;
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, exercises, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
   if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);

@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
@@ -18,6 +18,7 @@ const { scripts } = await Bun.file("package.json").json() as { scripts: Record<s
 const components = await componentFolders();
 const elements = await elementIndex(components);
 const imports = await componentImports(components);
+const exercises = await checkExercises(scripts, components, elements);
 const matrixInputs = await collectMatrixInputPaths(root);
 const styleImporters = collectStyleImporters(root, components);
 const testFiles = Bun.spawnSync(["git", "ls-files", "--", "test"], { stdout: "pipe", stderr: "pipe" })
@@ -1392,5 +1393,68 @@ describe("scripts/guard-checks.ts", () => {
     expect(guardKind(cmd)).toBe("static");
     const job = guardJobs(selected, []).find((j) => j.check === cmd);
     expect(job).toEqual({ check: cmd, command: cmd, engine: null });
+  });
+
+  test("#2021 diff picks touch-selection:check and adapter checks, and #2028 diff picks text-field checks via checkExercises + built paths", () => {
+    const diffOrFallback = (base: string, head: string, fallback: readonly string[]): string[] => {
+      const res = Bun.spawnSync(["git", "-C", root, "diff", "--name-only", `${base}..${head}`], {
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      if (res.exitCode !== 0) return [...fallback];
+      const files = res.stdout.toString().split("\n").map((s) => s.trim()).filter(Boolean);
+      return files.length > 0 ? files : [...fallback];
+    };
+
+    const pr2021Files = diffOrFallback(
+      "8216e916133b5223f668575e12ab687b61860576",
+      "c86951e9e3fbc719840847fd2d13a4f2a009fcbe",
+      ["src/components/dialog/features.ts", "src/elements/dialog.ts", "src/elements/tooltip.ts", "package.json"],
+    );
+    const pr2021Names = new Set(
+      selectGuardChecks({
+        files: pr2021Files,
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    for (const expected of [
+      "touch-selection:check",
+      "react:check",
+      "vue:check",
+      "solid:check",
+      "svelte:check",
+      "vue-ssr:check",
+      "solid-ssr:check",
+      "svelte-ssr:check",
+    ]) {
+      expect(pr2021Names.has(expected), `#2021 diff missing ${expected}`).toBe(true);
+    }
+
+    const pr2028Files = diffOrFallback(
+      "c86951e9e3fbc719840847fd2d13a4f2a009fcbe",
+      "ec3e7c73a321547989bc80993cb75ba49d2bbce0",
+      ["src/components/select/features.ts", "src/styles/components/_select.scss", "package.json"],
+    );
+    const pr2028Names = new Set(
+      selectGuardChecks({
+        files: pr2028Files,
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      }).map((c) => c.check),
+    );
+    for (const expected of ["text-field-pressed-state:check", "text-field-group:check"]) {
+      expect(pr2028Names.has(expected), `#2028 diff missing ${expected}`).toBe(true);
+    }
   });
 });
