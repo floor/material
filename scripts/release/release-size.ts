@@ -111,8 +111,8 @@ export interface RefreshReleaseSizeOptions {
   root: string;
   baseRef: string;
   baseLabel: string;
-  /** `tables-and-line` measures the head too and writes SIZES.md + README.md; `line` reuses release:prepare's head analysis. */
-  mode?: "tables-and-line" | "line";
+  /** `tables-and-line` measures the head and writes SIZES.md + README.md; `measure-line` measures the head but writes no tables; `line` reuses release:prepare's head analysis. */
+  mode?: "tables-and-line" | "line" | "measure-line";
   analysisDir?: string;
   commit?: string;
   date?: string;
@@ -123,10 +123,13 @@ export async function refreshReleaseSize(options: RefreshReleaseSizeOptions): Pr
   const root = resolve(options.root);
   const analysis = resolve(options.analysisDir ?? join(root, "analysis"));
   const run = options.run ?? runCommand;
-  if ((options.mode ?? "tables-and-line") === "tables-and-line") {
+  const mode = options.mode ?? "tables-and-line";
+  if (mode === "tables-and-line" || mode === "measure-line") {
     await run(["bun", "run", "build"], root);
     await run(["bun", "run", "size:check"], root);
     await run(["bun", "run", "size"], root);
+  }
+  if (mode === "tables-and-line") {
     const commit = options.commit ?? (await git(root, ["rev-parse", "--short=8", "HEAD"]));
     const date = options.date ?? new Date().toISOString().slice(0, 10);
     const tables = await buildReleaseTables(root, analysis, { commit, date });
@@ -148,7 +151,8 @@ function parseCli(argv: readonly string[]): RefreshReleaseSizeOptions {
   const baseRef = values.get("base-ref");
   const baseLabel = values.get("base-label") ?? baseRef;
   if (!baseRef || !baseLabel) throw new Error("release-size: --base-ref is required");
-  const mode = values.get("mode") === "line" ? "line" : "tables-and-line";
+  const rawMode = values.get("mode");
+  const mode = rawMode === "line" || rawMode === "measure-line" ? rawMode : "tables-and-line";
   const root = values.get("root") ?? ".";
   const analysisDir = values.get("analysis");
   return { root, baseRef, baseLabel, mode, ...(analysisDir ? { analysisDir } : {}) };

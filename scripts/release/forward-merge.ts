@@ -105,6 +105,12 @@ export function checkForwardMergeVersionFloor(input: VersionFloorInput): Version
       reason: `Forward-merge would set next package.json version to ${mergedVersion}, below main's ${mainVersion}.`,
     };
   }
+  if (compareSemver(mergedVersion, mainVersion) === 0) {
+    return {
+      ok: false,
+      reason: `Forward-merge would set next package.json version to ${mergedVersion}, not above main's ${mainVersion}.`,
+    };
+  }
   if (nextVersion !== undefined) {
     if (!parseSemver(nextVersion)) {
       return { ok: false, reason: `Invalid next package.json version: ${nextVersion}` };
@@ -139,7 +145,7 @@ export interface ForwardMergeRepoOptions {
   readonly npmLatestVersion?: string;
   readonly openForwardMergeBranches?: readonly string[];
   readonly push: boolean;
-  /** Rewrites the size tables in cwd and returns the Size line for the merge commit and PR body. */
+  /** Measures the head against the published release and returns the Size line for the PR body. */
   readonly measureSize?: (
     cwd: string,
     context: { version: string; branch: string; baseTag: string | null },
@@ -229,7 +235,7 @@ function readJsonVersionField(source: string, key: string): string | null {
   }
 }
 
-/** Deletes `.changes/*.md` fragments whose rendered entry already shipped in the merged CHANGELOG. */
+/** Deletes `.changes/*.md` fragments whose rendered bullet already shipped in the merged CHANGELOG. */
 async function removeShippedFragments(cwd: string): Promise<string[]> {
   let changelog = "";
   try {
@@ -237,6 +243,7 @@ async function removeShippedFragments(cwd: string): Promise<string[]> {
   } catch {
     return [];
   }
+  const changelogLines = new Set(changelog.split(/\r?\n/).map((line) => line.trimEnd()));
   const dir = join(cwd, ".changes");
   let names: string[] = [];
   try {
@@ -252,7 +259,8 @@ async function removeShippedFragments(cwd: string): Promise<string[]> {
     const source = await readFile(join(cwd, relative), "utf8");
     try {
       const rendered = renderSection([parseFragment(relative, source)]).trim();
-      if (rendered && changelog.includes(rendered)) {
+      const bullet = rendered.split("\n").find((line) => line.startsWith("- "));
+      if (bullet && changelogLines.has(bullet)) {
         await mustGit(cwd, ["rm", "--", relative]);
         removed.push(relative);
       }
@@ -281,7 +289,7 @@ export function formatVersionRegressionIssue(version: string, detail: string): {
 
 const MAIN_RELEASE_TABLE_FILES = new Set(["README.md", "SIZES.md"]);
 
-async function resolveVersionOnlyConflicts(cwd: string, mainRef: string): Promise<boolean> {
+async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return false;
   const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -289,14 +297,19 @@ async function resolveVersionOnlyConflicts(cwd: string, mainRef: string): Promis
   if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file) || MAIN_RELEASE_TABLE_FILES.has(file))) {
     return false;
   }
-
-  const versionUnmerged = unmerged.filter((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file));
-  const tableUnmerged = unmerged.filter((file) => MAIN_RELEASE_TABLE_FILES.has(file));
+  for (const file of unmerged) {
+    if (!MAIN_RELEASE_TABLE_FILES.has(file)) continue;
+    // README.md and SIZES.md describe the last release; take main's side.
+    await mustGit(cwd, ["checkout", "--theirs", "--", file]);
+    await mustGit(cwd, ["add", "--", file]);
+  }
+  const versionConflicts = unmerged.filter((file) => !MAIN_RELEASE_TABLE_FILES.has(file));
+  if (versionConflicts.length === 0) return true;
 
   const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
   try {
     const resolvedContents = new Map<string, string>();
-    for (const file of versionUnmerged) {
+    for (const file of versionConflicts) {
       const key = VERSION_CONFLICT_FIELDS[file]!;
       const [baseRes, oursRes, theirsRes] = await Promise.all([
         execGit(cwd, ["show", `:1:${file}`]),
@@ -333,10 +346,7 @@ async function resolveVersionOnlyConflicts(cwd: string, mainRef: string): Promis
     for (const [file, content] of resolvedContents) {
       await writeFile(join(cwd, file), content, "utf8");
     }
-    if (tableUnmerged.length > 0) {
-      await mustGit(cwd, ["checkout", mainRef, "--", ...tableUnmerged]);
-    }
-    await mustGit(cwd, ["add", ...unmerged]);
+    await mustGit(cwd, ["add", ...versionConflicts]);
     return true;
   } finally {
     await rm(scratch, { recursive: true, force: true });
@@ -383,7 +393,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
   const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
   if (merge.code !== 0) {
-    const resolved = await resolveVersionOnlyConflicts(cwd, mainRef);
+    const resolved = await resolveVersionOnlyConflicts(cwd);
     if (!resolved) {
       const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
       await execGit(cwd, ["merge", "--abort"]);
@@ -437,16 +447,12 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   const stagedVersionFiles = matrixExists ? versionFiles : ["package.json"];
   await mustGit(cwd, ["add", "--", ...stagedVersionFiles]);
 
-  const baseTag = await latestReleaseTag(cwd, nextRef);
+  const baseTag = await latestReleaseTag(cwd, mainRef);
   let sizeLine: string | undefined;
   if (options.measureSize) {
     const measured = await options.measureSize(cwd, { version, branch, baseTag });
     sizeLine = measured?.sizeLine;
   }
-
-  // Take README.md and SIZES.md from main after measureSize so the forward-merge
-  // tree is deterministic across runs (they describe the last published release)
-  // and the working tree stays clean even if measureSize touched them.
   for (const tableFile of MAIN_RELEASE_TABLE_FILES) {
     const onMain = await execGit(cwd, ["cat-file", "-e", `${mainRef}:${tableFile}`]);
     if (onMain.code === 0) {
@@ -614,10 +620,10 @@ async function main(): Promise<void> {
     push: true,
     publishSignedBranch: publishSignedBranchForWorkflow,
     measureSize: async (cwd, context) => {
-      const baseRef = context.baseTag ?? "origin/next";
+      const baseRef = context.baseTag ?? "origin/main";
       const sizeLine = await refreshReleaseSize({
         root: cwd,
-        mode: "line-only",
+        mode: "measure-line",
         baseRef,
         baseLabel: context.baseTag ?? "previous release",
       });

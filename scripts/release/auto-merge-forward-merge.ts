@@ -373,7 +373,7 @@ async function main(): Promise<void> {
           const baseRef = context.baseTag ?? "origin/next";
           const sizeLine = await refreshReleaseSize({
             root: cwd,
-            mode: "line-only",
+            mode: "measure-line",
             baseRef,
             baseLabel: context.baseTag ?? "previous release",
           });

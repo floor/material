@@ -30,7 +30,7 @@ export interface WeeklyMinorRepoOptions {
   readonly nextRef: string;
   readonly openReleaseBranches: readonly string[];
   readonly push: boolean;
-  readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
+  readonly prepare: (cwd: string, version: string, context: { baseTag: string | null }) => Promise<{ sizeLine?: string } | void>;
   /** Publishes the prepared release commit(s) through GitHub's signing API instead of `git push`. */
   readonly publishSignedBranch?: PublishSignedBranch;
 }
@@ -152,7 +152,8 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
 
   await mustGit(cwd, ["checkout", "-B", target.branch, nextRef]);
   const baseSha = await mustGit(cwd, ["rev-parse", nextRef]);
-  const prepared = await prepare(cwd, target.version);
+  const baseTag = await latestReleaseTag(cwd, `${remote}/main`);
+  const prepared = await prepare(cwd, target.version, { baseTag });
   const sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
   const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   let headSha = localHeadSha;
@@ -212,7 +213,7 @@ async function main(): Promise<void> {
     openReleaseBranches,
     push: !dryRun,
     publishSignedBranch: publishSignedBranchForWorkflow,
-    prepare: async (cwd, version) => {
+    prepare: async (cwd, version, context) => {
       const build = Bun.spawn(["bun", "run", "build"], { cwd, stdout: "pipe", stderr: "pipe" });
       const [buildOut, buildErr, buildCode] = await Promise.all([
         new Response(build.stdout).text(),
@@ -230,12 +231,11 @@ async function main(): Promise<void> {
         proc.exited,
       ]);
       if (code !== 0) throw new Error(`release:prepare failed (${code}): ${stderr || stdout}`);
-      const baseTag = await latestReleaseTag(cwd, "origin/next");
       const sizeLine = await refreshReleaseSize({
         root: cwd,
         mode: "line",
-        baseRef: baseTag ?? "origin/next",
-        baseLabel: baseTag ?? "previous release",
+        baseRef: context.baseTag ?? "origin/main",
+        baseLabel: context.baseTag ?? "previous release",
       });
       return { sizeLine };
     },
