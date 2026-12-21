@@ -17,7 +17,7 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkS
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { GROUPS } from "./ci-checks";
-import { guardCommand } from "./guard-checks";
+import { guardCommand, PACKAGE_JOB_CHECKS } from "./guard-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -89,18 +89,7 @@ export interface GateLogCoverageResult {
 }
 
 const PACKAGE_CHECKS = new Set([
-  "tooling:check",
-  "dist-modules:check",
-  "syntax:check",
-  "elements-css:check",
-  "ssr-comments:check",
-  "ssr-consumer:check",
-  "size:check",
-  "styles-package:check",
-  "readme:check",
-  "docs-imports:check",
-  "declaration-docs:check",
-  "declaration-exports:check",
+  ...PACKAGE_JOB_CHECKS,
   "combined-stylesheet-pins:check",
 ]);
 

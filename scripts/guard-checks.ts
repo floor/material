@@ -313,7 +313,7 @@ export const isStylesheetChange = (file: string): boolean =>
   file === "scripts/build-styles.ts" ||
   file === "scripts/style-manifest.ts";
 
-const PACKAGE_JOB_CHECKS: readonly string[] = [
+export const PACKAGE_JOB_CHECKS: readonly string[] = [
   "dist-modules:check",
   "syntax:check",
   "typescale-defaults:check",
@@ -334,10 +334,26 @@ const PACKAGE_JOB_CHECKS: readonly string[] = [
   "adapters:size",
 ];
 
-const isPackageJobInput = (file: string): boolean =>
+const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
+  const out = new Set<string>();
+  for (const check of PACKAGE_JOB_CHECKS) {
+    for (const token of (scripts[check] ?? "").split(/\s+/)) {
+      if (/^scripts\/[\w./-]+\.ts$/.test(token)) out.add(token);
+    }
+  }
+  return out;
+};
+
+const isPackageJobInput = (file: string, pkgScripts: ReadonlySet<string>): boolean =>
   file.startsWith("src/") ||
   file.startsWith("scripts/build") ||
   file === "scripts/style-manifest.ts" ||
+  file === "README.md" ||
+  file.startsWith("docs/") ||
+  file === "NOTICE" ||
+  file === "package.json" ||
+  file === "bun.lock" ||
+  pkgScripts.has(file) ||
   isStylesheetChange(file);
 
 const summarizeFiles = (files: readonly string[]): string => {
@@ -650,7 +666,8 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of STYLESHEET_CHECKS) add(check, reason);
   }
 
-  const packageFiles = effectiveFiles.filter(isPackageJobInput);
+  const pkgScripts = packageJobScripts(scripts);
+  const packageFiles = effectiveFiles.filter((file) => isPackageJobInput(file, pkgScripts));
   if (packageFiles.length > 0) {
     const reason = `package job (${summarizeFiles(packageFiles)})`;
     for (const check of PACKAGE_JOB_CHECKS) add(check, reason);

@@ -1053,6 +1053,12 @@ describe("scripts/guard-checks.ts", () => {
       ["src/ change", ["src/components/button/button.ts"]],
       ["scripts/build* change", ["scripts/build-styles.ts"]],
       ["stylesheet change", ["src/styles/components/_button.scss"]],
+      ["README.md change", ["README.md"]],
+      ["docs/ change", ["docs/guide.md"]],
+      ["NOTICE change", ["NOTICE"]],
+      ["package.json change", ["package.json"]],
+      ["bun.lock change", ["bun.lock"]],
+      ["package check script change", ["scripts/check-class-names.ts"]],
     ] as const) {
       const selected = selectGuardChecks({ files: changedFiles, components, scripts, imports, matrixInputs, styleImporters });
       const names = new Set(selected.map((c) => c.check));
@@ -1062,9 +1068,9 @@ describe("scripts/guard-checks.ts", () => {
       }
     }
 
-    // A doc-only edit does not pull the package job steps.
-    const docOnly = new Set(namesOf(["docs/guide.md"]));
-    expect(docOnly.has("classes:check")).toBe(false);
-    expect(docOnly.has("adapters:size")).toBe(false);
+    // An unrelated repo doc (AGENTS.md) does not pull the package job steps.
+    const unrelatedDoc = new Set(namesOf(["AGENTS.md"]));
+    expect(unrelatedDoc.has("classes:check")).toBe(false);
+    expect(unrelatedDoc.has("adapters:size")).toBe(false);
   });
 });
