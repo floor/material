@@ -271,6 +271,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "prefix:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
+  { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
 ];
 
 const STYLESHEET_CHECKS: readonly string[] = [
@@ -838,6 +839,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "prefix:check",
   "changelog:check",
   "matrix:provenance",
+  "scripts/generate-adapters.ts --check",
 ]);
 
 /** Checks the package set runs. */

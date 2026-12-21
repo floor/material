@@ -82,6 +82,7 @@ describe("scripts/guard-checks.ts", () => {
       "prefix:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
     ]);
     expect(selected[0]!.reasons[0]).toContain("first");
   });
@@ -311,7 +312,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(13);
+    expect(selected.length).toBe(14);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -376,7 +377,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("bun test test/scripts")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(14);
+    expect(selected.length).toBe(15);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -525,6 +526,7 @@ describe("scripts/guard-checks.ts", () => {
       "prefix:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
       "heap-budgets:check",
     ]);
     expect(byName(["scripts/check-heap-budgets.ts"]).get("heap-budgets:check")).toEqual([expect.stringMatching(/^ci-checks \(the fast tier: 1 of \d+ checks\)$/)]);
@@ -545,6 +547,7 @@ describe("scripts/guard-checks.ts", () => {
       "prefix:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
     ]);
     expect(byName(["scripts/check-review-current.ts"]).get("bun test test/build")).toEqual(["always", "scripts/check-review-current.ts"]);
   });
@@ -684,6 +687,7 @@ describe("scripts/guard-checks.ts", () => {
       "prefix:check",
       "changelog:check",
       "bun test test/build",
+      "bun run scripts/generate-adapters.ts --check",
       "bun test test/scripts/changelog-fragments.test.ts",
     ]);
   });
@@ -1369,5 +1373,24 @@ describe("scripts/guard-checks.ts", () => {
     );
     expect(child.exitCode).not.toBe(0);
     expect(child.stderr.toString()).toContain("GUARD_CHECKS_SKIP_BASE_UNION");
+  });
+
+  test("a diff of src/elements/tooltip.ts alone picks bun run scripts/generate-adapters.ts --check as static", () => {
+    const selected = selectGuardChecks({
+      files: ["src/elements/tooltip.ts"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const cmd = "bun run scripts/generate-adapters.ts --check";
+    const entry = selected.find((item) => item.check === cmd);
+    expect(entry).toBeDefined();
+    expect(entry?.reasons).toContain("always");
+    expect(guardKind(cmd)).toBe("static");
+    const job = guardJobs(selected, []).find((j) => j.check === cmd);
+    expect(job).toEqual({ check: cmd, command: cmd, engine: null });
   });
 });
