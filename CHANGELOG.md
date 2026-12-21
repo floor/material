@@ -31,6 +31,43 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.21.1] - 2026-12-21
+
+### Fixed
+
+- **Navigation rail**: A FAB or extended FAB in the rail header rests at elevation level 0 and lifts to level 1 on hover. (#2007)
+
+## [3.21.0] - 2026-12-21
+
+### Added
+
+- **Components**: opt-in `m-` prefix via `setPrefix("m")`, `material/styles/m` and `material/elements/styles-m`; `PREFIX` is typed `string`. (#1950)
+- **Text field**: `rows` and `maxRows` (element `rows`/`max-rows`) fix a multiline field's visible rows or cap auto-grow; `rows` wins over `maxRows`. (#1916)
+- **Themes**: `createSchemeByName` and `ThemeVariant` name the rainbow and fruit-salad variants, rebuilding the prebuilt theme sheets. (#1550)
+- **Tooltip**: rich tooltips support `subhead` (Title Small) and `actions` buttons with Primary label and hover/focus/pressed state layers. (#1158)
+
+### Changed
+
+- **Button**: progress code defers beside its indicator; initial button bundles drop about 0.4 KB gzip. (#1961)
+- **Components**: Cleanup scopes stay fast-shaped across every component, cutting idle JS heap while keeping Proxy reads working. (#1093)
+- **Components**: wrapper callbacks shared per class, lowering per-instance idle heap by 48-147 B. (#1823)
+- **Switch**: factory creation clones cached input, label, track and container nodes, cutting create+attach time. (#1955)
+
+### Deprecated
+
+- **Components**: default `mtrl-` class and `--mtrl-*` token prefix flips to `m-` in 4.0. Use the m- prefix instead. (#1950)
+
+### Fixed
+
+- **Bottom sheet**: The drag handle bar paints at 40% opacity, matching M3's 0.4 handle opacity token. (#1964)
+- **Card**: paint focus state layer, outlined dragged/disabled outlines, and filled disabled container to match M3 tokens. (#1965)
+- **Extended FAB**: The label resizes smoothly as it extends or collapses, and a collapsed FAB keeps its icon centred. (#1982)
+- **Navigation drawer**: The standard drawer keeps large end corners (0, 16, 16, 0), mirrored in RTL. (#1964)
+- **Navigation rail**: The FAB is centred and extends with the rail, the indicator hugs its label, and badges stay on the icon. (#1982)
+- **Radios**: The unselected pressed state layer uses primary; selected pressed stays on-surface. (#1964)
+- **Text field**: Multi-line fields start at the single-line height and grow with content; a set height scrolls the textarea below the floated label. (#1924)
+- **Themes**: TypeScript resolves `material/themes/*` stylesheet imports through the package's types export. (#1960)
+
 ## [3.20.2] - 2026-12-20
 
 ### Fixed
@@ -567,7 +604,9 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.20.2...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.21.1...HEAD
+[3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
+[3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0
 [3.20.2]: https://github.com/floor/material/compare/v3.20.1...v3.20.2
 [3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
 [3.20.0]: https://github.com/floor/material/compare/v3.19.0...v3.20.0

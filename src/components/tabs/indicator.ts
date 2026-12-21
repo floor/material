@@ -1,5 +1,6 @@
 // src/components/tabs/indicator.ts
 import { TabComponent } from './types';
+import { PREFIX } from "../../core/config";
 
 /**
  * Configuration for tab indicator
@@ -52,7 +53,7 @@ const DEFAULT_CONFIG: TabIndicatorConfig = {
   widthStrategy: 'auto', // Changed to 'auto' to match variant behavior
   fixedWidth: 40,
   visible: true,
-  prefix: 'mtrl',
+  get prefix() { return PREFIX; },
   variant: 'primary',
 };
 
@@ -72,7 +73,7 @@ const MIN_LENGTH = 24;
 export const createTabIndicator = (config: TabIndicatorConfig = {}): TabIndicator => {
   // Merge with default config
   const mergedConfig = { ...DEFAULT_CONFIG, ...config };
-  const prefix = mergedConfig.prefix || 'mtrl';
+  const prefix = mergedConfig.prefix || PREFIX;
   
   // Create indicator element
   const element = document.createElement('div');

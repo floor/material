@@ -100,7 +100,11 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
         const s = getComputedStyle(root);
         const is = getComputedStyle(iconEl);
         const ts = getComputedStyle(textEl);
+        const box = root.getBoundingClientRect();
+        const glyph = iconEl.getBoundingClientRect();
         return {
+          // The icon's centre against the box's centre, in px (0 is centred).
+          iconOffset: Math.round((glyph.left + glyph.width / 2 - (box.left + box.width / 2)) * 10) / 10,
           width: s.width,
           height: s.height,
           radius: s.borderTopLeftRadius,
@@ -121,6 +125,8 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
       const efabSmall = w.createExtendedFab({ icon, text: "Create", ariaLabel: "Create" });
       const efabBaselineCollapsed = w.createExtendedFab({ size: "baseline", icon, text: "Create", ariaLabel: "Create" });
       efabBaselineCollapsed.collapse();
+      const efabBrandedCollapsed = w.createExtendedFab({ variant: "branded", icon, text: "Create", ariaLabel: "Create" });
+      efabBrandedCollapsed.collapse();
 
       const rtlHost = document.createElement("div");
       rtlHost.dir = "rtl";
@@ -143,6 +149,7 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
         efabBaseline.element,
         efabSmall.element,
         efabBaselineCollapsed.element,
+        efabBrandedCollapsed.element,
         rtlHost,
         mFabSmall,
         mEfabBaseline,
@@ -158,6 +165,7 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
         efabBaseline: readExtendedFab(efabBaseline.element),
         efabBaselineRtl: readExtendedFab(efabBaselineRtl.element),
         efabBaselineCollapsed: readExtendedFab(efabBaselineCollapsed.element),
+        efabBrandedCollapsed: readExtendedFab(efabBrandedCollapsed.element),
         efabSmall: readExtendedFab(efabSmall.element),
         mEfabBaseline: readExtendedFab(mEfabRoot),
       };
@@ -190,8 +198,15 @@ const run = async (target: Browser | BrowserContext, engine: string): Promise<vo
     }
     assert.equal(measured.efabBaselineRtl.paddingRight, "16px", `${engine}: RTL baseline leading padding should be 16px`);
     assert.equal(measured.efabBaselineRtl.paddingLeft, "20px", `${engine}: RTL baseline trailing padding should be 20px`);
-    assert.equal(measured.efabBaselineCollapsed.paddingLeft, "0px", `${engine}: collapsed baseline paddingLeft should be 0px`);
-    assert.equal(measured.efabBaselineCollapsed.paddingRight, "0px", `${engine}: collapsed baseline paddingRight should be 0px`);
+    // Collapsed, each side pads (height - icon) / 2: the icon sits centred in
+    // the FAB box (56dp, 24dp icon baseline; 56dp, 36dp icon branded).
+    assert.equal(measured.efabBaselineCollapsed.paddingLeft, "16px", `${engine}: collapsed baseline paddingLeft should be 16px`);
+    assert.equal(measured.efabBaselineCollapsed.paddingRight, "16px", `${engine}: collapsed baseline paddingRight should be 16px`);
+    assert.equal(measured.efabBaselineCollapsed.width, "56px", `${engine}: collapsed baseline width should be 56px, got ${measured.efabBaselineCollapsed.width}`);
+    assert.equal(measured.efabBaselineCollapsed.iconOffset, 0, `${engine}: collapsed baseline icon should be centred, ${measured.efabBaselineCollapsed.iconOffset}px off`);
+    assert.equal(measured.efabBrandedCollapsed.width, "56px", `${engine}: collapsed branded width should be 56px, got ${measured.efabBrandedCollapsed.width}`);
+    assert.equal(measured.efabBrandedCollapsed.paddingLeft, "10px", `${engine}: collapsed branded padding should be 10px, got ${measured.efabBrandedCollapsed.paddingLeft}`);
+    assert.equal(measured.efabBrandedCollapsed.iconOffset, 0, `${engine}: collapsed branded icon should be centred, ${measured.efabBrandedCollapsed.iconOffset}px off`);
     assert.equal(measured.efabSmall.columnGap, "8px", `${engine}: expressive small extended FAB gap must stay 8px`);
     assert.equal(measured.efabSmall.paddingRight, "16px", `${engine}: expressive small extended FAB trailing padding must stay 16px`);
     assert.equal(measured.efabSmall.fontSize, "16px", `${engine}: expressive small extended FAB fontSize must stay 16px`);

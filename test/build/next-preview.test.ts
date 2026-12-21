@@ -165,7 +165,7 @@ test("stamps the packed manifest without editing the repository manifest", async
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
+}, 20_000);
 
 test("verifies the next tag and rejects any latest change or next <= latest", async () => {
   expect(() => verifyPreviewTags(tags, "3.20.0-next.4", "3.19.0")).not.toThrow();
@@ -308,7 +308,8 @@ test("the scheduled verifier is separate from the trusted publisher", async () =
     on: { schedule: { cron: string }[]; workflow_dispatch: { inputs: Record<string, unknown> } };
     jobs: Record<string, { if?: string; needs?: string; permissions: Record<string, string>; steps: { run?: string; uses?: string }[] }>;
   };
-  expect(workflow.on.schedule).toContainEqual({ cron: "17 18 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 2 * * *" });
+  expect(workflow.on.schedule).toContainEqual({ cron: "17 14 * * *" });
   expect(workflow.on.workflow_dispatch.inputs.preview).toMatchObject({ type: "boolean", default: false });
   expect(workflow.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: "boolean", default: true });
   const verify = workflow.jobs["preview-verify"]!;

@@ -10,14 +10,115 @@
  * @module elements
  */
 
+import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
+
 /** The tag prefix: `<m-switch>`. The pre-upgrade CSS is built for it. */
 export const DEFAULT_PREFIX = "m";
 
 const sources = new Map<string, string>();
+const rewritten = new Map<string, string>();
 const fallbackStyles = new WeakSet<Node>();
 
+const isIdentChar = (code: number): boolean =>
+  (code >= 48 && code <= 57) || // 0-9
+  (code >= 65 && code <= 90) || // A-Z
+  (code >= 97 && code <= 122) || // a-z
+  code === 95 || // _
+  code === 45; // -
+
+/**
+ * Rewrites default-prefixed class names, custom properties, and keyframes
+ * (`mtrl-*`, `--mtrl-*`) to `prefix` while preserving quoted strings,
+ * `url(...)` values, and internal `data-mtrl-*` attributes.
+ *
+ * Returns `css` untouched on the default prefix so the default path incurs
+ * zero allocations and stays byte-identical.
+ */
+export const rewriteStylePrefix = (css: string, prefix: string): string => {
+  if (prefix === DEFAULT_CLASS_PREFIX) return css;
+  const from = `${DEFAULT_CLASS_PREFIX}-`;
+  const fromLen = from.length;
+  const to = `${prefix}-`;
+  const len = css.length;
+  let out = "";
+  let last = 0;
+  let i = 0;
+
+  while (i < len) {
+    const ch = css.charCodeAt(i);
+    // Preserve /* ... */ comments, including any quote characters they hold.
+    if (ch === 47 && i + 1 < len && css.charCodeAt(i + 1) === 42) {
+      const end = css.indexOf("*/", i + 2);
+      i = end === -1 ? len : end + 2;
+      continue;
+    }
+    // Preserve quoted strings ("..." or '...')
+    if (ch === 34 || ch === 39) {
+      i++;
+      while (i < len) {
+        const c = css.charCodeAt(i);
+        if (c === 92) { i += 2; continue; } // backslash escape
+        if (c === ch) { i++; break; }
+        i++;
+      }
+      continue;
+    }
+    // Preserve unquoted url(...)
+    if (
+      (ch === 117 || ch === 85) && // u/U
+      i + 4 <= len &&
+      css.slice(i, i + 4).toLowerCase() === "url(" &&
+      (i === 0 || !isIdentChar(css.charCodeAt(i - 1)))
+    ) {
+      i += 4;
+      while (i < len) {
+        const c = css.charCodeAt(i);
+        if (c === 34 || c === 39) {
+          const q = c;
+          i++;
+          while (i < len) {
+            const sc = css.charCodeAt(i);
+            if (sc === 92) { i += 2; continue; }
+            if (sc === q) { i++; break; }
+            i++;
+          }
+          continue;
+        }
+        if (c === 41) { i++; break; } // )
+        i++;
+      }
+      continue;
+    }
+    // Match `${DEFAULT_CLASS_PREFIX}-`
+    if (ch === from.charCodeAt(0) && css.startsWith(from, i)) {
+      const prev1 = i > 0 ? css.charCodeAt(i - 1) : 0;
+      const prev2 = i > 1 ? css.charCodeAt(i - 2) : 0;
+      const isCustomProp = prev1 === 45 && prev2 === 45; // --mtrl-
+      const isBoundary = !isIdentChar(prev1); // .mtrl-, @keyframes mtrl-, etc.
+      if (isCustomProp || isBoundary) {
+        out += css.slice(last, i) + to;
+        i += fromLen;
+        last = i;
+        continue;
+      }
+    }
+    i++;
+  }
+  return last === 0 ? css : out + css.slice(last);
+};
+
 /** Internal registry access; preserves application registrations and overrides. */
-export const styleText = (name: string): string | undefined => sources.get(name);
+export const styleText = (name: string): string | undefined => {
+  const raw = sources.get(name);
+  if (raw === undefined || PREFIX === DEFAULT_CLASS_PREFIX) return raw;
+  const key = `${PREFIX}\0${name}`;
+  let cached = rewritten.get(key);
+  if (cached === undefined) {
+    cached = rewriteStylePrefix(raw, PREFIX);
+    rewritten.set(key, cached);
+  }
+  return cached;
+};
 
 /** Identifies only fallback nodes inserted by applyStyles, never authored styles. */
 export const isFallbackStyle = (node: Node): boolean => fallbackStyles.has(node);
@@ -36,8 +137,10 @@ const sheets = new Map<string, CSSStyleSheet>();
 export const registerStyles = (css: Record<string, string>): void => {
   for (const [name, text] of Object.entries(css)) {
     sources.set(name, text);
-    sheets.delete(name);
   }
+  rewritten.clear();
+  sheets.clear();
+  sheetLists.clear();
 };
 
 /**
@@ -57,11 +160,12 @@ const canAdopt = (): boolean =>
   "adoptedStyleSheets" in ShadowRoot.prototype;
 
 const sheetFor = (name: string, text: string): CSSStyleSheet => {
-  let sheet = sheets.get(name);
+  const key = PREFIX === DEFAULT_CLASS_PREFIX ? name : `${PREFIX}\0${name}`;
+  let sheet = sheets.get(key);
   if (!sheet) {
     sheet = new CSSStyleSheet();
     sheet.replaceSync(text);
-    sheets.set(name, sheet);
+    sheets.set(key, sheet);
   }
   return sheet;
 };
@@ -114,8 +218,13 @@ export const retagPreupgrade = (css: string, prefix: string): string =>
   prefix === DEFAULT_PREFIX ? css : css.replace(/(^|[\s,>+~({}])m-(?=[a-z])/g, `$1${prefix}-`);
 
 /** The rules as one layered stylesheet, for each prefix. The rollback is once, after them. */
-export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string =>
-  `@layer ${PREUPGRADE_LAYER}{${Array.from(prefixes, (prefix) => retagPreupgrade(css, prefix)).join("")}${preupgradeRollback()}}`;
+export const preupgradeSheet = (css: string, prefixes: Iterable<string> = [DEFAULT_PREFIX]): string => {
+  // Rewrite the class prefix on the m- tag CSS first: retagging first would
+  // let the rewriter turn a retagged mtrl-button selector into m-button.
+  const rewritten = PREFIX === DEFAULT_CLASS_PREFIX ? css : rewriteStylePrefix(css, PREFIX);
+  const rules = Array.from(prefixes, (prefix) => retagPreupgrade(rewritten, prefix)).join("");
+  return `@layer ${PREUPGRADE_LAYER}{${rules}${preupgradeRollback()}}`;
+};
 
 /** Appends the opt-in compatibility sheet after all component styles. */
 export const styleNames = (names: readonly string[]): readonly string[] =>
@@ -124,16 +233,25 @@ export const styleNames = (names: readonly string[]): readonly string[] =>
 /**
  * Applies the registered entries to a shadow root, in the given order.
  * Falls back to `<style>` elements where constructable stylesheets are missing.
+ * The sheet list is memoized per entry list: one element class maps its names
+ * to sheets once, and every instance assigns the same list — the setter copies
+ * it into the root's own frozen array.
  */
+const sheetLists = new Map<string, CSSStyleSheet[]>();
 export const applyStyles = (root: ShadowRoot, names: readonly string[]): void => {
   const known = styleNames(names).filter((name) => sources.has(name));
   if (canAdopt()) {
-    root.adoptedStyleSheets = known.map((name) => sheetFor(name, sources.get(name) as string));
+    // JSON, not a join: a name may itself contain the join character, and
+    // ["a\nb"] must never alias ["a", "b"].
+    const key = PREFIX === DEFAULT_CLASS_PREFIX ? JSON.stringify(known) : `${PREFIX}\0${JSON.stringify(known)}`;
+    let list = sheetLists.get(key);
+    if (!list) sheetLists.set(key, (list = known.map((name) => sheetFor(name, styleText(name) as string))));
+    root.adoptedStyleSheets = list;
     return;
   }
   for (const name of known) {
     const style = document.createElement("style");
-    style.textContent = sources.get(name) as string;
+    style.textContent = styleText(name) as string;
     fallbackStyles.add(style);
     root.append(style);
   }

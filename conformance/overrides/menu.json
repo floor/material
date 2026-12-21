@@ -38,9 +38,6 @@
  "menu/inactive-container-radius/segmented/inactive": {
   "reason": "The inactive parent renders CornerSmall (8 px) beside its open submenu, matching md.comp.menus.inactive.container.shape and the pinned Compose InactiveContainerShape. --mtrl-compat-menu-inactive-radius keeps the former 16 dp corner available."
  },
- "menu/item-gap/segmented/rest": {
-  "reason": "Neighbouring 44 dp painted items are centred in contiguous 48 dp target slots, leaving a 4 dp visible gap. The pinned Compose SegmentedGap is between groups, not between items."
- },
  "menu/item-height/baseline/rest": {
   "reason": "The baseline table gives a 48 dp item height. Compose uses the pinned value as the minimum item height.",
   "compose": {

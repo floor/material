@@ -6,6 +6,7 @@ import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
+import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
@@ -35,6 +36,9 @@ export type RenderAttributes = Readonly<Record<string, string | number | boolean
  * (`dist/elements/css`). WebKit paints the roots unstyled until they arrive
  * (about 470 ms with each sheet 300 ms away; a preload does not help);
  * Chromium and Firefox wait for them. Measured on Playwright's engines.
+ * The linked stylesheets use the default `mtrl-` prefix; `styles: "link"`
+ * throws when `PREFIX` is set to another prefix. Use `styles: "inline"` with
+ * `setPrefix("m")`.
  */
 export type RenderOptions = {
   prefix?: string;
@@ -103,6 +107,9 @@ const validateOptions = (options: RenderOptions): string => {
     }
   }
   if (options.styles !== undefined && options.styles !== "inline" && options.styles !== "link") throw new TypeError("Invalid styles mode");
+  if (options.styles === "link" && PREFIX !== DEFAULT_CLASS_PREFIX) {
+    throw new TypeError(`styles: "link" serves the default ${DEFAULT_CLASS_PREFIX}- stylesheets; use styles: "inline" with the "${PREFIX}" prefix`);
+  }
   if (options.styles === "link") {
     const base = options.cssBase;
     // eslint-disable-next-line no-control-regex
@@ -345,6 +352,16 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
             if (node.nodeType === 1 && (node as Element).getAttribute("slot") === "overflow") {
               anchors.set(node, overflowButton);
             }
+          }
+        }
+        if (entry.name === "text-field-group") {
+          // Propagate connected-corner custom properties set by setup() onto the
+          // cloned light-DOM children so SSR markup matches upgraded DOM.
+          const lightElements = light.filter((node): node is Element => node.nodeType === 1);
+          const mountedElements = Array.from(element.children);
+          for (let i = 0; i < lightElements.length && i < mountedElements.length; i++) {
+            const style = mountedElements[i]!.getAttribute("style");
+            if (style) lightElements[i]!.setAttribute("style", style);
           }
         }
         stampDeclaredFocus(element, entry.name);

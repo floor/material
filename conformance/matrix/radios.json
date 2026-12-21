@@ -933,21 +933,20 @@
           "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
         },
         "material": {
-          "value": "OnSurface",
+          "value": "Primary",
           "engines": null,
           "resolved": {
-            "light": "#1D1B20",
-            "dark": "#E6E0E9",
-            "seed": "#171D1A"
+            "light": "#6750A4",
+            "dark": "#D0BCFF",
+            "seed": "#1F6A4E"
           }
         },
         "status": {
-          "spec": "drift",
+          "spec": "match",
           "compose": "no-value"
         },
         "note": "",
-        "issue": null,
-        "candidate": true
+        "issue": null
       },
       {
         "id": "radios/m3/radio-button/unselected/pressed/state-layer/opacity",
@@ -1508,7 +1507,7 @@
     ]
   },
   "provenance": {
-    "inputHash": "09b4b765b5bb8fee9d70d92dc7021fdf9e6019421a622ca3cf98ef7066fa6876",
-    "measurementHash": "c26ff89aedbc25355b069ea56535daf6be82300d13b4b06b49d49f7d39786855"
+    "inputHash": "ba00e3773c3d095e8c931f7c13e80b01d876e93d64c9b40372674cfff622a12d",
+    "measurementHash": "5d711b0b918aed2445ecb28276520c19f3ff3046a0b87e7e63545d7915013d4c"
   }
 }

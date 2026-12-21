@@ -565,6 +565,18 @@ account, beginning with `Approve at <full commit SHA>` and ending with
 `**Agent:** <model> · <role>`. The `three-lab-review` status checks the signatures,
 commit authors and CI. A request for changes clears earlier approvals.
 
+The `merge-evidence` status does not count approvals on outside pull requests.
+`three-lab-review` governs their three cross-lab approvals. Both use the same
+classification. Pull requests from project accounts, organization owners, members,
+and collaborators follow the regular review process regardless of the head repository.
+All other pull requests follow the outside process.
+
+On outside pull requests, `merge-evidence` verifies green `pull_request`-event CI
+for the exact head. A commit needs an `Agent:` trailer when either its author or
+committer uses a project account, or when its message contains an `Agent:` line.
+The final trailer paragraph must contain one `Agent:` entry. A trailing Git
+cherry-pick note is ignored.
+
 Every half hour we flag open pull requests older than four hours and those waiting more
 than two hours without a new push. The extra `outside/overdue` label alerts maintainers
 to follow up. A reminder or label edit does not restart the clock.

@@ -33,6 +33,8 @@ Previews of the next release are built from the `next` branch at [next.md3.io](h
 </form>
 ```
 
+These examples use package imports, so run them through a bundler such as Vite or a development server that resolves dependencies from `node_modules`.
+
 ## Why material
 
 - **Measured against Material 3.** Every Material 3 component token is tracked against m3.material.io's
@@ -54,9 +56,17 @@ Import factories from `material` to create DOM nodes with a small API. For examp
 gives you an element to append and a `destroy()` method for cleanup. The
 [Vanilla guide](https://md3.io/develop/factory/) covers setup, events and lifecycle.
 
+```ts
+import 'material/styles';
+import { createButton } from 'material';
+
+const button = createButton({ text: 'Save' });
+document.body.append(button.element);
+```
+
 ### Web components
 
-The example above imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
+The [Sign up example](#install) imports the theme and element styles, then registers the elements with `defineAll()`. Use the tags in plain HTML, server templates or any framework. The [Web Components guide](https://md3.io/develop/web-components/) covers attributes, slots and forms.
 
 ### Framework adapters
 
@@ -112,6 +122,14 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Opt-in `m-` prefix
+
+The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. To opt in now, import `material/elements/styles-m` after the element stylesheets. Or call `setPrefix("m")` from `material/core` before creating any component or element. Changing the prefix after the first component is created throws.
+
+Import `material/styles/m` for the baseline, highcontrast, element and pre-upgrade CSS under `--m-*`. Standalone themes compile under `m-` with Sass: configure the public Sass gateway with `$prefix: "m"` before the theme. The prebuilt theme files keep the default prefix, and `preupgradeStyles()` follows the active prefix.
+
+Server rendering defaults to inline styles, which emit `m-` CSS. Link mode serves the default `mtrl-` stylesheets and throws when the class prefix is changed.
+
 ### Optional Material Design 2 look
 
 Import `material/styles/md2` after `material/styles/base`. Set `data-style="md2"` on the page or a subtree to style Button, Text Field, Card, Switch and Top App Bar factories. Set the attribute on each custom-element host that uses the look. The optional module adopts its sheet into those hosts’ shadow roots and exports `applyMd2(host)` for explicit adoption.
@@ -151,14 +169,14 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 <!-- sizes -->
 | Import | gzip |
 |--------|-----:|
-| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.7 kB |
-| `createButton`, without code splitting (the progress indicator included) | 16.4 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 25.6 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 176.0 kB |
+| `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.4 kB |
+| `createButton`, without code splitting (the progress indicator included) | 16.5 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 26.4 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 179.4 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.9 kB |
-| `material/styles`, the full stylesheet | 66.8 kB |
+| `material/styles`, the full stylesheet | 67.9 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -174,6 +192,10 @@ Our accessibility target, tested behaviour and reporting routes are in [ACCESSIB
 ## Upgrading
 
 For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
+
+For the 3.19 and 3.20 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18) and [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18). The 3.21 release is not out yet.
+
+The 3.19 release makes the expressive select popup the default (`popupSurface: 'baseline'` keeps the previous surface). The 3.20 release moves text fields and filter and input chips to Material 3 Expressive defaults and changes the default font stacks; the 3.16 compatibility stylesheet keeps its earlier component visuals, not the font stacks.
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 

@@ -1242,6 +1242,11 @@
       "status": "public"
     },
     {
+      "name": "getPrefix",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "hasAttribute",
       "kind": "value",
       "status": "public"
@@ -1462,6 +1467,11 @@
     },
     {
       "name": "setIcons",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "setPrefix",
       "kind": "value",
       "status": "public"
     },
@@ -5964,6 +5974,11 @@
       "status": "public"
     },
     {
+      "name": "createTextFieldGroup",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "default",
       "kind": "value",
       "status": "public"
@@ -5990,6 +6005,26 @@
     },
     {
       "name": "TextFieldFocusPayload",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldGroupComponent",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldGroupConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldGroupField",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "TextFieldGroupOrientation",
       "kind": "type",
       "status": "public"
     },
@@ -6458,6 +6493,11 @@
     {
       "name": "TOOLTIP_VARIANTS",
       "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "TooltipAction",
+      "kind": "type",
       "status": "public"
     },
     {

@@ -1,7 +1,11 @@
 // src/core/compose/features/input.ts
 
 import { omitsAttribute } from "../../utils/attributes";
+import { isServerDocument } from "../../dom/server-document";
 import { ElementComponent } from "../component";
+
+/** Default input skeletons per document and class/role key, cloned per instance. */
+const inputTemplates = new WeakMap<Document, Map<string, HTMLInputElement>>();
 
 /**
  * Input configuration options
@@ -139,20 +143,41 @@ export const withInput =
   // `& object` lets a component config that shares no key with InputConfig through.
   <T extends InputConfig & object>(config: T = {} as T) =>
   <C extends ElementComponent>(component: C): C & InputFeature => {
-    const input = document.createElement("input");
     const name = component.componentName || "component";
-    input.type = "checkbox";
-    input.className = `${component.getClass(name)}__input`;
-
-    // Ensure input can receive focus
-    input.style.position = "absolute";
-    input.style.opacity = "0";
-    input.style.cursor = "pointer";
-    // Don't use display: none or visibility: hidden as they prevent focus
+    const inputClass = `${component.getClass(name)}__input`;
+    let input: HTMLInputElement;
+    let fromTemplate = false;
+    if (isServerDocument(document)) {
+      input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = inputClass;
+      // Ensure input can receive focus
+      input.style.position = "absolute";
+      input.style.opacity = "0";
+      input.style.cursor = "pointer";
+      // Don't use display: none or visibility: hidden as they prevent focus
+      input.setAttribute("role", name);
+    } else {
+      let templates = inputTemplates.get(document);
+      if (!templates) {
+        templates = new Map();
+        inputTemplates.set(document, templates);
+      }
+      const key = `${inputClass}\u0000${name}`;
+      let template = templates.get(key);
+      if (!template) {
+        template = document.createElement("input");
+        template.type = "checkbox";
+        template.className = inputClass;
+        template.setAttribute("role", name);
+        templates.set(key, template);
+      }
+      input = template.cloneNode(false) as HTMLInputElement;
+      fromTemplate = true;
+    }
 
     // The input itself should be focusable, not the wrapper
     component.element.setAttribute("role", "presentation");
-    input.setAttribute("role", name);
 
     const attributes: Record<string, string | boolean | undefined> = {
       name: config.name,
@@ -180,6 +205,10 @@ export const withInput =
         }
       }
     });
+
+    // The serialized attribute order matches the original CSSOM writes: the
+    // style attribute follows the configured attributes.
+    if (fromTemplate) input.setAttribute("style", "position: absolute; opacity: 0; cursor: pointer;");
 
     // Bridge native checkbox events to our event system
     input.addEventListener("change", (event) => {

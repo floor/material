@@ -81,6 +81,20 @@ const CASES = [
   { name: "text-field supporting-text", html: `<m-text-field label="Name" supporting-text="Help"></m-text-field>` },
   { name: "text-field outlined", html: `<m-text-field variant="outlined" label="Name"></m-text-field>` },
   { name: "text-field compact", html: `<m-text-field density="compact" label="Name"></m-text-field>` },
+  { name: "text-field rows 3", html: `<m-text-field label="Name" type="multiline" rows="3"></m-text-field>` },
+  { name: "text-field rows 3 5 lines", html: `<m-text-field label="Name" type="multiline" rows="3" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>` },
+  { name: "text-field rows 3 outlined", html: `<m-text-field variant="outlined" label="Name" type="multiline" rows="3"></m-text-field>` },
+  { name: "text-field rows 3 supporting", html: `<m-text-field label="Name" type="multiline" rows="3" supporting-text="Help"></m-text-field>` },
+  { name: "text-field rows 2 compact", html: `<m-text-field density="compact" label="Name" type="multiline" rows="2"></m-text-field>` },
+  { name: "text-field rows 2 no label", html: `<m-text-field aria-label="Name" type="multiline" rows="2"></m-text-field>` },
+  { name: "text-field max-rows 3 5 lines", html: `<m-text-field label="Name" type="multiline" max-rows="3" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>` },
+  { name: "text-field max-rows 3 2 lines", html: `<m-text-field label="Name" type="multiline" max-rows="3" value="Ada\nLovelace"></m-text-field>` },
+  { name: "text-field max-rows 2 outlined compact", html: `<m-text-field variant="outlined" density="compact" label="Name" type="multiline" max-rows="2" value="Ada\nLovelace\nByron"></m-text-field>` },
+  { name: "text-field rows 2 max-rows 5", html: `<m-text-field label="Name" type="multiline" rows="2" max-rows="5"></m-text-field>` },
+  { name: "text-field max-rows 3 supporting 5 lines", html: `<m-text-field label="Name" type="multiline" max-rows="3" supporting-text="Help" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>` },
+  { name: "text-field max-rows 3 maxlength 5 lines", html: `<m-text-field label="Name" type="multiline" max-rows="3" maxlength="20" value="Ada\nLovelace\nByron\nClara\nGrace"></m-text-field>` },
+  { name: "text-field max-rows 2 compact supporting 4 lines", html: `<m-text-field density="compact" label="Name" type="multiline" max-rows="2" supporting-text="Help" value="Ada\nLovelace\nByron\nClara"></m-text-field>` },
+  { name: "text-field max-rows 2 compact outlined maxlength 4 lines", html: `<m-text-field density="compact" variant="outlined" label="Name" type="multiline" max-rows="2" maxlength="40" value="Ada\nLovelace\nByron\nClara"></m-text-field>` },
   { name: "select default", html: `<m-select label="Country"><m-select-option value="a">Alpha</m-select-option></m-select>` },
   { name: "select supporting-text", html: `<m-select label="Country" supporting-text="Choose one"><m-select-option value="a">Alpha</m-select-option></m-select>` },
 ] as const;
@@ -400,13 +414,13 @@ const runEngine = async (engine: "chromium" | "webkit" | "firefox", edgeOnly = f
 
     // Transform-only float motion (no label layout reflow, no live outline notch
     // overshoot) and settled LTR outlined box parity (16px height, M3 Body Small).
-    // Expressive outlined floats the label inside 8px from the top; the
-    // baseline outlined select keeps it centred on the top edge (-8px).
+    // Expressive outlined floats the label inside 8px from the top for both the
+    // text field and the select, which uses the same variant rendering.
     for (const item of edgeOnly || only.length > 0 ? [] : [
       { name: "float motion text-field filled", markup: `<m-text-field label="Billing reference (optional)"></m-text-field>`, outlined: false, expectedHeight: 16, expectedTop: 0 },
       { name: "float motion text-field outlined", markup: `<m-text-field variant="outlined" label="Billing reference (optional)"></m-text-field>`, outlined: true, expectedHeight: 16, expectedTop: 8 },
       { name: "float motion select filled", markup: `<m-select label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: false, expectedHeight: 16, expectedTop: 0 },
-      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16, expectedTop: -8 },
+      { name: "float motion select outlined", markup: `<m-select variant="outlined" label="Billing reference (optional)"><m-select-option value="a">Alpha</m-select-option></m-select>`, outlined: true, expectedHeight: 16, expectedTop: 8 },
     ] as const) {
       const page = context ? await context.newPage() : await browser!.newPage({ viewport: { width: 800, height: 720 } });
       try {

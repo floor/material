@@ -123,6 +123,21 @@ export interface TextFieldConfig {
   /** Maximum input length */
   maxLength?: number;
 
+  /**
+   * Multiline fields only: the fixed visible line count. The field is this many
+   * body-large lines tall plus the variant's top inset and bottom padding and
+   * border (rows: 1 is the single-line height), and scrolls inside beyond that.
+   * Wins over maxRows with a development warning.
+   */
+  rows?: number;
+
+  /**
+   * Multiline fields only: the most lines the field auto-grows to before it
+   * stays at that height and scrolls inside like a fixed-height field. Ignored
+   * when rows is set.
+   */
+  maxRows?: number;
+
   /** Input pattern for validation */
   pattern?: string;
 
@@ -407,6 +422,49 @@ export interface BaseComponent {
   isError?: () => boolean;
 }
 
+
+/**
+ * Layout axis for a connected group of text fields (`createTextFieldGroup`).
+ */
+export type TextFieldGroupOrientation = "horizontal" | "vertical";
+
+/**
+ * A field accepted by `createTextFieldGroup`: any text field component
+ * (carrying an `element`) or an `HTMLElement`.
+ */
+export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElement;
+
+/**
+ * Configuration for `createTextFieldGroup`.
+ */
+export interface TextFieldGroupConfig {
+  /** Layout axis of the connected fields. @default "vertical" */
+  orientation?: TextFieldGroupOrientation;
+  /** Connected text field components or elements to mount in order. */
+  fields?: readonly TextFieldGroupField[];
+  /** Accessible name for the group (`role="group"`). */
+  ariaLabel?: string;
+  /** ID reference for the group's accessible name (`aria-labelledby`). */
+  ariaLabelledBy?: string;
+  /** Additional CSS classes for the group container. */
+  class?: string;
+  /** Class prefix override (defaults to the configured prefix). */
+  prefix?: string;
+}
+
+/**
+ * Connected text field group returned by `createTextFieldGroup`.
+ */
+export interface TextFieldGroupComponent {
+  /** The group container element (`role="group"`). */
+  readonly element: HTMLElement;
+  /** Current layout axis. */
+  readonly orientation: TextFieldGroupOrientation;
+  /** The field components or elements mounted in the group. */
+  readonly fields: readonly TextFieldGroupField[];
+  /** Removes the group container from the DOM. */
+  destroy: () => void;
+}
 
 /**
  * Registers TextFieldConfig with the global defaults map, so

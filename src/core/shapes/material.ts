@@ -424,4 +424,3 @@ export const radialProfile = (polygon: RoundedPolygon, samples = 360, stepsPerCu
 };
 
 export { polygonMaxRadius };
-

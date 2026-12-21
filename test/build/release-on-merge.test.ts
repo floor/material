@@ -543,6 +543,49 @@ describe("verifyReleaseOnMerge", () => {
     expect(res).toMatchObject({ release: true, ok: true, version: "3.19.0" });
   });
 
+  test("refuses a patch or docs receipt offered for a minor release on the publish-on-merge path", async () => {
+    const changelog = "## [3.19.0] - 2026-12-20\n\n### Added\n- Feature.\n";
+    const patchJobs: JobSummary[] = [
+      { name: "static", conclusion: "success" },
+      ...FULL_JOBS,
+    ];
+    const patchReceipt: MergeProof = {
+      run: 901, pull: 1630, head: PR_HEAD_SHA, merge: TESTED_MERGE_SHA,
+      body: sha("7"), sizeTag: "v3.18.3", sizeBase: PARENT_MAIN, scope: "patch",
+    };
+    const patchOffered = makeFixture({
+      packageVersion: "3.19.0",
+      changelog,
+      jobsByRun: { 901: patchJobs },
+      receiptsByRun: { 901: patchReceipt },
+    });
+    const patchResult = await verifyReleaseOnMerge(patchOffered.input, patchOffered.evidence);
+    expect(patchResult).toMatchObject({ release: true, ok: false });
+    if (patchResult.release && !patchResult.ok) {
+      expect(patchResult.message).toContain("scope 'patch' does not satisfy minor/major release");
+    }
+
+    const docsJobs: JobSummary[] = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "skipped" },
+      { name: "package", conclusion: "skipped" },
+      { name: "browser", conclusion: "skipped" },
+      { name: "comparators", conclusion: "skipped" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const docsOffered = makeFixture({
+      packageVersion: "3.19.0",
+      changelog,
+      jobsByRun: { 901: docsJobs },
+      receiptsByRun: { 901: { ...patchReceipt, scope: "docs" } },
+    });
+    const docsResult = await verifyReleaseOnMerge(docsOffered.input, docsOffered.evidence);
+    expect(docsResult).toMatchObject({ release: true, ok: false });
+    if (docsResult.release && !docsResult.ok) {
+      expect(docsResult.message).toContain("scope 'docs' does not satisfy minor/major release");
+    }
+  });
+
   test("supports one-CI-per-patch only when backed by a merged fix PR into X.Y.x with valid tested merge tree", async () => {
     const fixRun: NonNullable<Parameters<typeof makeFixture>[0]> = {
       headParents: [{ sha: FIX_BASE_SHA }, { sha: FIX_HEAD_SHA }],

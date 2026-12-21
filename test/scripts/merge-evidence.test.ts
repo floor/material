@@ -1,0 +1,1621 @@
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import {
+  commitAgentTrailer,
+  labOf,
+  laneOfChangedFiles,
+  main,
+  prNumberFromEvent,
+  statusDescription,
+  verifyEvidence,
+  type EvidenceInput,
+  type JobSummary,
+  type MergeEvidenceRules,
+  type RunInfo,
+} from "../../scripts/merge-evidence";
+
+import { isOutsideContributor } from "../../scripts/main-ci-proof";
+
+const root = resolve(import.meta.dir, "../..");
+const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
+const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+const FAST_FILES = ["src/components/button/button.ts"];
+
+const input = (overrides: Partial<EvidenceInput> & {
+  body?: string;
+  compareOverride?: Record<string, unknown>;
+  runOverride?: Record<string, RunInfo>;
+  jobOverride?: Record<string, JobSummary[] | null>;
+} = {}): EvidenceInput => {
+  const { body, compareOverride, runOverride, jobOverride, ...rest } = overrides;
+  const comments = overrides.comments ?? clone(fixture.comments);
+  if (body !== undefined) comments[0].body = body;
+  const compareMap = { ...clone(fixture.compare), ...(compareOverride ?? {}) };
+  const runs = { ...clone(fixture.runs), ...(runOverride ?? {}) };
+  const jobsMap = { ...clone(fixture.jobs), ...(jobOverride ?? {}) };
+  return {
+    rules,
+    head: fixture.head,
+    pull: clone(fixture.pull),
+    branchTip: fixture.branch.commit.sha,
+    changedFiles: clone(fixture.changedFiles),
+    commits: clone(fixture.commits),
+    comments,
+    reviews: clone(fixture.reviews),
+    compare: async (base: string, head: string) => compareMap[`${base}...${head}`] ?? null,
+    run: async (id: string) => (runs[id] ?? null) as RunInfo | null,
+    runJobs: async (id: string) => (jobsMap[id] ?? null) as JobSummary[] | null,
+    ...rest,
+  };
+};
+
+const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
+
+describe("merge evidence", () => {
+  test("passes core lane with two cross-lab signatures, a named green full CI and head behind base as information only", async () => {
+    const result = await verifyEvidence(input());
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.gaps).toEqual([]);
+    expect(result.lane).toBe("core");
+    expect(result.reviewerLabs.sort()).toEqual(["anthropic", "google", "xai"]);
+    expect(result.fullCi).toEqual(["12345678"]);
+    expect(result.behindBy).toBe(4);
+  });
+
+  test("passes fast lane with one cross-lab signature, including a lead-posted first Agent line", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments, reviews: [], body: undefined, changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test("a lead-posted signature counts by its first Agent line, not the poster's later line", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments: [comments[0], comments[2]], reviews: [], changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["xai"]);
+  });
+
+  test("a native GitHub APPROVED review at the head counts by its Agent line lab", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const comments = clone(fixture.comments);
+    comments[0].body = fast;
+    const result = await verifyEvidence(input({ comments: [comments[0]], reviews: clone(fixture.reviews), changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["anthropic"]);
+  });
+
+  test("refuses a missing gate log", async () => {
+    const result = await verifyEvidence(input({ comments: [] }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+  });
+
+  test("refuses a gate log at another head", async () => {
+    const body = gateLog(text => text.replace(`Head: ${fixture.head}`, `Head: ${fixture.oldHead}`));
+    const result = await verifyEvidence(input({ body }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+  });
+
+  test("refuses duplicate gate log comments at the same head", async () => {
+    const comments = clone(fixture.comments);
+    comments.push({ ...clone(comments[0]), id: 1099 });
+    const result = await verifyEvidence(input({ comments }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/gate log/i);
+    expect(result.gaps.join("\n")).toMatch(/one|duplicate|multiple/i);
+  });
+
+  test("refuses a red gate log row and Result: fail", async () => {
+    const body = gateLog(text => text
+      .replace("| tests | `bun test` | pass | 120 |", "| tests | `bun test` | fail | 120 |")
+      .replace("Result: pass", "Result: fail"));
+    const result = await verifyEvidence(input({ body }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/row|fail/i);
+    expect(result.gaps.join("\n")).toMatch(/Result/i);
+  });
+
+  test("refuses when the head does not contain the gate log's Next", async () => {
+    const key = `${fixture.next}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 2 } } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/Next/i);
+    expect(result.gaps.join("\n")).toMatch(/head/i);
+  });
+
+  test("refuses when the gate log's Next is not an ancestor of the base tip", async () => {
+    const key = `${fixture.next}...${fixture.branch.commit.sha}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 1 } } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/Next/i);
+    expect(result.gaps.join("\n")).toMatch(/ancestor|base/i);
+  });
+
+  test("reports the behind count as information only when the head is queued behind the base", async () => {
+    const key = `${fixture.branch.commit.sha}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: { status: "behind", ahead_by: 0, behind_by: 9 } } }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.behindBy).toBe(9);
+    expect(result.gaps).toEqual([]);
+  });
+
+  test("accepts a full CI run named in a rules Full CI line or in prose 'CI run <id>'", async () => {
+    const prose = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
+    const result = await verifyEvidence(input({ body: prose }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.fullCi).toEqual(["12345678"]);
+  });
+
+  test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
+    const red = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 22222222"));
+    const failed = await verifyEvidence(input({ body: red }));
+    expect(failed.ok).toBe(false);
+    expect(failed.gaps.join("\n")).toMatch(/22222222/);
+
+    const old = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 33333333"));
+    const wrongHead = await verifyEvidence(input({ body: old }));
+    expect(wrongHead.ok).toBe(false);
+    expect(wrongHead.gaps.join("\n")).toMatch(/33333333/);
+
+    const otherWorkflow = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 44444444"));
+    const other = await verifyEvidence(input({ body: otherWorkflow }));
+    expect(other.ok).toBe(false);
+    expect(other.gaps.join("\n")).toMatch(/44444444.*CI workflow/i);
+
+    const skipped = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 55555555"));
+    const skippedResult = await verifyEvidence(input({ body: skipped }));
+    expect(skippedResult.ok).toBe(false);
+    expect(skippedResult.gaps.join("\n")).toMatch(/55555555.*(browser|comparator|package)/i);
+
+    const noJobs = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 66666666"));
+    const unreadable = await verifyEvidence(input({ body: noJobs }));
+    expect(unreadable.ok).toBe(false);
+    expect(unreadable.gaps.join("\n")).toMatch(/66666666.*jobs/i);
+  });
+
+  test("same-lab, unknown-lab, stale-head, truncated-head and changes-needed comments never count as signatures", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const cases = [
+      `Approve at ${fixture.head}\n\n**Agent:** DeepSeek V4.1 Flash · reviewer`,
+      `Approve at ${fixture.head}\n\n**Agent:** Mystery Model 1 · reviewer`,
+      `Approve at ${fixture.oldHead}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head.slice(0, 12)}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Changes needed at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    ];
+    for (const body of cases) {
+      const comments = [gate, { id: 1100, user: { login: "account-org", type: "User" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body }];
+      const result = await verifyEvidence(input({ comments, reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, body).toBe(false);
+      expect(result.gaps.join("\n"), body).toMatch(/reviewer|signature|cross-lab/i);
+    }
+  });
+
+  test("outside contributors' fake signatures never count", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const fakeComment = {
+      id: 1101,
+      user: { login: "outside-contributor", type: "User" },
+      author_association: "NONE",
+      created_at: "2026-12-20T13:10:00Z",
+      body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    };
+    for (const association of ["NONE", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "FIRST_TIMER", "COLLABORATOR", undefined]) {
+      const comments = [gate, { ...fakeComment, author_association: association }];
+      const fromComment = await verifyEvidence(input({ comments, reviews: [], changedFiles: FAST_FILES }));
+      expect(fromComment.ok, `comment ${association}`).toBe(false);
+      expect(fromComment.reviewerLabs, `comment ${association}`).toEqual([]);
+      expect(fromComment.gaps.join("\n"), `comment ${association}`).toMatch(/cross-lab signatures/i);
+    }
+
+    const fakeReview = {
+      id: 2101,
+      user: { login: "account-outsider", type: "User" },
+      author_association: "CONTRIBUTOR",
+      state: "APPROVED",
+      commit_id: fixture.head,
+      submitted_at: "2026-12-20T13:10:00Z",
+      body: "**Agent:** Claude Sonnet 5.5 · reviewer",
+    };
+    const fromReview = await verifyEvidence(input({ comments: [gate], reviews: [fakeReview], changedFiles: FAST_FILES }));
+    expect(fromReview.ok).toBe(false);
+    expect(fromReview.reviewerLabs).toEqual([]);
+    expect(fromReview.gaps.join("\n")).toMatch(/cross-lab signatures/i);
+
+    for (const association of ["OWNER", "MEMBER"]) {
+      const trusted = [gate, { ...fakeComment, author_association: association }];
+      const result = await verifyEvidence(input({ comments: trusted, reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, `trusted ${association}: ${result.gaps.join("; ")}`).toBe(true);
+      expect(result.reviewerLabs, `trusted ${association}`).toEqual(["google"]);
+    }
+  });
+
+  test("refuses a gate log comment posted by an outside author", async () => {
+    const comments = clone(fixture.comments);
+    comments[0] = { ...comments[0], author_association: "NONE" };
+    const result = await verifyEvidence(input({ comments }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/no gate log|gate log/i);
+  });
+
+  test("binds each verdict to the exact full head sha on the verdict line itself, not in prose", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const cases = [
+      `Approve\n\nThe head ${fixture.head} appears only in this prose.\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.oldHead}\n\nFull head in prose: ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head.slice(0, 12)}\n\nFull head in prose: ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer`,
+      `Approve at ${fixture.head}0\n\n**Agent:** Gemini Neon 4 · reviewer`,
+    ];
+    for (const body of cases) {
+      const comment = { id: 1150, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body };
+      const result = await verifyEvidence(input({ comments: [gate, comment], reviews: [], changedFiles: FAST_FILES }));
+      expect(result.ok, body).toBe(false);
+      expect(result.reviewerLabs, body).toEqual([]);
+    }
+  });
+
+  test("a standing changes-needed verdict at the head from any counted lab fails, even with enough approvals", async () => {
+    const changes = {
+      id: 2102,
+      user: { login: "account-reviewer", type: "User" },
+      author_association: "MEMBER",
+      state: "CHANGES_REQUESTED",
+      commit_id: fixture.head,
+      submitted_at: "2026-12-20T13:08:00Z",
+      body: "Changes needed\n\n**Agent:** GPT-5 · reviewer",
+    };
+    const result = await verifyEvidence(input({ reviews: [...clone(fixture.reviews), changes] }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/changes (needed|requested)/i);
+  });
+
+  test("a later approval from the same lab supersedes its earlier changes-needed verdict", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fast };
+    const changes = { id: 1151, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:10:00Z", body: `Changes needed at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const approve = { id: 1152, user: { login: "account-org" }, author_association: "MEMBER", created_at: "2026-12-20T13:11:00Z", body: `Approve at ${fixture.head}\n\n**Agent:** Gemini Neon 4 · reviewer` };
+    const result = await verifyEvidence(input({ comments: [gate, changes, approve], reviews: [], changedFiles: FAST_FILES }));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.reviewerLabs).toEqual(["google"]);
+  });
+
+  test("the lane is the stricter of the changed-files lane and the gate log lane, and reviewers come from rules", async () => {
+    const fast = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const fastGate = { ...clone(fixture.comments[0]), body: fast };
+    const approval = clone(fixture.comments[1]);
+    const corePaths = ["src/core/theme/index.ts", "src/styles/main.scss", "scripts/build.ts", ".github/workflows/ci.yml", "package.json"];
+    for (const path of corePaths) {
+      const result = await verifyEvidence(input({ comments: [fastGate, approval], reviews: [], changedFiles: [path] }));
+      expect(result.ok, path).toBe(false);
+      expect(result.lane, path).toBe("core");
+      expect(result.gaps.join("\n"), path).toMatch(/need 2 distinct lab/i);
+    }
+    const fastResult = await verifyEvidence(input({ comments: [fastGate, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(fastResult.ok, fastResult.gaps.join("\n")).toBe(true);
+    expect(fastResult.lane).toBe("fast");
+
+    const coreGate = clone(fixture.comments[0]);
+    const logCore = await verifyEvidence(input({ comments: [coreGate, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(logCore.ok).toBe(false);
+    expect(logCore.lane).toBe("core");
+    expect(logCore.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
+  });
+
+  test("an unavailable comparison is a failure, never behind zero", async () => {
+    const key = `${fixture.branch.commit.sha}...${fixture.head}`;
+    const result = await verifyEvidence(input({ compareOverride: { [key]: null } }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/comparison|unavailable|behind/i);
+    expect(result.behindBy).toBeNull();
+  });
+
+  test("refuses a PR that is not open, is a draft, targets an ungated base, or moved from the checked head", async () => {
+    for (const [patch, expected] of [
+      [{ state: "closed" }, /open|closed/i],
+      [{ draft: true }, /draft/i],
+      [{ base: { ref: "feature", sha: fixture.branch.commit.sha } }, /base|gated/i],
+      [{ head: { sha: fixture.oldHead } }, /head/i],
+    ] as const) {
+      const pull = { ...clone(fixture.pull), ...clone(patch) };
+      const result = await verifyEvidence(input({ pull }));
+      expect(result.ok).toBe(false);
+      expect(result.gaps.join("\n")).toMatch(expected);
+    }
+  });
+
+  test("lab matching is the first prefix in the vendored labs table and is case-insensitive", () => {
+    expect(labOf("DeepSeek V4.1 Flash", rules)).toBe("deepseek");
+    expect(labOf("Claude Sonnet 5.5", rules)).toBe("anthropic");
+    expect(labOf("Mystery 1", rules)).toBeNull();
+  });
+
+  test("the status description names the first gaps within 140 characters", () => {
+    const gaps = ["first missing evidence", "second missing evidence", "x".repeat(200)];
+    const text = statusDescription(false, gaps);
+    expect(text.length).toBeLessThanOrEqual(140);
+    expect(text).toContain("first missing evidence");
+    expect(statusDescription(true, []).length).toBeLessThanOrEqual(140);
+  });
+
+  test("only a comment on a pull request supplies a number directly", () => {
+    expect(prNumberFromEvent("issue_comment", { issue: { number: 42, pull_request: { url: "x" } } })).toBe(42);
+    expect(prNumberFromEvent("issue_comment", { issue: { number: 42 } })).toBeNull();
+    expect(prNumberFromEvent("pull_request_target", { pull_request: { number: 42 } })).toBeNull();
+    expect(prNumberFromEvent("workflow_run", { workflow_run: { display_title: "Merge evidence review 42" } })).toBeNull();
+  });
+
+  test("the vendored rules name the vault source commit and keep only the public fields the verifier uses", () => {
+    expect(rules.source.repository).toBe("floor/material-vault");
+    expect(rules.source.path).toBe("tools/fast-lane-rules.json");
+    expect(rules.source.commit).toMatch(/^[0-9a-f]{40}$/);
+    for (const key of ["bases", "lanes", "corePaths", "labs", "labMatch", "gateLog"] as const) {
+      expect(rules[key], key).toBeDefined();
+    }
+    expect(rules.corePaths.length).toBeGreaterThan(0);
+    expect("reviewers" in rules).toBe(false);
+    expect("continents" in rules).toBe(false);
+  });
+
+  test("the status workflow runs only from a trusted revision and the review signal holds no permissions", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).not.toMatch(/^\s{2}pull_request_target:/m);
+    expect(workflow).not.toMatch(/^\s{2}pull_request:/m);
+    expect(workflow).toMatch(/^\s{2}issue_comment:/m);
+    expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal", "CI"\]/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
+    expect(workflow).not.toMatch(/actions\/checkout/);
+    const signal = readFileSync(resolve(root, ".github/workflows/merge-evidence-review-signal.yml"), "utf8");
+    expect(signal).toMatch(/^\s{2}pull_request_review:/m);
+    expect(signal).toMatch(/^permissions: \{\}$/m);
+    expect(signal).not.toMatch(/actions\/checkout/);
+  });
+
+  // Helper to run main() against a mocked GitHub API server.
+  const withMockGitHub = async (
+    handler: (req: Request, url: URL, calls: { method: string; path: string; body?: unknown }[]) => Response | Promise<Response>,
+    run: (env: NodeJS.ProcessEnv, calls: { method: string; path: string; body?: unknown }[]) => Promise<void>,
+  ) => {
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(req) {
+        const url = new URL(req.url);
+        let body: unknown;
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          body = await req.json().catch(() => undefined);
+        }
+        calls.push({ method: req.method, path: url.pathname + url.search, body });
+        return await handler(req, url, calls);
+      },
+    });
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-test-"));
+    const eventPath = join(dir, "event.json");
+    writeFileSync(eventPath, JSON.stringify({ issue: { number: fixture.pull.number, pull_request: {} } }));
+    try {
+      await run({
+        ...process.env,
+        GITHUB_TOKEN: "test-token",
+        GITHUB_REPOSITORY: rules.repository,
+        GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+        GITHUB_EVENT_NAME: "issue_comment",
+        GITHUB_EVENT_PATH: eventPath,
+        MERGE_EVIDENCE_RULES: resolve(root, ".github/merge-evidence-rules.json"),
+      }, calls);
+    } finally {
+      server.stop(true);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  const defaultMockHandler = (overrides: {
+    reviewsResponse?: () => Response;
+    filesResponse?: () => Response;
+    openPullsResponse?: (page: number) => Response;
+    headRunsResponse?: () => Response;
+    statusResponse?: () => Response;
+    pullResponses?: () => Response;
+    commitsResponse?: () => Response;
+    commitPullsResponse?: (sha: string, page: number) => Response;
+    contentsResponse?: (path: string) => Response | null;
+    commentsOverride?: { id?: number; user?: { login?: string }; author_association?: string; created_at: string; body: string | null; isMinimized?: boolean }[];
+  } = {}) => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const fastComments = overrides.commentsOverride ?? [
+      { ...clone(fixture.comments[0]), body: fastGate },
+      clone(fixture.comments[1]),
+    ];
+    return (_req: Request, url: URL): Response => {
+      const p = url.pathname;
+      if (p === "/graphql") {
+        return Response.json({
+          data: {
+            repository: {
+              pullRequest: {
+                comments: {
+                  pageInfo: { hasNextPage: false, endCursor: null },
+                  nodes: fastComments.map(c => ({
+                    databaseId: c.id ?? 1,
+                    author: c.user ? { login: c.user.login } : null,
+                    authorAssociation: c.author_association ?? "MEMBER",
+                    createdAt: c.created_at,
+                    body: c.body,
+                    isMinimized: Boolean(c.isMinimized),
+                  })),
+                },
+              },
+            },
+          },
+        });
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}`)) {
+        return overrides.pullResponses ? overrides.pullResponses() : Response.json(fixture.pull);
+      }
+      if (p.endsWith("/pulls") && url.searchParams.get("state") === "open") {
+        const page = Number(url.searchParams.get("page") ?? "1");
+        return overrides.openPullsResponse
+          ? overrides.openPullsResponse(page)
+          : Response.json([{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }]);
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}/commits`)) {
+        return overrides.commitsResponse ? overrides.commitsResponse() : Response.json(fixture.commits);
+      }
+      if (p.endsWith(`/issues/${fixture.pull.number}/comments`)) return Response.json(fastComments);
+      if (p.endsWith(`/pulls/${fixture.pull.number}/reviews`)) {
+        return overrides.reviewsResponse ? overrides.reviewsResponse() : Response.json([]);
+      }
+      if (p.endsWith(`/pulls/${fixture.pull.number}/files`)) {
+        return overrides.filesResponse ? overrides.filesResponse() : Response.json([{ filename: FAST_FILES[0] }]);
+      }
+      const commitPullsMatch = /\/commits\/([0-9a-f]{40})\/pulls$/.exec(p);
+      if (commitPullsMatch) {
+        const sha = commitPullsMatch[1]!;
+        const page = Number(url.searchParams.get("page") ?? "1");
+        if (overrides.commitPullsResponse) return overrides.commitPullsResponse(sha, page);
+        return Response.json([{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }]);
+      }
+      if (p.endsWith("/actions/workflows/ci.yml/runs")) {
+        return overrides.headRunsResponse
+          ? overrides.headRunsResponse()
+          : Response.json({ workflow_runs: [fixture.runs["12345678"]] });
+      }
+      if (p.includes("/branches/")) return Response.json(fixture.branch);
+      if (p.includes("/contents/")) {
+        const rel = p.split("/contents/")[1] ?? "";
+        if (overrides.contentsResponse) {
+          const custom = overrides.contentsResponse(rel);
+          if (custom) return custom;
+        }
+        const diskPath = resolve(root, rel);
+        try {
+          const content = readFileSync(diskPath);
+          return Response.json({ content: content.toString("base64"), encoding: "base64" });
+        } catch {
+          return Response.json({ message: "Not Found" }, { status: 404 });
+        }
+      }
+      if (p.includes("/compare/")) {
+        const range = p.split("/compare/")[1] ?? "";
+        const entry = fixture.compare[range];
+        return entry ? Response.json(entry) : Response.json({ message: "Not Found" }, { status: 404 });
+      }
+      if (p.includes("/actions/runs/") && p.endsWith("/jobs")) {
+        const id = p.split("/actions/runs/")[1]!.split("/")[0]!;
+        return Response.json({ total_count: (fixture.jobs[id] ?? []).length, jobs: fixture.jobs[id] ?? [] });
+      }
+      if (p.includes("/actions/runs/")) {
+        const id = p.split("/actions/runs/")[1]!;
+        return Response.json(fixture.runs[id]);
+      }
+      if (p.includes("/statuses/")) {
+        return overrides.statusResponse ? overrides.statusResponse() : Response.json({ state: "success" }, { status: 201 });
+      }
+      return Response.json({ message: `unhandled ${p}` }, { status: 404 });
+    };
+  };
+
+  test("1. fails closed on HTTP 503 from paginated endpoints (reviews, files) and supersedes earlier green with error status", async () => {
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { stdout, stderr, code };
+    };
+
+    for (const which of ["reviews", "files"] as const) {
+      await withMockGitHub(
+        defaultMockHandler(
+          which === "reviews"
+            ? { reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) }
+            : { filesResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }) },
+        ),
+        async (env, calls) => {
+          const res = await runCli(env);
+          expect(res.code, which).toBe(2);
+          expect(res.stderr, which).toMatch(/503/);
+          const posts = calls.filter(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect(posts.length, `${which} must post error status to supersede prior green`).toBe(1);
+          expect((posts[0]?.body as { state?: string; description?: string })?.state, which).toBe("error");
+          expect((posts[0]?.body as { description?: string })?.description, which).toMatch(/503/);
+        },
+      );
+    }
+
+    // If writing the error status itself is refused (e.g. HTTP 403), the CLI must fail loudly and report the 403.
+    await withMockGitHub(
+      defaultMockHandler({
+        reviewsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
+        statusResponse: () => Response.json({ message: "Forbidden" }, { status: 403 }),
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        expect(res.stderr).toMatch(/403/);
+        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(true);
+      },
+    );
+  });
+
+  test("2. derives core lane from generate-themes.ts src/theme imports at base and from previous_filename on renames", async () => {
+    // src/theme/vendor/dynamiccolor/material_dynamic_colors.js is imported by scripts/generate-themes.ts -> core lane.
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "src/theme/vendor/dynamiccolor/material_dynamic_colors.js" }]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+      },
+    );
+
+    // Rename out of core (previous_filename in src/core/, filename in src/components/) stays core lane.
+    await withMockGitHub(
+      defaultMockHandler({
+        filesResponse: () => Response.json([{ filename: "src/components/button/moved.ts", previous_filename: "src/core/moved.ts" }]),
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/core lane.*need 2 distinct lab/i);
+      },
+    );
+  });
+
+  test("3. fails the job on HTTP 403 or 404 when writing the commit status", async () => {
+    for (const status of [403, 404]) {
+      await withMockGitHub(
+        defaultMockHandler({
+          statusResponse: () => Response.json({ message: "Forbidden" }, { status }),
+        }),
+        async (env) => {
+          await expect(main(env)).rejects.toThrow(new RegExp(String(status)));
+        },
+      );
+    }
+  });
+
+  test("4. queues by GitHub metadata and skips publishing if the head moved before POST", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    const { YAML } = Bun as unknown as { YAML: { parse(text: string): unknown } };
+    const concurrency = (YAML.parse(workflow) as { concurrency: { group: string } }).concurrency;
+    expect(concurrency.group).not.toContain("display_title");
+    expect(concurrency.group).not.toContain("head_sha");
+    expect(concurrency.group).toContain("workflow_run.pull_requests[0].number");
+    expect(concurrency.group).toContain("workflow_run.head_repository.id");
+    expect(concurrency.group).toContain("workflow_run.head_branch");
+
+    // Re-read PR head right before publishing: if head moved, skip status publish.
+    let pullGets = 0;
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => {
+          pullGets++;
+          if (pullGets === 1) return Response.json(fixture.pull);
+          return Response.json({ ...clone(fixture.pull), head: { sha: fixture.oldHead } });
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(pullGets).toBe(2);
+        expect(calls.some(c => c.method === "POST" && c.path.includes("/statuses/"))).toBe(false);
+      },
+    );
+  });
+
+  test("P1. ignores minimized gate log comments read via GraphQL so one active log beside a minimized log passes", async () => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const minimizedOld = { ...clone(fixture.comments[0]), id: 7887299656, body: fastGate, isMinimized: true };
+    const activeNew = { ...clone(fixture.comments[0]), id: 7887349843, body: fastGate, isMinimized: false };
+    const approval = clone(fixture.comments[1]);
+
+    // Unit level: minimized duplicate at the same head is ignored.
+    const unit = await verifyEvidence(input({ comments: [minimizedOld, activeNew, approval], reviews: [], changedFiles: FAST_FILES }));
+    expect(unit.ok, unit.gaps.join("\n")).toBe(true);
+
+    // End-to-end via main() + GraphQL comments: passes and posts success.
+    await withMockGitHub(
+      defaultMockHandler({ commentsOverride: [minimizedOld, activeNew, approval] }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes("/statuses/"));
+        expect((post?.body as { state?: string })?.state).toBe("success");
+      },
+    );
+  });
+
+  test("P3. numbered findings (1. ...) with Agent line and full head sha count as standing changes-needed until superseded", async () => {
+    const fastGate = gateLog(body => body.replace("Lane: core", "Lane: fast"));
+    const gate = { ...clone(fixture.comments[0]), body: fastGate };
+    const findings = {
+      id: 7871586748,
+      user: { login: "account-org", type: "User" },
+      author_association: "MEMBER",
+      created_at: "2026-12-20T13:10:00Z",
+      body: `**Agent:** Grok 4.7 · reviewer\n\n#1967\n1. At ${fixture.head} the suite still expects the deleted relay and old cron.\n\n_Posted verbatim for the reviewer._\n\n**Agent:** Claude Opus 5.5 · orchestrator`,
+    };
+    const otherApproval = clone(fixture.comments[1]); // google
+
+    // Standing numbered findings from xai fail even though google approved (fast lane needs 1).
+    const blocked = await verifyEvidence(input({ comments: [gate, otherApproval, findings], reviews: [], changedFiles: FAST_FILES }));
+    expect(blocked.ok).toBe(false);
+    expect(blocked.gaps.join("\n")).toMatch(/changes needed at head from xai/i);
+
+    // Later approve from xai at the same head supersedes the numbered findings.
+    const laterApprove = {
+      id: 7871586999,
+      user: { login: "account-org", type: "User" },
+      author_association: "MEMBER",
+      created_at: "2026-12-20T13:15:00Z",
+      body: `**Agent:** Grok 4.7 · reviewer\n\nApprove at ${fixture.head}`,
+    };
+    const cleared = await verifyEvidence(input({ comments: [gate, otherApproval, findings, laterApprove], reviews: [], changedFiles: FAST_FILES }));
+    expect(cleared.ok, cleared.gaps.join("\n")).toBe(true);
+    expect(cleared.reviewerLabs).toEqual(["google", "xai"]);
+  });
+
+  test("F1. gate own files are in vendored corePaths (vault c71f15d) and hardcoded as core even if stripped from rules", () => {
+    const gateFiles = [
+      "scripts/merge-evidence.ts",
+      ".github/merge-evidence-rules.json",
+      "scripts/main-ci-proof.ts",
+      "scripts/pr-policy-signal.ts",
+      "scripts/release/backport-label.ts",
+    ];
+    expect(rules.source.commit).toBe("c71f15ded62029ced08647f1d166ec9b830c9bff");
+    for (const file of gateFiles) {
+      expect(rules.corePaths, file).toContain(file);
+    }
+    const strippedRules: MergeEvidenceRules = {
+      ...clone(rules),
+      corePaths: rules.corePaths.filter(p => !gateFiles.includes(p)),
+    };
+    for (const file of gateFiles) {
+      expect(laneOfChangedFiles([file], strippedRules), `${file} must remain core even without rules entry`).toBe("core");
+    }
+  });
+
+  test("F2. the PR policy signal includes edited so retargeting base from next to main refreshes the status", () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/pr-policy-signal.yml"), "utf8");
+    const block = /pull_request:\s*\n\s*types:\s*\[([^\]]+)\]/.exec(workflow);
+    expect(block).not.toBeNull();
+    const types = block![1]!.split(",").map(s => s.trim());
+    expect(types).toContain("edited");
+  });
+
+  test("F3. fails closed with a gap at the GitHub REST API caps (250 commits, 3000 files)", async () => {
+    const baseCommit = clone(fixture.commits[0]);
+    const commitsAtCap = Array.from({ length: 250 }, (_, i) => ({
+      ...baseCommit,
+      sha: `${i.toString(16).padStart(40, "0")}`,
+    }));
+    const commitCapResult = await verifyEvidence(input({ commits: commitsAtCap }));
+    expect(commitCapResult.ok).toBe(false);
+    expect(commitCapResult.gaps.join("\n")).toMatch(/250/);
+
+    const filesAtCap = Array.from({ length: 3000 }, (_, i) => `src/components/button/f-${i}.ts`);
+    const fileCapResult = await verifyEvidence(input({ changedFiles: filesAtCap }));
+    expect(fileCapResult.ok).toBe(false);
+    expect(fileCapResult.gaps.join("\n")).toMatch(/3000/);
+  });
+
+  test("F4. exits 0 once a failure status is written; exits non-zero only when the verifier cannot do its work", async () => {
+    await withMockGitHub(
+      defaultMockHandler({ commentsOverride: [] }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/no gate log/i);
+      },
+    );
+  });
+
+  test("F6. reads Agent from the final trailer paragraph and skips merge commits", async () => {
+    const signed = "fix: use the expected layout\n\nAgent: Claude Opus 5.5 · builder";
+    for (const suffix of [
+      "\nCo-authored-by: Claude <noreply@anthropic.com>",
+      "\n\n(cherry picked from commit " + "1".repeat(40) + ")",
+    ]) {
+      expect(commitAgentTrailer(signed + suffix)).toBe("Claude Opus 5.5");
+    }
+    expect(commitAgentTrailer(signed + "\n\nAnother paragraph")).toBeNull();
+    expect(commitAgentTrailer("fix: title\n\nProse before the trailer-looking line.\nAgent: Claude Opus 5.5 · builder")).toBeNull();
+    const duplicate = signed + "\nAgent: Gemini Neon 4 · builder";
+    expect(commitAgentTrailer(duplicate)).toBeNull();
+    const duplicateResult = await verifyEvidence(input({
+      commits: [{ sha: fixture.head, commit: { message: duplicate } }],
+    }));
+    expect(duplicateResult.gaps.join("\n")).toMatch(/has no terminal Agent trailer/i);
+    const baseCommit = clone(fixture.commits[0]);
+    const noTrailer = { sha: "a".repeat(40), parents: [{ sha: "b".repeat(40) }], commit: { message: "feat: missing trailer" } };
+    const unknownModel = { sha: "c".repeat(40), parents: [{ sha: "d".repeat(40) }], commit: { message: "feat: unknown\n\nAgent: Mystery 1 · builder" } };
+    const bodyAgentOnly = {
+      sha: "f".repeat(40),
+      parents: [{ sha: "b".repeat(40) }],
+      commit: { message: "feat: quote\n\nAgent: DeepSeek V4.1 Flash · implementer\n\nTrailing body line after quoted Agent." },
+    };
+    const mergeCommit = { sha: "e".repeat(40), parents: [{ sha: "1".repeat(40) }, { sha: "2".repeat(40) }], commit: { message: "Merge branch 'next'" } };
+
+    const missingResult = await verifyEvidence(input({ commits: [baseCommit, noTrailer] }));
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.gaps.join("\n")).toMatch(/aaaaaaaaaaaa.*Agent trailer/i);
+
+    const unknownResult = await verifyEvidence(input({ commits: [baseCommit, unknownModel] }));
+    expect(unknownResult.ok).toBe(false);
+    expect(unknownResult.gaps.join("\n")).toMatch(/cccccccccccc.*Agent trailer/i);
+
+    const bodyOnlyResult = await verifyEvidence(input({ commits: [bodyAgentOnly] }));
+    expect(bodyOnlyResult.ok).toBe(false);
+    expect(bodyOnlyResult.authorLabs).toEqual([]);
+    expect(bodyOnlyResult.gaps.join("\n")).toMatch(/ffffffffffff.*Agent trailer/i);
+
+    const mergeResult = await verifyEvidence(input({ commits: [baseCommit, mergeCommit] }));
+    expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
+  });
+
+  test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
+    const human = clone(fixture.commits[2]);
+    const botMessage = "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge";
+    const makeBot = (overrides: Record<string, unknown> = {}) => ({
+      sha: "7".repeat(40),
+      parents: [{ sha: "b".repeat(40) }],
+      author: { login: "github-actions[bot]", type: "Bot" },
+      committer: { login: "github-actions[bot]", type: "Bot" },
+      commit: {
+        message: botMessage,
+        committer: { date: "2026-12-21T04:00:00Z" },
+        verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nrelease-bot\n-----END PGP SIGNATURE-----" },
+      },
+      ...overrides,
+    });
+    const withBranch = (ref: string, commits: unknown[], rest: Partial<EvidenceInput> = {}) => input({
+      pull: { ...clone(fixture.pull), head: { ...clone(fixture.pull.head), ref } },
+      commits: commits as EvidenceInput["commits"],
+      ...rest,
+    });
+
+    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1"]) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), makeBot()]));
+      expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
+      expect(result.authorLabs).toEqual(["deepseek"]);
+    }
+
+    // Until the tree check exists, accepting the verified bot identity must not
+    // count as a cross-lab signature: the bot PR still needs its reviewers.
+    const botWithoutSignatures = await verifyEvidence(withBranch("forward-merge/v3.21.1", [clone(human), makeBot()], {
+      comments: [clone(fixture.comments[0])],
+      reviews: [],
+    }));
+    expect(botWithoutSignatures.ok).toBe(false);
+    expect(botWithoutSignatures.reviewerLabs).toEqual([]);
+    expect(botWithoutSignatures.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    const bot = makeBot();
+    const spoofs: [string, string, Record<string, unknown>][] = [
+      ["wrong author", "forward-merge/v3.21.1", makeBot({ author: { login: "floor", type: "User" } })],
+      ["unsigned", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
+      ["missing signature", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
+      ["non-release branch", "fix/spoof", bot],
+    ];
+    for (const [label, branch, spoof] of spoofs) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), spoof]));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/unrecognized Agent trailer/i);
+    }
+  });
+
+  test("F7. builds open-PR head inventory from paginated pulls?state=open, refuses shared head, and fails closed on 503", async () => {
+    // Paginated open PRs inventory: page 1 has current PR, page 2 has another open PR with the same head.
+    await withMockGitHub(
+      defaultMockHandler({
+        openPullsResponse: (page) => {
+          if (page === 1) {
+            return Response.json(
+              [{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }],
+              { headers: { link: '<http://127.0.0.1/repos/floor/material/pulls?state=open&per_page=100&page=2>; rel="next"' } },
+            );
+          }
+          return Response.json([{ number: 9999, state: "open", head: { sha: fixture.head } }]);
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(calls.some(c => c.path.includes("/pulls?state=open"))).toBe(true);
+        expect(calls.some(c => c.path.includes(`/commits/${fixture.head}/pulls`))).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("failure");
+        expect((post?.body as { description?: string })?.description).toMatch(/9999|open PR/i);
+      },
+    );
+
+    // Fail closed if open PRs pagination returns 503 on page 2.
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+      return { stderr, code };
+    };
+    await withMockGitHub(
+      defaultMockHandler({
+        openPullsResponse: (page) => {
+          if (page === 1) {
+            return Response.json(
+              [{ number: fixture.pull.number, state: "open", head: { sha: fixture.head } }],
+              { headers: { link: '<http://127.0.0.1/repos/floor/material/pulls?state=open&per_page=100&page=2>; rel="next"' } },
+            );
+          }
+          return Response.json({ message: "Service Unavailable" }, { status: 503 });
+        },
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string })?.state).toBe("error");
+      },
+    );
+  });
+
+  test("every PR is reviewed by exactly one of the merge-evidence and three-lab policies", async () => {
+    const { outsideState } = await import("../../scripts/outside-pr-state");
+    for (const author_association of ["OWNER", "MEMBER", "COLLABORATOR", "CONTRIBUTOR", "FIRST_TIME_CONTRIBUTOR", "NONE"]) {
+      for (const fork of [false, true]) {
+        for (const login of ["floor", "outside-contributor"]) {
+          const base = { ...fixture.pull.base, repo: { full_name: rules.repository } };
+          const head = { sha: fixture.head, ref: "topic", repo: { id: 100, fork, full_name: fork ? "contributor/material" : rules.repository } };
+          const pull = { ...fixture.pull, author_association, base, head, user: { login, type: "User" },
+            created_at: "2026-12-20T00:00:00Z", commits: 1, labels: [] };
+          const threeLab = outsideState(pull, [], [], [], [], Date.parse(pull.created_at)) !== null;
+          const mergeEvidence = !isOutsideContributor(pull);
+          expect([threeLab, mergeEvidence].filter(Boolean).length, `${author_association} fork=${fork} ${login}`).toBe(1);
+        }
+      }
+    }
+  });
+
+  test("F8. outside PRs require pull_request-event CI for this PR, the shared team-trailer rule, and leave approvals to three-lab-review", async () => {
+    const outsidePull = {
+      ...clone(fixture.pull),
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+    };
+    const outsideCommit = {
+      sha: "1".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const mixedAuthorCommitterNoTrailer = {
+      sha: "2".repeat(40),
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "floor" },
+      commit: { message: "fix(button): cherry-picked by maintainer without trailer" },
+    };
+    const outsideBodyAgentLine = {
+      sha: "3".repeat(40),
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
+    };
+    const ourFollowupWithTrailer = {
+      sha: fixture.head,
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: { message: "chore: regenerate pins\n\nAgent: Gemini Neon 4 · reviewer" },
+    };
+    const ourFollowupNoTrailer = {
+      sha: fixture.head,
+      parents: [{ sha: "1".repeat(40) }],
+      author: { login: "floor" },
+      committer: { login: "floor" },
+      commit: { message: "chore: regenerate pins without trailer" },
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      head_branch: "fix/typo",
+      head_repository: { id: 777 },
+      pull_requests: [],
+    };
+    const wrongEventCiRun = { ...matchingForkCiRun, event: "push" };
+    const wrongRepoCiRun = { ...matchingForkCiRun, head_repository: { id: 999 } };
+    const wrongBranchCiRun = { ...matchingForkCiRun, head_branch: "other-branch" };
+
+    // (1) Non-pull_request event or wrong head repo/ref must not satisfy outside PR CI.
+    for (const [label, badRun] of [
+      ["push event", wrongEventCiRun],
+      ["wrong repo", wrongRepoCiRun],
+      ["wrong branch", wrongBranchCiRun],
+    ] as const) {
+      const badCi = await verifyEvidence(input({
+        pull: outsidePull,
+        changedFiles: FAST_FILES,
+        commits: [outsideCommit],
+        comments: [],
+        reviews: [],
+        headRuns: [badRun],
+      }));
+      expect(badCi.ok, label).toBe(false);
+      expect(badCi.gaps.join("\n"), label).toMatch(/CI/i);
+    }
+
+    // (2) Mixed author/committer (maintainer committed) without Agent trailer -> fails.
+    const mixedCommitter = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, mixedAuthorCommitterNoTrailer],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+    }));
+    expect(mixedCommitter.ok).toBe(false);
+    expect(mixedCommitter.gaps.join("\n")).toMatch(/222222222222.*Agent trailer/i);
+
+    // (2) Outside commit carrying a non-terminal Agent: line -> fails.
+    const strayAgent = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, outsideBodyAgentLine],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+    }));
+    expect(strayAgent.ok).toBe(false);
+    expect(strayAgent.gaps.join("\n")).toMatch(/333333333333.*Agent trailer/i);
+
+    // (2) Maintainer follow-up without Agent trailer -> fails.
+    const missingOurTrailer = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, ourFollowupNoTrailer],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+    }));
+    expect(missingOurTrailer.ok).toBe(false);
+    expect(missingOurTrailer.gaps.join("\n")).toMatch(/Agent trailer/i);
+
+    const ciVerdict = [
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const unlinked = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [{ ...outsideCommit, author: null, committer: null }],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(unlinked.ok, unlinked.gaps.join("\n")).toBe(true);
+
+    const docsSkipJobs = [
+      ...ciVerdict,
+      { name: "static", conclusion: "success" },
+      { name: "browser", conclusion: "skipped" },
+      { name: "comparators", conclusion: "skipped" },
+    ];
+    const docsCi = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: ["docs/usage.md"],
+      commits: [outsideCommit],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": docsSkipJobs },
+    }));
+    expect(docsCi.ok, docsCi.gaps.join("\n")).toBe(true);
+
+    const sameRepositoryPull = {
+      ...outsidePull,
+      head: { ...outsidePull.head, repo: { id: 100, full_name: rules.repository, fork: false } },
+    };
+    const skippedCiRun = { ...matchingForkCiRun, id: 55555555, head_repository: { id: 100 } };
+    const skippedCi = await verifyEvidence(input({
+      pull: sameRepositoryPull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit],
+      comments: [],
+      reviews: [],
+      headRuns: [skippedCiRun],
+      jobOverride: { "55555555": [
+        { name: "changes", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ] },
+    }));
+    expect(skippedCi.ok).toBe(false);
+    expect(skippedCi.gaps.join("\n")).toMatch(/55555555.*changes.*skipped/i);
+
+    // (4) Missing author_association fails closed (treated as untrusted/outside, never as maintainer).
+    const missingAssocPull = clone(fixture.pull);
+    delete missingAssocPull.author_association;
+    const missingAssoc = await verifyEvidence(input({
+      pull: missingAssocPull,
+      changedFiles: FAST_FILES,
+      headRuns: [],
+    }));
+    expect(missingAssoc.ok).toBe(false);
+    expect(missingAssoc.gaps.join("\n")).toMatch(/outside PR.*CI/i);
+
+    // (3) Outside PR with green pull_request CI for this PR (even with zero approvals; three-lab-review governs approvals) -> passes.
+    const mixedPass = await verifyEvidence(input({
+      pull: outsidePull,
+      changedFiles: FAST_FILES,
+      commits: [outsideCommit, ourFollowupWithTrailer],
+      comments: [],
+      reviews: [],
+      headRuns: [matchingForkCiRun],
+      jobOverride: { "12345678": [...fixture.jobs["12345678"], ...ciVerdict] },
+    }));
+    expect(mixedPass.ok, mixedPass.gaps.join("\n")).toBe(true);
+    expect(mixedPass.authorLabs).toEqual(["google"]);
+    expect(mixedPass.reviewerLabs).toEqual([]);
+
+    // CONTRIBUTING.md states merge-evidence does not count approvals on outside PRs and three-lab-review governs them.
+    const contributing = readFileSync(resolve(root, "CONTRIBUTING.md"), "utf8");
+    expect(contributing).toMatch(/merge-evidence.*does not count approvals/i);
+    expect(contributing).toMatch(/three-lab-review/);
+  });
+
+  test("F9a. exempts a trailerless commit on a team PR when commits/<sha>/pulls lists an outside-contributor PR", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const lookedUp: string[] = [];
+    const unit = await verifyEvidence(input({
+      commits: [outsideCommit, teamCommit],
+      commitPulls: async (sha: string) => {
+        lookedUp.push(sha);
+        return sha === outsideCommit.sha
+          ? [{ number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" }]
+          : [];
+      },
+    }));
+    expect(unit.ok, unit.gaps.join("\n")).toBe(true);
+    expect(unit.gaps).toEqual([]);
+    expect(lookedUp).toEqual([outsideCommit.sha]);
+
+    // End-to-end through main(): paginates commits/<sha>/pulls for the trailerless commit only and posts success.
+    await withMockGitHub(
+      defaultMockHandler({
+        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        commitPullsResponse: (sha, page) => {
+          if (sha === outsideCommit.sha && page === 1) {
+            return Response.json(
+              [{ number: fixture.pull.number, user: { login: "floor", type: "User" }, author_association: "OWNER" }],
+              { headers: { link: `<http://127.0.0.1/repos/floor/material/commits/${sha}/pulls?per_page=100&page=2>; rel="next"` } },
+            );
+          }
+          if (sha === outsideCommit.sha && page === 2) {
+            return Response.json([
+              { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
+            ]);
+          }
+          return Response.json([]);
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(calls.some(c => c.path.includes(`/commits/${outsideCommit.sha}/pulls`))).toBe(true);
+        expect(calls.some(c => c.path.includes(`/commits/${teamCommit.sha}/pulls`))).toBe(false);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("success");
+      },
+    );
+  });
+
+  test("F9b. refuses a trailerless commit on a team PR when commits/<sha>/pulls lists only team PRs or is empty", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const trailerlessCommit = {
+      sha: "8".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): direct trailerless commit" },
+    };
+    const cases: [string, { number: number; user: { login: string; type: string }; author_association: string }[]][] = [
+      ["empty pulls list", []],
+      ["owner PR only", [{ number: 42, user: { login: "floor", type: "User" }, author_association: "OWNER" }]],
+      ["member PR only", [{ number: 43, user: { login: "someone", type: "User" }, author_association: "MEMBER" }]],
+      ["collaborator PR only", [{ number: 44, user: { login: "helper", type: "User" }, author_association: "COLLABORATOR" }]],
+    ];
+    for (const [label, pulls] of cases) {
+      const result = await verifyEvidence(input({
+        commits: [trailerlessCommit, teamCommit],
+        commitPulls: async () => pulls,
+      }));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/888888888888.*Agent trailer/i);
+    }
+  });
+
+  test("F9c. never exempts a team-authored, team-committed, or stray-Agent trailerless commit even if commits/<sha>/pulls lists an outside PR", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsidePullList = [
+      { number: 500, user: { login: "alice-contributor", type: "User" }, author_association: "FIRST_TIME_CONTRIBUTOR" },
+    ];
+    const cases = [
+      {
+        label: "team committer",
+        commit: {
+          sha: "9".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "alice-contributor" },
+          committer: { login: "floor" },
+          commit: { message: "fix(button): cherry-picked without trailer" },
+        },
+        prefix: "999999999999",
+      },
+      {
+        label: "team author",
+        commit: {
+          sha: "a".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "floor" },
+          committer: { login: "alice-contributor" },
+          commit: { message: "fix(button): team author without trailer" },
+        },
+        prefix: "aaaaaaaaaaaa",
+      },
+      {
+        label: "stray Agent line in body",
+        commit: {
+          sha: "b".repeat(40),
+          parents: [{ sha: "0".repeat(40) }],
+          author: { login: "alice-contributor" },
+          committer: { login: "alice-contributor" },
+          commit: { message: "fix(button): typo\n\nAgent: Mystery 1 · helper\n\nTrailing line" },
+        },
+        prefix: "bbbbbbbbbbbb",
+      },
+    ];
+    for (const { label, commit, prefix } of cases) {
+      let called = false;
+      const result = await verifyEvidence(input({
+        commits: [commit, teamCommit],
+        commitPulls: async () => {
+          called = true;
+          return outsidePullList;
+        },
+      }));
+      expect(result.ok, label).toBe(false);
+      expect(called, `${label} should not even consult commits/<sha>/pulls`).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(new RegExp(`${prefix}.*Agent trailer`, "i"));
+    }
+  });
+
+  test("F9d. fails closed with error status when commits/<sha>/pulls returns HTTP 503", async () => {
+    const teamCommit = clone(fixture.commits[0]);
+    const outsideCommit = {
+      sha: "7".repeat(40),
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): outside commit" },
+    };
+    const runCli = async (env: NodeJS.ProcessEnv) => {
+      const proc = Bun.spawn(["bun", resolve(root, "scripts/merge-evidence.ts"), "--rules", resolve(root, ".github/merge-evidence-rules.json")], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+      return { stderr, code };
+    };
+    await withMockGitHub(
+      defaultMockHandler({
+        commitsResponse: () => Response.json([outsideCommit, teamCommit]),
+        commitPullsResponse: () => Response.json({ message: "Service Unavailable" }, { status: 503 }),
+      }),
+      async (env, calls) => {
+        const res = await runCli(env);
+        expect(res.code).toBe(2);
+        expect(res.stderr).toMatch(/503/);
+        const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+        expect((post?.body as { state?: string; description?: string })?.state).toBe("error");
+        expect((post?.body as { description?: string })?.description).toMatch(/503/);
+      },
+    );
+  });
+
+  test("F10. reconciles the remaining PR on merge-evidence when a sibling sharing its SHA closes or moves away", async () => {
+    const siblingClosedPull = {
+      ...clone(fixture.pull),
+      number: 9999,
+      state: "closed",
+      head: { sha: fixture.head, ref: "fix/sibling", repo: { full_name: rules.repository } },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+    };
+    const remainingOpenPull = {
+      ...clone(fixture.pull),
+      head: { sha: fixture.head, ref: "fix/main-pr", repo: { full_name: rules.repository } },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+    };
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-depart-"));
+    const closeEventPath = join(dir, "close-event.json");
+    writeFileSync(closeEventPath, JSON.stringify({
+      workflow_run: {
+        event: "pull_request",
+        path: ".github/workflows/pr-policy-signal.yml",
+        conclusion: "success",
+        repository: { full_name: rules.repository },
+        head_repository: { id: 1, full_name: rules.repository },
+        head_branch: "fix/sibling",
+        head_sha: fixture.head,
+        pull_requests: [{ number: 9999 }],
+      },
+    }));
+    try {
+      await withMockGitHub(
+        (req, url) => {
+          if (url.pathname.endsWith("/pulls/9999")) return Response.json(siblingClosedPull);
+          if (url.pathname.endsWith(`/pulls/${fixture.pull.number}`)) return Response.json(remainingOpenPull);
+          if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") {
+            return Response.json([remainingOpenPull]);
+          }
+          return defaultMockHandler()(req, url);
+        },
+        async (env, calls) => {
+          const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: closeEventPath });
+          expect(code).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string })?.state).toBe("success");
+        },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("F11. wakes merge-evidence when outside-PR CI completes and publishes success on the fork head", async () => {
+    const outsidePull = {
+      ...clone(fixture.pull),
+      author_association: "FIRST_TIME_CONTRIBUTOR",
+      user: { login: "alice-contributor", type: "User" },
+      base: { ...clone(fixture.pull.base), repo: { full_name: rules.repository } },
+      head: { sha: fixture.head, ref: "fix/typo", repo: { id: 777, full_name: "alice-contributor/material", fork: true } },
+    };
+    const outsideCommit = {
+      sha: fixture.head,
+      parents: [{ sha: "0".repeat(40) }],
+      author: { login: "alice-contributor" },
+      committer: { login: "alice-contributor" },
+      commit: { message: "fix(button): fix typo in aria label" },
+    };
+    const matchingForkCiRun = {
+      ...clone(fixture.runs["12345678"]),
+      event: "pull_request",
+      path: ".github/workflows/ci.yml",
+      head_branch: "fix/typo",
+      head_repository: { id: 777, full_name: "alice-contributor/material" },
+      pull_requests: [],
+    };
+    const ciJobs = [
+      ...fixture.jobs["12345678"],
+      { name: "changes", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const dir = mkdtempSync(join(tmpdir(), "merge-evidence-ci-wake-"));
+    const ciEventPath = join(dir, "ci-event.json");
+    writeFileSync(ciEventPath, JSON.stringify({
+      workflow_run: {
+        event: "pull_request",
+        path: ".github/workflows/ci.yml",
+        conclusion: "success",
+        repository: { full_name: rules.repository },
+        head_repository: { full_name: "alice-contributor/material" },
+        head_branch: "fix/typo",
+        head_sha: fixture.head,
+        pull_requests: [],
+      },
+    }));
+    try {
+      await withMockGitHub(
+        (req, url) => {
+          if (url.pathname.endsWith(`/pulls/${outsidePull.number}`)) return Response.json(outsidePull);
+          if (url.pathname.endsWith("/pulls") && url.searchParams.get("state") === "open") return Response.json([outsidePull]);
+          if (url.pathname.endsWith(`/pulls/${outsidePull.number}/commits`)) return Response.json([outsideCommit]);
+          if (url.pathname.endsWith("/actions/workflows/ci.yml/runs")) return Response.json({ workflow_runs: [matchingForkCiRun] });
+          if (url.pathname.includes("/actions/runs/12345678/jobs")) return Response.json({ total_count: ciJobs.length, jobs: ciJobs });
+          return defaultMockHandler()(req, url);
+        },
+        async (env, calls) => {
+          const code = await main({ ...env, GITHUB_EVENT_NAME: "workflow_run", GITHUB_EVENT_PATH: ciEventPath });
+          expect(code).toBe(0);
+          const post = calls.find(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`));
+          expect((post?.body as { state?: string })?.state).toBe("success");
+        },
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("F12. documents fork signal/comment concurrency split and skips stale publish when pull.updated_at advances", async () => {
+    const workflow = readFileSync(resolve(root, ".github/workflows/merge-evidence.yml"), "utf8");
+    expect(workflow).toMatch(/issue_comment/i);
+    expect(workflow).toMatch(/updated_at/i);
+
+    let pullGets = 0;
+    await withMockGitHub(
+      defaultMockHandler({
+        pullResponses: () => {
+          pullGets++;
+          return Response.json({
+            ...clone(fixture.pull),
+            updated_at: pullGets === 1 ? "2026-12-20T22:00:00Z" : "2026-12-20T22:00:05Z",
+          });
+        },
+      }),
+      async (env, calls) => {
+        const code = await main(env);
+        expect(code).toBe(0);
+        expect(pullGets).toBe(2);
+        expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(false);
+      },
+    );
+  });
+
+  test("F13. release-bot PRs from this repo on RELEASE_BOT_BRANCH are internal (never outside): #2018 at 054f86048 before signs fails; release/3.22.0 needs signs without 'author lab unknown'; fork PR with same branch name stays outside", async () => {
+    const head2018 = "054f86048ff6309fbda8c9dcf4f092f56200f66f";
+    const next2018 = "8ee4554415c240babd54e1cbe169b77a0b8a17dc";
+    const main2018 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
+    const greenPrCiRun = {
+      id: 50769405699,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head2018,
+      head_branch: "forward-merge/v3.21.1",
+      head_repository: { id: 1, full_name: rules.repository },
+      pull_requests: [{ number: 2018 }],
+      status: "completed",
+      conclusion: "success",
+    };
+    const ciJobs = [
+      { name: "changes", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const gateLogFor = (head: string, next: string) =>
+      gateLog(body =>
+        body
+          .replaceAll(fixture.head, head)
+          .replaceAll("c3d4e5f60718293a4b5c6d7e8f90123456789012", next)
+          .replaceAll("Full CI: 12345678", "Full CI: 50769405699"),
+      );
+
+    // 1. #2018 at 054f86048 before its signs: github-actions[bot] with author_association=CONTRIBUTOR
+    //    and a green pull_request CI run + human gate log, NO reviewer signatures -> must FAIL!
+    const ev2018Unsigned = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2018,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next2018,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/fab.scss"],
+      commits: [
+        {
+          sha: "7981e5ab0660e5648fb2d0589118b4b0b3ec984f",
+          parents: [{ sha: "fa5b0812358fa37c8e65cd16836456e4820bb505" }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): new head for a complete 3.21.1 gate log\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }, { sha: main2018 }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 1,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head2018, next2018),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [greenPrCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => greenPrCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(ev2018Unsigned.ok).toBe(false);
+    expect(ev2018Unsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    // 2. Release-bot release/3.22.0 PR into main with only a verified bot commit:
+    //    must require signatures and must NOT raise 'author lab unknown'.
+    const head3220 = "abcdef0123456789abcdef0123456789abcdef01";
+    const mainTip = "1111111111111111111111111111111111111111";
+    const releaseCiRun = { ...greenPrCiRun, head_sha: head3220, head_branch: "release/3.22.0", pull_requests: [{ number: 2099 }] };
+    const releaseInput: EvidenceInput = {
+      rules,
+      head: head3220,
+      pull: {
+        number: 2099,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "main", sha: mainTip },
+        head: { ref: "release/3.22.0", sha: head3220, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: mainTip,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [
+        {
+          sha: head3220,
+          parents: [{ sha: mainTip }],
+          author: { login: "github-actions[bot]", type: "Bot" },
+          commit: {
+            message: "release: bump material to 3.22.0\n\nAgent: GitHub Actions · release-prepare",
+            verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 2,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head3220, mainTip),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [releaseCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => releaseCiRun,
+      runJobs: () => ciJobs,
+    };
+    const evReleaseUnsigned = await verifyEvidence(releaseInput);
+    expect(evReleaseUnsigned.ok).toBe(false);
+    expect(evReleaseUnsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/author lab unknown/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/gate log signature lab/i);
+
+    const evReleaseSigned = await verifyEvidence({
+      ...releaseInput,
+      comments: [
+        ...releaseInput.comments,
+        {
+          id: 3,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Grok 4.7 · reviewer`,
+          created_at: "2026-12-21T09:21:00Z",
+        },
+        {
+          id: 4,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Mistral Large 3 · reviewer`,
+          created_at: "2026-12-21T09:22:00Z",
+        },
+      ],
+    });
+    expect(evReleaseSigned.ok, evReleaseSigned.gaps.join("\n")).toBe(true);
+
+    // 3. Fork PR with the same branch name stays outside (passes with green pull_request CI run, no internal gate log).
+    const forkCiRun = {
+      ...greenPrCiRun,
+      head_repository: { id: 2, full_name: "contributor/material" },
+      pull_requests: [{ number: 2100 }],
+    };
+    const evFork = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2100,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 2, full_name: "contributor/material" } },
+      },
+      branchTip: next2018,
+      changedFiles: ["README.md"],
+      commits: [
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }],
+          author: { login: "contributor" },
+          commit: { message: "docs: fork tweak" },
+        },
+      ],
+      comments: [],
+      reviews: [],
+      headRuns: [forkCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => forkCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(evFork.ok, evFork.gaps.join("\n")).toBe(true);
+  });
+});

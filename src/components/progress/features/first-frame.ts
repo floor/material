@@ -22,8 +22,8 @@ import { circularIndeterminateFrame, shapeWave, waveAmplitudeTarget } from "./mo
 
 const varColor = (name: string, fallback: string): string => `var(--${PREFIX}-${name}, ${fallback})`;
 
-/** The theme's roles, with the canvas's fallbacks (features/colors.ts) */
-const COLORS = {
+/** The theme's roles, with the canvas's fallbacks (features/colors.ts); read at paint time so the active prefix applies. */
+const colors = () => ({
   indicator: varColor("sys-color-primary", "#6750A4"),
   track: varColor("sys-color-secondary-container", "#E8DEF8"),
   stop: varColor("sys-color-primary", "#6750A4"),
@@ -32,7 +32,7 @@ const COLORS = {
     "sys-color-secondary-container",
     "#E8DEF8"
   )})`,
-} as const;
+});
 
 const setStyle = (element: Element, declarations: string): void =>
   element.setAttribute("style", declarations);
@@ -109,7 +109,7 @@ const appendWaveBar = (
   setStyle(
     element,
     `position:absolute;inset-block-start:${bar.top}px;inset-inline-start:${bar.left};` +
-      `width:calc(${end} - ${bar.left});height:${bar.height}px;background-color:${COLORS.indicator};` +
+      `width:calc(${end} - ${bar.left});height:${bar.height}px;background-color:${colors().indicator};` +
       `--${PREFIX}-first-frame-wave-ltr:url("${bar.ltr}");--${PREFIX}-first-frame-wave-rtl:url("${bar.rtl}")`
   );
   element.setAttribute("data-mtrl-first-frame-wave", "");
@@ -162,6 +162,7 @@ export interface LinearFirstFrame {
  * stylesheet's 4dp inset, the same content box the canvas fills.
  */
 export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDivElement => {
+  const palette = colors();
   const root = container(
     doc,
     `position:absolute;inset-block-start:0;inset-inline:${PROGRESS_MEASUREMENTS.LINEAR.EDGE_INSET}px;` +
@@ -177,20 +178,20 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
 
   if (frame.indeterminate) {
     // At t = 0 every keyframe is at 0: the frame is the whole track
-    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: palette.track, top, height: frame.strokeWidth });
     return root;
   }
 
   // The drawing skips the track once its start is past the end (progress 1)
   if (progress < 1) {
-    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: COLORS.track, top, height: frame.strokeWidth });
+    appendFlatBar(doc, root, { left: trackLeft, to: 1, background: palette.track, top, height: frame.strokeWidth });
   }
 
   if (frame.buffer > progress) {
     appendFlatBar(doc, root, {
       left: trackLeft,
       to: Math.min(1, frame.buffer),
-      background: COLORS.buffer,
+      background: palette.buffer,
       top,
       height: frame.strokeWidth,
     });
@@ -215,9 +216,9 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
         frame.height / 2 +
         amplitude *
           shapeWave((Math.sin((2 * Math.PI * cap) / PROGRESS_WAVE.LINEAR.WAVELENGTH)), PROGRESS_WAVE.LINEAR.POWER);
-      root.appendChild(circleElement(doc, { top: y - cap, size: frame.strokeWidth, fill: COLORS.indicator, start: "0px" }));
+      root.appendChild(circleElement(doc, { top: y - cap, size: frame.strokeWidth, fill: palette.indicator, start: "0px" }));
     } else {
-      appendFlatBar(doc, root, { left: "0px", to: progress, background: COLORS.indicator, top, height: frame.strokeWidth });
+      appendFlatBar(doc, root, { left: "0px", to: progress, background: palette.indicator, top, height: frame.strokeWidth });
     }
   }
 
@@ -225,7 +226,7 @@ export const linearFirstFrame = (doc: Document, frame: LinearFirstFrame): HTMLDi
     const size = Math.min(PROGRESS_MEASUREMENTS.LINEAR.STOP_INDICATOR, frame.strokeWidth);
     const offset = Math.min((frame.strokeWidth - size) / 2, PROGRESS_MEASUREMENTS.LINEAR.STOP_TRAILING_SPACE);
     root.appendChild(
-      circleElement(doc, { top: (frame.height - size) / 2, size, fill: COLORS.stop, end: `${offset}px` })
+      circleElement(doc, { top: (frame.height - size) / 2, size, fill: palette.stop, end: `${offset}px` })
     );
   }
 
@@ -293,6 +294,7 @@ const arcPath = (
 
 /** The circular indicator's first frame, at the size the canvas is given */
 export const circularFirstFrame = (doc: Document, frame: CircularFirstFrame): SVGSVGElement => {
+  const palette = colors();
   const { size, strokeWidth } = frame;
   const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("data-mtrl-first-frame", "");
@@ -332,14 +334,14 @@ export const circularFirstFrame = (doc: Document, frame: CircularFirstFrame): SV
     const start = (rotation * Math.PI) / 180;
     const arcSweep = sweep * TWO_PI;
     const gap = Math.min(arcSweep, gapSweep);
-    path(arcPath(centre, centre, radius, start + arcSweep + gap, TWO_PI - arcSweep - gap * 2), COLORS.track);
-    path(arcPath(centre, centre, radius, start, arcSweep, wave), COLORS.indicator);
+    path(arcPath(centre, centre, radius, start + arcSweep + gap, TWO_PI - arcSweep - gap * 2), palette.track);
+    path(arcPath(centre, centre, radius, start, arcSweep, wave), palette.indicator);
     return svg;
   }
 
   const sweep = progress * TWO_PI;
   const gap = Math.min(sweep, gapSweep);
-  path(arcPath(centre, centre, radius, START_ANGLE + sweep + gap, TWO_PI - sweep - gap * 2), COLORS.track);
-  path(arcPath(centre, centre, radius, START_ANGLE, sweep, wave), COLORS.indicator);
+  path(arcPath(centre, centre, radius, START_ANGLE + sweep + gap, TWO_PI - sweep - gap * 2), palette.track);
+  path(arcPath(centre, centre, radius, START_ANGLE, sweep, wave), palette.indicator);
   return svg;
 };
