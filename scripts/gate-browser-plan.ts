@@ -79,5 +79,6 @@ export function planBrowserChecks(
 }
 
 export function noBrowserUnitsResult(check: BrowserCheckPlan): string {
-  return `n/a: no Playwright units for ${check.engines.join(" ")}`;
+  const reasons = [...new Set(check.omitted.map(({ file, reason }) => `${file} ${reason}`))];
+  return `n/a: no Playwright units for ${check.engines.join(" ")} (${reasons.join(", ")})`;
 }

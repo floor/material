@@ -58,12 +58,12 @@ test("gate logs cover each check once and verify a no-unit row from the plan", (
   const log = renderGateLog({ ...options, records });
   expect(log).toContain("| browser | `bun run alpha` | pass | 30 |");
   expect(log).toContain("| browser | `bun run beta` | pass | 20 |");
-  expect(log).toContain("| browser | `bun run gamma` | n/a: no Playwright units for firefox | 0 |");
+  expect(log).toContain("| browser | `bun run gamma` | n/a: no Playwright units for firefox (browser-checks/tagged.pw.ts does not name firefox) | 0 |");
   expect(log.match(/\| `bun run alpha` \|/g)).toHaveLength(1);
   expect(verifyGateLogCoverage(log, jobs, rules, { browserPlan }).ok).toBe(true);
   expect(verifyGateLogCoverage(log, jobs, rules).ok).toBe(false);
   expect(verifyGateLogCoverage(log.replace("units for firefox", "units for webkit"), jobs, rules, { browserPlan }).ok).toBe(false);
-  expect(verifyGateLogCoverage(log.replace("units for firefox | 0", "units for firefox | 2"), jobs, rules, { browserPlan }).ok).toBe(false);
+  expect(verifyGateLogCoverage(log.replace("does not name firefox) | 0", "does not name firefox) | 2"), jobs, rules, { browserPlan }).ok).toBe(false);
   expect(() => renderGateLog({ ...options, records: records.slice(1) })).toThrow("Incomplete or unexpected");
   expect(() => renderGateLog({ ...options, records: [...records, records[0]!] })).toThrow("Incomplete or unexpected");
   const failed = renderGateLog({ ...options, records: records.map((record) =>
@@ -74,23 +74,28 @@ test("gate logs cover each check once and verify a no-unit row from the plan", (
 test("the configured planner falls back on an older checkout and commands mode can override it", () => {
   const cwd = mkdtempSync(join(tmpdir(), "gate-browser-fallback-"));
   try {
+    expect(Bun.spawnSync(["git", "init", "-q"], { cwd }).exitCode).toBe(0);
+    expect(Bun.spawnSync(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-q", "--allow-empty", "-m", "fixture"], { cwd }).exitCode).toBe(0);
+    const checkoutHead = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd }).stdout.toString().trim();
     const config = join(cwd, "merge-gate.json");
     const plan = join(cwd, "plan.json");
-    const out = join(cwd, "runs.jsonl");
     const command = "bun -e 'console.log(123)'";
     writeFileSync(config, JSON.stringify({ browserRunner: "planner", lanes: 4 }));
-    writeFileSync(plan, JSON.stringify({ base, head, jobs: [{ check: "fixture:check", command, engine: "chromium" }] }));
-    const run = (flags: string[]) => Bun.spawnSync([
+    writeFileSync(plan, JSON.stringify({ base, head: checkoutHead, jobs: [{ check: "fixture:check", command, engine: "chromium" }] }));
+    const oldOut = join(cwd, "old.jsonl");
+    const overrideOut = join(cwd, "override.jsonl");
+    const run = (out: string, flags: string[]) => Bun.spawnSync([
       process.execPath, resolve("scripts/gate-log.ts"), "run", "--plan", plan, "--out", out,
       "--config", config, "--only", "browser", ...flags,
     ], { cwd, stdout: "pipe", stderr: "pipe" });
-    const old = run([]);
+    const old = run(oldOut, []);
     expect(old.exitCode, old.stderr.toString()).toBe(0);
     mkdirSync(join(cwd, "browser-checks"));
     writeFileSync(join(cwd, "browser-checks", "timings.ts"), "");
-    const override = run(["--browser-runner", "commands"]);
+    const override = run(overrideOut, ["--browser-runner", "commands"]);
     expect(override.exitCode, override.stderr.toString()).toBe(0);
-    expect(parseRunRecords(readFileSync(out, "utf8")).map(({ command, exitCode, planner }) => [command, exitCode, planner]))
+    expect([oldOut, overrideOut].flatMap((out) => parseRunRecords(readFileSync(out, "utf8").trimEnd().split("\n").slice(1, -1).join("\n")))
+      .map(({ command, exitCode, planner }) => [command, exitCode, planner]))
       .toEqual([[command, 0, undefined], [command, 0, undefined]]);
   } finally {
     rmSync(cwd, { force: true, recursive: true });

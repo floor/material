@@ -18,7 +18,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pack, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import { GROUPS } from "./ci-checks";
-import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan } from "./gate-browser-plan";
+import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
+import { planDigest, readRunEvidence, RUN_SCOPES, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { guardCommand, PACKAGE_JOB_CHECKS, type BrowserSpec } from "./guard-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
@@ -674,139 +675,112 @@ function browserPlanAtHead(jobs: readonly GuardJob[], head: string): BrowserGate
     return result.stdout.toString();
   };
   const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
-  return planBrowserChecks(withBrowserSpecs(jobs, scripts), read);
+  const data = Bun.spawnSync(["git", "show", `${head}:browser-checks/timings.json`], { stdout: "pipe", stderr: "pipe" });
+  const timings = data.exitCode === 0 ? JSON.parse(data.stdout.toString()) as Timings : {};
+  return planBrowserChecks(withBrowserSpecs(jobs, scripts), read, timings);
 }
 
-function browserRunner(flags: ReadonlyMap<string, string[]>): { mode: "commands" | "planner"; lanes: number } {
+function browserRunner(flags: ReadonlyMap<string, string[]>): RunMode {
   const configPath = flags.get("config")?.[0];
   const config = configPath
-    ? JSON.parse(readFileSync(configPath, "utf8")) as { browserRunner?: string; lanes?: number }
+    ? JSON.parse(readFileSync(configPath, "utf8")) as { browserRunner?: string }
     : {};
   const mode = flags.get("browser-runner")?.[0] ?? config.browserRunner ?? "commands";
   if (mode !== "commands" && mode !== "planner") throw new Error(`Unknown browser runner: ${mode}`);
-  const lanes = config.lanes ?? 4;
-  if (!Number.isSafeInteger(lanes) || lanes < 1) throw new Error(`Invalid browser lane count: ${lanes}`);
-  return { mode, lanes };
+  return mode;
+}
+
+function scheduleLane(
+  jobs: readonly GuardJob[],
+  scope: RunScope,
+  part: number,
+  parts: number,
+  browserPlan?: BrowserGatePlan,
+): { commands: GuardJob[]; units: BrowserGateUnit[]; empty: string[]; items: RunItem[] } {
+  const seen = new Set<string>();
+  const eligible = jobs.filter((job) => {
+    const gate = gateOfJob(job);
+    if (scope !== "all" && scope !== gate && !(scope === "non-browser" && gate !== "browser")
+      && !(scope === "static" && gate === "build")) return false;
+    if (browserPlan?.checks.has(job.command) || seen.has(job.command)) return false;
+    seen.add(job.command);
+    return true;
+  });
+  const size = Math.ceil(eligible.length / parts);
+  const commands = eligible.slice((part - 1) * size, part * size);
+  const units = browserPlan ? pack(browserPlan.units, parts)[part - 1]! : [];
+  const empty = browserPlan && part === 1
+    ? [...browserPlan.checks].filter(([, check]) => !check.units.size).map(([command]) => command)
+    : [];
+  const items: RunItem[] = [
+    ...commands.map(({ command }): RunItem => [command]),
+    ...empty.map((command): RunItem => [command, null]),
+    ...units.flatMap((unit) => unit.commands.map((command): RunItem => [command, unit.spec])),
+  ];
+  return { commands, units, empty, items };
 }
 
 async function runBrowserLanes(
   browserPlan: BrowserGatePlan,
   head: string,
-  outPath: string,
+  record: (result: RunRecord) => void,
   env: Record<string, string | undefined>,
-  lanes: number,
-  part?: number,
+  units: BrowserGateUnit[],
+  empty: string[],
+  part: number,
+  parts: number,
 ): Promise<number> {
-  if (part === undefined || part === 1) {
+  if (part === 1) {
     for (const [command, check] of browserPlan.checks) {
       for (const { file, engine, reason } of check.omitted) console.log(`NONE\t${file}\t${engine}\t${reason}\t${command}`);
-      if (check.units.size) continue;
-      const record: RunRecord = {
-        command, exitCode: 0, seconds: 0, gate: "browser", planner: { head, unit: null },
-      };
-      appendFileSync(outPath, `${JSON.stringify(record)}\n`);
     }
   }
-  let failed = false;
-  for (const [index, units] of pack(browserPlan.units, lanes).entries()) {
-    if (part !== undefined && part !== index + 1) continue;
-    const started = performance.now();
-    let failedUnits = 0;
-    for (const unit of units) {
-      const result = await runUnit(unit.file, unit.engine, { grep: unit.grep, cwd: process.cwd(), env });
-      const exitCode = unitFailed(result.status) ? 1 : 0;
-      failedUnits += exitCode;
-      console.log(`UNIT\t${unit.file}\t${unit.engine}\t${result.status}\t${result.seconds.toFixed(1)}\t${result.message}`);
-      for (const command of unit.commands) {
-        const record: RunRecord = {
-          command, exitCode, seconds: Math.round(result.seconds), gate: "browser", planner: { head, unit: unit.spec },
-        };
-        appendFileSync(outPath, `${JSON.stringify(record)}\n`);
-      }
+  for (const command of empty) record({ command, exitCode: 0, seconds: 0, gate: "browser", planner: { head, unit: null } });
+  const started = performance.now();
+  let failedUnits = 0;
+  for (const unit of units) {
+    const result = await runUnit(unit.file, unit.engine, { grep: unit.grep, cwd: process.cwd(), env });
+    const exitCode = unitFailed(result.status) ? 1 : 0;
+    failedUnits += exitCode;
+    console.log(`UNIT\t${unit.file}\t${unit.engine}\t${result.status}\t${result.seconds.toFixed(1)}\t${result.message}`);
+    for (const command of unit.commands) {
+      record({ command, exitCode, seconds: Math.round(result.seconds), gate: "browser", planner: { head, unit: unit.spec } });
     }
-    const seconds = Math.round((performance.now() - started) / 1000);
-    const expected = Math.round(units.reduce((total, unit) => total + unit.seconds, 0));
-    console.log(`LANE\t${index + 1}/${lanes}\t${units.length} units\t${seconds}s\texpected ${expected}s\t${failedUnits} failed`);
-    failed ||= failedUnits > 0;
   }
-  return failed ? 1 : 0;
+  const seconds = Math.round((performance.now() - started) / 1000);
+  const expected = Math.round(units.reduce((total, unit) => total + unit.seconds, 0));
+  console.log(`LANE\t${part}/${parts}\t${units.length} units\t${seconds}s\texpected ${expected}s\t${failedUnits} failed`);
+  return failedUnits ? 1 : 0;
 }
 
-async function runSubcommand(argv: readonly string[]): Promise<number> {
-  const { flags } = parseFlags(argv);
-  const planPath = flags.get("plan")?.[0];
-  const outPath = flags.get("out")?.[0];
-  if (!planPath || !outPath) {
-    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only non-browser|browser] [--chunk <i/n>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
-    return 2;
-  }
-  const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
-  const only = flags.get("only")?.[0];
-  const runner = browserRunner(flags);
-  const chunkSpec = flags.get("chunk")?.[0];
-  let part: number | undefined;
-  let lanes = runner.lanes;
-  if (chunkSpec) {
-    const match = /^(\d+)[/](\d+)$/.exec(chunkSpec);
-    if (!match || Number(match[1]) < 1 || Number(match[1]) > Number(match[2]) || !Number.isSafeInteger(Number(match[2]))) {
-      console.error(`Invalid --chunk ${chunkSpec}; expected i/n (1-indexed)`);
-      return 2;
-    }
-    part = Number(match[1]);
-    lanes = Number(match[2]);
-  }
-  let browserPlan: BrowserGatePlan | undefined;
-  if (runner.mode === "planner" && only !== "non-browser" && existsSync("browser-checks/timings.ts")) {
-    const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
-    if (actual.exitCode !== 0 || actual.stdout.toString().trim() !== plan.head) {
-      throw new Error(`Playwright planner needs a checkout at ${plan.head}`);
-    }
-    const timingsPath = "browser-checks/timings.json";
-    const timings = existsSync(timingsPath) ? JSON.parse(readFileSync(timingsPath, "utf8")) as Timings : {};
-    const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
-    browserPlan = planBrowserChecks(withBrowserSpecs(plan.jobs, scripts), (file) => readFileSync(file, "utf8"), timings);
-  }
-
-  // The commands path retains the existing command boundaries and declared engines.
-  const seen = new Set<string>();
-  let jobs = plan.jobs.filter((job) => {
-    if (only === "browser" && job.engine === null) return false;
-    if (only === "non-browser" && job.engine !== null) return false;
-    if (browserPlan?.checks.has(job.command)) return false;
-    if (seen.has(job.command)) return false;
-    seen.add(job.command);
-    return true;
-  });
-
-  if (part !== undefined) {
-    const size = Math.ceil(jobs.length / lanes);
-    jobs = jobs.slice((part - 1) * size, part * size);
-  }
-
-  const runEnv = buildRunEnv(process.env, plan.head);
-
+function runCommands(
+  jobs: readonly GuardJob[],
+  base: string,
+  env: Record<string, string | undefined>,
+  record: (result: RunRecord) => void,
+): number {
   for (const job of jobs) {
     const gate = gateOfJob(job);
     const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
     const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
-      ? preparePrototypeBaseline(plan.base, process.cwd(), runEnv)
+      ? preparePrototypeBaseline(base, process.cwd(), env)
       : null;
     try {
       const t0 = Date.now();
       const child = Bun.spawnSync(["sh", "-c", job.command], {
         stdout: "pipe",
         stderr: "pipe",
-        env: runEnv,
+        env,
       });
       const seconds = Math.round((Date.now() - t0) / 1000);
-      const record: RunRecord = {
+      const result: RunRecord = {
         command: job.command,
-        exitCode: child.exitCode,
+        exitCode: child.exitCode ?? 1,
         seconds,
         gate,
         ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
       };
-      appendFileSync(outPath, `${JSON.stringify(record)}\n`);
+      record(result);
       const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
       console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
       if (child.exitCode !== 0) {
@@ -818,7 +792,57 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
       cleanupBaseline?.();
     }
   }
-  return browserPlan ? runBrowserLanes(browserPlan, plan.head, outPath, runEnv, lanes, part) : 0;
+  return 0;
+}
+
+async function runSubcommand(argv: readonly string[]): Promise<number> {
+  const { flags } = parseFlags(argv);
+  const planPath = flags.get("plan")?.[0];
+  const outPath = flags.get("out")?.[0];
+  if (!planPath || !outPath) {
+    console.error("Usage: bun scripts/gate-log.ts run --plan <guard.json> --out <results.jsonl> [--only static|tests|package|browser|non-browser] [--chunk <i/n>] [--browser-runner commands|planner] [--config <merge-gate.json>]");
+    return 2;
+  }
+  const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
+  const scope = RUN_SCOPES.find((name) => name === (flags.get("only")?.[0] ?? "all"));
+  if (!scope) throw new Error(`Unknown run scope: ${flags.get("only")?.[0]}`);
+  const chunk = flags.get("chunk")?.[0] ?? "1/1";
+  const match = /^(\d+)[/](\d+)$/.exec(chunk);
+  const part = Number(match?.[1]);
+  const parts = Number(match?.[2]);
+  if (!Number.isSafeInteger(part) || !Number.isSafeInteger(parts) || part < 1 || part > parts) {
+    throw new Error(`Invalid run chunk ${chunk}; expected i/n (1-indexed)`);
+  }
+
+  const actual = Bun.spawnSync(["git", "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
+  if (actual.exitCode !== 0 || actual.stdout.toString().trim() !== plan.head) {
+    throw new Error(`Gate run needs a checkout at ${plan.head}`);
+  }
+  const comparison: GuardComparisonRef = { base: plan.base, branch: flags.get("branch")?.[0] ?? "next", head: plan.head };
+  const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
+  const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
+  const wanted = browserRunner(flags);
+  const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
+    ? browserPlanAtHead(jobs, plan.head)
+    : undefined;
+  const scheduled = scheduleLane(jobs, scope, part, parts, browserPlan);
+  const start: RunStart = {
+    type: "start", head: plan.head, base: plan.base, digest: planDigest(plan),
+    mode: browserPlan ? "planner" : "commands", scope, part, parts, items: scheduled.items,
+  };
+  writeFileSync(outPath, `${JSON.stringify(start)}\n`, { flag: "wx" });
+  let count = 0;
+  const record = (result: RunRecord): void => {
+    appendFileSync(outPath, `${JSON.stringify(result)}\n`);
+    count++;
+  };
+  const env = buildRunEnv(process.env, plan.head);
+  const commandExit = runCommands(scheduled.commands, plan.base, env, record);
+  const exitCode = commandExit || (browserPlan
+    ? await runBrowserLanes(browserPlan, plan.head, record, env, scheduled.units, scheduled.empty, part, parts)
+    : 0);
+  appendFileSync(outPath, `${JSON.stringify({ type: "end", count })}\n`);
+  return exitCode;
 }
 
 function renderSubcommand(argv: readonly string[]): number {
@@ -831,22 +855,43 @@ function renderSubcommand(argv: readonly string[]): number {
   const fullCi = flags.get("full-ci")?.[0];
   const outPath = flags.get("out")?.[0];
   const extraPaths = flags.get("extra-runs") ?? [];
+  const extraPlanPath = flags.get("extra-plan")?.[0];
   const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
   const branch = flags.get("branch")?.[0] ?? "next";
   const repo = flags.get("repo")?.[0] ?? "floor/material";
 
   if (!planPath || !lane || !size || !agent || (runPaths.length === 0 && !fullCi)) {
-    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-runs <c.jsonl>] [--out <log.md>]");
+    console.error("Usage: bun scripts/gate-log.ts render --plan <guard.json> --runs <a.jsonl> [--runs <b.jsonl> ...] --lane <fast|core> --size <text> --agent '<Model · role>' [--full-ci <id>] [--full-groups] [--extra-plan <extra.json> --extra-runs <c.jsonl>] [--out <log.md>]");
     return 2;
   }
 
   const plan = JSON.parse(readFileSync(planPath, "utf8")) as GuardPlan;
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
-  const records = runPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
-  const extraRecords = extraPaths.flatMap((p) => parseRunRecords(readFileSync(p, "utf8")));
+  let browserPlan: BrowserGatePlan | undefined;
+  const records = readRunEvidence(runPaths, plan, (header) => {
+    if (header.mode === "planner") {
+      if (header.scope !== "all" && header.scope !== "browser") throw new Error("planner evidence must include browser work");
+      browserPlan ??= browserPlanAtHead(jobs, plan.head);
+    }
+    return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined).items;
+  }, parseRunRecords);
+  let extraRecords: RunRecord[] = [];
+  if (extraPaths.length || extraPlanPath) {
+    if (!extraPlanPath || !extraPaths.length) throw new Error("--extra-runs and --extra-plan must be supplied together");
+    const extraPlan = JSON.parse(readFileSync(extraPlanPath, "utf8")) as GuardPlan;
+    if (extraPlan.head !== plan.head || extraPlan.base !== plan.base) throw new Error(`${extraPlanPath}: extra plan head or base differs`);
+    const planned = new Set(jobs.map((job) => job.command));
+    if (extraPlan.jobs.some((job) => planned.has(job.command))) throw new Error(`${extraPlanPath}: extra plan overlaps the guard plan`);
+    extraRecords = readRunEvidence(extraPaths, extraPlan, (header) => {
+      if (header.mode !== "commands") throw new Error("extra evidence must use commands mode");
+      return scheduleLane(extraPlan.jobs, header.scope, header.part, header.parts).items;
+    }, parseRunRecords);
+    const recorded = new Set(extraRecords.map((record) => record.command));
+    const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
+    if (missing) throw new Error(`${extraPlanPath}: missing extra evidence for ${missing.command}`);
+  }
   const signature = agent.startsWith("**Agent:**") ? agent : `**Agent:** ${agent}`;
-  const browserPlan = records.some((record) => record.planner) ? browserPlanAtHead(jobs, plan.head) : undefined;
   const markdown = renderGateLog({
     base: plan.base,
     head: plan.head,
@@ -860,6 +905,14 @@ function renderSubcommand(argv: readonly string[]): number {
     fullCiCheck: fullCi ? (id, head) => verifyFullCiRun(id, head, repo) : undefined,
     browserPlan,
   });
+
+  const enginesByUnit = new Map(browserPlan?.units.map((unit) => [unit.spec, unit.engine]));
+  const failedEngines = new Set<string>();
+  for (const { command, exitCode, planner } of records) {
+    const engine = planner?.unit && enginesByUnit.get(planner.unit);
+    if (engine && exitCode !== 0) failedEngines.add(`${command} failed in ${engine}`);
+  }
+  for (const failure of failedEngines) console.error(failure);
 
   if (outPath) writeFileSync(outPath, markdown);
   else process.stdout.write(markdown);
@@ -900,8 +953,10 @@ function verifySubcommand(argv: readonly string[]): number {
 
   const fullGroups = flags.has("full-groups") || flags.get("release")?.[0] === "minor";
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
+  if (plan.head !== preliminary.head || plan.base !== (baseOverride ?? preliminary.next)) {
+    throw new Error("Gate log head or base does not match the plan");
+  }
   const needsBrowserPlan = preliminary.rows.some((row) => row.result.startsWith(NO_PLAYWRIGHT_UNITS));
-  if (needsBrowserPlan && plan.head !== preliminary.head) throw new Error("Playwright evidence does not match the gate log head");
   const browserPlan = needsBrowserPlan
     ? browserPlanAtHead(fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs, plan.head)
     : undefined;
