@@ -701,8 +701,8 @@ try {
   for (const writeAgain of [false, true]) {
     const opened = await open("", 500);
     const outcome = await opened.page.evaluate(({ markup, writeAgain }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void } };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       let first = true;
       const writes: [string | null, string | null][] = [];
       customElements.define("x-scaffold", class extends Base {
@@ -736,8 +736,8 @@ try {
   for (const first of ["size", "pane"] as const) {
     const opened = await open("", 900);
     await opened.page.evaluate(({ markup, first }) => {
-      type Base = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
-      const Base = customElements.get("m-scaffold") as Base;
+      type BaseConstructor = { new(): ScaffoldElement & { attributeChangedCallback(name: string, old: string | null, value: string | null): void }; observedAttributes: string[] };
+      const Base = customElements.get("m-scaffold") as BaseConstructor;
       const wrap = document.getElementById("wrap") as HTMLElement;
       customElements.define("x-scaffold", class extends Base {
         static override observedAttributes = [...Base.observedAttributes, "size"];
