@@ -547,6 +547,11 @@ export const checkExercises = async (
       const text = await Bun.file(path).text();
       for (const match of text.matchAll(/(?:src|dist)\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/src\/styles\/(?:components|elements)\/_([a-z0-9-]+)\.scss/g)) if (components.has(match[1]!)) refs.add(match[1]!);
+      for (const match of text.matchAll(/dist\/(?:styles|elements\/css|elements)\/([a-z0-9-]+)\.(?:css|js)/g)) {
+        const name = match[1]!;
+        const component = components.has(name) ? name : elements.byFile.get(`src/elements/${name}.ts`);
+        if (component) refs.add(component);
+      }
       for (const match of text.matchAll(/test\/pages\/components\/([a-z0-9-]+)\//g)) if (components.has(match[1]!)) refs.add(match[1]!);
       for (const match of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
         const component = elements.byTag.get(`m-${match[1]!}`);
