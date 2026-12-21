@@ -4,8 +4,8 @@
  * WebKit.
  *
  * Converted from scripts/check-dialog-ssr-upgrade.ts: `measure` is unchanged;
- * the markup and the server start before the test. scripts/check-dialog-afteropen.ts
- * still imports the script, which stays as it was.
+ * the markup and the server start before the test. package.json runs the script
+ * in `dialog-afteropen:check`.
  */
 import assert from "node:assert/strict";
 import { engines, test, type Browser, type BrowserContext } from "./fixtures";

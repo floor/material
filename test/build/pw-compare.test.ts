@@ -136,6 +136,17 @@ describe("the table", () => {
   });
 });
 
+test("each command another script gives a check is one package.json does not give, from a script that names the check", () => {
+  const commands = Object.values((JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> }).scripts).join("\n");
+  const listed = readFileSync("browser-checks/started-by.tsv", "utf8").split("\n").filter((row) => row && !row.startsWith("#")).map((row) => row.split("\t"));
+  expect(listed.length).toBeGreaterThan(0);
+  for (const [name, args, parent] of listed) {
+    expect(args).toStartWith("--");
+    expect(commands).not.toContain(`scripts/check-${name}.ts`);
+    expect(readFileSync(parent!, "utf8")).toContain(`"scripts/check-${name}.ts"`);
+  }
+});
+
 test("the comparison tools' own selftests pass", () => {
   for (const tool of ["compare", "timings"]) {
     const ran = Bun.spawnSync(["bun", `browser-checks/${tool}.ts`, "selftest"], { stdout: "pipe", stderr: "pipe" });

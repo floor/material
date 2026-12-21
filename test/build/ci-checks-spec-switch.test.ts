@@ -170,7 +170,6 @@ describe("the selector, with each check named by its spec instead of its script"
 
   test("the children the specs dropped, which join their parents' commands or are left to a sibling that runs them", () => {
     expect(CHILDREN).toEqual({
-      "dialog-afteropen:check": ["browser-checks/dialog-ssr-upgrade.pw.ts"],
       "scaffold:check": ["browser-checks/scaffold-element.pw.ts", "browser-checks/scaffold-frame.pw.ts"],
     });
     expect(LEFT_TO).toEqual({

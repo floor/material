@@ -132,7 +132,9 @@ const readSurface = async (page: Page, surface: Surface) => page.evaluate((kind)
 /**
  * The surface once it has come to rest: 3 consecutive unchanged 100 ms
  * samples within a 5 s bound, so a single frame stall under CI load cannot
- * exit early (#1609).
+ * exit early (#1609). Each sample is read in an animation frame of the
+ * surface's own window: the glide draws in those frames, so while a busy
+ * machine holds them back an unmoved surface is not yet a surface at rest.
  */
 const restOf = async (page: Page, surface: Surface) => {
   const deadline = Date.now() + 5000;
@@ -140,6 +142,10 @@ const restOf = async (page: Page, surface: Surface) => {
   let stable = 0;
   while (Date.now() < deadline) {
     await page.waitForTimeout(100);
+    await page.evaluate(() => new Promise((done) => {
+      const element = (window as unknown as { surface?: HTMLElement }).surface;
+      (element?.ownerDocument.defaultView ?? window).requestAnimationFrame(done);
+    }));
     const next = await readSurface(page, surface);
     if (next === last) {
       stable++;
