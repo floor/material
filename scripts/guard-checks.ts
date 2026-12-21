@@ -628,6 +628,9 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of ciChecksDiff.checks) {
       add(check, `scripts/ci-checks ${check} added/changed`);
     }
+    if (!testFiles || testFiles.some((file) => /^test\/scripts\/.*\.test\.tsx?$/.test(file))) {
+      add("bun test test/scripts", "scripts/ci-checks entries changed");
+    }
   }
   for (const file of files) {
     const checks = STANDALONE_CHECK_SCRIPTS[file];
