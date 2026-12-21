@@ -645,15 +645,17 @@ describe("fab menu: the scrolling list's shadow room", () => {
     expect(item.isOpen()).toBe(true);
   });
 
-  test("a room click returns focus to the FAB when the list held it", () => {
+  test("a mousedown in the room calls preventDefault so focus stays put, and a room click returns item focus to the FAB", () => {
     const m = scrollable();
     const item = items(m)[0]!;
     item.focus();
     expect(document.activeElement).toBe(item);
-    // A browser moves focus off the list between pointerdown and click.
-    press(m, 108, 160);
-    item.blur();
-    expect(document.activeElement).not.toBe(item);
+    const roomDown = new dom.window.MouseEvent("mousedown", { bubbles: true, composed: true, cancelable: true, clientX: 108, clientY: 160 });
+    m.list.dispatchEvent(roomDown);
+    expect(roomDown.defaultPrevented).toBe(true);
+    const contentDown = new dom.window.MouseEvent("mousedown", { bubbles: true, composed: true, cancelable: true, clientX: 150, clientY: 160 });
+    m.list.dispatchEvent(contentDown);
+    expect(contentDown.defaultPrevented).toBe(false);
     click(m, 108, 160);
     expect(m.isOpen()).toBe(false);
     expect(document.activeElement).toBe(m.fab);

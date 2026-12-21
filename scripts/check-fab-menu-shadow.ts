@@ -197,6 +197,18 @@ const focusFirstItem = (page: Page, api: "factory" | "element"): Promise<boolean
     return scope.activeElement === item;
   }, { api });
 
+const focusFab = (page: Page, api: "factory" | "element"): Promise<boolean> =>
+  page.evaluate(({ api }) => {
+    const anchor = document.getElementById("anchor")!;
+    const rootEl = api === "element"
+      ? (anchor.firstElementChild!.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement)
+      : (anchor.firstElementChild as HTMLElement);
+    const fab = rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement;
+    fab.focus();
+    const scope = rootEl.getRootNode() as Document | ShadowRoot;
+    return scope.activeElement === fab;
+  }, { api });
+
 const fabHasFocus = (page: Page, api: "factory" | "element"): Promise<boolean> =>
   page.evaluate(({ api }) => {
     const anchor = document.getElementById("anchor")!;
@@ -620,18 +632,60 @@ try {
             check(fabFocus, `${eng}/${api} ${dir} ${place} short: ${name} room press did not return focus to the FAB`);
           }
 
-          // A touch tap in the room also closes the list; as with the mouse
+          // (a) Room press with focus on the FAB (default after opening): focus must stay on the FAB.
+          const fabRoomPoint = roomSides[0]![1];
+          if (!(await isOpen(page, api))) await openByFab(page, api);
+          await resetScrollTop(page, api);
+          await resetRec(page);
+          check(await focusFab(page, api), `${eng}/${api} ${dir} ${place} short: could not focus FAB before room press`);
+          await page.mouse.move(fabRoomPoint.x, fabRoomPoint.y);
+          await page.mouse.down();
+          await page.mouse.up();
+          await page.waitForTimeout(450);
+          const fabRoomGot = await readRecFor(page, api);
+          const fabRoomFocus = await fabHasFocus(page, api);
+          check(!fabRoomGot.open, `${eng}/${api} ${dir} ${place} short: room press with focus on FAB left the menu open`);
+          check(fabRoomFocus, `${eng}/${api} ${dir} ${place} short: room press with focus on FAB moved focus off the FAB`);
+
+          // (c) Press started in the room and released outside: menu stays open, focus stays on the FAB,
+          // and pressing Escape closes the menu with focus on the FAB.
+          if (!(await isOpen(page, api))) await openByFab(page, api);
+          await resetScrollTop(page, api);
+          await resetRec(page);
+          check(await focusFab(page, api), `${eng}/${api} ${dir} ${place} short: could not focus FAB before room-to-outside drag`);
+          await page.mouse.move(fabRoomPoint.x, fabRoomPoint.y);
+          await page.mouse.down();
+          await page.mouse.move(80, 80);
+          await page.mouse.up();
+          await page.waitForTimeout(200);
+          const dragOutOpen = await isOpen(page, api);
+          const dragOutFocus = await fabHasFocus(page, api);
+          check(dragOutOpen, `${eng}/${api} ${dir} ${place} short: room press released outside closed the menu`);
+          check(dragOutFocus, `${eng}/${api} ${dir} ${place} short: room press released outside moved focus off the FAB`);
+          await page.keyboard.press("Escape");
+          await page.waitForTimeout(350);
+          const escClosed = !(await isOpen(page, api));
+          const escFocus = await fabHasFocus(page, api);
+          check(escClosed, `${eng}/${api} ${dir} ${place} short: Escape after room press released outside did not close the menu`);
+          check(escFocus, `${eng}/${api} ${dir} ${place} short: Escape after room press released outside did not keep focus on the FAB`);
+
+          // (d) A touch tap in the room also closes the list and keeps focus on the FAB; as with the mouse
           // press, the pointerdown target must be the list itself so this check
           // goes red when the room point sits outside the unpadded list.
           if (!(await isOpen(page, api))) await openByFab(page, api);
           await resetScrollTop(page, api);
           await resetRec(page);
-          const tapPoint = roomSides[0]![1];
+          check(await focusFab(page, api), `${eng}/${api} ${dir} ${place} short: could not focus FAB before room touch tap`);
+          // Tap on the side opposite the scrollbar so Chromium touch-adjustment
+          // does not snap a tap next to the RTL left scrollbar onto the item.
+          const tapPoint = (dir === "rtl" ? roomSides.find(([n]) => n === "right") : roomSides.find(([n]) => n === "left"))?.[1] ?? roomSides[0]![1];
           await page.touchscreen.tap(tapPoint.x, tapPoint.y);
           await page.waitForTimeout(450);
           const roomTap = await readRecFor(page, api);
+          const tapFabFocus = await fabHasFocus(page, api);
           check(roomTap.down.length === 1 && roomTap.down[0] === "list", `${eng}/${api} ${dir} ${place} short: touch tap in the room targeted ${json(roomTap.down)}, expected ["list"]`);
           check(!roomTap.open, `${eng}/${api} ${dir} ${place} short: touch tap in the room left the menu open`);
+          check(tapFabFocus, `${eng}/${api} ${dir} ${place} short: touch tap in the room moved focus off the FAB`);
 
           console.log(
             `${eng}/${api} ${dir} ${place} short: scroll=${scrollGeom.scrollH}/${scrollGeom.clientH} oy=${scrollGeom.overflowY} ` +

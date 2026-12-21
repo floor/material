@@ -312,12 +312,13 @@ export const composeFabMenu = (
     return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
   };
 
-  // A press on the room moves focus off the list before the click lands;
-  // remember whether the list held it so the room close returns it to the FAB.
-  let roomPressHeldFocus = false;
-  list.addEventListener("pointerdown", () => {
-    roomPressHeldFocus = list.contains(activeElementOf(list));
-  }, true);
+  // A press in the scroll room must not move focus to the body: keeping focus
+  // where it is preserves Escape when the press leaves the room, keeps focus on
+  // the FAB when the FAB already held it, and lets closeList(false) return
+  // focus to the FAB when a list item held it.
+  list.addEventListener("mousedown", (event) => {
+    if (clickInScrollRoom(event)) event.preventDefault();
+  });
 
   // Each item's width to reveal: its content's, measured as the list opens
   // (the closed items are laid out at no width, their content overflowing).
@@ -515,8 +516,7 @@ export const composeFabMenu = (
 
   list.addEventListener("click", (event) => {
     if (clickInScrollRoom(event)) {
-      closeList(roomPressHeldFocus);
-      roomPressHeldFocus = false;
+      closeList(false);
       return;
     }
     const entry = entries.find(({ element }) => element.contains(event.target as Node));
