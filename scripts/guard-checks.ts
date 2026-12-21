@@ -708,6 +708,26 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     });
     if (ci.full) {
       for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
+      const componentFiles = effectiveFiles.filter((file) => {
+        const compMatch = /^src\/components\/([^/]+)\//.exec(file);
+        if (compMatch) return components.has(compMatch[1]!);
+        const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
+        if (styleMatch) return components.has(styleMatch[1]!);
+        return false;
+      });
+      if (componentFiles.length > 0) {
+        const componentCi = select({
+          files: componentFiles,
+          fastTier: true,
+          base: QUEUED_BRANCH,
+          components,
+          scripts,
+          imports,
+        });
+        if (!componentCi.full) {
+          for (const check of componentCi.checks) add(check, "changed component beside a shared file");
+        }
+      }
       // Shared style change: also run the checks of components whose
       // stylesheets import the changed partial (directly or transitively).
       if (stylesheetFiles.length > 0 && styleImporters) {

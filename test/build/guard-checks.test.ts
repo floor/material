@@ -1073,4 +1073,70 @@ describe("scripts/guard-checks.ts", () => {
     expect(unrelatedDoc.has("classes:check")).toBe(false);
     expect(unrelatedDoc.has("adapters:size")).toBe(false);
   });
+
+  test("when a shared file widens selection to full, changed component files still add their own checks", () => {
+    const selectManifest = JSON.parse(
+      readFileSync(join(root, "scripts/ci-checks/select.json"), "utf8"),
+    ) as { checks: string[] };
+    expect(selectManifest.checks.length).toBeGreaterThan(0);
+
+    const sharedOnly = selectGuardChecks({
+      files: ["package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const componentOnly = selectGuardChecks({
+      files: ["src/components/select/features.ts"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const combined = selectGuardChecks({
+      files: ["src/components/select/features.ts", "package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+
+    const combinedByCheck = new Map(combined.map((entry) => [entry.check, entry]));
+    for (const check of selectManifest.checks) {
+      expect(combinedByCheck.has(check), `select + package.json missing ${check}`).toBe(true);
+    }
+    // Select's own checks not in the core set carry the expected reason.
+    const sharedNames = new Set(sharedOnly.map((entry) => entry.check));
+    for (const check of ["select:check", "select-popup:check", "select-pressed-state:check"]) {
+      expect(sharedNames.has(check)).toBe(false);
+      expect(combinedByCheck.get(check)?.reasons).toContain("changed component beside a shared file");
+    }
+
+    // Shared file alone stays unchanged (no select-only checks pulled in).
+    expect(sharedNames.has("select:check")).toBe(false);
+    expect(sharedNames.has("select-popup:check")).toBe(false);
+    expect(sharedOnly.every((entry) => !entry.reasons.includes("changed component beside a shared file"))).toBe(true);
+
+    // Component alone stays unchanged (no core-set widening, no beside-shared reason).
+    const compNames = new Set(componentOnly.map((entry) => entry.check));
+    for (const check of selectManifest.checks) expect(compNames.has(check)).toBe(true);
+    expect(componentOnly.every((entry) => !entry.reasons.includes("changed component beside a shared file"))).toBe(true);
+
+    // Component stylesheet beside a shared file also pulls that component's checks.
+    const styleBesideShared = selectGuardChecks({
+      files: ["src/styles/components/_tooltip.scss", "package.json"],
+      components,
+      scripts,
+      imports,
+      matrixInputs,
+      styleImporters,
+    });
+    const styleByCheck = new Map(styleBesideShared.map((entry) => [entry.check, entry]));
+    expect(styleByCheck.has("tooltip:check")).toBe(true);
+    expect(styleByCheck.get("tooltip:check")?.reasons).toContain("changed component beside a shared file");
+  });
 });
