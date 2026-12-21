@@ -134,6 +134,9 @@ export interface CompareInfo {
   status: string;
   ahead_by?: number;
   behind_by?: number;
+  /** Commits of the compared head that the base does not have, and how many there are in all. */
+  commits?: Commit[];
+  total_commits?: number;
 }
 
 export interface RunInfo {
@@ -559,17 +562,42 @@ const statusOf = async (compare: EvidenceInput["compare"], base: string, head: s
   }
 };
 
+const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
+
+/**
+ * The commits a release PR into main is judged by when GitHub cannot list them all, or null
+ * for every other PR. A release carries all of next since the last one, often more than the
+ * 250 commits GitHub lists for a pull request. What is in next came in through this gate, so
+ * such a release answers for the commits next does not have. An incomplete answer is a gap.
+ */
+const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]; gap?: string } | null> => {
+  const { pull, head, rules } = input;
+  if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return null;
+  if (pull.head.repo?.full_name !== rules.repository) return null;
+  if (Math.max(input.commits.length, pull.commits ?? 0) < PR_COMMITS_CAP) return null;
+  const compared = await statusOf(input.compare, "next", head);
+  const commits = compared?.commits;
+  const total = compared?.total_commits;
+  if (!Array.isArray(commits) || typeof total !== "number" || total !== commits.length || total >= PR_COMMITS_CAP) {
+    const listed = Array.isArray(commits) ? commits.length : "none";
+    return { commits: [], gap: `release commits not in next cannot be verified (${total ?? "unknown"} in total, ${listed} listed)` };
+  }
+  return { commits };
+};
+
 /** The complete evidence check; returns every gap instead of stopping at the first. */
 export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
-  const { rules, head, pull, branchTip, changedFiles, commits, comments, reviews } = input;
-  const gaps: string[] = [];
+  const { rules, head, pull, branchTip, changedFiles, comments, reviews } = input;
+  const release = await releaseCommits(input);
+  const commits = release?.commits ?? input.commits;
+  const gaps: string[] = release?.gap ? [release.gap] : [];
 
   if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
   if (pull.draft) gaps.push("PR is a draft");
   if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
-  const commitCount = Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
+  const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
   if (commitCount >= PR_COMMITS_CAP) {
     gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
   }
