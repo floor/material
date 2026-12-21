@@ -367,12 +367,12 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
       addFullCi(match[1]!);
     }
   };
-  const fullCiExact = new RegExp(spec.fullCi);
+  const fullCiExact = typeof spec.fullCi === "string" ? new RegExp(spec.fullCi) : null;
   for (const line of lines) {
     if (!/^\s*Full CI:/i.test(line)) continue;
-    const exact = fullCiExact.exec(line);
-    if (exact) {
-      addFullCi(exact[1]!.trim());
+    const exact = fullCiExact ? fullCiExact.exec(line) : null;
+    if (exact?.[1]) {
+      addFullCi(exact[1].trim());
     } else {
       gaps.push(`malformed Full CI line: ${line.trim()}`);
       addRunIdsFrom(line);
@@ -845,7 +845,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       const issueComments = comments
         .filter(comment => !comment.isMinimized)
         .map(comment => ({
-          id: comment.id,
+          id: comment.id ?? 0,
           body: comment.body ?? null,
           user: comment.user?.login ? { login: comment.user.login } : null,
         }));
