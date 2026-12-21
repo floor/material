@@ -111,7 +111,7 @@ scripts/check-dialog-afteropen.ts	one-engine	chromium	130	dialog-afteropen:check
 scripts/check-dialog-browser.ts	one-engine	chromium	431	-	main-guard argv imported-by:1
 scripts/check-dialog-reduced-motion.ts	one-engine	chromium	165	dialog-reduced-motion:check	-
 scripts/check-dialog-small-viewport.ts	several-engines	chromium,webkit	392	dialog-small-viewport:check	server
-scripts/check-dialog-ssr-upgrade.ts	several-engines	chromium,webkit	124	-	server imported-by:1
+scripts/check-dialog-ssr-upgrade.ts	several-engines	chromium,webkit	124	dialog-afteropen:check	server
 scripts/check-direction-connect.ts	several-engines	chromium,firefox,webkit+variable	678	-	own-contexts server
 scripts/check-direction-growth.ts	several-engines	chromium,firefox,webkit	160	-	own-contexts server argv
 scripts/check-direction-late-mount.ts	several-engines	chromium,firefox,webkit	430	core:check	server argv
@@ -280,7 +280,7 @@ scripts/check-segmented-button-server.ts	several-engines	chromium,webkit+variabl
 scripts/check-segmented-button.ts	one-engine	chromium	168	segmented-button:check	server spawns
 scripts/check-select-browser.ts	no-launch		621	-	imported-by:2
 scripts/check-select-check-dense.ts	harness		123	select-check-dense:check select-check-dense:check select-check-dense:check	-
-scripts/check-select-conformance.ts	harness		82	select:check	-
+scripts/check-select-conformance.ts	harness		240	select:check	-
 scripts/check-select-flipped-option.ts	one-engine	chromium	133	-	server
 scripts/check-select-menu-flip.ts	several-engines	chromium,firefox,webkit	545	-	own-contexts server
 scripts/check-select-on-demand.ts	several-engines	chromium,webkit	620	select:check	server
@@ -382,11 +382,12 @@ scripts/check-toolbar-shape-browser.ts	no-launch		257	-	imported-by:1
 scripts/check-toolbar-vibrant-selected-button.ts	harness		61	toolbar-vibrant-selected-button:check toolbar-vibrant-selected-button:check	-
 scripts/check-tooltip-badge-conformance.ts	one-engine	chromium	65	tooltip:check	-
 scripts/check-tooltip-caret.ts	harness		90	tooltip:check tooltip:check	-
-scripts/check-tooltip-conformance.ts	harness	webkit	67	tooltip:check	-
+scripts/check-tooltip-conformance.ts	harness	webkit	440	tooltip:check	-
 scripts/check-tooltip-hide-delay.ts	several-engines	chromium,webkit	123	tooltip-hide-delay:check	own-contexts server
 scripts/check-tooltip-menu.ts	one-engine	chromium	226	tooltip-menu:check	server
 scripts/check-tooltip-stacking.ts	several-engines	chromium,webkit	252	tooltip:check	own-contexts server
 scripts/check-tooltip-zoom.ts	harness		67	tooltip-zoom:check tooltip-zoom:check	-
+scripts/check-tooltip-updates.ts	several-engines	chromium,webkit	156	tooltip:check	server
 scripts/check-tooltip.ts	one-engine	chromium	532	tooltip:check	server
 scripts/check-top-app-bar-plain-button.ts	one-engine	chromium	604	top-app-bar:check	own-contexts argv
 scripts/check-top-app-bar-scroll-target.ts	several-engines	chromium,webkit	252	top-app-bar:check	server argv

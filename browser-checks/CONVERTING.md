@@ -78,9 +78,11 @@ The class is a guess from the text. Read the script before you trust it.
 | `one-engine` | 100 | Convert |
 | `several-engines` | 230 | Convert, unless it compares engines (see below) |
 | `no-launch` | 49 | No. Its checks take a page from another script. It moves with that script |
-| `harness` | 23 | Not yet, and it must be before its script goes. A check of its own that opens its browser through `scripts/conformance/measure.ts` |
+| `harness` | 2 | 21 done through `browser-checks/harness.ts`; these 2 stay on their scripts: they spawn the conformance fixtures as child programs that launch browsers themselves. The class was a check of its own that opens its browser through `scripts/conformance/measure.ts` |
 | `helper` | 2 | No. A module the specs import |
 | `read` | 4 | No. Read it first and say what it is |
+
+A `harness` script converts through `browser-checks/harness.ts`: `await createSpecHarness(options, await launchBrowser())` hands the runner's browser to `createConformanceHarness` for the creation call, so the spec uses the project's browser and the script keeps launching its own.
 
 Leave a script alone, and name it in your report with the reason, when:
 

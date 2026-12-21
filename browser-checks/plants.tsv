@@ -53,3 +53,4 @@ toolbar-vibrant-selected-button	toggle: true, selected: true	toggle: true, selec
 tooltip-caret	surfaceGap: caret ? 8 : 4,	surfaceGap: caret ? 9 : 4,
 tooltip-conformance	if (visible !== 1)	if (visible !== 2)
 tooltip-zoom	const expected = DEFAULT_OFFSET * scale;	const expected = DEFAULT_OFFSET * scale + 1;
+tooltip-updates	const STEP_MS = 3_000;	const STEP_MS = 1;
