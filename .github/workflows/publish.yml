@@ -771,7 +771,7 @@ jobs:
     if: github.repository == 'floor/material' && github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.deleted && needs.release-verify.outputs.release == 'true'
     needs: [release-verify, release-publish, release-github]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     permissions:
       actions: write
       contents: write
@@ -785,6 +785,12 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+
+      - run: bun install --frozen-lockfile
 
       - name: Open forward-merge PR from main into next
         env:

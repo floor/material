@@ -12,6 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -28,7 +29,7 @@ export interface WeeklyMinorRepoOptions {
   readonly nextRef: string;
   readonly openReleaseBranches: readonly string[];
   readonly push: boolean;
-  readonly prepare: (cwd: string, version: string) => Promise<void>;
+  readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
 }
 
 export type WeeklyMinorResult =
@@ -74,12 +75,13 @@ export function deriveMinorVersion(nextPackageVersion: string, existingTags: rea
   return { version, branch: `release/${version}` };
 }
 
-export function formatWeeklyMinorPrBody(version: string, fragments: readonly string[]): string {
+export function formatWeeklyMinorPrBody(version: string, fragments: readonly string[], sizeLine?: string): string {
   const list = fragments.map((name) => `- \`.changes/${name}\``).join("\n");
   return [
     `## Weekly minor release ${version}`,
     "",
     `Cut from \`next\` (${fragments.length} changelog fragment${fragments.length === 1 ? "" : "s"}).`,
+    ...(sizeLine ? ["", sizeLine] : []),
     "",
     "### Release checklist",
     "- [ ] Full CI green at the exact PR head",
@@ -88,6 +90,8 @@ export function formatWeeklyMinorPrBody(version: string, fragments: readonly str
     "",
     "### Included fragments",
     list,
+    "",
+    "**Agent:** GitHub Actions · weekly-minor",
     "",
   ].join("\n");
 }
@@ -144,7 +148,8 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
   }
 
   await mustGit(cwd, ["checkout", "-B", target.branch, nextRef]);
-  await prepare(cwd, target.version);
+  const prepared = await prepare(cwd, target.version);
+  const sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
   const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   if (push) {
     await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${target.branch}`]);
@@ -159,7 +164,7 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
     pushed: push,
     headSha,
     prTitle: `chore(release): ${target.version}`,
-    prBody: formatWeeklyMinorPrBody(target.version, fragments),
+    prBody: formatWeeklyMinorPrBody(target.version, fragments, sizeLine),
     prLabels: ["release", "full-ci"],
   };
 }
@@ -189,8 +194,15 @@ async function main(): Promise<void> {
     openReleaseBranches,
     push: !dryRun,
     prepare: async (cwd, version) => {
+      const build = Bun.spawn(["bun", "run", "build"], { cwd, stdout: "pipe", stderr: "pipe" });
+      const [buildOut, buildErr, buildCode] = await Promise.all([
+        new Response(build.stdout).text(),
+        new Response(build.stderr).text(),
+        build.exited,
+      ]);
+      if (buildCode !== 0) throw new Error(`build failed (${buildCode}): ${buildErr || buildOut}`);
       const proc = Bun.spawn(
-        ["bun", "run", "release:prepare", "--version", version, "--skip-measure", "--trailer", "Agent: GitHub Actions · weekly-minor"],
+        ["bun", "run", "release:prepare", "--version", version, "--trailer", "Agent: GitHub Actions · weekly-minor"],
         { cwd, stdout: "pipe", stderr: "pipe" },
       );
       const [stdout, stderr, code] = await Promise.all([
@@ -199,6 +211,14 @@ async function main(): Promise<void> {
         proc.exited,
       ]);
       if (code !== 0) throw new Error(`release:prepare failed (${code}): ${stderr || stdout}`);
+      const baseTag = await latestReleaseTag(cwd, "origin/next");
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "line",
+        baseRef: baseTag ?? "origin/next",
+        baseLabel: baseTag ?? "previous release",
+      });
+      return { sizeLine };
     },
   });
 

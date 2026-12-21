@@ -19,6 +19,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { releaseCommitSubject } from "../release-prepare";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 
 const STABLE_TAG_PATTERN = /^v(\d+)\.(\d+)\.(\d+)$/;
 const RELEASE_BRANCH_PATTERN = /^release\/(\d+)\.(\d+)\.(\d+)$/;
@@ -143,7 +144,7 @@ export interface BackportRepoOptions {
   readonly existingPrBody?: string;
   readonly push: boolean;
   readonly regenerate?: (cwd: string, conflictedGenerated: readonly string[]) => Promise<void>;
-  readonly prepare: (cwd: string, version: string) => Promise<void>;
+  readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
   readonly verify?: (cwd: string) => Promise<void>;
 }
 
@@ -213,12 +214,15 @@ export function formatReleasePrBody(
   version: string,
   entries: readonly BackportEntry[],
   existingBody?: string,
+  sizeLine?: string,
 ): string {
   const header = `## Release ${version}\n\nAutomated patch backport from \`next\`.\n\n### Included fixes\n`;
   const lines: string[] = [];
+  let existingSizeLine: string | undefined;
   if (existingBody) {
     for (const line of existingBody.split("\n")) {
       if (/^- #\d+\b/.test(line.trim())) lines.push(line.trim());
+      else if (/^Size:[ \t]*\S/.test(line.trim())) existingSizeLine = line.trim();
     }
   }
   for (const entry of entries) {
@@ -227,7 +231,8 @@ export function formatReleasePrBody(
       lines.push(`- #${entry.prNumber} ${entry.title} (${entry.sha.slice(0, 9)})`);
     }
   }
-  return `${header}${lines.join("\n")}\n`;
+  const size = sizeLine ?? existingSizeLine;
+  return `${header}${lines.join("\n")}\n${size ? `\n${size}\n` : ""}`;
 }
 
 export function formatConflictComment(
@@ -414,9 +419,11 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     }
   }
 
+  let sizeLine: string | undefined;
   try {
     if (regenerate) await regenerate(cwd, conflictedGenerated);
-    await prepare(cwd, target.version);
+    const prepared = await prepare(cwd, target.version);
+    sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
     if (verify) await verify(cwd);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
@@ -448,6 +455,7 @@ export async function runBackportInRepo(options: BackportRepoOptions): Promise<B
     target.version,
     [{ prNumber, title: prTitle, sha: commitSha }],
     existingPrBody,
+    sizeLine,
   );
   return {
     status: "ok",
@@ -570,6 +578,14 @@ async function main(): Promise<void> {
         "--trailer",
         "Agent: GitHub Actions · backport",
       ]);
+      const baseTag = await latestReleaseTag(cwd, "origin/main");
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "line",
+        baseRef: baseTag ?? "origin/main",
+        baseLabel: baseTag ?? "previous release",
+      });
+      return { sizeLine };
     },
     verify: verifyBackportRelease,
   });

@@ -10,6 +10,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -108,6 +109,11 @@ export interface ForwardMergeRepoOptions {
   readonly npmLatestVersion?: string;
   readonly openForwardMergeBranches?: readonly string[];
   readonly push: boolean;
+  /** Rewrites the size tables in cwd and returns the Size line for the merge commit and PR body. */
+  readonly measureSize?: (
+    cwd: string,
+    context: { version: string; branch: string; baseTag: string | null },
+  ) => Promise<{ sizeLine?: string } | void>;
 }
 
 export type ForwardMergeResult =
@@ -274,18 +280,10 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
 
   const mergeMessage = `chore(release): forward-merge v${version} from main into next`;
-  const merge = await execGit(cwd, [
-    "merge",
-    "--no-ff",
-    mainRef,
-    "-m",
-    mergeMessage,
-  ]);
+  const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
   if (merge.code !== 0) {
     const resolved = await resolveVersionOnlyConflicts(cwd);
-    if (resolved) {
-      await mustGit(cwd, ["commit", "-m", mergeMessage]);
-    } else {
+    if (!resolved) {
       await execGit(cwd, ["merge", "--abort"]);
       const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
       return {
@@ -311,6 +309,16 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
       };
     }
   }
+
+  const baseTag = await latestReleaseTag(cwd, nextRef);
+  let sizeLine: string | undefined;
+  if (options.measureSize) {
+    const measured = await options.measureSize(cwd, { version, branch, baseTag });
+    sizeLine = measured?.sizeLine;
+    const tablesChanged = await execGit(cwd, ["status", "--porcelain", "--", "README.md", "SIZES.md"]);
+    if (tablesChanged.stdout) await mustGit(cwd, ["add", "--", "README.md", "SIZES.md"]);
+  }
+  await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
   const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
   const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", headSha]);
@@ -349,7 +357,13 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     headSha,
     parents,
     prTitle: `chore(release): forward-merge v${version} into next`,
-    prBody: `Merges \`main\` (\`v${version}\`) back into \`next\` as a true merge commit after the stable release published.`,
+    prBody: [
+      `Merges \`main\` (\`v${version}\`) back into \`next\` as a true merge commit after the stable release published.`,
+      ...(sizeLine ? ["", sizeLine] : []),
+      "",
+      "**Agent:** GitHub Actions · release-forward-merge",
+      "",
+    ].join("\n"),
     prLabels: ["full-ci"],
   };
 }
@@ -395,6 +409,16 @@ async function main(): Promise<void> {
     npmLatestVersion,
     openForwardMergeBranches,
     push: true,
+    measureSize: async (cwd, context) => {
+      const baseRef = context.baseTag ?? "origin/next";
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "tables-and-line",
+        baseRef,
+        baseLabel: context.baseTag ?? "previous release",
+      });
+      return { sizeLine };
+    },
   });
 
   if (result.status === "conflict") {

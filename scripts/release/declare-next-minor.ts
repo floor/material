@@ -12,6 +12,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { compareSemver } from "./forward-merge";
+import { latestReleaseTag, refreshReleaseSize } from "./release-size";
 import { deriveMinorVersion } from "./weekly-minor";
 
 const STABLE_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -24,6 +25,11 @@ export interface DeclareNextMinorRepoOptions {
   readonly existingTags?: readonly string[];
   readonly openDeclareBranches?: readonly string[];
   readonly push: boolean;
+  /** Rewrites the release size tables in cwd and returns the Size line for the declaration commit and PR body. */
+  readonly measureSize?: (
+    cwd: string,
+    context: { version: string; branch: string; baseTag: string | null },
+  ) => Promise<{ sizeLine?: string } | void>;
 }
 
 export type DeclareNextMinorResult =
@@ -55,13 +61,14 @@ export function isMinorReleaseVersion(version: string): boolean {
   return match !== null && Number(match[3]) === 0;
 }
 
-export function formatDeclareNextMinorPrBody(publishedVersion: string, nextVersion: string): string {
+export function formatDeclareNextMinorPrBody(publishedVersion: string, nextVersion: string, sizeLine?: string): string {
   return [
     `Declares \`${nextVersion}\` on \`next\` after \`v${publishedVersion}\` published from \`main\`.`,
     "",
     "Updates only the two version declaration lines:",
     `- \`package.json\`: \`version\` -> \`${nextVersion}\``,
     `- \`conformance/matrix/index.json\`: \`material\` -> \`${nextVersion}\``,
+    ...(sizeLine ? ["", sizeLine] : []),
     "",
     "**Agent:** GitHub Actions · release-declare",
     "",
@@ -160,7 +167,18 @@ export async function runDeclareNextMinorInRepo(options: DeclareNextMinorRepoOpt
   const updatedMatrix = replaceJsonStringField(matrixRaw, "material", nextMinor, "conformance/matrix/index.json");
   await writeFile(matrixIndexPath, updatedMatrix, "utf8");
 
-  await mustGit(cwd, ["add", "package.json", "conformance/matrix/index.json"]);
+  const baseTag = await latestReleaseTag(cwd, nextRef);
+  let sizeLine: string | undefined;
+  if (options.measureSize) {
+    const measured = await options.measureSize(cwd, { version: nextMinor, branch, baseTag });
+    sizeLine = measured?.sizeLine;
+  }
+  const staged = ["package.json", "conformance/matrix/index.json"];
+  if (options.measureSize) {
+    const tablesChanged = await execGit(cwd, ["status", "--porcelain", "--", "README.md", "SIZES.md"]);
+    if (tablesChanged.stdout) staged.push("README.md", "SIZES.md");
+  }
+  await mustGit(cwd, ["add", ...staged]);
   const prTitle = `release: declare ${nextMinor} on next`;
   await mustGit(cwd, [
     "commit",
@@ -183,7 +201,7 @@ export async function runDeclareNextMinorInRepo(options: DeclareNextMinorRepoOpt
     pushed: push,
     headSha,
     prTitle,
-    prBody: formatDeclareNextMinorPrBody(publishedVersion, nextMinor),
+    prBody: formatDeclareNextMinorPrBody(publishedVersion, nextMinor, sizeLine),
     prLabels: ["no-backport"],
   };
 }
@@ -214,6 +232,16 @@ async function main(): Promise<void> {
     publishedVersion,
     openDeclareBranches,
     push: true,
+    measureSize: async (cwd, context) => {
+      const baseRef = context.baseTag ?? "origin/next";
+      const sizeLine = await refreshReleaseSize({
+        root: cwd,
+        mode: "tables-and-line",
+        baseRef,
+        baseLabel: context.baseTag ?? "previous release",
+      });
+      return { sizeLine };
+    },
   });
 
   if (result.status === "skipped") {
