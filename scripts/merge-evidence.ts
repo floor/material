@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import {
+  checkPublishJobs,
   checkRequiredJobs,
   isOutsideContributor,
   listOpenPulls,
@@ -792,7 +793,9 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           if (!jobs) {
             gaps.push(`named full CI run ${id} jobs could not be read`);
           } else {
-            const badFamilies = checkRequiredJobs(jobs);
+            const badFamilies = pull.base.ref === "main" && releaseType === "patch"
+              ? checkPublishJobs(jobs, "patch")
+              : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
             } else if (headerFullCiIds.has(id)) {

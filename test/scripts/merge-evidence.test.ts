@@ -1836,10 +1836,20 @@ describe("merge evidence", () => {
       conclusion: "success",
     };
     const ciJobs = [
+      { name: "static", conclusion: "success" },
       { name: "build", conclusion: "success" },
       { name: "package", conclusion: "success" },
       { name: "browser (host-01)", conclusion: "success" },
       { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
+    const scopedPatchCiJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "skipped" },
       { name: "ci-ok", conclusion: "success" },
     ];
     const ev = await verifyEvidence({
@@ -1913,10 +1923,20 @@ describe("merge evidence", () => {
       conclusion: "success",
     });
     const ciJobs = [
+      { name: "static", conclusion: "success" },
       { name: "build", conclusion: "success" },
       { name: "package", conclusion: "success" },
       { name: "browser (host-01)", conclusion: "success" },
       { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    // Real scoped patch CI run into main: comparators are skipped because full=false; ci-ok accepts the skip.
+    const scopedPatchCiJobs = [
+      { name: "static", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "skipped" },
       { name: "ci-ok", conclusion: "success" },
     ];
     const signsFor = (sha: string) => [
@@ -2004,7 +2024,7 @@ describe("merge evidence", () => {
         : { name: "@floor/material", version: "3.21.1" },
       compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
       run: () => ciRunFor(patchHead, "release/3.21.1"),
-      runJobs: () => ciJobs,
+      runJobs: () => scopedPatchCiJobs,
     });
     expect(patchEv.ok, patchEv.gaps.join("\n")).toBe(true);
 
@@ -2214,7 +2234,7 @@ describe("merge evidence", () => {
           : { name: "@floor/material", version: "3.21.2" },
         compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
         run: () => ciRun,
-        runJobs: () => ciJobs,
+        runJobs: () => scopedPatchCiJobs,
       });
 
     const buttonNoCi = await runButtonPatch(buttonLogWithoutFullCi, null);
