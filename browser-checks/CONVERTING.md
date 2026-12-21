@@ -77,7 +77,8 @@ The class is a guess from the text. Read the script before you trust it.
 |---|---|---|
 | `one-engine` | 100 | Convert |
 | `several-engines` | 230 | Convert, unless it compares engines (see below) |
-| `no-launch` | 72 | No. Its checks take a page from another script. It moves with that script |
+| `no-launch` | 49 | No. Its checks take a page from another script. It moves with that script |
+| `harness` | 23 | Not yet, and it must be before its script goes. A check of its own that opens its browser through `scripts/conformance/measure.ts` |
 | `helper` | 2 | No. A module the specs import |
 | `read` | 4 | No. Read it first and say what it is |
 

@@ -31,7 +31,7 @@ scripts/check-bottom-sheet-focus.ts	several-engines	chromium,webkit	120	bottom-s
 scripts/check-bottom-sheet-top-inset.ts	several-engines	chromium,webkit	99	bottom-sheet-top-inset:check	own-contexts
 scripts/check-browser-settle.ts	several-engines	chromium,webkit	255	browser-settle:check	server argv
 scripts/check-button-browser.ts	no-launch		114	-	imported-by:1
-scripts/check-button-density.ts	no-launch	webkit	44	button-profile:check	spawns argv
+scripts/check-button-density.ts	harness	webkit	44	button-profile:check	spawns argv
 scripts/check-button-disabled-container.ts	several-engines	chromium,webkit	151	button-disabled-container:check	argv
 scripts/check-button-group-coupled.ts	several-engines	firefox,webkit+variable	628	button-group-coupled:check	server
 scripts/check-button-group-equal-width.ts	several-engines	chromium,firefox,webkit+variable	303	button-group-equal-width:check	-
@@ -80,10 +80,10 @@ scripts/check-carousel-uncontained-widths.ts	several-engines	chromium,firefox,we
 scripts/check-carousel-wheel-snap.ts	several-engines	webkit+variable	286	carousel-wheel-snap:check	server
 scripts/check-carousel-zoom-drag.ts	several-engines	chromium,webkit	160	carousel:check	server
 scripts/check-checkable-values.ts	no-launch		76	-	imported-by:2
-scripts/check-checkbox-selected-outline.ts	no-launch		96	checkbox-selected-outline:check checkbox-selected-outline:check	-
+scripts/check-checkbox-selected-outline.ts	harness		96	checkbox-selected-outline:check checkbox-selected-outline:check	-
 scripts/check-chip-avatar-shape.ts	several-engines	chromium,webkit	118	chip-avatar-shape:check	argv
 scripts/check-chip-cell-names.ts	no-launch		86	-	imported-by:1
-scripts/check-chip-expressive.ts	no-launch	webkit	77	chip-expressive:check	spawns
+scripts/check-chip-expressive.ts	harness	webkit	77	chip-expressive:check	spawns
 scripts/check-chip-hit-target.ts	several-engines	firefox,webkit+variable	281	chip-hit-target:check	server argv
 scripts/check-chip-icon-swap.ts	several-engines	chromium,firefox,webkit+variable	694	-	-
 scripts/check-chips-browser.ts	no-launch		282	-	imported-by:1
@@ -145,7 +145,7 @@ scripts/check-drift-1221.ts	several-engines	webkit+variable	122	-	-
 scripts/check-drift-1222.ts	several-engines	webkit+variable	100	-	-
 scripts/check-drift-1223.ts	several-engines	webkit+variable	91	-	-
 scripts/check-drift-1224.ts	several-engines	webkit+variable	104	-	-
-scripts/check-drift-822.ts	no-launch	webkit	134	timepicker-scroll:check	-
+scripts/check-drift-822.ts	harness	webkit	134	timepicker-scroll:check	-
 scripts/check-drift-827.ts	several-engines	chromium,firefox,webkit+variable	268	-	own-contexts
 scripts/check-drift-875.ts	several-engines	chromium,webkit	192	-	-
 scripts/check-elements-pickers.ts	no-launch		853	-	server imported-by:1
@@ -203,7 +203,7 @@ scripts/check-menu-container-space.ts	several-engines	webkit+variable	399	menu-c
 scripts/check-menu-deferred.ts	one-engine	chromium	558	menu-deferred:check	own-contexts server
 scripts/check-menu-dense-padding.ts	no-launch	webkit	487	-	imported-by:1
 scripts/check-menu-drifts.ts	several-engines	webkit+variable	451	menu-drifts:check	argv
-scripts/check-menu-focus-ring.ts	no-launch	webkit	178	menu-focus-ring:check	argv
+scripts/check-menu-focus-ring.ts	harness	webkit	178	menu-focus-ring:check	argv
 scripts/check-menu-hidden-opener.ts	one-engine	chromium	103	menu-deferred:check	own-contexts server
 scripts/check-menu-horizontal.ts	several-engines	chromium,webkit	282	menu-horizontal:check	server
 scripts/check-menu-item-checked.ts	one-engine	chromium	290	menu-item-checked:check	own-contexts argv
@@ -220,7 +220,7 @@ scripts/check-menu-visible-startup.ts	several-engines	chromium,webkit	367	menu-v
 scripts/check-menu-zoom.ts	several-engines	webkit+variable	308	menu-deferred:check	server
 scripts/check-modal-focus-trap.ts	several-engines	firefox,webkit	378	modal-focus-trap:check	server
 scripts/check-navigation-bar.ts	one-engine	chromium	325	navigation-bar:check	server
-scripts/check-navigation-rail-pressed-state.ts	no-launch		102	navigation-rail-pressed-state:check navigation-rail-pressed-state:check	-
+scripts/check-navigation-rail-pressed-state.ts	harness		102	navigation-rail-pressed-state:check navigation-rail-pressed-state:check	-
 scripts/check-navigation-rail.ts	several-engines	chromium,webkit	692	navigation-rail:check	server
 scripts/check-parsed-label.ts	several-engines	chromium,firefox,webkit	637	-	server
 scripts/check-pending-menu-keys.ts	several-engines	firefox,webkit+variable	252	menu-pending-keys:check	server
@@ -267,7 +267,7 @@ scripts/check-search-avatar.ts	several-engines	chromium,webkit	354	-	server
 scripts/check-search-browser.ts	no-launch		422	-	imported-by:1
 scripts/check-search-focus-margins.ts	several-engines	webkit+variable	195	search-focus-margins:check	-
 scripts/check-search-input-focus.ts	several-engines	chromium,firefox,webkit	476	search-input-focus:check	server argv
-scripts/check-search-pressed-state.ts	no-launch		68	search-pressed-state:check search-pressed-state:check	-
+scripts/check-search-pressed-state.ts	harness		68	search-pressed-state:check search-pressed-state:check	-
 scripts/check-search-suggestion-layout.ts	no-launch		94	-	imported-by:2
 scripts/check-search-trailing-space.ts	several-engines	webkit+variable	200	search-trailing-space:check	-
 scripts/check-search-zoom.ts	several-engines	firefox,webkit+variable	218	search-zoom:check	argv
@@ -279,16 +279,16 @@ scripts/check-segmented-button-loadings.ts	no-launch		54	-	-
 scripts/check-segmented-button-server.ts	several-engines	chromium,webkit+variable	278	segmented-button-server:check	server
 scripts/check-segmented-button.ts	one-engine	chromium	168	segmented-button:check	server spawns
 scripts/check-select-browser.ts	no-launch		621	-	imported-by:2
-scripts/check-select-check-dense.ts	no-launch		123	select-check-dense:check select-check-dense:check select-check-dense:check	-
-scripts/check-select-conformance.ts	no-launch		82	select:check	-
+scripts/check-select-check-dense.ts	harness		123	select-check-dense:check select-check-dense:check select-check-dense:check	-
+scripts/check-select-conformance.ts	harness		82	select:check	-
 scripts/check-select-flipped-option.ts	one-engine	chromium	133	-	server
 scripts/check-select-menu-flip.ts	several-engines	chromium,firefox,webkit	545	-	own-contexts server
 scripts/check-select-on-demand.ts	several-engines	chromium,webkit	620	select:check	server
 scripts/check-select-opening-keys.ts	several-engines	firefox,webkit+variable	241	select-opening-keys:check	server
 scripts/check-select-outlined-hover-layer.ts	several-engines	chromium,webkit	163	select:check	argv
-scripts/check-select-popup-surface.ts	no-launch		60	select:check	-
+scripts/check-select-popup-surface.ts	harness		60	select:check	-
 scripts/check-select-popup.ts	several-engines	webkit+variable	342	select-popup:check	server
-scripts/check-select-pressed-state.ts	no-launch		74	select-pressed-state:check select-pressed-state:check	-
+scripts/check-select-pressed-state.ts	harness		74	select-pressed-state:check select-pressed-state:check	-
 scripts/check-shadow-host.ts	several-engines	chromium,firefox,webkit	22	shadow-host:check	-
 scripts/check-shadow-styles.ts	one-engine	chromium	105	shadow-styles:check	server
 scripts/check-shape-corners.ts	no-launch		93	-	imported-by:1
@@ -296,20 +296,20 @@ scripts/check-sheet-closed-focus.ts	several-engines	chromium,firefox,webkit	484	
 scripts/check-sheet-variant-browser.ts	no-launch		76	-	imported-by:1
 scripts/check-side-sheet-detached.ts	several-engines	webkit+variable	233	side-sheet-detached:check	-
 scripts/check-side-sheet-divider.ts	several-engines	webkit+variable	142	side-sheet-divider:check	-
-scripts/check-side-sheet-headline.ts	no-launch		39	divider-sheet-conformance:check	-
+scripts/check-side-sheet-headline.ts	harness		39	divider-sheet-conformance:check	-
 scripts/check-side-sheet-pressed-state.ts	several-engines	chromium,webkit	85	side-sheet-pressed-state:check	server
 scripts/check-side-sheet-rtl.ts	no-launch		82	-	imported-by:1
 scripts/check-slider-baseline-teardrop.ts	several-engines	webkit+variable	303	slider:check	server
-scripts/check-slider-baseline.ts	no-launch	webkit	60	slider:check	-
+scripts/check-slider-baseline.ts	harness	webkit	60	slider:check	-
 scripts/check-slider-click-sync.ts	several-engines	chromium,webkit	199	slider:check	server
 scripts/check-slider-overlap.ts	several-engines	webkit+variable	106	slider-overlap:check	-
 scripts/check-slider-pressed-gap.ts	one-engine	chromium	229	slider:check	server
 scripts/check-slider-ticks.ts	several-engines	chromium,webkit	629	slider:check slider:check	server argv
 scripts/check-slider-value-indicator.ts	several-engines	webkit+variable	264	slider:check	server
-scripts/check-slider-value-typography.ts	no-launch	webkit	71	slider:check	argv
+scripts/check-slider-value-typography.ts	harness	webkit	71	slider:check	argv
 scripts/check-slider.ts	several-engines	chromium,webkit	542	slider:check slider:check	server argv
-scripts/check-snackbar-close-insets.ts	no-launch		66	snackbar-conformance:check	-
-scripts/check-snackbar-close-state-layer.ts	no-launch	webkit	238	snackbar-close-state-layer:check	-
+scripts/check-snackbar-close-insets.ts	harness		66	snackbar-conformance:check	-
+scripts/check-snackbar-close-state-layer.ts	harness	webkit	238	snackbar-close-state-layer:check	-
 scripts/check-solid-forms.ts	several-engines	firefox,webkit+variable	114	solid-forms:check	-
 scripts/check-solid-ssr.ts	one-engine	chromium	509	solid-ssr:check	server
 scripts/check-solid.ts	one-engine	chromium	418	solid:check	server
@@ -327,8 +327,8 @@ scripts/check-ssr-upgrade.ts	several-engines	chromium,firefox,webkit	730	ssr-upg
 scripts/check-surface-tint-role.ts	one-engine	chromium	69	surface-tint-role:check	-
 scripts/check-svelte-ssr.ts	one-engine	chromium	435	svelte-ssr:check	server
 scripts/check-svelte.ts	one-engine	chromium	413	svelte:check	server spawns
-scripts/check-switch-disabled-track.ts	no-launch		48	switch-transition:check	-
-scripts/check-switch-icon-and-shadow.ts	no-launch	webkit	118	switch-transition:check	argv
+scripts/check-switch-disabled-track.ts	harness		48	switch-transition:check	-
+scripts/check-switch-icon-and-shadow.ts	harness	webkit	118	switch-transition:check	argv
 scripts/check-switch-transition.ts	one-engine	chromium	158	switch-transition:check	server
 scripts/check-tab-badge-browser.ts	no-launch		135	-	imported-by:1
 scripts/check-tabs-divider-hit-target.ts	several-engines	chromium,webkit	71	tabs-divider-hit-target:check	own-contexts
@@ -365,7 +365,7 @@ scripts/check-timepicker-dialog-targets.ts	several-engines	firefox,webkit+variab
 scripts/check-timepicker-element-motion.ts	several-engines	firefox,webkit+variable	378	timepicker-element-motion:check	server
 scripts/check-timepicker-focus-ring.ts	several-engines	chromium,firefox,webkit	361	timepicker-focus-ring:check	own-contexts server
 scripts/check-timepicker-inline-targets.ts	several-engines	firefox,webkit+variable	224	timepicker-inline-targets:check	-
-scripts/check-timepicker-input-focus-border.ts	no-launch		87	timepicker-input-focus-border:check timepicker-input-focus-border:check timepicker-input-focus-border:check	-
+scripts/check-timepicker-input-focus-border.ts	harness		87	timepicker-input-focus-border:check timepicker-input-focus-border:check timepicker-input-focus-border:check	-
 scripts/check-timepicker-keyboard.ts	several-engines	chromium,firefox,webkit+variable	193	timepicker-keyboard:check	own-contexts
 scripts/check-timepicker-scroll-bounds.ts	several-engines	firefox,webkit+variable	224	timepicker-scroll:check	server
 scripts/check-timepicker-scroll.ts	several-engines	firefox,webkit+variable	697	timepicker-scroll:check	own-contexts server
@@ -379,14 +379,14 @@ scripts/check-toolbar-collapse-browser.ts	no-launch		333	-	imported-by:1
 scripts/check-toolbar-collapse-label.ts	several-engines	firefox,webkit+variable	304	toolbar-collapse-label:check	server argv
 scripts/check-toolbar-disabled-tabstop.ts	one-engine	chromium	97	toolbar-card:check	-
 scripts/check-toolbar-shape-browser.ts	no-launch		257	-	imported-by:1
-scripts/check-toolbar-vibrant-selected-button.ts	no-launch		61	toolbar-vibrant-selected-button:check toolbar-vibrant-selected-button:check	-
+scripts/check-toolbar-vibrant-selected-button.ts	harness		61	toolbar-vibrant-selected-button:check toolbar-vibrant-selected-button:check	-
 scripts/check-tooltip-badge-conformance.ts	one-engine	chromium	65	tooltip:check	-
-scripts/check-tooltip-caret.ts	no-launch		90	tooltip:check tooltip:check	-
-scripts/check-tooltip-conformance.ts	no-launch	webkit	67	tooltip:check	-
+scripts/check-tooltip-caret.ts	harness		90	tooltip:check tooltip:check	-
+scripts/check-tooltip-conformance.ts	harness	webkit	67	tooltip:check	-
 scripts/check-tooltip-hide-delay.ts	several-engines	chromium,webkit	123	tooltip-hide-delay:check	own-contexts server
 scripts/check-tooltip-menu.ts	one-engine	chromium	226	tooltip-menu:check	server
 scripts/check-tooltip-stacking.ts	several-engines	chromium,webkit	252	tooltip:check	own-contexts server
-scripts/check-tooltip-zoom.ts	no-launch		67	tooltip-zoom:check tooltip-zoom:check	-
+scripts/check-tooltip-zoom.ts	harness		67	tooltip-zoom:check tooltip-zoom:check	-
 scripts/check-tooltip.ts	one-engine	chromium	532	tooltip:check	server
 scripts/check-top-app-bar-plain-button.ts	one-engine	chromium	604	top-app-bar:check	own-contexts argv
 scripts/check-top-app-bar-scroll-target.ts	several-engines	chromium,webkit	252	top-app-bar:check	server argv
