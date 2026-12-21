@@ -21,6 +21,7 @@ import {
 import {
   checkForwardMergeVersionFloor,
   compareSemver,
+  formatVersionRegressionIssue,
   nextVersionAfterForwardMerge,
   runForwardMergeInRepo,
 } from "../../scripts/release/forward-merge";
@@ -1228,8 +1229,64 @@ describe("forward-merge carries the next minor version", () => {
       if (refused.status !== "version-regression") throw new Error("expected version-regression");
       expect(refused.detail).toContain("3.21.0");
       expect(refused.detail).toContain("3.21.1");
+      const issue = formatVersionRegressionIssue("3.21.1", refused.detail);
+      expect(issue.title).toContain("version guard failed");
+      expect(issue.title).toContain("v3.21.1");
+      expect(issue.body).toContain("not above the published main version 3.21.1");
+      expect(issue.labels).toEqual(["bug"]);
       const remoteHeads = await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.21.1");
       expect(remoteHeads).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("removes fragments whose entry already shipped in the release changelog and keeps unreleased ones", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(
+        join(work, ".changes/navigation-rail-fab-elevation.md"),
+        "Section: Fixed\n\n**Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
+      );
+      await writeFile(
+        join(work, ".changes/unreleased-item.md"),
+        "Section: Added\n\n**Button**: A later feature. (#9001)\n",
+      );
+      await git(work, "add", "package.json", ".changes/navigation-rail-fab-elevation.md", ".changes/unreleased-item.md");
+      await git(work, "commit", "-m", "feat(next): post-cut work");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(
+        join(work, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
+      );
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "CHANGELOG.md", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error("expected merged result");
+      const files = (await git(work, "ls-tree", "-r", "--name-only", "HEAD", ".changes")).split("\n");
+      expect(files).not.toContain(".changes/navigation-rail-fab-elevation.md");
+      expect(files).toContain(".changes/unreleased-item.md");
+      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      expect(pkg.version).toBe("3.22.0");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }

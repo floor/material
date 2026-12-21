@@ -6,7 +6,7 @@
  * pushes `forward-merge/vX.Y.Z`, and opens a PR into `next` labelled `full-ci`.
  */
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
@@ -229,6 +229,56 @@ function readJsonVersionField(source: string, key: string): string | null {
   }
 }
 
+/** Deletes `.changes/*.md` fragments whose rendered entry already shipped in the merged CHANGELOG. */
+async function removeShippedFragments(cwd: string): Promise<string[]> {
+  let changelog = "";
+  try {
+    changelog = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+  } catch {
+    return [];
+  }
+  const dir = join(cwd, ".changes");
+  let names: string[] = [];
+  try {
+    names = await readdir(dir);
+  } catch {
+    return [];
+  }
+  const { parseFragment, renderSection } = await import("../changelog-fragments");
+  const removed: string[] = [];
+  for (const name of names.sort()) {
+    if (!name.endsWith(".md") || name === "template.txt") continue;
+    const relative = `.changes/${name}`;
+    const source = await readFile(join(cwd, relative), "utf8");
+    try {
+      const rendered = renderSection([parseFragment(relative, source)]).trim();
+      if (rendered && changelog.includes(rendered)) {
+        await mustGit(cwd, ["rm", "--", relative]);
+        removed.push(relative);
+      }
+    } catch {
+      // Malformed fragments are left for changelog:check to report.
+    }
+  }
+  return removed;
+}
+
+export function formatVersionRegressionIssue(version: string, detail: string): { title: string; body: string; labels: readonly ["bug"] } {
+  return {
+    title: `Forward-merge version guard failed: main (v${version}) -> next`,
+    body: [
+      `Automatic forward-merge of \`main\` (\`v${version}\`) into \`next\` refused to publish; nothing was pushed.`,
+      "",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      `Fix \`next\`'s \`package.json\` version (it must be above the published release) and re-run the release workflow.`,
+    ].join("\n"),
+    labels: ["bug"],
+  };
+}
+
 async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return false;
@@ -353,6 +403,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     }
   }
 
+  await removeShippedFragments(cwd);
   const versionFiles = ["package.json", "conformance/matrix/index.json"];
   const packagePath = join(cwd, "package.json");
   const packageRaw = await readFile(packagePath, "utf8");
@@ -516,6 +567,17 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   if (result.status === "version-regression") {
+    const issue = formatVersionRegressionIssue(version, result.detail);
+    await execGh([
+      "issue",
+      "create",
+      "--title",
+      issue.title,
+      "--body",
+      issue.body,
+      "--label",
+      issue.labels.join(","),
+    ]);
     console.error(`Forward-merge version guard failed: ${result.detail}`);
     process.exit(1);
   }
