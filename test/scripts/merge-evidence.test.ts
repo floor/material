@@ -802,6 +802,46 @@ describe("merge evidence", () => {
     expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
   });
 
+  test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
+    const human = clone(fixture.commits[2]);
+    const botMessage = "release: declare 3.22.0 on next\n\nAgent: GitHub Actions · release-declare";
+    const makeBot = (overrides: Record<string, unknown> = {}) => ({
+      sha: "7".repeat(40),
+      parents: [{ sha: "b".repeat(40) }],
+      author: { login: "github-actions[bot]", type: "Bot" },
+      committer: { login: "github-actions[bot]", type: "Bot" },
+      commit: {
+        message: botMessage,
+        committer: { date: "2026-12-21T04:00:00Z" },
+        verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nrelease-bot\n-----END PGP SIGNATURE-----" },
+      },
+      ...overrides,
+    });
+    const withBranch = (ref: string, commits: unknown[]) => input({
+      pull: { ...clone(fixture.pull), head: { ...clone(fixture.pull.head), ref } },
+      commits: commits as EvidenceInput["commits"],
+    });
+
+    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1", "chore/next-3.22.0"]) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), makeBot()]));
+      expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
+      expect(result.authorLabs).toEqual(["deepseek"]);
+    }
+
+    const bot = makeBot();
+    const spoofs: [string, string, Record<string, unknown>][] = [
+      ["wrong author", "chore/next-3.22.0", makeBot({ author: { login: "floor", type: "User" } })],
+      ["unsigned", "chore/next-3.22.0", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
+      ["missing signature", "chore/next-3.22.0", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
+      ["non-release branch", "fix/spoof", bot],
+    ];
+    for (const [label, branch, spoof] of spoofs) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), spoof]));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/unrecognized Agent trailer/i);
+    }
+  });
+
   test("F7. builds open-PR head inventory from paginated pulls?state=open, refuses shared head, and fails closed on 503", async () => {
     // Paginated open PRs inventory: page 1 has current PR, page 2 has another open PR with the same head.
     await withMockGitHub(

@@ -28,7 +28,8 @@ import {
   isMinorReleaseVersion,
   runDeclareNextMinorInRepo,
 } from "../../scripts/release/declare-next-minor";
-import { deriveMinorVersion, runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
+import { deriveMinorVersion, formatWeeklyMinorPrBody, runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
+import { formatReleaseSizeLine } from "../../scripts/release/release-size";
 import { commitPreparedRelease, releaseCommitSubject } from "../../scripts/release-prepare";
 import { dispatchCiForReleaseBranch, hasWorkflowDispatchTrigger, prNumberFromUrl } from "../../scripts/release/dispatch-ci";
 
@@ -114,9 +115,13 @@ describe("backport version and body helpers", () => {
     });
   });
 
-  test("formats release PR body idempotently and conflict payloads clearly", () => {
-    const first = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }]);
+  test("formats release PR body idempotently and includes the measured Size line", () => {
+    const first = formatReleasePrBody("3.20.1", [{ prNumber: 1908, title: "fix(scroll-field): border", sha: "abc1234" }], undefined, "Size: 1,234 B packed (+100 B since v3.20.0).");
     expect(first).toContain("#1908");
+    expect(first).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+    const updatedSize = formatReleasePrBody("3.20.1", [{ prNumber: 1912, title: "fix(menu): gap", sha: "def5678" }], first, "Size: 1,300 B packed (+166 B since v3.20.0).");
+    expect(updatedSize).toContain("Size: 1,300 B packed (+166 B since v3.20.0).");
+    expect(updatedSize).not.toContain("1,234 B");
     const second = formatReleasePrBody(
       "3.20.1",
       [{ prNumber: 1912, title: "fix(menu): gap", sha: "def5678" }],
@@ -255,6 +260,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       const res1 = await runBackportInRepo({
@@ -275,6 +281,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
       expect(res1.reused).toBe(false);
       expect(res1.pushed).toBe(true);
       expect(res1.prLabels).toEqual(["release", "full-ci"]);
+      expect(res1.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       // Verify cherry-pick recorded `-x` provenance line.
       const log1 = await git(work, "log", "-n", "2", "--format=%B", "release/3.20.1");
       expect(log1).toContain(`(cherry picked from commit ${merge1})`);
@@ -480,6 +487,7 @@ describe("backport and forward-merge on a fixture git repository", () => {
         await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
         for (const n of names) await rm(join(changeDir, n));
         await commitPreparedRelease(cwd, ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))], version, "Agent: GitHub Actions · backport");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       const res1 = await runBackportInRepo({
@@ -610,6 +618,7 @@ describe("weekly minor release on a fixture git repository", () => {
         pkg.version = version;
         await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
         await commitPreparedRelease(cwd, ["package.json"], version, "Agent: GitHub Actions · weekly-minor");
+        return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
       };
 
       // 1. Empty week (no .changes/*.md fragments): skipped, no branch pushed.
@@ -650,6 +659,8 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(cut.prBody).toContain("Full CI green");
       expect(cut.prBody).toContain("cross-lab");
       expect(cut.prBody).toContain(".changes/feature-a.md");
+      expect(cut.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], "Size: 1,234 B packed (+100 B since v3.20.0).")).toContain("Size: 1,234 B packed");
 
       // 3. Rerun with release/3.21.0 already open: idempotent skip.
       const rerun = await runWeeklyMinorInRepo({
@@ -662,6 +673,124 @@ describe("weekly minor release on a fixture git repository", () => {
       });
       expect(rerun.ok).toBe(true);
       expect(rerun.skipped).toBe(true);
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("release-workflow size tables and Size line", () => {
+  test("formats a measured Size line with packed, unpacked, files and over-threshold rows", () => {
+    const base = {
+      package: { size: 1000, unpackedSize: 2000, entryCount: 10 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed" as const, bytes: 1000 },
+        { name: "Component button gzip", gate: "component-gzip" as const, bytes: 400 },
+        { name: "Component core gzip", gate: "component-gzip" as const, bytes: 300 },
+      ],
+    };
+    const head = {
+      package: { size: 4000, unpackedSize: 2200, entryCount: 11 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed" as const, bytes: 4000 },
+        { name: "Component button gzip", gate: "component-gzip" as const, bytes: 1500 },
+        { name: "Component core gzip", gate: "component-gzip" as const, bytes: 350 },
+      ],
+    };
+    const line = formatReleaseSizeLine("v3.20.0", base, head);
+    expect(line.startsWith("Size: ")).toBe(true);
+    expect(line).toContain("4,000 B packed (+3,000 B since v3.20.0)");
+    expect(line).toContain("2,200 B unpacked (+200 B)");
+    expect(line).toContain("11 files (+1)");
+    expect(line).toContain("Tarball compressed 4,000 B vs 1,000 B (+3,000 B)");
+    expect(line).toContain("Component button gzip 1,500 B vs 400 B (+1,100 B)");
+    expect(line).not.toContain("Component core gzip");
+    const quiet = formatReleaseSizeLine("v3.20.0", base, {
+      package: { size: 1100, unpackedSize: 2100, entryCount: 10 },
+      rows: [
+        { name: "Tarball compressed", gate: "packed", bytes: 1100 },
+        { name: "Component button gzip", gate: "component-gzip", bytes: 500 },
+        { name: "Component core gzip", gate: "component-gzip", bytes: 300 },
+      ],
+    });
+    expect(quiet).toContain("over-threshold rows vs v3.20.0: none");
+  });
+
+  test("forward-merge regenerates the tables in the merge commit and adds the Size line", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "README.md"), "# Material\nold readme\n");
+      await writeFile(join(work, "SIZES.md"), "old sizes\n");
+      await git(work, "add", "README.md", "SIZES.md");
+      await git(work, "commit", "-m", "docs: add release size tables");
+      await git(work, "push", "origin", "main");
+      let calls = 0;
+      let seen: { version: string; branch: string; baseTag: string | null } | undefined;
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.20.0",
+        npmLatestVersion: "3.20.0",
+        push: false,
+        measureSize: async (cwd, context) => {
+          calls++;
+          seen = context;
+          await writeFile(join(cwd, "README.md"), "# Material\nnew readme\n");
+          await writeFile(join(cwd, "SIZES.md"), "new sizes\n");
+          return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
+        },
+      });
+      expect(result.status).toBe("merged");
+      if (result.status !== "merged") throw new Error("expected merged result");
+      expect(calls).toBe(1);
+      expect(seen).toEqual({ version: "3.20.0", branch: "forward-merge/v3.20.0", baseTag: "v3.20.0" });
+      expect(result.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
+      expect(await git(work, "show", "HEAD:README.md")).toContain("new readme");
+      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("new sizes");
+      expect(result.parents).toHaveLength(2);
+      expect(await git(work, "status", "--porcelain")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("declare 3.22.0 regenerates the tables in the single declaration commit and adds the Size line", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await mkdir(join(work, "conformance/matrix"), { recursive: true });
+      await writeFile(join(work, "conformance/matrix/index.json"), JSON.stringify({ schema: 1, material: "3.20.0", commit: "abc1234" }, null, 2) + "\n");
+      await writeFile(join(work, "README.md"), "# Material\nold readme\n");
+      await writeFile(join(work, "SIZES.md"), "old sizes\n");
+      await git(work, "add", "conformance/matrix/index.json", "README.md", "SIZES.md");
+      await git(work, "commit", "-m", "chore: add matrix index fixture");
+      await git(work, "push", "origin", "next");
+      let seen: { version: string; branch: string; baseTag: string | null } | undefined;
+      const result = await runDeclareNextMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        publishedVersion: "3.20.0",
+        push: false,
+        measureSize: async (cwd, context) => {
+          seen = context;
+          await writeFile(join(cwd, "README.md"), "# Material\nnew readme\n");
+          await writeFile(join(cwd, "SIZES.md"), "new sizes\n");
+          return { sizeLine: "Size: 2,000 B packed (+200 B since v3.20.0)." };
+        },
+      });
+      expect(result.status).toBe("declared");
+      if (result.status !== "declared") throw new Error("expected declared result");
+      expect(seen).toEqual({ version: "3.21.0", branch: "chore/next-3.21.0", baseTag: "v3.20.0" });
+      expect(result.prBody).toContain("Size: 2,000 B packed (+200 B since v3.20.0).");
+      const changedFiles = (await git(work, "diff", "--name-only", "origin/next..HEAD")).split("\n").sort();
+      expect(changedFiles).toEqual(["README.md", "SIZES.md", "conformance/matrix/index.json", "package.json"]);
+      expect(await git(work, "rev-list", "--count", "HEAD~1..HEAD")).toBe("1");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
@@ -740,6 +869,28 @@ describe("release automation workflow files", () => {
       "pull-requests": "write",
       issues: "write",
     });
+    const publishFull = YAML.parse(publishText) as {
+      jobs: {
+        "release-forward-merge": {
+          "timeout-minutes"?: number;
+          steps: { uses?: string; run?: string }[];
+        };
+      };
+    };
+    const fmJob = publishFull.jobs["release-forward-merge"];
+    expect(fmJob["timeout-minutes"]).toBeGreaterThanOrEqual(30);
+    expect(fmJob.steps.some(step => String(step.uses ?? "").includes("actions/setup-node"))).toBe(true);
+    expect(fmJob.steps.some(step => String(step.run ?? "").includes("bun install --frozen-lockfile"))).toBe(true);
+    const minorFull = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
+      jobs: { "weekly-minor": { "timeout-minutes"?: number; steps: { uses?: string; run?: string }[] } };
+    };
+    const minorJob = minorFull.jobs["weekly-minor"];
+    expect(minorJob["timeout-minutes"]).toBeGreaterThanOrEqual(30);
+    expect(minorJob.steps.some(step => String(step.uses ?? "").includes("actions/setup-node"))).toBe(true);
+    const weeklyMinorSrc = await Bun.file("scripts/release/weekly-minor.ts").text();
+    expect(weeklyMinorSrc).not.toContain("--skip-measure");
+    expect(weeklyMinorSrc).toContain('"bun", "run", "build"');
+    expect(weeklyMinorSrc).toContain("release-size");
     // Preview planner runs without a once-per-day cap so the optional second daily run can publish new merges.
     expect(publishText).toContain('bun scripts/next-preview.ts plan "$SOURCE_SHA" "$RUNNER_TEMP/preview-registry.json" preview-source/package.json >> "$GITHUB_OUTPUT"');
 
