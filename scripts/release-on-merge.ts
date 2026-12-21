@@ -364,7 +364,7 @@ export async function resolveAuthorLabs(
           labs.add(author.lab);
           continue;
         }
-        if (isProvenReleaseBotHead(prCommit, mergedHeadRef)) {
+        if (isVerifiedReleaseBotCommit(prCommit, mergedHeadRef)) {
           labs.add(RELEASE_BOT_LAB);
           continue;
         }

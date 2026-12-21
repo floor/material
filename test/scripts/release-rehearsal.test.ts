@@ -745,6 +745,84 @@ describe("release rehearsal", () => {
     );
     expect(mergedFromNext.ok, mergedFromNext.failures.join("\n")).toBe(true);
     expect(mergedFromNext.authorLabs).toEqual(["github-actions"]);
+
+    // 6. next -> main when next's tip is the merge of an automatic after-release PR (forward-merge/vX.Y.Z)
+    const fmHead = "9".repeat(40);
+    const fmBotCommit = "8".repeat(40);
+    const fmMessage = "chore(release): forward-merge v3.21.2 into next\n\nAgent: GitHub Actions · release-forward-merge";
+    const mergedForwardMerge = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2034, baseRef: "main", baseSha: BASE_SHA, headRef: "next", headSha: fmHead, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${fmHead}`)) {
+            return {
+              sha: fmHead,
+              message: "Merge pull request #2035 from floor/forward-merge/v3.21.2",
+              tree: { sha: TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: fmBotCommit }],
+            } as T;
+          }
+          if (path.includes(`/commits/${fmHead}/pulls`)) {
+            return [{ number: 2035, merge_commit_sha: fmHead, merged_at: "2026-12-21T09:00:00Z", head: { ref: "forward-merge/v3.21.2" } }] as T;
+          }
+          if (path.endsWith("/pulls/2035")) {
+            return { number: 2035, commits: 1, head: { ref: "forward-merge/v3.21.2" } } as T;
+          }
+          if (path.includes("/pulls/2035/commits")) {
+            return [{
+              sha: fmBotCommit,
+              author: { login: "github-actions[bot]", type: "Bot" },
+              committer: { login: "github-actions[bot]", type: "Bot" },
+              commit: {
+                message: fmMessage,
+                verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nvalid\n-----END PGP SIGNATURE-----" },
+              },
+            }] as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2034", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: fmHead }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2034, head: fmHead, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(mergedForwardMerge.ok, mergedForwardMerge.failures.join("\n")).toBe(true);
+    expect(mergedForwardMerge.authorLabs).toEqual(["github-actions"]);
+
+    // 7. Direct (non-merge) head on forward-merge/vX.Y.Z stays refused (only release/X.Y.Z is allowed directly into main)
+    const directForwardMerge = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2036, baseRef: "main", baseSha: BASE_SHA, headRef: "forward-merge/v3.21.2", headSha: fmBotCommit, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${fmBotCommit}`)) {
+            return { sha: fmBotCommit, message: fmMessage, tree: { sha: TREE_SHA }, parents: [{ sha: BASE_SHA }] } as T;
+          }
+          if (path.endsWith(`/commits/${fmBotCommit}`)) {
+            return {
+              sha: fmBotCommit,
+              author: { login: "github-actions[bot]", type: "Bot" },
+              committer: { login: "github-actions[bot]", type: "Bot" },
+              commit: {
+                message: fmMessage,
+                verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nvalid\n-----END PGP SIGNATURE-----" },
+              },
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2036", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: fmBotCommit }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2036, head: fmBotCommit, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(directForwardMerge.ok).toBe(false);
+    expect(directForwardMerge.failures.join("\n")).toMatch(/lacks an unambiguous terminal Agent/i);
   });
 
   test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and skips docs-only release PRs", () => {
