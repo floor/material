@@ -389,4 +389,50 @@ describe("scripts/gate-log.ts", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("CLI run strips git identity and sets user.useConfigOnly=true so tests without local identity fail", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-no-git-id."));
+    try {
+      const repoDir = join(dir, "repo");
+      const init = Bun.spawnSync(["git", "init", "-q", "-b", "main", repoDir], { stdout: "pipe", stderr: "pipe" });
+      expect(init.exitCode).toBe(0);
+
+      const plan: GuardPlan = {
+        base: BASE,
+        head: HEAD,
+        jobs: [
+          {
+            check: "identity-isolation",
+            command: [
+              'test -z "${GIT_AUTHOR_NAME:-}${GIT_AUTHOR_EMAIL:-}${GIT_COMMITTER_NAME:-}${GIT_COMMITTER_EMAIL:-}${EMAIL:-}"',
+              'test "$(git -C "' + repoDir + '" config --get user.useConfigOnly)" = "true"',
+              '! git -C "' + repoDir + '" commit -q --allow-empty -m "should fail without identity" 2>/dev/null',
+            ].join(" && "),
+            engine: null,
+          },
+        ],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const env = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Leaked Author",
+        GIT_AUTHOR_EMAIL: "leaked@example.invalid",
+        GIT_COMMITTER_NAME: "Leaked Committer",
+        GIT_COMMITTER_EMAIL: "leaked@example.invalid",
+        EMAIL: "leaked@example.invalid",
+      };
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, runRes.stderr.toString()).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

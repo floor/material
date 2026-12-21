@@ -520,6 +520,24 @@ function parseFlags(argv: readonly string[]): { positional: string[]; flags: Map
   return { positional, flags };
 }
 
+function buildRunEnv(baseEnv: Record<string, string | undefined>, planHead?: string): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = { ...baseEnv };
+  delete env.GIT_AUTHOR_NAME;
+  delete env.GIT_AUTHOR_EMAIL;
+  delete env.GIT_COMMITTER_NAME;
+  delete env.GIT_COMMITTER_EMAIL;
+  delete env.EMAIL;
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_CONFIG_GLOBAL = "/dev/null";
+  const parsedCount = Number(env.GIT_CONFIG_COUNT);
+  const idx = Number.isInteger(parsedCount) && parsedCount >= 0 ? parsedCount : 0;
+  env.GIT_CONFIG_COUNT = String(idx + 1);
+  env[`GIT_CONFIG_KEY_${idx}`] = "user.useConfigOnly";
+  env[`GIT_CONFIG_VALUE_${idx}`] = "true";
+  if (planHead) env.MTRL_CATALOGUE_COMMIT = planHead;
+  return env;
+}
+
 function runSubcommand(argv: readonly string[]): number {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
@@ -559,10 +577,7 @@ function runSubcommand(argv: readonly string[]): number {
     const child = Bun.spawnSync(["sh", "-c", job.command], {
       stdout: "pipe",
       stderr: "pipe",
-      env: {
-        ...process.env,
-        ...(plan.head ? { MTRL_CATALOGUE_COMMIT: plan.head } : {}),
-      },
+      env: buildRunEnv(process.env, plan.head),
     });
     const seconds = Math.round((Date.now() - t0) / 1000);
     const record: RunRecord = {
