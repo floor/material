@@ -15,6 +15,9 @@ import {
   type OpenPullHead,
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+import { verifyCrossLabSign } from "./release-on-merge";
+
+const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
 export type { JobSummary };
 
@@ -133,6 +136,7 @@ export interface EvidenceInput {
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
+  teamLogins?: readonly string[];
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
@@ -740,6 +744,21 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         gaps.push(`rules have no lane ${lane}`);
       } else if (reviewerLabs.length < laneRule.reviewers) {
         gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
+    }
+
+    if (pull.base.ref === "main") {
+      const teamLogins = input.teamLogins ?? DEFAULT_TEAM_LOGINS;
+      const issueComments = comments
+        .filter(comment => !comment.isMinimized)
+        .map(comment => ({
+          id: comment.id,
+          body: comment.body ?? null,
+          user: comment.user?.login ? { login: comment.user.login } : null,
+        }));
+      const releaseSign = verifyCrossLabSign(issueComments, head, authors, teamLogins);
+      if (!releaseSign.ok) {
+        gaps.push(`release sign (main): ${releaseSign.reason}`);
       }
     }
   }
