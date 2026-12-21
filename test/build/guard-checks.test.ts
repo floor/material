@@ -141,7 +141,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.has("matrix:check")).toBe(true);
     expect(selected.get("matrix:check")!.some((r) => r.includes("src/ssr/menu.ts"))).toBe(true);
     expect(selected.has("bun test test/styles")).toBe(false);
-    expect(selected.has("styles-package:check")).toBe(false);
+    expect(selected.has("styles-package:check")).toBe(true);
     expect(selected.has("combined-stylesheet-pins:check")).toBe(false);
   });
 
@@ -284,7 +284,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get(synthetic)).toContain(`package.json script ${synthetic} added`);
     expect(map.has("scaffold:check")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBeLessThan(30);
+    expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(20);
   });
 
   test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
@@ -1017,4 +1017,53 @@ describe("scripts/guard-checks.ts", () => {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
+
+  test("picks every release-independent step of ci.yml's package job for #1949, src/, scripts/build*, and styles", () => {
+    // Parse ci.yml's package job directly so new package-job steps cannot silently drift.
+    const ciYml = readFileSync(join(root, ".github/workflows/ci.yml"), "utf8");
+    const packageBlock = ciYml.split(/^  package:\n/m)[1]?.split(/^  [a-z0-9_-]+:\n/m)[0] ?? "";
+    expect(packageBlock.length).toBeGreaterThan(0);
+    const excluded = new Set(["size:report", "combined-stylesheet-pins:check", "matrix:provenance"]);
+    const ciPackageChecks = [...packageBlock.matchAll(/^\s+run:\s+bun run ([a-z0-9:_-]+)\s*$/gm)]
+      .map((m) => m[1]!)
+      .filter((name) => !excluded.has(name));
+    expect(ciPackageChecks).toContain("classes:check");
+    expect(ciPackageChecks).toContain("dist-modules:check");
+    expect(ciPackageChecks).toContain("ssr-comments:check");
+    expect(ciPackageChecks).toContain("ssr-consumer:check");
+    expect(ciPackageChecks).toContain("notice:check");
+    expect(ciPackageChecks).toContain("docs-imports:check");
+    expect(ciPackageChecks).toContain("declaration-docs:check");
+    expect(ciPackageChecks).toContain("declaration-exports:check");
+    expect(ciPackageChecks).toContain("adapters:size");
+
+    // Red first with #1949's own diff (9fe6802d7^1..9fe6802d7 when in history).
+    const pr1949Diff = Bun.spawnSync(
+      ["git", "-C", root, "diff", "--name-only", "9fe6802d7^1", "9fe6802d7"],
+      { stdout: "pipe", stderr: "pipe" },
+    );
+    const pr1949Files = pr1949Diff.exitCode === 0
+      ? pr1949Diff.stdout.toString().split("\n").map((s) => s.trim()).filter(Boolean)
+      : ["src/components/text-field/group.ts", "src/elements/text-field-group.ts", "src/styles/components/_text-field.scss"];
+    expect(pr1949Files.length).toBeGreaterThan(0);
+
+    for (const [label, changedFiles] of [
+      ["#1949 diff", pr1949Files],
+      ["src/ change", ["src/components/button/button.ts"]],
+      ["scripts/build* change", ["scripts/build-styles.ts"]],
+      ["stylesheet change", ["src/styles/components/_button.scss"]],
+    ] as const) {
+      const selected = selectGuardChecks({ files: changedFiles, components, scripts, imports, matrixInputs, styleImporters });
+      const names = new Set(selected.map((c) => c.check));
+      for (const check of ciPackageChecks) {
+        expect(names.has(check), `${label} missing package job step: ${check}`).toBe(true);
+        expect(guardKind(check), `${check} must be classified as package`).toBe("package");
+      }
+    }
+
+    // A doc-only edit does not pull the package job steps.
+    const docOnly = new Set(namesOf(["docs/guide.md"]));
+    expect(docOnly.has("classes:check")).toBe(false);
+    expect(docOnly.has("adapters:size")).toBe(false);
+  });
 });

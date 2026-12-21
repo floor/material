@@ -313,6 +313,33 @@ export const isStylesheetChange = (file: string): boolean =>
   file === "scripts/build-styles.ts" ||
   file === "scripts/style-manifest.ts";
 
+const PACKAGE_JOB_CHECKS: readonly string[] = [
+  "dist-modules:check",
+  "syntax:check",
+  "typescale-defaults:check",
+  "elements-css:check",
+  "tooling:check",
+  "tokens:catalogue:check",
+  "classes:check",
+  "ssr-comments:check",
+  "ssr-consumer:check",
+  "size:check",
+  "styles-package:check",
+  "readme:check",
+  "notice:check",
+  "docs-imports:check",
+  "declaration-docs:check",
+  "declaration-exports:check",
+  "size",
+  "adapters:size",
+];
+
+const isPackageJobInput = (file: string): boolean =>
+  file.startsWith("src/") ||
+  file.startsWith("scripts/build") ||
+  file === "scripts/style-manifest.ts" ||
+  isStylesheetChange(file);
+
 const summarizeFiles = (files: readonly string[]): string => {
   const unique = [...new Set(files)].sort();
   if (unique.length <= 3) return unique.join(", ");
@@ -620,6 +647,12 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     for (const check of STYLESHEET_CHECKS) add(check, reason);
   }
 
+  const packageFiles = effectiveFiles.filter(isPackageJobInput);
+  if (packageFiles.length > 0) {
+    const reason = `package job (${summarizeFiles(packageFiles)})`;
+    for (const check of PACKAGE_JOB_CHECKS) add(check, reason);
+  }
+
   if (testFiles) {
     for (const target of matchingUnitTestTargets(files, testFiles)) {
       add(`bun test ${target}`, `matching unit tests (${target})`);
@@ -745,9 +778,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
 
 /** Checks the package set runs. */
 const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
-  "tooling:check",
-  "size:check",
-  "styles-package:check",
+  ...PACKAGE_JOB_CHECKS,
   "combined-stylesheet-pins:check",
   "release-sync:check",
 ]);
