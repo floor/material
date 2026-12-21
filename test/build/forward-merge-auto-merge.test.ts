@@ -678,6 +678,7 @@ if (args[0] === "api") {
     try { mergeCommitSha = readFileSync(mergedShaFile, "utf8").trim(); } catch {}
     console.log(JSON.stringify({
       number: 2050, state: mergeCommitSha ? "closed" : "open",
+      merged: Boolean(mergeCommitSha),
       merge_commit_sha: mergeCommitSha,
       base: { ref: "next" },
       head: { ref: "forward-merge/v3.21.0", sha: prHead },
@@ -761,6 +762,553 @@ if (args[0] === "api") {
     }
   }, 30_000);
 
+  test("round 3 e2e rebuild: real entry script + real publishSignedBranchForWorkflow when next moves once against a fake GitHub holding the existing branch", async () => {
+    const fixture = await setupReleaseFixture({
+      baseVersion: "3.20.2",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+    });
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-rebuild-e2e-"));
+    let server: ReturnType<typeof Bun.serve> | undefined;
+    try {
+      const originBare = join(scratch, "origin.git");
+      await git(scratch, ["clone", "--bare", fixture.dir, originBare]);
+      const work = join(scratch, "work");
+      await git(scratch, ["clone", originBare, work]);
+      await git(work, ["config", "user.name", "github-actions[bot]"]);
+      await git(work, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+      await git(work, ["fetch", "origin", "main", "next", "--tags"]);
+
+      // Initial forward-merge PR commit pushed to origin/forward-merge/v3.21.0
+      const fm = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.0",
+        npmLatestVersion: "3.21.0",
+        push: true,
+      });
+      expect(fm.status).toBe("merged");
+      if (fm.status !== "merged") return;
+      const initialHeadSha = fm.headSha;
+
+      // Now `next` moves forward by one commit on origin!
+      await git(work, ["checkout", "next"]);
+      await writeFile(join(work, "extra-on-next.txt"), "landed while PR was in flight\n");
+      await git(work, ["add", "extra-on-next.txt"]);
+      await git(work, ["commit", "-m", "feat: move next forward"]);
+      await git(work, ["push", "origin", "next"]);
+      const movedNextSha = await git(work, ["rev-parse", "HEAD"]);
+
+      const stateFile = join(scratch, "pr-state.json");
+      await writeFile(stateFile, JSON.stringify({ headSha: initialHeadSha, merged: false, mergeCommitSha: null }));
+
+      const gitSync = (args: string[], input?: Buffer | string) => {
+        const proc = Bun.spawnSync(["git", ...args], {
+          cwd: originBare,
+          stdin: input !== undefined ? Buffer.from(input) : undefined,
+          stdout: "pipe",
+          stderr: "pipe",
+          env: {
+            ...process.env,
+            GIT_AUTHOR_NAME: "github-actions[bot]",
+            GIT_AUTHOR_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com",
+            GIT_COMMITTER_NAME: "github-actions[bot]",
+            GIT_COMMITTER_EMAIL: "41898282+github-actions[bot]@users.noreply.github.com",
+          },
+        });
+        if (proc.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${proc.stderr.toString()}`);
+        return proc.stdout.toString().trim();
+      };
+
+      const apiCalls: string[] = [];
+      server = Bun.serve({
+        port: 0,
+        async fetch(req) {
+          const url = new URL(req.url);
+          apiCalls.push(`${req.method} ${url.pathname}`);
+          const json = (data: unknown, status = 200) =>
+            new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+
+          if (req.method === "GET" && url.pathname.startsWith("/repos/floor/material/git/commits/")) {
+            const sha = url.pathname.split("/").pop()!;
+            const tree = gitSync(["rev-parse", `${sha}^{tree}`]);
+            const parents = gitSync(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map((s) => ({ sha: s }));
+            return json({ sha, tree: { sha: tree }, parents });
+          }
+          if (req.method === "POST" && url.pathname === "/repos/floor/material/git/blobs") {
+            const body = (await req.json()) as { content: string; encoding?: string };
+            const buf = body.encoding === "base64" ? Buffer.from(body.content, "base64") : Buffer.from(body.content);
+            const sha = gitSync(["hash-object", "-w", "--stdin"], buf);
+            return json({ sha }, 201);
+          }
+          if (req.method === "POST" && url.pathname === "/repos/floor/material/git/trees") {
+            const body = (await req.json()) as {
+              base_tree: string;
+              tree: Array<{ path: string; mode: string; type: string; sha: string | null }>;
+            };
+            const tmpIdx = join(scratch, `idx-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+            const idxEnv = { ...process.env, GIT_INDEX_FILE: tmpIdx };
+            const runIdx = (a: string[]) => {
+              const p = Bun.spawnSync(["git", ...a], { cwd: originBare, env: idxEnv, stdout: "pipe", stderr: "pipe" });
+              if (p.exitCode !== 0) throw new Error(`git ${a.join(" ")} failed: ${p.stderr.toString()}`);
+              return p.stdout.toString().trim();
+            };
+            runIdx(["read-tree", body.base_tree]);
+            for (const entry of body.tree) {
+              if (entry.sha === null) {
+                runIdx(["update-index", "--force-remove", entry.path]);
+              } else {
+                runIdx(["update-index", "--add", "--cacheinfo", `${entry.mode},${entry.sha},${entry.path}`]);
+              }
+            }
+            const treeSha = runIdx(["write-tree"]);
+            await rm(tmpIdx, { force: true });
+            return json({ sha: treeSha }, 201);
+          }
+          if (req.method === "POST" && url.pathname === "/repos/floor/material/git/commits") {
+            const body = (await req.json()) as { message: string; tree: string; parents: string[] };
+            const args = ["commit-tree", body.tree, ...body.parents.flatMap((p) => ["-p", p]), "-m", body.message];
+            const sha = gitSync(args);
+            return json({
+              sha,
+              verification: {
+                verified: true,
+                reason: "valid",
+                signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
+              },
+            }, 201);
+          }
+          if (req.method === "GET" && url.pathname.startsWith("/repos/floor/material/git/ref/heads/")) {
+            const branch = decodeURIComponent(url.pathname.slice("/repos/floor/material/git/ref/heads/".length));
+            try {
+              const sha = gitSync(["rev-parse", `refs/heads/${branch}`]);
+              return json({ object: { sha } });
+            } catch {
+              return json({ message: "Not Found" }, 404);
+            }
+          }
+          if (req.method === "PATCH" && url.pathname.startsWith("/repos/floor/material/git/refs/heads/")) {
+            const branch = decodeURIComponent(url.pathname.slice("/repos/floor/material/git/refs/heads/".length));
+            const body = (await req.json()) as { sha: string; force?: boolean };
+            if (!body.force) {
+              return json({ message: "Update is not a fast forward" }, 422);
+            }
+            gitSync(["update-ref", `refs/heads/${branch}`, body.sha]);
+            const cur = JSON.parse(await readFile(stateFile, "utf8"));
+            cur.headSha = body.sha;
+            await writeFile(stateFile, JSON.stringify(cur));
+            return json({ object: { sha: body.sha } });
+          }
+          return json({ message: `Unhandled ${req.method} ${url.pathname}` }, 404);
+        },
+      });
+
+      const fakeBin = join(scratch, "bin");
+      await Bun.write(join(fakeBin, ".keep"), "");
+      const logFile = join(scratch, "gh-calls.log");
+      const fakeGh = join(fakeBin, "gh");
+      const fakeGhScript = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+
+const originBare = ${JSON.stringify(originBare)};
+const stateFile = ${JSON.stringify(stateFile)};
+
+function gitOut(a) {
+  const p = Bun.spawnSync(["git", ...a], { cwd: originBare, stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+  return p.stdout.toString().trim();
+}
+
+const state = JSON.parse(readFileSync(stateFile, "utf8"));
+
+if (args[0] === "api") {
+  const path = args.find(a => a.startsWith("repos/")) ?? "";
+  if (path.endsWith("/pulls/2050")) {
+    console.log(JSON.stringify({
+      number: 2050,
+      state: state.merged ? "closed" : "open",
+      merged: state.merged,
+      merge_commit_sha: state.mergeCommitSha,
+      base: { ref: "next" },
+      head: { ref: "forward-merge/v3.21.0", sha: state.headSha },
+      user: { login: "github-actions[bot]" },
+    }));
+  } else if (path.includes("/git/commits/")) {
+    const sha = path.split("/").pop();
+    const tree = gitOut(["rev-parse", sha + "^{tree}"]);
+    const parents = gitOut(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map(s => ({ sha: s }));
+    console.log(JSON.stringify({ sha, tree: { sha: tree }, parents }));
+  } else if (path.includes("/commits/")) {
+    const sha = path.split("/").pop();
+    const tree = gitOut(["rev-parse", sha + "^{tree}"]);
+    const parents = gitOut(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map(s => ({ sha: s }));
+    console.log(JSON.stringify({
+      author: { login: "github-actions[bot]" },
+      parents,
+      commit: {
+        tree: { sha: tree },
+        verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\\nfake\\n-----END PGP SIGNATURE-----" },
+      },
+    }));
+  } else if (path.endsWith("/git/ref/heads/next")) {
+    const sha = gitOut(["rev-parse", "refs/heads/next"]);
+    console.log(JSON.stringify({ object: { sha } }));
+  } else if (path.includes("/actions/workflows/ci.yml/runs")) {
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800002, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+  } else if (path.includes("/actions/runs/50800002/jobs")) {
+    console.log(JSON.stringify({ jobs: [
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ] }));
+  } else if (path.includes("/contents/.github/workflows/ci.yml")) {
+    console.log("on:\\n  workflow_dispatch:\\n");
+  } else if (path.includes("/statuses/")) {
+    console.log(JSON.stringify({ state: "success" }));
+  } else {
+    throw new Error("unexpected gh api: " + path);
+  }
+} else if (args[0] === "pr" && args[1] === "merge") {
+  gitOut(["update-ref", "refs/heads/next", state.headSha]);
+  state.merged = true;
+  state.mergeCommitSha = state.headSha;
+  writeFileSync(stateFile, JSON.stringify(state));
+} else if (args[0] === "workflow" && args[1] === "run") {
+  // logged
+} else if (args[0] === "issue" && args[1] === "create") {
+  // logged
+} else {
+  throw new Error("unexpected gh command: " + args.join(" "));
+}
+`;
+      await writeFile(fakeGh, fakeGhScript, "utf8");
+      await chmod(fakeGh, 0o755);
+
+      const scriptPath = resolve(root, "scripts/release/auto-merge-forward-merge.ts");
+      const run = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          GH_TOKEN: "ghs_test_token_for_fake_server",
+          GITHUB_API_URL: `http://127.0.0.1:${server.port}`,
+          RELEASE_VERSION: "3.21.0",
+          PR_NUMBER: "2050",
+          GITHUB_REPOSITORY: "floor/material",
+          AUTO_MERGE_POLL_MS: "10",
+        },
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(run.stdout).text(),
+        new Response(run.stderr).text(),
+        run.exited,
+      ]);
+      expect(exitCode, `stdout:\n${stdout}\nstderr:\n${stderr}`).toBe(0);
+      const finalState = JSON.parse(await readFile(stateFile, "utf8")) as { headSha: string; merged: boolean };
+      expect(finalState.merged).toBe(true);
+      expect(finalState.headSha).not.toBe(initialHeadSha);
+      expect(apiCalls.some((c) => c.startsWith("PATCH /repos/floor/material/git/refs/heads/"))).toBe(true);
+      const mergedParents = gitSync(["rev-list", "--parents", "-n", "1", finalState.headSha]).split(" ").slice(1);
+      expect(mergedParents[0]).toBe(movedNextSha);
+      const calls = await readFile(logFile, "utf8");
+      expect(calls).toContain(`pr merge 2050 --merge --match-head-commit ${finalState.headSha} --delete-branch`);
+      expect(calls).toContain("workflow run ci.yml --ref next");
+    } finally {
+      server?.stop(true);
+      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("round 3 e2e not-merged: fake GitHub answers gh pr merge with exit 0 but keeps merged: false and a test merge_commit_sha -> opens issue and exits non-zero", async () => {
+    const fixture = await setupReleaseFixture({
+      baseVersion: "3.20.2",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+    });
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-notmerged-e2e-"));
+    try {
+      const originBare = join(scratch, "origin.git");
+      await git(scratch, ["clone", "--bare", fixture.dir, originBare]);
+      const work = join(scratch, "work");
+      await git(scratch, ["clone", originBare, work]);
+      await git(work, ["config", "user.name", "github-actions[bot]"]);
+      await git(work, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+      await git(work, ["fetch", "origin", "main", "next", "--tags"]);
+
+      const fm = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.0",
+        npmLatestVersion: "3.21.0",
+        push: true,
+      });
+      expect(fm.status).toBe("merged");
+      if (fm.status !== "merged") return;
+      const prHeadSha = fm.headSha;
+      const prTreeSha = await git(work, ["rev-parse", `${prHeadSha}^{tree}`]);
+      await git(work, ["checkout", "next"]);
+
+      const fakeBin = join(scratch, "bin");
+      await Bun.write(join(fakeBin, ".keep"), "");
+      const logFile = join(scratch, "gh-calls.log");
+      const fakeGh = join(fakeBin, "gh");
+      const fakeGhScript = `#!/usr/bin/env bun
+import { appendFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+const originBare = ${JSON.stringify(originBare)};
+const prHead = ${JSON.stringify(prHeadSha)};
+const prTree = ${JSON.stringify(prTreeSha)};
+const nextSha = ${JSON.stringify(fixture.nextSha)};
+const mainSha = ${JSON.stringify(fixture.mainSha)};
+function gitOut(a) {
+  const p = Bun.spawnSync(["git", ...a], { cwd: originBare, stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+  return p.stdout.toString().trim();
+}
+if (args[0] === "api") {
+  const path = args.find(a => a.startsWith("repos/")) ?? "";
+  if (path.endsWith("/pulls/2050")) {
+    // GitHub populates merge_commit_sha as a test merge even while merged === false!
+    console.log(JSON.stringify({
+      number: 2050, state: "open", merged: false,
+      merge_commit_sha: prHead,
+      base: { ref: "next" },
+      head: { ref: "forward-merge/v3.21.0", sha: prHead },
+      user: { login: "github-actions[bot]" },
+    }));
+  } else if (path.includes("/git/commits/")) {
+    const sha = path.split("/").pop();
+    const tree = gitOut(["rev-parse", sha + "^{tree}"]);
+    const parents = gitOut(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map(s => ({ sha: s }));
+    console.log(JSON.stringify({ sha, tree: { sha: tree }, parents }));
+  } else if (path.includes("/commits/" + prHead)) {
+    console.log(JSON.stringify({
+      author: { login: "github-actions[bot]" },
+      parents: [{ sha: nextSha }, { sha: mainSha }],
+      commit: { tree: { sha: prTree }, verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\\nfake\\n-----END PGP SIGNATURE-----" } },
+    }));
+  } else if (path.endsWith("/git/ref/heads/next")) {
+    console.log(JSON.stringify({ object: { sha: nextSha } }));
+  } else if (path.includes("/actions/workflows/ci.yml/runs")) {
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+  } else if (path.includes("/actions/runs/50800001/jobs")) {
+    console.log(JSON.stringify({ jobs: [
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ] }));
+  } else if (path.includes("/contents/.github/workflows/ci.yml")) {
+    console.log("on:\\n  workflow_dispatch:\\n");
+  } else if (path.includes("/statuses/")) {
+    console.log(JSON.stringify({ state: "success" }));
+  } else {
+    throw new Error("unexpected gh api: " + path);
+  }
+} else if (args[0] === "pr" && args[1] === "merge") {
+  // Exits 0 without actually merging
+} else if (args[0] === "issue" && args[1] === "create") {
+  // recorded
+} else if (args[0] === "workflow" && args[1] === "run") {
+  // recorded
+} else {
+  throw new Error("unexpected gh command: " + args.join(" "));
+}
+`;
+      await writeFile(fakeGh, fakeGhScript, "utf8");
+      await chmod(fakeGh, 0o755);
+
+      const scriptPath = resolve(root, "scripts/release/auto-merge-forward-merge.ts");
+      const run = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          RELEASE_VERSION: "3.21.0",
+          PR_NUMBER: "2050",
+          GITHUB_REPOSITORY: "floor/material",
+          AUTO_MERGE_POLL_MS: "10",
+        },
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(run.stdout).text(),
+        new Response(run.stderr).text(),
+        run.exited,
+      ]);
+      expect(exitCode, `stdout:\n${stdout}\nstderr:\n${stderr}`).not.toBe(0);
+      const calls = await readFile(logFile, "utf8");
+      expect(calls).toContain("issue create");
+      expect(calls).not.toContain("workflow run ci.yml --ref next");
+    } finally {
+      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("round 3: next moves between reproduced tree and merge -> does not merge on old base, rebuilds instead", async () => {
+    const nextSha1 = "1111111111111111111111111111111111111111";
+    const nextSha2 = "2222222222222222222222222222222222222222";
+    const mainSha = "3333333333333333333333333333333333333333";
+    const headSha1 = "4444444444444444444444444444444444444444";
+    const headSha2 = "5555555555555555555555555555555555555555";
+    const treeSha = "6666666666666666666666666666666666666666";
+    const mergeCommitSha = "8888888888888888888888888888888888888888";
+
+    let tipReads = 0;
+    let curHead = headSha1;
+    let curBase = nextSha1;
+    const mergedCalls: Array<{ prNumber: number; headSha: string }> = [];
+    const res = await runForwardMergeAutoMerge(
+      { version: "3.21.1", prNumber: 2050 },
+      {
+        readPr: async () => ({
+          number: 2050,
+          state: "open",
+          baseRef: "next",
+          headRef: "forward-merge/v3.21.1",
+          headSha: curHead,
+          treeSha,
+          userLogin: "github-actions[bot]",
+          authorLogin: "github-actions[bot]",
+          verified: true,
+          signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
+          parents: [curBase, mainSha],
+        }),
+        readNextTip: async () => {
+          tipReads += 1;
+          // 1st read (after CI) still sees nextSha1; 2nd read (after reproduceTree, right before merge) sees nextSha2!
+          return tipReads === 1 ? nextSha1 : nextSha2;
+        },
+        readPrMergeCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha2, headSha2] }),
+        readTagCommit: async () => mainSha,
+        isAncestorOfMain: async () => true,
+        waitForCi: async () => ({ ok: true, runId: 50800001 }),
+        reproduceTree: async () => ({ ok: true, tree: treeSha }),
+        setMergeEvidenceStatus: async () => {},
+        rebuildAndDispatch: async () => {
+          curHead = headSha2;
+          curBase = nextSha2;
+          return { ok: true, headSha: headSha2, nextParent: nextSha2 };
+        },
+        mergePr: async (prNumber, headSha) => { mergedCalls.push({ prNumber, headSha }); },
+        dispatchNextCi: async () => {},
+        openIssue: async () => {},
+      },
+    );
+    expect(res.ok).toBe(true);
+    expect(mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
+  });
+
+  test("round 3 e2e forward-merge.ts: dispatches forward-merge-auto-merge.yml on open PR and on already-open skip; fails loudly with issue if dispatch fails", async () => {
+    const fixture = await setupReleaseFixture({
+      baseVersion: "3.20.2",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+    });
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-dispatch-e2e-"));
+    try {
+      const originBare = join(scratch, "origin.git");
+      await git(scratch, ["clone", "--bare", fixture.dir, originBare]);
+      const work = join(scratch, "work");
+      await git(scratch, ["clone", originBare, work]);
+      await git(work, ["config", "user.name", "github-actions[bot]"]);
+      await git(work, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+      await git(work, ["fetch", "origin", "main", "next", "--tags"]);
+
+      const fakeBin = join(scratch, "bin");
+      await Bun.write(join(fakeBin, ".keep"), "");
+      const logFile = join(scratch, "gh-calls.log");
+      const modeFile = join(scratch, "mode.txt");
+      const fakeGh = join(fakeBin, "gh");
+      const fakeGhScript = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+const mode = readFileSync(${JSON.stringify(modeFile)}, "utf8").trim();
+if (args[0] === "pr" && args[1] === "list") {
+  console.log(JSON.stringify([{ number: 2077, headRefName: "forward-merge/v3.21.0" }]));
+} else if (args[0] === "workflow" && args[1] === "run") {
+  if (mode === "fail-dispatch") {
+    console.error("HTTP 500 workflow dispatch error");
+    process.exit(1);
+  }
+} else if (args[0] === "issue" && args[1] === "create") {
+  // recorded
+} else {
+  throw new Error("unexpected gh command: " + args.join(" "));
+}
+`;
+      await writeFile(fakeGh, fakeGhScript, "utf8");
+      await chmod(fakeGh, 0o755);
+
+      const scriptPath = resolve(root, "scripts/release/forward-merge.ts");
+
+      // Case A: PR already open -> prints skip reason AND dispatches forward-merge-auto-merge.yml for PR #2077
+      await writeFile(modeFile, "ok");
+      const runOk = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          RELEASE_VERSION: "3.21.0",
+          NPM_LATEST_VERSION: "3.21.0",
+        },
+      });
+      const [outOk, errOk, codeOk] = await Promise.all([
+        new Response(runOk.stdout).text(),
+        new Response(runOk.stderr).text(),
+        runOk.exited,
+      ]);
+      expect(codeOk, `stdout:\n${outOk}\nstderr:\n${errOk}`).toBe(0);
+      expect(outOk).toContain("already open");
+      const callsOk = await readFile(logFile, "utf8");
+      expect(callsOk).toContain("workflow run forward-merge-auto-merge.yml --ref next -f version=3.21.0 -f pr_number=2077");
+
+      // Case B: dispatch fails -> opens bug issue and exits non-zero
+      await writeFile(logFile, "");
+      await writeFile(modeFile, "fail-dispatch");
+      const runFail = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          RELEASE_VERSION: "3.21.0",
+          NPM_LATEST_VERSION: "3.21.0",
+        },
+      });
+      const [outFail, errFail, codeFail] = await Promise.all([
+        new Response(runFail.stdout).text(),
+        new Response(runFail.stderr).text(),
+        runFail.exited,
+      ]);
+      expect(codeFail, `stdout:\n${outFail}\nstderr:\n${errFail}`).not.toBe(0);
+      const callsFail = await readFile(logFile, "utf8");
+      expect(callsFail).toContain("issue create");
+    } finally {
+      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }, 30_000);
+
   test("next-preview.ts accepts a green workflow_dispatch ci.yml run on next after a workflow-token merge", () => {
     const sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
     const run = {
@@ -787,17 +1335,21 @@ if (args[0] === "api") {
     expect(fullNextPushGreen(sha, run, jobs)).toBe(true);
   });
 
-  test("workflow wiring: concurrency group, statuses:write, runs from next, no pull_request_target, no token in git URLs", () => {
+  test("workflow wiring: concurrency group, timeout 75, statuses:write, runs from next, no pull_request_target, no token in git URLs", () => {
     const wf = readFileSyncUtf8(resolve(root, ".github/workflows/forward-merge-auto-merge.yml"));
     expect(wf).not.toMatch(/pull_request_target/);
     expect(wf).toMatch(/workflow_dispatch:/);
     expect(wf).toMatch(/concurrency:/);
     expect(wf).toMatch(/cancel-in-progress:\s*false/);
+    expect(wf).toMatch(/timeout-minutes:\s*75/);
     expect(wf).toMatch(/statuses:\s*write/);
     expect(wf).toMatch(/bun scripts\/release\/auto-merge-forward-merge\.ts/);
+    const fmSrc = readFileSyncUtf8(resolve(root, "scripts/release/forward-merge.ts"));
+    expect(fmSrc).toMatch(/forward-merge-auto-merge\.yml/);
+    expect(fmSrc).toMatch(/--ref",\s*"next"/);
     const pub = readFileSyncUtf8(resolve(root, ".github/workflows/publish.yml"));
-    expect(pub).toMatch(/forward-merge-auto-merge\.yml/);
-    expect(pub).toMatch(/--ref next/);
+    expect(pub).not.toMatch(/pr_num=\$\(gh pr list/);
+    expect(pub).toMatch(/bun scripts\/release\/forward-merge\.ts/);
     const meSrc = readFileSyncUtf8(resolve(root, "scripts/merge-evidence.ts"));
     expect(meSrc).not.toContain("x-access-token");
   });

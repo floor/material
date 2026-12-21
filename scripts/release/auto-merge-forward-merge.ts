@@ -19,7 +19,6 @@ import assert from "node:assert/strict";
 import { checkRequiredJobs, type JobSummary } from "../main-ci-proof";
 import { dispatchCiForReleaseBranch } from "./dispatch-ci";
 import { reproduceForwardMergeTreeInRepo, runForwardMergeInRepo } from "./forward-merge";
-import { refreshReleaseSize } from "./release-size";
 import { publishSignedBranchForWorkflow } from "./signed-commits";
 
 const RELEASE_BOT_LOGIN = "github-actions[bot]";
@@ -209,9 +208,11 @@ export async function runForwardMergeAutoMerge(
         return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded after CI at ${pr.headSha}`, pr.headSha);
       }
 
-      // Parent 1 must equal next's current tip; if next moved, rebuild and re-check.
-      const currentNext = await deps.readNextTip();
-      if (currentNext !== baseParent) {
+      const handleNextMoved = async (
+        pr: ForwardMergePrInfo,
+        baseParent: string,
+        currentNext: string,
+      ): Promise<AutoMergeResult | null> => {
         if (rebuilds >= maxRebuilds) {
           return await failLoudly(
             `next moved from ${baseParent} to ${currentNext} after ${rebuilds} rebuild(s); giving up without merging`,
@@ -246,6 +247,14 @@ export async function runForwardMergeAutoMerge(
           );
         }
         prefetchedPr = syncedPr;
+        return null;
+      };
+
+      // Parent 1 must equal next's current tip; if next moved, rebuild and re-check.
+      const currentNext = await deps.readNextTip();
+      if (currentNext !== baseParent) {
+        const failed = await handleNextMoved(pr, baseParent, currentNext);
+        if (failed) return failed;
         continue;
       }
 
@@ -265,9 +274,26 @@ export async function runForwardMergeAutoMerge(
         return await failLoudly(`overall auto-merge deadline (${deadlineMs} ms) exceeded before merge`, pr.headSha);
       }
 
+      // Re-check next's tip directly before merging so we do not merge onto a stale base.
+      const latestNext = await deps.readNextTip();
+      if (latestNext !== baseParent) {
+        const failed = await handleNextMoved(pr, baseParent, latestNext);
+        if (failed) return failed;
+        continue;
+      }
+
       // Publish merge-evidence: success, then merge through the pull request.
       await deps.setMergeEvidenceStatus(pr.headSha, "success", "Verified forward-merge bot commit and reproduced tree");
       await deps.mergePr(pr.number, pr.headSha);
+
+      // Post-merge verification: require merged === true from the PR API first, then read merge_commit_sha.
+      const afterMerge = await deps.readPrMergeCommit(pr.number);
+      if (!afterMerge) {
+        return await failLoudly(
+          `post-merge check failed: PR #${prNumber} is not marked merged with a merge_commit_sha after merge`,
+          pr.headSha,
+        );
+      }
       merged = true;
 
       // Always start CI on next after a merge happened, even if post-merge verification finds a difference.
@@ -279,13 +305,6 @@ export async function runForwardMergeAutoMerge(
         dispatchError = err instanceof Error ? err.message : String(err);
       }
 
-      // Post-merge verification: read the PR's own merge_commit_sha (immune to concurrent merges on next).
-      const afterMerge = await deps.readPrMergeCommit(pr.number);
-      if (!afterMerge) {
-        return await failLoudly(
-          `post-merge check failed: PR #${prNumber} has no merge_commit_sha after merge`,
-        );
-      }
       if (afterMerge.parents[0] !== baseParent) {
         return await failLoudly(
           `post-merge check failed: merge commit ${afterMerge.sha} parent 1 is ${afterMerge.parents[0] ?? "none"}, expected ${baseParent}`,
@@ -391,9 +410,10 @@ async function main(): Promise<void> {
       let mergeSha: string | null = null;
       for (let attempt = 0; attempt < 5; attempt++) {
         const pr = JSON.parse(await execCmd(["gh", "api", `repos/${repo}/pulls/${num}`])) as {
+          merged?: boolean;
           merge_commit_sha?: string | null;
         };
-        if (pr.merge_commit_sha) {
+        if (pr.merged === true && typeof pr.merge_commit_sha === "string" && pr.merge_commit_sha.length > 0) {
           mergeSha = pr.merge_commit_sha;
           break;
         }
@@ -495,18 +515,9 @@ async function main(): Promise<void> {
         mainRef: "origin/main",
         nextRef: "origin/next",
         version: ver,
+        expectedRemoteHead: pr.headSha,
         push: true,
         publishSignedBranch: publishSignedBranchForWorkflow,
-        measureSize: async (cwd, context) => {
-          const baseRef = context.baseTag ?? "origin/next";
-          const sizeLine = await refreshReleaseSize({
-            root: cwd,
-            mode: "measure-line",
-            baseRef,
-            baseLabel: context.baseTag ?? "previous release",
-          });
-          return { sizeLine };
-        },
       });
       if (res.status !== "merged") {
         const reason = res.status === "skipped" ? res.reason : res.detail;

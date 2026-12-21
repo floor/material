@@ -152,6 +152,11 @@ export interface ForwardMergeRepoOptions {
   ) => Promise<{ sizeLine?: string } | void>;
   /** Publishes the merge commit through GitHub's signing API instead of `git push`. */
   readonly publishSignedBranch?: PublishSignedBranch;
+  /**
+   * Lease for rebuilding an existing `forward-merge/vX.Y.Z` branch.
+   * When omitted or null, publishing expects a brand-new branch.
+   */
+  readonly expectedRemoteHead?: string | null;
 }
 
 export type ForwardMergeResult =
@@ -491,12 +496,20 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     if (options.publishSignedBranch) {
       const nextSha = await mustGit(cwd, ["rev-parse", nextRef]);
       const mainSha = await mustGit(cwd, ["rev-parse", mainRef]);
+      const expectedRemoteHead = options.expectedRemoteHead ?? null;
+      if (expectedRemoteHead !== null) {
+        assert(
+          /^forward-merge\/v\d+\.\d+\.\d+$/.test(branch),
+          `Refusing to replace non-forward-merge branch ${branch}`,
+        );
+      }
       const published = await options.publishSignedBranch({
         cwd,
         branch,
         commits: [localHeadSha],
         knownParentCommits: { [nextSha]: nextSha, [mainSha]: mainSha },
-        expectedRemoteHead: null,
+        expectedRemoteHead,
+        ...(expectedRemoteHead !== null ? { force: true } : {}),
       });
       headSha = published.headSha;
     } else {
@@ -600,6 +613,42 @@ async function fetchNpmLatestVersion(packageName = "material"): Promise<string> 
   return tags.latest.trim();
 }
 
+async function dispatchAutoMergeOrFail(version: string, prNumber: number): Promise<void> {
+  try {
+    await execGh([
+      "workflow",
+      "run",
+      "forward-merge-auto-merge.yml",
+      "--ref",
+      "next",
+      "-f",
+      `version=${version}`,
+      "-f",
+      `pr_number=${prNumber}`,
+    ]);
+    console.log(`Dispatched forward-merge-auto-merge.yml on next for PR #${prNumber}`);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const title = `Forward-merge auto-merge dispatch failed: v${version} -> next (PR #${prNumber})`;
+    const body = [
+      `Could not start \`forward-merge-auto-merge.yml\` on \`next\` for forward-merge PR #${prNumber} (\`forward-merge/v${version}\`).`,
+      "",
+      "```text",
+      detail.trim(),
+      "```",
+      "",
+      "Start the workflow manually or review and merge the PR once resolved.",
+    ].join("\n");
+    try {
+      await execGh(["issue", "create", "--title", title, "--body", body, "--label", "bug"]);
+    } catch {
+      // Still exit non-zero below.
+    }
+    console.error(`Forward-merge auto-merge dispatch failed: ${detail}`);
+    process.exit(1);
+  }
+}
+
 async function main(): Promise<void> {
   const version = process.env.RELEASE_VERSION ?? "";
   assert(/^\d+\.\d+\.\d+$/.test(version), "RELEASE_VERSION must be X.Y.Z");
@@ -608,6 +657,7 @@ async function main(): Promise<void> {
     await execGh(["pr", "list", "--base", "next", "--state", "open", "--json", "number,headRefName"]),
   ) as { number: number; headRefName: string }[];
   const openForwardMergeBranches = openPrs.map((pr) => pr.headRefName);
+  const expectedBranch = `forward-merge/v${version}`;
 
   const result = await runForwardMergeInRepo({
     cwd: process.cwd(),
@@ -662,6 +712,10 @@ async function main(): Promise<void> {
   }
   if (result.status === "skipped") {
     console.log(result.reason);
+    const existingPr = openPrs.find((pr) => pr.headRefName === expectedBranch);
+    if (existingPr) {
+      await dispatchAutoMergeOrFail(version, existingPr.number);
+    }
     return;
   }
 
@@ -680,8 +734,21 @@ async function main(): Promise<void> {
     result.prLabels.join(","),
   ]);
   console.log(`Opened forward-merge PR ${url} (${result.branch}) at ${result.headSha}`);
-  await dispatchCiForReleaseBranch(result.branch, prNumberFromUrl(url));
+  const prNumber = prNumberFromUrl(url);
+  if (prNumber === null) {
+    const title = `Forward-merge PR number missing: v${version} -> next`;
+    const body = `Opened forward-merge PR (${result.branch}) but could not parse a PR number from \`${url}\`; auto-merge was not started.`;
+    try {
+      await execGh(["issue", "create", "--title", title, "--body", body, "--label", "bug"]);
+    } catch {
+      // Still exit non-zero below.
+    }
+    console.error(body);
+    process.exit(1);
+  }
+  await dispatchCiForReleaseBranch(result.branch, prNumber);
   console.log(`Dispatched ci.yml on ${result.branch}`);
+  await dispatchAutoMergeOrFail(version, prNumber);
 }
 
 if (import.meta.main) await main();
