@@ -283,6 +283,8 @@ describe("merge evidence", () => {
       pull: mainPull,
       comments: [gate, comment7902324692, comment7902334479],
       reviews: [],
+      expectedJobs: [],
+      requireFullGroups: false,
     }));
     expect(refused.ok).toBe(false);
     expect(refused.gaps.join("\n")).toMatch(/release sign \(main\)/i);
@@ -292,6 +294,8 @@ describe("merge evidence", () => {
       pull: mainPull,
       comments: [gate, comment7902324692, comment7902334479, comment7902745684],
       reviews: [],
+      expectedJobs: [],
+      requireFullGroups: false,
     }));
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
     expect(passed.gaps).toEqual([]);
@@ -302,6 +306,35 @@ describe("merge evidence", () => {
       reviews: [],
     }));
     expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
+  });
+
+  test("refuses a gate log missing rows for required guard-checks picks via verifyGateLogCoverage", async () => {
+    // Modeled on PR #2013 log 7901946106: full `bun test` passed, but three
+    // guard-checks picks (`bun test test/build`, `bun test test/styles`, and
+    // `bun test test/styles/fab-styles.test.ts`) had no rows.
+    const missingThree = gateLog(text =>
+      text
+        .replace("| tests | `bun test test/build` | pass | 3 |\n", "")
+        .replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          "| package | `bun run styles-package:check` | pass | 10 |\n| package | `bun run combined-stylesheet-pins:check` | pass | 1 |\n| browser | `bun run forced-colors-edges:check` | n/a: covered by Full CI 12345678 | 0 |\n| browser | `bun run core:check` | pass | 210 |",
+        ),
+    );
+    const changedFiles = ["src/styles/components/_fab.scss", "test/styles/fab-styles.test.ts"];
+    const refused = await verifyEvidence(input({ body: missingThree, changedFiles }));
+    expect(refused.ok).toBe(false);
+    const gapText = refused.gaps.join("\n");
+    expect(gapText).toContain("bun test test/build");
+    expect(gapText).toContain("bun test test/styles");
+    expect(gapText).toContain("bun test test/styles/fab-styles.test.ts");
+
+    // Adding rows for all three picks passes.
+    const complete = missingThree.replace(
+      "| tests | `bun test` | pass | 120 |",
+      "| tests | `bun test test/build` | pass | 3 |\n| tests | `bun test test/styles` | pass | 2 |\n| tests | `bun test test/styles/fab-styles.test.ts` | pass | 1 |\n| tests | `bun test` | pass | 120 |",
+    );
+    const ok = await verifyEvidence(input({ body: complete, changedFiles }));
+    expect(ok.ok, ok.gaps.join("\n")).toBe(true);
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
@@ -523,6 +556,8 @@ describe("merge evidence", () => {
     expect(workflow).toMatch(/^\s{2}issue_comment:/m);
     expect(workflow).toMatch(/workflows: \["Merge evidence review signal", "PR policy signal", "CI"\]/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/merge-evidence\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/release-on-merge\.ts/);
+    expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/scripts\/gate-log\.ts/);
     expect(workflow).toMatch(/GITHUB_WORKFLOW_SHA\/\.github\/merge-evidence-rules\.json/);
     expect(workflow).not.toMatch(/actions\/checkout/);
     const signal = readFileSync(resolve(root, ".github/workflows/merge-evidence-review-signal.yml"), "utf8");
