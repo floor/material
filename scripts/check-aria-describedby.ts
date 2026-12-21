@@ -4,6 +4,13 @@
  * Verifies in Chromium and WebKit that switch, dialog, and list add and remove
  * only their own aria-describedby ids while preserving application ids and
  * their order in both the DOM attribute and computed accessible description.
+ *
+ * The closed dialog is described by the application's outside app-note-1 and
+ * its Restored body, checked from the DOM attribute ("App note one Restored
+ * body"). Just before open(), __openDialog sets its aria-describedby to an
+ * inside note (dialog-note) and Restored body, because Chromium leaves an
+ * inert element outside an open modal out of the accessibility tree; only the
+ * Chromium accessibility assertion after open expects "Dialog note Restored body".
  */
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -55,8 +62,10 @@ const dialogNote = document.createElement("p");
 dialogNote.id = "dialog-note";
 dialogNote.textContent = "Dialog note";
 dialog.element.append(dialogNote);
-dialog.element.setAttribute("aria-describedby", \`dialog-note \${contentId}\`);
-(window as unknown as Record<string, unknown>).__openDialog = () => dialog.open();
+(window as unknown as Record<string, unknown>).__openDialog = () => {
+  dialog.element.setAttribute("aria-describedby", \`dialog-note \${contentId}\`);
+  dialog.open();
+};
 
 // 3. List (listbox mode with rendered row carrying app aria-describedby)
 const list = withSingleSelectListbox(createList({
@@ -158,7 +167,7 @@ try {
       assert.equal(r.dlgDescribed, `app-note-1 ${r.contentId}`, `${name}: dialog describe`);
       assert.equal(r.dlgUndescribed, "app-note-1", `${name}: dialog undescribe`);
       assert.equal(r.dlgRestored, `app-note-1 ${r.contentId}`, `${name}: dialog restored`);
-      assert.equal(await resolvedText(page, ".mtrl-dialog"), "Dialog note Restored body", `${name}: dialog resolved description`);
+      assert.equal(await resolvedText(page, ".mtrl-dialog"), "App note one Restored body", `${name}: dialog resolved description`);
 
       assert.equal(r.listDescribed, "app-note-1 mtrl-list-0-supporting", `${name}: list describe`);
       assert.equal(await resolvedText(page, '[role="option"]'), "App note one Row details", `${name}: list resolved description`);
