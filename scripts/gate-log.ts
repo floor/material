@@ -538,6 +538,83 @@ function buildRunEnv(baseEnv: Record<string, string | undefined>, planHead?: str
   return env;
 }
 
+/**
+ * Prepare `.prototype-baseline` inside `worktreeRoot` at `baseSha` with its
+ * own `bun install --frozen-lockfile` and `bun run scripts/build.ts`, matching
+ * `.github/workflows/ci.yml` for `bottom-app-bar-toolbar:check`.
+ * Returns a cleanup callback that removes the baseline worktree.
+ */
+export function preparePrototypeBaseline(
+  baseSha: string,
+  worktreeRoot = process.cwd(),
+  env: Record<string, string | undefined> = process.env,
+): () => void {
+  const baselineDir = join(worktreeRoot, ".prototype-baseline");
+  const cleanup = () => {
+    Bun.spawnSync(["git", "-C", worktreeRoot, "worktree", "remove", "--force", baselineDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(baselineDir, { recursive: true, force: true });
+  };
+
+  if (!baseSha) {
+    throw new Error("Cannot prepare .prototype-baseline: plan.base is empty");
+  }
+  if (existsSync(baselineDir)) cleanup();
+
+  const add = Bun.spawnSync(
+    ["git", "-C", worktreeRoot, "worktree", "add", "--detach", "--quiet", baselineDir, baseSha],
+    { stdout: "pipe", stderr: "pipe", env },
+  );
+  if (add.exitCode !== 0) {
+    cleanup();
+    const err = add.stderr.toString().trim() || add.stdout.toString().trim();
+    throw new Error(`Failed to prepare .prototype-baseline at ${baseSha}: git worktree add failed: ${err}`);
+  }
+
+  try {
+    const rev = Bun.spawnSync(["git", "-C", baselineDir, "rev-parse", "HEAD"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    const actualHead = rev.stdout.toString().trim();
+    if (rev.exitCode !== 0 || actualHead !== baseSha) {
+      throw new Error(
+        `Failed to prepare .prototype-baseline: expected HEAD ${baseSha}, got ${actualHead || "(none)"}`,
+      );
+    }
+
+    const install = Bun.spawnSync(["bun", "install", "--frozen-lockfile"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (install.exitCode !== 0) {
+      const err = install.stderr.toString().trim() || install.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun install --frozen-lockfile failed: ${err}`);
+    }
+
+    const build = Bun.spawnSync(["bun", "run", "scripts/build.ts"], {
+      cwd: baselineDir,
+      stdout: "pipe",
+      stderr: "pipe",
+      env,
+    });
+    if (build.exitCode !== 0) {
+      const err = build.stderr.toString().trim() || build.stdout.toString().trim();
+      throw new Error(`Failed to prepare .prototype-baseline: bun run scripts/build.ts failed: ${err}`);
+    }
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+
+  return cleanup;
+}
+
 function runSubcommand(argv: readonly string[]): number {
   const { flags } = parseFlags(argv);
   const planPath = flags.get("plan")?.[0];
@@ -570,33 +647,43 @@ function runSubcommand(argv: readonly string[]): number {
     jobs = jobs.slice((part - 1) * size, part * size);
   }
 
-  for (const job of jobs) {
-    const gate = gateOfJob(job);
-    const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
-    const t0 = Date.now();
-    const child = Bun.spawnSync(["sh", "-c", job.command], {
-      stdout: "pipe",
-      stderr: "pipe",
-      env: buildRunEnv(process.env, plan.head),
-    });
-    const seconds = Math.round((Date.now() - t0) / 1000);
-    const record: RunRecord = {
-      command: job.command,
-      exitCode: child.exitCode,
-      seconds,
-      gate,
-      ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
-    };
-    appendFileSync(outPath, `${JSON.stringify(record)}\n`);
-    const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
-    console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
-    if (child.exitCode !== 0) {
-      const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
-      if (err) console.error(err.split("\n").slice(-30).join("\n"));
-      return child.exitCode;
-    }
+  const runEnv = buildRunEnv(process.env, plan.head);
+  let cleanupBaseline: (() => void) | null = null;
+  if (jobs.some((job) => job.check === "bottom-app-bar-toolbar:check")) {
+    cleanupBaseline = preparePrototypeBaseline(plan.base, process.cwd(), runEnv);
   }
-  return 0;
+
+  try {
+    for (const job of jobs) {
+      const gate = gateOfJob(job);
+      const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
+      const t0 = Date.now();
+      const child = Bun.spawnSync(["sh", "-c", job.command], {
+        stdout: "pipe",
+        stderr: "pipe",
+        env: runEnv,
+      });
+      const seconds = Math.round((Date.now() - t0) / 1000);
+      const record: RunRecord = {
+        command: job.command,
+        exitCode: child.exitCode,
+        seconds,
+        gate,
+        ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
+      };
+      appendFileSync(outPath, `${JSON.stringify(record)}\n`);
+      const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
+      console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
+      if (child.exitCode !== 0) {
+        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
+        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        return child.exitCode;
+      }
+    }
+    return 0;
+  } finally {
+    cleanupBaseline?.();
+  }
 }
 
 function renderSubcommand(argv: readonly string[]): number {

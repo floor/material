@@ -435,4 +435,117 @@ describe("scripts/gate-log.ts", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  test("CLI run prepares .prototype-baseline at plan.base when bottom-app-bar-toolbar:check is picked and cleans up", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-proto-base."));
+    try {
+      const repoDir = join(dir, "repo");
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@example.invalid",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@example.invalid",
+      };
+      const runGit = (...args: string[]) => {
+        const res = Bun.spawnSync(["git", ...args], { cwd: repoDir, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+        expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
+        return res.stdout.toString().trim();
+      };
+      Bun.spawnSync(["mkdir", "-p", join(repoDir, "scripts")]);
+      runGit("init", "-q", "-b", "main");
+      writeFileSync(join(repoDir, "package.json"), JSON.stringify({ name: "proto-fixture", version: "0.0.1" }) + "\n");
+      writeFileSync(
+        join(repoDir, "scripts/build.ts"),
+        'import { mkdirSync, writeFileSync } from "node:fs"; mkdirSync("dist", { recursive: true }); writeFileSync("dist/built.txt", "ok\\n");\n',
+      );
+      // Generate a valid bun.lock for --frozen-lockfile.
+      const lockRes = Bun.spawnSync(["bun", "install"], { cwd: repoDir, stdout: "pipe", stderr: "pipe" });
+      expect(lockRes.exitCode, lockRes.stderr.toString()).toBe(0);
+      runGit("add", ".");
+      runGit("commit", "-q", "-m", "base");
+      const baseSha = runGit("rev-parse", "HEAD");
+
+      writeFileSync(join(repoDir, "candidate.txt"), "candidate\n");
+      runGit("add", "candidate.txt");
+      runGit("commit", "-q", "-m", "head");
+      const headSha = runGit("rev-parse", "HEAD");
+
+      const plan: GuardPlan = {
+        base: baseSha,
+        head: headSha,
+        jobs: [
+          {
+            check: "bottom-app-bar-toolbar:check",
+            command: [
+              `test "$(git -C .prototype-baseline rev-parse HEAD)" = "${baseSha}"`,
+              'test -f .prototype-baseline/dist/built.txt',
+              'test ! -f .prototype-baseline/candidate.txt',
+            ].join(" && "),
+            engine: "chromium",
+          },
+        ],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: repoDir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode, `${runRes.stdout.toString()}\n${runRes.stderr.toString()}`).toBe(0);
+      // Baseline worktree is removed after the run finishes.
+      expect(Bun.spawnSync(["test", "-e", join(repoDir, ".prototype-baseline")]).exitCode).not.toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("CLI run fails loudly when .prototype-baseline cannot be prepared for bottom-app-bar-toolbar:check", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-proto-fail."));
+    try {
+      const repoDir = join(dir, "repo");
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@example.invalid",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@example.invalid",
+      };
+      Bun.spawnSync(["mkdir", "-p", repoDir]);
+      expect(Bun.spawnSync(["git", "init", "-q", "-b", "main"], { cwd: repoDir, env: gitEnv }).exitCode).toBe(0);
+      expect(Bun.spawnSync(["git", "commit", "-q", "--allow-empty", "-m", "base"], { cwd: repoDir, env: gitEnv }).exitCode).toBe(0);
+
+      const markerPath = join(dir, "should-not-run");
+      const plan: GuardPlan = {
+        base: "0".repeat(40),
+        head: HEAD,
+        jobs: [
+          {
+            check: "bottom-app-bar-toolbar:check",
+            command: `touch "${markerPath}"`,
+            engine: "chromium",
+          },
+        ],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        cwd: repoDir,
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode).not.toBe(0);
+      expect(runRes.stderr.toString()).toContain(".prototype-baseline");
+      expect(Bun.spawnSync(["test", "-e", markerPath]).exitCode).not.toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
