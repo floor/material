@@ -23,15 +23,27 @@ type PressSample = {
  * (within 0.01 px) across `stableFrames` consecutive animation frames, or until
  * `timeoutMs` elapses. Runs in-page so rAF-driven press springs settle cleanly
  * even under CPU throttling.
+ *
+ * When `departFrom` is supplied (the held phase), stable frames are counted
+ * only after the pressed button's width has left its resting width (> 0.1 px),
+ * so a spring that starts a frame or two after `mouse.down()` cannot resolve
+ * on resting widths.
  */
 async function waitForSettledWidths(
   page: Page,
-  opts: { sceneId?: string; groupId: string; inElementShadow?: boolean; timeoutMs?: number; stableFrames?: number },
-): Promise<{ settled: boolean; elapsedMs: number }> {
-  const { sceneId, groupId, inElementShadow = false, timeoutMs = 2500, stableFrames = 4 } = opts;
+  opts: {
+    sceneId?: string;
+    groupId: string;
+    inElementShadow?: boolean;
+    departFrom?: { widthIndex: number; restWidth: number };
+    timeoutMs?: number;
+    stableFrames?: number;
+  },
+): Promise<{ settled: boolean; moved: boolean; elapsedMs: number }> {
+  const { sceneId, groupId, inElementShadow = false, departFrom, timeoutMs = 2500, stableFrames = 4 } = opts;
   return page.evaluate(
-    ({ sceneId, groupId, inElementShadow, timeoutMs, stableFrames }) =>
-      new Promise<{ settled: boolean; elapsedMs: number }>((resolve) => {
+    ({ sceneId, groupId, inElementShadow, departFrom, timeoutMs, stableFrames }) =>
+      new Promise<{ settled: boolean; moved: boolean; elapsedMs: number }>((resolve) => {
         const readWidths = (): number[] => {
           const root: ParentNode = sceneId
             ? (inElementShadow
@@ -45,29 +57,41 @@ async function waitForSettledWidths(
         };
         const start = performance.now();
         let prev = readWidths();
+        let moved = !departFrom || (
+          prev.length > departFrom.widthIndex &&
+          Math.abs(prev[departFrom.widthIndex]! - departFrom.restWidth) > 0.1
+        );
         let stable = 0;
         const step = () => {
           const now = performance.now();
           const cur = readWidths();
+          if (
+            !moved &&
+            departFrom &&
+            cur.length > departFrom.widthIndex &&
+            Math.abs(cur[departFrom.widthIndex]! - departFrom.restWidth) > 0.1
+          ) {
+            moved = true;
+          }
           const same =
             cur.length > 0 &&
             cur.length === prev.length &&
             cur.every((w, i) => Math.abs(w - prev[i]!) <= 0.01);
-          stable = same ? stable + 1 : 0;
+          stable = moved && same ? stable + 1 : 0;
           prev = cur;
-          if (stable >= stableFrames) {
-            resolve({ settled: true, elapsedMs: Math.round(now - start) });
+          if (moved && stable >= stableFrames) {
+            resolve({ settled: true, moved: true, elapsedMs: Math.round(now - start) });
             return;
           }
           if (now - start >= timeoutMs) {
-            resolve({ settled: false, elapsedMs: Math.round(now - start) });
+            resolve({ settled: false, moved, elapsedMs: Math.round(now - start) });
             return;
           }
           requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
       }),
-    { sceneId, groupId, inElementShadow, timeoutMs, stableFrames },
+    { sceneId, groupId, inElementShadow, departFrom, timeoutMs, stableFrames },
   );
 }
 
@@ -176,10 +200,13 @@ export async function checkButtonGroupPress(page: Page, check: (name: string) =>
         // until the rAF spring settles before sampling the held target.
         await page.waitForTimeout(80); // stays: a sample mid-press, by design
         const mid = await sample(id, pressedIndex);
-        const heldSettle = await waitForSettledWidths(page, { groupId: `${id}-group` });
+        const heldSettle = await waitForSettledWidths(page, {
+          groupId: `${id}-group`,
+          departFrom: { widthIndex: pressedIndex + 1, restWidth: before.pressedWidth },
+        });
         assert.ok(
           heldSettle.settled,
-          `${size} ${dir}, ${pressed} button pressed: held widths did not settle within ${heldSettle.elapsedMs} ms`,
+          `${size} ${dir}, ${pressed} button pressed: held widths did not settle within ${heldSettle.elapsedMs} ms (moved=${heldSettle.moved})`,
         );
         const settled = await sample(id, pressedIndex);
         await page.mouse.up();
@@ -324,6 +351,7 @@ export async function checkButtonGroupPressZoom(page: Page, check: (name: string
                 sceneId: "bg-press-zoom",
                 groupId: "bg-press-zoom-group",
                 inElementShadow: form === "element",
+                departFrom: { widthIndex: pressed + 1, restWidth: rest.widths[pressed + 1]! },
               });
               heldSettled = settle.settled;
               heldElapsedMs = settle.elapsedMs;
@@ -354,6 +382,9 @@ export async function checkButtonGroupPressZoom(page: Page, check: (name: string
             }
             if (!noShrink(held.widths[0], rest.widths[0]) || !noShrink(held.widths[pressed + 1], rest.widths[pressed + 1])) {
               failures.push(`${at}: a press shrank the group or the pressed button`);
+            }
+            if (!(held.widths[pressed + 1]! > rest.widths[pressed + 1]! + 0.5)) {
+              failures.push(`${at}: pressed button did not widen beyond 0.5 px (${rest.widths[pressed + 1]!.toFixed(2)} px → ${held.widths[pressed + 1]!.toFixed(2)} px)`);
             }
             // WebKit can round text and its box one pixel apart at rest.
             if (held.labelOverflow > Math.min(1, Math.max(0, rest.labelOverflow))) {
