@@ -558,6 +558,7 @@ describe("release rehearsal", () => {
         readTagCommit: async () => MERGE_SHA,
         isAncestorOfMain: async () => true,
         waitForCi: async () => ({ ok: true, runId: 50800001 }),
+        checkChangelog: async () => ({ ok: true }),
         reproduceTree: async () => ({ ok: true, tree: TREE_SHA }),
         setMergeEvidenceStatus: async () => {},
         rebuildAndDispatch: async () => ({ ok: true, headSha: HEAD_SHA, nextParent: BASE_SHA }),
