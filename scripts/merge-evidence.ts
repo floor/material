@@ -328,9 +328,16 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
       addFullCi(match[1]!);
     }
   };
-  for (const match of lineMatches(spec.fullCi, lines)) addFullCi(match[1]!.trim());
+  const fullCiExact = new RegExp(spec.fullCi);
   for (const line of lines) {
-    if (/^\s*Full CI:/i.test(line)) addRunIdsFrom(line);
+    if (!/^\s*Full CI:/i.test(line)) continue;
+    const exact = fullCiExact.exec(line);
+    if (exact) {
+      addFullCi(exact[1]!.trim());
+    } else {
+      gaps.push(`malformed Full CI line: ${line.trim()}`);
+      addRunIdsFrom(line);
+    }
   }
   for (const row of parsed.rows) {
     addRunIdsFrom(row.result);
