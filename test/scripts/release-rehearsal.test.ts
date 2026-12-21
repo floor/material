@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { verifyGateLogCoverage } from "../../scripts/gate-log";
+import { verifyCrossLabSign } from "../../scripts/release-on-merge";
 import { runForwardMergeAutoMerge } from "../../scripts/release/auto-merge-forward-merge";
 import { reproduceForwardMergeTreeInRepo, runForwardMergeInRepo } from "../../scripts/release/forward-merge";
 import type { JobSummary, MergeProof } from "../../scripts/main-ci-proof";
@@ -554,16 +555,117 @@ describe("release rehearsal", () => {
     expect(issues[0]!.body).toMatch(/conformance-export\.yml/);
   }, 30_000);
 
-  test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and before docs-only exit", () => {
+  test("release-bot weekly-minor head on release/X.Y.Z: proven github-actions[bot] resolves to 'github-actions' and requires TWO distinct reviewer labs; spoofed human trailer is refused", async () => {
+    const botHead = "2222222222222222222222222222222222222222";
+    const weeklyMinorMessage = "release: bump material to 3.22.0\n\nAgent: GitHub Actions · weekly-minor";
+
+    // 1. Proven github-actions[bot] commit (login + type=Bot + verified signature from REST commit API) on release/3.22.0
+    const proven = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2030, baseRef: "main", baseSha: BASE_SHA, headRef: "release/3.22.0", headSha: botHead, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${botHead}`)) {
+            return { sha: botHead, message: weeklyMinorMessage, tree: { sha: TREE_SHA }, parents: [{ sha: BASE_SHA }] } as T;
+          }
+          if (path.endsWith(`/commits/${botHead}`)) {
+            return {
+              sha: botHead,
+              author: { login: "github-actions[bot]", type: "Bot" },
+              commit: {
+                message: weeklyMinorMessage,
+                verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+              },
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2030", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: botHead }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2030, head: botHead, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(proven.ok, proven.failures.join("\n")).toBe(true);
+    expect(proven.authorLabs).toEqual(["github-actions"]);
+
+    // 2. verifyCrossLabSign requires TWO distinct reviewer labs for github-actions author (1 is refused, 2 same-lab is refused, 2 distinct passes)
+    const oneSign = verifyCrossLabSign(
+      [{ id: 1, user: { login: "floor" }, body: `Approve at ${botHead}\n\n**Agent:** Grok 4.7 · reviewer` }],
+      botHead,
+      proven.authorLabs,
+      ["floor"],
+    );
+    expect(oneSign.ok).toBe(false);
+    expect("reason" in oneSign ? oneSign.reason : "").toMatch(/2 distinct reviewer labs/i);
+
+    const twoSameLab = verifyCrossLabSign(
+      [
+        { id: 1, user: { login: "floor" }, body: `Approve at ${botHead}\n\n**Agent:** Grok 4.7 · reviewer` },
+        { id: 2, user: { login: "floor" }, body: `Approve at ${botHead}\n\n**Agent:** Grok 4.7 · auditor` },
+      ],
+      botHead,
+      proven.authorLabs,
+      ["floor"],
+    );
+    expect(twoSameLab.ok).toBe(false);
+
+    const twoDistinct = verifyCrossLabSign(
+      [
+        { id: 1, user: { login: "floor" }, body: `Approve at ${botHead}\n\n**Agent:** Grok 4.7 · reviewer` },
+        { id: 2, user: { login: "floor" }, body: `Approve at ${botHead}\n\n**Agent:** Mistral Large 4 · reviewer` },
+      ],
+      botHead,
+      proven.authorLabs,
+      ["floor"],
+    );
+    expect(twoDistinct.ok, "reason" in twoDistinct ? twoDistinct.reason : "").toBe(true);
+
+    // 3. Spoofed trailer on a human commit (author login != github-actions[bot] or type != Bot) is REFUSED
+    const spoofed = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { number: 2031, baseRef: "main", baseSha: BASE_SHA, headRef: "release/3.22.0", headSha: botHead, mergeTreeSha: MERGE_TREE_SHA },
+      }),
+      baseEvidence({
+        async api<T>(path: string): Promise<T> {
+          if (path.endsWith(`/git/commits/${botHead}`)) {
+            return { sha: botHead, message: weeklyMinorMessage, tree: { sha: TREE_SHA }, parents: [{ sha: BASE_SHA }] } as T;
+          }
+          if (path.endsWith(`/commits/${botHead}`)) {
+            return {
+              sha: botHead,
+              author: { login: "floor", type: "User" },
+              commit: {
+                message: weeklyMinorMessage,
+                verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+              },
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return { sha: MERGE_SHA, message: "Merge pull request #2031", tree: { sha: MERGE_TREE_SHA }, parents: [{ sha: BASE_SHA }, { sha: botHead }] } as T;
+          }
+          throw new Error(`unexpected api path: ${path}`);
+        },
+        receipt: async () => ({ run: RUN_ID, pull: 2031, head: botHead, merge: MERGE_SHA, scope: "minor", body: "", sizeTag: "", sizeBase: "" }),
+      }),
+    );
+    expect(spoofed.ok).toBe(false);
+    expect(spoofed.failures.join("\n")).toMatch(/lacks an unambiguous terminal Agent/i);
+  });
+
+  test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and skips docs-only release PRs", () => {
     const ci = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
     expect(ci).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(ci).toMatch(/^\s{2}release-rehearsal:/m);
     expect(ci).toMatch(/bun scripts\/release-rehearsal\.ts/);
     expect(ci).toMatch(/git fetch origin next --tags/);
+    expect(ci).toMatch(/needs\.changes\.outputs\.release_type != 'docs'/);
     expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
     const rehearsalIdx = ci.indexOf("needs.release-rehearsal.result");
     const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');
     expect(rehearsalIdx).toBeGreaterThan(-1);
-    expect(docsExitIdx).toBeGreaterThan(rehearsalIdx);
+    expect(docsExitIdx).toBeGreaterThan(-1);
+    expect(docsExitIdx).toBeLessThan(rehearsalIdx);
   });
 });

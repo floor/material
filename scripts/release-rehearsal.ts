@@ -114,7 +114,7 @@ export async function verifyReleaseRehearsal(
   } else {
     try {
       const headCommit = await evidence.api<GitCommit>(`${root}/git/commits/${input.pull.headSha}`);
-      const resolved = await resolveAuthorLabs(input.pull.headSha, headCommit, root, evidence);
+      const resolved = await resolveAuthorLabs(input.pull.headSha, headCommit, root, evidence, input.pull.headRef);
       if (resolved.ok === false) {
         failures.push("reason" in resolved ? resolved.reason : "author lab could not be resolved");
       } else if ("labs" in resolved) {

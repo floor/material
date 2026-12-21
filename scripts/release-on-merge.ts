@@ -110,6 +110,34 @@ export interface IssueComment {
   user: { login: string } | null;
 }
 
+export const RELEASE_BOT_LAB = "github-actions";
+export const RELEASE_BOT_LOGIN = "github-actions[bot]";
+export const RELEASE_PR_BRANCH_RE = /^release\/\d+\.\d+\.\d+$/;
+
+export interface RepoCommit {
+  sha?: string;
+  author?: { login?: string; type?: string } | null;
+  commit?: {
+    message?: string;
+    verification?: { verified?: boolean; signature?: string | null } | null;
+  } | null;
+}
+
+/**
+ * A release/X.Y.Z head commit counts as release-bot-authored only when GitHub's
+ * REST commit endpoint proves `author.login === "github-actions[bot]"`,
+ * `author.type === "Bot"`, and a verified signature. Trailer text alone never
+ * qualifies.
+ */
+export function isProvenReleaseBotHead(commit: RepoCommit | null | undefined, headRef: string | undefined): boolean {
+  if (!commit || !headRef || !RELEASE_PR_BRANCH_RE.test(headRef)) return false;
+  if (commit.author?.login !== RELEASE_BOT_LOGIN || commit.author?.type !== "Bot") return false;
+  const verification = commit.commit?.verification;
+  return verification?.verified === true &&
+    typeof verification.signature === "string" &&
+    verification.signature.trim().length > 0;
+}
+
 /**
  * Verify a cross-lab `Approve at <exactHeadSha>` comment from a hard-coded team
  * login (`floor`, `drjonze`). Comments are scanned in chronological order: a
@@ -117,6 +145,8 @@ export interface IssueComment {
  * approval at that SHA.
  * Team members share a GitHub account. We accept the signed comment as proof
  * of the reviewer's lab because GitHub authenticates only the shared login.
+ * A release-bot-authored head (`github-actions`) requires two distinct reviewer
+ * labs; human-authored heads require one distinct reviewer lab.
  */
 export function verifyCrossLabSign(
   comments: readonly IssueComment[],
@@ -130,11 +160,13 @@ export function verifyCrossLabSign(
   const authorLabs = new Set((typeof authorLab === "string" ? [authorLab] : authorLab).map((l) => l.trim()).filter(Boolean));
   if (authorLabs.size === 0) return { ok: false, reason: "no author lab" };
   const authorLabel = [...authorLabs].join(", ");
+  const requiredDistinctLabs = authorLabs.has(RELEASE_BOT_LAB) ? 2 : 1;
 
   const approvePrefix = new RegExp(`^Approve at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
   const changesPrefix = new RegExp(`^Changes requested at ${exactHeadSha}(?:[\\s.,;:()\\n]|$)`);
 
   let activeApproval: { commentId: number; login: string; reviewerLab: string; model: string } | null = null;
+  const approvalsByLab = new Map<string, { commentId: number; login: string; reviewerLab: string; model: string }>();
   let lastReject = `no Approve at ${exactHeadSha} comment from team logins (${[...allowed].join(", ")})`;
 
   for (const comment of comments) {
@@ -144,6 +176,7 @@ export function verifyCrossLabSign(
     if (changesPrefix.test(body)) {
       if (allowed.has(login)) {
         activeApproval = null;
+        approvalsByLab.clear();
         lastReject = `approval at ${exactHeadSha} superseded by Changes requested comment ${comment.id} (${login})`;
       }
       continue;
@@ -174,9 +207,16 @@ export function verifyCrossLabSign(
       continue;
     }
     activeApproval = { commentId: comment.id, login, reviewerLab, model };
+    approvalsByLab.set(reviewerLab, activeApproval);
   }
 
-  if (activeApproval) return { ok: true, ...activeApproval };
+  if (activeApproval && approvalsByLab.size >= requiredDistinctLabs) return { ok: true, ...activeApproval };
+  if (approvalsByLab.size > 0 && approvalsByLab.size < requiredDistinctLabs) {
+    return {
+      ok: false,
+      reason: `release-bot head requires ${requiredDistinctLabs} distinct reviewer labs, have ${approvalsByLab.size} (${[...approvalsByLab.keys()].sort().join(", ")})`,
+    };
+  }
   return { ok: false, reason: lastReject };
 }
 
@@ -270,6 +310,7 @@ export async function resolveAuthorLabs(
   commit: GitCommit,
   root: string,
   evidence: Pick<ReleaseMergeEvidence, "api">,
+  headRef?: string,
 ): Promise<{ ok: true; labs: string[] } | { ok: false; reason: string }> {
   if (commit.parents.length === 2) {
     const pulls = await evidence.api<PullRequest[]>(`${root}/commits/${sha}/pulls?per_page=100`);
@@ -306,8 +347,18 @@ export async function resolveAuthorLabs(
     return { ok: true, labs: [...labs].sort() };
   }
   const author = parseCommitAuthorLab(commit.message);
-  if (!author) return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
-  return { ok: true, labs: [author.lab] };
+  if (author) return { ok: true, labs: [author.lab] };
+  if (headRef && RELEASE_PR_BRANCH_RE.test(headRef)) {
+    try {
+      const repoCommit = await evidence.api<RepoCommit>(`${root}/commits/${sha}`);
+      if (isProvenReleaseBotHead(repoCommit, headRef)) {
+        return { ok: true, labs: [RELEASE_BOT_LAB] };
+      }
+    } catch {
+      // Fall through to standard rejection when REST commit cannot be proven.
+    }
+  }
+  return { ok: false, reason: `head commit ${sha} lacks an unambiguous terminal Agent: trailer` };
 }
 
 export interface ReleaseMergeInput {
@@ -433,7 +484,7 @@ export async function verifyReleaseOnMerge(
   //    not superseded by a later team `Changes requested at <sha>`. Author
   //    evidence that is missing, incomplete or ambiguous is refused; reusing a
   //    patch CI never replaces it with the CI head's own trailer.
-  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence);
+  const authorLabs = await resolveAuthorLabs(pull!.head.sha, headCommit, root, evidence, pull!.head.ref);
   if (authorLabs.ok === false) {
     return { release: true, ok: false, message: `PR #${pull!.number}: ${authorLabs.reason}` };
   }

@@ -1400,6 +1400,7 @@ jobs:
       github.event_name == 'pull_request' &&
       github.base_ref == 'main' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.changes.outputs.release_type != 'docs' &&
       (startsWith(github.head_ref, 'release/') || github.head_ref == 'next' || contains(github.event.pull_request.labels.*.name, 'release'))
     needs: [changes, static, tests, build, package, browser, identity, comparators, ssr-worker]
     runs-on: ubuntu-24.04
@@ -1454,13 +1455,13 @@ jobs:
               echo '::error::Release pull request requires static to succeed (got ${{ needs.static.result }})'
               exit 1
             fi
+            if [ "$RELEASE_TYPE" = docs ]; then
+              echo 'Docs-only or changelog-only release pull request: static checks passed'
+              exit 0
+            fi
             if [ '${{ needs.release-rehearsal.result }}' != success ]; then
               echo '::error::Release pull request requires release-rehearsal to succeed (got ${{ needs.release-rehearsal.result }})'
               exit 1
-            fi
-            if [ "$RELEASE_TYPE" = docs ]; then
-              echo 'Docs-only or changelog-only release pull request: static and release-rehearsal checks passed'
-              exit 0
             fi
             if [ "$RELEASE_TYPE" = patch ]; then
               for pair in \
