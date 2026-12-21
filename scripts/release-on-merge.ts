@@ -386,11 +386,19 @@ export async function verifyReleaseOnMerge(
     return { release: true, ok: false, message: `PR #${pull!.number}: could not read head commit ${pull!.head.sha}` };
   }
 
+  // 0. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
+  //    The kind decides whether a scoped receipt can satisfy the tested-tree proof.
+  const currentLatest = await evidence.npmLatest(input.packageName);
+  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
+  if (bump.ok === false) {
+    return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
+  }
+
   // 1. Tested merge tree proof (`pr-merge-proof.json` + full green `ci-ok`) on the release PR,
   //    or (one CI per patch) on a unique merged fix PR into `X.Y.x` whose tested merge tree equals the release tree.
   let ciHead = pull!.head.sha;
   let ciPull = pull!.number;
-  let ciResult = await verifyPrTestedTreeRun(root, pull!, firstParent, mergeCommit.tree.sha, evidence);
+  let ciResult = await verifyPrTestedTreeRun(root, pull!, firstParent, mergeCommit.tree.sha, evidence, undefined, bump.kind);
 
   if (!ciResult.ok && headCommit.parents.length === 2) {
     const fixBase = headCommit.parents[0]!.sha;
@@ -406,7 +414,7 @@ export async function verifyReleaseOnMerge(
       );
       if (mergedFix.length === 1) {
         const [fixPr] = mergedFix;
-        const fixCi = await verifyPrTestedTreeRun(root, fixPr!, fixBase, mergeCommit.tree.sha, evidence);
+        const fixCi = await verifyPrTestedTreeRun(root, fixPr!, fixBase, mergeCommit.tree.sha, evidence, undefined, bump.kind);
         if (fixCi.ok) {
           ciHead = fixPr!.head.sha;
           ciPull = fixPr!.number;
@@ -435,14 +443,7 @@ export async function verifyReleaseOnMerge(
     return { release: true, ok: false, message: `PR #${pull!.number}: cross-lab sign failed (${sign.reason})` };
   }
 
-  // 3. Version bump: +1 patch or +1 minor over npm latest (major/prerelease/lower/equal refused).
-  const currentLatest = await evidence.npmLatest(input.packageName);
-  const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
-  if (bump.ok === false) {
-    return { release: true, ok: false, message: `PR #${pull!.number}: ${bump.reason}` };
-  }
-
-  // 4. Changelog section ## [X.Y.Z].
+  // 3. Changelog section ## [X.Y.Z].
   if (!verifyChangelogSection(input.changelog, input.packageVersion)) {
     return { release: true, ok: false, message: `PR #${pull!.number}: CHANGELOG.md has no ## [${input.packageVersion}] section` };
   }

@@ -91,7 +91,9 @@ describe("the browser matrix", () => {
     expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
     expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
       "scaffold:check",
+      "scaffold-package:check",
       "scaffold-server:check",
+      "scaffold-server-package:check",
       "scaffold-adapters:check",
       "scaffold-split-pane:check",
       "scaffold-pane-bars:check",
@@ -569,18 +571,17 @@ describe("push to next", () => {
     const sizeStep = workflow.jobs.package.steps.find((step) => step.name === "Find the merged PR size explanation");
     expect(sizeStep?.run).toBeDefined();
 
-    const runLookup = (eventName: string, ref: string, sha: string): string => {
+    const runLookup = (eventName: string, ref: string, sha: string, nightlyRevision = ""): string => {
       const dir = mkdtempSync(join(tmpdir(), "ci-size-lookup-"));
       try {
         mkdirSync(join(dir, "analysis"), { recursive: true });
         mkdirSync(join(dir, "bin"), { recursive: true });
         const payload = JSON.stringify([
-          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "main" }, body: "Size: main explanation" },
-          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: sha, base: { ref: "next" }, body: "Size: next explanation" },
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: nightlyRevision || sha, base: { ref: "main" }, body: "Size: main explanation" },
+          { merged_at: "2026-12-07T14:00:00Z", merge_commit_sha: nightlyRevision || sha, base: { ref: "next" }, body: "Size: next explanation" },
         ]);
         writeFileSync(join(dir, "pulls.json"), payload);
         writeFileSync(join(dir, "bin", "gh"), `#!/usr/bin/env bash\ncat "${join(dir, "pulls.json")}"\n`, { mode: 0o755 });
-        writeFileSync(join(dir, "bin", "git"), `#!/usr/bin/env bash\necho "${sha}"\n`, { mode: 0o755 });
         const proc = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", sizeStep!.run!], {
           cwd: dir,
           stdout: "pipe",
@@ -591,6 +592,7 @@ describe("push to next", () => {
             GITHUB_EVENT_NAME: eventName,
             GITHUB_REF: ref,
             GITHUB_SHA: sha,
+            NIGHTLY_NEXT_REVISION: nightlyRevision,
             GITHUB_REPOSITORY: "floor/material",
           },
         });
@@ -604,7 +606,10 @@ describe("push to next", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";
     expect(runLookup("push", "refs/heads/next", sha)).toBe("Size: next explanation");
     expect(runLookup("push", "refs/heads/main", sha)).toBe("Size: main explanation");
-    expect(runLookup("schedule", "refs/heads/main", sha)).toBe("Size: next explanation");
+    const pinned = "a".repeat(40);
+    expect(runLookup("schedule", "refs/heads/main", sha, pinned)).toBe("Size: next explanation");
+    expect(runLookup("workflow_dispatch", "refs/heads/next", sha)).toBe("Size: main explanation");
+    expect(runLookup("workflow_dispatch", "refs/heads/next", sha, pinned)).toBe("Size: next explanation");
   });
 
   // It spawns processes.

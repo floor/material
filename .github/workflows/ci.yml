@@ -51,6 +51,11 @@ on:
   # Manual dispatch: release automation dispatches CI on release branches and
   # the daily preview runs after a dispatched CI run on next.
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Run the pinned nightly checks for next
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,18 +76,22 @@ jobs:
   # to package.json's version, read as JSON. A fetch of the base that fails
   # runs every job instead of exiting.
   changes:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next') || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
       pull-requests: read
+      statuses: read
     outputs:
       covered: ${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}
-      library: ${{ steps.classify.outputs.library }}
-      checks: ${{ steps.classify.outputs.checks }}
-      docs_only: ${{ steps.classify.outputs.docs_only }}
-      run_all: ${{ steps.classify.outputs.run_all }}
+      library: ${{ steps.release_scope.outputs.library || steps.classify.outputs.library }}
+      checks: ${{ steps.release_scope.outputs.checks || steps.classify.outputs.checks }}
+      docs_only: ${{ steps.release_scope.outputs.docs_only || steps.classify.outputs.docs_only }}
+      run_all: ${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}
+      release_type: ${{ steps.release_scope.outputs.release_type }}
+      hot_path: ${{ steps.release_scope.outputs.hot_path }}
+      speed_readings: ${{ steps.release_scope.outputs.speed_readings }}
       full: ${{ steps.select.outputs.full }}
       forced: ${{ steps.select.outputs.forced }}
       browser: ${{ steps.select.outputs.browser }}
@@ -92,7 +101,7 @@ jobs:
       nightly_next_revision: ${{ steps.nightly_next.outputs.sha }}
     steps:
       - id: nightly_next
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         shell: bash
         # The scheduled workflow starts on the default branch. Resolve next
         # before checkout and publish one revision for every nightly job.
@@ -124,10 +133,6 @@ jobs:
           }
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "event $EVENT_NAME: no path filter"
-            run_all_outputs
-          fi
-          if [[ "$HEAD_REF" == release/* ]]; then
-            echo "release branch $HEAD_REF: no path filter"
             run_all_outputs
           fi
           # A missing base must not fail the job (git fetch exits 128). Run every check.
@@ -201,6 +206,18 @@ jobs:
         continue-on-error: true
         with:
           bun-version: "1.4.5"
+      # Scope release PRs into main (release/* and next -> main promotions).
+      # Order: version decides first (minor/major -> full set + speed readings,
+      # even if only CHANGELOG.md and package.json change; docs-only applies
+      # only within a patch).
+      - name: Classify release pull request scope
+        id: release_scope
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && (startsWith(github.head_ref, 'release/') || github.head_ref == 'next') && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI_CHANGED_FILES: ${{ runner.temp }}/changed-files.txt
+          CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: bun scripts/release-scope.ts
       # The browser matrix of this run: every check, or the fast tier of a pull
       # request. A failure here fails the job, and `ci-ok` with it: a run never
       # goes green on a matrix nobody computed.
@@ -216,7 +233,9 @@ jobs:
           # Only a pull request into the branch the merge queue protects takes the fast tier.
           CI_BASE_REF: ${{ github.base_ref }}
           CI_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
-          CI_RUN_ALL: ${{ steps.classify.outputs.run_all }}
+          CI_RUN_ALL: ${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}
+          CI_RELEASE_TYPE: ${{ steps.release_scope.outputs.release_type }}
+          CI_PACKAGE_JSON_VERSION_ONLY: ${{ steps.release_scope.outputs.package_json_version_only }}
         run: bun scripts/ci-checks.ts select
       # Missing evidence or tooling leaves the full CI jobs enabled.
       - name: Check for green PR CI on the same tree
@@ -226,39 +245,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/main-ci-proof.ts check
-      - name: Identify an unchanged promotion from next
+      - name: Identify a promotion from next
         id: promotion
         if: >-
           github.event_name == 'pull_request' && github.base_ref == 'main' &&
           github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         env:
+          HEAD_REF: ${{ github.head_ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          # next may be removed after the promotion. Ordinary PRs use their usual base.
-          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+          # A direct promotion is the next branch itself. Its pinned PR head is
+          # the next commit being promoted; next may have moved after the PR
+          # opened, so the current tip cannot decide eligibility.
+          if [ "$HEAD_REF" != "next" ]; then
             exit 0
           fi
-          next="$(git rev-parse FETCH_HEAD)"
-          next_tree="$(git rev-parse "$next^{tree}")"
-          # The merge being tested must also carry exactly the next tree.
-          if [[ "$(git rev-parse 'HEAD^{tree}')" != "$next_tree" ]]; then
-            exit 0
+          if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine next origin for promotion: PR head SHA is missing or invalid"
+            exit 1
           fi
-          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
-            # The shallow merge checkout cannot prove ancestry of a distinct head.
-            git fetch --quiet --unshallow origin "$PR_HEAD_SHA"
-            if [[ "$(git rev-parse "$PR_HEAD_SHA^{tree}")" != "$next_tree" ]] ||
-                ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA"; then
-              exit 0
-            fi
-          fi
-          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
-      # A direct release/* pull request into main is cut from next: its head is
-      # next plus the release:prepare commit. Compare its identity against next,
-      # the base it was cut from, not against the older main release.
-      - name: Identify a release pull request based on next
+          printf 'sha=%s\n' "$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
+      # Version decides first: compare the PR head's package.json version with
+      # the last stable tag. A minor or major SemVer bump is a release cut from
+      # next; its pinned origin is the next commit in its history, not next's
+      # current tip. A patch bump (or an unchanged/lower version) is not gated
+      # by next's nightly. Branch names do not decide.
+      - name: Identify a release cut from next by SemVer bump
         id: release
         if: >-
           github.event_name == 'pull_request' &&
@@ -275,29 +289,154 @@ jobs:
           if [ "$BASE_REF" != "main" ]; then
             exit 0
           fi
-          case "$HEAD_REF" in
-            release/*) ;;
-            *) exit 0 ;;
-          esac
-          # next may be removed after a promotion. Other branches use their usual base.
-          if ! git fetch --quiet --depth=1 origin refs/heads/next; then
+          # Promotions from next are identified by the promotion step.
+          if [ "$HEAD_REF" = "next" ]; then
             exit 0
           fi
-          next="$(git rev-parse FETCH_HEAD)"
-          if [[ "$PR_HEAD_SHA" != "$next" ]]; then
-            # The shallow merge checkout cannot prove ancestry of a distinct head.
-            git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null ||
-              git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null || exit 0
+          if [[ ! "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine release kind for ${HEAD_REF:-pull request}: PR head SHA is missing or invalid"
+            exit 1
           fi
-          if ! git merge-base --is-ancestor "$next" "$PR_HEAD_SHA" 2>/dev/null; then
+          # Fetch the PR head and the release tags so its package version can be
+          # compared with the last stable tag, as the publisher does.
+          if ! git fetch --quiet --unshallow origin "$PR_HEAD_SHA" 2>/dev/null &&
+              ! git fetch --quiet origin "$PR_HEAD_SHA" 2>/dev/null; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: could not fetch PR head $PR_HEAD_SHA"
+            exit 1
+          fi
+          if ! git fetch --quiet --tags origin 2>/dev/null; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: could not fetch tags"
+            exit 1
+          fi
+          if ! version="$(git show "$PR_HEAD_SHA:package.json" 2>/dev/null | jq -r '.version // empty')"; then
+            version=""
+          fi
+          tag="$(git tag --list 'v*' 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: package.json version '$version' is not a stable X.Y.Z version"
+            exit 1
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Cannot determine release kind for $HEAD_REF: no stable release tag found"
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          IFS=. read -r tagged_major tagged_minor tagged_patch <<< "${tag#v}"
+          if (( major > tagged_major || (major == tagged_major && minor > tagged_minor) )); then
+            : # minor or major bump: cut from next
+          else
+            # Patch bump, unchanged or lower version: not a minor release.
             exit 0
           fi
-          printf 'sha=%s\n' "$next" >> "$GITHUB_OUTPUT"
+          # Find the next commit the branch was cut from in the PR head's
+          # history. next may have moved on later, so fetch enough depth and
+          # take the merge base with the PR head rather than requiring the tip.
+          if ! git fetch --quiet origin refs/heads/next 2>/dev/null; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: could not fetch next"
+            exit 1
+          fi
+          next="$(git rev-parse --verify 'FETCH_HEAD^{commit}' 2>/dev/null || true)"
+          origin="$(git merge-base "$next" "$PR_HEAD_SHA" 2>/dev/null || true)"
+          if [[ ! "$origin" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cannot determine next origin for $HEAD_REF: no merge base with next"
+            exit 1
+          fi
+          printf 'sha=%s\n' "$origin" >> "$GITHUB_OUTPUT"
+      - name: Enforce nightly status on release pull request
+        id: nightly_gate
+        # Applies only when the release is cut from next: the pinned origin
+        # outputs decide whether it is. The nightly anchor is next's current
+        # tip. Above the cut, only the newest nightly status can block it.
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.base_ref == 'main' &&
+          (steps.promotion.outputs.sha != '' || steps.release.outputs.sha != '') &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ORIGIN_SHA: ${{ steps.promotion.outputs.sha || steps.release.outputs.sha }}
+        run: |
+          set -euo pipefail
+          origin="$RELEASE_ORIGIN_SHA"
+          [[ "$origin" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot check nightly status without a valid next origin"
+            exit 1
+          }
+          # The pinned origin sets eligibility above and the window's clock:
+          # count 36h from the origin's own commit time, not from when this job
+          # runs, so the same origin gives the same answer later.
+          if ! git fetch --quiet --depth=1 origin "$origin" 2>/dev/null; then
+            echo "::error::Cannot check nightly status without the pinned origin commit"
+            exit 1
+          fi
+          origin_time="$(git show -s --format=%ct "$origin" 2>/dev/null || true)"
+          [[ "$origin_time" =~ ^[0-9]+$ ]] || {
+            echo "::error::Cannot check nightly status without the pinned origin commit time"
+            exit 1
+          }
+          since=$((origin_time - 172800))
+          # Walk from next's current tip to consider the newest status after
+          # the cut, then require a green receipt at or below it.
+          if ! git fetch --quiet --shallow-since="@${since}" origin refs/heads/next 2>/dev/null &&
+             ! git fetch --quiet --depth=100 origin refs/heads/next 2>/dev/null; then
+            echo "::error::Cannot check nightly status without next's current tip"
+            exit 1
+          fi
+          anchor="$(git rev-parse --verify 'FETCH_HEAD^{commit}' 2>/dev/null || true)"
+          [[ "$anchor" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Cannot check nightly status without next's current tip"
+            exit 1
+          }
+          cutoff=$((origin_time - 129600))
+          commits=$(git rev-list --first-parent --since="@${cutoff}" "$anchor" 2>/dev/null || true)
+          if [ -z "$commits" ]; then commits="$anchor"; fi
+          saw_origin=false
+          saw_newer_status=false
+          base_green=false
+          while IFS= read -r c; do
+            [ -n "$c" ] || continue
+            if [ "$c" = "$origin" ]; then
+              saw_origin=true
+            fi
+            if [ "$saw_origin" = false ] && [ "$saw_newer_status" = true ]; then
+              continue
+            fi
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$c/status?per_page=100" --jq '[.statuses[] | select(.context == "nightly")] | first | .state // ""')
+            if [ "$saw_origin" = false ]; then
+              if [ -z "$state" ]; then continue; fi
+              saw_newer_status=true
+              if [ "$state" = failure ] || [ "$state" = error ]; then
+                echo "::error::release blocked: nightly red on $c"
+                exit 1
+              fi
+              continue
+            fi
+            # At or below the cut, within 36h of the origin's commit time: the
+            # newest nightly status counts; missing blocks.
+            if [ -z "$state" ]; then
+              continue
+            fi
+            if [ "$state" = failure ] || [ "$state" = error ]; then
+              echo "::error::release blocked: nightly red on $c"
+              exit 1
+            fi
+            if [ "$state" = success ]; then
+              echo "nightly status on $c: success"
+              base_green=true
+              break
+            fi
+          done <<< "$commits"
+          if [ "$base_green" = true ]; then
+            exit 0
+          fi
+          echo "::error::release blocked: no nightly status on next within 36h"
+          exit 1
 
   # Types, the strictness ratchets, lint and test-file naming, run side by side.
   static:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (!(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -347,12 +486,31 @@ jobs:
       - name: Matrix provenance
         run: bun run matrix:provenance
       - name: Release tag sync (nightly)
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         run: bun run release-sync:check
+      - name: Record PR merge evidence (docs release)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.release_type == 'docs'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
+        run: |
+          set -euo pipefail
+          tag=$(git describe --tags --match 'v*' --abbrev=0 "$BASE_SHA")
+          sha=$(git rev-parse "$tag^{commit}")
+          MTRL_SIZE_TAG="$tag" MTRL_SIZE_BASE_SHA="$sha" bun scripts/main-ci-proof.ts record
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.release_type == 'docs'
+        continue-on-error: true
+        with:
+          name: pr-merge-proof
+          path: analysis/pr-merge-proof.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
 
   tests:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (!(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') && needs.changes.outputs.release_type != 'docs' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -386,7 +544,7 @@ jobs:
   # The build alone, so the jobs that read dist/ start as soon as it exists.
   build:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (github.event_name != 'schedule' || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && (!(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) || needs.changes.outputs.nightly_next_revision != '') && (needs.changes.result != 'success' || needs.changes.outputs.covered != 'true') && needs.changes.outputs.release_type != 'docs' }}
     runs-on: ubuntu-24.04
     outputs:
       tree: ${{ steps.tree.outputs.tree }}
@@ -580,6 +738,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # refs/heads/gh-readonly-queue/main/pr-<number>-<sha>: the pull request at the head of the group.
           MERGE_GROUP_REF: ${{ github.event.merge_group.head_ref }}
+          NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
             # Not merged yet: the explanation is on the queued pull request.
@@ -592,8 +751,8 @@ jobs:
           else
             sha="$GITHUB_SHA"
             branch=main
-            if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-              sha=$(git rev-parse HEAD)
+            if [ -n "$NIGHTLY_NEXT_REVISION" ]; then
+              sha="$NIGHTLY_NEXT_REVISION"
               branch=next
             elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/next ]; then
               branch=next
@@ -602,15 +761,17 @@ jobs:
               jq -r --arg sha "$sha" --arg branch "$branch" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha and .base.ref == $branch) | .body // ""][0] // ""' \
               > analysis/size-push-pr-body.txt
           fi
-      # Direct pushes to next report growth as warnings. Other events still gate it.
+      # Nightly runs and direct pushes to next report growth as warnings.
       - name: Report and gate growth since the previous release
         env:
           MTRL_SIZE_BASE: .size-release-base
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_RELEASE: ${{ steps.release.outputs.candidate }}
+          NIGHTLY_NEXT_REVISION: ${{ needs.changes.outputs.nightly_next_revision }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            export GITHUB_SHA="$(git rev-parse HEAD)"
+          if [ -n "$NIGHTLY_NEXT_REVISION" ]; then
+            # The size reporter uses the event to choose its nightly warning policy.
+            export GITHUB_SHA="$NIGHTLY_NEXT_REVISION" GITHUB_EVENT_NAME=schedule
           fi
           bun run size:report
       # No pull request ran this check (the nightly runs it, on main only), so a
@@ -685,15 +846,16 @@ jobs:
           retention-days: 7
 
       - name: Record PR merge and size evidence
-        # Only a full run is evidence for main: a fast-tier run leaves no proof.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        # A full run or scoped patch release records merge proof for stable publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         env:
           MTRL_SIZE_TAG: ${{ steps.release.outputs.tag }}
           MTRL_SIZE_BASE_SHA: ${{ steps.release.outputs.sha }}
+          MTRL_RELEASE_SCOPE: ${{ needs.changes.outputs.release_type }}
         run: bun scripts/main-ci-proof.ts record
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # Only a full run is evidence for main: a fast-tier run leaves no proof.
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.full == 'true'
+        # A full run or scoped patch release records merge proof for stable publish.
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (needs.changes.outputs.full == 'true' || needs.changes.outputs.release_type == 'patch')
         continue-on-error: true
         with:
           name: pr-merge-proof
@@ -747,7 +909,7 @@ jobs:
     if: "needs.build.result == 'success' && needs.changes.result == 'success' && needs.changes.outputs.browser == 'true' && (needs.changes.outputs.forced == 'true' || needs.changes.outputs.library == 'true' || needs.changes.outputs.checks == 'true' || needs.changes.outputs.run_all == 'true')"
     runs-on: ubuntu-24.04
     # Determinism, RTL and Firefox can each use 24 minutes, plus setup and artifact collection.
-    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && github.event_name == 'schedule' && 80 || 25 }}
+    timeout-minutes: ${{ matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) && 80 || 25 }}
     container:
       # Playwright 1.66.1 Noble (linux/amd64). Update this digest with bun.lock.
       image: ${{ (contains(matrix.browsers, 'firefox') || contains(matrix.browsers, 'webkit')) && 'mcr.microsoft.com/playwright@sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e' || '' }}
@@ -861,7 +1023,7 @@ jobs:
           bun run scripts/conformance/coverage.ts
           bun run conformance --matrix --export > analysis/conformance-matrix.json
       - name: Run browser shard
-        if: matrix.group != 'conformance-matrix' || github.event_name != 'schedule'
+        if: matrix.group != 'conformance-matrix' || !(github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         shell: bash
         env:
           BROWSER_GROUPS: ${{ matrix.groups }}
@@ -875,7 +1037,7 @@ jobs:
           fi
           "${runner[@]}" scripts/ci-browser-shard.ts "$BROWSER_GROUPS"
       - name: Conformance matrix determinism (nightly)
-        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        if: matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         timeout-minutes: 24
         shell: bash
         run: |
@@ -897,7 +1059,7 @@ jobs:
             cp -R "$BROWSER_CHECKOUT/build/ci-browser-evidence" build/
           fi
       - name: Conformance right-to-left edges (nightly)
-        if: matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        if: matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         timeout-minutes: 24
         shell: bash
         run: |
@@ -909,7 +1071,7 @@ jobs:
           "${runner[@]}" run conformance-rtl:check
       - name: Conformance Firefox twin (nightly)
         id: firefox_twin
-        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         timeout-minutes: 24
         shell: bash
         run: |
@@ -931,7 +1093,7 @@ jobs:
             exit 1
           fi
       - name: Collect Firefox twin artifact
-        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         env:
           FIREFOX_OUTCOME: ${{ steps.firefox_twin.outcome }}
         run: |
@@ -955,7 +1117,7 @@ jobs:
             cp "$source" "$artifact"
           fi
       - name: Firefox twin artifact
-        if: always() && matrix.group == 'conformance-matrix' && github.event_name == 'schedule'
+        if: always() && matrix.group == 'conformance-matrix' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: conformance-firefox
@@ -1213,6 +1375,23 @@ jobs:
   # Green when every job succeeded or was skipped on purpose. A failed or
   # cancelled job fails this one. It is the one check branch protection and
   # the merge queue require, under the same name on every event.
+  # Speed readings run on a dedicated benchmark host only for minor releases and
+  # hot-path patches. Informational notice only (not required by ci-ok) until
+  # the server posts a commit status that the gate can read.
+  speed-readings:
+    name: "speed-readings (notice: run on the server)"
+    needs: changes
+    if: "needs.changes.result == 'success' && needs.changes.outputs.speed_readings == 'true'"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Speed readings notice
+        env:
+          RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
+          HOT_PATH: ${{ needs.changes.outputs.hot_path }}
+        run: |
+          echo "Speed readings required for release_type=$RELEASE_TYPE (hot_path=$HOT_PATH)."
+          echo "Notice: run speed readings on the server until the server posts a commit status the gate can read."
+
   ci-ok:
     if: always()
     needs: [changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker]
@@ -1220,30 +1399,66 @@ jobs:
     steps:
       - name: Every job passed or was skipped
         env:
-          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
-          RELEASE_PR: ${{ github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/') }}
+          LOCAL_GATES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+          RELEASE_PR: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}
+          RELEASE_TYPE: ${{ needs.changes.outputs.release_type }}
         run: |
           if [ "$RELEASE_PR" = true ]; then
             if [ '${{ needs.changes.result }}' != success ]; then
               echo '::error::Release pull request requires changes to succeed (got ${{ needs.changes.result }})'
               exit 1
             fi
-            if [ '${{ needs.changes.outputs.full }}:${{ needs.changes.outputs.browser }}' != true:true ]; then
-              echo '::error::Release pull request requires the full browser matrix (full=${{ needs.changes.outputs.full }}, browser=${{ needs.changes.outputs.browser }})'
+            if [ '${{ needs.static.result }}' != success ]; then
+              echo '::error::Release pull request requires static to succeed (got ${{ needs.static.result }})'
               exit 1
             fi
-            for pair in \
-              "build:${{ needs.build.result }}" \
-              "package:${{ needs.package.result }}" \
-              "browser:${{ needs.browser.result }}" \
-              "comparators:${{ needs.comparators.result }}"; do
-              name="${pair%%:*}"
-              result="${pair#*:}"
-              if [ "$result" != success ]; then
-                echo "::error::Release pull request requires $name to succeed (got $result)"
+            if [ "$RELEASE_TYPE" = docs ]; then
+              echo 'Docs-only or changelog-only release pull request: static checks passed'
+              exit 0
+            fi
+            if [ "$RELEASE_TYPE" = patch ]; then
+              for pair in \
+                "tests:${{ needs.tests.result }}" \
+                "build:${{ needs.build.result }}" \
+                "package:${{ needs.package.result }}" \
+                "identity:${{ needs.identity.result }}" \
+                "ssr-worker:${{ needs.ssr-worker.result }}"; do
+                name="${pair%%:*}"
+                result="${pair#*:}"
+                if [ "$result" != success ]; then
+                  echo "::error::Patch release pull request requires $name to succeed (got $result)"
+                  exit 1
+                fi
+              done
+              if [ '${{ needs.changes.outputs.browser }}' = true ] && [ '${{ needs.browser.result }}' != success ]; then
+                echo '::error::Patch release pull request requires browser to succeed (got ${{ needs.browser.result }})'
                 exit 1
               fi
-            done
+              if [ '${{ needs.changes.outputs.full }}' = true ] && [ '${{ needs.comparators.result }}' != success ]; then
+                echo '::error::Patch release pull request with full selection requires comparators to succeed (got ${{ needs.comparators.result }})'
+                exit 1
+              fi
+            else
+              if [ '${{ needs.changes.outputs.full }}:${{ needs.changes.outputs.browser }}' != true:true ]; then
+                echo '::error::Minor release pull request requires the full browser matrix (full=${{ needs.changes.outputs.full }}, browser=${{ needs.changes.outputs.browser }})'
+                exit 1
+              fi
+              for pair in \
+                "tests:${{ needs.tests.result }}" \
+                "build:${{ needs.build.result }}" \
+                "package:${{ needs.package.result }}" \
+                "browser:${{ needs.browser.result }}" \
+                "identity:${{ needs.identity.result }}" \
+                "comparators:${{ needs.comparators.result }}" \
+                "ssr-worker:${{ needs.ssr-worker.result }}"; do
+                name="${pair%%:*}"
+                result="${pair#*:}"
+                if [ "$result" != success ]; then
+                  echo "::error::Minor release pull request requires $name to succeed (got $result)"
+                  exit 1
+                fi
+              done
+            fi
           fi
           if [ "$LOCAL_GATES" = true ]; then
             echo 'Same-repository pull request uses local gates'
@@ -1297,7 +1512,7 @@ jobs:
       statuses: write
     steps:
       - name: Publish nightly status
-        if: github.event_name == 'schedule'
+        if: (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true))
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1310,19 +1525,23 @@ jobs:
             exit 1
           }
           state=failure
-          if [ "$CI_RESULT" = success ]; then state=success; fi
+          description="release blocked"
+          if [ "$CI_RESULT" = success ]; then
+            state=success
+            description="nightly green"
+          fi
           gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$NIGHTLY_NEXT_REVISION" \
-            -f context=nightly -f state="$state" \
+            -f context=nightly -f state="$state" -f description="$description" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
       - name: ci-ok passed
         run: |
           echo 'ci-ok=${{ needs.ci-ok.result }}'
           [ '${{ needs.ci-ok.result }}' = success ]
 
-  # Open or update one pinned issue when a scheduled nightly run fails, and
-  # close it with a comment on the next green scheduled run.
+  # Open or update one pinned issue when a nightly run fails, and close it
+  # with a comment on the next green nightly run.
   nightly-issue:
-    if: always() && github.event_name == 'schedule' && github.repository == 'floor/material'
+    if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.nightly == true)) && github.repository == 'floor/material'
     needs: [ci-ok, changes]
     runs-on: ubuntu-24.04
     permissions:
@@ -1345,7 +1564,7 @@ jobs:
           sha="${NIGHTLY_NEXT_REVISION:-unknown}"
           if [ "$CI_RESULT" = success ]; then
             if [ -n "$existing" ]; then
-              gh issue comment "$existing" --body "$(printf 'Scheduled nightly CI is green again.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`' "$RUN_URL" "$sha")"
+              gh issue comment "$existing" --body "$(printf 'Nightly CI is green again.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`' "$RUN_URL" "$sha")"
               gh issue close "$existing"
             fi
             exit 0
@@ -1355,7 +1574,7 @@ jobs:
           if [ -z "$failed_jobs" ]; then
             failed_jobs="- \`ci-ok\` ($CI_RESULT)"
           fi
-          body=$(printf 'The scheduled nightly CI run failed.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`\n\n### Failing jobs\n\n%s' "$RUN_URL" "$sha" "$failed_jobs")
+          body=$(printf 'The nightly CI run failed.\n\n- **Run:** %s\n- **Tested SHA (`next`):** `%s`\n\n### Failing jobs\n\n%s' "$RUN_URL" "$sha" "$failed_jobs")
           if [ -n "$existing" ]; then
             gh issue edit "$existing" --body "$body"
           else
