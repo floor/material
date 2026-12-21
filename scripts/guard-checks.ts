@@ -290,6 +290,7 @@ const STYLESHEET_CHECKS: readonly string[] = [
  */
 export const STANDALONE_CHECK_SCRIPTS: Readonly<Record<string, readonly string[]>> = {
   "scripts/changelog-fragments.ts": ["bun test test/scripts/changelog-fragments.test.ts"],
+  "scripts/check-drift-1040.ts": ["scripts/check-drift-1040.ts"],
   "scripts/check-prefix.ts": ["prefix:check"],
   "scripts/check-release-sync.ts": ["release-sync:check"],
   "scripts/check-review-current.ts": ["bun test test/build"],
@@ -618,6 +619,18 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   if (stylesheetFiles.length > 0) {
     const reason = `stylesheet change (${summarizeFiles(stylesheetFiles)})`;
     for (const check of STYLESHEET_CHECKS) add(check, reason);
+  }
+
+  // Select and text field colour drift check (#1040-#1048): select and
+  // text-field components and their stylesheets (including the shared field
+  // baseline partial) carry the rules the drift script measures.
+  const driftFiles = effectiveFiles.filter((file) =>
+    /^src\/components\/(?:select|text-field)\//.test(file) ||
+    /^src\/styles\/components\/_(?:select|text-field)\.scss$/.test(file) ||
+    /^src\/styles\/elements\/_(?:select|text-field)(?:-group)?\.scss$/.test(file) ||
+    file === "src/styles/abstract/_text-field-baseline.scss");
+  if (driftFiles.length > 0) {
+    add("scripts/check-drift-1040.ts", `select/text-field drift (${summarizeFiles(driftFiles)})`);
   }
 
   if (testFiles) {
