@@ -17,10 +17,10 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkS
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pack, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
+import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS } from "./ci-checks";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
 import { planDigest, readRunEvidence, RUN_SCOPES, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
-import { guardCommand, PACKAGE_JOB_CHECKS, type BrowserSpec } from "./guard-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -97,7 +97,24 @@ export interface GateLogCoverageResult {
 }
 
 const PACKAGE_CHECKS = new Set([
-  ...PACKAGE_JOB_CHECKS,
+  "dist-modules:check",
+  "syntax:check",
+  "typescale-defaults:check",
+  "elements-css:check",
+  "tooling:check",
+  "tokens:catalogue:check",
+  "classes:check",
+  "ssr-comments:check",
+  "ssr-consumer:check",
+  "size:check",
+  "styles-package:check",
+  "readme:check",
+  "notice:check",
+  "docs-imports:check",
+  "declaration-docs:check",
+  "declaration-exports:check",
+  "size",
+  "adapters:size",
   "combined-stylesheet-pins:check",
 ]);
 
@@ -126,7 +143,7 @@ export function declaredEnginesOfCheck(check: string): string[] {
 
 /**
  * Build the full `GROUPS` browser job list (required on minor release logs),
- * using `guardCommand` (e.g. `MATRIX_BASE_SHA=<base> bun run matrix:check`)
+ * using the comparison base for `matrix:check`
  * and each group's declared `browsers` engines.
  */
 export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
@@ -135,7 +152,9 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
     const engines = group.browsers.split(/\s+/).filter(Boolean);
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
-      const command = guardCommand(check, comparison);
+      const command = check === "matrix:check" && comparison?.base
+        ? `MATRIX_BASE_SHA=${comparison.base} bun run matrix:check`
+        : (check.startsWith("bun ") ? check : `bun run ${check}`);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
       }

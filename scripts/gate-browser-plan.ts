@@ -1,6 +1,6 @@
 import { ENGINES, namedEngines, type Engine } from "../browser-checks/named-engines";
 import { unitsOf, type Timings, type Unit } from "../browser-checks/timings";
-import { browserSpecs } from "./guard-checks";
+import { browserSpecs } from "./browser-check-command";
 import type { GuardJob } from "./gate-log";
 
 export interface BrowserGateUnit extends Unit {

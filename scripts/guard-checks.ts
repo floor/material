@@ -28,6 +28,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
+import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
+import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
@@ -49,27 +51,6 @@ export interface GuardPick {
   kind: GuardKind;
   /** The selector's reasons, joined as in the printed line. */
   reason: string;
-}
-
-export type BrowserEngine = "chromium" | "firefox" | "webkit";
-
-export interface BrowserSpec {
-  file: string;
-  grep?: string;
-  project?: BrowserEngine;
-}
-
-/** A check can use the planner only when every step is a literal spec invocation. */
-export function browserSpecs(check: string, command: string, script: string | undefined): BrowserSpec[] | undefined {
-  if (!script || command !== `bun run ${check}`) return undefined;
-  const specs: BrowserSpec[] = [];
-  for (const step of script.split(" && ")) {
-    const match = /^bunx --bun playwright test (browser-checks\/(?:on-demand\/)?[\w-]+\.pw\.ts)(?: -g '(@[\w-]+\$)')?(?: --project=(chromium|firefox|webkit))?$/.exec(step);
-    if (!match) return undefined;
-    const [, file, grep, project] = match;
-    specs.push({ file: file!, ...(grep ? { grep } : {}), ...(project ? { project: project as BrowserEngine } : {}) });
-  }
-  return specs;
 }
 
 const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
