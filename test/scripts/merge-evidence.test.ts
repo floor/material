@@ -248,6 +248,62 @@ describe("merge evidence", () => {
     }
   });
 
+  test("for a PR into main, runs release-on-merge verifyCrossLabSign so PR #2013 comments 7902324692 and 7902334479 fail while 7902745684 passes", async () => {
+    const releaseHead = fixture.head;
+    const comment7902324692 = {
+      id: 7902324692,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:10:00Z",
+      updated_at: "2026-12-21T05:10:00Z",
+      user: { login: "floor", type: "User" },
+      body: `Re-signed floor/material release #2013 (3.21.1) at head ${releaseHead}.\n\nApproved at ${releaseHead}.\n\nAgent: Mistral Large 4 · reviewer\n`,
+    };
+    const comment7902334479 = {
+      id: 7902334479,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:11:00Z",
+      updated_at: "2026-12-21T05:11:00Z",
+      user: { login: "floor", type: "User" },
+      body: `**Agent:** Grok 4.7 4.7 · reviewer\n\nApprove at ${releaseHead}\n\nLive head of #2013 is that SHA.\n\n(Posted word for word by the author's lead, for a reviewer without GitHub access.)\n`,
+    };
+    const comment7902745684 = {
+      id: 7902745684,
+      author_association: "OWNER",
+      created_at: "2026-12-21T05:12:00Z",
+      updated_at: "2026-12-21T05:12:00Z",
+      user: { login: "floor", type: "User" },
+      body: `Approve at ${releaseHead}\n\nLive head of #2013 is that SHA.\n\n(The same approval as comment 7902334479, posted again in the reviewer's own layout by the author's lead.)\n\n**Agent:** Grok 4.7 4.7 · reviewer\n`,
+    };
+    const gate = clone(fixture.comments[0]);
+    const mainPull = { ...clone(fixture.pull), base: { ...clone(fixture.pull.base), ref: "main" } };
+
+    // Comments 7902324692 + 7902334479 satisfy merge-evidence's own two-lab rule,
+    // but neither satisfies release-on-merge's verifyCrossLabSign (Approve first, bold **Agent:** last).
+    const refused = await verifyEvidence(input({
+      pull: mainPull,
+      comments: [gate, comment7902324692, comment7902334479],
+      reviews: [],
+    }));
+    expect(refused.ok).toBe(false);
+    expect(refused.gaps.join("\n")).toMatch(/release sign \(main\)/i);
+
+    // Adding comment 7902745684 (Approve at <head> first, bold **Agent:** last) passes verifyCrossLabSign.
+    const passed = await verifyEvidence(input({
+      pull: mainPull,
+      comments: [gate, comment7902324692, comment7902334479, comment7902745684],
+      reviews: [],
+    }));
+    expect(passed.ok, passed.gaps.join("\n")).toBe(true);
+    expect(passed.gaps).toEqual([]);
+
+    // PRs targeting next are not gated by release-on-merge's main-only sign layout.
+    const nextAllowed = await verifyEvidence(input({
+      comments: [gate, comment7902324692, comment7902334479],
+      reviews: [],
+    }));
+    expect(nextAllowed.ok, nextAllowed.gaps.join("\n")).toBe(true);
+  });
+
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
     const red = gateLog(text => text.replace("Full CI: 12345678", "Full CI: 22222222"));
     const failed = await verifyEvidence(input({ body: red }));
