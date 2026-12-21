@@ -176,7 +176,7 @@ const runSpec = async (context: BrowserContext, engine: string, spec: Spec): Pro
     await page.waitForFunction(() => {
       const items = [...document.querySelector("m-carousel")!.shadowRoot!.querySelectorAll<HTMLElement>('[part="layer"] > [part="item"]')];
       return items.every((item) => {
-        if (item.getBoundingClientRect().width <= 1) return true;
+        if (item.getBoundingClientRect().width <= 1 || item.hasAttribute("data-offscreen")) return true;
         const img = item.querySelector<HTMLImageElement>(".mtrl-carousel__image");
         return !img || (img.complete && img.naturalWidth === 640);
       });
