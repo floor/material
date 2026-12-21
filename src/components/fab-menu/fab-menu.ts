@@ -296,6 +296,29 @@ export const composeFabMenu = (
     if (!event.composedPath().includes(root)) closeList(false);
   };
 
+  // The scrolling list's padding is shadow room over the page: a click on the
+  // list itself there (outside the content column) closes the list as an
+  // outside click does. Scrollbar drags, floating or classic, send no click,
+  // so dragging the scrollbar never closes the list.
+  const clickInScrollRoom = (event: MouseEvent): boolean => {
+    if (!root.classList.contains(`${block}--list-scroll`) || event.target !== list) return false;
+    const rect = list.getBoundingClientRect();
+    const cs = getComputedStyle(list);
+    const px = (value: string): number => parseFloat(value) || 0;
+    const left = rect.left + list.clientLeft + px(cs.paddingLeft);
+    const right = rect.left + list.clientLeft + list.clientWidth - px(cs.paddingRight);
+    const top = rect.top + px(cs.paddingTop);
+    const bottom = rect.bottom - px(cs.paddingBottom);
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+
+  // A press on the room moves focus off the list before the click lands;
+  // remember whether the list held it so the room close returns it to the FAB.
+  let roomPressHeldFocus = false;
+  list.addEventListener("pointerdown", () => {
+    roomPressHeldFocus = list.contains(activeElementOf(list));
+  }, true);
+
   // Each item's width to reveal: its content's, measured as the list opens
   // (the closed items are laid out at no width, their content overflowing).
   const measure = () =>
@@ -491,6 +514,11 @@ export const composeFabMenu = (
   });
 
   list.addEventListener("click", (event) => {
+    if (clickInScrollRoom(event)) {
+      closeList(roomPressHeldFocus);
+      roomPressHeldFocus = false;
+      return;
+    }
     const entry = entries.find(({ element }) => element.contains(event.target as Node));
     if (!entry) return;
     component.emit(FAB_MENU_EVENTS.SELECT, { id: entry.item.id, value: entry.item.id });
