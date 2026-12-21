@@ -229,6 +229,7 @@ const checkOpenGeometry = async (engine: string, browserContext: BrowserContext)
       };
     });
     const before = await read();
+    if (before.items.length !== items) fail(`${engine} ${name} read ${before.items.length} items before upgrade, expected ${items}`);
     await page.addScriptTag({ content: bundle });
     await page.locator("m-fab-menu .mtrl-menu[data-mtrl-fab-menu-ssr]").waitFor({ state: "detached" });
     await page.locator(`m-fab-menu ${selector}`).waitFor({ state: "visible" });
