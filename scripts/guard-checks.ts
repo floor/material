@@ -23,11 +23,12 @@
 //   always-run suite that covers it.
 // The JSON plan includes the engines for a merge into next. CI_LABELS can
 // request Firefox and/or WebKit for a browser-specific fix.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
-import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
+import { checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -82,6 +83,7 @@ export interface GuardInput {
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   imports: Imports;
+  elements?: ElementIndex;
   matrixInputs: ReadonlySet<string>;
   /** Partial path (`src/styles/...`) -> components whose stylesheets import it. */
   styleImporters?: ReadonlyMap<string, ReadonlySet<string>>;
@@ -607,7 +609,7 @@ export function diffCiChecks(baseSource: string, headSource: string, manifestDif
   return { entriesOnly: true, checks: [...changed].sort() };
 }
 
-export function selectGuardChecks({ files, labels = [], components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
+export function selectGuardChecks({ files, labels = [], components, scripts, imports, elements, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles }: GuardInput): GuardCheck[] {
   const ordered: GuardCheck[] = [];
   const byCheck = new Map<string, GuardCheck>();
   const add = (check: string, reason: string): void => {
@@ -718,6 +720,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       components,
       scripts,
       imports,
+      elements,
     });
     if (ci.full) {
       for (const check of coreSetChecks()) add(check, `core set (${ci.reason})`);
@@ -726,6 +729,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
         if (compMatch) return components.has(compMatch[1]!);
         const styleMatch = /^src\/styles\/components\/_([^/]+)\.scss$/.exec(file);
         if (styleMatch) return components.has(styleMatch[1]!);
+        if (elements?.byFile.has(file)) return true;
         return false;
       });
       if (componentFiles.length > 0) {
@@ -736,6 +740,7 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
           components,
           scripts,
           imports,
+          elements,
         });
         if (!componentCi.full) {
           for (const check of componentCi.checks) add(check, "changed component beside a shared file");
@@ -1040,11 +1045,17 @@ function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit:
     if (!existsSync(baseScript)) {
       throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: scripts/guard-checks.ts is missing`);
     }
+    // Pair an ephemeral nonce file in tempDir with an env token so only this
+    // inner invocation can suppress recursion; external callers cannot skip the union.
+    const nonce = randomUUID();
+    writeFileSync(join(tempDir, ".guard-checks-inner-nonce"), nonce);
+    const childEnv: Record<string, string | undefined> = { ...process.env, GIT_DIR: gitDir, GUARD_CHECKS_BASE_UNION_NONCE: nonce };
+    delete childEnv.GUARD_CHECKS_SKIP_BASE_UNION;
     const child = Bun.spawnSync(
       ["bun", "run", baseScript, baseCommit, headCommit, "--json"],
       {
         cwd: tempDir,
-        env: { ...process.env, GIT_DIR: gitDir, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+        env: childEnv,
         stdout: "pipe",
         stderr: "pipe",
       },
@@ -1085,10 +1096,31 @@ function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit:
         addName(stripped.startsWith("bun run ") ? stripped.slice("bun run ".length).trim() : stripped);
       }
     }
+    if (names.length === 0) {
+      throw new Error(`Base selector at ${baseCommit.slice(0, 9)} returned no check names`);
+    }
     return names;
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
+}
+
+function consumeInnerBaseUnionNonce(root: string): boolean {
+  if (process.env.GUARD_CHECKS_SKIP_BASE_UNION !== undefined) {
+    throw new Error("GUARD_CHECKS_SKIP_BASE_UNION is not supported; base selector union cannot be skipped from the environment");
+  }
+  const envNonce = process.env.GUARD_CHECKS_BASE_UNION_NONCE;
+  if (envNonce === undefined) return false;
+  const noncePath = join(root, ".guard-checks-inner-nonce");
+  if (!existsSync(noncePath)) {
+    throw new Error("GUARD_CHECKS_BASE_UNION_NONCE is set without a matching inner nonce file");
+  }
+  const fileNonce = readFileSync(noncePath, "utf8").trim();
+  rmSync(noncePath, { force: true });
+  if (!fileNonce || fileNonce !== envNonce) {
+    throw new Error("GUARD_CHECKS_BASE_UNION_NONCE does not match the inner nonce file");
+  }
+  return true;
 }
 
 if (import.meta.main) {
@@ -1139,18 +1171,22 @@ if (import.meta.main) {
   // Unchanged package scripts, component folders, imports, Sass importers and
   // known conformance inputs come from the base working tree.
   const root = process.cwd();
+  const isInnerBaseRun = consumeInnerBaseUnionNonce(root);
   const [localPkg, components, matrixInputs] = await Promise.all([
     Bun.file(join(root, "package.json")).json() as Promise<{ scripts: Record<string, string> }>,
     componentFolders(),
     collectMatrixInputPaths(root),
   ]);
   const scripts = headScripts ?? localPkg.scripts;
-  const imports = await componentImports(components);
+  const [imports, elements] = await Promise.all([
+    componentImports(components),
+    existsSync(join(root, "src/elements")) ? elementIndex(components) : Promise.resolve(undefined),
+  ]);
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  let checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
-  if (files.some(isSelectorFile) && process.env.GUARD_CHECKS_SKIP_BASE_UNION !== "1") {
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, elements, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  if (files.some(isSelectorFile) && !isInnerBaseRun) {
     const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
     checks = mergeBaseSelectorChecks(checks, baseCheckNames);
   }

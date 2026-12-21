@@ -10,12 +10,13 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { checksOfScript, componentFolders, componentImports, hostGroups, SMOKE } from "../../scripts/ci-checks";
+import { checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
 import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
 const components = await componentFolders();
+const elements = await elementIndex(components);
 const imports = await componentImports(components);
 const matrixInputs = await collectMatrixInputPaths(root);
 const styleImporters = collectStyleImporters(root, components);
@@ -1281,4 +1282,92 @@ describe("scripts/guard-checks.ts", () => {
       rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
+
+  test("src/elements/select.ts alone and beside package.json both pick select:check", () => {
+    const alone = selectGuardChecks({
+      files: ["src/elements/select.ts"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const aloneNames = new Set(alone.map((entry) => entry.check));
+    expect(aloneNames.has("select:check")).toBe(true);
+
+    const besideShared = selectGuardChecks({
+      files: ["src/elements/select.ts", "package.json"],
+      components,
+      scripts,
+      imports,
+      elements,
+      matrixInputs,
+      styleImporters,
+    });
+    const besideByCheck = new Map(besideShared.map((entry) => [entry.check, entry]));
+    expect(besideByCheck.has("select:check")).toBe(true);
+    expect(besideByCheck.get("select:check")?.reasons).toContain("changed component beside a shared file");
+  });
+
+  test("when the base selector returns empty jobs or no readable check names, guard-checks fails loudly", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-empty."));
+    const gitEnv = {
+      ...process.env,
+      GIT_AUTHOR_NAME: "Test",
+      GIT_AUTHOR_EMAIL: "test@example.invalid",
+      GIT_COMMITTER_NAME: "Test",
+      GIT_COMMITTER_EMAIL: "test@example.invalid",
+    };
+    const runGit = (cwd: string, ...args: string[]) => {
+      const res = Bun.spawnSync(["git", ...args], { cwd, env: gitEnv, stdout: "pipe", stderr: "pipe" });
+      expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
+      return res.stdout.toString().trim();
+    };
+    try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
+      const repoNodeModules = join(root, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
+      if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+        symlinkSync(repoNodeModules, wtNodeModules, "dir");
+      }
+      const gcPath = join(repo, "scripts/guard-checks.ts");
+      const realSrc = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
+      // Base commit returns valid JSON with empty jobs and picks (exit 0).
+      writeFileSync(gcPath, 'console.log(JSON.stringify({ base: "a", head: "b", picks: [], jobs: [] }));\n');
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: empty base selector");
+      const emptyBaseSha = runGit(repo, "rev-parse", "HEAD");
+
+      writeFileSync(gcPath, realSrc);
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: restore selector");
+      const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
+
+      const child = Bun.spawnSync(
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), emptyBaseSha, fixedHeadSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
+      );
+      expect(child.exitCode).not.toBe(0);
+      expect(child.stderr.toString()).toContain("no check names");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  test("GUARD_CHECKS_SKIP_BASE_UNION from outside fails loudly instead of silently skipping the base union", () => {
+    const head = Bun.spawnSync(["git", "-C", root, "rev-parse", "HEAD"], { stdout: "pipe" }).stdout.toString().trim();
+    const child = Bun.spawnSync(
+      ["bun", "run", join(root, "scripts/guard-checks.ts"), head, head, "--json"],
+      {
+        cwd: root,
+        env: { ...process.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    expect(child.exitCode).not.toBe(0);
+    expect(child.stderr.toString()).toContain("GUARD_CHECKS_SKIP_BASE_UNION");
+  });
 });
