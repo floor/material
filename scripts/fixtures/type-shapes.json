@@ -2137,6 +2137,7 @@
   "SelectVariant": {
     "kind": "union",
     "members": [
+      "\"baseline\"",
       "\"filled\"",
       "\"outlined\""
     ]
@@ -2542,6 +2543,20 @@
     "members": [
       "\"compact\"",
       "\"default\""
+    ]
+  },
+  "TextFieldGroupField": {
+    "kind": "union",
+    "members": [
+      "HTMLElement",
+      "{ readonly element: HTMLElement; }"
+    ]
+  },
+  "TextFieldGroupOrientation": {
+    "kind": "union",
+    "members": [
+      "\"horizontal\"",
+      "\"vertical\""
     ]
   },
   "TextFieldSuggestion": {
