@@ -471,7 +471,7 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
     }
   }, 20_000);
 
-  test("ignores provenance-only hash rebind commits when resolving measured.material.date", () => {
+  test("ignores provenance-only hash rebinds and spec.read-only commits when resolving measured.material.date", () => {
     const wt = mkdtempSync(join(tmpdir(), "md3io-date-wt-"));
     try {
       for (const name of ["node_modules", "package.json", "tsconfig.json", "src"]) {
@@ -522,6 +522,15 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
       writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
       git(["add", "conformance/matrix/badge.json"]);
       git(["commit", "-q", "-m", "chore: provenance-only rebind"], "2026-12-25T12:00:00Z");
+
+      // Add a citation-only commit on an even later date: only spec.read changes.
+      badge.component.properties[0].spec = {
+        ...badge.component.properties[0].spec,
+        read: "2026-12-26",
+      };
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "fix: update spec citation read date"], "2026-12-26T12:00:00Z");
 
       const res = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
       expect(res.code, res.err || res.out).toBe(0);

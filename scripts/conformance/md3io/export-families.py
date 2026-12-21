@@ -168,7 +168,13 @@ for f in mat_files:
     MAT[f] = json.loads(show.stdout)
 
 
-def _strip_provenance_hashes(raw):
+def _material_measurements(raw):
+    """Extract {row_id: row['material']} from a component matrix record.
+
+    Comparing this map across commits detects only real measurements: added or
+    removed rows, or changes to a row's 'material' object (value, engines, etc.),
+    ignoring provenance hash rebinds and non-measurement metadata such as spec.read.
+    """
     if raw is None:
         return None
     try:
@@ -176,15 +182,16 @@ def _strip_provenance_hashes(raw):
     except Exception:
         return raw
     if not isinstance(doc, dict):
-        return doc
-    out = dict(doc)
-    prov = out.get("provenance")
-    if isinstance(prov, dict):
-        trimmed = {k: v for k, v in prov.items() if k not in ("inputHash", "measurementHash")}
-        if trimmed:
-            out["provenance"] = trimmed
-        else:
-            out.pop("provenance", None)
+        return None
+    props = (doc.get("component") or {}).get("properties")
+    if not isinstance(props, list):
+        return None
+    out = {}
+    for idx, prop in enumerate(props):
+        if not isinstance(prop, dict):
+            continue
+        key = prop.get("id") if isinstance(prop.get("id"), str) else f"#{idx}"
+        out[key] = prop.get("material")
     return out
 
 
@@ -245,7 +252,7 @@ def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
         oids = sorted({o for a, b in entries for o in (a, b) if o != zero})
         blobs = _read_git_blobs(repo, oids)
         for a, b in entries:
-            if _strip_provenance_hashes(blobs.get(a)) != _strip_provenance_hashes(blobs.get(b)):
+            if _material_measurements(blobs.get(a)) != _material_measurements(blobs.get(b)):
                 return date
     return None
 
@@ -253,12 +260,10 @@ def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
 def resolve_material_measured_date(repo, ref_sha, files, records):
     """Return the YYYY-MM-DD date material was measured at ref_sha.
 
-    Per-component matrix records do not carry a date field today (provenance holds
-    inputHash and measurementHash) and conformance/matrix/index.json is only
-    updated on full index rebuilds. Prefer an explicit YYYY-MM-DD date on the
-    loaded records if present; otherwise use the commit date of the newest
-    non-merge commit that changed a loaded matrix record beyond
-    provenance.inputHash and provenance.measurementHash.
+    Prefer an explicit YYYY-MM-DD date stamped on the loaded component records
+    (measured or provenance.measured) when present; otherwise use the commit
+    date of the newest non-merge commit that added/removed a row or changed a
+    row's 'material' object in a loaded conformance/matrix/*.json record.
     """
     explicit = []
     for rec in records.values():
