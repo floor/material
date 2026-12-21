@@ -101,6 +101,8 @@ test("close icon-button ripple", async ({ launch, launchBrowser, browserName }) 
       d.open();
     });
     await page.waitForSelector(".mtrl-dialog__header-close", { state: "visible" });
+    // The dialog moves while it opens: a press at a place read before that misses the button.
+    await settle(page);
     const dFactory = await pressAndMeasure(
       page,
       () => {
@@ -130,6 +132,7 @@ test("close icon-button ripple", async ({ launch, launchBrowser, browserName }) 
       const btn = document.querySelector("m-dialog")?.shadowRoot?.querySelector<HTMLElement>(".mtrl-dialog__header-close");
       return Boolean(btn && btn.getBoundingClientRect().width > 0);
     });
+    await settle(page);
     const dEl = await pressAndMeasure(
       page,
       () => {
