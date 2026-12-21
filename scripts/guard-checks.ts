@@ -23,7 +23,8 @@
 //   always-run suite that covers it.
 // The JSON plan includes the engines for a merge into next. CI_LABELS can
 // request Firefox and/or WebKit for a browser-specific fix.
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
 import { checksOfScript, componentFolders, componentImports, COVERS, hostGroups, QUEUED_BRANCH, select, SMOKE, type Imports } from "./ci-checks";
@@ -958,6 +959,109 @@ function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: st
   return { range: `${arg}..HEAD`, baseRef: arg, headRef: "HEAD", requestedBase: arg };
 }
 
+export const isSelectorFile = (file: string): boolean =>
+  file === "scripts/guard-checks.ts" ||
+  file === "scripts/ci-checks.ts" ||
+  file.startsWith("scripts/ci-checks/");
+
+export function mergeBaseSelectorChecks(
+  headChecks: readonly GuardCheck[],
+  baseCheckNames: readonly string[],
+): GuardCheck[] {
+  const merged = headChecks.map((entry) => ({ check: entry.check, reasons: [...entry.reasons] }));
+  const present = new Set(merged.map((entry) => entry.check));
+  for (const check of baseCheckNames) {
+    if (present.has(check)) continue;
+    present.add(check);
+    merged.push({ check, reasons: ["picked by the base selector"] });
+  }
+  return merged;
+}
+
+function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit: string): string[] {
+  // Historical commits that predate scripts/guard-checks.ts have no base selector to run.
+  const hasBaseSelector = Bun.spawnSync(
+    ["git", "-C", repoRoot, "cat-file", "-e", `${baseCommit}:scripts/guard-checks.ts`],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (hasBaseSelector.exitCode !== 0) return [];
+
+  const worktreeDir = mkdtempSync(join(tmpdir(), "guard-checks-base."));
+  rmSync(worktreeDir, { recursive: true, force: true });
+  const add = Bun.spawnSync(
+    ["git", "-C", repoRoot, "worktree", "add", "--detach", "--quiet", worktreeDir, baseCommit],
+    { stdout: "pipe", stderr: "pipe" },
+  );
+  if (add.exitCode !== 0) {
+    rmSync(worktreeDir, { recursive: true, force: true });
+    const err = add.stderr.toString().trim() || add.stdout.toString().trim();
+    throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: git worktree add failed: ${err}`);
+  }
+  try {
+    const repoNodeModules = join(repoRoot, "node_modules");
+    const wtNodeModules = join(worktreeDir, "node_modules");
+    if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
+      symlinkSync(repoNodeModules, wtNodeModules, "dir");
+    }
+    const baseScript = join(worktreeDir, "scripts/guard-checks.ts");
+    if (!existsSync(baseScript)) {
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: scripts/guard-checks.ts is missing`);
+    }
+    const child = Bun.spawnSync(
+      ["bun", "run", baseScript, baseCommit, headCommit, "--json"],
+      {
+        cwd: worktreeDir,
+        env: { ...process.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
+    if (child.exitCode !== 0) {
+      const err = child.stderr.toString().trim() || child.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)} (exit ${child.exitCode}): ${err}`);
+    }
+    let parsed: { jobs?: Array<{ check?: string; command?: string }>; picks?: Array<{ command?: string }> };
+    try {
+      parsed = JSON.parse(child.stdout.toString().trim()) as typeof parsed;
+    } catch (err) {
+      throw new Error(`Failed to parse base selector JSON at ${baseCommit.slice(0, 9)}: ${String(err)}`);
+    }
+    if (!parsed || (!Array.isArray(parsed.jobs) && !Array.isArray(parsed.picks))) {
+      throw new Error(`Base selector at ${baseCommit.slice(0, 9)} returned no jobs or picks`);
+    }
+    const names: string[] = [];
+    const seen = new Set<string>();
+    const addName = (name: string) => {
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      names.push(name);
+    };
+    if (Array.isArray(parsed.jobs) && parsed.jobs.length > 0) {
+      for (const job of parsed.jobs) {
+        if (typeof job.check === "string" && job.check.trim()) {
+          addName(job.check.trim());
+        } else if (typeof job.command === "string") {
+          const stripped = job.command.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+          addName(stripped.startsWith("bun run ") ? stripped.slice("bun run ".length).trim() : stripped);
+        }
+      }
+    } else if (Array.isArray(parsed.picks)) {
+      for (const pick of parsed.picks) {
+        if (typeof pick.command !== "string") continue;
+        const stripped = pick.command.trim().replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)+/, "");
+        addName(stripped.startsWith("bun run ") ? stripped.slice("bun run ".length).trim() : stripped);
+      }
+    }
+    return names;
+  } finally {
+    Bun.spawnSync(["git", "-C", repoRoot, "worktree", "remove", "--force", worktreeDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(worktreeDir, { recursive: true, force: true });
+  }
+}
+
 if (import.meta.main) {
   const rawArgs = process.argv.slice(2);
   const json = rawArgs.includes("--json");
@@ -1016,7 +1120,11 @@ if (import.meta.main) {
   const styleImporters = collectStyleImporters(root, components);
   const testFiles = testFilesAtGitRef(headCommit);
   const labels = (process.env.CI_LABELS ?? "").split(/\s+/);
-  const checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  let checks = selectGuardChecks({ files, labels, components, scripts, imports, matrixInputs, styleImporters, packageJsonDiff, ciChecksDiff, testFiles });
+  if (files.some(isSelectorFile) && process.env.GUARD_CHECKS_SKIP_BASE_UNION !== "1") {
+    const baseCheckNames = runBaseSelectorChecks(root, baseCommit, headCommit);
+    checks = mergeBaseSelectorChecks(checks, baseCheckNames);
+  }
   if (json) {
     const picks = guardPicks(checks, comparison);
     const jobs = guardJobs(checks, labels, comparison);
