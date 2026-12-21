@@ -16,7 +16,8 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
-import { verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
 
@@ -87,6 +88,7 @@ export interface Pull {
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  labels?: { name?: string }[];
   user?: { login?: string; type?: string };
 }
 
@@ -184,6 +186,7 @@ export interface EvidenceInput {
   teamLogins?: readonly string[];
   expectedJobs?: readonly GuardJob[];
   requireFullGroups?: boolean;
+  readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
@@ -704,8 +707,40 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       next = parsed.next;
       fullCi = parsed.fullCi;
       const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
-      const requiredJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
-      const requireFullGroups = input.requireFullGroups ?? (pull.base.ref === "main");
+      let requireFullGroups: boolean;
+      let releaseType: "minor" | "patch" | "docs" | null = null;
+      if (input.requireFullGroups !== undefined) {
+        requireFullGroups = input.requireFullGroups;
+      } else if (pull.base.ref === "main") {
+        let basePkg: Record<string, unknown> | null = null;
+        let headPkg: Record<string, unknown> | null = null;
+        if (input.readPackageJson) {
+          try {
+            [basePkg, headPkg] = await Promise.all([
+              input.readPackageJson(pull.base.sha),
+              input.readPackageJson(head),
+            ]);
+          } catch {
+            basePkg = null;
+            headPkg = null;
+          }
+        }
+        const scope = classifyReleasePr({
+          files: changedFiles,
+          oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
+          newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
+          packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
+          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+        });
+        releaseType = scope.releaseType;
+        requireFullGroups = releaseType === "minor";
+      } else {
+        requireFullGroups = false;
+      }
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const requiredJobs = releaseType === "docs"
+        ? allJobs.filter(job => gateOfJob(job) === "static")
+        : allJobs;
       const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
         requireFullGroups,
         comparison,
@@ -1088,6 +1123,23 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         },
         runJobs: id => listRunJobs(request, id),
         commitPulls: sha => listCommitPulls(request, sha),
+        readPackageJson: async ref => {
+          const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
+          if (!response.ok) return null;
+          const payload = await response.json() as { content?: string; encoding?: string };
+          if (typeof payload.content !== "string") return null;
+          try {
+            const decoded = payload.encoding === "base64"
+              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
+              : payload.content;
+            const parsed = JSON.parse(decoded) as unknown;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed as Record<string, unknown>
+              : null;
+          } catch {
+            return null;
+          }
+        },
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
