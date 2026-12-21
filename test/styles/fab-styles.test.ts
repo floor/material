@@ -16,6 +16,8 @@ const value = (selector: string, property: string) =>
     .filter(([, name]) => name === property)
     .map(([, , result]) => result.trim()).pop();
 const colour = (role: string) => `var(--mtrl-sys-color-${role})`;
+const fabShadow = (level: number) => `var(--mtrl-fab-shadow, ${value(`.elevation-${level}`, 'box-shadow')})`;
+const fabHoverShadow = (level: number) => `var(--mtrl-fab-shadow-hover, ${fabShadow(level)})`;
 const alpha = (opacity: number) => `color-mix(in srgb, ${colour('on-surface')} ${opacity}%, transparent)`;
 const variants = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary', 'surface'];
 const expressive = ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'secondary', 'tertiary'];
@@ -41,7 +43,7 @@ for (const component of ['fab', 'extended-fab']) {
       expect(Object.values(constants) as string[]).toEqual(expected);
       expect(value(root, 'background-color')).toBe(colour('primary-container'));
       expect(value(root, 'color')).toBe(colour('on-primary-container'));
-      expect(value(root, 'box-shadow')).toBe(value('.elevation-3', 'box-shadow'));
+      expect(value(root, 'box-shadow')).toBe(fabShadow(3));
     });
     if (component === 'extended-fab') {
       test('branded palette: Surface Container High, on-surface label, primary states, 36px icon and LabelLarge', () => {
@@ -99,7 +101,7 @@ for (const component of ['fab', 'extended-fab']) {
     });
     for (const [state, level, opacity] of [['hover', 4, '0.08'], ['focus-visible', 3, '0.1'], ['active', 3, '0.1']] as const) {
       test(`${state} elevation and currentColor layer`, () => {
-        expect(value(`${root}:${state}`, 'box-shadow')).toBe(value(`.elevation-${level}`, 'box-shadow'));
+        expect(value(`${root}:${state}`, 'box-shadow')).toBe(state === 'hover' ? fabHoverShadow(level) : fabShadow(level));
         // The pressed layer yields to the ripple.
         const layer = `${root}:${state}${state === 'active' ? ':not(:has(> .mtrl-ripple))' : ''}::before`;
         expect(value(layer, 'background-color')).toBe('currentColor');
@@ -107,9 +109,9 @@ for (const component of ['fab', 'extended-fab']) {
       });
     }
     test('lowered rest/hover/focus/pressed use 1/2/1/1 and do not translate', () => {
-      for (const [state, level] of [['', 1], [':hover', 2], [':focus-visible', 1], [':active', 1]]) {
+      for (const [state, level] of [['', 1], [':hover', 2], [':focus-visible', 1], [':active', 1]] as const) {
         const selector = `${root}${root}--lowered${state}`;
-        expect(value(selector, 'box-shadow')).toBe(value(`.elevation-${level}`, 'box-shadow'));
+        expect(value(selector, 'box-shadow')).toBe(state === ':hover' ? fabHoverShadow(level) : fabShadow(level));
         expect(value(selector, 'transform')).toBeUndefined();
       }
       expect(css).not.toContain('translateY(1px)');

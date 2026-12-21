@@ -9,6 +9,18 @@
 
 $component: '#{base.$prefix}-extended-fab';
 
+// A FAB's elevation, which a container flattens through the inherited
+// --<prefix>-fab-shadow (rest/focus/pressed) and --<prefix>-fab-shadow-hover
+// (hover): the navigation rail sets them to none and level 1, since a FAB
+// nested in another component rests at level 0 and lifts one level on hover.
+// Both cross the FAB element's shadow root like any custom property.
+@mixin _fab-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
+}
+@mixin _fab-hover-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow-hover, var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)}));
+}
+
 $sizes: (
   small: (height: 56px, icon: 24px, label: 'title-medium', padding: 16px, gap: 8px, shape: 'large'),
   medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 12px, shape: 'large-increased'),
@@ -33,7 +45,7 @@ $sizes: (
   overflow: hidden;
   
   // Extended FAB uses elevation in all variants
-  @include m.fab-elevation(3);
+  @include _fab-elevation(3);
   
   // Transitions for property changes (separated for performance)
   @include m.motion-transition(
@@ -221,17 +233,17 @@ $sizes: (
 
   &:hover {
     @include m.state-layer(currentColor, 'hover');
-    @include m.fab-elevation(4);
+    @include _fab-hover-elevation(4);
   }
 
   &:focus-visible {
     @include m.state-layer(currentColor, 'focus');
-    @include m.fab-elevation(3);
+    @include _fab-elevation(3);
   }
 
   &:active {
     @include m.state-layer(currentColor, 'pressed');
-    @include m.fab-elevation(3);
+    @include _fab-elevation(3);
   }
 
   // Collapsed state
@@ -271,20 +283,20 @@ $sizes: (
   // Long-press state
   &--long-press {
     @include m.state-layer(currentColor, 'dragged');
-    @include m.fab-elevation(3);
+    @include _fab-elevation(3);
   }
   
   // Lowered FABs use their own elevation ladder.
   &.#{$component}--lowered {
-    @include m.fab-elevation(1);
+    @include _fab-elevation(1);
 
     &:hover {
-      @include m.fab-elevation(2);
+      @include _fab-hover-elevation(2);
     }
 
     &:focus-visible,
     &:active {
-      @include m.fab-elevation(1);
+      @include _fab-elevation(1);
     }
   }
 
