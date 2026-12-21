@@ -467,15 +467,16 @@ const statusOf = async (compare: EvidenceInput["compare"], base: string, head: s
 const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
 
 /**
- * The commits a release PR into main is judged by, or null for every other PR.
- * A release carries all of next since the last one, often more than the 250 commits GitHub
- * lists for a pull request. What is in next came in through this gate, so the release PR
- * answers for the commits next does not have. An incomplete answer is a gap, never a pass.
+ * The commits a release PR into main is judged by when GitHub cannot list them all, or null
+ * for every other PR. A release carries all of next since the last one, often more than the
+ * 250 commits GitHub lists for a pull request. What is in next came in through this gate, so
+ * such a release answers for the commits next does not have. An incomplete answer is a gap.
  */
 const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]; gap?: string } | null> => {
   const { pull, head, rules } = input;
   if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return null;
   if (pull.head.repo?.full_name !== rules.repository) return null;
+  if (Math.max(input.commits.length, pull.commits ?? 0) < PR_COMMITS_CAP) return null;
   const compared = await statusOf(input.compare, "next", head);
   const commits = compared?.commits;
   const total = compared?.total_commits;

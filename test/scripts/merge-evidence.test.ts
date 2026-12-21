@@ -754,6 +754,13 @@ describe("merge evidence", () => {
       expect(result.reviewerLabs).toEqual(own.reviewerLabs);
     });
 
+    test("keeps the full list when GitHub lists it completely", async () => {
+      const commits = listed().slice(0, 249);
+      const result = await verifyEvidence(input({ pull: releasePull({ commits: 249 }), commits, compareOverride: notInNext() }));
+      expect(result.authorLabs.sort()).toEqual(["anthropic", "google", "xai"]);
+      expect(result.gaps.join("\n")).not.toMatch(/API cap|not in next/);
+    });
+
     test("still refuses a commit without a known author among them", async () => {
       const commits = ownCommits();
       commits[0].commit.message = "fix: something\n\nAgent: Nobody 1.0 · implementer";
