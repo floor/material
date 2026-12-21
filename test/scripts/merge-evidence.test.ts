@@ -804,7 +804,7 @@ describe("merge evidence", () => {
 
   test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
     const human = clone(fixture.commits[2]);
-    const botMessage = "release: declare 3.22.0 on next\n\nAgent: GitHub Actions · release-declare";
+    const botMessage = "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge";
     const makeBot = (overrides: Record<string, unknown> = {}) => ({
       sha: "7".repeat(40),
       parents: [{ sha: "b".repeat(40) }],
@@ -822,7 +822,7 @@ describe("merge evidence", () => {
       commits: commits as EvidenceInput["commits"],
     });
 
-    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1", "chore/next-3.22.0"]) {
+    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1"]) {
       const result = await verifyEvidence(withBranch(branch, [clone(human), makeBot()]));
       expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
       expect(result.authorLabs).toEqual(["deepseek"]);
@@ -830,9 +830,9 @@ describe("merge evidence", () => {
 
     const bot = makeBot();
     const spoofs: [string, string, Record<string, unknown>][] = [
-      ["wrong author", "chore/next-3.22.0", makeBot({ author: { login: "floor", type: "User" } })],
-      ["unsigned", "chore/next-3.22.0", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
-      ["missing signature", "chore/next-3.22.0", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
+      ["wrong author", "forward-merge/v3.21.1", makeBot({ author: { login: "floor", type: "User" } })],
+      ["unsigned", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
+      ["missing signature", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
       ["non-release branch", "fix/spoof", bot],
     ];
     for (const [label, branch, spoof] of spoofs) {

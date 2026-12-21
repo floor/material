@@ -58,6 +58,35 @@ export interface VersionFloorInput {
   readonly npmLatestVersion?: string;
 }
 
+export type NextVersionResult =
+  | { readonly ok: true; readonly version: string }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * The version next must carry after a stable release is forward-merged.
+ * A minor release X.Y.0 moves next to X.(Y+1).0 so the forward-merge PR also
+ * declares the next minor (no separate declare PR); a patch keeps next's
+ * version. Next's version must always end above the published main version.
+ */
+export function nextVersionAfterForwardMerge(mainVersion: string, nextVersion: string): NextVersionResult {
+  const main = parseSemver(mainVersion);
+  const next = parseSemver(nextVersion);
+  if (!main) return { ok: false, reason: `Invalid main package.json version: ${mainVersion}` };
+  if (!next) return { ok: false, reason: `Invalid next package.json version: ${nextVersion}` };
+  let target = nextVersion;
+  if (main.core[2] === 0) {
+    const candidate = `${main.core[0]}.${main.core[1] + 1}.0`;
+    if (compareSemver(target, candidate) < 0) target = candidate;
+  }
+  if (compareSemver(target, mainVersion) <= 0) {
+    return {
+      ok: false,
+      reason: `next package.json version ${target} is not above the published main version ${mainVersion}`,
+    };
+  }
+  return { ok: true, version: target };
+}
+
 export type VersionFloorResult =
   | { readonly ok: true; readonly reason?: undefined }
   | { readonly ok: false; readonly reason: string };
@@ -279,10 +308,21 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   const nextPkg = JSON.parse(await mustGit(cwd, ["show", `${nextRef}:package.json`])) as { version?: string };
   assert(typeof mainPkg.version === "string", `package.json on ${mainRef} is missing version`);
   assert(typeof nextPkg.version === "string", `package.json on ${nextRef} is missing version`);
+  const nextVersion = nextVersionAfterForwardMerge(mainPkg.version, nextPkg.version);
+  if (!nextVersion.ok) {
+    return {
+      status: "version-regression",
+      ok: false,
+      kind: "version-regression",
+      branch,
+      pushed: false,
+      detail: nextVersion.reason,
+    };
+  }
 
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
 
-  const mergeMessage = `chore(release): forward-merge v${version} from main into next`;
+  const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
   const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
   if (merge.code !== 0) {
     const resolved = await resolveVersionOnlyConflicts(cwd);
@@ -312,6 +352,28 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
       };
     }
   }
+
+  const versionFiles = ["package.json", "conformance/matrix/index.json"];
+  const packagePath = join(cwd, "package.json");
+  const packageRaw = await readFile(packagePath, "utf8");
+  const updatedPackage = replaceJsonVersionField(packageRaw, "version", nextVersion.version);
+  assert(updatedPackage, "Could not update package.json version for the forward-merge");
+  await writeFile(packagePath, updatedPackage, "utf8");
+  const matrixPath = join(cwd, "conformance/matrix/index.json");
+  let matrixExists = true;
+  try {
+    await readFile(matrixPath, "utf8");
+  } catch {
+    matrixExists = false;
+  }
+  if (matrixExists) {
+    const matrixRaw = await readFile(matrixPath, "utf8");
+    const updatedMatrix = replaceJsonVersionField(matrixRaw, "material", nextVersion.version);
+    assert(updatedMatrix, "Could not update conformance/matrix/index.json material version for the forward-merge");
+    await writeFile(matrixPath, updatedMatrix, "utf8");
+  }
+  const stagedVersionFiles = matrixExists ? versionFiles : ["package.json"];
+  await mustGit(cwd, ["add", "--", ...stagedVersionFiles]);
 
   const baseTag = await latestReleaseTag(cwd, nextRef);
   let sizeLine: string | undefined;

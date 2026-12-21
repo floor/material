@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { publishSignedBranch, GitHubApiError, type GitHubApi, type SignedBranchPublisherInput } from "../../scripts/release/signed-commits";
 import { runForwardMergeInRepo } from "../../scripts/release/forward-merge";
-import { runDeclareNextMinorInRepo } from "../../scripts/release/declare-next-minor";
 import { runWeeklyMinorInRepo } from "../../scripts/release/weekly-minor";
 import { runBackportInRepo } from "../../scripts/release/backport";
 
@@ -316,7 +315,7 @@ describe("publishSignedBranch (GitHub signing API)", () => {
 });
 
 describe("release runners publish through the signing API when injected", () => {
-  test("forward-merge and declare pass their commit and known parents to the signed publisher", async () => {
+  test("forward-merge passes its merge commit and known parents to the signed publisher", async () => {
     const repo = await initRepo();
     try {
       await writeFile(join(repo.cwd, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
@@ -324,6 +323,7 @@ describe("release runners publish through the signing API when injected", () => 
       await git(repo.cwd, "add", ".");
       await git(repo.cwd, "commit", "-m", "release 3.21.1");
       await git(repo.cwd, "checkout", "-b", "next");
+      await writeFile(join(repo.cwd, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
       await writeFile(join(repo.cwd, "next.txt"), "next\n");
       await git(repo.cwd, "add", ".");
       await git(repo.cwd, "commit", "-m", "next work");
@@ -355,33 +355,6 @@ describe("release runners publish through the signing API when injected", () => 
       expect(fmInput?.expectedRemoteHead).toBeNull();
       expect(fmInput?.commits).toHaveLength(1);
       expect(fmInput?.knownParentCommits).toEqual({ [nextSha]: nextSha, [mainSha]: mainSha });
-
-      await git(repo.cwd, "checkout", "next");
-      await mkdir(join(repo.cwd, "conformance/matrix"), { recursive: true });
-      await writeFile(join(repo.cwd, "conformance/matrix/index.json"), JSON.stringify({ schema: 1, material: "3.22.0" }, null, 2) + "\n");
-      await git(repo.cwd, "add", ".");
-      await git(repo.cwd, "commit", "-m", "matrix index");
-      const declareBase = await git(repo.cwd, "rev-parse", "next");
-      let declareInput: SignedBranchPublisherInput | undefined;
-      const declared = await runDeclareNextMinorInRepo({
-        cwd: repo.cwd,
-        remote: "origin",
-        nextRef: "next",
-        publishedVersion: "3.21.0",
-        existingTags: ["v3.21.0", "v3.21.1"],
-        push: true,
-        publishSignedBranch: async (input) => {
-          declareInput = input;
-          return { headSha: "signed-declare", published: [] };
-        },
-      });
-      expect(declared.status).toBe("declared");
-      if (declared.status !== "declared") throw new Error("expected declared result");
-      expect(declared.headSha).toBe("signed-declare");
-      expect(declareInput?.branch).toBe("chore/next-3.22.0");
-      expect(declareInput?.commits).toHaveLength(1);
-      expect(declareInput?.knownParentCommits).toEqual({ [declareBase]: declareBase });
-      expect(declareInput?.expectedRemoteHead).toBeNull();
     } finally {
       await rm(repo.root, { recursive: true, force: true });
     }

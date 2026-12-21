@@ -803,14 +803,6 @@ jobs:
           git fetch origin main next --tags
           bun scripts/release/forward-merge.ts
 
-      - name: Open declare-next-minor PR on next after a minor release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.release-verify.outputs.version }}
-        run: |
-          set -euo pipefail
-          bun scripts/release/declare-next-minor.ts
-
   # Notifies floor/md3.io after a successful stable npm publish only.
   # Never writes to npm (no OIDC token); skips cleanly with a notice when
   # MD3IO_DISPATCH_TOKEN is absent so an unconfigured token never fails a release.

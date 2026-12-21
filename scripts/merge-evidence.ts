@@ -188,8 +188,8 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
 export { readCommitAgentTrailer as commitAgentTrailer };
 
 const RELEASE_BOT_LOGIN = "github-actions[bot]";
-/** Branches the release workflow opens: forward-merge, declare-next-minor and release PRs. */
-export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+|chore\/next-\d+\.\d+\.\d+)$/;
+/** Branches the release workflow opens: forward-merge and release PRs. */
+export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
 
 /**
  * Release-workflow commits are attributed by GitHub's verified identity, never
