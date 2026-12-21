@@ -787,8 +787,6 @@ test("fab menu shadow", async ({ launch, launchBrowser, browserName: eng }) => {
 
     const page390 = await ctx.newPage();
     await page390.goto(`${baseUrl}/harness.html`, { waitUntil: "networkidle" });
-    const page390 = await ctx.newPage();
-    await page390.goto(`${baseUrl}/harness.html`, { waitUntil: "networkidle" });
     // 4. 390x330: all placements, LTR and RTL, both presentations. The
     // scrolling list's scrollport reaches the edge of its fixed 390x330 box,
     // with end padding equal to the extra room, so the last item scrolls
