@@ -23,6 +23,7 @@ export { MExtendedFab } from "./extended-fab";
 export { MCheckbox } from "./checkbox";
 export { MSlider } from "./slider";
 export { MTextField } from "./text-field";
+export { MTextFieldGroup } from "./text-field-group";
 export { MRadios } from "./radios";
 export { MNavigationBar } from "./navigation-bar";
 export { MNavigationRail } from "./navigation-rail";

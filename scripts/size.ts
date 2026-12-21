@@ -88,7 +88,7 @@ export const COMPONENTS = [
   { name: "snackbar", imports: ["createSnackbar"] },
   { name: "switch", imports: ["createSwitch"] },
   { name: "tabs", imports: ["createTabs", "createTab"] },
-  { name: "text-field", imports: ["createTextField"] },
+  { name: "text-field", imports: ["createTextField", "createTextFieldGroup"] },
   { name: "timepicker", imports: ["createTimePicker"] },
   { name: "top-app-bar", imports: ["createTopAppBar"] },
   { name: "tooltip", imports: ["createTooltip"] },

@@ -94,29 +94,35 @@ async function run(browser: Browser | BrowserContext, engine: string) {
       const rest = await readLayer();
       assert.equal(rest.bgImage, "none", `${engine} ${mode} outlined rest should have no hover state layer, got ${rest.bgImage}`);
 
-      // Normal hover and error hover: OnSurface at 0.08 opacity
-      for (const error of [false, true]) {
-        await mount({ error });
-        await page.locator(".mtrl-select .mtrl-text-field__field").hover();
-        await settle(page, { target: ".mtrl-select" });
-        const hovered = await readLayer();
-        const actual = parseColour(hovered.bgImage);
-        const expectedRgb = parseColour(hovered.onSurface);
-        assert(expectedRgb, `${engine} ${mode} failed to parse on-surface ${hovered.onSurface}`);
-        assert(
-          actual !== null,
-          `${engine} ${mode} outlined ${error ? "error-hover" : "hover"} expected OnSurface 0.08 state layer, got backgroundImage=${hovered.bgImage}`,
-        );
-        assert.deepEqual(
-          actual.slice(0, 3),
-          expectedRgb.slice(0, 3),
-          `${engine} ${mode} outlined ${error ? "error-hover" : "hover"} RGB mismatch: got ${actual.slice(0, 3)} vs expected ${expectedRgb.slice(0, 3)}`,
-        );
-        assert(
-          Math.abs(actual[3] - 0.08) <= 0.005,
-          `${engine} ${mode} outlined ${error ? "error-hover" : "hover"} opacity mismatch: got ${actual[3]}, expected 0.08`,
-        );
-      }
+      // Normal hover: TextField Expressive outlined draws OnSurface at 0.08.
+      // Error hover: TextField draws no hover layer, only the error outline
+      // and label colours.
+      await mount({});
+      await page.locator(".mtrl-select .mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-select" });
+      const hovered = await readLayer();
+      const actual = parseColour(hovered.bgImage);
+      const expectedRgb = parseColour(hovered.onSurface);
+      assert(expectedRgb, `${engine} ${mode} failed to parse on-surface ${hovered.onSurface}`);
+      assert(
+        actual !== null,
+        `${engine} ${mode} outlined hover expected OnSurface 0.08 state layer, got backgroundImage=${hovered.bgImage}`,
+      );
+      assert.deepEqual(
+        actual.slice(0, 3),
+        expectedRgb.slice(0, 3),
+        `${engine} ${mode} outlined hover RGB mismatch: got ${actual.slice(0, 3)} vs expected ${expectedRgb.slice(0, 3)}`,
+      );
+      assert(
+        Math.abs(actual[3] - 0.08) <= 0.005,
+        `${engine} ${mode} outlined hover opacity mismatch: got ${actual[3]}, expected 0.08`,
+      );
+
+      await mount({ error: true });
+      await page.locator(".mtrl-select .mtrl-text-field__field").hover();
+      await settle(page, { target: ".mtrl-select" });
+      const errorHover = await readLayer();
+      assert.equal(errorHover.bgImage, "none", `${engine} ${mode} outlined error hover should have no state layer, got ${errorHover.bgImage}`);
 
       // Focused + hovered: no hover state layer
       await mount({});

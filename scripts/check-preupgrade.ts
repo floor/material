@@ -38,7 +38,33 @@ import { type Frame, type Page } from "playwright";
 import { launchChromium } from "./browser-profile";
 import { THRESHOLD, MOVE_LIMIT, SIBLINGS, markOf, validateKnownMoves, type KnownMove } from "./preupgrade-moves";
 import { score, snapshot, type Box, type Point, type Snapshot } from "./preupgrade-score";
-import { cases, type PreupgradeCase } from "./fixtures/preupgrade-cases";
+import { cases as fixtureCases, type PreupgradeCase } from "./fixtures/preupgrade-cases";
+
+// Every select field variant (filled Expressive, outlined Expressive, baseline
+// filled), with and without a label and supporting text: the pre-upgrade host
+// and its siblings hold the same geometry and paint as the upgraded select.
+// These cases live here rather than in the shared fixture so the SSR and
+// shadow-style checks keep their existing cases and only this check widens.
+const selectVariantCases: PreupgradeCase[] = [
+  { element: "select", variant: "default", html: `<m-select label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled label supporting-text", html: `<m-select label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled no-label", html: `<m-select aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "filled no-label supporting-text", html: `<m-select aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined label", html: `<m-select variant="outlined" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined label supporting-text", html: `<m-select variant="outlined" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined no-label", html: `<m-select variant="outlined" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "outlined no-label supporting-text", html: `<m-select variant="outlined" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline label", html: `<m-select variant="baseline" label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline label supporting-text", html: `<m-select variant="baseline" label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline no-label", html: `<m-select variant="baseline" aria-label="Pet" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+  { element: "select", variant: "baseline no-label supporting-text", html: `<m-select variant="baseline" aria-label="Pet" supporting-text="Pick one" value="cat"><m-select-option value="cat">Cat</m-select-option></m-select>` },
+];
+const cases: PreupgradeCase[] = fixtureCases.flatMap((item) => {
+  if (item.element !== "select") return [item];
+  if (item.variant === "default") return selectVariantCases;
+  if (item.variant === "variant=outlined" || item.variant === "supporting-text") return [];
+  return [item];
+});
 import { elements } from "../src/elements";
 import { renderElement } from "../dist/ssr/index.js";
 
@@ -487,6 +513,110 @@ const report = (results: Result[], checkMoves: boolean, control = false): string
   return failed;
 };
 
+/** The select field's pre-upgrade fill, corners and indicator/outline must equal what upgrade paints. */
+const checkSelectPreupgradeStyles = async (page: Page): Promise<string[]> => {
+  if (only.length && !only.includes("select")) return [];
+  const pool = await pages();
+  const beforePage = pool.before;
+  const failures: string[] = [];
+  for (const item of cases.filter((row) => row.element === "select" && !row.variant.includes(";"))) {
+    await beforeTurn(async () => {
+      await reset(beforePage, item, true, true);
+      await beforePage.mouse.move(1000, 700);
+      await settle(beforePage);
+    });
+    const before = await beforePage.evaluate(() => {
+      const host = document.querySelector("#preupgrade-case #stage > :first-child")!;
+      const cs = getComputedStyle(host);
+      return {
+        fill: cs.backgroundColor,
+        radius: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
+        borderBottomWidth: cs.borderBottomWidth,
+        borderBottomColor: cs.borderBottomColor,
+        borderTopWidth: cs.borderTopWidth,
+        borderTopColor: cs.borderTopColor,
+        boxShadow: cs.boxShadow,
+        backgroundImage: cs.backgroundImage,
+      };
+    });
+    await reset(page, item, false);
+    await page.mouse.move(1000, 700);
+    await page.waitForFunction(() => !document.querySelector("#stage :not(:defined)"));
+    await settle(page);
+    await page.waitForFunction(() => {
+      const host = document.querySelector("#stage > :first-child");
+      const input = host?.shadowRoot?.querySelector(".mtrl-text-field__input");
+      return !!input && input.getAnimations().length === 0;
+    });
+    const after = await page.evaluate(() => {
+      const host = document.querySelector("#stage > :first-child")!;
+      const root = host.shadowRoot;
+      if (!root) throw new Error(`no shadow root on ${host.localName}`);
+      const input = root.querySelector<HTMLElement>(".mtrl-text-field__input")!;
+      const notch = root.querySelector<HTMLElement>(".mtrl-text-field__outline-notch");
+      const field = root.querySelector<HTMLElement>(".mtrl-text-field__field")!;
+      const cs = getComputedStyle(input);
+      const ns = notch ? getComputedStyle(notch) : null;
+      return {
+        fill: cs.backgroundColor,
+        radius: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius],
+        borderBottomWidth: cs.borderBottomWidth,
+        borderBottomColor: cs.borderBottomColor,
+        outlineWidth: ns ? ns.borderTopWidth : null,
+        outlineColor: ns ? ns.borderTopColor : null,
+        outlineRadius: ns ? ns.borderTopLeftRadius : null,
+        focusIndicatorHeight: getComputedStyle(field, "::before").height,
+      };
+    });
+    const variant = /variant="(filled|outlined|baseline)"/.exec(item.html)?.[1] ?? "filled";
+    const supporting = /supporting-text=/.test(item.html);
+    const where = item.variant;
+    if (before.fill !== after.fill) failures.push(`${where}: fill ${before.fill} != upgraded ${after.fill}`);
+    const corners: Array<[string, string, string | null]> = [
+      ["top-left", before.radius[0]!, after.radius[0]!],
+      ["top-right", before.radius[1]!, after.radius[1]!],
+    ];
+    if (!(supporting && variant === "outlined")) {
+      corners.push(
+        ["bottom-right", before.radius[2]!, after.radius[2]!],
+        ["bottom-left", before.radius[3]!, after.radius[3]!],
+      );
+    }
+    for (const [corner, actual, expected] of corners) {
+      if (actual !== expected) failures.push(`${where}: ${corner} corner ${actual} != upgraded ${expected}`);
+    }
+    if (variant === "outlined") {
+      const shadowColor = /rgba?\([^)]+\)/.exec(before.boxShadow)?.[0];
+      const shadowWidth = /0px 0px 0px ([\d.]+px)/.exec(before.boxShadow)?.[1];
+      const beforeOutlineWidth = shadowColor && shadowWidth ? shadowWidth : before.borderTopWidth;
+      const beforeOutlineColor = shadowColor && shadowWidth ? shadowColor : before.borderTopColor;
+      if (after.outlineWidth === null || after.outlineColor === null) {
+        failures.push(`${where}: upgraded outline is missing`);
+      } else {
+        if (beforeOutlineWidth !== after.outlineWidth || beforeOutlineColor !== after.outlineColor) {
+          failures.push(`${where}: outline ${beforeOutlineWidth} ${beforeOutlineColor} != upgraded ${after.outlineWidth} ${after.outlineColor}`);
+        }
+        if (before.radius[0] !== after.outlineRadius) failures.push(`${where}: outline radius ${before.radius[0]} != upgraded ${after.outlineRadius}`);
+      }
+    } else if (variant === "baseline") {
+      const backgroundColour = /rgba?\([^)]+\)/.exec(before.backgroundImage)?.[0];
+      const beforeIndicatorWidth = supporting ? "1px" : before.borderBottomWidth;
+      const beforeIndicatorColor = supporting ? backgroundColour : before.borderBottomColor;
+      if (beforeIndicatorWidth !== after.borderBottomWidth || beforeIndicatorColor !== after.borderBottomColor) {
+        failures.push(`${where}: indicator ${beforeIndicatorWidth} ${beforeIndicatorColor} != upgraded ${after.borderBottomWidth} ${after.borderBottomColor}`);
+      }
+    } else {
+      const beforeIndicator = parseFloat(before.borderBottomWidth) > 0 && !/rgba\(0, 0, 0, 0\)|transparent/.test(before.borderBottomColor);
+      if (beforeIndicator) failures.push(`${where}: filled field paints an indicator ${before.borderBottomWidth} ${before.borderBottomColor}`);
+      if (parseFloat(after.borderBottomWidth) !== 0) failures.push(`${where}: upgraded filled indicator ${after.borderBottomWidth} != 0px`);
+      if (parseFloat(after.focusIndicatorHeight) !== 0) failures.push(`${where}: upgraded filled focus indicator ${after.focusIndicatorHeight} != 0px`);
+    }
+  }
+  if (failures.length) console.log("\nSelect pre-upgrade fill/corner/indicator/outline mismatches:");
+  for (const failure of failures) console.log(`  ${failure}`);
+  return failures;
+};
+
 const browser = await launchChromium({ headless: true });
 try {
   // Every element has a default case.
@@ -500,6 +630,19 @@ try {
   if (process.env.PREUPGRADE_RESULTS) await Bun.write(process.env.PREUPGRADE_RESULTS, JSON.stringify(withStyles, null, 2));
 
   validateKnownMoves(withStyles, only);
+  const stylePage = await browser.newPage();
+  try {
+    await stylePage.emulateMedia({ reducedMotion: "reduce" });
+    await stylePage.goto(`http://127.0.0.1:${server.port}/fixture`);
+    await stylePage.mouse.move(1000, 700);
+    await stylePage.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
+    await stylePage.addScriptTag({ url: "/elements.js", type: "module" });
+    await stylePage.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+    const selectStyleFailures = await checkSelectPreupgradeStyles(stylePage);
+    assert.deepEqual(selectStyleFailures, [], "Select pre-upgrade fill, corner radius or indicator/outline differs from upgrade");
+  } finally {
+    await stylePage.close();
+  }
 
   // A trailing icon can leave the host's box in place while the label inside
   // it jumps: the placeholder sits on the leading side, the icon the upgrade
