@@ -11,8 +11,10 @@ import {
 } from "../../scripts/release/forward-merge";
 import {
   runForwardMergeAutoMerge,
+  waitForCiAtHead,
   type AutoMergeDeps,
   type AutoMergeOptions,
+  type ForwardMergePrInfo,
 } from "../../scripts/release/auto-merge-forward-merge";
 
 const root = resolve(import.meta.dir, "../..");
@@ -20,6 +22,32 @@ const rules = JSON.parse(readFileSyncUtf8(resolve(root, ".github/merge-evidence-
 
 function readFileSyncUtf8(path: string): string {
   return require("node:fs").readFileSync(path, "utf8");
+}
+
+function recordedForwardMergePr(): ForwardMergePrInfo {
+  return {
+    number: 2042,
+    state: "open",
+    baseRef: "next",
+    headRef: "forward-merge/v3.22.0",
+    headSha: "25715c7303bc705ecc51128bf4dbdc2ceb5c93bb",
+    treeSha: "0123456789abcdef0123456789abcdef01234567",
+    userLogin: "github-actions[bot]",
+    authorLogin: "github-actions[bot]",
+    verified: true,
+    signature: "signature",
+    parents: ["178ba1ed23ac41bcd2806ab886cd9f9edc0855ac", "f5254dbd95ca98265ae3f1bdf4d99cbe47079003"],
+  };
+}
+
+function greenForwardMergeJobs(): Array<{ name: string; conclusion: string }> {
+  return [
+    { name: "build", conclusion: "success" },
+    { name: "package", conclusion: "success" },
+    { name: "browser (host-01)", conclusion: "success" },
+    { name: "comparator (material-elements)", conclusion: "success" },
+    { name: "ci-ok", conclusion: "success" },
+  ];
 }
 
 async function git(cwd: string, args: readonly string[]): Promise<string> {
@@ -1483,6 +1511,98 @@ if (args[0] === "pr" && args[1] === "list") {
       })),
     ];
     expect(fullNextPushGreen(sha, run, jobs)).toBe(true);
+  });
+
+  test("waitForCi skips the held action_required run and awaits the dispatched run (recorded API answer)", async () => {
+    const pr = recordedForwardMergePr();
+    const heldRun = {
+      id: 50901324248, event: "pull_request", status: "completed", conclusion: "action_required",
+      head_branch: "forward-merge/v3.22.0", head_sha: pr.headSha,
+    };
+    const dispatchedRun = {
+      id: 50901322027, event: "workflow_dispatch", status: "queued", conclusion: null,
+      head_branch: "forward-merge/v3.22.0", head_sha: pr.headSha,
+    };
+    let polls = 0;
+    let clock = 0;
+    const result = await waitForCiAtHead(pr, 10_000, {
+      repo: "floor/material",
+      pollMs: 10,
+      now: () => clock,
+      sleep: async (ms) => { clock += ms; },
+      api: async (path) => {
+        if (path.includes("/actions/workflows/ci.yml/runs")) {
+          polls += 1;
+          return polls === 1
+            ? { workflow_runs: [heldRun, dispatchedRun] }
+            : { workflow_runs: [heldRun, { ...dispatchedRun, status: "completed", conclusion: "success" }] };
+        }
+        if (path === "repos/floor/material/actions/runs/50901322027/jobs?per_page=100") {
+          return { jobs: greenForwardMergeJobs() };
+        }
+        throw new Error(`unexpected API path ${path}`);
+      },
+    });
+    expect(result).toEqual({ ok: true, runId: 50901322027 });
+    expect(polls).toBe(2);
+    expect(clock).toBe(10);
+  });
+
+  test("waitForCi refuses a real failed CI run beside a held run", async () => {
+    const pr = recordedForwardMergePr();
+    const result = await waitForCiAtHead(pr, 10_000, {
+      repo: "floor/material",
+      pollMs: 10,
+      now: () => 0,
+      sleep: async () => {},
+      api: async (path) => {
+        if (path.includes("/actions/workflows/ci.yml/runs")) {
+          return {
+            workflow_runs: [
+              { id: 50901324248, status: "completed", conclusion: "action_required", head_branch: pr.headRef },
+              { id: 50901323001, status: "completed", conclusion: "failure", head_branch: pr.headRef },
+            ],
+          };
+        }
+        throw new Error(`unexpected API path ${path}`);
+      },
+    });
+    expect(result.ok).toBe(false);
+    const reason = "reason" in result ? result.reason : "";
+    expect(reason).toContain("50901323001");
+    expect(reason).toContain("failure");
+  });
+
+  test("waitForCi waits until the deadline when only held runs exist and says so", async () => {
+    const pr = recordedForwardMergePr();
+    let clock = 0;
+    let polls = 0;
+    let sleeps = 0;
+    const result = await waitForCiAtHead(pr, 100, {
+      repo: "floor/material",
+      pollMs: 30,
+      now: () => clock,
+      sleep: async (ms) => { sleeps += 1; clock += ms; },
+      api: async (path) => {
+        if (path.includes("/actions/workflows/ci.yml/runs")) {
+          polls += 1;
+          return {
+            workflow_runs: [
+              { id: 50901324248, status: "completed", conclusion: "action_required", head_branch: pr.headRef },
+            ],
+          };
+        }
+        throw new Error(`unexpected API path ${path}`);
+      },
+    });
+    expect(result.ok).toBe(false);
+    const reason = "reason" in result ? result.reason : "";
+    expect(polls).toBeGreaterThan(1);
+    expect(sleeps).toBeGreaterThan(0);
+    expect(clock).toBe(100);
+    expect(reason).toMatch(/only held/i);
+    expect(reason).toContain("action_required");
+    expect(reason).toContain("50901324248");
   });
 
   test("workflow wiring: concurrency group, timeout 75, statuses:write, runs from next, no pull_request_target, no token in git URLs", () => {
