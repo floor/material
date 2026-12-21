@@ -2354,6 +2354,11 @@
       "status": "public"
     },
     {
+      "name": "polygonClip",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "polygonMaxRadius",
       "kind": "value",
       "status": "public"
@@ -2435,6 +2440,11 @@
     },
     {
       "name": "shapeClamShell",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapeClip",
       "kind": "value",
       "status": "public"
     },
