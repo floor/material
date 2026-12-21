@@ -1457,4 +1457,26 @@ describe("scripts/guard-checks.ts", () => {
       expect(pr2028Names.has(expected), `#2028 diff missing ${expected}`).toBe(true);
     }
   });
+
+  test("snackbar and src/styles/abstract/_mixins.scss diffs pick touch-selection:check", () => {
+    for (const files of [
+      ["src/components/snackbar/snackbar.ts"],
+      ["src/styles/components/_snackbar.scss"],
+      ["src/styles/abstract/_mixins.scss"],
+    ]) {
+      const names = new Set(
+        selectGuardChecks({
+          files,
+          components,
+          scripts,
+          imports,
+          elements,
+          exercises,
+          matrixInputs,
+          styleImporters,
+        }).map((c) => c.check),
+      );
+      expect(names.has("touch-selection:check"), `${files.join(", ")} missing touch-selection:check`).toBe(true);
+    }
+  });
 });

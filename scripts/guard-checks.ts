@@ -764,6 +764,16 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
           for (const [check, covered] of Object.entries(COVERS)) {
             if (covered.some((c) => affected.has(c))) add(check, reason);
           }
+          if (exercises) {
+            for (const [check, covered] of exercises) {
+              for (const c of covered) {
+                if (affected.has(c)) {
+                  add(check, reason);
+                  break;
+                }
+              }
+            }
+          }
         }
       }
     } else {
