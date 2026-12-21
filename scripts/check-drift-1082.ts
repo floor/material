@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Drift check for #1082: slider stop indicator paints OnSecondaryContainer.
+ * Drift check for #1082: the slider's inactive stop indicator paints OnSecondaryContainer.
  *
  * Reference:
  * - Compose Material 3 at 08ec699d5ada44a374a61c892f3701e941916a0f:
@@ -85,8 +85,11 @@ try {
           await page.goto(`http://127.0.0.1:${server.port}/?dir=${dir}&mode=${mode}`);
           await page.waitForFunction(() => (window as Window & { __ready?: boolean }).__ready === true);
           const result = await page.evaluate((): ProbeResult => {
-            const dot = document.querySelector<HTMLElement>("#host .mtrl-slider__dot:not([hidden])");
-            const disabledDot = document.querySelector<HTMLElement>("#disabled-host .mtrl-slider__dot:not([hidden])");
+            // The stop at the end of the inactive track. The active track has a
+            // stop of its own, on-primary, which comes first in the DOM.
+            const inactiveStop = ".mtrl-slider__dot:not([hidden], .mtrl-slider__dot--active)";
+            const dot = document.querySelector<HTMLElement>(`#host ${inactiveStop}`);
+            const disabledDot = document.querySelector<HTMLElement>(`#disabled-host ${inactiveStop}`);
             if (!dot || !disabledDot) throw new Error("Visible slider stop indicator dot not found");
             const onSecondaryContainer = getComputedStyle(document.querySelector("#probe-on-secondary-container")!).color;
             const onSurface = getComputedStyle(document.querySelector("#probe-on-surface")!).color;
