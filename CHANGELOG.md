@@ -31,6 +31,12 @@ Older releases:
 
 ## [Unreleased]
 
+## [3.21.1] - 2026-12-21
+
+### Fixed
+
+- **Navigation rail**: A FAB or extended FAB in the rail header rests at elevation level 0 and lifts to level 1 on hover. (#2007)
+
 ## [3.21.0] - 2026-12-21
 
 ### Added
@@ -598,7 +604,8 @@ Elements batch stylesheet direction reads, and a failed listener leaves other li
 - **Tooltip**: Absent caret uses its built-in default. Clearing the Vue prop restores it. (#849)
 - **Tabs**: Absent scrollable uses its built-in default. Clearing the Vue prop restores it. (#849)
 
-[Unreleased]: https://github.com/floor/material/compare/v3.21.0...HEAD
+[Unreleased]: https://github.com/floor/material/compare/v3.21.1...HEAD
+[3.21.1]: https://github.com/floor/material/compare/v3.21.0...v3.21.1
 [3.21.0]: https://github.com/floor/material/compare/v3.20.2...v3.21.0
 [3.20.2]: https://github.com/floor/material/compare/v3.20.1...v3.20.2
 [3.20.1]: https://github.com/floor/material/compare/v3.20.0...v3.20.1
