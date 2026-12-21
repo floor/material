@@ -296,6 +296,14 @@ describe("merge evidence", () => {
       reviews: [],
       expectedJobs: [],
       requireFullGroups: false,
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "success" },
+        { name: "package", conclusion: "success" },
+        { name: "browser (host-01)", conclusion: "success" },
+        { name: "comparator (material-elements)", conclusion: "success" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
     }));
     expect(passed.ok, passed.gaps.join("\n")).toBe(true);
     expect(passed.gaps).toEqual([]);
@@ -2247,5 +2255,119 @@ describe("merge evidence", () => {
     const buttonOtherHeadCi = await runButtonPatch(buttonLogWithFullCi, ciRunFor("f".repeat(40), "release/3.21.2"));
     expect(buttonOtherHeadCi.ok).toBe(false);
     expect(buttonOtherHeadCi.gaps).toContain("release PR into main names no green Full CI run at this head");
+
+    // 6. Patch with red browser job or missing ci-ok -> RED; minor with skipped comparators -> RED
+    const redBrowserPatch = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2041,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.21.2"),
+      runJobs: () => [
+        { name: "static", conclusion: "success" },
+        { name: "build", conclusion: "success" },
+        { name: "package", conclusion: "success" },
+        { name: "browser (host-01)", conclusion: "failure" },
+        { name: "comparator (material-elements)", conclusion: "skipped" },
+        { name: "ci-ok", conclusion: "success" },
+      ],
+    });
+    expect(redBrowserPatch.ok).toBe(false);
+    expect(redBrowserPatch.gaps.join("\n")).toMatch(/browser: failure/);
+
+    const missingCiOkPatch = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2041,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.21.2" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.21.2"),
+      runJobs: () => scopedPatchCiJobs.filter(j => j.name !== "ci-ok"),
+    });
+    expect(missingCiOkPatch.ok).toBe(false);
+    expect(missingCiOkPatch.gaps.join("\n")).toMatch(/ci-ok: missing/);
+
+    const skippedCompMinor = await verifyEvidence({
+      rules,
+      head: buttonHead,
+      pull: {
+        number: 2042,
+        state: "open",
+        draft: false,
+        author_association: "OWNER",
+        user: { login: "floor" },
+        base: { ref: "main", sha: baseMain },
+        head: { ref: "release/3.22.0", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: baseMain,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [{
+        sha: buttonHead,
+        parents: [{ sha: baseMain }],
+        author: { login: "floor" },
+        commit: { message: "chore(release): 3.22.0\n\nAgent: Gemini Neon 4 · reviewer" },
+      }],
+      comments: [
+        { id: 300, author_association: "OWNER", user: { login: "floor" }, body: buttonLogWithFullCi, created_at: "2026-12-21T03:20:00Z" },
+        ...signsFor(buttonHead),
+      ],
+      reviews: [],
+      requireFullGroups: false,
+      readPackageJson: (ref) => ref === baseMain
+        ? { name: "@floor/material", version: "3.21.1" }
+        : { name: "@floor/material", version: "3.22.0" },
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ciRunFor(buttonHead, "release/3.22.0"),
+      runJobs: () => scopedPatchCiJobs,
+    });
+    expect(skippedCompMinor.ok).toBe(false);
+    expect(skippedCompMinor.gaps.join("\n")).toMatch(/comparator: skipped/);
   });
 });

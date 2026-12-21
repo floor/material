@@ -793,8 +793,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           if (!jobs) {
             gaps.push(`named full CI run ${id} jobs could not be read`);
           } else {
-            const badFamilies = pull.base.ref === "main" && releaseType === "patch"
-              ? checkPublishJobs(jobs, "patch")
+            const badFamilies = pull.base.ref === "main"
+              ? checkPublishJobs(jobs, releaseType ?? "minor")
               : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
