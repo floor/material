@@ -149,11 +149,40 @@ describe("merge evidence", () => {
     expect(result.gaps).toEqual([]);
   });
 
-  test("accepts a full CI run named in a rules Full CI line or in prose 'CI run <id>'", async () => {
-    const prose = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
-    const result = await verifyEvidence(input({ body: prose }));
+  test("reads evidence CI runs only from the Full CI line and gate rows, ignoring prose mentions", async () => {
+    // Modeled on PR #2013 gate log 7901563817: prose in Selector: mentions an
+    // earlier failed/cancelled CI run while the Full CI line and rows name the green run.
+    const withProseNote = gateLog(text =>
+      text
+        .replace(
+          "Lane: core",
+          "Lane: core\nSelector: full set. Note: earlier CI run 22222222 failed a browser shard before green Full CI 12345678.",
+        )
+        .replace(
+          "| browser | `bun run core:check` | pass | 210 |",
+          "| browser | `bun run core:check` | n/a: covered by Full CI 12345678 | 0 |",
+        ),
+    );
+    const result = await verifyEvidence(input({ body: withProseNote }));
     expect(result.ok, result.gaps.join("\n")).toBe(true);
     expect(result.fullCi).toEqual(["12345678"]);
+
+    // A red run cited inside a gate row still counts as evidence and is refused.
+    const redInRow = gateLog(text =>
+      text.replace(
+        "| browser | `bun run core:check` | pass | 210 |",
+        "| browser | `bun run core:check` | n/a: covered by Full CI 22222222 | 0 |",
+      ),
+    );
+    const refused = await verifyEvidence(input({ body: redInRow }));
+    expect(refused.ok).toBe(false);
+    expect(refused.fullCi).toEqual(["12345678", "22222222"]);
+    expect(refused.gaps.join("\n")).toMatch(/22222222/);
+
+    // Prose 'CI run <id>' outside Full CI: and table rows is not collected.
+    const proseOnly = gateLog(text => text.replace("Full CI: 12345678", "Full browser matrix: GitHub CI run 12345678 at this head, all jobs green."));
+    const parsedProseOnly = await verifyEvidence(input({ body: proseOnly }));
+    expect(parsedProseOnly.fullCi).toEqual([]);
   });
 
   test("refuses a named full CI run that is red, for another head, not the CI workflow, or without the full job families", async () => {
