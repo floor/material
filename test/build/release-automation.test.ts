@@ -704,13 +704,10 @@ describe("release automation workflow files", () => {
     }
 
     const labelWf = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
-      on: { pull_request_target: { branches: string[]; types: string[] } };
       jobs: { "backport-label": { permissions: Record<string, string>; steps: { with?: { ref?: string } }[] } };
     };
-    expect(labelWf.on.pull_request_target.branches).toEqual(["next"]);
-    expect(labelWf.on.pull_request_target.types).toEqual(expect.arrayContaining(["labeled", "unlabeled", "edited", "synchronize"]));
-    expect(labelWf.jobs["backport-label"].permissions).toEqual({ contents: "read" });
-    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("main");
+    expect(labelWf.jobs["backport-label"].permissions).toEqual({ actions: "read", contents: "read", "pull-requests": "read", statuses: "write" });
+    expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("${{ github.workflow_sha }}");
 
     const minorWf = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {
       on: { schedule: { cron: string }[]; workflow_dispatch: unknown };

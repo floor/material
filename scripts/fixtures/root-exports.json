@@ -439,6 +439,11 @@
     "status": "public"
   },
   {
+    "name": "createTextFieldGroup",
+    "kind": "value",
+    "status": "public"
+  },
+  {
     "name": "createTimePicker",
     "kind": "value",
     "status": "public"
@@ -1054,6 +1059,26 @@
   },
   {
     "name": "TextFieldConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TextFieldGroupComponent",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TextFieldGroupConfig",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TextFieldGroupField",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "TextFieldGroupOrientation",
     "kind": "type",
     "status": "public"
   },
