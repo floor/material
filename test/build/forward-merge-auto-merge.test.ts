@@ -11,6 +11,7 @@ import {
 } from "../../scripts/release/forward-merge";
 import {
   changelogCheckEnvironment,
+  changelogCheckProcessEnvironment,
   checkForwardMergeChangelog,
   runForwardMergeAutoMerge,
   waitForCiAtHead,
@@ -1705,7 +1706,13 @@ if (args[0] === "pr" && args[1] === "list") {
       CHANGELOG_BASE: base,
       CHANGELOG_BASE_REF: "next",
       CHANGELOG_HEAD: pr.headSha,
+      CHANGELOG_PR_BODY: "",
     });
+    const inherited = {
+      ...process.env,
+      CHANGELOG_PR_BODY: "Merge-resolution: src/planted.ts",
+    };
+    expect(changelogCheckProcessEnvironment(pr, base, inherited).CHANGELOG_PR_BODY).toBe("");
     const red = await checkForwardMergeChangelog(pr, base, async (seen) => {
       expect(seen).toEqual(env);
       return {

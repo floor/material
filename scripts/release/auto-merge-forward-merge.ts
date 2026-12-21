@@ -122,7 +122,18 @@ export function changelogCheckEnvironment(pr: ForwardMergePrInfo, baseSha: strin
     CHANGELOG_BASE: baseSha,
     CHANGELOG_BASE_REF: "next",
     CHANGELOG_HEAD: pr.headSha,
+    // A forward-merge PR cannot carry Merge-resolution: hand-resolution declarations.
+    CHANGELOG_PR_BODY: "",
   };
+}
+
+/** The child environment for changelog:check, with its own values overriding the parent's. */
+export function changelogCheckProcessEnvironment(
+  pr: ForwardMergePrInfo,
+  baseSha: string,
+  inherited: Record<string, string | undefined> = process.env,
+): Record<string, string | undefined> {
+  return { ...inherited, ...changelogCheckEnvironment(pr, baseSha) };
 }
 
 export async function checkForwardMergeChangelog(
@@ -581,10 +592,10 @@ async function main(): Promise<void> {
     },
     async checkChangelog(pr: ForwardMergePrInfo, baseSha: string): Promise<ChangelogCheckResult> {
       await execCmd(["git", "fetch", "origin", pr.headRef]).catch(() => {});
-      return await checkForwardMergeChangelog(pr, baseSha, async (env) => {
+      return await checkForwardMergeChangelog(pr, baseSha, async () => {
         const proc = Bun.spawn(["bun", "run", "changelog:check"], {
           cwd: process.cwd(),
-          env: { ...process.env, ...env },
+          env: changelogCheckProcessEnvironment(pr, baseSha),
           stdout: "pipe",
           stderr: "pipe",
         });
