@@ -3043,6 +3043,8 @@
     "--mtrl-fab-menu-margin",
     "--mtrl-fab-menu-on-close",
     "--mtrl-fab-menu-on-item",
+    "--mtrl-fab-shadow",
+    "--mtrl-fab-shadow-hover",
     "--mtrl-icon-button-selected-color",
     "--mtrl-icon-button-selected-container",
     "--mtrl-icon-button-shape-pressed",
