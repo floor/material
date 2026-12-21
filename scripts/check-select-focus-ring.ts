@@ -48,7 +48,13 @@ interface RingMetrics {
   value: string | null;
 }
 
-const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: boolean; disabled?: boolean }): string => `<!doctype html>
+const submenuOptions = [
+  { id: "a", text: "Apple", hasSubmenu: true, submenu: [{ id: "a1", text: "Fuji" }] },
+  { id: "b", text: "Banana" },
+  { id: "c", text: "Cherry" },
+];
+
+const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: boolean; disabled?: boolean; submenu?: boolean }): string => `<!doctype html>
 <html>
 <head>
   <meta charset="utf-8">
@@ -72,11 +78,13 @@ const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: 
     import { defineSelect } from "/dist/elements/select.js";
 
     const options = ${JSON.stringify(options)};
+    const submenuOptions = ${JSON.stringify(submenuOptions)};
     const kind = ${JSON.stringify(kind)};
     const variant = ${JSON.stringify(variant)};
     const value = ${JSON.stringify(opts.value ?? null)};
     const hasError = ${JSON.stringify(Boolean(opts.error))};
     const isDisabled = ${JSON.stringify(Boolean(opts.disabled))};
+    const hasSubmenu = ${JSON.stringify(Boolean(opts.submenu))};
     const mount = document.getElementById("mount");
 
     let el, select;
@@ -99,11 +107,12 @@ const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: 
         el.append(child);
       }
       mount.append(el);
+      if (hasSubmenu) el.component.setOptions(submenuOptions);
     } else {
       select = createSelect({
         label: "Fruit",
         variant,
-        options,
+        options: hasSubmenu ? submenuOptions : options,
         value: value ?? undefined,
         supportingText: hasError ? "Required" : "Pick one",
         error: hasError,
@@ -119,7 +128,7 @@ const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: 
     window.__measure = () => {
       const s = selectRoot();
       const field = s.querySelector(".mtrl-text-field__field");
-      const input = s.querySelector('[role="combobox"]');
+      const input = s.querySelector(".mtrl-text-field__input");
       const supporting = s.querySelector(".mtrl-text-field__supporting");
       const cs = getComputedStyle(field);
       const r = field.getBoundingClientRect();
@@ -154,11 +163,11 @@ const pageHtml = (kind: Kind, variant: Variant, opts: { value?: string; error?: 
 
     document.getElementById("focus-btn").addEventListener("click", () => {
       const s = selectRoot();
-      s.querySelector('[role="combobox"]').focus();
+      s.querySelector(".mtrl-text-field__input").focus();
     });
 
     window.__windowSwitch = () => {
-      const i = selectRoot().querySelector('[role="combobox"]');
+      const i = selectRoot().querySelector(".mtrl-text-field__input");
       i.dispatchEvent(new FocusEvent("blur"));
       i.dispatchEvent(new FocusEvent("focus"));
     };
@@ -186,7 +195,8 @@ const server = Bun.serve({
     const value = url.searchParams.get("value") ?? undefined;
     const error = url.searchParams.get("error") === "1";
     const disabled = url.searchParams.get("disabled") === "1";
-    return new Response(pageHtml(kind, variant, { value, error, disabled }), {
+    const submenu = url.searchParams.get("submenu") === "1";
+    return new Response(pageHtml(kind, variant, { value, error, disabled, submenu }), {
       headers: { "content-type": "text/html" },
     });
   },
@@ -366,7 +376,33 @@ try {
         passed++;
       }
 
-      // 5. Window switch & script-driven focus from external button (mouse vs keyboard)
+      // 4b. Submenu selects (menu-button, no listbox): ring on Tab, none on a pointer
+      for (const kind of ["factory", "element"] as const) {
+        for (const variant of ["filled", "outlined"] as const) {
+          const tag = `${engine}/${kind}/${variant}/submenu`;
+          const q = new URLSearchParams({ kind, variant, value: "b", submenu: "1" });
+          await page.goto(`http://127.0.0.1:${server.port}/?${q}`);
+          await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready);
+          const { secondary } = await tokens(page);
+          const rest = await measure(page);
+          assertRingHidden(rest, `${tag} rest`);
+          await page.locator("#before").focus();
+          await page.keyboard.press("Tab");
+          assertRingShown(await measure(page), secondary, rest.rect, `${tag} tab-in`);
+          await page.locator(".mtrl-text-field__field").click();
+          await page.waitForTimeout(250);
+          assertRingHidden(await measure(page), `${tag} click-open`);
+          await page.locator(".mtrl-text-field__field").click();
+          await page.waitForTimeout(250);
+          assertRingHidden(await measure(page), `${tag} click-close`);
+          passed++;
+        }
+      }
+
+      // 5. Window switch & script-driven focus from external button (mouse vs keyboard).
+      // These are guards: they also pass on next (no ring, menu closes on blur)
+      // and catch an intermediate ring commit whose window-switch blur returned
+      // early without closing the menu.
       for (const kind of ["factory", "element"] as const) {
         for (const variant of ["filled", "outlined"] as const) {
           const tag = `${engine}/${kind}/${variant}/edge`;
