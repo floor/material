@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
+import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
 
 const SEMVER_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -114,6 +115,8 @@ export interface ForwardMergeRepoOptions {
     cwd: string,
     context: { version: string; branch: string; baseTag: string | null },
   ) => Promise<{ sizeLine?: string } | void>;
+  /** Publishes the merge commit through GitHub's signing API instead of `git push`. */
+  readonly publishSignedBranch?: PublishSignedBranch;
 }
 
 export type ForwardMergeResult =
@@ -320,8 +323,8 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   }
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
-  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
-  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", headSha]);
+  const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  const parentsLine = await mustGit(cwd, ["rev-list", "--parents", "-n", "1", localHeadSha]);
   const parents = parentsLine.split(" ").slice(1);
   assert.equal(parents.length, 2, "Forward-merge must produce a true two-parent merge commit");
 
@@ -344,8 +347,22 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
     };
   }
 
+  let headSha = localHeadSha;
   if (push) {
-    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    if (options.publishSignedBranch) {
+      const nextSha = await mustGit(cwd, ["rev-parse", nextRef]);
+      const mainSha = await mustGit(cwd, ["rev-parse", mainRef]);
+      const published = await options.publishSignedBranch({
+        cwd,
+        branch,
+        commits: [localHeadSha],
+        knownParentCommits: { [nextSha]: nextSha, [mainSha]: mainSha },
+        expectedRemoteHead: null,
+      });
+      headSha = published.headSha;
+    } else {
+      await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    }
   }
 
   return {
@@ -409,6 +426,7 @@ async function main(): Promise<void> {
     npmLatestVersion,
     openForwardMergeBranches,
     push: true,
+    publishSignedBranch: publishSignedBranchForWorkflow,
     measureSize: async (cwd, context) => {
       const baseRef = context.baseTag ?? "origin/next";
       const sizeLine = await refreshReleaseSize({

@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { compareSemver } from "./forward-merge";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
+import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
 import { deriveMinorVersion } from "./weekly-minor";
 
 const STABLE_VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -30,6 +31,8 @@ export interface DeclareNextMinorRepoOptions {
     cwd: string,
     context: { version: string; branch: string; baseTag: string | null },
   ) => Promise<{ sizeLine?: string } | void>;
+  /** Publishes the declaration commit through GitHub's signing API instead of `git push`. */
+  readonly publishSignedBranch?: PublishSignedBranch;
 }
 
 export type DeclareNextMinorResult =
@@ -158,6 +161,7 @@ export async function runDeclareNextMinorInRepo(options: DeclareNextMinorRepoOpt
   }
 
   await mustGit(cwd, ["checkout", "-B", branch, nextRef]);
+  const baseSha = await mustGit(cwd, ["rev-parse", nextRef]);
 
   const updatedPkg = replaceJsonStringField(pkgRaw, "version", nextMinor, "package.json");
   await writeFile(pkgPath, updatedPkg, "utf8");
@@ -186,9 +190,21 @@ export async function runDeclareNextMinorInRepo(options: DeclareNextMinorRepoOpt
     `${prTitle}\n\nAgent: GitHub Actions · release-declare`,
   ]);
 
-  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  let headSha = localHeadSha;
   if (push) {
-    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    if (options.publishSignedBranch) {
+      const published = await options.publishSignedBranch({
+        cwd,
+        branch,
+        commits: [localHeadSha],
+        knownParentCommits: { [baseSha]: baseSha },
+        expectedRemoteHead: null,
+      });
+      headSha = published.headSha;
+    } else {
+      await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${branch}`]);
+    }
   }
 
   return {
@@ -232,6 +248,7 @@ async function main(): Promise<void> {
     publishedVersion,
     openDeclareBranches,
     push: true,
+    publishSignedBranch: publishSignedBranchForWorkflow,
     measureSize: async (cwd, context) => {
       const baseRef = context.baseTag ?? "origin/next";
       const sizeLine = await refreshReleaseSize({

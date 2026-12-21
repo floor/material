@@ -13,6 +13,7 @@
 import assert from "node:assert/strict";
 import { dispatchCiForReleaseBranch, prNumberFromUrl } from "./dispatch-ci";
 import { latestReleaseTag, refreshReleaseSize } from "./release-size";
+import { publishSignedBranchForWorkflow, type PublishSignedBranch } from "./signed-commits";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -30,6 +31,8 @@ export interface WeeklyMinorRepoOptions {
   readonly openReleaseBranches: readonly string[];
   readonly push: boolean;
   readonly prepare: (cwd: string, version: string) => Promise<{ sizeLine?: string } | void>;
+  /** Publishes the prepared release commit(s) through GitHub's signing API instead of `git push`. */
+  readonly publishSignedBranch?: PublishSignedBranch;
 }
 
 export type WeeklyMinorResult =
@@ -148,11 +151,26 @@ export async function runWeeklyMinorInRepo(options: WeeklyMinorRepoOptions): Pro
   }
 
   await mustGit(cwd, ["checkout", "-B", target.branch, nextRef]);
+  const baseSha = await mustGit(cwd, ["rev-parse", nextRef]);
   const prepared = await prepare(cwd, target.version);
   const sizeLine = prepared && typeof prepared === "object" ? prepared.sizeLine : undefined;
-  const headSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  const localHeadSha = await mustGit(cwd, ["rev-parse", "HEAD"]);
+  let headSha = localHeadSha;
   if (push) {
-    await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${target.branch}`]);
+    if (options.publishSignedBranch) {
+      const commits = (await mustGit(cwd, ["rev-list", "--reverse", `${baseSha}..HEAD`])).split("\n").filter(Boolean);
+      assert(commits.length > 0, "weekly-minor prepare produced no commit");
+      const published = await options.publishSignedBranch({
+        cwd,
+        branch: target.branch,
+        commits,
+        knownParentCommits: { [baseSha]: baseSha },
+        expectedRemoteHead: null,
+      });
+      headSha = published.headSha;
+    } else {
+      await mustGit(cwd, ["push", remote, `HEAD:refs/heads/${target.branch}`]);
+    }
   }
 
   return {
@@ -193,6 +211,7 @@ async function main(): Promise<void> {
     nextRef: "origin/next",
     openReleaseBranches,
     push: !dryRun,
+    publishSignedBranch: publishSignedBranchForWorkflow,
     prepare: async (cwd, version) => {
       const build = Bun.spawn(["bun", "run", "build"], { cwd, stdout: "pipe", stderr: "pipe" });
       const [buildOut, buildErr, buildCode] = await Promise.all([
