@@ -22,8 +22,10 @@ export interface ReleaseRehearsalInput {
   pull: {
     number: number;
     baseRef: string;
+    baseSha: string;
     headRef: string;
     headSha: string;
+    mergeTreeSha: string;
   };
   runId: number;
   packageName: string;
@@ -113,9 +115,12 @@ export async function verifyReleaseRehearsal(
     }
   }
 
-  // 4. Tested-tree receipt: pr-merge-proof present, scope satisfies version kind, required jobs green.
+  // 4. Tested-tree receipt: pr-merge-proof present, matches current refs/pull/N/merge
+  //    (parents [baseSha, headSha] and same tree), scope satisfies version kind,
+  //    and this run's required jobs are green (without waiting for ci-ok).
   try {
     const proof = await evidence.receipt(input.runId);
+    const testedCommit = await evidence.api<GitCommit>(`${root}/git/commits/${proof.merge}`);
     const jobs = await evidence.jobs(input.runId);
     const receiptCheck = verifyReceiptForRelease(
       proof,
@@ -123,6 +128,13 @@ export async function verifyReleaseRehearsal(
       { number: input.pull.number, head: { sha: input.pull.headSha } },
       input.runId,
       kind,
+      undefined,
+      {
+        requireCiOk: false,
+        testedCommit,
+        expectedBase: input.pull.baseSha,
+        expectedTree: input.pull.mergeTreeSha,
+      },
     );
     if (!receiptCheck.ok) {
       failures.push(receiptCheck.reason);
@@ -139,13 +151,19 @@ async function runCli(): Promise<void> {
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
   const prNumber = Number(process.env.PR_NUMBER ?? "");
   const baseRef = process.env.PR_BASE_REF ?? "main";
+  const baseSha = process.env.PR_BASE_SHA ?? "";
   const headRef = process.env.PR_HEAD_REF ?? "";
   const headSha = process.env.PR_HEAD_SHA ?? "";
+  const mergeTreeSha = process.env.PR_MERGE_TREE_SHA ?? "";
   const runId = Number(process.env.GITHUB_RUN_ID ?? "");
   const receiptPath = process.env.PR_MERGE_PROOF_PATH ?? "analysis/pr-merge-proof.json";
 
-  if (!repository || !token || !Number.isSafeInteger(prNumber) || prNumber <= 0 || !SHA_RE.test(headSha) || !Number.isSafeInteger(runId) || runId <= 0) {
-    throw new Error("release-rehearsal: missing required environment (GITHUB_REPOSITORY, GH_TOKEN, PR_NUMBER, PR_HEAD_SHA, GITHUB_RUN_ID)");
+  if (
+    !repository || !token || !Number.isSafeInteger(prNumber) || prNumber <= 0
+    || !SHA_RE.test(baseSha) || !SHA_RE.test(headSha) || !SHA_RE.test(mergeTreeSha)
+    || !Number.isSafeInteger(runId) || runId <= 0
+  ) {
+    throw new Error("release-rehearsal: missing required environment (GITHUB_REPOSITORY, GH_TOKEN, PR_NUMBER, PR_BASE_SHA, PR_HEAD_SHA, PR_MERGE_TREE_SHA, GITHUB_RUN_ID)");
   }
 
   const headers = {
@@ -190,7 +208,7 @@ async function runCli(): Promise<void> {
   const result = await verifyReleaseRehearsal(
     {
       repository,
-      pull: { number: prNumber, baseRef, headRef, headSha },
+      pull: { number: prNumber, baseRef, baseSha, headRef, headSha, mergeTreeSha },
       runId,
       packageName: pkg.name,
       packageVersion: pkg.version,

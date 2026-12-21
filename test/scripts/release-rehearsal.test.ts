@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { JobSummary, MergeProof } from "../../scripts/main-ci-proof";
+import { verifyEvidence, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 import {
   verifyReleaseRehearsal,
   type ReleaseRehearsalEvidence,
@@ -9,6 +10,7 @@ import {
 } from "../../scripts/release-rehearsal";
 
 const root = resolve(import.meta.dir, "../..");
+const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 
 const HEAD_SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
 const MERGE_SHA = "b2c3d4e5f60718293a4b5c6d7e8f901234567890";
@@ -44,14 +46,19 @@ const VALID_CHANGELOG = `# Changelog
 - **Navigation rail**: rest a FAB in the rail at elevation level 0. (#2007)
 `;
 
+const BASE_SHA = "f60718293a4b5c6d7e8f90123456789012345678";
+const MERGE_TREE_SHA = "0718293a4b5c6d7e8f9012345678901234567890";
+
 function baseInput(overrides: Partial<ReleaseRehearsalInput> = {}): ReleaseRehearsalInput {
   return {
     repository: "floor/material",
     pull: {
       number: 2020,
       baseRef: "main",
+      baseSha: BASE_SHA,
       headRef: "release/3.22.0",
       headSha: HEAD_SHA,
+      mergeTreeSha: MERGE_TREE_SHA,
     },
     runId: RUN_ID,
     packageName: "material",
@@ -72,6 +79,14 @@ function baseEvidence(overrides: Partial<ReleaseRehearsalEvidence> = {}): Releas
           parents: [{ sha: PARENT_A }],
         } as T;
       }
+      if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+        return {
+          sha: MERGE_SHA,
+          message: "Merge pull request #2020",
+          tree: { sha: MERGE_TREE_SHA },
+          parents: [{ sha: BASE_SHA }, { sha: HEAD_SHA }],
+        } as T;
+      }
       throw new Error(`unexpected api path: ${path}`);
     },
     async npmLatest(): Promise<string> {
@@ -87,7 +102,8 @@ function baseEvidence(overrides: Partial<ReleaseRehearsalEvidence> = {}): Releas
       };
     },
     async jobs(): Promise<JobSummary[]> {
-      return FULL_GREEN_JOBS;
+      // Pre-merge rehearsal runs before ci-ok, so ci-ok is not yet present.
+      return FULL_GREEN_JOBS.filter((j) => j.name !== "ci-ok");
     },
     ...overrides,
   };
@@ -169,6 +185,14 @@ describe("release rehearsal", () => {
               parents: [{ sha: PARENT_A }],
             } as T;
           }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return {
+              sha: MERGE_SHA,
+              message: "Merge pull request #2020",
+              tree: { sha: MERGE_TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: HEAD_SHA }],
+            } as T;
+          }
           throw new Error(`unexpected api path: ${path}`);
         },
       }),
@@ -197,6 +221,14 @@ describe("release rehearsal", () => {
           }
           if (path.includes("/pulls/2019/commits")) {
             return [{ sha: PARENT_B, commit: { message: "feat: no agent trailer" } }] as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return {
+              sha: MERGE_SHA,
+              message: "Merge pull request #2020",
+              tree: { sha: MERGE_TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: HEAD_SHA }],
+            } as T;
           }
           throw new Error(`unexpected api path: ${path}`);
         },
@@ -233,21 +265,32 @@ describe("release rehearsal", () => {
       baseInput(),
       baseEvidence({
         async jobs(): Promise<JobSummary[]> {
-          return FULL_GREEN_JOBS.map((j) => (j.name === "browser (host-02)" ? { ...j, conclusion: "failure" } : j));
+          return FULL_GREEN_JOBS.filter((j) => j.name !== "ci-ok").map((j) =>
+            j.name === "browser (host-02)" ? { ...j, conclusion: "failure" } : j,
+          );
         },
       }),
     );
     expect(redJob.ok).toBe(false);
     expect(redJob.failures.join("\n")).toMatch(/browser/i);
+
+    const wrongTree = await verifyReleaseRehearsal(
+      baseInput({
+        pull: { ...baseInput().pull, mergeTreeSha: "ffffffffffffffffffffffffffffffffffffffff" },
+      }),
+      baseEvidence(),
+    );
+    expect(wrongTree.ok).toBe(false);
+    expect(wrongTree.failures.join("\n")).toMatch(/differs from expected tree/i);
   });
 
-  test("replays 3.21.0 (#2008) and 3.21.1 (#2013) release heads cleanly", async () => {
+  test("replays 3.21.0 (#2008) and 3.21.1 (#2013) release heads cleanly and verifies #2017 rejections", async () => {
     // 3.21.0 (minor, PR #2008, head 99253b716b516cc9f3eddfb013f73c475ebf29c8, prior 3.20.2)
     const head3210 = "99253b716b516cc9f3eddfb013f73c475ebf29c8";
     const changelog3210 = `# Changelog\n\n## [3.21.0] - 2026-12-21\n\n### Added\n\n- **Tooltip**: support rich tooltip subhead and actions. (#1966)\n`;
     const r3210 = await verifyReleaseRehearsal(
       baseInput({
-        pull: { number: 2008, baseRef: "main", headRef: "release/3.21.0", headSha: head3210 },
+        pull: { number: 2008, baseRef: "main", baseSha: BASE_SHA, headRef: "release/3.21.0", headSha: head3210, mergeTreeSha: MERGE_TREE_SHA },
         runId: 50707464547,
         packageVersion: "3.21.0",
         changelog: changelog3210,
@@ -260,6 +303,14 @@ describe("release rehearsal", () => {
               message: "chore(release): new head for the full-set gate log\n\nAgent: DeepSeek V4.1 Flash · implementer",
               tree: { sha: TREE_SHA },
               parents: [{ sha: "79a58c16a8cfb8a88d85ee61690a74f1bad085bf" }],
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return {
+              sha: MERGE_SHA,
+              message: "Merge pull request #2008",
+              tree: { sha: MERGE_TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: head3210 }],
             } as T;
           }
           throw new Error(`unexpected api path: ${path}`);
@@ -283,7 +334,7 @@ describe("release rehearsal", () => {
     const changelog3211 = `# Changelog\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Navigation rail**: rest a FAB in the rail at elevation level 0. (#2007)\n`;
     const r3211 = await verifyReleaseRehearsal(
       baseInput({
-        pull: { number: 2013, baseRef: "main", headRef: "release/3.21.1", headSha: head3211 },
+        pull: { number: 2013, baseRef: "main", baseSha: BASE_SHA, headRef: "release/3.21.1", headSha: head3211, mergeTreeSha: MERGE_TREE_SHA },
         runId: 50731184577,
         packageVersion: "3.21.1",
         changelog: changelog3211,
@@ -296,6 +347,14 @@ describe("release rehearsal", () => {
               message: "chore(release): new head for a complete 3.21.1 gate log\n\nAgent: DeepSeek V4.1 Flash · implementer",
               tree: { sha: TREE_SHA },
               parents: [{ sha: "fa5b0812358fa37c8e65cd16836456e4820bb505" }],
+            } as T;
+          }
+          if (path.endsWith(`/git/commits/${MERGE_SHA}`)) {
+            return {
+              sha: MERGE_SHA,
+              message: "Merge pull request #2013",
+              tree: { sha: MERGE_TREE_SHA },
+              parents: [{ sha: BASE_SHA }, { sha: head3211 }],
             } as T;
           }
           throw new Error(`unexpected api path: ${path}`);
@@ -313,13 +372,48 @@ describe("release rehearsal", () => {
     expect(r3211.ok, r3211.failures.join("\n")).toBe(true);
     expect(r3211.kind).toBe("patch");
     expect(r3211.authorLabs).toEqual(["deepseek"]);
+
+    // 3.21.0 at a10530dbc goes red on its short gate log (missing required picks + full groups via #2017)
+    const shortHead3210 = "a10530dbc9546524594c68879570a84a04fa9bce";
+    const shortLog = `<!-- material-gate-log v1 -->\nGate log v1\nHead: ${shortHead3210}\nNext: ${BASE_SHA}\nLane: core\n\n| Gate | Command | Result | Seconds |\n| --- | --- | --- | ---: |\n| build | \`bun run build\` | pass | 40 |\n| browser | \`bun run core:check\` | n/a: covered by Full CI 50702944259 | 0 |\n\nEngines: chromium firefox webkit\nFull CI: 50702944259\nSize: 1,150,040 B packed\nResult: pass\nTotal: 40 s\n\n**Agent:** Gemini Neon 4 · reviewer\n`;
+    const shortEv = await verifyEvidence({
+      rules,
+      head: shortHead3210,
+      pull: {
+        number: 2008,
+        state: "open",
+        draft: false,
+        author_association: "MEMBER",
+        base: { ref: "main", sha: BASE_SHA },
+        head: { ref: "release/3.21.0", sha: shortHead3210 },
+        user: { login: "floor" },
+      },
+      branchTip: BASE_SHA,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [{ sha: shortHead3210, commit: { message: "release: 3.21.0\n\nAgent: Gemini Neon 4 · reviewer" } }],
+      comments: [
+        { id: 7898169028, body: shortLog, author_association: "MEMBER", created_at: "2026-12-21T00:40:00Z", user: { login: "floor" } },
+        { id: 1, body: `Approve at ${shortHead3210}\n\n**Agent:** Claude Opus 5.5 · reviewer`, author_association: "OWNER", created_at: "2026-12-21T00:45:00Z", user: { login: "floor" } },
+        { id: 2, body: `Approve at ${shortHead3210}\n\n**Agent:** Grok 4.7 · reviewer`, author_association: "OWNER", created_at: "2026-12-21T00:46:00Z", user: { login: "floor" } },
+      ],
+      reviews: [],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => ({ id: 50702944259, name: "CI", path: ".github/workflows/ci.yml", head_sha: shortHead3210, status: "completed", conclusion: "success" }),
+      runJobs: () => FULL_GREEN_JOBS,
+    });
+    expect(shortEv.ok).toBe(false);
+    expect(shortEv.gaps.join("\n")).toMatch(/missing guard-checks pick/i);
   });
 
-  test("ci.yml wires release-rehearsal into check on release PRs without pull_request_target", () => {
+  test("ci.yml runs release-rehearsal before ci-ok with read-only permissions and before docs-only exit", () => {
     const ci = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
     expect(ci).not.toMatch(/^\s{2}pull_request_target:/m);
     expect(ci).toMatch(/^\s{2}release-rehearsal:/m);
     expect(ci).toMatch(/bun scripts\/release-rehearsal\.ts/);
-    expect(ci).toMatch(/needs:\s*\[ci-ok,\s*changes,\s*release-rehearsal\]/);
+    expect(ci).toMatch(/needs: \[changes, static, tests, build, package, size-comment, browser, identity, comparators, ssr-worker, release-rehearsal\]/);
+    const rehearsalIdx = ci.indexOf("needs.release-rehearsal.result");
+    const docsExitIdx = ci.indexOf('if [ "$RELEASE_TYPE" = docs ]');
+    expect(rehearsalIdx).toBeGreaterThan(-1);
+    expect(docsExitIdx).toBeGreaterThan(rehearsalIdx);
   });
 });

@@ -304,7 +304,11 @@ async function verifyBranchCi(push: MainPush, evidence: Evidence, branch: "main"
   }
 }
 
-export function checkPublishJobs(jobs: JobSummary[], scope?: ReleaseProofScope): string[] {
+export function checkPublishJobs(
+  jobs: JobSummary[],
+  scope?: ReleaseProofScope,
+  options: { requireCiOk?: boolean } = {},
+): string[] {
   const bad: string[] = [];
   if (scope === "docs") {
     const staticJob = jobs.find((j) => j.name === "static");
@@ -328,9 +332,11 @@ export function checkPublishJobs(jobs: JobSummary[], scope?: ReleaseProofScope):
   } else {
     bad.push(...checkRequiredJobs(jobs));
   }
-  const ciOk = jobs.find((j) => j.name === "ci-ok");
-  if (!ciOk) bad.push("ci-ok: missing");
-  else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+  if (options.requireCiOk !== false) {
+    const ciOk = jobs.find((j) => j.name === "ci-ok");
+    if (!ciOk) bad.push("ci-ok: missing");
+    else if (ciOk.conclusion !== "success") bad.push(`ci-ok: ${ciOk.conclusion || "unknown"}`);
+  }
   return bad;
 }
 
@@ -373,9 +379,18 @@ export function verifyReceiptForRelease(
   runId: number,
   versionKind?: "patch" | "minor",
   expectedTag?: string,
+  options: { requireCiOk?: boolean; testedCommit?: Commit; expectedBase?: string; expectedTree?: string } = {},
 ): { ok: true } | { ok: false; reason: string } {
   if (proof.run !== runId || proof.pull !== pull.number || proof.head !== pull.head.sha || !sha.test(proof.merge)) {
     return { ok: false, reason: `PR #${pull.number} CI run ${runId} pr-merge-proof does not match PR/head/run` };
+  }
+  if (options.testedCommit !== undefined && options.expectedBase !== undefined) {
+    if (options.testedCommit.sha !== proof.merge || !parentsMatch(options.testedCommit, options.expectedBase, pull.head.sha)) {
+      return { ok: false, reason: `PR #${pull.number} CI run ${runId} tested merge parents do not match [${options.expectedBase}, ${pull.head.sha}]` };
+    }
+    if (options.expectedTree !== undefined && options.testedCommit.tree.sha !== options.expectedTree) {
+      return { ok: false, reason: `PR #${pull.number} CI run ${runId} tested merge tree ${options.testedCommit.tree.sha} differs from expected tree ${options.expectedTree}` };
+    }
   }
   const needsFullSet = versionKind === "minor" ||
     (versionKind === undefined && expectedTag !== undefined && !isPatchTag(expectedTag));
@@ -386,7 +401,7 @@ export function verifyReceiptForRelease(
       reason: `PR #${pull.number} CI run ${runId} receipt scope '${proof.scope}' does not satisfy ${expectedTag ? `minor/major release ${expectedTag}` : release}`,
     };
   }
-  const problems = checkPublishJobs(jobs, proof.scope);
+  const problems = checkPublishJobs(jobs, proof.scope, { requireCiOk: options.requireCiOk });
   if (problems.length > 0) {
     return { ok: false, reason: `PR #${pull.number} CI run ${runId} failed ${proof.scope ?? "full"} ci-ok (${problems.join("; ")})` };
   }
