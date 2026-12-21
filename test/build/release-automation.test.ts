@@ -706,7 +706,7 @@ describe("release automation workflow files", () => {
     const labelWf = YAML.parse(await Bun.file(".github/workflows/backport-label.yml").text()) as {
       jobs: { "backport-label": { permissions: Record<string, string>; steps: { with?: { ref?: string } }[] } };
     };
-    expect(labelWf.jobs["backport-label"].permissions).toEqual({ contents: "read", "pull-requests": "read", statuses: "write" });
+    expect(labelWf.jobs["backport-label"].permissions).toEqual({ actions: "read", contents: "read", "pull-requests": "read", statuses: "write" });
     expect(labelWf.jobs["backport-label"].steps[0]?.with?.ref).toBe("${{ github.workflow_sha }}");
 
     const minorWf = YAML.parse(await Bun.file(".github/workflows/weekly-minor.yml").text()) as {

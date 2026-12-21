@@ -14,7 +14,7 @@ import {
   type JobSummary,
   type OpenPullHead,
 } from "./main-ci-proof";
-import { prPolicyRequest, resolvePrPolicySignal, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 
 export type { JobSummary };
 
@@ -34,6 +34,7 @@ export interface Pull {
   state: string;
   draft: boolean;
   author_association?: string;
+  updated_at?: string;
   base: { ref: string; sha: string };
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
@@ -47,6 +48,12 @@ export interface Commit {
   author?: { login?: string } | null;
   committer?: { login?: string } | null;
   commit: { message: string };
+}
+
+export interface CommitPull {
+  number?: number;
+  user?: { login?: string; type?: string } | null;
+  author_association?: string;
 }
 
 export interface Comment {
@@ -125,6 +132,7 @@ export interface EvidenceInput {
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
+  commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
 }
 
 export interface EvidenceResult {
@@ -500,10 +508,18 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
       }
       continue;
     }
-    if (!outsidePr || requiresOutsideCommitTrailer(commit)) {
+    if (requiresOutsideCommitTrailer(commit)) {
       unattributedCommits++;
       gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
+      continue;
     }
+    if (outsidePr) continue;
+    const carryingPulls = input.commitPulls ? await input.commitPulls(commit.sha) : null;
+    if (Array.isArray(carryingPulls) && carryingPulls.some(isOutsideContributor)) {
+      continue;
+    }
+    unattributedCommits++;
+    gaps.push(`commit ${commit.sha.slice(0, 12)} has no terminal Agent trailer`);
   }
   if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
@@ -683,6 +699,19 @@ const list = async <T>(api: Request, path: string): Promise<T[]> => {
   }
 };
 
+const listCommitPulls = async (request: Request, sha: string): Promise<CommitPull[] | null> => {
+  const values: CommitPull[] = [];
+  for (let page = 1; ; page++) {
+    const response = await request(`commits/${sha}/pulls?per_page=100&page=${page}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`commits/${sha}/pulls page ${page} returned ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error(`commits/${sha}/pulls page ${page} did not return a JSON array`);
+    values.push(...(data as CommitPull[]));
+    if (!/rel="next"/.test(response.headers.get("link") ?? "")) return values;
+  }
+};
+
 const listRunJobs = async (request: Request, id: string): Promise<JobSummary[] | null> => {
   const jobs: JobSummary[] = [];
   for (let page = 1; ; page++) {
@@ -804,178 +833,189 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
 
   const apiBase = env.GITHUB_API_URL ?? "https://api.github.com";
   const request = prPolicyRequest(repository, token, apiBase);
-  let pr = Number(argValue("--pr"));
-  let pull: Pull | undefined;
-  if (!Number.isSafeInteger(pr) || pr < 1) {
+  const prArg = Number(argValue("--pr"));
+  const targets: { pr: number; pull?: Pull }[] = [];
+  if (Number.isSafeInteger(prArg) && prArg >= 1) {
+    targets.push({ pr: prArg });
+  } else {
     const eventName = env.GITHUB_EVENT_NAME ?? "";
     const payload = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
     if (eventName === "workflow_run") {
-      const current = await resolvePrPolicySignal<Pull & SignalPull>(request, payload, repository, { allowReview: true });
-      if (!current) {
+      const resolved = await resolvePrPolicyTargets<Pull & SignalPull>(request, payload, repository, { allowReview: true, allowCi: true });
+      if (!resolved.length) {
         console.log("merge-evidence: signal does not identify a current pull request");
         return 0;
       }
-      pull = current;
-      pr = pull.number;
+      for (const entry of resolved) targets.push({ pr: entry.number, pull: entry });
     } else {
       const fromEvent = prNumberFromEvent(eventName, payload);
       if (fromEvent === null) {
         console.error(`merge-evidence: no pull request in ${eventName || "the event"}`);
         return 2;
       }
-      pr = fromEvent;
+      targets.push({ pr: fromEvent });
     }
   }
 
-  if (!pull) {
-    const pullResponse = await request(`pulls/${pr}`);
-    if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
-    pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
-  }
-  const head = pull.head.sha;
-  const baseSha = pull.base.sha;
-  const readBaseFile = async (filePath: string): Promise<string | null> => {
-    const encoded = filePath.split("/").map(encodeURIComponent).join("/");
-    const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
-    if (response.status === 404) return null;
-    const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
-    if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
-    return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
-  };
   const runUrl = env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID
     ? `${env.GITHUB_SERVER_URL}/${repository}/actions/runs/${env.GITHUB_RUN_ID}`
     : undefined;
 
-  let result: EvidenceResult;
-  try {
-    const outsidePr = isOutsideContributor(pull);
-    const settled = await Promise.allSettled([
-      list<Commit>(request, `pulls/${pr}/commits`),
-      listCommentsGraphQL(repository, token, pr, apiBase),
-      list<Review>(request, `pulls/${pr}/reviews`),
-      list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
-      request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
-      resolveThemeCorePaths(readBaseFile),
-      listOpenPulls(request),
-      outsidePr
-        ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
-          const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
-          if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
-          return data.workflow_runs;
-        })
-        : Promise.resolve<RunInfo[]>([]),
-    ]);
-    for (const outcome of settled) {
-      if (outcome.status === "rejected") throw outcome.reason;
+  for (const target of targets) {
+    const pr = target.pr;
+    let pull = target.pull;
+    if (!pull) {
+      const pullResponse = await request(`pulls/${pr}`);
+      if (pullResponse.status === 404) throw new Error(`PR #${pr} not found in ${repository}`);
+      pull = await readJson<Pull>(pullResponse, `pull #${pr}`);
     }
-    const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
-      (settled[0] as PromiseFulfilledResult<Commit[]>).value,
-      (settled[1] as PromiseFulfilledResult<Comment[]>).value,
-      (settled[2] as PromiseFulfilledResult<Review[]>).value,
-      (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
-      (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
-      (settled[5] as PromiseFulfilledResult<string[]>).value,
-      (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
-      (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
-    ];
+    const head = pull.head.sha;
+    const baseSha = pull.base.sha;
+    const readBaseFile = async (filePath: string): Promise<string | null> => {
+      const encoded = filePath.split("/").map(encodeURIComponent).join("/");
+      const response = await request(`contents/${encoded}?ref=${encodeURIComponent(baseSha)}`);
+      if (response.status === 404) return null;
+      const data = await readJson<{ content?: unknown; encoding?: unknown }>(response, `contents ${filePath} at ${baseSha.slice(0, 12)}`);
+      if (typeof data.content !== "string") throw new Error(`contents ${filePath} returned no content`);
+      return Buffer.from(data.content, data.encoding === "base64" ? "base64" : "utf8").toString("utf8");
+    };
 
-    const changedFiles = files.flatMap(file =>
-      typeof file.previous_filename === "string" && file.previous_filename
-        ? [file.filename, file.previous_filename]
-        : [file.filename]);
-
-    result = await verifyEvidence({
-      rules,
-      head,
-      pull,
-      branchTip: branch.commit.sha,
-      changedFiles,
-      fileCount: files.length,
-      extraCorePaths,
-      openPulls,
-      headRuns,
-      commits,
-      comments,
-      reviews,
-      compare: async (base, h) => {
-        const response = await request(`compare/${base}...${h}`);
-        if (response.status === 404) return null;
-        return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
-      },
-      run: async id => {
-        const response = await request(`actions/runs/${id}`);
-        if (response.status === 404) return null;
-        return await readJson<RunInfo>(response, `run ${id}`);
-      },
-      runJobs: id => listRunJobs(request, id),
-    });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    let statusWriteError: string | null = null;
+    let result: EvidenceResult;
     try {
-      const statusResponse = await request(`statuses/${head}`, "POST", {
-        state: "error",
-        context: "merge-evidence",
-        description: statusDescription(false, [`evidence read failed: ${reason}`]),
-        ...(runUrl ? { target_url: runUrl } : {}),
-      });
-      if (!statusResponse.ok) {
-        const body = await statusResponse.text();
-        statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+      const outsidePr = isOutsideContributor(pull);
+      const settled = await Promise.allSettled([
+        list<Commit>(request, `pulls/${pr}/commits`),
+        listCommentsGraphQL(repository, token, pr, apiBase),
+        list<Review>(request, `pulls/${pr}/reviews`),
+        list<{ filename: string; previous_filename?: string }>(request, `pulls/${pr}/files`),
+        request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
+        resolveThemeCorePaths(readBaseFile),
+        listOpenPulls(request),
+        outsidePr
+          ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
+            const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
+            if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
+            return data.workflow_runs;
+          })
+          : Promise.resolve<RunInfo[]>([]),
+      ]);
+      for (const outcome of settled) {
+        if (outcome.status === "rejected") throw outcome.reason;
       }
-    } catch (writeError) {
-      statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+      const [commits, comments, reviews, files, branch, extraCorePaths, openPulls, headRuns] = [
+        (settled[0] as PromiseFulfilledResult<Commit[]>).value,
+        (settled[1] as PromiseFulfilledResult<Comment[]>).value,
+        (settled[2] as PromiseFulfilledResult<Review[]>).value,
+        (settled[3] as PromiseFulfilledResult<{ filename: string; previous_filename?: string }[]>).value,
+        (settled[4] as PromiseFulfilledResult<{ commit: { sha: string } }>).value,
+        (settled[5] as PromiseFulfilledResult<string[]>).value,
+        (settled[6] as PromiseFulfilledResult<OpenPullHead[]>).value,
+        (settled[7] as PromiseFulfilledResult<RunInfo[]>).value,
+      ];
+
+      const changedFiles = files.flatMap(file =>
+        typeof file.previous_filename === "string" && file.previous_filename
+          ? [file.filename, file.previous_filename]
+          : [file.filename]);
+
+      result = await verifyEvidence({
+        rules,
+        head,
+        pull,
+        branchTip: branch.commit.sha,
+        changedFiles,
+        fileCount: files.length,
+        extraCorePaths,
+        openPulls,
+        headRuns,
+        commits,
+        comments,
+        reviews,
+        compare: async (base, h) => {
+          const response = await request(`compare/${base}...${h}`);
+          if (response.status === 404) return null;
+          return await readJson<CompareInfo>(response, `compare ${base.slice(0, 8)}...${h.slice(0, 8)}`);
+        },
+        run: async id => {
+          const response = await request(`actions/runs/${id}`);
+          if (response.status === 404) return null;
+          return await readJson<RunInfo>(response, `run ${id}`);
+        },
+        runJobs: id => listRunJobs(request, id),
+        commitPulls: sha => listCommitPulls(request, sha),
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      let statusWriteError: string | null = null;
+      try {
+        const statusResponse = await request(`statuses/${head}`, "POST", {
+          state: "error",
+          context: "merge-evidence",
+          description: statusDescription(false, [`evidence read failed: ${reason}`]),
+          ...(runUrl ? { target_url: runUrl } : {}),
+        });
+        if (!statusResponse.ok) {
+          const body = await statusResponse.text();
+          statusWriteError = `POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`;
+        }
+      } catch (writeError) {
+        statusWriteError = `POST statuses/${head} failed: ${writeError instanceof Error ? writeError.message : String(writeError)}`;
+      }
+      if (statusWriteError) {
+        throw new Error(`${reason}; ${statusWriteError}`);
+      }
+      throw error;
     }
-    if (statusWriteError) {
-      throw new Error(`${reason}; ${statusWriteError}`);
+
+    const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
+    if (result.ok) {
+      console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
+    } else {
+      console.log(`merge-evidence: fail PR #${pr} head ${head}`);
+      for (const gap of result.gaps) console.log(`- ${gap}`);
     }
-    throw error;
-  }
 
-  const behindText = result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s)`;
-  if (result.ok) {
-    console.log(`merge-evidence: pass PR #${pr} head ${head} lane ${result.lane} signatures ${result.reviewerLabs.join(", ")}${result.fullCi.length ? ` full-ci ${result.fullCi.join(", ")}` : ""} (behind base ${behindText}, information only)`);
-  } else {
-    console.log(`merge-evidence: fail PR #${pr} head ${head}`);
-    for (const gap of result.gaps) console.log(`- ${gap}`);
-  }
+    if (env.GITHUB_STEP_SUMMARY) {
+      const lines = [
+        "## Merge evidence",
+        "",
+        `- **Result:** ${result.ok ? "pass" : "fail"}`,
+        `- **PR:** #${pr}`,
+        `- **Head:** ${head}`,
+        `- **Lane:** ${result.lane ?? "unknown"}`,
+        `- **Author lab(s):** ${result.authorLabs.join(", ") || "unknown"}`,
+        `- **Reviewer labs:** ${result.reviewerLabs.join(", ") || "none"}`,
+        `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
+        `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
+        "",
+        result.ok ? "Every merge evidence check passed." : "### Gaps\n",
+        ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
+        "",
+      ];
+      await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+    }
 
-  if (env.GITHUB_STEP_SUMMARY) {
-    const lines = [
-      "## Merge evidence",
-      "",
-      `- **Result:** ${result.ok ? "pass" : "fail"}`,
-      `- **PR:** #${pr}`,
-      `- **Head:** ${head}`,
-      `- **Lane:** ${result.lane ?? "unknown"}`,
-      `- **Author lab(s):** ${result.authorLabs.join(", ") || "unknown"}`,
-      `- **Reviewer labs:** ${result.reviewerLabs.join(", ") || "none"}`,
-      `- **Named full CI:** ${result.fullCi.join(", ") || "none"}`,
-      `- **Behind base:** ${result.behindBy === null ? "unavailable" : `${result.behindBy} commit(s) (information only)`}`,
-      "",
-      result.ok ? "Every merge evidence check passed." : "### Gaps\n",
-      ...(result.ok ? [] : result.gaps.map(gap => `- ${gap}`)),
-      "",
-    ];
-    await Bun.write(env.GITHUB_STEP_SUMMARY, lines.join("\n"));
-  }
+    const latestPullResponse = await request(`pulls/${pr}`);
+    const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
+    if (latestPull.head.sha !== head) {
+      console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
+      continue;
+    }
+    if (pull.updated_at && latestPull.updated_at && latestPull.updated_at !== pull.updated_at) {
+      console.log(`merge-evidence: PR #${pr} updated_at advanced from ${pull.updated_at} to ${latestPull.updated_at}; skipping stale status publish`);
+      continue;
+    }
 
-  const latestPullResponse = await request(`pulls/${pr}`);
-  const latestPull = await readJson<Pull>(latestPullResponse, `pull #${pr} (pre-publish)`);
-  if (latestPull.head.sha !== head) {
-    console.log(`merge-evidence: PR #${pr} head moved from ${head} to ${latestPull.head.sha}; skipping status publish`);
-    return 0;
-  }
-
-  const statusResponse = await request(`statuses/${head}`, "POST", {
-    state: result.ok ? "success" : "failure",
-    context: "merge-evidence",
-    description: statusDescription(result.ok, result.gaps),
-    ...(runUrl ? { target_url: runUrl } : {}),
-  });
-  if (!statusResponse.ok) {
-    const body = await statusResponse.text();
-    throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+    const statusResponse = await request(`statuses/${head}`, "POST", {
+      state: result.ok ? "success" : "failure",
+      context: "merge-evidence",
+      description: statusDescription(result.ok, result.gaps),
+      ...(runUrl ? { target_url: runUrl } : {}),
+    });
+    if (!statusResponse.ok) {
+      const body = await statusResponse.text();
+      throw new Error(`POST statuses/${head} returned ${statusResponse.status}: ${body.slice(0, 200)}`);
+    }
   }
   return 0;
 }
