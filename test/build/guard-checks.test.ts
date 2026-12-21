@@ -373,8 +373,9 @@ describe("scripts/guard-checks.ts", () => {
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
     expect(map.get(synthetic)).toContain(`scripts/ci-checks ${synthetic} added/changed`);
     expect(map.has("bun test test/build")).toBe(true);
+    expect(map.has("bun test test/scripts")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(13);
+    expect(selected.length).toBe(14);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
