@@ -167,6 +167,40 @@ for f in mat_files:
         fail(f"failed to read conformance/matrix/{f} at {REF}: {show.stderr.strip()}")
     MAT[f] = json.loads(show.stdout)
 
+
+def resolve_material_measured_date(repo, ref_sha, files, records):
+    """Return the YYYY-MM-DD date material was measured at ref_sha.
+
+    Per-component matrix records do not carry a date field today (provenance holds
+    inputHash and measurementHash) and conformance/matrix/index.json is only
+    updated on full index rebuilds. Prefer an explicit YYYY-MM-DD date on the
+    loaded records if present; otherwise use the commit date of the newest
+    measured record under conformance/matrix/ at ref_sha.
+    """
+    explicit = []
+    for rec in records.values():
+        if not isinstance(rec, dict):
+            continue
+        for candidate in (rec.get("measured"), (rec.get("provenance") or {}).get("measured")):
+            if isinstance(candidate, str):
+                m = re.match(r"^(\d{4}-\d{2}-\d{2})(?:$|[T ])", candidate.strip())
+                if m:
+                    explicit.append(m.group(1))
+    if explicit:
+        return max(explicit)
+    paths = [f"conformance/matrix/{f}" for f in files]
+    log_proc = subprocess.run(
+        ["git", "-C", repo, "log", "-1", "--format=%cs", ref_sha, "--", *paths],
+        capture_output=True, text=True,
+    )
+    date = log_proc.stdout.strip() if log_proc.returncode == 0 else ""
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return date
+    fail(f"failed to resolve material measurement date at {ref_sha}: {(log_proc.stderr or '').strip()}")
+
+
+MATERIAL_MEASURED_DATE = resolve_material_measured_date(REPO, REF_SHA, mat_files, MAT)
+
 ROW_INDEX = {}
 for _rec in MAT.values():
     for _p in ((_rec.get("component") or {}).get("properties") or []):
@@ -498,7 +532,7 @@ def build(slug, comp):
         "activeTokens": len(tokens),
         "materialRef": REF,
         "materialRefNote": os.environ.get("M3_REF_NOTE", ""),
-        "measured": {"material": {"version": REF_SHA, "date": CATALOGUE.get("read") or "2026-12-07"}},
+        "measured": {"material": {"version": REF_SHA, "date": MATERIAL_MEASURED_DATE}},
         "licence": "M3 reference values are cited to m3.material.io; derived fields come from token ids and values. No site content is copied.",
         "tokens": [],
     }

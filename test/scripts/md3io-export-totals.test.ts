@@ -210,6 +210,22 @@ print(json.dumps(global_totals(families)))`);
         t.key === "md.comp.date-picker.docked.date.container.height");
       expect(dockedDateCell.implementations.material).toMatchObject({ value: "48px", status: "match" });
       expect(datePicker.counts.differs).toBe(0);
+
+      // measured.material.date must reflect when material was measured at the exported ref,
+      // not CATALOGUE.read (when the M3 catalogue was read).
+      const expectedMeasuredDate = Bun.spawnSync(
+        ["git", "-C", repo, "log", "-1", "--format=%cs", expectedCommit, "--", "conformance/matrix/*.json", ":!conformance/matrix/index.json"],
+        { stdout: "pipe" },
+      ).stdout.toString().trim();
+      expect(expectedMeasuredDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(expectedMeasuredDate).not.toBe(cat.read);
+      for (const file of familyFiles) {
+        const fam = JSON.parse(readFileSync(join(outDir, file), "utf8"));
+        expect(fam.read).toBe(cat.read);
+        expect(fam.measured?.material?.version).toBe(expectedCommit);
+        expect(fam.measured?.material?.date, `${file}: measured.material.date`).toBe(expectedMeasuredDate);
+      }
+
       expect(out).toContain(
         `denominator ${totals.denominator}, measured ${totals.measured}`,
       );
