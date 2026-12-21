@@ -446,6 +446,8 @@ describe("release rehearsal", () => {
     const dir = await mkdtemp(join(tmpdir(), "mtrl-rehearsal-2024-"));
     try {
       await git(dir, ["init", "-b", "main"]);
+      await git(dir, ["config", "user.name", "Test"]);
+      await git(dir, ["config", "user.email", "test@example.invalid"]);
       await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
       await writeFile(join(dir, "CHANGELOG.md"), "# Changelog\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- Base.\n");
       await writeFile(join(dir, "README.md"), "# Material\nbase\n");
