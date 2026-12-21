@@ -217,7 +217,7 @@ describe("merge evidence", () => {
     const shaInCmd = gateLog(text =>
       text.replace(
         "| build | `bun run build` | pass | 42 |",
-        "| static | `CHANGELOG_BASE=1234567890abcdef1234567890abcdef12345678 bun run changelog:check` | pass | 1 |",
+        "| build | `bun run build` | pass | 42 |\n| static | `CHANGELOG_BASE=1234567890abcdef1234567890abcdef12345678 bun run changelog:check` | pass | 1 |",
       ),
     );
     const shaRes = await verifyEvidence(input({ body: shaInCmd }));

@@ -16,8 +16,53 @@ import {
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { verifyCrossLabSign } from "./release-on-merge";
+import { verifyGateLogCoverage, type GuardJob } from "./gate-log";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
+
+export const expectedCoverageJobs = (
+  changedFiles: readonly string[],
+  comparison: { base: string; branch: string; head: string },
+): GuardJob[] => {
+  const jobs: GuardJob[] = [
+    { check: "build", command: "bun run build", engine: null },
+    { check: "lint", command: "bun run lint", engine: null },
+    { check: "ts:check", command: "bun run ts:check", engine: null },
+    { check: "test:naming", command: "bun run test:naming", engine: null },
+    { check: "test:types", command: "bun run test:types", engine: null },
+    { check: "tooling:check", command: "bun run tooling:check", engine: null },
+    { check: "size:check", command: "bun run size:check", engine: null },
+    { check: "ids:check", command: "bun run ids:check", engine: null },
+    { check: "public-names:check", command: "bun run public-names:check", engine: null },
+    { check: "prefix:check", command: "bun run prefix:check", engine: null },
+    {
+      check: "changelog:check",
+      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      engine: null,
+    },
+    { check: "bun test test/build", command: "bun test test/build", engine: null },
+  ];
+  const hasStyles = changedFiles.some(
+    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
+  );
+  if (hasStyles) {
+    jobs.push(
+      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
+      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
+      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
+      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
+    );
+  }
+  const seen = new Set(jobs.map(job => job.command));
+  for (const file of changedFiles) {
+    if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
+    const command = `bun test ${file}`;
+    if (seen.has(command)) continue;
+    seen.add(command);
+    jobs.push({ check: command, command, engine: null });
+  }
+  return jobs;
+};
 
 export type { JobSummary };
 
@@ -137,6 +182,8 @@ export interface EvidenceInput {
   comments: Comment[];
   reviews: Review[];
   teamLogins?: readonly string[];
+  expectedJobs?: readonly GuardJob[];
+  requireFullGroups?: boolean;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
@@ -667,11 +714,21 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     } else if (atHead.length > 1) {
       gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
     } else {
-      const { parsed } = atHead[0]!;
+      const { comment: gateComment, parsed } = atHead[0]!;
       gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
+      const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
+      const requiredJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const requireFullGroups = input.requireFullGroups ?? (pull.base.ref === "main");
+      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+        requireFullGroups,
+        comparison,
+      });
+      for (const gap of coverage.gaps) {
+        if (!parsed.gaps.includes(gap)) gaps.push(`gate log: ${gap}`);
+      }
       if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
         gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }

@@ -17,7 +17,6 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkS
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { GROUPS } from "./ci-checks";
-import { guardCommand } from "./guard-checks";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
@@ -137,7 +136,9 @@ export function fullGroupsJobs(comparison?: GuardComparisonRef): GuardJob[] {
     const engines = group.browsers.split(/\s+/).filter(Boolean);
     const targetEngines = engines.length > 0 ? engines : ["chromium"];
     for (const check of group.checks) {
-      const command = guardCommand(check, comparison);
+      const command = check === "matrix:check" && comparison?.base
+        ? `MATRIX_BASE_SHA=${comparison.base} bun run matrix:check`
+        : (check.startsWith("bun ") ? check : `bun run ${check}`);
       for (const engine of targetEngines) {
         out.push({ check, command, engine });
       }
