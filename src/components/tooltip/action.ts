@@ -1,5 +1,6 @@
 // src/components/tooltip/action.ts
 import { composeButton } from "../button/compose";
+import { createBaseConfig } from "../button/config";
 import { DEFAULT_RIPPLE_CONFIG } from "../button/constants";
 import { createRipple } from "../../core/compose/features/ripple";
 import type { TooltipAction } from "./types";
@@ -53,9 +54,10 @@ export const createTooltipAction: TooltipActionBuilder = (
     };
   }
 
+  const resolved = createBaseConfig({ variant: "text", prefix });
   const anchor = doc.createElement("a");
   anchor.href = action.href;
-  anchor.className = `${prefix}-button ${prefix}-button--text ${prefix}-button--s ${prefix}-button--round ${actionClass}`;
+  anchor.className = `${prefix}-button ${prefix}-button--text ${prefix}-button--${resolved.size} ${prefix}-button--${resolved.shape} ${actionClass}`;
   const label = doc.createElement("span");
   label.className = `${prefix}-button__text`;
   label.textContent = action.label;
