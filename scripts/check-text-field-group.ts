@@ -9,7 +9,8 @@
 // Verifies factory (createTextFieldGroup) and element (<m-text-field-group>) in
 // Chromium and WebKit: horizontal and vertical layouts, filled and outlined
 // variants, 2px gap, 16px/4px corners, error disconnect and reconnect (via both
-// attribute and setError), RTL mirroring, and group ARIA semantics.
+// attribute and setError), RTL mirroring, a select between two fields, and group
+// ARIA semantics.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,13 +36,17 @@ const baseCss = compile(...baseStyles);
 const sheets = {
   ripple: compile("utilities/ripple"),
   "text-field": compile(componentStyles["text-field"].source),
+  menu: compile(componentStyles.menu.source),
+  select: compile(componentStyles.select.source),
 };
-const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets["text-field"]}`;
+const pageCss = `${baseCss}\n${sheets.ripple}\n${sheets["text-field"]}\n${sheets.menu}\n${sheets.select}`;
 const sheetsM = {
   ripple: compileM("utilities/ripple"),
   "text-field": compileM(componentStyles["text-field"].source),
+  menu: compileM(componentStyles.menu.source),
+  select: compileM(componentStyles.select.source),
 };
-const pageCssM = `${compileM(...baseStyles)}\n${sheetsM.ripple}\n${sheetsM["text-field"]}`;
+const pageCssM = `${compileM(...baseStyles)}\n${sheetsM.ripple}\n${sheetsM["text-field"]}\n${sheetsM.menu}\n${sheetsM.select}`;
 
 const componentBuilt = await Bun.build({
   entrypoints: [resolve(root, "src/components/text-field/index.ts")],
@@ -87,6 +92,7 @@ const pageHtmlFor = (mode: "default" | "m"): string => {
   elements.registerStyles(${JSON.stringify(sheetsM)});
   if (typeof elements.defineTextField === "function") elements.defineTextField();
   if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
+  elements.defineSelect();
   window.tfGroup = {
     createTextField: tf.createTextField ?? tf.default,
     createTextFieldGroup: tf.createTextFieldGroup,
@@ -97,6 +103,7 @@ const pageHtmlFor = (mode: "default" | "m"): string => {
   elements.registerStyles(${JSON.stringify(sheets)});
   if (typeof elements.defineTextField === "function") elements.defineTextField();
   if (typeof elements.defineTextFieldGroup === "function") elements.defineTextFieldGroup();
+  elements.defineSelect();
   window.tfGroup = {
     createTextField: tf.createTextField ?? tf.default,
     createTextFieldGroup: tf.createTextFieldGroup,
@@ -640,6 +647,43 @@ const runEngine = async (engine: "chromium" | "webkit", host: Browser | BrowserC
         document.documentElement.style.removeProperty(`--${p}-sys-shape-corner-extra-small`);
       }, { shapePrefix });
     }
+
+    // A select is a text field with a menu, so it connects like one: the
+    // element, stacked by default between two text fields.
+    {
+      await page.evaluate(() => {
+        const stage = document.getElementById("stage")!;
+        stage.dir = "ltr";
+        stage.innerHTML = `<m-text-field-group aria-label="Address"><m-text-field label="Street"></m-text-field>
+          <m-select label="Country" value="fr"><m-select-option value="fr">France</m-select-option><m-select-option value="ca">Canada</m-select-option></m-select>
+          <m-text-field label="Zip"></m-text-field></m-text-field-group>`;
+      });
+      await settle(page);
+      const withSelect = await page.evaluate(() => {
+        const fieldClass = (window as unknown as { _fieldClass: string })._fieldClass;
+        return [...document.querySelector("m-text-field-group")!.children].map((el) => {
+          const painted = el.shadowRoot!.querySelector(`.${fieldClass}__input`) as HTMLInputElement;
+          const cs = getComputedStyle(painted);
+          const r = el.getBoundingClientRect();
+          return {
+            tag: el.localName,
+            value: painted.value,
+            width: r.width,
+            top: r.top,
+            bottom: r.bottom,
+            corners: { tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius), br: parseFloat(cs.borderBottomRightRadius), bl: parseFloat(cs.borderBottomLeftRadius) },
+          };
+        });
+      });
+      const [street, country, zip] = withSelect;
+      check(country!.tag === "m-select" && country!.value === "France", `${engine} ${mode} select in the group shows its value: ${JSON.stringify(country)}`);
+      assertCorners(`${engine} ${mode} field above the select`, street!.corners, [16, 16, 4, 4]);
+      assertCorners(`${engine} ${mode} select in the group`, country!.corners, [4, 4, 4, 4]);
+      assertCorners(`${engine} ${mode} field below the select`, zip!.corners, [4, 4, 16, 16]);
+      assertGap(`${engine} ${mode} above the select`, country!.top - street!.bottom, 2);
+      assertGap(`${engine} ${mode} below the select`, zip!.top - country!.bottom, 2);
+      check(Math.abs(country!.width - street!.width) <= 0.5, `${engine} ${mode} select width ${country!.width} matches the field's ${street!.width}`);
+    }
   } finally {
     await page.close();
     if (ownsContext) await context.close();
@@ -662,4 +706,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log("text-field-group:check passed (chromium + webkit, factory + element, horizontal + vertical + rtl + error disconnect/reconnect)");
+console.log("text-field-group:check passed (chromium + webkit, factory + element, horizontal + vertical + rtl + error disconnect/reconnect + select in the group)");

@@ -1,3 +1,3 @@
 Section: Changed
 
-**Select**: The select follows the text field's look; baseline keeps the old filled look and its baseline menu. (#1973)
+**Select**: The select takes the text field's `filled`, `outlined` and `baseline` variants, and its default is now the Expressive filled field. `variant="baseline"` keeps the former filled look and opens the baseline menu. (#1973)
