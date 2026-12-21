@@ -146,9 +146,14 @@ try {
     });
     await inFlight;
     await page.evaluate(() => { const lab = window as unknown as LabWindow; lab.picker.destroy(); lab.picker.open(); });
+    // Wait for request 1 to settle without issuing a second import(path) from
+    // the check, which Chromium refetches if the aborted request already settled.
+    const settled = outcome === "reject"
+      ? page.waitForEvent("requestfailed", req => req.url().endsWith(surface))
+      : page.waitForEvent("response", res => res.url().endsWith(surface));
     release();
-    // Join the actual emitted module request without a test-only loader hook.
-    await page.evaluate(async path => { try { await import(path); } catch { /* Expected for the rejection case. */ } }, surface);
+    await settled;
+    await page.waitForTimeout(50); // stays: the window in which no retry or late mount may happen
     const destroyed = await page.evaluate(() => {
       const lab = window as unknown as LabWindow;
       return { open: lab.picker.isOpen(), connected: lab.picker.element.isConnected,
