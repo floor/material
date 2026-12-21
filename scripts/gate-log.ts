@@ -561,14 +561,16 @@ export function preparePrototypeBaseline(
   if (!baseSha) {
     throw new Error("Cannot prepare .prototype-baseline: plan.base is empty");
   }
-  if (existsSync(baselineDir)) cleanup();
+  if (existsSync(baselineDir)) {
+    throw new Error(`Cannot prepare .prototype-baseline: ${baselineDir} already exists; remove it first`);
+  }
 
   const add = Bun.spawnSync(
     ["git", "-C", worktreeRoot, "worktree", "add", "--detach", "--quiet", baselineDir, baseSha],
     { stdout: "pipe", stderr: "pipe", env },
   );
   if (add.exitCode !== 0) {
-    cleanup();
+    if (existsSync(baselineDir)) cleanup();
     const err = add.stderr.toString().trim() || add.stdout.toString().trim();
     throw new Error(`Failed to prepare .prototype-baseline at ${baseSha}: git worktree add failed: ${err}`);
   }
@@ -648,15 +650,14 @@ function runSubcommand(argv: readonly string[]): number {
   }
 
   const runEnv = buildRunEnv(process.env, plan.head);
-  let cleanupBaseline: (() => void) | null = null;
-  if (jobs.some((job) => job.check === "bottom-app-bar-toolbar:check")) {
-    cleanupBaseline = preparePrototypeBaseline(plan.base, process.cwd(), runEnv);
-  }
 
-  try {
-    for (const job of jobs) {
-      const gate = gateOfJob(job);
-      const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
+  for (const job of jobs) {
+    const gate = gateOfJob(job);
+    const declaredEngines = gate === "browser" ? declaredEnginesOfCheck(job.check) : [];
+    const cleanupBaseline = job.check === "bottom-app-bar-toolbar:check"
+      ? preparePrototypeBaseline(plan.base, process.cwd(), runEnv)
+      : null;
+    try {
       const t0 = Date.now();
       const child = Bun.spawnSync(["sh", "-c", job.command], {
         stdout: "pipe",
@@ -679,11 +680,11 @@ function runSubcommand(argv: readonly string[]): number {
         if (err) console.error(err.split("\n").slice(-30).join("\n"));
         return child.exitCode;
       }
+    } finally {
+      cleanupBaseline?.();
     }
-    return 0;
-  } finally {
-    cleanupBaseline?.();
   }
+  return 0;
 }
 
 function renderSubcommand(argv: readonly string[]): number {
