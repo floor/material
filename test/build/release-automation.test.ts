@@ -713,7 +713,7 @@ describe("release-workflow size tables and Size line", () => {
     expect(quiet).toContain("over-threshold rows vs v3.20.0: none");
   });
 
-  test("forward-merge regenerates the tables in the merge commit and adds the Size line", async () => {
+  test("forward-merge keeps main's README.md and SIZES.md and adds the Size line", async () => {
     const fixture = await createFixtureRepo();
     try {
       const { work } = fixture;
@@ -733,11 +733,9 @@ describe("release-workflow size tables and Size line", () => {
         version: "3.20.0",
         npmLatestVersion: "3.20.0",
         push: false,
-        measureSize: async (cwd, context) => {
+        measureSize: async (_cwd, context) => {
           calls++;
           seen = context;
-          await writeFile(join(cwd, "README.md"), "# Material\nnew readme\n");
-          await writeFile(join(cwd, "SIZES.md"), "new sizes\n");
           return { sizeLine: "Size: 1,234 B packed (+100 B since v3.20.0)." };
         },
       });
@@ -746,8 +744,8 @@ describe("release-workflow size tables and Size line", () => {
       expect(calls).toBe(1);
       expect(seen).toEqual({ version: "3.20.0", branch: "forward-merge/v3.20.0", baseTag: "v3.20.0" });
       expect(result.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
-      expect(await git(work, "show", "HEAD:README.md")).toContain("new readme");
-      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("new sizes");
+      expect(await git(work, "show", "HEAD:README.md")).toContain("old readme");
+      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("old sizes");
       expect(result.parents).toHaveLength(2);
       expect(await git(work, "status", "--porcelain")).toBe("");
     } finally {
@@ -967,9 +965,18 @@ describe("forward-merge version-floor guard", () => {
     expect(belowMain.ok).toBe(false);
     if (!belowMain.ok) expect(belowMain.reason).toContain("below main's 3.20.1");
 
+    const equalMain = checkForwardMergeVersionFloor({
+      mergedVersion: "3.21.0",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+      npmLatestVersion: "3.21.0",
+    });
+    expect(equalMain.ok).toBe(false);
+    if (!equalMain.ok) expect(equalMain.reason).toContain("not above main's 3.21.0");
+
     const belowLatest = checkForwardMergeVersionFloor({
       mergedVersion: "3.20.1",
-      mainVersion: "3.20.1",
+      mainVersion: "3.20.0",
       nextVersion: "3.20.1",
       npmLatestVersion: "3.20.2",
     });
@@ -977,13 +984,13 @@ describe("forward-merge version-floor guard", () => {
     if (!belowLatest.ok) expect(belowLatest.reason).toContain("below npm latest 3.20.2");
 
     const belowNext = checkForwardMergeVersionFloor({
-      mergedVersion: "3.20.1",
+      mergedVersion: "3.20.2",
       mainVersion: "3.20.1",
       nextVersion: "3.21.0",
       npmLatestVersion: "3.20.1",
     });
     expect(belowNext.ok).toBe(false);
-    if (!belowNext.ok) expect(belowNext.reason).toContain("lower next package.json version from 3.21.0 to 3.20.1");
+    if (!belowNext.ok) expect(belowNext.reason).toContain("lower next package.json version from 3.21.0 to 3.20.2");
   });
 
   test("nextVersionAfterForwardMerge bumps after a minor, keeps a higher next, and refuses next not above published", () => {
@@ -1264,7 +1271,7 @@ describe("forward-merge carries the next minor version", () => {
       await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
       await writeFile(
         join(work, "CHANGELOG.md"),
-        "# Changelog\n\n## [Unreleased]\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
+        "# Changelog\n\n## [Unreleased]\n\n## [3.21.1] - 2026-12-21\n\n### Fixed\n\n- **Button**: Earlier fix in the same section. (#2006)\n- **Navigation rail**: A FAB rests at elevation 0. (#2007)\n",
       );
       await writeFile(join(work, "main-only.txt"), "main\n");
       await git(work, "add", "package.json", "CHANGELOG.md", "main-only.txt");
@@ -1287,6 +1294,138 @@ describe("forward-merge carries the next minor version", () => {
       expect(files).toContain(".changes/unreleased-item.md");
       const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
       expect(pkg.version).toBe("3.22.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("takes main's README.md and SIZES.md when they conflict, without rewriting them", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(join(work, "README.md"), "# Material\nnext readme\n");
+      await writeFile(join(work, "SIZES.md"), "next sizes\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "README.md", "SIZES.md", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(work, "README.md"), "# Material\nmain readme\n");
+      await writeFile(join(work, "SIZES.md"), "main sizes\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "README.md", "SIZES.md", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "push", "origin", "main");
+
+      let measured = 0;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        measureSize: async () => {
+          measured++;
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error(`expected merged result, got ${merged.status}`);
+      expect(measured).toBe(1);
+      expect(merged.prBody).toContain("Size: 1 B packed.");
+      expect(await readFile(join(work, "README.md"), "utf8")).toContain("main readme");
+      expect(await readFile(join(work, "SIZES.md"), "utf8")).toContain("main sizes");
+      const pkg = JSON.parse(await readFile(join(work, "package.json"), "utf8")) as { version: string };
+      expect(pkg.version).toBe("3.22.0");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("forward-merge measures against the newest release tag on main", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.22.0" }, null, 2) + "\n");
+      await writeFile(join(work, "next-only.txt"), "next\n");
+      await git(work, "add", "package.json", "next-only.txt");
+      await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+      await git(work, "push", "origin", "next");
+
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "package.json"), JSON.stringify({ name: "material", version: "3.21.1" }, null, 2) + "\n");
+      await writeFile(join(work, "main-only.txt"), "main\n");
+      await git(work, "add", "package.json", "main-only.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.1");
+      await git(work, "tag", "v3.21.1");
+      await git(work, "push", "origin", "main", "--tags");
+
+      let seen: { version: string; branch: string; baseTag: string | null } | undefined;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+        measureSize: async (_cwd, context) => {
+          seen = context;
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error("expected merged result");
+      expect(seen).toEqual({ version: "3.21.1", branch: "forward-merge/v3.21.1", baseTag: "v3.21.1" });
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("weekly-minor passes the newest release tag on main as the size base", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      await writeFile(join(work, "main-release.txt"), "3.21.0\n");
+      await git(work, "add", "main-release.txt");
+      await git(work, "commit", "-m", "release: bump material to 3.21.0");
+      await git(work, "tag", "v3.21.0");
+      await git(work, "push", "origin", "main", "--tags");
+      await git(work, "checkout", "next");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes", "feature.md"), "Section: Added\n\n**Button**: later feature (#9001)\n");
+      await git(work, "add", ".changes/feature.md");
+      await git(work, "commit", "-m", "feat(button): later feature");
+      await git(work, "push", "origin", "next");
+
+      let seen: { baseTag: string | null } | undefined;
+      const cut = await runWeeklyMinorInRepo({
+        cwd: work,
+        remote: "origin",
+        nextRef: "origin/next",
+        openReleaseBranches: [],
+        push: false,
+        prepare: async (...args: unknown[]) => {
+          const [cwd, version, context] = args as [string, string, { baseTag: string | null } | undefined];
+          seen = context;
+          const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8")) as { version: string };
+          pkg.version = version;
+          await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+          await git(cwd, "add", "package.json");
+          await git(cwd, "commit", "-m", `chore(release): ${version}`);
+          return { sizeLine: "Size: 1 B packed." };
+        },
+      });
+      expect(cut.status).toBe("cut");
+      expect(seen?.baseTag).toBe("v3.21.0");
     } finally {
       await rm(fixture.root, { recursive: true, force: true });
     }
