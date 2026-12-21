@@ -224,7 +224,8 @@ describe("merge evidence", () => {
     expect(shaRes.ok, shaRes.gaps.join("\n")).toBe(true);
     expect(shaRes.fullCi).toEqual(["12345678"]);
 
-    // 3. Full CI: lines with extra wording or trailing text still collect the run id.
+    // 3. Full CI: lines with extra wording or trailing text are refused even when the run id is green,
+    // while still collecting any 8+ digit run ids on that line.
     for (const fullCiLine of [
       "Full CI: CI run 22222222",
       "Full CI: 22222222 (all green)",
@@ -233,6 +234,17 @@ describe("merge evidence", () => {
       const res = await verifyEvidence(input({ body }));
       expect(res.ok, fullCiLine).toBe(false);
       expect(res.fullCi, fullCiLine).toEqual(["22222222"]);
+      expect(res.gaps.join("\n"), fullCiLine).toMatch(/malformed Full CI/i);
+    }
+    for (const fullCiLine of [
+      "Full CI: CI run 12345678",
+      "Full CI: 12345678 (all green)",
+      "Full CI: none",
+    ]) {
+      const body = gateLog(text => text.replace("Full CI: 12345678", fullCiLine));
+      const res = await verifyEvidence(input({ body }));
+      expect(res.ok, fullCiLine).toBe(false);
+      expect(res.gaps.join("\n"), fullCiLine).toMatch(/malformed Full CI/i);
     }
   });
 
