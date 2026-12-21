@@ -80,6 +80,7 @@ export interface AutoMergeDeps {
   readonly rebuildAndDispatch: (pr: ForwardMergePrInfo, version: string) => Promise<RebuildResult>;
   readonly mergePr: (prNumber: number, headSha: string) => Promise<void>;
   readonly dispatchNextCi: () => Promise<void>;
+  readonly dispatchNextConformanceExport: () => Promise<void>;
   readonly openIssue: (title: string, body: string) => Promise<void>;
 }
 
@@ -127,7 +128,29 @@ export async function runForwardMergeAutoMerge(
   let lastHeadSha: string | undefined;
   let merged = false;
   let dispatchedNextCi = false;
+  let dispatchedConformanceExport = false;
   let prefetchedPr: ForwardMergePrInfo | undefined;
+
+  const dispatchPostMergeWorkflows = async (): Promise<string[]> => {
+    const errors: string[] = [];
+    if (!dispatchedNextCi) {
+      dispatchedNextCi = true;
+      try {
+        await deps.dispatchNextCi();
+      } catch (err) {
+        errors.push(`ci.yml: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (!dispatchedConformanceExport) {
+      dispatchedConformanceExport = true;
+      try {
+        await deps.dispatchNextConformanceExport();
+      } catch (err) {
+        errors.push(`conformance-export.yml: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    return errors;
+  };
 
   const failLoudly = async (rawReason: string, headSha?: string): Promise<AutoMergeResult> => {
     const reason = redactSecrets(rawReason, redactTokens);
@@ -296,14 +319,8 @@ export async function runForwardMergeAutoMerge(
       }
       merged = true;
 
-      // Always start CI on next after a merge happened, even if post-merge verification finds a difference.
-      let dispatchError: string | undefined;
-      try {
-        dispatchedNextCi = true;
-        await deps.dispatchNextCi();
-      } catch (err) {
-        dispatchError = err instanceof Error ? err.message : String(err);
-      }
+      // Always start CI and conformance-export on next after a merge happened, even if post-merge verification finds a difference.
+      const dispatchErrors = await dispatchPostMergeWorkflows();
 
       if (afterMerge.parents[0] !== baseParent) {
         return await failLoudly(
@@ -315,21 +332,16 @@ export async function runForwardMergeAutoMerge(
           `post-merge check failed: merge commit ${afterMerge.sha} tree ${afterMerge.treeSha} differs from PR head tree ${pr.treeSha}`,
         );
       }
-      if (dispatchError) {
-        return await failLoudly(`post-merge CI dispatch on next failed: ${dispatchError}`);
+      if (dispatchErrors.length > 0) {
+        return await failLoudly(`post-merge workflow dispatch on next failed: ${dispatchErrors.join("; ")}`);
       }
 
       return { ok: true, mergedHeadSha: pr.headSha, rebuilds };
     }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (merged && !dispatchedNextCi) {
-      dispatchedNextCi = true;
-      try {
-        await deps.dispatchNextCi();
-      } catch {
-        // Still open the issue below.
-      }
+    if (merged) {
+      await dispatchPostMergeWorkflows();
     }
     return await failLoudly(
       merged ? `post-merge error: ${msg}` : `unexpected error: ${msg}`,
@@ -540,6 +552,9 @@ async function main(): Promise<void> {
     },
     async dispatchNextCi(): Promise<void> {
       await dispatchCiForReleaseBranch("next", null);
+    },
+    async dispatchNextConformanceExport(): Promise<void> {
+      await execCmd(["gh", "workflow", "run", "conformance-export.yml", "--ref", "next"]);
     },
     async openIssue(title: string, body: string): Promise<void> {
       await execCmd(["gh", "issue", "create", "--title", title, "--body", body, "--label", "bug"]);

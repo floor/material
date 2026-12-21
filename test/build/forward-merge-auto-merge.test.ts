@@ -262,6 +262,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
           mergedCalls.push({ prNumber, headSha });
         },
         dispatchNextCi: async () => { dispatchedNext += 1; },
+        dispatchNextConformanceExport: async () => {},
         openIssue: async (title: string, body: string) => { openedIssues.push({ title, body }); },
         ...overrides,
       };
@@ -410,6 +411,7 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
           mergedCalls.push({ prNumber, headSha });
         },
         dispatchNextCi: async () => { dispatchedNext += 1; },
+        dispatchNextConformanceExport: async () => {},
         openIssue: async (title: string, body: string) => { openedIssues.push({ title, body }); },
         ...overrides,
       };
@@ -756,6 +758,7 @@ if (args[0] === "api") {
       expect(calls).toContain(`statuses/${prHeadSha} -f state=success -f context=merge-evidence`);
       expect(calls).toContain(`pr merge 2050 --merge --match-head-commit ${prHeadSha} --delete-branch`);
       expect(calls).toContain("workflow run ci.yml --ref next");
+      expect(calls).toContain("workflow run conformance-export.yml --ref next");
     } finally {
       await rm(fixture.dir, { recursive: true, force: true });
       await rm(scratch, { recursive: true, force: true });
@@ -1021,6 +1024,7 @@ if (args[0] === "api") {
       const calls = await readFile(logFile, "utf8");
       expect(calls).toContain(`pr merge 2050 --merge --match-head-commit ${finalState.headSha} --delete-branch`);
       expect(calls).toContain("workflow run ci.yml --ref next");
+      expect(calls).toContain("workflow run conformance-export.yml --ref next");
     } finally {
       server?.stop(true);
       await rm(fixture.dir, { recursive: true, force: true });
@@ -1154,6 +1158,148 @@ if (args[0] === "api") {
       const calls = await readFile(logFile, "utf8");
       expect(calls).toContain("issue create");
       expect(calls).not.toContain("workflow run ci.yml --ref next");
+      expect(calls).not.toContain("workflow run conformance-export.yml --ref next");
+    } finally {
+      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  test("e2e conformance-export dispatch failure: real entry script still dispatches ci.yml, opens issue, and exits non-zero", async () => {
+    const fixture = await setupReleaseFixture({
+      baseVersion: "3.20.2",
+      mainVersion: "3.21.0",
+      nextVersion: "3.21.0",
+    });
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-export-fail-"));
+    try {
+      const originBare = join(scratch, "origin.git");
+      await git(scratch, ["clone", "--bare", fixture.dir, originBare]);
+      const work = join(scratch, "work");
+      await git(scratch, ["clone", originBare, work]);
+      await git(work, ["config", "user.name", "github-actions[bot]"]);
+      await git(work, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+      await git(work, ["fetch", "origin", "main", "next", "--tags"]);
+
+      const fm = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.0",
+        npmLatestVersion: "3.21.0",
+        push: true,
+      });
+      expect(fm.status).toBe("merged");
+      if (fm.status !== "merged") return;
+      const prHeadSha = fm.headSha;
+      const prTreeSha = await git(work, ["rev-parse", `${prHeadSha}^{tree}`]);
+      await git(work, ["checkout", "next"]);
+
+      const fakeBin = join(scratch, "bin");
+      await Bun.write(join(fakeBin, ".keep"), "");
+      const logFile = join(scratch, "gh-calls.log");
+      const mergedShaFile = join(scratch, "merged-next.sha");
+      const fakeGh = join(fakeBin, "gh");
+      const fakeGhScript = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
+const originBare = ${JSON.stringify(originBare)};
+const prHead = ${JSON.stringify(prHeadSha)};
+const prTree = ${JSON.stringify(prTreeSha)};
+const nextSha = ${JSON.stringify(fixture.nextSha)};
+const mainSha = ${JSON.stringify(fixture.mainSha)};
+const mergedShaFile = ${JSON.stringify(mergedShaFile)};
+function gitOut(a) {
+  const p = Bun.spawnSync(["git", ...a], { cwd: originBare, stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+  return p.stdout.toString().trim();
+}
+if (args[0] === "api") {
+  const path = args.find(a => a.startsWith("repos/")) ?? "";
+  if (path.endsWith("/pulls/2050")) {
+    let mergeCommitSha = null;
+    try { mergeCommitSha = readFileSync(mergedShaFile, "utf8").trim(); } catch {}
+    console.log(JSON.stringify({
+      number: 2050, state: mergeCommitSha ? "closed" : "open",
+      merged: Boolean(mergeCommitSha),
+      merge_commit_sha: mergeCommitSha,
+      base: { ref: "next" },
+      head: { ref: "forward-merge/v3.21.0", sha: prHead },
+      user: { login: "github-actions[bot]" },
+    }));
+  } else if (path.includes("/git/commits/")) {
+    const sha = path.split("/").pop();
+    const tree = gitOut(["rev-parse", sha + "^{tree}"]);
+    const parents = gitOut(["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map(s => ({ sha: s }));
+    console.log(JSON.stringify({ sha, tree: { sha: tree }, parents }));
+  } else if (path.includes("/commits/" + prHead)) {
+    console.log(JSON.stringify({
+      author: { login: "github-actions[bot]" },
+      parents: [{ sha: nextSha }, { sha: mainSha }],
+      commit: { tree: { sha: prTree }, verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\\nfake\\n-----END PGP SIGNATURE-----" } },
+    }));
+  } else if (path.endsWith("/git/ref/heads/next")) {
+    console.log(JSON.stringify({ object: { sha: nextSha } }));
+  } else if (path.includes("/actions/workflows/ci.yml/runs")) {
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+  } else if (path.includes("/actions/runs/50800001/jobs")) {
+    console.log(JSON.stringify({ jobs: [
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ] }));
+  } else if (path.includes("/contents/.github/workflows/ci.yml")) {
+    console.log("on:\\n  workflow_dispatch:\\n");
+  } else if (path.includes("/statuses/")) {
+    console.log(JSON.stringify({ state: "success" }));
+  } else {
+    throw new Error("unexpected gh api: " + path);
+  }
+} else if (args[0] === "pr" && args[1] === "merge") {
+  gitOut(["update-ref", "refs/heads/next", prHead]);
+  writeFileSync(mergedShaFile, prHead);
+} else if (args[0] === "workflow" && args[1] === "run") {
+  if (args[2] === "conformance-export.yml") {
+    console.error("HTTP 500 conformance-export dispatch failed");
+    process.exit(1);
+  }
+} else if (args[0] === "issue" && args[1] === "create") {
+  // recorded
+} else {
+  throw new Error("unexpected gh command: " + args.join(" "));
+}
+`;
+      await writeFile(fakeGh, fakeGhScript, "utf8");
+      await chmod(fakeGh, 0o755);
+
+      const scriptPath = resolve(root, "scripts/release/auto-merge-forward-merge.ts");
+      const run = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          RELEASE_VERSION: "3.21.0",
+          PR_NUMBER: "2050",
+          GITHUB_REPOSITORY: "floor/material",
+          AUTO_MERGE_POLL_MS: "10",
+        },
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(run.stdout).text(),
+        new Response(run.stderr).text(),
+        run.exited,
+      ]);
+      expect(exitCode, `stdout:\n${stdout}\nstderr:\n${stderr}`).not.toBe(0);
+      const calls = await readFile(logFile, "utf8");
+      expect(calls).toContain("workflow run ci.yml --ref next");
+      expect(calls).toContain("workflow run conformance-export.yml --ref next");
+      expect(calls).toContain("issue create");
     } finally {
       await rm(fixture.dir, { recursive: true, force: true });
       await rm(scratch, { recursive: true, force: true });
@@ -1207,6 +1353,7 @@ if (args[0] === "api") {
         },
         mergePr: async (prNumber, headSha) => { mergedCalls.push({ prNumber, headSha }); },
         dispatchNextCi: async () => {},
+        dispatchNextConformanceExport: async () => {},
         openIssue: async () => {},
       },
     );
@@ -1350,6 +1497,8 @@ if (args[0] === "pr" && args[1] === "list") {
     const pub = readFileSyncUtf8(resolve(root, ".github/workflows/publish.yml"));
     expect(pub).not.toMatch(/pr_num=\$\(gh pr list/);
     expect(pub).toMatch(/bun scripts\/release\/forward-merge\.ts/);
+    const ce = readFileSyncUtf8(resolve(root, ".github/workflows/conformance-export.yml"));
+    expect(ce).toMatch(/workflow_dispatch:/);
     const meSrc = readFileSyncUtf8(resolve(root, "scripts/merge-evidence.ts"));
     expect(meSrc).not.toContain("x-access-token");
   });
