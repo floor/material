@@ -746,8 +746,10 @@ describe("release-workflow size tables and Size line", () => {
       expect(calls).toBe(1);
       expect(seen).toEqual({ version: "3.20.0", branch: "forward-merge/v3.20.0", baseTag: "v3.20.0" });
       expect(result.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
-      expect(await git(work, "show", "HEAD:README.md")).toContain("new readme");
-      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("new sizes");
+      // README.md and SIZES.md are taken from main (not re-measured into the commit)
+      // so the forward-merge tree stays deterministic across runs.
+      expect(await git(work, "show", "HEAD:README.md")).toContain("old readme");
+      expect(await git(work, "show", "HEAD:SIZES.md")).toContain("old sizes");
       expect(result.parents).toHaveLength(2);
       expect(await git(work, "status", "--porcelain")).toBe("");
     } finally {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { verifyEvidence, type EvidenceInput, type MergeEvidenceRules } from "../../scripts/merge-evidence";
@@ -54,11 +54,14 @@ async function setupReleaseFixture(opts: {
   await git(dir, ["init", "-b", "main"]);
   await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.baseVersion }, null, 2) + "\n");
   await writeFile(join(dir, "CHANGELOG.md"), `# Changelog\n\n## [${opts.baseVersion}] - 2026-12-20\n\n### Fixed\n\n- Base fix.\n`);
+  await writeFile(join(dir, "README.md"), "# Material\nbase readme\n");
+  await writeFile(join(dir, "SIZES.md"), "base sizes\n");
   await writeFile(join(dir, "shared.txt"), "base\n");
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", "chore: base"]);
   await git(dir, ["checkout", "-b", "next"]);
   await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.nextVersion }, null, 2) + "\n");
+  await writeFile(join(dir, "README.md"), "# Material\nnext readme\n");
   if (opts.shippedFragment) {
     await Bun.write(join(dir, ".changes", opts.shippedFragment.name), opts.shippedFragment.content);
   }
@@ -71,6 +74,8 @@ async function setupReleaseFixture(opts: {
 
   await git(dir, ["checkout", "main"]);
   await writeFile(join(dir, "package.json"), JSON.stringify({ name: "material", version: opts.mainVersion }, null, 2) + "\n");
+  await writeFile(join(dir, "README.md"), `# Material\nrelease ${opts.mainVersion} readme\n`);
+  await writeFile(join(dir, "SIZES.md"), `release ${opts.mainVersion} sizes\n`);
   const entry = opts.shippedFragment?.changelogEntry ?? `- Release ${opts.mainVersion} change.`;
   await writeFile(
     join(dir, "CHANGELOG.md"),
@@ -82,145 +87,52 @@ async function setupReleaseFixture(opts: {
   await git(dir, ["add", "."]);
   await git(dir, ["commit", "-m", `release: ${opts.mainVersion}`]);
   const mainSha = await git(dir, ["rev-parse", "HEAD"]);
+  await git(dir, ["tag", `v${opts.mainVersion}`, mainSha]);
   return { dir, mainSha, nextSha };
 }
 
-const GREEN_JOBS = [
-  { name: "changes", conclusion: "success" },
-  { name: "static", conclusion: "success" },
-  { name: "tests", conclusion: "success" },
-  { name: "build", conclusion: "success" },
-  { name: "package", conclusion: "success" },
-  { name: "browser (host-01)", conclusion: "success" },
-  { name: "comparator (material-elements)", conclusion: "success" },
-  { name: "ci-ok", conclusion: "success" },
-];
-
-function makeBotEvidenceInput(params: {
-  version: string;
-  headSha: string;
-  treeSha: string;
-  nextSha: string;
-  mainSha: string;
-  reproduce: EvidenceInput["reproduceForwardMergeTree"];
-  prUserLogin?: string;
-  verified?: boolean;
-  signature?: string;
-  ciConclusion?: string;
-}): EvidenceInput {
-  const branch = `forward-merge/v${params.version}`;
-  return {
-    rules,
-    head: params.headSha,
-    pull: {
-      number: 2050,
-      state: "open",
-      draft: false,
-      author_association: "NONE",
-      base: { ref: "next", sha: params.nextSha },
-      head: { ref: branch, sha: params.headSha, repo: { full_name: "floor/material" } },
-      user: { login: params.prUserLogin ?? "github-actions[bot]" },
-      commits: 1,
-      changed_files: 3,
-    },
-    branchTip: params.nextSha,
-    changedFiles: ["package.json", "CHANGELOG.md"],
-    headRuns: [
-      {
-        id: 50800001,
-        name: "CI",
-        path: ".github/workflows/ci.yml",
-        event: "workflow_dispatch",
-        head_branch: branch,
-        head_sha: params.headSha,
-        status: "completed",
-        conclusion: params.ciConclusion ?? "success",
-      },
-    ],
-    commits: [
-      {
-        sha: params.headSha,
-        parents: [{ sha: params.nextSha }, { sha: params.mainSha }],
-        author: { login: "github-actions[bot]" },
-        commit: {
-          message: `chore(release): forward-merge v${params.version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`,
-          tree: { sha: params.treeSha },
-          verification: {
-            verified: params.verified ?? true,
-            reason: (params.verified ?? true) ? "valid" : "unsigned",
-            signature: params.signature ?? "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
-          },
-        },
-      },
-    ],
-    comments: [],
-    reviews: [],
-    compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
-    run: () => ({
-      id: 50800001,
-      name: "CI",
-      path: ".github/workflows/ci.yml",
-      event: "workflow_dispatch",
-      head_branch: branch,
-      head_sha: params.headSha,
-      status: "completed",
-      conclusion: params.ciConclusion ?? "success",
-    }),
-    runJobs: () => GREEN_JOBS,
-    reproduceForwardMergeTree: params.reproduce,
-  };
-}
-
 describe("after-release automated forward-merge (points 2 & 3)", () => {
-  test("3.21.0 minor fixture: reproduces identical tree and merge-evidence accepts the verified bot PR without human signatures", async () => {
-    const fixture = await setupReleaseFixture({
+  test("3.21.0 minor fixture and 3.21.1 patch fixture reproduce identical trees and take README/SIZES from main", async () => {
+    const f3210 = await setupReleaseFixture({
       baseVersion: "3.20.2",
       mainVersion: "3.21.0",
       nextVersion: "3.21.0",
     });
     try {
       const merged = await runForwardMergeInRepo({
-        cwd: fixture.dir,
+        cwd: f3210.dir,
         remote: "origin",
-        mainRef: fixture.mainSha,
-        nextRef: fixture.nextSha,
+        mainRef: f3210.mainSha,
+        nextRef: f3210.nextSha,
         version: "3.21.0",
         npmLatestVersion: "3.21.0",
         push: false,
       });
       expect(merged.status).toBe("merged");
       if (merged.status !== "merged") return;
-      const headTree = await git(fixture.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
-      const pkg = JSON.parse(await readFile(join(fixture.dir, "package.json"), "utf8")) as { version: string };
-      expect(pkg.version).toBe("3.22.0");
+      const headTree = await git(f3210.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
+      expect(JSON.parse(await readFile(join(f3210.dir, "package.json"), "utf8")).version).toBe("3.22.0");
+      expect(await git(f3210.dir, ["show", `${merged.headSha}:README.md`])).toContain("release 3.21.0 readme");
 
-      const reproduced = await reproduceForwardMergeTreeInRepo({
-        cwd: fixture.dir,
+      const r1 = await reproduceForwardMergeTreeInRepo({
+        cwd: f3210.dir,
         version: "3.21.0",
-        baseParent: fixture.nextSha,
-        mainParent: fixture.mainSha,
+        baseParent: f3210.nextSha,
+        mainParent: f3210.mainSha,
       });
-      expect(reproduced.ok).toBe(true);
-      if (!reproduced.ok) return;
-      expect(reproduced.tree).toBe(headTree);
-
-      const ev = await verifyEvidence(makeBotEvidenceInput({
+      const r2 = await reproduceForwardMergeTreeInRepo({
+        cwd: f3210.dir,
         version: "3.21.0",
-        headSha: merged.headSha,
-        treeSha: headTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        reproduce: async () => reproduced,
-      }));
-      expect(ev.ok, ev.gaps.join("\n")).toBe(true);
-      expect(ev.gaps).toEqual([]);
+        baseParent: f3210.nextSha,
+        mainParent: f3210.mainSha,
+      });
+      expect(r1).toEqual({ ok: true, tree: headTree });
+      expect(r2).toEqual({ ok: true, tree: headTree });
     } finally {
-      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(f3210.dir, { recursive: true, force: true });
     }
-  });
 
-  test("3.21.1 patch fixture: keeps next at 3.22.0, drops shipped fragment, reproduces identical tree, and merge-evidence accepts", async () => {
-    const fixture = await setupReleaseFixture({
+    const f3211 = await setupReleaseFixture({
       baseVersion: "3.21.0",
       mainVersion: "3.21.1",
       nextVersion: "3.22.0",
@@ -232,237 +144,426 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     });
     try {
       const merged = await runForwardMergeInRepo({
-        cwd: fixture.dir,
+        cwd: f3211.dir,
         remote: "origin",
-        mainRef: fixture.mainSha,
-        nextRef: fixture.nextSha,
+        mainRef: f3211.mainSha,
+        nextRef: f3211.nextSha,
         version: "3.21.1",
         npmLatestVersion: "3.21.1",
         push: false,
       });
       expect(merged.status).toBe("merged");
       if (merged.status !== "merged") return;
-      const headTree = await git(fixture.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
-      const pkg = JSON.parse(await readFile(join(fixture.dir, "package.json"), "utf8")) as { version: string };
-      expect(pkg.version).toBe("3.22.0");
-
+      const headTree = await git(f3211.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
+      expect(JSON.parse(await readFile(join(f3211.dir, "package.json"), "utf8")).version).toBe("3.22.0");
       const reproduced = await reproduceForwardMergeTreeInRepo({
-        cwd: fixture.dir,
+        cwd: f3211.dir,
         version: "3.21.1",
-        baseParent: fixture.nextSha,
-        mainParent: fixture.mainSha,
+        baseParent: f3211.nextSha,
+        mainParent: f3211.mainSha,
       });
       expect(reproduced).toEqual({ ok: true, tree: headTree });
-
-      const ev = await verifyEvidence(makeBotEvidenceInput({
-        version: "3.21.1",
-        headSha: merged.headSha,
-        treeSha: headTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        reproduce: async () => reproduced,
-      }));
-      expect(ev.ok, ev.gaps.join("\n")).toBe(true);
     } finally {
-      await rm(fixture.dir, { recursive: true, force: true });
+      await rm(f3211.dir, { recursive: true, force: true });
     }
+  }, 30_000);
+
+  test("merge-evidence marks a verified bot forward-merge PR pending ('checked by the auto-merge workflow')", async () => {
+    const headSha = "4444444444444444444444444444444444444444";
+    const nextSha = "1111111111111111111111111111111111111111";
+    const mainSha = "3333333333333333333333333333333333333333";
+    const ev = await verifyEvidence({
+      rules,
+      head: headSha,
+      pull: {
+        number: 2050,
+        state: "open",
+        draft: false,
+        author_association: "NONE",
+        base: { ref: "next", sha: nextSha },
+        head: { ref: "forward-merge/v3.21.1", sha: headSha, repo: { full_name: "floor/material" } },
+        user: { login: "github-actions[bot]" },
+      },
+      branchTip: nextSha,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [
+        {
+          sha: headSha,
+          parents: [{ sha: nextSha }, { sha: mainSha }],
+          author: { login: "github-actions[bot]" },
+          commit: {
+            message: "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge",
+            verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+          },
+        },
+      ],
+      comments: [],
+      reviews: [],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => null,
+      runJobs: () => null,
+    });
+    expect(ev.pending).toBe(true);
+    expect(ev.ok).toBe(false);
+    expect(ev.gaps).toEqual(["checked by the auto-merge workflow"]);
   });
 
-  test("planted refusals in merge-evidence: extra byte in tree, unsigned commit, wrong PR opener, and red CI", async () => {
+  test("planted refusals in auto-merge: bad parent 2 (not tag / not on main), extra tree byte, unsigned, wrong opener, red CI, next moved, conflict, and post-merge mismatch", async () => {
+    const nextSha1 = "1111111111111111111111111111111111111111";
+    const nextSha2 = "2222222222222222222222222222222222222222";
+    const mainSha = "3333333333333333333333333333333333333333";
+    const rogueSha = "9999999999999999999999999999999999999999";
+    const headSha1 = "4444444444444444444444444444444444444444";
+    const headSha2 = "5555555555555555555555555555555555555555";
+    const treeSha = "6666666666666666666666666666666666666666";
+    const badTreeSha = "7777777777777777777777777777777777777777";
+    const mergeCommitSha = "8888888888888888888888888888888888888888";
+
+    const baseOpts: AutoMergeOptions = { version: "3.21.1", prNumber: 2050, maxRebuilds: 2 };
+
+    const makeDeps = (overrides: Partial<AutoMergeDeps> = {}) => {
+      const mergedCalls: Array<{ prNumber: number; headSha: string }> = [];
+      const statuses: Array<{ headSha: string; state: string; description: string }> = [];
+      const openedIssues: Array<{ title: string; body: string }> = [];
+      let dispatchedNext = 0;
+      return {
+        mergedCalls,
+        statuses,
+        openedIssues,
+        get dispatchedNext() { return dispatchedNext; },
+        readPr: async () => ({
+          number: 2050,
+          state: "open",
+          baseRef: "next",
+          headRef: "forward-merge/v3.21.1",
+          headSha: headSha1,
+          treeSha,
+          userLogin: "github-actions[bot]",
+          authorLogin: "github-actions[bot]",
+          verified: true,
+          signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----",
+          parents: [nextSha1, mainSha],
+        }),
+        readNextTip: async () => nextSha1,
+        readNextTipCommit: async () => ({
+          sha: mergeCommitSha,
+          treeSha,
+          parents: [nextSha1, headSha1],
+        }),
+        readTagCommit: async () => mainSha,
+        isAncestorOfMain: async () => true,
+        waitForCi: async () => ({ ok: true as const, runId: 50800001 }),
+        reproduceTree: async () => ({ ok: true as const, tree: treeSha }),
+        setMergeEvidenceStatus: async (headSha: string, state: "success" | "failure", description: string) => {
+          statuses.push({ headSha, state, description });
+        },
+        rebuildAndDispatch: async () => ({ ok: true as const, headSha: headSha2, nextParent: nextSha2 }),
+        mergePr: async (prNumber: number, headSha: string) => {
+          mergedCalls.push({ prNumber, headSha });
+        },
+        dispatchNextCi: async () => { dispatchedNext += 1; },
+        openIssue: async (title: string, body: string) => { openedIssues.push({ title, body }); },
+        ...overrides,
+      };
+    };
+
+    // Happy path
+    const happyDeps = makeDeps();
+    const happy = await runForwardMergeAutoMerge(baseOpts, happyDeps);
+    expect(happy.ok).toBe(true);
+    expect(happyDeps.statuses).toEqual([
+      { headSha: headSha1, state: "success", description: "Verified forward-merge bot commit and reproduced tree" },
+    ]);
+    expect(happyDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha1 }]);
+    expect(happyDeps.dispatchedNext).toBe(1);
+
+    // 1a. Security refusal: parent 2 is NOT tag v3.21.1 commit
+    const badTagParent = makeDeps({ readTagCommit: async () => rogueSha });
+    const rBadTag = await runForwardMergeAutoMerge(baseOpts, badTagParent);
+    expect(rBadTag.ok).toBe(false);
+    expect(badTagParent.mergedCalls).toEqual([]);
+    expect(badTagParent.statuses[0]?.state).toBe("failure");
+    expect(rBadTag.ok ? "" : rBadTag.reason).toMatch(/not tag v3\.21\.1 commit/);
+
+    // 1b. Security refusal: parent 2 is NOT on main
+    const notOnMain = makeDeps({ isAncestorOfMain: async () => false });
+    const rNotMain = await runForwardMergeAutoMerge(baseOpts, notOnMain);
+    expect(rNotMain.ok).toBe(false);
+    expect(notOnMain.mergedCalls).toEqual([]);
+    expect(rNotMain.ok ? "" : rNotMain.reason).toMatch(/not an ancestor of main/);
+
+    // 2. Extra byte in tree -> refused
+    const extraByte = makeDeps({ reproduceTree: async () => ({ ok: true, tree: badTreeSha }) });
+    const rExtra = await runForwardMergeAutoMerge(baseOpts, extraByte);
+    expect(rExtra.ok).toBe(false);
+    expect(extraByte.mergedCalls).toEqual([]);
+    expect(rExtra.ok ? "" : rExtra.reason).toMatch(/tree mismatch/);
+
+    // 3. Unsigned commit -> refused
+    const unsigned = makeDeps({
+      readPr: async () => ({ ...(await makeDeps().readPr(2050)), verified: false, signature: "" }),
+    });
+    const rUnsigned = await runForwardMergeAutoMerge(baseOpts, unsigned);
+    expect(rUnsigned.ok).toBe(false);
+    expect(unsigned.mergedCalls).toEqual([]);
+
+    // 4. Wrong PR opener -> refused
+    const wrongOpener = makeDeps({
+      readPr: async () => ({ ...(await makeDeps().readPr(2050)), userLogin: "someone-else" }),
+    });
+    const rOpener = await runForwardMergeAutoMerge(baseOpts, wrongOpener);
+    expect(rOpener.ok).toBe(false);
+    expect(wrongOpener.mergedCalls).toEqual([]);
+
+    // 5. Red CI -> refused
+    const redCi = makeDeps({ waitForCi: async () => ({ ok: false, reason: "ci-ok failed" }) });
+    const rRed = await runForwardMergeAutoMerge(baseOpts, redCi);
+    expect(rRed.ok).toBe(false);
+    expect(redCi.mergedCalls).toEqual([]);
+
+    // 6. next moved -> rebuilds and merges new head; conflict on rebuild -> refused + issue
+    let curHead = headSha1;
+    let curParent = nextSha1;
+    const movedDeps = makeDeps({
+      readPr: async () => ({ ...(await makeDeps().readPr(2050)), headSha: curHead, parents: [curParent, mainSha] }),
+      readNextTip: async () => nextSha2,
+      readNextTipCommit: async () => ({ sha: mergeCommitSha, treeSha, parents: [nextSha2, headSha2] }),
+      rebuildAndDispatch: async () => {
+        curHead = headSha2;
+        curParent = nextSha2;
+        return { ok: true, headSha: headSha2, nextParent: nextSha2 };
+      },
+    });
+    const rMoved = await runForwardMergeAutoMerge(baseOpts, movedDeps);
+    expect(rMoved.ok).toBe(true);
+    expect(movedDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
+
+    const conflictDeps = makeDeps({
+      readNextTip: async () => nextSha2,
+      rebuildAndDispatch: async () => ({ ok: false, reason: "merge conflict on conformance/matrix" }),
+    });
+    const rConflict = await runForwardMergeAutoMerge(baseOpts, conflictDeps);
+    expect(rConflict.ok).toBe(false);
+    expect(conflictDeps.mergedCalls).toEqual([]);
+    expect(conflictDeps.openedIssues.length).toBe(1);
+
+    // 7. Post-merge verification mismatch -> opens issue and fails
+    const postMismatch = makeDeps({
+      readNextTipCommit: async () => ({ sha: mergeCommitSha, treeSha: badTreeSha, parents: [nextSha1, headSha1] }),
+    });
+    const rPost = await runForwardMergeAutoMerge(baseOpts, postMismatch);
+    expect(rPost.ok).toBe(false);
+    expect(postMismatch.openedIssues.length).toBe(1);
+    expect(rPost.ok ? "" : rPost.reason).toMatch(/post-merge check failed/);
+  });
+
+  test("real 3.21.1 parents: 887ff4410 + d4b82d2ef reproduces identical tree twice; 9fe6802d7 + d4b82d2ef refuses loudly naming conflicting files", async () => {
+    const main3211 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
+    const nextPreBump = "887ff441083bda331401032ea8489aa259df3e4d";
+    const nextConflict = "9fe6802d7f738bd06d6bc80e8fd7a353dc918381";
+
+    // 887ff4410 still carried 3.21.0 (before #2012 bumped next to 3.22.0), so the
+    // version guard refuses it as version-regression; once next carries 3.22.0 on top
+    // of 887ff4410, merging d4b82d2ef succeeds cleanly and reproduces the same tree twice.
+    const unbumped = await reproduceForwardMergeTreeInRepo({
+      cwd: root,
+      version: "3.21.1",
+      baseParent: nextPreBump,
+      mainParent: main3211,
+    });
+    expect(unbumped.ok).toBe(false);
+    if (!unbumped.ok) expect(unbumped.reason).toMatch(/version-regression/);
+
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-3211-repro-"));
+    try {
+      const cloneDir = join(scratch, "repo");
+      await git(root, ["clone", "--shared", "--no-checkout", root, cloneDir]);
+      await git(cloneDir, ["checkout", "--detach", nextPreBump]);
+      const pkgRaw = await readFile(join(cloneDir, "package.json"), "utf8");
+      await writeFile(join(cloneDir, "package.json"), pkgRaw.replace('"version": "3.21.0"', '"version": "3.22.0"'));
+      await git(cloneDir, ["add", "package.json"]);
+      await git(cloneDir, ["commit", "-m", "chore: bump next to 3.22.0"]);
+      const bumpedNext = await git(cloneDir, ["rev-parse", "HEAD"]);
+
+      const run1 = await reproduceForwardMergeTreeInRepo({
+        cwd: cloneDir,
+        version: "3.21.1",
+        baseParent: bumpedNext,
+        mainParent: main3211,
+      });
+      const run2 = await reproduceForwardMergeTreeInRepo({
+        cwd: cloneDir,
+        version: "3.21.1",
+        baseParent: bumpedNext,
+        mainParent: main3211,
+      });
+      expect(run1.ok, run1.ok ? "" : run1.reason).toBe(true);
+      expect(run2.ok, run2.ok ? "" : run2.reason).toBe(true);
+      if (run1.ok && run2.ok) {
+        expect(run1.tree).toBe(run2.tree);
+      }
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+
+    // Conflicting merge on real parents 9fe6802d7 (next, 3.22.0) + d4b82d2ef (v3.21.1 main)
+    const conflict = await reproduceForwardMergeTreeInRepo({
+      cwd: root,
+      version: "3.21.1",
+      baseParent: nextConflict,
+      mainParent: main3211,
+    });
+    expect(conflict.ok).toBe(false);
+    if (!conflict.ok) {
+      expect(conflict.reason).toMatch(/conflict/i);
+      expect(conflict.reason).toMatch(/conformance\/matrix/);
+    }
+  }, 30_000);
+
+  test("real entry script end-to-end in a fresh clone against a fake gh binary (zero injection)", async () => {
     const fixture = await setupReleaseFixture({
       baseVersion: "3.20.2",
       mainVersion: "3.21.0",
       nextVersion: "3.21.0",
     });
+    const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-e2e-"));
     try {
-      const merged = await runForwardMergeInRepo({
-        cwd: fixture.dir,
+      const originBare = join(scratch, "origin.git");
+      await git(scratch, ["clone", "--bare", fixture.dir, originBare]);
+      const work = join(scratch, "work");
+      await git(scratch, ["clone", originBare, work]);
+      await git(work, ["config", "user.name", "github-actions[bot]"]);
+      await git(work, ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
+      await git(work, ["fetch", "origin", "main", "next", "--tags"]);
+
+      // Produce a real forward-merge commit and push it to origin
+      const fm = await runForwardMergeInRepo({
+        cwd: work,
         remote: "origin",
-        mainRef: fixture.mainSha,
-        nextRef: fixture.nextSha,
+        mainRef: "origin/main",
+        nextRef: "origin/next",
         version: "3.21.0",
         npmLatestVersion: "3.21.0",
-        push: false,
+        push: true,
       });
-      expect(merged.status).toBe("merged");
-      if (merged.status !== "merged") return;
-      const cleanTree = await git(fixture.dir, ["rev-parse", `${merged.headSha}^{tree}`]);
+      expect(fm.status).toBe("merged");
+      if (fm.status !== "merged") return;
+      const prHeadSha = fm.headSha;
+      const prTreeSha = await git(work, ["rev-parse", `${prHeadSha}^{tree}`]);
 
-      // Plant one extra byte in the bot's tree
-      await writeFile(join(fixture.dir, "shared.txt"), "base!\n");
-      await git(fixture.dir, ["add", "shared.txt"]);
-      await git(fixture.dir, ["commit", "--amend", "--no-edit"]);
-      const tamperedSha = await git(fixture.dir, ["rev-parse", "HEAD"]);
-      const tamperedTree = await git(fixture.dir, ["rev-parse", `${tamperedSha}^{tree}`]);
-      expect(tamperedTree).not.toBe(cleanTree);
+      // Switch work checkout back to next (simulating forward-merge-auto-merge.yml running from next)
+      await git(work, ["checkout", "next"]);
 
-      // 1. One extra changed byte in the bot's tree -> refused
-      const extraByte = await verifyEvidence(makeBotEvidenceInput({
-        version: "3.21.0",
-        headSha: tamperedSha,
-        treeSha: tamperedTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        reproduce: async () => ({ ok: true, tree: cleanTree }),
-      }));
-      expect(extraByte.ok).toBe(false);
-      expect(extraByte.gaps.join("\n")).toMatch(/tree mismatch/i);
+      // Build a fake `gh` executable that logs calls and executes the real merge into origin/next
+      const fakeBin = join(scratch, "bin");
+      await Bun.write(join(fakeBin, ".keep"), "");
+      const logFile = join(scratch, "gh-calls.log");
+      const fakeGh = join(fakeBin, "gh");
+      const fakeGhScript = `#!/usr/bin/env bun
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(${JSON.stringify(logFile)}, args.join(" ") + "\\n");
 
-      // 2. Unsigned commit -> refused
-      const unsigned = await verifyEvidence(makeBotEvidenceInput({
-        version: "3.21.0",
-        headSha: merged.headSha,
-        treeSha: cleanTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        verified: false,
-        signature: "",
-        reproduce: async () => ({ ok: true, tree: cleanTree }),
-      }));
-      expect(unsigned.ok).toBe(false);
+const originBare = ${JSON.stringify(originBare)};
+const workDir = ${JSON.stringify(work)};
+const prHead = ${JSON.stringify(prHeadSha)};
+const prTree = ${JSON.stringify(prTreeSha)};
+const nextSha = ${JSON.stringify(fixture.nextSha)};
+const mainSha = ${JSON.stringify(fixture.mainSha)};
+const mergedShaFile = ${JSON.stringify(join(scratch, "merged-next.sha"))};
 
-      // 3. PR opened by someone else from the same branch name -> refused
-      const wrongOpener = await verifyEvidence(makeBotEvidenceInput({
-        version: "3.21.0",
-        headSha: merged.headSha,
-        treeSha: cleanTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        prUserLogin: "someone-else",
-        reproduce: async () => ({ ok: true, tree: cleanTree }),
-      }));
-      expect(wrongOpener.ok).toBe(false);
+function gitOut(cwd, a) {
+  const p = Bun.spawnSync(["git", ...a], { cwd, stdout: "pipe", stderr: "pipe" });
+  if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+  return p.stdout.toString().trim();
+}
 
-      // 4. Red CI check -> refused
-      const redCi = await verifyEvidence(makeBotEvidenceInput({
-        version: "3.21.0",
-        headSha: merged.headSha,
-        treeSha: cleanTree,
-        nextSha: fixture.nextSha,
-        mainSha: fixture.mainSha,
-        ciConclusion: "failure",
-        reproduce: async () => ({ ok: true, tree: cleanTree }),
-      }));
-      expect(redCi.ok).toBe(false);
-      expect(redCi.gaps.join("\n")).toMatch(/CI run/i);
+if (args[0] === "api") {
+  const path = args.find(a => a.startsWith("repos/")) ?? "";
+  if (path.endsWith("/pulls/2050")) {
+    console.log(JSON.stringify({
+      number: 2050, state: "open",
+      base: { ref: "next" },
+      head: { ref: "forward-merge/v3.21.0", sha: prHead },
+      user: { login: "github-actions[bot]" },
+    }));
+  } else if (path.includes("/git/commits/")) {
+    const sha = path.split("/").pop();
+    const tree = gitOut(originBare, ["rev-parse", sha + "^{tree}"]);
+    const parents = gitOut(originBare, ["rev-list", "--parents", "-n", "1", sha]).split(" ").slice(1).map(s => ({ sha: s }));
+    console.log(JSON.stringify({ sha, tree: { sha: tree }, parents }));
+  } else if (path.includes("/commits/" + prHead)) {
+    console.log(JSON.stringify({
+      author: { login: "github-actions[bot]" },
+      parents: [{ sha: nextSha }, { sha: mainSha }],
+      commit: {
+        tree: { sha: prTree },
+        verification: { verified: true, signature: "-----BEGIN PGP SIGNATURE-----\\nfake\\n-----END PGP SIGNATURE-----" },
+      },
+    }));
+  } else if (path.endsWith("/git/ref/heads/next")) {
+    let sha = nextSha;
+    try { sha = readFileSync(mergedShaFile, "utf8").trim(); } catch {}
+    console.log(JSON.stringify({ object: { sha } }));
+  } else if (path.includes("/actions/workflows/ci.yml/runs")) {
+    console.log(JSON.stringify({ workflow_runs: [{ id: 50800001, status: "completed", conclusion: "success", head_branch: "forward-merge/v3.21.0" }] }));
+  } else if (path.includes("/actions/runs/50800001/jobs")) {
+    console.log(JSON.stringify({ jobs: [
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ] }));
+  } else if (path.includes("/contents/.github/workflows/ci.yml")) {
+    console.log("on:\\n  workflow_dispatch:\\n");
+  } else if (path.includes("/statuses/")) {
+    console.log(JSON.stringify({ state: "success" }));
+  } else {
+    throw new Error("unexpected gh api: " + path);
+  }
+} else if (args[0] === "pr" && args[1] === "merge") {
+  // Perform the real fast-forward/merge into origin/next so post-merge check reads real git commit
+  gitOut(originBare, ["update-ref", "refs/heads/next", prHead]);
+  writeFileSync(mergedShaFile, prHead);
+} else if (args[0] === "workflow" && args[1] === "run") {
+  // recorded in logFile
+} else {
+  throw new Error("unexpected gh command: " + args.join(" "));
+}
+`;
+      await writeFile(fakeGh, fakeGhScript, "utf8");
+      await chmod(fakeGh, 0o755);
+
+      const scriptPath = resolve(root, "scripts/release/auto-merge-forward-merge.ts");
+      const run = Bun.spawn(["bun", scriptPath], {
+        cwd: work,
+        stdout: "pipe",
+        stderr: "pipe",
+        env: {
+          ...process.env,
+          PATH: `${fakeBin}:${process.env.PATH ?? ""}`,
+          RELEASE_VERSION: "3.21.0",
+          PR_NUMBER: "2050",
+          GITHUB_REPOSITORY: "floor/material",
+          AUTO_MERGE_POLL_MS: "10",
+        },
+      });
+      const [stdout, stderr, exitCode] = await Promise.all([
+        new Response(run.stdout).text(),
+        new Response(run.stderr).text(),
+        run.exited,
+      ]);
+      expect(exitCode, `stdout:\n${stdout}\nstderr:\n${stderr}`).toBe(0);
+      const calls = await readFile(logFile, "utf8");
+      expect(calls).toContain(`statuses/${prHeadSha} -f state=success -f context=merge-evidence`);
+      expect(calls).toContain(`pr merge 2050 --merge --match-head-commit ${prHeadSha} --delete-branch`);
+      expect(calls).toContain("workflow run ci.yml --ref next");
     } finally {
       await rm(fixture.dir, { recursive: true, force: true });
+      await rm(scratch, { recursive: true, force: true });
     }
-  });
-
-  test("auto-merge workflow: merges via gh pr merge --merge --match-head-commit and dispatches CI on next; refuses red check, next moved, and conflict", async () => {
-    const nextSha1 = "1111111111111111111111111111111111111111";
-    const nextSha2 = "2222222222222222222222222222222222222222";
-    const mainSha = "3333333333333333333333333333333333333333";
-    const headSha1 = "4444444444444444444444444444444444444444";
-    const headSha2 = "5555555555555555555555555555555555555555";
-
-    const baseOpts: AutoMergeOptions = {
-      version: "3.21.0",
-      prNumber: 2050,
-      maxRebuilds: 2,
-    };
-
-    const makeDeps = (overrides: Partial<AutoMergeDeps> = {}): AutoMergeDeps & {
-      mergedCalls: Array<{ prNumber: number; headSha: string }>;
-      dispatchedNext: number;
-      openedIssues: Array<{ title: string; body: string }>;
-      rebuilds: number;
-    } => {
-      const mergedCalls: Array<{ prNumber: number; headSha: string }> = [];
-      let dispatchedNext = 0;
-      const openedIssues: Array<{ title: string; body: string }> = [];
-      let rebuilds = 0;
-      return {
-        mergedCalls,
-        get dispatchedNext() { return dispatchedNext; },
-        openedIssues,
-        get rebuilds() { return rebuilds; },
-        readPr: async () => ({
-          number: 2050,
-          state: "open",
-          baseRef: "next",
-          headRef: "forward-merge/v3.21.0",
-          headSha: headSha1,
-          userLogin: "github-actions[bot]",
-          parents: [nextSha1, mainSha],
-        }),
-        readNextTip: async () => nextSha1,
-        waitForChecks: async () => ({ ok: true }),
-        rebuildAndDispatch: async () => {
-          rebuilds += 1;
-          return { ok: true, headSha: headSha2, nextParent: nextSha2 };
-        },
-        mergePr: async (prNumber, headSha) => {
-          mergedCalls.push({ prNumber, headSha });
-        },
-        dispatchNextCi: async () => {
-          dispatchedNext += 1;
-        },
-        openIssue: async (title, body) => {
-          openedIssues.push({ title, body });
-        },
-        ...overrides,
-      };
-    };
-
-    // Happy path: green checks + next unchanged -> merges with exact head and dispatches CI on next
-    const happyDeps = makeDeps();
-    const happy = await runForwardMergeAutoMerge(baseOpts, happyDeps);
-    expect(happy.ok).toBe(true);
-    expect(happyDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha1 }]);
-    expect(happyDeps.dispatchedNext).toBe(1);
-    expect(happyDeps.openedIssues).toEqual([]);
-
-    // Planted refusal: red check -> never merges, opens issue
-    const redDeps = makeDeps({
-      waitForChecks: async () => ({ ok: false, reason: "ci-ok failed on forward-merge/v3.21.0" }),
-    });
-    const red = await runForwardMergeAutoMerge(baseOpts, redDeps);
-    expect(red.ok).toBe(false);
-    expect(redDeps.mergedCalls).toEqual([]);
-    expect(redDeps.openedIssues.length).toBe(1);
-
-    // Planted refusal + rebuild: next moved after checks -> does NOT merge stale head, rebuilds and merges new head
-    let currentHead = headSha1;
-    let currentParent = nextSha1;
-    let tipReads = 0;
-    const movedDeps = makeDeps({
-      readPr: async () => ({
-        number: 2050,
-        state: "open",
-        baseRef: "next",
-        headRef: "forward-merge/v3.21.0",
-        headSha: currentHead,
-        userLogin: "github-actions[bot]",
-        parents: [currentParent, mainSha],
-      }),
-      readNextTip: async () => {
-        tipReads += 1;
-        return nextSha2;
-      },
-      rebuildAndDispatch: async () => {
-        currentHead = headSha2;
-        currentParent = nextSha2;
-        return { ok: true, headSha: headSha2, nextParent: nextSha2 };
-      },
-    });
-    const moved = await runForwardMergeAutoMerge(baseOpts, movedDeps);
-    expect(moved.ok).toBe(true);
-    expect(tipReads).toBeGreaterThanOrEqual(2);
-    expect(movedDeps.mergedCalls).toEqual([{ prNumber: 2050, headSha: headSha2 }]);
-
-    // Planted refusal: conflict on rebuild -> never merges, opens issue
-    const conflictDeps = makeDeps({
-      readNextTip: async () => nextSha2,
-      rebuildAndDispatch: async () => ({ ok: false, reason: "merge conflict on shared.txt" }),
-    });
-    const conflict = await runForwardMergeAutoMerge(baseOpts, conflictDeps);
-    expect(conflict.ok).toBe(false);
-    expect(conflictDeps.mergedCalls).toEqual([]);
-    expect(conflictDeps.openedIssues.length).toBe(1);
-    expect(conflictDeps.openedIssues[0]!.body).toMatch(/conflict/i);
-  });
+  }, 30_000);
 
   test("next-preview.ts accepts a green workflow_dispatch ci.yml run on next after a workflow-token merge", () => {
     const sha = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
@@ -490,13 +591,18 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
     expect(fullNextPushGreen(sha, run, jobs)).toBe(true);
   });
 
-  test("workflow wiring: merge code runs from next's workflow file via gh pr merge --merge --match-head-commit, no pull_request_target", () => {
+  test("workflow wiring: concurrency group, statuses:write, runs from next, no pull_request_target, no token in git URLs", () => {
     const wf = readFileSyncUtf8(resolve(root, ".github/workflows/forward-merge-auto-merge.yml"));
     expect(wf).not.toMatch(/pull_request_target/);
     expect(wf).toMatch(/workflow_dispatch:/);
+    expect(wf).toMatch(/concurrency:/);
+    expect(wf).toMatch(/cancel-in-progress:\s*false/);
+    expect(wf).toMatch(/statuses:\s*write/);
     expect(wf).toMatch(/bun scripts\/release\/auto-merge-forward-merge\.ts/);
     const pub = readFileSyncUtf8(resolve(root, ".github/workflows/publish.yml"));
     expect(pub).toMatch(/forward-merge-auto-merge\.yml/);
     expect(pub).toMatch(/--ref next/);
+    const meSrc = readFileSyncUtf8(resolve(root, "scripts/merge-evidence.ts"));
+    expect(meSrc).not.toContain("x-access-token");
   });
 });

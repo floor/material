@@ -279,19 +279,24 @@ export function formatVersionRegressionIssue(version: string, detail: string): {
   };
 }
 
-async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
+const MAIN_RELEASE_TABLE_FILES = new Set(["README.md", "SIZES.md"]);
+
+async function resolveVersionOnlyConflicts(cwd: string, mainRef: string): Promise<boolean> {
   const unmergedOut = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
   if (unmergedOut.code !== 0) return false;
   const unmerged = unmergedOut.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
   if (unmerged.length === 0) return false;
-  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file))) {
+  if (!unmerged.every((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file) || MAIN_RELEASE_TABLE_FILES.has(file))) {
     return false;
   }
+
+  const versionUnmerged = unmerged.filter((file) => Object.prototype.hasOwnProperty.call(VERSION_CONFLICT_FIELDS, file));
+  const tableUnmerged = unmerged.filter((file) => MAIN_RELEASE_TABLE_FILES.has(file));
 
   const scratch = await mkdtemp(join(tmpdir(), "mtrl-fm-resolve-"));
   try {
     const resolvedContents = new Map<string, string>();
-    for (const file of unmerged) {
+    for (const file of versionUnmerged) {
       const key = VERSION_CONFLICT_FIELDS[file]!;
       const [baseRes, oursRes, theirsRes] = await Promise.all([
         execGit(cwd, ["show", `:1:${file}`]),
@@ -327,6 +332,9 @@ async function resolveVersionOnlyConflicts(cwd: string): Promise<boolean> {
 
     for (const [file, content] of resolvedContents) {
       await writeFile(join(cwd, file), content, "utf8");
+    }
+    if (tableUnmerged.length > 0) {
+      await mustGit(cwd, ["checkout", mainRef, "--", ...tableUnmerged]);
     }
     await mustGit(cwd, ["add", ...unmerged]);
     return true;
@@ -375,10 +383,13 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   const mergeMessage = `chore(release): forward-merge v${version} from main into next\n\nAgent: GitHub Actions · release-forward-merge`;
   const merge = await execGit(cwd, ["merge", "--no-ff", "--no-commit", mainRef]);
   if (merge.code !== 0) {
-    const resolved = await resolveVersionOnlyConflicts(cwd);
+    const resolved = await resolveVersionOnlyConflicts(cwd, mainRef);
     if (!resolved) {
+      const unmergedList = await execGit(cwd, ["diff", "--name-only", "--diff-filter=U"]);
       await execGit(cwd, ["merge", "--abort"]);
-      const detail = merge.stderr || merge.stdout || "merge failed with conflicts";
+      const conflictFiles = unmergedList.stdout.trim();
+      const rawDetail = merge.stderr || merge.stdout || "merge failed with conflicts";
+      const detail = conflictFiles ? `Conflicting files:\n${conflictFiles}\n\n${rawDetail}` : rawDetail;
       return {
         status: "conflict",
         ok: false,
@@ -431,8 +442,17 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
   if (options.measureSize) {
     const measured = await options.measureSize(cwd, { version, branch, baseTag });
     sizeLine = measured?.sizeLine;
-    const tablesChanged = await execGit(cwd, ["status", "--porcelain", "--", "README.md", "SIZES.md"]);
-    if (tablesChanged.stdout) await mustGit(cwd, ["add", "--", "README.md", "SIZES.md"]);
+  }
+
+  // Take README.md and SIZES.md from main after measureSize so the forward-merge
+  // tree is deterministic across runs (they describe the last published release)
+  // and the working tree stays clean even if measureSize touched them.
+  for (const tableFile of MAIN_RELEASE_TABLE_FILES) {
+    const onMain = await execGit(cwd, ["cat-file", "-e", `${mainRef}:${tableFile}`]);
+    if (onMain.code === 0) {
+      await mustGit(cwd, ["checkout", mainRef, "--", tableFile]);
+      await mustGit(cwd, ["add", "--", tableFile]);
+    }
   }
   await mustGit(cwd, ["commit", "-m", mergeMessage]);
 
@@ -597,7 +617,7 @@ async function main(): Promise<void> {
       const baseRef = context.baseTag ?? "origin/next";
       const sizeLine = await refreshReleaseSize({
         root: cwd,
-        mode: "tables-and-line",
+        mode: "line-only",
         baseRef,
         baseLabel: context.baseTag ?? "previous release",
       });

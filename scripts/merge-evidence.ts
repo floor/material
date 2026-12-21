@@ -137,16 +137,11 @@ export interface EvidenceInput {
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
   commitPulls?: (sha: string) => CommitPull[] | null | Promise<CommitPull[] | null>;
-  reproduceForwardMergeTree?: (params: {
-    version: string;
-    baseParent: string;
-    mainParent: string;
-    headSha: string;
-  }) => Promise<{ ok: true; tree: string } | { ok: false; reason: string }>;
 }
 
 export interface EvidenceResult {
   ok: boolean;
+  pending?: boolean;
   gaps: string[];
   lane?: string;
   reviewerLabs: string[];
@@ -559,15 +554,32 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     ? FORWARD_MERGE_BRANCH.exec(pull.head.ref)
     : null;
   const headCommit = commits.find(c => c.sha === head);
-  const isVerifiedAutoForwardMerge = !!(
+  const marker = String(rules.gateLog.marker ?? "");
+  const hasHumanGateLog = comments.some(comment =>
+    !comment.isMinimized && trustedAuthor(comment) && typeof comment.body === "string" && comment.body.includes(marker));
+  const isDelegatedBotForwardMerge = !!(
     forwardMergeMatch &&
     headCommit &&
     (headCommit.parents?.length ?? 0) === 2 &&
-    isVerifiedReleaseBotCommit(headCommit, pull.head.ref)
+    isVerifiedReleaseBotCommit(headCommit, pull.head.ref) &&
+    !hasHumanGateLog
   );
-  const effectiveOutsidePr = outsidePr && !isVerifiedAutoForwardMerge;
 
-  if (!effectiveOutsidePr && !isVerifiedAutoForwardMerge && authors.length === 0 && unattributedCommits === 0) {
+  if (isDelegatedBotForwardMerge) {
+    const derivedLane = laneOfChangedFiles(changedFiles, rules, input.extraCorePaths);
+    return {
+      ok: false,
+      pending: true,
+      gaps: ["checked by the auto-merge workflow"],
+      lane: derivedLane,
+      reviewerLabs: [],
+      authorLabs: authors,
+      fullCi: [],
+      behindBy: null,
+    };
+  }
+
+  if (!outsidePr && authors.length === 0 && unattributedCommits === 0) {
     gaps.push("author lab unknown: no non-merge commit has a recognized Agent trailer");
   }
   const hasCorePaths = Array.isArray(rules.corePaths) && rules.corePaths.length > 0;
@@ -578,63 +590,7 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
   let next: string | undefined;
   let fullCi: string[] = [];
 
-  if (isVerifiedAutoForwardMerge && forwardMergeMatch && headCommit) {
-    const version = forwardMergeMatch[1]!;
-    const baseParent = headCommit.parents![0]!.sha;
-    const mainParent = headCommit.parents![1]!.sha;
-    const headTree = headCommit.commit?.tree?.sha;
-    if (!headTree) {
-      gaps.push(`forward-merge head ${head.slice(0, 12)} is missing tree sha`);
-    } else if (!input.reproduceForwardMergeTree) {
-      gaps.push("forward-merge tree verification is unavailable");
-    } else {
-      const reproduced = await input.reproduceForwardMergeTree({
-        version,
-        baseParent,
-        mainParent,
-        headSha: head,
-      });
-      if (!reproduced.ok) {
-        gaps.push(`forward-merge tree could not be reproduced: ${reproduced.reason}`);
-      } else if (reproduced.tree !== headTree) {
-        gaps.push(`forward-merge tree mismatch: expected ${reproduced.tree.slice(0, 12)}, got ${headTree.slice(0, 12)}`);
-      }
-    }
-
-    const matchingCi = (input.headRuns ?? [])
-      .filter(run =>
-        (run.event === "pull_request" || run.event === "workflow_dispatch") &&
-        run.path === CI_WORKFLOW_PATH &&
-        run.head_sha === head &&
-        (!run.head_branch || run.head_branch === pull.head.ref),
-      )
-      .sort((a, b) => Number(b.id) - Number(a.id));
-    const latestCi = matchingCi[0];
-    if (!latestCi || latestCi.status !== "completed" || latestCi.conclusion !== "success") {
-      gaps.push(`forward-merge PR requires a green CI run at head ${head.slice(0, 12)}`);
-    } else {
-      const id = String(latestCi.id);
-      let jobs: JobSummary[] | null = null;
-      try {
-        jobs = await input.runJobs(id);
-      } catch {
-        jobs = null;
-      }
-      if (!jobs) {
-        gaps.push(`forward-merge CI run ${id} jobs could not be read`);
-      } else {
-        const aggregate = jobs.find(job => job.name === "ci-ok");
-        const badFamilies = checkRequiredJobs(jobs);
-        if (aggregate?.conclusion !== "success") {
-          gaps.push(`forward-merge CI run ${id} aggregate ci-ok: ${aggregate?.conclusion ?? "missing"}`);
-        } else if (badFamilies.length > 0) {
-          gaps.push(`forward-merge CI run ${id} full job families: ${badFamilies.join("; ")}`);
-        } else {
-          fullCi = [id];
-        }
-      }
-    }
-  } else if (effectiveOutsidePr) {
+  if (outsidePr) {
     const matchingCi = (input.headRuns ?? [])
       .filter(run => run.event === "pull_request" && run.path === CI_WORKFLOW_PATH && matchesPullRequestRun(pull, run))
       .sort((a, b) => Number(b.id) - Number(a.id));
@@ -731,12 +687,12 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const lane = (outsidePr || isVerifiedAutoForwardMerge)
+  const lane = outsidePr
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
 
   let reviewerLabs: string[] = [];
-  if (!outsidePr && !isVerifiedAutoForwardMerge) {
+  if (!outsidePr) {
     const events = signatureEvents(comments, reviews, rules, head);
     const latest = new Map<string, SignatureEvent>();
     for (const event of events.slice().sort((a, b) => a.at.localeCompare(b.at) || a.seq - b.seq)) latest.set(event.lab, event);
@@ -985,10 +941,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     let result: EvidenceResult;
     try {
       const outsidePr = isOutsideContributor(pull);
-      const isBotForwardMerge = pull.base.ref === "next" &&
-        pull.user?.login === RELEASE_BOT_LOGIN &&
-        typeof pull.head.ref === "string" &&
-        FORWARD_MERGE_BRANCH.test(pull.head.ref);
       const settled = await Promise.allSettled([
         list<Commit>(request, `pulls/${pr}/commits`),
         listCommentsGraphQL(repository, token, pr, apiBase),
@@ -997,7 +949,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         request(`branches/${branchPath(pull.base.ref)}`).then(res => readJson<{ commit: { sha: string } }>(res, `branch ${pull.base.ref}`)),
         resolveThemeCorePaths(readBaseFile),
         listOpenPulls(request),
-        (outsidePr || isBotForwardMerge)
+        outsidePr
           ? request(`actions/workflows/ci.yml/runs?head_sha=${head}&per_page=100`).then(async res => {
             const data = await readJson<{ workflow_runs?: RunInfo[] }>(res, `ci runs at ${head.slice(0, 12)}`);
             if (!Array.isArray(data.workflow_runs)) throw new Error(`ci runs at ${head.slice(0, 12)} did not return a workflow_runs array`);
@@ -1049,40 +1001,6 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         },
         runJobs: id => listRunJobs(request, id),
         commitPulls: sha => listCommitPulls(request, sha),
-        reproduceForwardMergeTree: isBotForwardMerge
-          ? async ({ version, baseParent, mainParent }) => {
-            const { mkdtemp, rm } = await import("node:fs/promises");
-            const { tmpdir } = await import("node:os");
-            const { join } = await import("node:path");
-            const { reproduceForwardMergeTreeInRepo } = await import("./release/forward-merge");
-            const scratch = await mkdtemp(join(tmpdir(), "mtrl-me-fm-"));
-            try {
-              const repoUrl = env.MERGE_EVIDENCE_GIT_URL ?? `https://x-access-token:${token}@github.com/${repository}.git`;
-              const runGit = async (args: string[], cwd = scratch) => {
-                const p = Bun.spawn(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
-                const [out, err, code] = await Promise.all([
-                  new Response(p.stdout).text(),
-                  new Response(p.stderr).text(),
-                  p.exited,
-                ]);
-                if (code !== 0) throw new Error(`git ${args.join(" ")} failed (${code}): ${err || out}`);
-              };
-              await runGit(["init", "-q"]);
-              await runGit(["remote", "add", "origin", repoUrl]);
-              await runGit(["fetch", "-q", "origin", baseParent, mainParent]);
-              return await reproduceForwardMergeTreeInRepo({
-                cwd: scratch,
-                version,
-                baseParent,
-                mainParent,
-              });
-            } catch (err) {
-              return { ok: false, reason: err instanceof Error ? err.message : String(err) };
-            } finally {
-              await rm(scratch, { recursive: true, force: true });
-            }
-          }
-          : undefined,
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
@@ -1147,7 +1065,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
     }
 
     const statusResponse = await request(`statuses/${head}`, "POST", {
-      state: result.ok ? "success" : "failure",
+      state: result.pending ? "pending" : (result.ok ? "success" : "failure"),
       context: "merge-evidence",
       description: statusDescription(result.ok, result.gaps),
       ...(runUrl ? { target_url: runUrl } : {}),
