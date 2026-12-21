@@ -1173,8 +1173,7 @@ describe("scripts/guard-checks.ts", () => {
   });
 
   test("a diff adding a script to STANDALONE_CHECK_SCRIPTS still gets the core set from the base selector", () => {
-    const wt = mkdtempSync(join(tmpdir(), "guard-checks-base-union."));
-    rmSync(wt, { recursive: true, force: true });
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-union."));
     const gitEnv = {
       ...process.env,
       GIT_AUTHOR_NAME: "Test",
@@ -1187,32 +1186,38 @@ describe("scripts/guard-checks.ts", () => {
       expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
       return res.stdout.toString().trim();
     };
-    const baseSha = runGit(root, "rev-parse", "HEAD");
-    runGit(root, "worktree", "add", "--detach", "--quiet", wt, baseSha);
     try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
       const repoNodeModules = join(root, "node_modules");
-      const wtNodeModules = join(wt, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
       if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
         symlinkSync(repoNodeModules, wtNodeModules, "dir");
       }
+      const liveGuardChecks = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
+      const gcPath = join(repo, "scripts/guard-checks.ts");
+      writeFileSync(gcPath, liveGuardChecks);
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      const diffCheck = Bun.spawnSync(["git", "-C", repo, "diff", "--cached", "--quiet"]);
+      if (diffCheck.exitCode !== 0) runGit(repo, "commit", "-q", "-m", "test: sync live guard-checks");
+      const baseSha = runGit(repo, "rev-parse", "HEAD");
+
       // Candidate adds a brand-new script and registers it in STANDALONE_CHECK_SCRIPTS
       // so the candidate's own selector would skip the core set.
-      const liveGuardChecks = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
-      const gcPath = join(wt, "scripts/guard-checks.ts");
       const marker = '  "scripts/check-prefix.ts": ["prefix:check"],\n';
       expect(liveGuardChecks).toContain(marker);
-      writeFileSync(join(wt, "scripts/check-zz-standalone-demo.ts"), "export const ok = true;\n");
+      writeFileSync(join(repo, "scripts/check-zz-standalone-demo.ts"), "export const ok = true;\n");
       writeFileSync(
         gcPath,
         liveGuardChecks.replace(marker, `${marker}  "scripts/check-zz-standalone-demo.ts": ["lint"],\n`),
       );
-      runGit(wt, "add", "scripts/check-zz-standalone-demo.ts", "scripts/guard-checks.ts");
-      runGit(wt, "commit", "-q", "-m", "test: register standalone demo script");
-      const headSha = runGit(wt, "rev-parse", "HEAD");
+      runGit(repo, "add", "scripts/check-zz-standalone-demo.ts", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: register standalone demo script");
+      const headSha = runGit(repo, "rev-parse", "HEAD");
 
       const child = Bun.spawnSync(
-        ["bun", "run", join(wt, "scripts/guard-checks.ts"), baseSha, headSha, "--json"],
-        { cwd: wt, stdout: "pipe", stderr: "pipe" },
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), baseSha, headSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
       );
       expect(child.exitCode, child.stderr.toString()).toBe(0);
       const parsed = JSON.parse(child.stdout.toString().trim()) as {
@@ -1226,14 +1231,12 @@ describe("scripts/guard-checks.ts", () => {
       const cmds = parsed.picks.map((p) => p.command);
       expect(new Set(cmds).size).toBe(cmds.length);
     } finally {
-      Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", wt], { stdout: "pipe", stderr: "pipe" });
-      rmSync(wt, { recursive: true, force: true });
+      rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
 
   test("when the base selector cannot run on a selector-touching diff, guard-checks fails loudly", () => {
-    const wt = mkdtempSync(join(tmpdir(), "guard-checks-base-fail."));
-    rmSync(wt, { recursive: true, force: true });
+    const repo = mkdtempSync(join(tmpdir(), "guard-checks-base-fail."));
     const gitEnv = {
       ...process.env,
       GIT_AUTHOR_NAME: "Test",
@@ -1246,37 +1249,36 @@ describe("scripts/guard-checks.ts", () => {
       expect(res.exitCode, `git ${args.join(" ")}: ${res.stderr.toString()}`).toBe(0);
       return res.stdout.toString().trim();
     };
-    const headBase = runGit(root, "rev-parse", "HEAD");
-    runGit(root, "worktree", "add", "--detach", "--quiet", wt, headBase);
     try {
+      rmSync(repo, { recursive: true, force: true });
+      runGit(root, "clone", "--shared", "--quiet", root, repo);
       const repoNodeModules = join(root, "node_modules");
-      const wtNodeModules = join(wt, "node_modules");
+      const wtNodeModules = join(repo, "node_modules");
       if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
         symlinkSync(repoNodeModules, wtNodeModules, "dir");
       }
-      const gcPath = join(wt, "scripts/guard-checks.ts");
+      const gcPath = join(repo, "scripts/guard-checks.ts");
       const realSrc = readFileSync(join(root, "scripts/guard-checks.ts"), "utf8");
       // Base commit has a broken guard-checks.ts.
       writeFileSync(gcPath, 'console.error("broken base selector"); process.exit(1);\n');
-      runGit(wt, "add", "scripts/guard-checks.ts");
-      runGit(wt, "commit", "-q", "-m", "test: broken base selector");
-      const brokenBaseSha = runGit(wt, "rev-parse", "HEAD");
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: broken base selector");
+      const brokenBaseSha = runGit(repo, "rev-parse", "HEAD");
 
       // Head commit restores the real guard-checks.ts.
       writeFileSync(gcPath, realSrc);
-      runGit(wt, "add", "scripts/guard-checks.ts");
-      runGit(wt, "commit", "-q", "-m", "test: restore selector");
-      const fixedHeadSha = runGit(wt, "rev-parse", "HEAD");
+      runGit(repo, "add", "scripts/guard-checks.ts");
+      runGit(repo, "commit", "-q", "-m", "test: restore selector");
+      const fixedHeadSha = runGit(repo, "rev-parse", "HEAD");
 
       const child = Bun.spawnSync(
-        ["bun", "run", join(wt, "scripts/guard-checks.ts"), brokenBaseSha, fixedHeadSha, "--json"],
-        { cwd: wt, stdout: "pipe", stderr: "pipe" },
+        ["bun", "run", join(repo, "scripts/guard-checks.ts"), brokenBaseSha, fixedHeadSha, "--json"],
+        { cwd: repo, stdout: "pipe", stderr: "pipe" },
       );
       expect(child.exitCode).not.toBe(0);
       expect(child.stderr.toString()).toContain("base selector");
     } finally {
-      Bun.spawnSync(["git", "-C", root, "worktree", "remove", "--force", wt], { stdout: "pipe", stderr: "pipe" });
-      rmSync(wt, { recursive: true, force: true });
+      rmSync(repo, { recursive: true, force: true });
     }
   }, 30000);
 });

@@ -998,32 +998,53 @@ function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit:
   );
   if (hasBaseSelector.exitCode !== 0) return [];
 
-  const worktreeDir = mkdtempSync(join(tmpdir(), "guard-checks-base."));
-  rmSync(worktreeDir, { recursive: true, force: true });
-  const add = Bun.spawnSync(
-    ["git", "-C", repoRoot, "worktree", "add", "--detach", "--quiet", worktreeDir, baseCommit],
+  const gitDirRes = Bun.spawnSync(
+    ["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"],
     { stdout: "pipe", stderr: "pipe" },
   );
-  if (add.exitCode !== 0) {
-    rmSync(worktreeDir, { recursive: true, force: true });
-    const err = add.stderr.toString().trim() || add.stdout.toString().trim();
-    throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: git worktree add failed: ${err}`);
+  if (gitDirRes.exitCode !== 0) {
+    const err = gitDirRes.stderr.toString().trim() || gitDirRes.stdout.toString().trim();
+    throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: rev-parse --absolute-git-dir failed: ${err}`);
   }
+  const gitDir = gitDirRes.stdout.toString().trim();
+
+  const tempDir = mkdtempSync(join(tmpdir(), "guard-checks-base."));
+  const tarPath = join(tempDir, ".base-archive.tar");
   try {
+    // Extract the base tree via `git archive` instead of `git worktree add` so
+    // parallel runs never contend on `.git/worktrees` locks or leave worktree entries.
+    const archive = Bun.spawnSync(["git", "-C", repoRoot, "archive", "-o", tarPath, baseCommit], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (archive.exitCode !== 0) {
+      const err = archive.stderr.toString().trim() || archive.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: git archive failed: ${err}`);
+    }
+    const untar = Bun.spawnSync(["tar", "-xf", tarPath, "-C", tempDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(tarPath, { force: true });
+    if (untar.exitCode !== 0) {
+      const err = untar.stderr.toString().trim() || untar.stdout.toString().trim();
+      throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: tar extract failed: ${err}`);
+    }
+
     const repoNodeModules = join(repoRoot, "node_modules");
-    const wtNodeModules = join(worktreeDir, "node_modules");
+    const wtNodeModules = join(tempDir, "node_modules");
     if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
       symlinkSync(repoNodeModules, wtNodeModules, "dir");
     }
-    const baseScript = join(worktreeDir, "scripts/guard-checks.ts");
+    const baseScript = join(tempDir, "scripts/guard-checks.ts");
     if (!existsSync(baseScript)) {
       throw new Error(`Failed to run base selector at ${baseCommit.slice(0, 9)}: scripts/guard-checks.ts is missing`);
     }
     const child = Bun.spawnSync(
       ["bun", "run", baseScript, baseCommit, headCommit, "--json"],
       {
-        cwd: worktreeDir,
-        env: { ...process.env, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
+        cwd: tempDir,
+        env: { ...process.env, GIT_DIR: gitDir, GUARD_CHECKS_SKIP_BASE_UNION: "1" },
         stdout: "pipe",
         stderr: "pipe",
       },
@@ -1066,11 +1087,7 @@ function runBaseSelectorChecks(repoRoot: string, baseCommit: string, headCommit:
     }
     return names;
   } finally {
-    Bun.spawnSync(["git", "-C", repoRoot, "worktree", "remove", "--force", worktreeDir], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    rmSync(worktreeDir, { recursive: true, force: true });
+    rmSync(tempDir, { recursive: true, force: true });
   }
 }
 

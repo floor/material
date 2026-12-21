@@ -463,35 +463,47 @@ export function loadGuardPlanFromBase(
   repoRoot = resolve(import.meta.dir, ".."),
   selectorRef = base,
 ): GuardPlan {
-  const worktreeDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
-  // `git worktree add` needs the target directory not to exist or be empty.
-  rmSync(worktreeDir, { recursive: true, force: true });
-  const add = Bun.spawnSync(
-    ["git", "-C", repoRoot, "worktree", "add", "--detach", "--quiet", worktreeDir, selectorRef],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  if (add.exitCode !== 0) {
-    throw new Error(`git worktree add at ${selectorRef} failed: ${add.stderr.toString().trim()}`);
+  const gitDirRes = Bun.spawnSync(["git", "-C", repoRoot, "rev-parse", "--absolute-git-dir"], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (gitDirRes.exitCode !== 0) {
+    throw new Error(`rev-parse --absolute-git-dir failed: ${gitDirRes.stderr.toString().trim()}`);
   }
+  const gitDir = gitDirRes.stdout.toString().trim();
+  const tempDir = mkdtempSync(join(tmpdir(), "gate-log-base."));
+  const tarPath = join(tempDir, ".base-archive.tar");
   try {
+    const archive = Bun.spawnSync(["git", "-C", repoRoot, "archive", "-o", tarPath, selectorRef], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    if (archive.exitCode !== 0) {
+      throw new Error(`git archive at ${selectorRef} failed: ${archive.stderr.toString().trim()}`);
+    }
+    const untar = Bun.spawnSync(["tar", "-xf", tarPath, "-C", tempDir], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    rmSync(tarPath, { force: true });
+    if (untar.exitCode !== 0) {
+      throw new Error(`tar extract at ${selectorRef} failed: ${untar.stderr.toString().trim()}`);
+    }
     const repoNodeModules = join(repoRoot, "node_modules");
-    const wtNodeModules = join(worktreeDir, "node_modules");
+    const wtNodeModules = join(tempDir, "node_modules");
     if (existsSync(repoNodeModules) && !existsSync(wtNodeModules)) {
       symlinkSync(repoNodeModules, wtNodeModules, "dir");
     }
     const child = Bun.spawnSync(
-      ["bun", "run", join(worktreeDir, "scripts/guard-checks.ts"), base, head, "--json"],
-      { cwd: worktreeDir, stdout: "pipe", stderr: "pipe" },
+      ["bun", "run", join(tempDir, "scripts/guard-checks.ts"), base, head, "--json"],
+      { cwd: tempDir, env: { ...process.env, GIT_DIR: gitDir }, stdout: "pipe", stderr: "pipe" },
     );
     if (child.exitCode !== 0) {
       throw new Error(`base guard-checks.ts (${base.slice(0, 9)}) failed (exit ${child.exitCode}): ${child.stderr.toString().trim()}`);
     }
     return JSON.parse(child.stdout.toString()) as GuardPlan;
   } finally {
-    Bun.spawnSync(["git", "-C", repoRoot, "worktree", "remove", "--force", worktreeDir], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
+    rmSync(tempDir, { recursive: true, force: true });
   }
 }
 
