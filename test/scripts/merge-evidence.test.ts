@@ -802,6 +802,57 @@ describe("merge evidence", () => {
     expect(mergeResult.ok, mergeResult.gaps.join("\n")).toBe(true);
   });
 
+  test("F6b. accepts a verified release-bot commit only on release branches and refuses a spoofed trailer", async () => {
+    const human = clone(fixture.commits[2]);
+    const botMessage = "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge";
+    const makeBot = (overrides: Record<string, unknown> = {}) => ({
+      sha: "7".repeat(40),
+      parents: [{ sha: "b".repeat(40) }],
+      author: { login: "github-actions[bot]", type: "Bot" },
+      committer: { login: "github-actions[bot]", type: "Bot" },
+      commit: {
+        message: botMessage,
+        committer: { date: "2026-12-21T04:00:00Z" },
+        verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nrelease-bot\n-----END PGP SIGNATURE-----" },
+      },
+      ...overrides,
+    });
+    const withBranch = (ref: string, commits: unknown[], rest: Partial<EvidenceInput> = {}) => input({
+      pull: { ...clone(fixture.pull), head: { ...clone(fixture.pull.head), ref } },
+      commits: commits as EvidenceInput["commits"],
+      ...rest,
+    });
+
+    for (const branch of ["release/3.21.1", "forward-merge/v3.21.1"]) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), makeBot()]));
+      expect(result.ok, `${branch}: ${result.gaps.join("\n")}`).toBe(true);
+      expect(result.authorLabs).toEqual(["deepseek"]);
+    }
+
+    // Until the tree check exists, accepting the verified bot identity must not
+    // count as a cross-lab signature: the bot PR still needs its reviewers.
+    const botWithoutSignatures = await verifyEvidence(withBranch("forward-merge/v3.21.1", [clone(human), makeBot()], {
+      comments: [clone(fixture.comments[0])],
+      reviews: [],
+    }));
+    expect(botWithoutSignatures.ok).toBe(false);
+    expect(botWithoutSignatures.reviewerLabs).toEqual([]);
+    expect(botWithoutSignatures.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    const bot = makeBot();
+    const spoofs: [string, string, Record<string, unknown>][] = [
+      ["wrong author", "forward-merge/v3.21.1", makeBot({ author: { login: "floor", type: "User" } })],
+      ["unsigned", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: false, reason: "unsigned", signature: null } } })],
+      ["missing signature", "forward-merge/v3.21.1", makeBot({ commit: { ...bot.commit, verification: { verified: true, reason: "valid", signature: null } } })],
+      ["non-release branch", "fix/spoof", bot],
+    ];
+    for (const [label, branch, spoof] of spoofs) {
+      const result = await verifyEvidence(withBranch(branch, [clone(human), spoof]));
+      expect(result.ok, label).toBe(false);
+      expect(result.gaps.join("\n"), label).toMatch(/unrecognized Agent trailer/i);
+    }
+  });
+
   test("F7. builds open-PR head inventory from paginated pulls?state=open, refuses shared head, and fails closed on 503", async () => {
     // Paginated open PRs inventory: page 1 has current PR, page 2 has another open PR with the same head.
     await withMockGitHub(
@@ -1254,7 +1305,7 @@ describe("merge evidence", () => {
         path: ".github/workflows/pr-policy-signal.yml",
         conclusion: "success",
         repository: { full_name: rules.repository },
-        head_repository: { full_name: rules.repository },
+        head_repository: { id: 1, full_name: rules.repository },
         head_branch: "fix/sibling",
         head_sha: fixture.head,
         pull_requests: [{ number: 9999 }],
@@ -1369,5 +1420,202 @@ describe("merge evidence", () => {
         expect(calls.some(c => c.method === "POST" && c.path.includes(`/statuses/${fixture.head}`))).toBe(false);
       },
     );
+  });
+
+  test("F13. release-bot PRs from this repo on RELEASE_BOT_BRANCH are internal (never outside): #2018 at 054f86048 before signs fails; release/3.22.0 needs signs without 'author lab unknown'; fork PR with same branch name stays outside", async () => {
+    const head2018 = "054f86048ff6309fbda8c9dcf4f092f56200f66f";
+    const next2018 = "8ee4554415c240babd54e1cbe169b77a0b8a17dc";
+    const main2018 = "d4b82d2ef9ef6b39ba6eeee9b052638f420fd20b";
+    const greenPrCiRun = {
+      id: 50769405699,
+      name: "CI",
+      path: ".github/workflows/ci.yml",
+      event: "pull_request",
+      head_sha: head2018,
+      head_branch: "forward-merge/v3.21.1",
+      head_repository: { id: 1, full_name: rules.repository },
+      pull_requests: [{ number: 2018 }],
+      status: "completed",
+      conclusion: "success",
+    };
+    const ciJobs = [
+      { name: "changes", conclusion: "success" },
+      { name: "build", conclusion: "success" },
+      { name: "package", conclusion: "success" },
+      { name: "browser (host-01)", conclusion: "success" },
+      { name: "comparator (material-elements)", conclusion: "success" },
+      { name: "ci-ok", conclusion: "success" },
+    ];
+    const gateLogFor = (head: string, next: string) =>
+      gateLog(body =>
+        body
+          .replaceAll(fixture.head, head)
+          .replaceAll("c3d4e5f60718293a4b5c6d7e8f90123456789012", next)
+          .replaceAll("Full CI: 12345678", "Full CI: 50769405699"),
+      );
+
+    // 1. #2018 at 054f86048 before its signs: github-actions[bot] with author_association=CONTRIBUTOR
+    //    and a green pull_request CI run + human gate log, NO reviewer signatures -> must FAIL!
+    const ev2018Unsigned = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2018,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: next2018,
+      changedFiles: ["package.json", "CHANGELOG.md", "src/styles/fab.scss"],
+      commits: [
+        {
+          sha: "7981e5ab0660e5648fb2d0589118b4b0b3ec984f",
+          parents: [{ sha: "fa5b0812358fa37c8e65cd16836456e4820bb505" }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): new head for a complete 3.21.1 gate log\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }, { sha: main2018 }],
+          author: { login: "floor" },
+          commit: {
+            message: "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: DeepSeek V4.1 Flash · implementer",
+            verification: { verified: false, reason: "unsigned", signature: null },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 1,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head2018, next2018),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [greenPrCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => greenPrCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(ev2018Unsigned.ok).toBe(false);
+    expect(ev2018Unsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+
+    // 2. Release-bot release/3.22.0 PR into main with only a verified bot commit:
+    //    must require signatures and must NOT raise 'author lab unknown'.
+    const head3220 = "abcdef0123456789abcdef0123456789abcdef01";
+    const mainTip = "1111111111111111111111111111111111111111";
+    const releaseCiRun = { ...greenPrCiRun, head_sha: head3220, head_branch: "release/3.22.0", pull_requests: [{ number: 2099 }] };
+    const releaseInput: EvidenceInput = {
+      rules,
+      head: head3220,
+      pull: {
+        number: 2099,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "main", sha: mainTip },
+        head: { ref: "release/3.22.0", sha: head3220, repo: { id: 1, full_name: rules.repository } },
+      },
+      branchTip: mainTip,
+      changedFiles: ["package.json", "CHANGELOG.md"],
+      commits: [
+        {
+          sha: head3220,
+          parents: [{ sha: mainTip }],
+          author: { login: "github-actions[bot]", type: "Bot" },
+          commit: {
+            message: "release: bump material to 3.22.0\n\nAgent: GitHub Actions · release-prepare",
+            verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },
+          },
+        },
+      ],
+      comments: [
+        {
+          id: 2,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: gateLogFor(head3220, mainTip),
+          created_at: "2026-12-21T09:20:00Z",
+        },
+      ],
+      reviews: [],
+      headRuns: [releaseCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => releaseCiRun,
+      runJobs: () => ciJobs,
+    };
+    const evReleaseUnsigned = await verifyEvidence(releaseInput);
+    expect(evReleaseUnsigned.ok).toBe(false);
+    expect(evReleaseUnsigned.gaps.join("\n")).toMatch(/cross-lab signatures at head/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/author lab unknown/i);
+    expect(evReleaseUnsigned.gaps.join("\n")).not.toMatch(/gate log signature lab/i);
+
+    const evReleaseSigned = await verifyEvidence({
+      ...releaseInput,
+      comments: [
+        ...releaseInput.comments,
+        {
+          id: 3,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Grok 4.7 · reviewer`,
+          created_at: "2026-12-21T09:21:00Z",
+        },
+        {
+          id: 4,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          body: `Approve at ${head3220}\n\n**Agent:** Mistral Large 3 · reviewer`,
+          created_at: "2026-12-21T09:22:00Z",
+        },
+      ],
+    });
+    expect(evReleaseSigned.ok, evReleaseSigned.gaps.join("\n")).toBe(true);
+
+    // 3. Fork PR with the same branch name stays outside (passes with green pull_request CI run, no internal gate log).
+    const forkCiRun = {
+      ...greenPrCiRun,
+      head_repository: { id: 2, full_name: "contributor/material" },
+      pull_requests: [{ number: 2100 }],
+    };
+    const evFork = await verifyEvidence({
+      rules,
+      head: head2018,
+      pull: {
+        number: 2100,
+        state: "open",
+        draft: false,
+        author_association: "CONTRIBUTOR",
+        user: { login: "github-actions[bot]", type: "Bot" },
+        base: { ref: "next", sha: next2018 },
+        head: { ref: "forward-merge/v3.21.1", sha: head2018, repo: { id: 2, full_name: "contributor/material" } },
+      },
+      branchTip: next2018,
+      changedFiles: ["README.md"],
+      commits: [
+        {
+          sha: head2018,
+          parents: [{ sha: next2018 }],
+          author: { login: "contributor" },
+          commit: { message: "docs: fork tweak" },
+        },
+      ],
+      comments: [],
+      reviews: [],
+      headRuns: [forkCiRun],
+      compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+      run: () => forkCiRun,
+      runJobs: () => ciJobs,
+    });
+    expect(evFork.ok, evFork.gaps.join("\n")).toBe(true);
   });
 });

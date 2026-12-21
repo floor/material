@@ -1,0 +1,55 @@
+name: Forward-merge auto-merge
+
+# Always dispatched with `--ref next` so the merge code runs from `next`'s own
+# workflow file, never from the pull request's branch. Merges through the PR
+# (`gh pr merge --merge --match-head-commit`), never by direct push.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published release version (X.Y.Z)"
+        required: true
+        type: string
+      pr_number:
+        description: "Forward-merge pull request number"
+        required: true
+        type: string
+
+concurrency:
+  group: forward-merge-auto-merge-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  actions: write
+  contents: write
+  issues: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  auto-merge:
+    if: github.repository == 'floor/material' && github.ref == 'refs/heads/next'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: next
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22.23.3"
+      - run: bun install --frozen-lockfile
+      - name: Verify forward-merge PR, write merge-evidence status, merge PR, and dispatch CI on next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun scripts/release/auto-merge-forward-merge.ts
