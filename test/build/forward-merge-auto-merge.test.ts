@@ -193,7 +193,8 @@ describe("after-release automated forward-merge (points 2 & 3)", () => {
         {
           sha: headSha,
           parents: [{ sha: nextSha }, { sha: mainSha }],
-          author: { login: "github-actions[bot]" },
+          author: { login: "github-actions[bot]", type: "Bot" },
+          committer: { login: "web-flow", type: "User" },
           commit: {
             message: "chore(release): forward-merge v3.21.1 from main into next\n\nAgent: GitHub Actions · release-forward-merge",
             verification: { verified: true, reason: "valid", signature: "-----BEGIN PGP SIGNATURE-----\nfake\n-----END PGP SIGNATURE-----" },

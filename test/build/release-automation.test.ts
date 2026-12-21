@@ -656,7 +656,7 @@ describe("weekly minor release on a fixture git repository", () => {
       expect(cut.pushed).toBe(true);
       expect(cut.prLabels).toEqual(["release", "full-ci"]);
       expect(cut.prBody).toContain("Full CI green");
-      expect(cut.prBody).toContain("cross-lab");
+      expect(cut.prBody).toContain("Two cross-lab review approvals from distinct labs");
       expect(cut.prBody).toContain(".changes/feature-a.md");
       expect(cut.prBody).toContain("Size: 1,234 B packed (+100 B since v3.20.0).");
       expect(formatWeeklyMinorPrBody("3.21.0", ["feature-a.md"], "Size: 1,234 B packed (+100 B since v3.20.0).")).toContain("Size: 1,234 B packed");

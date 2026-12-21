@@ -171,12 +171,12 @@ What a bundler keeps, minified and gzipped (kB is 1,000 bytes), measured from th
 |--------|-----:|
 | `createButton` from `material`, with code splitting: the initial chunks (the progress indicator loads on demand) | 8.4 kB |
 | `createButton`, without code splitting (the progress indicator included) | 16.5 kB |
-| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 26.4 kB |
-| Everything the root exports (`export * from 'material'`), without code splitting | 179.4 kB |
+| `createButton`, `createTextField` and `createCheckbox`, without code splitting | 26.5 kB |
+| Everything the root exports (`export * from 'material'`), without code splitting | 180.6 kB |
 | `material/styles/base` | 3.1 kB |
 | `material/styles/base-lite` | 1.8 kB |
 | `material/styles/base` and `material/styles/button` | 5.9 kB |
-| `material/styles`, the full stylesheet | 67.9 kB |
+| `material/styles`, the full stylesheet | 68.1 kB |
 <!-- /sizes -->
 
 `bun run size` measures the initial and deferred JavaScript for each component. Release checks report the change from the previous release. Each component's page on [md3.io](https://md3.io/components/) gives its size. The measured table — minified, gzipped and deferred, per component against the core kernel — is in [SIZES.md](https://github.com/floor/material/blob/main/SIZES.md).
@@ -193,9 +193,11 @@ Our accessibility target, tested behaviour and reporting routes are in [ACCESSIB
 
 For the 3.18 changes, see the [3.18 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3180). It covers the 10 removed custom colour themes and their exact migration copies.
 
-For the 3.19 and 3.20 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18) and [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18). The 3.21 release is not out yet.
+For the 3.19 to 3.21 changes, see the changelog entries for [3.19.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3190---2026-12-14), [3.20.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3200---2026-12-18), [3.20.1](https://github.com/floor/material/blob/main/CHANGELOG.md#3201---2026-12-18) and [3.21.0](https://github.com/floor/material/blob/main/CHANGELOG.md#3210---2026-12-21).
 
 The 3.19 release makes the expressive select popup the default (`popupSurface: 'baseline'` keeps the previous surface). The 3.20 release moves text fields and filter and input chips to Material 3 Expressive defaults and changes the default font stacks; the 3.16 compatibility stylesheet keeps its earlier component visuals, not the font stacks.
+
+The 3.22 release gives selects the text field's variants, with Expressive filled as the default (`variant="baseline"` keeps the former look).
 
 For the 3.16 → 3.17 changes, see the [3.17 migration guide](https://github.com/floor/material/blob/main/MIGRATING.md#upgrading-to-3170). It covers the carousel, the tooltip and the 3.16 compatibility styles. The [bottom app bar compatibility entry](https://github.com/floor/material/blob/main/MIGRATING.md#bottom-app-bar-compatibility-entry) has its own example.
 

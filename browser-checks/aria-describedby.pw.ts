@@ -7,6 +7,13 @@
  * Converted from scripts/check-aria-describedby.ts: its loop over Chromium and
  * WebKit is gone, and each project runs the body once. Its build and its
  * server start in `beforeAll`; the server stops in `afterAll`.
+ *
+ * The closed dialog is described by the application's outside app-note-1 and
+ * its Restored body, checked from the DOM attribute ("App note one Restored
+ * body"). Just before open(), __openDialog sets its aria-describedby to an
+ * inside note (dialog-note) and Restored body, because Chromium leaves an
+ * inert element outside an open modal out of the accessibility tree; only the
+ * Chromium accessibility assertion after open expects "Dialog note Restored body".
  */
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
@@ -57,7 +64,16 @@ dialog.setContent("");
 const dlgUndescribed = dialog.element.getAttribute("aria-describedby");
 dialog.setContent("Restored body");
 const dlgRestored = dialog.element.getAttribute("aria-describedby");
-(window as unknown as Record<string, unknown>).__openDialog = () => dialog.open();
+// The application's note for the open dialog sits inside it: Chromium leaves
+// a describedby target outside an open modal out of the accessibility tree.
+const dialogNote = document.createElement("p");
+dialogNote.id = "dialog-note";
+dialogNote.textContent = "Dialog note";
+dialog.element.append(dialogNote);
+(window as unknown as Record<string, unknown>).__openDialog = () => {
+  dialog.element.setAttribute("aria-describedby", \`dialog-note \${contentId}\`);
+  dialog.open();
+};
 
 // 3. List (listbox mode with rendered row carrying app aria-describedby)
 const list = withSingleSelectListbox(createList({
@@ -177,7 +193,7 @@ test("aria-describedby", async ({ page, browserName }) => {
     assert.equal(await getDesc("option", "Alpha"), "App note one Row details", "chromium AX option description");
     await page.evaluate(() => ((window as unknown as Record<string, () => void>).__openDialog)());
     await page.waitForFunction(() => document.querySelector(".mtrl-dialog")?.getAttribute("aria-hidden") !== "true");
-    assert.equal(await getDesc("alertdialog", "Confirm"), "App note one Restored body", "chromium AX dialog description");
+    assert.equal(await getDesc("alertdialog", "Confirm"), "Dialog note Restored body", "chromium AX dialog description");
   }
 
   console.log(`check-aria-describedby: ${browserName} pass`);

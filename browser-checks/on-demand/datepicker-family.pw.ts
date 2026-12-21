@@ -203,6 +203,9 @@ test("date picker family", async ({ launchBrowser, browserName }) => {
           picker.open();
         }, view);
         await settle(page);
+        // Read the rest state with the pointer clear and focus taken off the open row.
+        await page.mouse.move(890, 790);
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
         const menu = await page.evaluate((v) => {
           const unsel = document.querySelector(`.mtrl-datepicker__calendar[open] .mtrl-datepicker__${v}[aria-pressed='false']`)!;
           const sel = document.querySelector(`.mtrl-datepicker__calendar[open] .mtrl-datepicker__${v}[aria-pressed='true']`)!;
