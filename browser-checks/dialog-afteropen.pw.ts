@@ -25,10 +25,9 @@
  * Converted from scripts/check-dialog-afteropen.ts. Each case takes its page
  * from the profile's browser, `browser.browser()!.newPage(options)`, a new
  * context of that browser, so the test keeps those lines and replaces only
- * `launchChromium` with `launch`. The script ended by importing
- * check-dialog-ssr-upgrade, which launches its own browsers when it loads.
- * The test leaves that import out: dialog-ssr-upgrade.pw.ts runs the same
- * body in Chromium and WebKit, so importing it here would run it twice.
+ * `launchChromium` with `launch`. `dialog-afteropen:check` also runs the
+ * server-rendered dialog's check, in Chromium and WebKit: that is
+ * dialog-ssr-upgrade.pw.ts.
  */
 import assert from "node:assert/strict";
 
