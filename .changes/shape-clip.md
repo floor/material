@@ -1,3 +1,3 @@
 Section: Added
 
-**Components**: Add CSS clip paths for Material shapes. (#1999)
+**Shapes**: Add `shapeClip` and `polygonClip` CSS `shape()` clip-path helpers. (#1999)

@@ -5,6 +5,7 @@
 // 1.0.1 (the version Compose depends on) by scripts/generate-material-shapes.kt:
 // every shape here must match it cubic for cubic.
 import { describe, expect, test } from "bun:test";
+import { resolve } from "node:path";
 import {
   materialShape,
   materialShapePath,
@@ -12,6 +13,8 @@ import {
   polygonBounds,
   polygonPath,
   radialProfile,
+  rotatePolygon,
+  scalePolygon,
   shapeClip,
   shapeCookie4Sided,
   shapeCookie9Sided,
@@ -105,11 +108,41 @@ describe("SVG paths", () => {
   });
 });
 
+const clipFromPath = (path: string): string => {
+  const values = [...path.matchAll(/-?\d+(?:\.\d+)?/g)].map((match) => `${match[0]}%`);
+  const [startX, startY, ...rest] = values;
+  const curves: string[] = [];
+  for (let i = 0; i < rest.length; i += 6) {
+    curves.push(
+      `curve to ${rest[i + 4]} ${rest[i + 5]} with ${rest[i]} ${rest[i + 1]} / ${rest[i + 2]} ${rest[i + 3]}`,
+    );
+  }
+  return `shape(from ${startX!} ${startY!}, ${curves.join(", ")}, close)`;
+};
+
 describe("CSS shape clips", () => {
   test("polygonClip returns a percentage-based shape() outline", () => {
     expect(polygonClip(shapeSquare())).toBe(
       "shape(from 91.213% 91.213%, curve to 70% 100% with 85.784% 96.642% / 78.284% 100%, curve to 30% 100% with 56.667% 100% / 43.333% 100%, curve to 0% 70% with 13.431% 100% / 0% 86.569%, curve to 0% 30% with 0% 56.667% / 0% 43.333%, curve to 30% 0% with 0% 13.431% / 13.431% 0%, curve to 70% 0% with 43.333% 0% / 56.667% 0%, curve to 100% 30% with 86.569% 0% / 100% 13.431%, curve to 100% 70% with 100% 43.333% / 100% 56.667%, curve to 91.213% 91.213% with 100% 78.284% / 96.642% 85.784%, close)",
     );
+  });
+
+  test("a rotated, non-normalised polygon keeps its own coordinates, matching polygonPath scaled to percent", () => {
+    const polygon = rotatePolygon(scalePolygon(shapeSquare(), 2.4, 1.15), 27);
+    expect(polygonBounds(polygon).some((edge) => edge < 0 || edge > 1)).toBe(true);
+    expect(polygonClip(polygon)).toBe(clipFromPath(polygonPath(polygon, 100)));
+  });
+
+  test("an empty polygon has no clip path, matching polygonPath", () => {
+    const empty = { cubics: [], centerX: 0, centerY: 0 };
+    expect(polygonPath(empty)).toBe("");
+    expect(polygonClip(empty)).toBe("");
+  });
+
+  test("shapeClip emits the same coordinates as polygonPath at 100 for all 35 Material shapes", () => {
+    for (const name of names) {
+      expect(shapeClip(name)).toBe(clipFromPath(polygonPath(materialShape(name), 100)));
+    }
   });
 
   test("shapeClip matches polygonClip for all 35 Material shapes", () => {
@@ -123,6 +156,44 @@ describe("CSS shape clips", () => {
       expect(clip).not.toMatch(/NaN|Infinity/);
     }
   });
+});
+
+describe("single-shape tree-shaking", () => {
+  test("bundling one shape factory with polygonClip leaves the other 34 shapes out", async () => {
+    const entry = `import { shapeFlower, polygonClip } from ${JSON.stringify(resolve(import.meta.dir, "../../src/core/shapes/index.ts"))};
+globalThis.__shapeClipProbe = { shapeFlower, polygonClip };`;
+    const result = await Bun.build({
+      entrypoints: ["shape-clip-probe.ts"],
+      target: "browser",
+      format: "esm",
+      minify: true,
+      plugins: [{
+        name: "shape-clip-probe",
+        setup(build) {
+          build.onResolve({ filter: /^shape-clip-probe\.ts$/ }, () => ({
+            path: "shape-clip-probe.ts",
+            namespace: "shape-clip-probe",
+          }));
+          build.onLoad({ filter: /.*/, namespace: "shape-clip-probe" }, () => ({
+            contents: entry,
+            loader: "ts",
+          }));
+        },
+      }],
+    });
+    expect(result.success, String(result.logs)).toBe(true);
+    const output = (await Promise.all(result.outputs.map((chunk) => chunk.text()))).join("\n");
+    expect(output).toContain("shapeFlower");
+    expect(output).toContain("polygonClip");
+    expect(output).not.toContain("byName");
+    expect(output).not.toContain("materialShape");
+    for (const name of names) {
+      if (name === "flower") continue;
+      const factory = `shape${name[0]!.toUpperCase()}${name.slice(1)}`;
+      expect(output).not.toContain(factory);
+    }
+    expect(output.length).toBeLessThan(8000);
+  }, 30000);
 });
 
 describe("radial profiles", () => {

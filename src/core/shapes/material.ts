@@ -290,11 +290,19 @@ export const materialShapePath = (name: MaterialShapeName, size = 1): string => 
 
 const percentage = (value: number): string => `${num(value * 100)}%`;
 
-/** A polygon outline as a CSS shape() value, fitted to the element's box. */
+/**
+ * A polygon outline as a CSS `shape()` clip-path value, in percentages of the
+ * element's box. Uses the polygon's own coordinates directly, matching
+ * `polygonPath(polygon, 100)` without re-normalising, so a later morph does not
+ * jump between frames; an empty polygon returns `""`, as `polygonPath` does.
+ * Clip the picture, not the control: a clipped focus ring or shadow is cut off
+ * too. Coordinates are percentages of the element's box, so a box that is not
+ * square stretches the shape. Pair `polygonClip` with a single `shape*` factory
+ * to avoid bundling all 35 shapes.
+ */
 export const polygonClip = (polygon: RoundedPolygon): string => {
-  const fitted = normalizePolygon(polygon);
-  const cubics = fitted.cubics;
-  if (!cubics.length) return "shape(from 0% 0%, close)";
+  const cubics = polygon.cubics;
+  if (!cubics.length) return "";
   const point = (x: number, y: number): string => `${percentage(x)} ${percentage(y)}`;
   const commands = [`from ${point(cubics[0]![0], cubics[0]![1])}`];
   for (const cubic of cubics) {
@@ -306,7 +314,13 @@ export const polygonClip = (polygon: RoundedPolygon): string => {
   return `shape(${commands.join(", ")})`;
 };
 
-/** A Material shape as a CSS shape() clip path, in percentages of the element's box. */
+/**
+ * A Material shape as a CSS `shape()` clip-path value, in percentages of the
+ * element's box. Carries all 35 shapes, as `materialShape` does; pair
+ * `polygonClip` with one `shape*` factory to carry only that shape. Clip the
+ * picture, not the control, so focus rings and shadows stay intact; a box that
+ * is not square stretches the shape.
+ */
 export const shapeClip = (name: MaterialShapeName): string => polygonClip(materialShape(name));
 
 /** A shape's outline as radii at evenly spaced angles around its centre */

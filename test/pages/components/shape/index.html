@@ -33,7 +33,7 @@ const names = [
 const overview = section(main, "Material shape library");
 scenario(overview, {
   title: "All supported shapes",
-  lookFor: "each named shape clipped directly on its plain element",
+  lookFor: "each named shape clipped directly on its plain element — clip the picture, not the control (focus rings and shadows stay intact); a box that is not square stretches the shape",
   expected: "all 35 shapes render with CSS shape() clips and no SVG nodes",
   mount(container) {
     const grid = document.createElement("div");
