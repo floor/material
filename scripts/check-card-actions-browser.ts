@@ -12,7 +12,8 @@ export async function checkCardActions(page: Page, check: (name: string) => void
     host.replaceChildren(factory.element);
     for (let i = 0; i < 20 && !factory.element.querySelector(".mtrl-card__actions"); i++) await settled();
     const reference = factory.element.querySelector<HTMLElement>(".mtrl-card__actions")!;
-    if (!reference || getComputedStyle(reference).justifyContent !== "flex-end") throw new Error("Factory buttons must provide the end-aligned reference");
+    // Chromium 161 reads `flex-end` back as `flow-end`; the boxes are the same under both names.
+    if (!reference || !["flex-end", "flow-end"].includes(getComputedStyle(reference).justifyContent)) throw new Error("Factory buttons must provide the end-aligned reference");
     factory.destroy();
     for (const dir of ["ltr", "rtl"]) {
       host.innerHTML = `<m-card dir="${dir}" style="width:360px"><button slot="actions" style="width:60px;height:24px">Cancel</button><button slot="actions" style="width:60px;height:24px">Save</button></m-card>`;
