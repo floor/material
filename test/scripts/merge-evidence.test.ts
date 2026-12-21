@@ -2145,5 +2145,87 @@ describe("merge evidence", () => {
     });
     expect(minorEv.ok).toBe(false);
     expect(minorEv.gaps.join("\n")).toMatch(/timepicker-dial-targets:check/);
+
+    // 5. Patch on src/components/button/button.ts (no style rows, no browser rows in expectedCoverageJobs):
+    //    - without Full CI: <id> -> RED ('release PR into main names no green Full CI run at this head')
+    //    - with green Full CI: <id> at exact head -> PASS
+    //    - with Full CI: <id> at another head -> RED
+    const buttonHead = "d4e5f60718293a4b5c6d7e8f9012345678901234";
+    const buttonLogWithoutFullCi = [
+      "<!-- material-gate-log v1 -->",
+      "Gate log v1",
+      "",
+      `Head: ${buttonHead}`,
+      `Next: ${baseMain}`,
+      "Lane: core",
+      "",
+      "| Gate | Command | Result | Time (s) |",
+      "| --- | --- | --- | ---: |",
+      "| build | `bun run build` | pass | 4 |",
+      "| static | `bun run lint` | pass | 2 |",
+      "| static | `bun run ts:check` | pass | 2 |",
+      "| static | `bun run test:naming` | pass | 1 |",
+      "| static | `bun run test:types` | pass | 3 |",
+      "| package | `bun run tooling:check` | pass | 1 |",
+      "| package | `bun run size:check` | pass | 2 |",
+      "| static | `bun run ids:check` | pass | 1 |",
+      "| static | `bun run public-names:check` | pass | 1 |",
+      "| static | `bun run prefix:check` | pass | 1 |",
+      `| static | \`CHANGELOG_BASE=${baseMain} CHANGELOG_BASE_REF=main CHANGELOG_HEAD=${buttonHead} bun run changelog:check\` | pass | 1 |`,
+      "| tests | `bun test test/build` | pass | 5 |",
+      "",
+      "Engines: none",
+      "Size: +8 B vs v3.21.1",
+      "Result: pass",
+      "Total: 24 s",
+      "",
+      "**Agent:** Gemini Neon 4 · reviewer",
+    ].join("\n");
+    const buttonLogWithFullCi = buttonLogWithoutFullCi.replace("Lane: core\n", "Lane: core\nFull CI: 50725000000\n");
+
+    const runButtonPatch = (logBody: string, ciRun: ReturnType<typeof ciRunFor> | null) =>
+      verifyEvidence({
+        rules,
+        head: buttonHead,
+        pull: {
+          number: 2041,
+          state: "open",
+          draft: false,
+          author_association: "OWNER",
+          user: { login: "floor" },
+          base: { ref: "main", sha: baseMain },
+          head: { ref: "release/3.21.2", sha: buttonHead, repo: { id: 1, full_name: rules.repository } },
+        },
+        branchTip: baseMain,
+        changedFiles: ["package.json", "CHANGELOG.md", "src/components/button/button.ts"],
+        commits: [{
+          sha: buttonHead,
+          parents: [{ sha: baseMain }],
+          author: { login: "floor" },
+          commit: { message: "chore(release): 3.21.2\n\nAgent: Gemini Neon 4 · reviewer" },
+        }],
+        comments: [
+          { id: 300, author_association: "OWNER", user: { login: "floor" }, body: logBody, created_at: "2026-12-21T03:20:00Z" },
+          ...signsFor(buttonHead),
+        ],
+        reviews: [],
+        readPackageJson: (ref) => ref === baseMain
+          ? { name: "@floor/material", version: "3.21.1" }
+          : { name: "@floor/material", version: "3.21.2" },
+        compare: () => ({ status: "ahead", ahead_by: 1, behind_by: 0 }),
+        run: () => ciRun,
+        runJobs: () => ciJobs,
+      });
+
+    const buttonNoCi = await runButtonPatch(buttonLogWithoutFullCi, null);
+    expect(buttonNoCi.ok).toBe(false);
+    expect(buttonNoCi.gaps).toContain("release PR into main names no green Full CI run at this head");
+
+    const buttonGreenCi = await runButtonPatch(buttonLogWithFullCi, ciRunFor(buttonHead, "release/3.21.2"));
+    expect(buttonGreenCi.ok, buttonGreenCi.gaps.join("\n")).toBe(true);
+
+    const buttonOtherHeadCi = await runButtonPatch(buttonLogWithFullCi, ciRunFor("f".repeat(40), "release/3.21.2"));
+    expect(buttonOtherHeadCi.ok).toBe(false);
+    expect(buttonOtherHeadCi.gaps).toContain("release PR into main names no green Full CI run at this head");
   });
 });

@@ -761,6 +761,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
+      const fullCiLineRe = typeof rules.gateLog.fullCi === "string" ? new RegExp(rules.gateLog.fullCi) : null;
+      const headerFullCiIds = new Set<string>();
+      if (fullCiLineRe) {
+        for (const line of (gateComment.body ?? "").split(/\r?\n/)) {
+          const match = fullCiLineRe.exec(line);
+          if (match?.[1]) headerFullCiIds.add(match[1].trim());
+        }
+      }
+      let greenHeaderFullCi = 0;
       for (const id of fullCi) {
         const run = await input.run(id);
         if (!run) {
@@ -786,9 +795,14 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
             const badFamilies = checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            } else if (headerFullCiIds.has(id)) {
+              greenHeaderFullCi++;
             }
           }
         }
+      }
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
+        gaps.push("release PR into main names no green Full CI run at this head");
       }
     }
   }
