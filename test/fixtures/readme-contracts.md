@@ -23,7 +23,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createCheckbox` | `checkbox` | `checkbox` |
 | `createChips` | `chips` | `chips` |
 | `createDatePicker` | `datepicker` | `progress`, `button`, `icon-button`, `datepicker` |
-| `createDialog` | `dialog` | `progress`, `button`, `divider`, `dialog` |
+| `createDialog` | `dialog` | `progress`, `button`, `icon-button`, `divider`, `dialog` |
 | `createDivider` | `divider` | `divider` |
 | `createDrawer` | `drawer` | `drawer` |
 | `createExtendedFab` | `extended-fab` | `extended-fab` |
@@ -41,7 +41,7 @@ For individually compiled sheets, the table lists the corresponding element spec
 | `createSearch` | `search` | `search` |
 | `material/components/segmented-button` | `segmented-button` | `segmented-button` |
 | `createSelect` | `select` | `text-field`, `menu`, `select` |
-| `createSideSheet` | `side-sheet` | `side-sheet` |
+| `createSideSheet` | `side-sheet` | `icon-button`, `side-sheet` |
 | `createSlider` | `slider` | `slider` |
 | `createSnackbar` | `snackbar` | `progress`, `button`, `icon-button`, `snackbar` |
 | `createSplitButton` | `split-button` | `progress`, `button`, `menu`, `split-button` |
