@@ -14,6 +14,8 @@ import { hideFromTopLayer, showInTopLayer } from "../../core/dom/layer";
 import { addIdRef, removeIdRef } from "../../core/dom/attributes";
 import { effectiveZoom } from "../../core/dom/zoom";
 import { shadowHost } from "../../core/dom/shadow-host";
+import { PREFIX } from "../../core/config";
+import type { TooltipActionBuilder } from "./action";
 
 /** The tooltip's exit transition in the stylesheet, in milliseconds */
 const EXIT_DURATION = 150;
@@ -38,7 +40,7 @@ interface ComponentWithElements {
  * @internal This is an internal utility for the Tooltip component
  */
 export const withAPI =
-  ({ lifecycle }: ApiOptions, labelOnly = false) =>
+  ({ lifecycle }: ApiOptions, labelOnly = false, createAction?: TooltipActionBuilder) =>
   (component: ComponentWithElements): TooltipComponent => {
     // Set up internal state
     let target: HTMLElement | null = null;
@@ -554,7 +556,14 @@ export const withAPI =
           if (currentActions.length > 0) {
             const row = ownerDocument.createElement("div");
             row.className = `${baseClass}__actions`;
+            const prefix = config.prefix || PREFIX;
             for (const action of currentActions) {
+              if (createAction) {
+                const built = createAction(action, prefix, baseClass, ownerDocument);
+                actionCleanups.push(built.destroy);
+                row.appendChild(built.element);
+                continue;
+              }
               const el = action.href
                 ? ownerDocument.createElement("a")
                 : ownerDocument.createElement("button");
