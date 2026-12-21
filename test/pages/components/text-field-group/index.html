@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<title>Connected text fields</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+  .fields { max-width: 360px; }
+  .wide { max-width: 640px; }
+  .standalone { display: grid; gap: 20px; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { createTextField, createTextFieldGroup } from "../../../../dist/components/text-field/index.js";
+import { createSelect } from "../../../../dist/components/select/index.js";
+import "../../../../dist/elements/css/text-field.js";
+import "../../../../dist/elements/css/select.js";
+import { defineSelect, defineTextField, defineTextFieldGroup } from "../../../../dist/elements/index.js";
+defineTextField();
+defineTextFieldGroup();
+defineSelect();
+
+const main = await initPage({ name: "text-field-group", toolbar: { density: true } });
+
+const countries = ["France", "Belgium", "Switzerland", "Canada"].map((text) => ({ id: text.toLowerCase(), text }));
+const names = (config = {}) => ["First name", "Last name", "Email"].map((label) => createTextField({ label, ...config }));
+const address = (config = {}) => [
+  createTextField({ label: "Street", ...config }),
+  createSelect({ label: "Country", options: countries, value: "france", ...config }),
+  createTextField({ label: "Zip", ...config }),
+];
+const box = (body, className) => {
+  const el = document.createElement("div");
+  el.className = className;
+  body.append(el);
+  return el;
+};
+const mountGroup = (body, fields, config = {}) => {
+  const group = createTextFieldGroup({ ariaLabel: "Example", fields, ...config });
+  box(body, config.orientation === "horizontal" ? "fields wide" : "fields").append(group.element);
+  return group.element;
+};
+
+/** Every field of a group: its corners and size, and the gap to the one before. */
+const read = (group) => {
+  if (!group) return "";
+  const rtl = getComputedStyle(group).direction === "rtl";
+  const px = (value) => `${Math.round(value * 10) / 10}`;
+  let before;
+  return [...group.children].map((el) => {
+    const field = (el.shadowRoot ?? el).querySelector(".mtrl-text-field__outline-notch") ??
+      (el.shadowRoot ?? el).querySelector(".mtrl-text-field__input");
+    if (!field) return "not ready";
+    const style = getComputedStyle(field);
+    const rect = el.getBoundingClientRect();
+    const corners = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius]
+      .map((corner) => px(parseFloat(corner))).join(" ");
+    const stacked = before && rect.top >= before.bottom - 1;
+    const gap = !before ? "" : `, gap ${px(stacked ? rect.top - before.bottom : rtl ? before.left - rect.right : rect.left - before.right)}`;
+    before = rect;
+    return `[${corners}] ${px(rect.height)} high${gap}`;
+  }).join(" · ");
+};
+
+const connected = "16 px outer corners, 4 px where two fields meet, a 2 px gap.";
+
+const variants = section(main, "Variants & sizes");
+{
+  let group;
+  scenario(variants, {
+    title: "Connected, filled",
+    lookFor: "three fields that read as one block; the top right switches change density and direction",
+    expected: `Fields stack by default. ${connected}`,
+    measure: () => read(group),
+    mount: (body) => { group = mountGroup(body, names()); },
+  });
+}
+{
+  let group;
+  scenario(variants, {
+    title: "Connected, outlined",
+    lookFor: "the same block drawn with outlines",
+    expected: connected,
+    measure: () => read(group),
+    mount: (body) => { group = mountGroup(body, names({ variant: "outlined" })); },
+  });
+}
+{
+  let group;
+  scenario(variants, {
+    title: "Connected, dense",
+    lookFor: "40 px fields",
+    expected: `The same corners and gap at a height of 40 px. ${connected}`,
+    measure: () => read(group),
+    mount: (body) => { group = mountGroup(body, names({ density: "compact" })); },
+  });
+}
+{
+  let group;
+  scenario(variants, {
+    title: "Connected in a row",
+    lookFor: "orientation \"horizontal\"; switch to RTL and the outer corners swap sides",
+    expected: `${connected} The outer corners stay at the start and the end of the row.`,
+    measure: () => read(group),
+    mount: (body) => { group = mountGroup(body, names(), { orientation: "horizontal" }); },
+  });
+}
+scenario(variants, {
+  title: "Standalone, for comparison",
+  lookFor: "the same fields without a group",
+  expected: "16 px on every corner. The page sets the distance: 12 px side by side, 20 px stacked.",
+  mount(body) {
+    const stack = box(body, "fields standalone");
+    const side = box(stack, "side");
+    side.append(createTextField({ label: "First name" }).element, createTextField({ label: "Last name" }).element);
+    stack.append(createTextField({ label: "Address" }).element, createTextField({ label: "Email" }).element);
+  },
+});
+
+const states = section(main, "States");
+{
+  let group;
+  scenario(states, {
+    title: "A field in error",
+    lookFor: "the middle field leaves the block while it shows its error, and joins it again after",
+    expected: "In error, all three fields have 16 px corners. Without it, the block is connected again.",
+    measure: () => read(group),
+    mount(body) {
+      const fields = names();
+      let error = true;
+      fields[1].setError(error, "Enter your last name");
+      group = mountGroup(body, fields);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.textContent = "Toggle the error";
+      toggle.addEventListener("click", () => {
+        error = !error;
+        fields[1].setError(error, error ? "Enter your last name" : undefined);
+      });
+      body.append(toggle);
+    },
+  });
+}
+
+const interaction = section(main, "Interaction");
+{
+  let group;
+  scenario(interaction, {
+    title: "A select in the group",
+    lookFor: "open Country and choose another one",
+    expected: `The select connects like a text field, and its menu opens at the field's width. ${connected}`,
+    measure: () => read(group),
+    mount: (body) => { group = mountGroup(body, address()); },
+  });
+}
+{
+  let group;
+  scenario(interaction, {
+    title: "The same, as HTML elements",
+    lookFor: "m-text-field-group holding m-text-field and m-select",
+    expected: `The same reading as the group above. ${connected}`,
+    measure: () => read(group),
+    mount(body) {
+      const holder = box(body, "fields");
+      holder.innerHTML = `<m-text-field-group aria-label="Address">
+        <m-text-field label="Street"></m-text-field>
+        <m-select label="Country" value="france">${countries.map(({ id, text }) => `<m-select-option value="${id}">${text}</m-select-option>`).join("")}</m-select>
+        <m-text-field label="Zip"></m-text-field>
+      </m-text-field-group>`;
+      group = holder.firstElementChild;
+    },
+  });
+}
+
+const edge = section(main, "Edge cases");
+{
+  let group;
+  scenario(edge, {
+    title: "Two fields, and one",
+    lookFor: "a pair, then a group that holds a single field",
+    expected: "The pair meets with 4 px corners. The single field keeps 16 px on every corner.",
+    measure: () => read(group),
+    mount(body) {
+      group = mountGroup(body, names().slice(0, 2));
+      const single = mountGroup(body, names().slice(2));
+      single.parentElement.style.marginTop = "20px";
+    },
+  });
+}
+</script>
+</body>
+</html>
