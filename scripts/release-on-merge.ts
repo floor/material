@@ -241,7 +241,7 @@ export function verifyRollbackVersion(
   return { ok: true, target: target.trim(), from: currentLatest.trim() };
 }
 
-interface GitCommit {
+export interface GitCommit {
   sha: string;
   message: string;
   tree: { sha: string };
@@ -265,7 +265,7 @@ interface PullRequestCommit {
  * merger's commit, so its own trailer names the merger, not the author: take
  * the labs from the merged PRs' own commits instead.
  */
-async function resolveAuthorLabs(
+export async function resolveAuthorLabs(
   sha: string,
   commit: GitCommit,
   root: string,

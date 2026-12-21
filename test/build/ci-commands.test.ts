@@ -767,16 +767,17 @@ describe("CI (.github/workflows/ci.yml)", () => {
   test("gates ci-ok on every other job, and a skipped job still passes", () => {
     const gate = workflow.jobs["ci-ok"];
     const check = workflow.jobs.check;
-    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue" && name !== "speed-readings").sort();
+    const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue" && name !== "speed-readings" && name !== "release-rehearsal").sort();
     expect([gate.needs].flat().sort()).toEqual(jobs);
     expect(gate.if).toBe("always()");
     const body = gate.steps.map(step => step.run ?? "").join("\n");
     expect(body).toContain("success|skipped");
     for (const job of jobs) expect(body).toContain(`needs.${job}.result`);
-    expect([check.needs].flat()).toEqual(["ci-ok", "changes"]);
+    expect([check.needs].flat()).toEqual(["ci-ok", "changes", "release-rehearsal"]);
     expect(check.if).toBe("always()");
     const mirror = check.steps.map(step => step.run ?? "").join("\n");
     expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
+    expect(mirror).toContain("[ '${{ needs.release-rehearsal.result }}' = success ] || [ '${{ needs.release-rehearsal.result }}' = skipped ]");
   });
 
   test("opens, updates idempotently, and closes a single 'nightly red' issue on nightly runs", async () => {

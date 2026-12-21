@@ -1500,11 +1500,49 @@ jobs:
             fi
           fi
 
+  # Pre-merge release rehearsal: runs publish's own checks (changelog section,
+  # version step vs npm latest, author lab including merge heads, and
+  # pr-merge-proof receipt + green required jobs) on the open release PR head.
+  release-rehearsal:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (startsWith(github.head_ref, 'release/') || github.head_ref == 'next' || contains(github.event.pull_request.labels.*.name, 'release')) &&
+      needs.ci-ok.result == 'success'
+    needs: [changes, ci-ok]
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.changes.outputs.nightly_next_revision }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.5"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: pr-merge-proof
+          path: analysis
+      - name: Rehearse publish checks on the release PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_MERGE_PROOF_PATH: analysis/pr-merge-proof.json
+        run: bun scripts/release-rehearsal.ts
+
   # The status the main ruleset requires today. It follows ci-ok, so a skipped
   # browser job stays green here until branch protection moves to ci-ok.
   check:
     if: always()
-    needs: [ci-ok, changes]
+    needs: [ci-ok, changes, release-rehearsal]
     runs-on: ubuntu-24.04
     permissions:
       statuses: write
@@ -1533,8 +1571,9 @@ jobs:
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
       - name: ci-ok passed
         run: |
-          echo 'ci-ok=${{ needs.ci-ok.result }}'
+          echo 'ci-ok=${{ needs.ci-ok.result }} release-rehearsal=${{ needs.release-rehearsal.result }}'
           [ '${{ needs.ci-ok.result }}' = success ]
+          [ '${{ needs.release-rehearsal.result }}' = success ] || [ '${{ needs.release-rehearsal.result }}' = skipped ]
 
   # Open or update one pinned issue when a nightly run fails, and close it
   # with a comment on the next green nightly run.

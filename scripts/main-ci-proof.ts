@@ -362,6 +362,37 @@ const isPatchTag = (refName?: string): boolean => {
   return match !== null && Number(match[3]) > 0;
 };
 
+/**
+ * Verify a `pr-merge-proof` receipt and its CI run jobs for a release PR
+ * (both before merge in release-rehearsal and after merge in publish).
+ */
+export function verifyReceiptForRelease(
+  proof: MergeProof,
+  jobs: JobSummary[],
+  pull: { number: number; head: { sha: string } },
+  runId: number,
+  versionKind?: "patch" | "minor",
+  expectedTag?: string,
+): { ok: true } | { ok: false; reason: string } {
+  if (proof.run !== runId || proof.pull !== pull.number || proof.head !== pull.head.sha || !sha.test(proof.merge)) {
+    return { ok: false, reason: `PR #${pull.number} CI run ${runId} pr-merge-proof does not match PR/head/run` };
+  }
+  const needsFullSet = versionKind === "minor" ||
+    (versionKind === undefined && expectedTag !== undefined && !isPatchTag(expectedTag));
+  if (proof.scope && proof.scope !== "minor" && needsFullSet) {
+    const release = expectedTag ?? "minor/major release";
+    return {
+      ok: false,
+      reason: `PR #${pull.number} CI run ${runId} receipt scope '${proof.scope}' does not satisfy ${expectedTag ? `minor/major release ${expectedTag}` : release}`,
+    };
+  }
+  const problems = checkPublishJobs(jobs, proof.scope);
+  if (problems.length > 0) {
+    return { ok: false, reason: `PR #${pull.number} CI run ${runId} failed ${proof.scope ?? "full"} ci-ok (${problems.join("; ")})` };
+  }
+  return { ok: true };
+}
+
 export async function verifyPrTestedTreeRun(
   root: string,
   pull: PrTestedTreePull,
@@ -433,19 +464,12 @@ export async function verifyPrTestedTreeRun(
       lastReason = `PR #${pull.number} CI run ${prRun.id} tested merge tree ${tested.tree.sha} differs from expected tree ${expectedTree}`;
       continue;
     }
-    const needsFullSet = versionKind === "minor" ||
-      (versionKind === undefined && expectedTag !== undefined && !isPatchTag(expectedTag));
-    if (proof.scope && proof.scope !== "minor" && needsFullSet) {
-      const release = expectedTag ?? "minor/major release";
-      lastReason = `PR #${pull.number} CI run ${prRun.id} receipt scope '${proof.scope}' does not satisfy ${expectedTag ? `minor/major release ${expectedTag}` : release}`;
-      continue;
-    }
     const jobs = await evidence.jobs(prRun.id);
-    const problems = checkPublishJobs(jobs, proof.scope);
-    if (problems.length === 0) {
+    const receiptCheck = verifyReceiptForRelease(proof, jobs, pull, prRun.id, versionKind, expectedTag);
+    if (receiptCheck.ok) {
       return { ok: true, run: prRun.id, tree: tested.tree.sha };
     }
-    lastReason = `PR #${pull.number} CI run ${prRun.id} failed ${proof.scope ?? "full"} ci-ok (${problems.join("; ")})`;
+    lastReason = receiptCheck.reason;
   }
   return { ok: false, reason: lastReason };
 }

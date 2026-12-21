@@ -1,0 +1,217 @@
+#!/usr/bin/env bun
+// scripts/release-rehearsal.ts
+//
+// Pre-merge release rehearsal: runs publish's own release checks on the open
+// release PR head before merge into `main`, calling the exact functions from
+// `release-notes.ts`, `release-on-merge.ts`, and `main-ci-proof.ts` without
+// copying any rule.
+import { readFile } from "node:fs/promises";
+import { verifyReceiptForRelease, type JobSummary, type MergeProof } from "./main-ci-proof";
+import { changelogSection, releaseNotes } from "./release-notes";
+import {
+  resolveAuthorLabs,
+  verifyChangelogSection,
+  verifyVersionBump,
+  type GitCommit,
+} from "./release-on-merge";
+
+const SHA_RE = /^[0-9a-f]{40}$/;
+
+export interface ReleaseRehearsalInput {
+  repository: string;
+  pull: {
+    number: number;
+    baseRef: string;
+    headRef: string;
+    headSha: string;
+  };
+  runId: number;
+  packageName: string;
+  packageVersion: string;
+  changelog: string;
+}
+
+export interface ReleaseRehearsalEvidence {
+  api<T>(path: string): Promise<T>;
+  npmLatest(packageName: string): Promise<string>;
+  receipt(runId: number): Promise<MergeProof>;
+  jobs(runId: number): Promise<JobSummary[]>;
+}
+
+export interface ReleaseRehearsalResult {
+  ok: boolean;
+  kind?: "patch" | "minor";
+  authorLabs: string[];
+  failures: string[];
+}
+
+function checkChangelogForRehearsal(changelog: string, version: string): string[] {
+  const failures: string[] = [];
+  if (!verifyChangelogSection(changelog, version)) {
+    failures.push(`CHANGELOG.md has no ## [${version}] section`);
+    return failures;
+  }
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const datedHeading = new RegExp(`^## \\[${escaped}\\]\\s+-\\s+\\d{4}-\\d{2}-\\d{2}(?:\\s|$)`, "m");
+  if (!datedHeading.test(changelog)) {
+    failures.push(`CHANGELOG.md heading ## [${version}] is missing a YYYY-MM-DD release date`);
+  }
+  try {
+    const section = changelogSection(changelog, version);
+    const notes = releaseNotes(changelog, version);
+    if (!notes.trim()) {
+      failures.push(`release-notes.ts returned an empty body for ${version}`);
+    }
+    if (!/^\s*[-*+]\s+\S/m.test(section)) {
+      failures.push(`CHANGELOG.md section for ${version} has no entry`);
+    }
+  } catch (error) {
+    failures.push(error instanceof Error ? error.message : String(error));
+  }
+  return failures;
+}
+
+export async function verifyReleaseRehearsal(
+  input: ReleaseRehearsalInput,
+  evidence: ReleaseRehearsalEvidence,
+): Promise<ReleaseRehearsalResult> {
+  const failures: string[] = [];
+  const root = `repos/${input.repository}`;
+
+  // 1. Changelog section: heading + date + release-notes.ts non-empty body + at least one entry.
+  failures.push(...checkChangelogForRehearsal(input.changelog, input.packageVersion));
+
+  // 2. Version step: +1 patch or +1 minor with patch 0 over npm latest (publish's verifyVersionBump).
+  let kind: "patch" | "minor" | undefined;
+  try {
+    const currentLatest = await evidence.npmLatest(input.packageName);
+    const bump = verifyVersionBump(input.packageVersion, currentLatest, input.packageName);
+    if (!bump.ok) {
+      failures.push(bump.reason);
+    } else {
+      kind = bump.kind;
+    }
+  } catch (error) {
+    failures.push(`could not read npm latest for ${input.packageName}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  // 3. Author lab: publish's resolveAuthorLabs (handles plain head and merge head).
+  let authorLabs: string[] = [];
+  if (!SHA_RE.test(input.pull.headSha)) {
+    failures.push(`invalid PR head SHA "${input.pull.headSha}"`);
+  } else {
+    try {
+      const headCommit = await evidence.api<GitCommit>(`${root}/git/commits/${input.pull.headSha}`);
+      const resolved = await resolveAuthorLabs(input.pull.headSha, headCommit, root, evidence);
+      if (!resolved.ok) {
+        failures.push(resolved.reason);
+      } else {
+        authorLabs = resolved.labs;
+      }
+    } catch (error) {
+      failures.push(`could not resolve author lab for ${input.pull.headSha}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // 4. Tested-tree receipt: pr-merge-proof present, scope satisfies version kind, required jobs green.
+  try {
+    const proof = await evidence.receipt(input.runId);
+    const jobs = await evidence.jobs(input.runId);
+    const receiptCheck = verifyReceiptForRelease(
+      proof,
+      jobs,
+      { number: input.pull.number, head: { sha: input.pull.headSha } },
+      input.runId,
+      kind,
+    );
+    if (!receiptCheck.ok) {
+      failures.push(receiptCheck.reason);
+    }
+  } catch (error) {
+    failures.push(`PR #${input.pull.number} CI run ${input.runId} is missing pr-merge-proof receipt (${error instanceof Error ? error.message : String(error)})`);
+  }
+
+  return { ok: failures.length === 0, kind, authorLabs, failures };
+}
+
+async function runCli(): Promise<void> {
+  const repository = process.env.GITHUB_REPOSITORY ?? "";
+  const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN ?? "";
+  const prNumber = Number(process.env.PR_NUMBER ?? "");
+  const baseRef = process.env.PR_BASE_REF ?? "main";
+  const headRef = process.env.PR_HEAD_REF ?? "";
+  const headSha = process.env.PR_HEAD_SHA ?? "";
+  const runId = Number(process.env.GITHUB_RUN_ID ?? "");
+  const receiptPath = process.env.PR_MERGE_PROOF_PATH ?? "analysis/pr-merge-proof.json";
+
+  if (!repository || !token || !Number.isSafeInteger(prNumber) || prNumber <= 0 || !SHA_RE.test(headSha) || !Number.isSafeInteger(runId) || runId <= 0) {
+    throw new Error("release-rehearsal: missing required environment (GITHUB_REPOSITORY, GH_TOKEN, PR_NUMBER, PR_HEAD_SHA, GITHUB_RUN_ID)");
+  }
+
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+  };
+
+  const api = async <T>(path: string): Promise<T> => {
+    const res = await fetch(`https://api.github.com/${path.replace(/^\//, "")}`, { headers });
+    if (!res.ok) throw new Error(`GitHub API ${path} returned HTTP ${res.status}`);
+    return await res.json() as T;
+  };
+
+  const pkg = JSON.parse(await readFile("package.json", "utf8")) as { name: string; version: string };
+  const changelog = await readFile("CHANGELOG.md", "utf8");
+
+  const evidence: ReleaseRehearsalEvidence = {
+    api,
+    async npmLatest(packageName: string): Promise<string> {
+      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(packageName)}/latest`);
+      if (!res.ok) throw new Error(`npm registry returned HTTP ${res.status}`);
+      const data = await res.json() as { version?: string };
+      if (!data.version) throw new Error("npm latest response missing version");
+      return data.version;
+    },
+    async receipt(): Promise<MergeProof> {
+      return JSON.parse(await readFile(receiptPath, "utf8")) as MergeProof;
+    },
+    async jobs(id: number): Promise<JobSummary[]> {
+      const out: JobSummary[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const res = await api<{ jobs?: JobSummary[] }>(`repos/${repository}/actions/runs/${id}/jobs?per_page=100&page=${page}`);
+        const batch = res.jobs ?? [];
+        out.push(...batch);
+        if (batch.length < 100) break;
+      }
+      return out;
+    },
+  };
+
+  const result = await verifyReleaseRehearsal(
+    {
+      repository,
+      pull: { number: prNumber, baseRef, headRef, headSha },
+      runId,
+      packageName: pkg.name,
+      packageVersion: pkg.version,
+      changelog,
+    },
+    evidence,
+  );
+
+  if (!result.ok) {
+    for (const failure of result.failures) {
+      console.error(`::error::release-rehearsal: ${failure}`);
+    }
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`release-rehearsal: passed (${result.kind} ${pkg.version}, author labs: ${result.authorLabs.join(", ")})`);
+}
+
+if (import.meta.main) {
+  runCli().catch((error) => {
+    console.error(`::error::${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  });
+}
