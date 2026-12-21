@@ -110,8 +110,15 @@ export const verdict = (baseline: Side, launched: Engine[], named: Engine[], spe
   return "equal";
 };
 
-/** The script's argument lists, one for each different way `package.json` runs it. */
-const commandsFor = (script: string): string[][] => {
+const rows = (file: string): string[][] =>
+  readFileSync(join(root, "browser-checks", file), "utf8").split("\n").filter((row) => row && !row.startsWith("#")).map((row) => row.split("\t"));
+
+/**
+ * The script's argument lists, one for each different way `package.json` runs
+ * it, or, for a script that only another script starts with arguments, the
+ * ways `browser-checks/started-by.tsv` lists. Else the bare command.
+ */
+export const commandsFor = (script: string): string[][] => {
   const scripts = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
   const found = new Set<string>();
   for (const line of Object.values(scripts)) {
@@ -120,6 +127,7 @@ const commandsFor = (script: string): string[][] => {
       if (words.includes(script)) found.add(words.slice(words.indexOf(script) + 1).join(" "));
     }
   }
+  if (!found.size) for (const [name, args] of rows("started-by.tsv")) if (script === `scripts/check-${name}.ts`) found.add(args!);
   return found.size ? [...found].map((args) => (args ? args.split(" ") : [])) : [[]];
 };
 
@@ -201,9 +209,6 @@ const runPairs = async (names: string[]): Promise<void> => {
   if (counts.DIFFERS) process.exit(1);
 };
 
-const rows = (file: string): string[][] =>
-  readFileSync(join(root, "browser-checks", file), "utf8").split("\n").filter((row) => row && !row.startsWith("#")).map((row) => row.split("\t"));
-
 const [mode, ...rest] = process.argv.slice(2);
 
 if (mode === "selftest") {
@@ -229,6 +234,10 @@ if (mode === "selftest") {
   assert.equal(verdict(red, ["chromium", "firefox"], ["chromium"], spec(["failed"], [], [], "five at 320px")), "DIFFERS: the script opened firefox, the spec does not name it");
   // A script that failed in its first engine never opened the second.
   assert.equal(verdict(red, ["chromium"], ["chromium", "webkit"], spec(["failed"], [], ["passed"], "five at 320px")), "equal-red: five at 320px");
+  // package.json's ways; the ways a parent starts a script no package.json line runs; else the bare command.
+  assert.deepEqual(commandsFor("scripts/check-ssr-upgrade.ts"), [["--engine=chromium"], ["--engine=webkit"]]);
+  assert.deepEqual(commandsFor("scripts/check-scaffold-element.ts"), [["--engine=chromium"], ["--engine=firefox"], ["--engine=webkit"]]);
+  assert.deepEqual(commandsFor("scripts/check-scaffold-frame.ts"), [[]]);
   assert.equal(failureLine("120 | assert(x)\n\x1b[31merror\x1b[0m: AssertionError [ERR_ASSERTION]: five at 320px\n    at x"), "five at 320px");
   assert.equal(failureLine("AssertionError [ERR_ASSERTION]: five at 320px"), "five at 320px");
   assert.equal(failureLine("Error: 2 of 40 checks failed\n  at y"), "2 of 40 checks failed");
