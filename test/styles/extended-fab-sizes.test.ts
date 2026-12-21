@@ -39,7 +39,9 @@ for (const [size, height, icon, padding, gap, radius, fontSize, lineHeight, weig
 test('small is the configuration default and fallback geometry', () => {
   expect(createBaseConfig().size).toBe('small');
   expect(value(root, 'height')).toBe('var(--mtrl-extended-fab-height, 56px)');
-  expect(value(root, 'padding')).toBe('0 var(--mtrl-extended-fab-padding, 16px)');
+  // At rest the size's padding; compact, (height - icon) / 2 centres the icon in the FAB box.
+  expect(value(root, 'padding-block')).toBe('0');
+  expect(value(root, 'padding-inline')).toBe('calc(var(--mtrl-extended-fab-padding, 16px) * var(--mtrl-extended-fab-compact, 1) + calc((var(--mtrl-extended-fab-height, 56px) - var(--mtrl-extended-fab-icon-size, 24px)) / 2) * (1 - var(--mtrl-extended-fab-compact, 1)))');
   expect(value(root, 'gap')).toBe('var(--mtrl-extended-fab-compact, var(--mtrl-extended-fab-gap, 8px))');
   expect(value(`${root}__text`, 'font-size')).toBe('16px');
   expect(value(`${root}__text`, 'margin')).toBe('0');
@@ -75,7 +77,7 @@ test('baseline: M3 baseline dimensions, asymmetric trailing padding, and LabelLa
   expect(value(selector, '--mtrl-extended-fab-padding')).toBe('16px');
   expect(value(selector, '--mtrl-extended-fab-gap')).toBe('12px');
   expect(value(selector, '--mtrl-extended-fab-radius')).toBe(corner(16));
-  expect(value(selector, 'padding-inline-end')).toBe('var(--mtrl-extended-fab-compact, 20px)');
+  expect(value(selector, 'padding-inline-end')).toBe('calc(20px * var(--mtrl-extended-fab-compact, 1) + calc((var(--mtrl-extended-fab-height, 56px) - var(--mtrl-extended-fab-icon-size, 24px)) / 2) * (1 - var(--mtrl-extended-fab-compact, 1)))');
   expect(value(`${selector} ${root}__text`, 'font-size')).toBe('14px');
   expect(value(`${selector} ${root}__text`, 'line-height')).toBe('20px');
   expect(value(`${selector} ${root}__text`, 'font-weight')).toBe('500');

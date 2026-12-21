@@ -17,9 +17,12 @@
 //
 // When in doubt the answer is the full matrix: a path this file does not
 // know, a change to shared code, a component with no check of its own.
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { mergeCheckManifests, readCheckManifests, unknownManifestChecks } from "./ci-check-manifests";
+import { entries as conformanceEntries } from "./conformance/entries";
+import { parseText as parseReadmeBlocks } from "./readme-blocks";
+import { isHotPath } from "./release-scope";
 
 export interface Group {
   /** The job's name: `browser (<group>)`. */
@@ -412,6 +415,16 @@ const CONFORMANCE = "matrix:check";
 /** For each component folder, the component folders it imports directly; `"*"` stands for the components' barrel. */
 export type Imports = ReadonlyMap<string, ReadonlySet<string>>;
 
+/** The stylesheets a Sass file loads: `@use`/`@forward`/`@import`, and `meta.load-css` with a literal path. */
+const sassImportSpecs = (text: string): string[] => {
+  const specs: string[] = [];
+  for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) specs.push(match[1]!);
+  for (const match of text.matchAll(/@include\s+meta\.load-css\(\s*["']([^"']+)["']\s*(?:,|\))/g)) {
+    if (!match[1]!.includes("#{")) specs.push(match[1]!);
+  }
+  return specs;
+};
+
 /**
  * Reads the imports between component folders from the source, so a change to
  * one component also selects the components built on it. TypeScript: every
@@ -444,10 +457,10 @@ export const componentImports = async (components: ReadonlySet<string>): Promise
     const owner = file.replace(/^_|\.scss$/g, "");
     if (!components.has(owner)) continue;
     const text = await Bun.file(join("src/styles/components", file)).text();
-    for (const match of text.matchAll(/@(?:use|forward|import)\s+["']([^"']+)["']/g)) {
-      const name = posix.basename(match[1]!).replace(/^_|\.scss$/g, "");
+    for (const spec of sassImportSpecs(text)) {
+      const name = posix.basename(spec).replace(/^_|\.scss$/g, "");
       // Only a sibling stylesheet: `../abstract/…` and `sass:…` are not components.
-      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(match[1]!) && components.has(name)) add(owner, name);
+      if (/^\.?\/?_?[\w-]+(?:\.scss)?$/.test(spec) && components.has(name)) add(owner, name);
     }
   }
   return imports;
@@ -470,7 +483,7 @@ export const elementIndex = async (components: ReadonlySet<string>): Promise<Ele
     if (file === "index.ts") continue;
     const path = `src/elements/${file}`;
     const text = await Bun.file(path).text();
-    const component = /["']\.\.\/components\/([^/"']+)\//.exec(text)?.[1];
+    const component = /["']\.\.\/components\/([^/"']+)(?:\/|["'])/.exec(text)?.[1];
     if (!component || !components.has(component)) continue;
     byFile.set(path, component);
     for (const match of text.matchAll(/["'](m-[a-z0-9-]+)["']/g)) byTag.set(match[1]!, component);
@@ -610,6 +623,12 @@ export interface SelectInput {
   fastTier?: boolean;
   /** The branch the pull request targets. Only `main` has a merge queue to run the full matrix before a merge. */
   base?: string;
+  /** Release PR scope (`minor`, `patch`, `docs`), set for `release/*` PRs into `main`. */
+  releaseType?: "minor" | "patch" | "docs";
+  /** True when `package.json` changed only its `version` field. */
+  packageJsonVersionOnly?: boolean;
+  /** Release check and component dependencies by source file. */
+  hotPathImporters?: ReleaseImporters;
   components: ReadonlySet<string>;
   scripts: Readonly<Record<string, string>>;
   /** The imports between component folders, from `componentImports`. */
@@ -622,8 +641,9 @@ export interface SelectInput {
 
 const NO_ELEMENTS: ElementIndex = { byTag: new Map(), byFile: new Map() };
 const NO_EXERCISES: ReadonlyMap<string, ReadonlySet<string>> = new Map();
+const THEME_GENERATOR = "scripts/generate-themes.ts";
 
-export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
+export const select = ({ files, event, ref, labels = [], runAll = false, fastTier = false, base, releaseType, packageJsonVersionOnly = false, hotPathImporters, components, scripts, imports, elements = NO_ELEMENTS, exercises = NO_EXERCISES }: SelectInput): Selection => {
   if (!files) {
     if (event === "push" && ref === "refs/heads/next") {
       const matrix = hostGroups();
@@ -640,26 +660,58 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   }
   // The label first: it forces every job, whether or not the fast tier is on.
   if (labels.includes(FULL_LABEL)) return whole(`the pull request carries the ${FULL_LABEL} label`, true);
-  if (!fastTier) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
+  if (releaseType === "docs") {
+    return {
+      full: false,
+      forced: false,
+      reason: "docs-only or changelog-only release: no browser checks",
+      checks: [],
+      matrix: [],
+    };
+  }
+  const scopedPatch = releaseType === "patch" && base === QUEUED_BRANCH;
+  if (!fastTier && !scopedPatch) return whole(`the fast tier is not switched on (the repository variable ${FAST_TIER_VARIABLE})`);
   if (base !== QUEUED_BRANCH) return whole(`the pull request targets ${base ?? "an unknown branch"}: only ${QUEUED_BRANCH} has a merge queue to run the full matrix before a merge`);
   if (!files.length) return whole("an empty diff: nothing says what to leave out");
   if (runAll) return whole("the workflow asked for every check");
   const checks = new Set<string>();
   const changed = new Set<string>();
+  const sharedInputs: string[] = [];
   for (const file of files) {
+    if (scopedPatch && file === "package.json" && packageJsonVersionOnly) continue;
+    const affected = scopedPatch ? hotPathImporters?.components.get(file) : undefined;
+    const directChecks = scopedPatch ? hotPathImporters?.checks.get(file) : undefined;
+    for (const component of affected ?? []) changed.add(component);
+    for (const check of directChecks ?? []) checks.add(check);
+    if (scopedPatch && file.startsWith("src/styles/elements/")) {
+      checks.add("preupgrade:check");
+      if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
+      continue;
+    }
     const asked = classify(file, components, scripts, elements);
-    if (asked.kind === "full") return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+    if (asked.kind === "full") {
+      if (!scopedPatch) return whole(`${asked.why} is shared, or unknown to scripts/ci-checks.ts`);
+      if (!affected?.size && !directChecks?.size) sharedInputs.push(file);
+    }
     if (asked.kind === "checks") for (const check of asked.checks) checks.add(check);
     if (asked.kind === "component") changed.add(asked.name);
+  }
+  if (sharedInputs.length) {
+    return whole(`every check depends on ${sharedInputs.join(", ")}`);
   }
   // A component that imports a changed one can break with it: it is touched too.
   const dependents = dependentsOf(changed, imports);
   const touched = new Set([...changed, ...dependents]);
   for (const name of touched) {
-    if (!NO_CHECK_OF_ITS_OWN.includes(name)) continue;
+    if (scopedPatch || !NO_CHECK_OF_ITS_OWN.includes(name)) continue;
     return whole(changed.has(name)
       ? `the ${name} component has no browser check of its own`
       : `${name}, which is built on a changed component, has no browser check of its own`);
+  }
+  if (scopedPatch && hotPathImporters) {
+    for (const name of touched) {
+      for (const check of hotPathImporters.componentChecks.get(name) ?? []) checks.add(check);
+    }
   }
   for (const [check, covered] of Object.entries(COVERS)) {
     if (covered.some((name) => touched.has(name))) checks.add(check);
@@ -673,10 +725,11 @@ export const select = ({ files, event, ref, labels = [], runAll = false, fastTie
   if (touched.size) for (const check of SMOKE) checks.add(check);
   const names = [...changed].sort().join(", ");
   const built = dependents.size ? `, and ${[...dependents].sort().join(", ")} built on ${changed.size > 1 ? "them" : "it"}` : "";
+  const reason = `the fast tier${names ? ` for ${names}${built}` : ""}`;
   return {
     full: false,
     forced: false,
-    reason: checks.size ? `the fast tier${names ? ` for ${names}${built}` : ""}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
+    reason: checks.size ? `${reason}: ${checks.size} of ${everyCheck().length} checks` : "no browser check: nothing the diff touches is run in a browser",
     checks: everyCheck().filter((check) => checks.has(check)),
     matrix: matrixOf(checks),
   };
@@ -692,6 +745,444 @@ export const componentFolders = async (): Promise<Set<string>> => {
   return names;
 };
 
+interface ReleaseImporters {
+  components: ReadonlyMap<string, ReadonlySet<string>>;
+  checks: ReadonlyMap<string, ReadonlySet<string>>;
+  componentChecks: ReadonlyMap<string, ReadonlySet<string>>;
+  derived: {
+    theme: ReadonlySet<string>;
+    ssr: ReadonlySet<string>;
+    badge: ReadonlySet<string>;
+  };
+}
+
+/**
+ * For hot-path patches (`src/core/`, `src/elements/`, `src/theme/`, `src/styles/`),
+ * maps each hot-path source file to the set of components that transitively
+ * import it (via TS relative imports or Sass `@use`/`@forward`/`@import`).
+ */
+export const collectHotPathImporters = (
+  root: string,
+  components: ReadonlySet<string>,
+  elements: ElementIndex,
+): ReleaseImporters => {
+  const importers = new Map<string, Set<string>>();
+  const checks = new Map<string, Set<string>>();
+  const componentChecks = new Map<string, Set<string>>();
+  const record = (target: string, comp: string): void => {
+    let set = importers.get(target);
+    if (!set) importers.set(target, (set = new Set()));
+    set.add(comp);
+  };
+
+  // 1. TypeScript relative import graph from components and component elements.
+  const resolveTs = (fromFile: string, spec: string): string | null => {
+    if (!spec.startsWith(".")) return null;
+    const base = posix.normalize(posix.join(posix.dirname(fromFile), spec));
+    const candidates = /\.[jt]sx?$/.test(base)
+      ? [base]
+      : [`${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}/index.ts`, `${base}/index.tsx`, `${base}/index.js`];
+    for (const c of candidates) {
+      if (existsSync(join(root, c))) return c;
+    }
+    return null;
+  };
+  const tsDepsCache = new Map<string, string[]>();
+  const tsDepsOf = (file: string): string[] => {
+    let deps = tsDepsCache.get(file);
+    if (deps) return deps;
+    deps = [];
+    tsDepsCache.set(file, deps);
+    const full = join(root, file);
+    if (!existsSync(full)) return deps;
+    const text = readFileSync(full, "utf8");
+    for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g)) {
+      const target = resolveTs(file, match[1]!);
+      if (target) deps.push(target);
+    }
+    return deps;
+  };
+  const filesUnder = (dir: string, extension: RegExp, out: string[]): void => {
+    const abs = join(root, dir);
+    if (!existsSync(abs)) return;
+    for (const entry of readdirSync(abs, { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) filesUnder(rel, extension, out);
+      else if (extension.test(entry.name)) out.push(rel);
+    }
+  };
+  const walkSource = (entries: readonly string[], visit: (file: string) => void): void => {
+    const seen = new Set<string>();
+    const queue = [...entries];
+    while (queue.length) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      visit(file);
+      for (const dep of tsDepsOf(file)) queue.push(dep);
+    }
+  };
+  const walkFrom = (startFile: string, comp: string): void => {
+    walkSource([startFile], (file) => {
+      if (isHotPath(file)) record(file, comp);
+    });
+  };
+  for (const comp of components) {
+    const compFiles: string[] = [];
+    filesUnder(`src/components/${comp}`, /\.tsx?$/, compFiles);
+    for (const f of compFiles) walkFrom(f, comp);
+  }
+  for (const [elFile, comp] of elements.byFile) {
+    record(elFile, comp);
+    walkFrom(elFile, comp);
+  }
+
+  // The barrel affects the element definitions it imports. Adapter and SSR
+  // checks also consume that barrel through their own source entry points.
+  const elementBarrel = "src/elements/index.ts";
+  walkSource([elementBarrel], (file) => {
+    const comp = elements.byFile.get(file);
+    if (comp) record(elementBarrel, comp);
+  });
+  const registerBridgeChecks = (dir: string, commands: readonly string[]): void => {
+    const files: string[] = [];
+    filesUnder(dir, /\.tsx?$/, files);
+    walkSource(files, (file) => {
+      if (!isHotPath(file) && !file.startsWith(`${dir}/`)) return;
+      let mapped = checks.get(file);
+      if (!mapped) checks.set(file, (mapped = new Set()));
+      for (const command of commands) mapped.add(command);
+    });
+  };
+  const adapterChecks = GROUPS.find(({ group }) => group === "adapters")?.checks ?? [];
+  for (const adapter of ["react", "vue", "solid", "svelte"]) {
+    registerBridgeChecks(`src/${adapter}`, adapterChecks.filter((check) => check.startsWith(adapter)));
+  }
+  registerBridgeChecks("src/ssr", GROUPS.filter(({ group }) => group.startsWith("ssr-")).flatMap(({ checks }) => checks));
+
+  // 2. Sass @use/@forward/@import graph from src/styles/components/_<comp>.scss.
+  const resolveSass = (fromFile: string, spec: string): string | null => {
+    if (!spec || spec.startsWith("sass:")) return null;
+    const clean = spec.replace(/\.scss$/, "");
+    const bases = [posix.normalize(posix.join(posix.dirname(fromFile), clean)), posix.normalize(posix.join("src/styles", clean))];
+    for (const base of bases) {
+      const dir = posix.dirname(base);
+      const name = posix.basename(base);
+      for (const c of [`${dir}/_${name}.scss`, `${base}.scss`, `${base}/_index.scss`, `${base}/index.scss`]) {
+        const norm = posix.normalize(c);
+        if (norm.startsWith("src/styles/") && existsSync(join(root, norm))) return norm;
+      }
+    }
+    return null;
+  };
+  const stripComments = (text: string): string =>
+    text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[ \t])\/\/[^\n]*/g, "$1");
+  const sassInputs = new Map<string, string[]>();
+  const sassDepsOf = (file: string): string[] => {
+    let inputs = sassInputs.get(file);
+    if (!inputs) {
+      inputs = sassImportSpecs(stripComments(readFileSync(join(root, file), "utf8")))
+        .map((spec) => resolveSass(file, spec))
+        .filter((target) => target !== null);
+      sassInputs.set(file, inputs);
+    }
+    return inputs;
+  };
+  const walkSass = (entry: string, visit: (file: string) => void): void => {
+    const seen = new Set<string>();
+    const queue = [entry];
+    while (queue.length > 0) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      visit(file);
+      for (const target of sassDepsOf(file)) queue.push(target);
+    }
+  };
+  const stylesheetOwners = new Map<string, Set<string>>();
+  for (const comp of components) {
+    const entry = `src/styles/components/_${comp}.scss`;
+    if (existsSync(join(root, entry))) stylesheetOwners.set(entry, new Set([comp]));
+  }
+
+  // Element pre-upgrade sheets are compiled as their own entry and are not
+  // imported by component sheets. Map each to its component from the real
+  // references: the element source imports its component folder and names the
+  // tags its specs declare; the sheet names those tags (c.host/tag/...) and
+  // shared element partials are reached through its Sass imports.
+  const elementSpecs = new Map<string, string>();
+  const elementsSourceDir = join(root, "src/elements");
+  if (existsSync(elementsSourceDir)) {
+    for (const entry of readdirSync(elementsSourceDir)) {
+      if (!entry.endsWith(".ts") || entry === "index.ts") continue;
+      const text = stripComments(readFileSync(join(elementsSourceDir, entry), "utf8"));
+      let component: string | undefined;
+      for (const match of text.matchAll(/["']\.\.\/components\/([^/"']+)(?:\/|["'])/g)) {
+        if (components.has(match[1]!)) {
+          component = match[1]!;
+          break;
+        }
+      }
+      if (!component) continue;
+      for (const match of text.matchAll(/\bname:\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
+      for (const match of text.matchAll(/\bcreate[A-Za-z0-9_]*Spec\(\s*["']([a-z0-9-]+)["']/g)) elementSpecs.set(match[1]!, component);
+    }
+  }
+  const elementStylesDir = join(root, "src/styles/elements");
+  const elementSheets = existsSync(elementStylesDir)
+    ? readdirSync(elementStylesDir).filter((entry) => /^_.*\.scss$/.test(entry)).map((entry) => `src/styles/elements/${entry}`)
+    : [];
+  for (const sheet of elementSheets) {
+    const text = stripComments(readFileSync(join(root, sheet), "utf8"));
+    const owners = new Set<string>();
+    for (const match of text.matchAll(/\b(?:host|declarations|overlay|tag)\(\s*["']([a-z0-9-]+)["']\s*\)/g)) {
+      const comp = elementSpecs.get(match[1]!);
+      if (comp) owners.add(comp);
+    }
+    if (owners.size) stylesheetOwners.set(sheet, owners);
+  }
+  for (const [sheet, owners] of stylesheetOwners) {
+    walkSass(sheet, (file) => {
+      for (const comp of owners) record(file, comp);
+    });
+  }
+
+  // An aggregate entry (such as elements/_index.scss) affects the components
+  // whose owned sheets it loads. Record the closure on that entry only, so a
+  // change to one of the imported sheets keeps its own narrower scope.
+  const stylesheets: string[] = [];
+  filesUnder("src/styles", /\.scss$/, stylesheets);
+  for (const sheet of stylesheets) {
+    if (stylesheetOwners.has(sheet)) continue;
+    walkSass(sheet, (file) => {
+      for (const comp of stylesheetOwners.get(file) ?? []) record(sheet, comp);
+    });
+  }
+
+  // Theme sheets emit the tokens read by the Sass color helpers. The
+  // runtime theme entry emits the same tokens, and the generator also
+  // supplies metadata to the core theme API.
+  const themeConsumers = new Set([
+    ...(importers.get("src/styles/abstract/_theme.scss") ?? []),
+    ...(importers.get("src/core/theme/index.ts") ?? []),
+  ]);
+  const themeSheets = stylesheets.filter((sheet) => sheet.startsWith("src/styles/themes/"));
+  const themeSources: string[] = [];
+  filesUnder("src/theme", /\.[jt]sx?$/, themeSources);
+  for (const comp of themeConsumers) {
+    for (const sheet of themeSheets) record(sheet, comp);
+    for (const file of themeSources) record(file, comp);
+    walkFrom("src/theme/index.ts", comp);
+    if (existsSync(join(root, THEME_GENERATOR))) {
+      record(THEME_GENERATOR, comp);
+      walkFrom(THEME_GENERATOR, comp);
+    }
+  }
+
+  // One shared transitive-import walker used to derive theme, ssr, and badge
+  // checks directly from what each browser check's script (and its transitive
+  // relative imports / quoted fixture scripts inside scripts/) loads.
+  const pkgPath = join(root, "package.json");
+  const pkgJson = existsSync(pkgPath)
+    ? (JSON.parse(readFileSync(pkgPath, "utf8")) as { name?: string; scripts?: Record<string, string> })
+    : {};
+  const pkgScripts = pkgJson.scripts ?? {};
+  const pkgPrefix = (pkgJson.name ?? "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const strippedScriptCache = new Map<string, string>();
+  const readStripped = (file: string): string => {
+    let text = strippedScriptCache.get(file);
+    if (text !== undefined) return text;
+    text = stripComments(readFileSync(join(root, file), "utf8"));
+    strippedScriptCache.set(file, text);
+    return text;
+  };
+  const checkScriptFilesCache = new Map<string, string[]>();
+  const scriptFilesOfCheck = (check: string): string[] => {
+    const found = checkScriptFilesCache.get(check);
+    if (found) return found;
+    const command = pkgScripts[check] ?? "";
+    const queue = [...command.matchAll(/scripts\/[a-zA-Z0-9_./-]+\.ts/g)].map((m) => m[0]);
+    const seen = new Set<string>();
+    const collected: string[] = [];
+    while (queue.length) {
+      const file = queue.pop()!;
+      if (seen.has(file)) continue;
+      seen.add(file);
+      if (!existsSync(join(root, file))) continue;
+      collected.push(file);
+      if (!file.startsWith("scripts/")) continue;
+      for (const dep of tsDepsOf(file)) {
+        if (dep.startsWith("scripts/")) queue.push(dep);
+        else if (!seen.has(dep)) {
+          seen.add(dep);
+          collected.push(dep);
+        }
+      }
+      const text = readStripped(file);
+      for (const match of text.matchAll(/["'`](?:\.?\/)?((?:scripts\/)?(?:fixtures\/|conformance\/)?[a-zA-Z0-9_./-]+\.[jt]sx?)["'`]/g)) {
+        const raw = match[1]!;
+        const candidates = raw.startsWith("scripts/")
+          ? [raw]
+          : [posix.normalize(posix.join(posix.dirname(file), raw)), `scripts/${raw}`];
+        for (const c of candidates) {
+          if (c.startsWith("scripts/") && existsSync(join(root, c))) {
+            queue.push(c);
+            break;
+          }
+        }
+      }
+      for (const match of text.matchAll(/["'`](?:\.?\/)?([a-zA-Z0-9_./-]+\.md)["'`]/g)) {
+        const raw = posix.normalize(match[1]!);
+        if (!raw.startsWith("..") && existsSync(join(root, raw)) && !seen.has(raw)) {
+          seen.add(raw);
+          collected.push(raw);
+        }
+      }
+    }
+    checkScriptFilesCache.set(check, collected);
+    return collected;
+  };
+  const markdownRunnableCache = new Map<string, string>();
+  const readRunnableMarkdown = (file: string): string => {
+    let text = markdownRunnableCache.get(file);
+    if (text !== undefined) return text;
+    try {
+      const doc = parseReadmeBlocks(file, readFileSync(join(root, file), "utf8"));
+      text = doc.blocks.filter((block) => block.shows !== undefined).map((block) => block.code).join("\n");
+    } catch {
+      text = "";
+    }
+    markdownRunnableCache.set(file, text);
+    return text;
+  };
+  const checksLoading = (
+    predicate: (file: string, text: string) => boolean,
+  ): Set<string> => {
+    const matched = new Set<string>();
+    for (const check of everyCheck()) {
+      for (const file of scriptFilesOfCheck(check)) {
+        const text = file.startsWith("scripts/")
+          ? readStripped(file)
+          : file.endsWith(".md")
+            ? readRunnableMarkdown(file)
+            : "";
+        if (predicate(file, text)) {
+          matched.add(check);
+          break;
+        }
+      }
+    }
+    return matched;
+  };
+  const recordCheck = (target: string, check: string): void => {
+    let mapped = checks.get(target);
+    if (!mapped) checks.set(target, (mapped = new Set()));
+    mapped.add(check);
+  };
+
+  // 1. SSR checks: every browser check whose script (or transitive import)
+  // reads src/ssr, dist/ssr, or the package's /ssr subpath, alongside the
+  // ssr-* groups.
+  const ssrLoadPattern = new RegExp(
+    `(?:src/ssr\\b|dist/ssr\\b${pkgPrefix ? `|${pkgPrefix}/ssr\\b` : ""})`,
+  );
+  const ssrChecks = checksLoading((file, text) => file.startsWith("src/ssr/") || ssrLoadPattern.test(text));
+  if (ssrChecks.size) registerBridgeChecks("src/ssr", [...ssrChecks]);
+
+  // 2. Theme checks: every browser check whose script (or transitive import)
+  // loads theme Sass, packed theme CSS, built stylesheets compiled from
+  // themes (dist/styles.css, dist/styles/), or src/theme/**. Checks using
+  // synthetic tokens (such as theme-documents:check) are not matched.
+  const themeLoadPattern = new RegExp(
+    `(?:src/styles/themes/|dist/themes/|dist/styles\\.css\\b|dist/styles/|@use\\s+["']themes(?:/|["'])|compile\\(\\s*["'\`]themes/|src/theme/|dist/theme\\b|dist/core/theme\\b${pkgPrefix ? `|${pkgPrefix}/themes\\b|${pkgPrefix}/theme\\b|${pkgPrefix}/styles(?:/|\\b)` : ""})`,
+  );
+  const themeChecks = checksLoading((file, text) => file.startsWith("src/theme/") || themeLoadPattern.test(text));
+  for (const check of themeChecks) {
+    for (const sheet of themeSheets) recordCheck(sheet, check);
+    for (const file of themeSources) recordCheck(file, check);
+    if (existsSync(join(root, THEME_GENERATOR))) {
+      recordCheck(THEME_GENERATOR, check);
+      walkSource([THEME_GENERATOR], (file) => {
+        if (isHotPath(file)) recordCheck(file, check);
+      });
+    }
+  }
+
+  const recordComponentCheck = (comp: string, check: string): void => {
+    let mapped = componentChecks.get(comp);
+    if (!mapped) componentChecks.set(comp, (mapped = new Set()));
+    mapped.add(check);
+  };
+
+  // 3. No-check-of-its-own components (e.g. badge): build the derived loader
+  // set from each entry's name in NO_CHECK_OF_ITS_OWN and apply it both on
+  // direct file changes and whenever the component is reached in `touched`.
+  let badgeChecks = new Set<string>();
+  for (const name of NO_CHECK_OF_ITS_OWN) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const camel = name.replace(/(^|-)([a-z])/g, (_, __, ch: string) => ch.toUpperCase());
+    const loadPattern = new RegExp(
+      `(?:components/${escaped}\\b|elements/${escaped}\\b|styles/${escaped}\\b${pkgPrefix ? `|${pkgPrefix}/components/${escaped}\\b|${pkgPrefix}/elements/${escaped}\\b` : ""}|\\bcreate${camel}\\b|<m-${escaped}\\b|["'\`]m-${escaped}["'\`]|conformance/${escaped}\\.ts)`,
+    );
+    const derived = checksLoading(
+      (file, text) =>
+        file.startsWith(`src/components/${name}/`) ||
+        file === `src/elements/${name}.ts` ||
+        loadPattern.test(text),
+    );
+    if (name === "badge") badgeChecks = derived;
+    const compFiles: string[] = [];
+    filesUnder(`src/components/${name}`, /\.[jt]sx?$/, compFiles);
+    for (const extra of [`src/elements/${name}.ts`, `src/styles/components/_${name}.scss`, `src/styles/elements/_${name}.scss`]) {
+      if (existsSync(join(root, extra))) compFiles.push(extra);
+    }
+    for (const check of derived) {
+      for (const file of compFiles) recordCheck(file, check);
+      recordComponentCheck(name, check);
+    }
+  }
+
+  // 4. Conformance matrix coverage: every component with a module under
+  // scripts/conformance/ (from scripts/conformance/entries.ts) runs
+  // matrix:check whenever that component is reached in a patch closure.
+  for (const [entryName, moduleName] of conformanceEntries) {
+    let comp: string | undefined = components.has(entryName)
+      ? entryName
+      : components.has(moduleName)
+        ? moduleName
+        : components.has(`${entryName}s`)
+          ? `${entryName}s`
+          : undefined;
+    if (!comp) {
+      const modPath = `scripts/conformance/${moduleName}.ts`;
+      if (existsSync(join(root, modPath))) {
+        const text = readStripped(modPath);
+        const pathMatch = text.match(/(?:src|dist)\/components\/([a-z0-9-]+)\//);
+        if (pathMatch && components.has(pathMatch[1]!)) comp = pathMatch[1]!;
+        if (!comp) {
+          for (const tagMatch of text.matchAll(/(?<![a-z0-9_-])m-([a-z0-9-]+)/g)) {
+            const byTag = elements.byTag.get(`m-${tagMatch[1]!}`);
+            if (byTag) {
+              comp = byTag;
+              break;
+            }
+          }
+        }
+        if (!comp) {
+          const classMatch = text.match(/\.mtrl-([a-z0-9-]+)/);
+          if (classMatch && components.has(classMatch[1]!)) comp = classMatch[1]!;
+        }
+      }
+    }
+    if (comp) {
+      recordComponentCheck(comp, CONFORMANCE);
+      recordComponentCheck(comp, "matrix:variants:check");
+    }
+  }
+
+  return { components: importers, checks, componentChecks, derived: { theme: themeChecks, ssr: ssrChecks, badge: badgeChecks } };
+};
+
 // `bun scripts/ci-checks.ts select`: reads the changed files from the file
 // named by CI_CHANGED_FILES (one per line; unset or missing when the run is
 // not a pull request's), CI_EVENT_NAME and CI_REF, the labels from CI_LABELS
@@ -704,6 +1195,8 @@ if (import.meta.main && process.argv[2] === "select") {
   const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
   const components = await componentFolders();
   const elements = await elementIndex(components);
+  const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
+  const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
   const result = select({
     files,
     event: process.env.CI_EVENT_NAME || undefined,
@@ -712,6 +1205,9 @@ if (import.meta.main && process.argv[2] === "select") {
     runAll: process.env.CI_RUN_ALL === "true",
     fastTier: process.env.CI_FAST_TIER === "1",
     base: process.env.CI_BASE_REF || undefined,
+    releaseType,
+    packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
+    hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
     imports: await componentImports(components),

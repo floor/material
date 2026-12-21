@@ -40,9 +40,9 @@ const createTooltipComponent = (config: TooltipConfig, labelOnly = false): Toolt
       tooltip.setTarget(baseConfig.target);
     }
     
-    // Set text if provided
-    if (baseConfig.text) {
-      tooltip.setText(baseConfig.text);
+    // Set text (or structured rich content) if provided
+    if (baseConfig.text || baseConfig.subhead || baseConfig.actions?.length) {
+      tooltip.setText(baseConfig.text ?? '');
     }
     
     // Show tooltip if initially visible

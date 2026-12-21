@@ -9,6 +9,18 @@
 
 $component: '#{base.$prefix}-extended-fab';
 
+// A FAB's elevation, which a container flattens through the inherited
+// --<prefix>-fab-shadow (rest/focus/pressed) and --<prefix>-fab-shadow-hover
+// (hover): the navigation rail sets them to none and level 1, since a FAB
+// nested in another component rests at level 0 and lifts one level on hover.
+// Both cross the FAB element's shadow root like any custom property.
+@mixin _fab-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)});
+}
+@mixin _fab-hover-elevation($level) {
+  box-shadow: var(--#{base.$prefix}-fab-shadow-hover, var(--#{base.$prefix}-fab-shadow, #{f.get-elevation($level)}));
+}
+
 $sizes: (
   small: (height: 56px, icon: 24px, label: 'title-medium', padding: 16px, gap: 8px, shape: 'large'),
   medium: (height: 80px, icon: 28px, label: 'title-large', padding: 26px, gap: 12px, shape: 'large-increased'),
@@ -33,7 +45,7 @@ $sizes: (
   overflow: hidden;
   
   // Extended FAB uses elevation in all variants
-  @include m.elevation(3);
+  @include _fab-elevation(3);
   
   // Transitions for property changes (separated for performance)
   @include m.motion-transition(
@@ -43,17 +55,23 @@ $sizes: (
     color
   );
   
+  // 1 at rest, 0 when compact (a collapsed rail or `--collapsed`).
+  $compact: var(--#{base.$prefix}-extended-fab-compact, 1);
+  // The compact inline padding: the icon centred in the height-square box.
+  $box-padding: calc((var(--#{base.$prefix}-extended-fab-height, 56px) - var(--#{base.$prefix}-extended-fab-icon-size, 24px)) / 2);
   // Small is the default; modifiers supply the expressive dimensions.
   // A collapsed navigation rail supplies compact presentation across slots
   // and shadow roots, including when an element rebuilds its inner button.
-  // Compact keeps the size's padding (padding + icon + padding is the FAB box)
-  // and closes the gap and the label track, so the width stays `auto` and
-  // follows the label track continuously in both directions. A navigation rail
-  // sets the resize motion to its own, so the FAB grows with the rail.
+  // Compact closes the gap and the label track and pads each side by half of
+  // (height - icon), which is the FAB box with the icon centred, so the width
+  // stays `auto` and follows the label track continuously in both directions.
+  // A navigation rail sets the resize motion to its own, so the FAB grows
+  // with the rail.
   width: auto;
   height: var(--#{base.$prefix}-extended-fab-height, 56px);
   min-width: var(--#{base.$prefix}-extended-fab-height, 56px);
-  padding: 0 var(--#{base.$prefix}-extended-fab-padding, 16px);
+  padding-block: 0;
+  padding-inline: calc(var(--#{base.$prefix}-extended-fab-padding, 16px) * #{$compact} + #{$box-padding} * (1 - #{$compact}));
   gap: var(--#{base.$prefix}-extended-fab-compact, var(--#{base.$prefix}-extended-fab-gap, 8px));
   border-radius: var(--#{base.$prefix}-extended-fab-radius, #{f.get-shape('large')});
 
@@ -95,7 +113,7 @@ $sizes: (
     --#{base.$prefix}-extended-fab-padding: 16px;
     --#{base.$prefix}-extended-fab-gap: 12px;
     --#{base.$prefix}-extended-fab-radius: #{f.get-shape('large')};
-    padding-inline-end: var(--#{base.$prefix}-extended-fab-compact, 20px);
+    padding-inline-end: calc(20px * #{$compact} + #{$box-padding} * (1 - #{$compact}));
 
     .#{$component}__text {
       @include m.typography('label-large');
@@ -215,17 +233,17 @@ $sizes: (
 
   &:hover {
     @include m.state-layer(currentColor, 'hover');
-    @include m.elevation(4);
+    @include _fab-hover-elevation(4);
   }
 
   &:focus-visible {
     @include m.state-layer(currentColor, 'focus');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   &:active {
     @include m.state-layer(currentColor, 'pressed');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
 
   // Collapsed state
@@ -265,20 +283,20 @@ $sizes: (
   // Long-press state
   &--long-press {
     @include m.state-layer(currentColor, 'dragged');
-    @include m.elevation(3);
+    @include _fab-elevation(3);
   }
   
   // Lowered FABs use their own elevation ladder.
   &.#{$component}--lowered {
-    @include m.elevation(1);
+    @include _fab-elevation(1);
 
     &:hover {
-      @include m.elevation(2);
+      @include _fab-hover-elevation(2);
     }
 
     &:focus-visible,
     &:active {
-      @include m.elevation(1);
+      @include _fab-elevation(1);
     }
   }
 
