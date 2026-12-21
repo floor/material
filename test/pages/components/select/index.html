@@ -118,6 +118,22 @@ scenario(variants, {
 });
 
 const states = section(main, "States");
+let rippleExample;
+let ripples = 0;
+scenario(states, {
+  title: "Ripple on a pressed option",
+  lookFor: "Open each popup, then press an option: the ripple spreads from the pointer",
+  expected: "One ripple per press, on the expressive and the baseline popup, clipped to the option.",
+  mount(body) {
+    rippleExample = body;
+    mountSelect(body, "select-ripple", {});
+    mountSelect(body, "select-ripple-baseline", { variant: "baseline" });
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records) for (const node of addedNodes) if (node.classList?.contains("mtrl-ripple-wave")) ripples++;
+    }).observe(rippleExample, { childList: true, subtree: true });
+  },
+  measure: () => `${ripples} ripples so far`,
+});
 let pressedExample;
 scenario(states, {
   title: "Pressed option in a vibrant popup",
