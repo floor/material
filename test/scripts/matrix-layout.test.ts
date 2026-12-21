@@ -248,6 +248,11 @@ test("matrix runner stamps record, index.json and reference.json on measurement 
     expect(rec3.measured).toBe("2026-12-26");
     expect(idx3.measured).toBe("2026-12-26");
     expect(ref3.measured).toBe("2026-12-26");
+
+    // 4. Impossible calendar date in MATRIX_MEASURED_DATE is rejected loudly.
+    const invalidDate = await runMatrix("2026-02-31");
+    expect(invalidDate.exit).not.toBe(0);
+    expect(invalidDate.stderr).toContain("2026-02-31");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

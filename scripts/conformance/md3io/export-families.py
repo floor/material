@@ -221,6 +221,16 @@ def _read_git_blobs(repo, oids):
     return out
 
 
+def _is_iso_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
 def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
     cmd = [
         "git", "-C", repo, "log", "--no-merges", "--raw", "--root",
@@ -247,7 +257,7 @@ def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
                 cur[2].append((fields[2], fields[3]))
     zero = "0" * 40
     for _sha, date, entries in commits:
-        if not entries or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        if not entries or not _is_iso_date(date):
             continue
         oids = sorted({o for a, b in entries for o in (a, b) if o != zero})
         blobs = _read_git_blobs(repo, oids)
@@ -260,28 +270,38 @@ def _find_substantive_matrix_date(repo, ref_sha, paths, limit=None):
 def resolve_material_measured_date(repo, ref_sha, files, records):
     """Return the YYYY-MM-DD date material was measured at ref_sha.
 
-    Prefer an explicit YYYY-MM-DD date stamped on the loaded component records
-    (measured or provenance.measured) when present; otherwise use the commit
-    date of the newest non-merge commit that added/removed a row or changed a
-    row's 'material' object in a loaded conformance/matrix/*.json record.
+    Resolve per component record: if a record carries an explicit YYYY-MM-DD
+    date (measured or provenance.measured), validate it as a real calendar date
+    and use it; otherwise resolve from the newest non-merge commit that
+    added/removed a row or changed a row's 'material' object in the unstamped
+    records. Return the maximum across all records.
     """
-    explicit = []
-    for rec in records.values():
-        if not isinstance(rec, dict):
-            continue
-        for candidate in (rec.get("measured"), (rec.get("provenance") or {}).get("measured")):
-            if isinstance(candidate, str):
-                m = re.match(r"^(\d{4}-\d{2}-\d{2})(?:$|[T ])", candidate.strip())
-                if m:
-                    explicit.append(m.group(1))
-    if explicit:
-        return max(explicit)
-    paths = [f"conformance/matrix/{f}" for f in files]
-    date = _find_substantive_matrix_date(repo, ref_sha, paths, limit=64)
-    if date is None:
-        date = _find_substantive_matrix_date(repo, ref_sha, paths, limit=None)
-    if date:
-        return date
+    resolved = []
+    unstamped_paths = []
+    for fname in files:
+        rec = records.get(fname)
+        explicit = None
+        if isinstance(rec, dict):
+            for candidate in (rec.get("measured"), (rec.get("provenance") or {}).get("measured")):
+                if candidate is None:
+                    continue
+                if not isinstance(candidate, str) or not _is_iso_date(candidate.strip()):
+                    fail(f"invalid measured date in conformance/matrix/{fname}: {candidate!r}")
+                explicit = candidate.strip()
+                break
+        if explicit is not None:
+            resolved.append(explicit)
+        else:
+            unstamped_paths.append(f"conformance/matrix/{fname}")
+    if unstamped_paths:
+        date = _find_substantive_matrix_date(repo, ref_sha, unstamped_paths, limit=64)
+        if date is None:
+            date = _find_substantive_matrix_date(repo, ref_sha, unstamped_paths, limit=None)
+        if not date:
+            fail(f"failed to resolve material measurement date at {ref_sha}")
+        resolved.append(date)
+    if resolved:
+        return max(resolved)
     fail(f"failed to resolve material measurement date at {ref_sha}")
 
 

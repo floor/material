@@ -9,7 +9,7 @@ import { readAllDriftConfirmations } from "./drift-confirmations";
 import { canonicalJson, matrixMeasurementHash, sourceHash } from "./matrix-hash";
 import { matrixInputs } from "./matrix-inputs";
 import {
-  componentPath, componentRecord, hasSplitMatrix, legacyMatrixPath, materialMeasurementsChanged,
+  componentPath, componentRecord, hasSplitMatrix, isIsoDate, legacyMatrixPath, materialMeasurementsChanged,
   matrixIndexPath, matrixJson, readMatrixIndex, resolveRecordMeasuredDate,
   sameMatrixIndexContent, writeMatrixFile, type ComponentRecord, type MatrixHeader,
 } from "./matrix-store";
@@ -899,8 +899,8 @@ export async function generateMatrix(entries: ReadonlyMap<string, string>, check
     return { ...component, properties };
   });
   const runDate = process.env.MATRIX_MEASURED_DATE?.trim() || new Date().toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(runDate)) {
-    throw new Error(`MATRIX_MEASURED_DATE must be YYYY-MM-DD (got ${runDate})`);
+  if (!isIsoDate(runDate)) {
+    throw new Error(`MATRIX_MEASURED_DATE must be a real YYYY-MM-DD calendar date (got ${runDate})`);
   }
   const header: MatrixHeader = {
     schema: 1, material: version.version, commit: pin.materialCommit, measured: pin.measured,

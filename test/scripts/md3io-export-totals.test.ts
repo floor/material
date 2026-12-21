@@ -547,6 +547,32 @@ print(json.dumps(compose_totals(families, version="1.5.0", date="2026-11-18")))`
       expect(stampedRes.code, stampedRes.err || stampedRes.out).toBe(0);
       const stampedFamily = JSON.parse(readFileSync(join(stampedRes.outDir, "badges-family.json"), "utf8"));
       expect(stampedFamily.measured?.material?.date).toBe("2026-12-23");
+
+      // Mixed set: an unstamped record measured later than the stamped record must still advance the date.
+      const dividerPath = join(wt, "conformance", "matrix", "divider.json");
+      const divider = JSON.parse(readFileSync(dividerPath, "utf8"));
+      divider.component.properties[0].material = {
+        ...divider.component.properties[0].material,
+        value: "999px",
+      };
+      writeFileSync(dividerPath, JSON.stringify(divider, null, 2) + "\n");
+      git(["add", "conformance/matrix/divider.json"]);
+      git(["commit", "-q", "-m", "chore: unstamped divider re-measure"], "2026-12-28T12:00:00Z");
+
+      const mixedRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(mixedRes.code, mixedRes.err || mixedRes.out).toBe(0);
+      const mixedFamily = JSON.parse(readFileSync(join(mixedRes.outDir, "badges-family.json"), "utf8"));
+      expect(mixedFamily.measured?.material?.date).toBe("2026-12-28");
+
+      // Impossible calendar date on a record must fail loudly.
+      badge.measured = "2026-02-31";
+      writeFileSync(badgePath, JSON.stringify(badge, null, 2) + "\n");
+      git(["add", "conformance/matrix/badge.json"]);
+      git(["commit", "-q", "-m", "chore: invalid calendar date"], "2026-12-29T12:00:00Z");
+
+      const invalidRes = runExporter(wt, { M3_MATRIX_REF: "HEAD" });
+      expect(invalidRes.code).not.toBe(0);
+      expect(invalidRes.err).toContain("2026-02-31");
     } finally {
       rmSync(wt, { recursive: true, force: true });
     }
