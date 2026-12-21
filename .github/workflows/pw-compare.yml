@@ -109,6 +109,30 @@ jobs:
           for (const engine of ["chromium", "firefox", "webkit"]) accessSync(playwright[engine].executablePath(), constants.X_OK)
           console.log(`The image holds the three engines of Playwright ${version}`)
           NODE
+      # As in ci.yml: the opt-in bar prototype compares with a base revision
+      # that builds itself. Here the base is the revision under test.
+      - name: Look for the opt-in bar prototype in this run
+        id: prototype
+        shell: bash
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          if [ "${RUN%% *}" = part ] && grep -qx "${RUN#* }"$'\t'bottom-app-bar-toolbar browser-checks/parts.tsv; then
+            echo "held=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Base revision for the opt-in bar prototype
+        if: steps.prototype.outputs.held == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .prototype-baseline
+          persist-credentials: false
+      - name: Build the baseline fixture
+        if: steps.prototype.outputs.held == 'true'
+        working-directory: .prototype-baseline
+        run: |
+          bun install --frozen-lockfile
+          bun run scripts/build.ts
       - name: Stage the checkout for the container home directory owner
         shell: bash
         # Firefox refuses to run as root with GitHub's mounted /github/home
@@ -124,6 +148,7 @@ jobs:
         shell: bash
         env:
           RUN: ${{ matrix.run }}
+          PROTOTYPE_BASE_SHA: ${{ github.sha }}
         run: |
           read -r -a arguments <<< "$RUN"
           cd "$BROWSER_CHECKOUT"
