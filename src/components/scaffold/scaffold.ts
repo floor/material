@@ -6,7 +6,7 @@ import { createComponentConfig, createElementConfig } from "../../core/config/co
 import { createEmitter } from "../../core/state/emitter";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder } from "./controller";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
-import { resolveLayout } from "./layouts";
+import { presetNameOf, resolveLayout } from "./layouts";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
 import { extraWidthOption, paneWidth, paneWidths } from "./pane-widths";
 import { followPaneWidths } from "./width-sheets";
@@ -28,7 +28,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   // Read after the merge: an explicit undefined replaces a default there. A
   // layout that does not exist is taken as the default one.
   const def = resolveLayout(options.layout);
-  const layout: ScaffoldLayout = def.name ?? "list-detail";
+  const layout: ScaffoldLayout = presetNameOf(def) ?? "list-detail";
 
   const component = pipe(createBase, withElement(createElementConfig(options, { tag: "div" })), withLifecycle())(options);
   const root: HTMLElement = component.element;

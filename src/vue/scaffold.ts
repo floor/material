@@ -1,6 +1,7 @@
 import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef } from "vue";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { serializeLayout } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
 import { createComponent, type Exposed, type MComponent } from "./create";
@@ -30,6 +31,7 @@ export const MScaffold = defineComponent({
         throw new Error("Import material/components/scaffold/server to render Scaffold.");
       }
       const props: Record<string, unknown> = { ...attrs, ref: instance };
+      if (props.layout !== undefined) props.layout = serializeLayout(props.layout as Parameters<typeof serializeLayout>[0]);
       if (mounted.value) {
         delete props.defaultPane;
         delete props["default-pane"];

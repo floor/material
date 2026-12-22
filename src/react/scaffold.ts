@@ -3,6 +3,7 @@
 import * as React from "react";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { serializeLayout } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../elements/adapter";
 import { createComponent, type ComponentProps, type MComponent } from "./create";
@@ -23,6 +24,7 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<Scaf
     const [mounted, setMounted] = React.useState(false);
     useMountEffect(() => setMounted(true), []);
     const props = { ...input };
+    if (props.layout !== undefined) (props as Record<string, unknown>).layout = serializeLayout(props.layout);
     if (mounted) delete props.defaultPane;
     const globals = globalThis as unknown as Record<symbol, unknown>;
     const writer = !isBrowser ? globals[Symbol.for("mtrl.scaffold.ssr")] as Writer | undefined : undefined;

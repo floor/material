@@ -1340,13 +1340,6 @@
       "number"
     ]
   },
-  "LayoutDefinition.controlledPane": {
-    "kind": "union",
-    "members": [
-      "Name",
-      "null"
-    ]
-  },
   "LayoutPaneAdapt": {
     "kind": "union",
     "members": [
@@ -1856,6 +1849,15 @@
       "\"top\"",
       "\"top-rail\"",
       "\"trailing\""
+    ]
+  },
+  "ScaffoldRenderAttributes.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition",
+      "null",
+      "string",
+      "undefined"
     ]
   },
   "ScaffoldResizeMode": {

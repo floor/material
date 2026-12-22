@@ -19,7 +19,7 @@
  * @module components/scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "./pane-bars";
-import { resolveLayout } from "./layouts";
+import { resolveLayout, serializeLayout, type LayoutDefinition } from "./layouts";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
@@ -35,7 +35,8 @@ import type { ScaffoldPane } from "./types";
  * omit it.
  */
 export interface ScaffoldRenderAttributes {
-  readonly [name: string]: string | number | boolean | null | undefined;
+  readonly layout?: string | LayoutDefinition | null | undefined;
+  readonly [name: string]: string | number | boolean | LayoutDefinition | null | undefined;
 }
 
 /**
@@ -112,6 +113,13 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
         warnedWidth = true;
         warnPaneWidth();
       }
+      continue;
+    }
+    if (name === "layout") {
+      const text = serializeLayout(value as string | LayoutDefinition);
+      if (text === undefined) continue;
+      if (text.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
+      values.set(name, text);
       continue;
     }
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {

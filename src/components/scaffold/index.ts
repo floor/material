@@ -14,6 +14,7 @@ export {
   defineLayout,
   feed,
   listDetail,
+  serializeLayout,
   singlePane,
   splitPane,
   supportingPane,

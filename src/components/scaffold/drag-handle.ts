@@ -10,7 +10,7 @@
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../core/config";
 import { paneOrder, readExtra, readFit } from "./controller";
-import { resolveLayout } from "./layouts";
+import { controlledPaneOfDef, isSplitLayout, resolveLayout } from "./layouts";
 import type {
   ScaffoldLayout,
   ScaffoldPane,
@@ -96,7 +96,7 @@ export const parseSnapAnchors = (value: boolean | string | readonly ScaffoldSnap
 };
 
 export const controlledPaneOf = (layout: ScaffoldLayout): ScaffoldPane | null =>
-  resolveLayout(layout).controlledPane;
+  controlledPaneOfDef(resolveLayout(layout));
 
 let handleIdCounter = 0;
 
@@ -108,8 +108,8 @@ export const createDragHandle = (
 ): DragHandleController => {
   const { root, panes, grid, state, cells, handle } = tree;
   const def = resolveLayout(layout);
-  const controlled = def.controlledPane;
-  const isSplit = def.split;
+  const controlled = controlledPaneOfDef(def);
+  const isSplit = isSplitLayout(def);
 
   let enabled = !!initial.resizable && controlled !== null;
   let mode: ScaffoldResizeMode = parseResizeMode(initial.resizeMode);

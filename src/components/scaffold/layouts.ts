@@ -1,15 +1,16 @@
 // src/components/scaffold/layouts.ts
 //
-// Scaffold layouts as data (#2101, step 1).
+// Scaffold layouts as data (#2101, step 1; design note §13a).
 //
 // Each preset (list-detail, supporting-pane, split-pane, feed, single-pane) is
 // a `LayoutDefinition` value. The scaffold script reads the definition's
-// properties rather than comparing layout names.
+// properties and derived helpers rather than comparing layout names.
 //
 // M3 layout references (read 2026-12-22):
 // - https://m3.material.io/foundations/layout/scaffold/panes
 //   ("All layouts need at least one flexible pane", "Don't use more than three
-//   panes", fixed widths 360dp / 412dp, adaptation strategies show-and-hide / reflow)
+//   panes", "A split-pane layout keeps the spacer visually centered",
+//   fixed widths 360dp / 412dp, adaptation strategies show-and-hide / reflow)
 // - https://m3.material.io/foundations/layout/breakpoints/overview
 //   (compact <600dp, medium 600-839dp, expanded 840-1199dp, large 1200-1599dp,
 //   extra-large 1600dp+; single pane at compact/medium, two at expanded/large,
@@ -20,16 +21,16 @@ import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 /** Width rule of a pane: flexible, M3's default fixed width (360/412 px), or whole CSS pixels (1..10000). */
 export type LayoutPaneWidth = "flex" | "fixed" | number;
 
-/** How a pane adapts when fewer panes fit side by side (`"hide"` by default; `"reflow"` stacks below). */
+/** How a pane adapts when fewer panes fit side by side (`"hide"` or `"reflow"`). */
 export type LayoutPaneAdapt = "hide" | "reflow";
 
 /** One pane in a layout definition, in document and visual order. */
 export interface LayoutPaneDefinition<Name extends string = string> {
   readonly name: Name;
   readonly width: LayoutPaneWidth;
-  /** Relative importance when fewer panes fit than are defined (higher stays visible). */
+  /** Relative importance when fewer panes fit than are defined (whole number; higher stays visible). */
   readonly priority?: number;
-  /** Adaptation when the pane cannot fit beside others (`"hide"` by default; scaffold-wide `reflow` stays as shorthand). */
+  /** Adaptation when the pane cannot fit beside others; when absent, stays absent. */
   readonly adapt?: LayoutPaneAdapt;
   /** Optional default accessible label for the pane. */
   readonly label?: string;
@@ -44,32 +45,20 @@ export interface LayoutShows {
   readonly three?: LayoutBreakpoint;
 }
 
-/** Input accepted by `defineLayout`. */
+/** Input accepted by `defineLayout`. Pane names are inferred from `panes` alone. */
 export interface LayoutInput<Name extends string = string> {
   readonly panes: readonly LayoutPaneDefinition<Name>[];
   /** Where `dismiss()` returns. Defaults to the first pane. */
-  readonly home?: Name;
+  readonly home?: NoInfer<Name>;
   /** Where two or three panes show side by side. */
   readonly shows?: LayoutShows;
-  /** Centre the spacer between two flexible panes (`split-pane`). @default false */
-  readonly split?: boolean;
 }
 
-/** A validated scaffold layout definition. */
+/** A validated, frozen scaffold layout definition. */
 export interface LayoutDefinition<Name extends string = string> {
-  /** Built-in preset name, when this definition is one of the five stock presets. */
-  readonly name?: ScaffoldLayout;
   readonly panes: readonly LayoutPaneDefinition<Name>[];
   readonly home: Name;
   readonly shows: LayoutShows;
-  /** Centred spacer between two flexible panes. */
-  readonly split: boolean;
-  /** Whether the fixed pane can flip between leading and trailing (`supporting-pane`). */
-  readonly flippable: boolean;
-  /** Whether a single pane has no default accessible name unless explicitly labelled (`single-pane`). */
-  readonly unnamedDefault: boolean;
-  /** Pane resized by the drag handle (`null` for single-pane layouts). */
-  readonly controlledPane: Name | null;
 }
 
 const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
@@ -80,7 +69,26 @@ const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
   "extra-large": 1600,
 };
 
+const TOP_KEYS = new Set(["panes", "home", "shows"]);
+const PANE_KEYS = new Set(["name", "width", "priority", "adapt", "label"]);
+const SHOWS_KEYS = new Set(["two", "three"]);
 const PANE_NAME_RE = /^[a-z][a-z0-9-]*$/;
+
+/** Every definition created by `defineLayout` or a built-in preset. */
+const DEFINED_LAYOUTS = new WeakSet<LayoutDefinition>();
+/** Maps the five stock preset definitions to their preset names by identity. */
+const PRESET_NAME_BY_DEF = new WeakMap<LayoutDefinition, ScaffoldLayout>();
+
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const assertKnownKeys = (record: Record<string, unknown>, allowed: ReadonlySet<string>, context: string): void => {
+  for (const key of Reflect.ownKeys(record)) {
+    if (typeof key !== "string" || !allowed.has(key)) {
+      throw new TypeError(`Unknown key "${String(key)}" in ${context}`);
+    }
+  }
+};
 
 const isWholePx = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
@@ -94,55 +102,69 @@ export const breakpointPx = (bp: LayoutBreakpoint | undefined, fallback: number)
   return typeof bp === "number" ? bp : SIZE_BREAKPOINTS[bp];
 };
 
-const controlledOf = <Name extends string>(panes: readonly LayoutPaneDefinition<Name>[]): Name | null => {
-  if (panes.length < 2) return null;
-  const fixed = panes.find((pane) => pane.width !== "flex");
-  return fixed ? fixed.name : panes[0]!.name;
-};
-
-interface PresetFlags {
-  readonly name: ScaffoldLayout;
-  readonly flippable?: boolean;
-  readonly unnamedDefault?: boolean;
-}
-
 const buildLayout = <const Name extends string>(
   input: LayoutInput<Name>,
-  preset?: PresetFlags,
+  presetName?: ScaffoldLayout,
 ): LayoutDefinition<Name> => {
+  if (!isPlainRecord(input)) {
+    throw new TypeError("Scaffold layout definition must be an object");
+  }
+  assertKnownKeys(input, TOP_KEYS, "scaffold layout");
+
   const { panes } = input;
   if (!Array.isArray(panes) || panes.length < 1 || panes.length > 3) {
-    throw new RangeError("Scaffold layout must define 1 to 3 panes");
+    throw new RangeError("Scaffold layout must define between 1 and 3 panes");
   }
 
   const seen = new Set<string>();
   let hasFlex = false;
-  const normalizedPanes: LayoutPaneDefinition<Name>[] = panes.map((pane) => {
-    if (!PANE_NAME_RE.test(pane.name)) {
-      throw new TypeError(`Invalid scaffold pane name "${pane.name}": must be a lower-case word`);
-    }
-    if (seen.has(pane.name)) {
-      throw new TypeError(`Duplicate scaffold pane name "${pane.name}"`);
-    }
-    seen.add(pane.name);
+  let allFlex = true;
 
-    if (pane.width === "flex") {
+  const normalizedPanes = panes.map((raw, index): LayoutPaneDefinition<Name> => {
+    if (!isPlainRecord(raw)) {
+      throw new TypeError(`Scaffold layout pane at index ${index} must be an object`);
+    }
+    assertKnownKeys(raw, PANE_KEYS, `scaffold layout pane at index ${index}`);
+
+    const name = raw.name;
+    if (typeof name !== "string" || !PANE_NAME_RE.test(name)) {
+      throw new TypeError(`Invalid scaffold pane name: ${String(name)}`);
+    }
+    if (seen.has(name)) {
+      throw new TypeError(`Duplicate scaffold pane name: ${name}`);
+    }
+    seen.add(name);
+
+    const width = raw.width;
+    if (width === "flex") {
       hasFlex = true;
-    } else if (pane.width !== "fixed" && !isWholePx(pane.width)) {
-      throw new RangeError(`Invalid width for pane "${pane.name}": expected "flex", "fixed", or whole pixels 1..10000`);
+    } else if (width === "fixed" || isWholePx(width)) {
+      allFlex = false;
+    } else {
+      throw new RangeError(`Invalid width for scaffold pane "${name}"`);
     }
 
-    const adapt: LayoutPaneAdapt = pane.adapt ?? "hide";
-    if (adapt !== "hide" && adapt !== "reflow") {
-      throw new TypeError(`Invalid adapt mode "${String(adapt)}" for pane "${pane.name}": expected "hide" or "reflow"`);
+    const priority = raw.priority;
+    if (priority !== undefined && (typeof priority !== "number" || !Number.isInteger(priority))) {
+      throw new TypeError(`Priority for scaffold pane "${name}" must be a whole number`);
+    }
+
+    const adapt = raw.adapt;
+    if (adapt !== undefined && adapt !== "hide" && adapt !== "reflow") {
+      throw new TypeError(`Invalid adapt mode for scaffold pane "${name}": ${String(adapt)}`);
+    }
+
+    const label = raw.label;
+    if (label !== undefined && typeof label !== "string") {
+      throw new TypeError(`Label for scaffold pane "${name}" must be a string`);
     }
 
     return Object.freeze({
-      name: pane.name,
-      width: pane.width,
-      ...(pane.priority !== undefined ? { priority: pane.priority } : {}),
-      adapt,
-      ...(pane.label !== undefined ? { label: pane.label } : {}),
+      name: name as Name,
+      width,
+      ...(priority !== undefined ? { priority } : {}),
+      ...(adapt !== undefined ? { adapt } : {}),
+      ...(label !== undefined ? { label } : {}),
     });
   });
 
@@ -150,45 +172,94 @@ const buildLayout = <const Name extends string>(
     throw new TypeError("Scaffold layout must include at least one flexible pane");
   }
 
-  const home = (input.home ?? normalizedPanes[0]!.name) as Name;
+  const rawHome = input.home;
+  if (rawHome !== undefined && typeof rawHome !== "string") {
+    throw new TypeError("Scaffold layout home must be a string");
+  }
+  const home = (rawHome ?? normalizedPanes[0]!.name) as Name;
   if (!seen.has(home)) {
     throw new TypeError(`Scaffold layout home "${home}" is not one of its panes`);
   }
 
-  const showsIn = input.shows ?? {};
-  if (showsIn.two !== undefined && !isValidBreakpoint(showsIn.two)) {
-    throw new RangeError("Scaffold layout shows.two must be a size class or whole pixels 1..10000");
+  let showsIn: Record<string, unknown> = {};
+  if (input.shows !== undefined) {
+    if (!isPlainRecord(input.shows)) {
+      throw new TypeError("Scaffold layout shows must be an object");
+    }
+    assertKnownKeys(input.shows, SHOWS_KEYS, "scaffold layout shows");
+    showsIn = input.shows;
   }
-  if (showsIn.three !== undefined && !isValidBreakpoint(showsIn.three)) {
-    throw new RangeError("Scaffold layout shows.three must be a size class or whole pixels 1..10000");
+
+  const rawTwo = showsIn.two;
+  const rawThree = showsIn.three;
+
+  if (rawTwo !== undefined) {
+    if (normalizedPanes.length < 2) {
+      throw new RangeError("Single-pane scaffold layout cannot specify shows.two");
+    }
+    if (!isValidBreakpoint(rawTwo)) {
+      throw new RangeError("Scaffold layout shows.two must be a size class or whole pixels 1..10000");
+    }
+  }
+  if (rawThree !== undefined) {
+    if (normalizedPanes.length < 3) {
+      throw new RangeError("Scaffold layout with fewer than three panes cannot specify shows.three");
+    }
+    if (!isValidBreakpoint(rawThree)) {
+      throw new RangeError("Scaffold layout shows.three must be a size class or whole pixels 1..10000");
+    }
+  }
+
+  const two: LayoutBreakpoint | undefined =
+    rawTwo !== undefined
+      ? rawTwo
+      : normalizedPanes.length >= 2
+        ? (allFlex ? "medium" : "expanded")
+        : undefined;
+  const three: LayoutBreakpoint | undefined =
+    rawThree !== undefined
+      ? rawThree
+      : normalizedPanes.length === 3
+        ? "extra-large"
+        : undefined;
+
+  if (two !== undefined && three !== undefined && breakpointPx(two, 0) > breakpointPx(three, 0)) {
+    throw new RangeError("Scaffold layout shows.two must not exceed shows.three");
+  }
+
+  // Step 1/2 renderability gate: refuse custom shapes the scaffold cannot render yet.
+  if (!presetName) {
+    if (normalizedPanes.length === 3) {
+      throw new RangeError("Three-pane custom scaffold layouts are not yet supported");
+    }
+    if (normalizedPanes.length === 2 && allFlex) {
+      throw new RangeError("Custom two-flexible-pane layouts are not yet supported; use splitPane");
+    }
   }
 
   const shows: LayoutShows = Object.freeze({
-    ...(showsIn.two !== undefined ? { two: showsIn.two } : {}),
-    ...(showsIn.three !== undefined
-      ? { three: showsIn.three }
-      : normalizedPanes.length === 3
-        ? { three: "extra-large" as const }
-        : {}),
+    ...(two !== undefined ? { two } : {}),
+    ...(three !== undefined ? { three } : {}),
   });
 
-  return Object.freeze({
-    ...(preset ? { name: preset.name } : {}),
+  const definition: LayoutDefinition<Name> = Object.freeze({
     panes: Object.freeze(normalizedPanes),
     home,
     shows,
-    split: Boolean(input.split),
-    flippable: Boolean(preset?.flippable),
-    unnamedDefault: Boolean(preset?.unnamedDefault),
-    controlledPane: controlledOf(normalizedPanes),
   });
+
+  DEFINED_LAYOUTS.add(definition);
+  if (presetName) PRESET_NAME_BY_DEF.set(definition, presetName);
+  return definition;
 };
 
 /**
  * Define a typed, validated scaffold layout as data.
  *
- * Enforces M3's limits at creation time: 1 to 3 panes, lower-case pane names,
- * at least one flexible pane, and bounded whole-pixel widths (1..10000).
+ * Validates without coercion: 1 to 3 panes, lower-case string pane names, at
+ * least one flexible pane, bounded whole-pixel widths (1..10000), whole-number
+ * priority, string labels, known keys only, and `shows` checked against pane
+ * count and order after defaults. Refuses shapes the scaffold cannot render yet.
  */
 export const defineLayout = <const Name extends string>(
   input: LayoutInput<Name>,
@@ -204,7 +275,7 @@ export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
     home: "list",
     shows: { two: "expanded" },
   },
-  { name: "list-detail" },
+  "list-detail",
 );
 
 /** M3 supporting-pane canonical layout: flexible main pane + fixed supporting pane (flippable) from expanded (840 px). */
@@ -217,7 +288,7 @@ export const supportingPane: LayoutDefinition<"main" | "supporting"> = buildLayo
     home: "main",
     shows: { two: "expanded" },
   },
-  { name: "supporting-pane", flippable: true },
+  "supporting-pane",
 );
 
 /** Split-pane layout: two flexible panes with a centred spacer from medium (600 px). */
@@ -229,9 +300,8 @@ export const splitPane: LayoutDefinition<"primary" | "secondary"> = buildLayout(
     ],
     home: "primary",
     shows: { two: "medium" },
-    split: true,
   },
-  { name: "split-pane" },
+  "split-pane",
 );
 
 /** M3 feed canonical layout: one flexible feed pane. */
@@ -240,7 +310,7 @@ export const feed: LayoutDefinition<"feed"> = buildLayout(
     panes: [{ name: "feed", width: "flex" }],
     home: "feed",
   },
-  { name: "feed" },
+  "feed",
 );
 
 /** Single-pane layout: one flexible main pane with no default accessible label. */
@@ -249,7 +319,7 @@ export const singlePane: LayoutDefinition<"main"> = buildLayout(
     panes: [{ name: "main", width: "flex" }],
     home: "main",
   },
-  { name: "single-pane", unnamedDefault: true },
+  "single-pane",
 );
 
 /** Lookup table of the five stock presets by their string name. */
@@ -261,18 +331,89 @@ export const PRESET_LAYOUTS: Readonly<Record<ScaffoldLayout, LayoutDefinition<Sc
   "single-pane": singlePane as LayoutDefinition<ScaffoldPane>,
 });
 
-/** True when `value` is one of the five stock preset layout names. */
+/** True when `value` is one of the five stock preset layout names (own-key check). */
 export const isPresetLayout = (value: unknown): value is ScaffoldLayout =>
   typeof value === "string" && Object.hasOwn(PRESET_LAYOUTS, value);
 
-/** Resolve a preset name (or definition) to its `LayoutDefinition`, defaulting to `listDetail`. */
+/** True when `value` is a `LayoutDefinition` created by `defineLayout` or a built-in preset. */
+export const isLayoutDefinition = (value: unknown): value is LayoutDefinition =>
+  typeof value === "object" && value !== null && DEFINED_LAYOUTS.has(value as LayoutDefinition);
+
+/** Built-in preset name for a definition, identified by object identity. */
+export const presetNameOf = (def: LayoutDefinition): ScaffoldLayout | undefined =>
+  PRESET_NAME_BY_DEF.get(def);
+
+/** Derived split-pane role: two flexible panes share a centred spacer and ratio handle. */
+export const isSplitLayout = (def: LayoutDefinition): boolean =>
+  def.panes.length === 2 && def.panes.every((pane) => pane.width === "flex");
+
+/** Derived preset flag: whether the fixed pane can flip between leading and trailing (`supportingPane`). */
+export const isFlippableLayout = (def: LayoutDefinition): boolean => def === supportingPane;
+
+/** Derived preset flag: whether the pane has no default accessible name (`singlePane`). */
+export const isUnnamedDefaultLayout = (def: LayoutDefinition): boolean => def === singlePane;
+
+/** Derived controlled pane resized by the drag handle (`null` for single-pane layouts). */
+export const controlledPaneOfDef = <Name extends string>(def: LayoutDefinition<Name>): Name | null => {
+  if (def.panes.length < 2) return null;
+  const fixed = def.panes.find((pane) => pane.width !== "flex");
+  return fixed ? fixed.name : def.panes[0]!.name;
+};
+
+/**
+ * Resolve a preset name or a `defineLayout` output to its `LayoutDefinition`.
+ * Accepts only `defineLayout` output for object inputs; refuses plain objects.
+ */
 export const resolveLayout = (
   layout: ScaffoldLayout | LayoutDefinition<ScaffoldPane> | string | null | undefined,
 ): LayoutDefinition<ScaffoldPane> => {
-  if (typeof layout === "object" && layout !== null && Array.isArray(layout.panes)) {
+  if (typeof layout === "object" && layout !== null) {
+    if (!DEFINED_LAYOUTS.has(layout)) {
+      throw new TypeError("Scaffold layout definition must be created with defineLayout()");
+    }
     return layout;
   }
   return isPresetLayout(layout) ? PRESET_LAYOUTS[layout] : PRESET_LAYOUTS["list-detail"];
+};
+
+/**
+ * Serialize a scaffold layout to its single wire form:
+ * - A built-in preset returns its preset name (so `supportingPane` keeps its flip).
+ * - A custom `defineLayout` definition returns normalised JSON in a fixed key order.
+ * - Strings pass through; `null` and `undefined` return `undefined`.
+ */
+export const serializeLayout = (
+  layout: ScaffoldLayout | LayoutDefinition | string | null | undefined,
+): string | undefined => {
+  if (layout === null || layout === undefined) return undefined;
+  if (typeof layout === "string") return layout;
+  if (!isLayoutDefinition(layout)) {
+    throw new TypeError("Scaffold layout definition must be created with defineLayout()");
+  }
+  const preset = PRESET_NAME_BY_DEF.get(layout);
+  if (preset) return preset;
+
+  const panes = layout.panes.map((pane) => {
+    const entry: Record<string, unknown> = {
+      name: pane.name,
+      width: pane.width,
+    };
+    if (pane.priority !== undefined) entry.priority = pane.priority;
+    if (pane.adapt !== undefined) entry.adapt = pane.adapt;
+    if (pane.label !== undefined) entry.label = pane.label;
+    return entry;
+  });
+
+  const shows: Record<string, LayoutBreakpoint> = {};
+  if (layout.shows.two !== undefined) shows.two = layout.shows.two;
+  if (layout.shows.three !== undefined) shows.three = layout.shows.three;
+
+  const wire: Record<string, unknown> = {
+    panes,
+    home: layout.home,
+  };
+  if (Object.keys(shows).length > 0) wire.shows = shows;
+  return JSON.stringify(wire);
 };
 
 /** Width rule of a named pane within a layout definition. */
