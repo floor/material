@@ -627,6 +627,9 @@ describe("scripts/guard-checks.ts", () => {
     expect(matchingUnitTestTargets(["src/components/text-field/group.ts"], ["test/components/text-field/helper.ts"])).toEqual([]);
     expect(matchingUnitTestTargets(["src/components/top-app-bar/x.ts"], ["test/components/app-bars/top-app-bar.test.ts"])).toEqual(["test/components/app-bars"]);
     expect(matchingUnitTestTargets(["test/components/drawer.test.ts"], ["test/components/drawer.test.ts"])).toEqual(["test/components/drawer.test.ts"]);
+    // A changed test file is listed even when its directory is already a target:
+    // merge-evidence's expectedCoverageJobs requires every changed test/*.test.ts as its own row (#2054).
+    expect(matchingUnitTestTargets(["src/core/compose/features/ripple.ts", "test/core/ripple-mount.test.ts"], ["test/core/ripple-mount.test.ts", "test/core/other.test.ts"])).toEqual(["test/core", "test/core/ripple-mount.test.ts"]);
     expect(guardKind("bun run size:check")).toBe("package");
   });
 
