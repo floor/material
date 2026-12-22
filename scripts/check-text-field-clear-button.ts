@@ -106,7 +106,7 @@ const ssrFieldCanon = (() => {
     value: "Ada",
   }).replace(/<style>[\s\S]*?<\/style>/, "");
   const el = new JSDOMParse(html).window.document
-    .querySelector("m-text-field template")!.content.querySelector(".mtrl-text-field__field")!;
+    .querySelector<HTMLTemplateElement>("m-text-field template")!.content.querySelector(".mtrl-text-field__field")!;
   return canonNode(el);
 })();
 
