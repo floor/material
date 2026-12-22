@@ -33,7 +33,7 @@ export function layoutRules(plan: LayoutGeometry): LayoutRules {
   const key = [PREFIX, fixed, navigation ?? "none", ...stacked.map(stack => !stack ? "hide" : stack.requiresReflow ? "option" : "stack"),
     ...bands.map(band => `${band.min}-${band.width}-${band.fit}`)].join("_");
   const block = `${PREFIX}-scaffold`;
-  const property = `--${block}`;
+  const property = `--${PREFIX}-scaffold`;
   const scope = `.${block}[${LAYOUT_ATTRIBUTE}="${key}"]`;
   const gridPath = `>.${block}__area>.${block}__panes>.${block}__grid`;
   const grid = scope + gridPath;
