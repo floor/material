@@ -1780,7 +1780,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
   const indexJson = (material: string): string =>
     JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["button", "card"], commit: "abc1234" }, null, 2) + "\n";
 
-  const seedMatrixConflict = async (alloyedStub: (nextCardInputHash: string) => string) => {
+  const seedMatrixConflict = async (provenanceStub: (nextCardInputHash: string) => string) => {
     const fixture = await createFixtureRepo();
     const { work } = fixture;
     const nextCardInput = hash("c");
@@ -1794,7 +1794,7 @@ describe("forward-merge matrix record provenance conflicts", () => {
     await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.0"));
     await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("a"), hash("b")));
     await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("e"), hash("f")));
-    await writeFile(join(work, "scripts/matrix-provenance-stub.ts"), alloyedStub(nextCardInput));
+    await writeFile(join(work, "scripts/matrix-provenance-stub.ts"), provenanceStub(nextCardInput));
     await git(work, "add", ".");
     await git(work, "commit", "-m", "release: bump material to 3.21.0");
     await git(work, "push", "origin", "main");
