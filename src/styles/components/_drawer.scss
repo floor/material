@@ -68,10 +68,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             left: 0;
             right: auto;
-            border-top-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-bottom-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-top-left-radius: 0;
-            border-bottom-left-radius: 0;
+            @include m.shape('large', 'end'); // NavigationDrawerTokens container-shape: corner-large-end
             transform: translateX(-100%);
         }
 
@@ -79,10 +76,6 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__sheet {
                 left: auto;
                 right: 0;
-                border-top-right-radius: 0;
-                border-bottom-right-radius: 0;
-                border-top-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-                border-bottom-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
                 transform: translateX(100%);
             }
         }
@@ -98,10 +91,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             left: auto;
             right: 0;
-            border-top-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-bottom-left-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-top-right-radius: 0;
-            border-bottom-right-radius: 0;
+            @include m.shape('large', 'start'); // NavigationDrawerTokens container-shape: corner-large-start
             transform: translateX(100%);
         }
 
@@ -109,10 +99,6 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             .#{$component}__sheet {
                 left: 0;
                 right: auto;
-                border-top-left-radius: 0;
-                border-bottom-left-radius: 0;
-                border-top-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-                border-bottom-right-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
                 transform: translateX(-100%);
             }
         }
@@ -267,10 +253,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             max-width: none;
             height: auto;
             max-height: 100%;
-            border-top-left-radius: v.shape('large');
-            border-top-right-radius: v.shape('large');
-            border-bottom-left-radius: 0;
-            border-bottom-right-radius: 0;
+            @include m.shape('large', 'top');
             transform: translateY(100%);
         }
 
@@ -299,10 +282,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             min-width: 100%;
             height: auto;
             max-height: 100%;
-            border-top-left-radius: v.shape('large');
-            border-top-right-radius: v.shape('large');
-            border-bottom-left-radius: 0;
-            border-bottom-right-radius: 0;
+            @include m.shape('large', 'top');
             transform: none;
         }
 
