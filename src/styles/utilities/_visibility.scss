@@ -1,7 +1,7 @@
 // src/styles/utilities/_visibility.scss
 @use '../abstract/base' as base;
+@use '../abstract/variables' as v;
 @use '../abstract/mixins' as m;
-@use 'sass:map';
 
 $prefix: base.$prefix;
 
@@ -47,42 +47,41 @@ $prefix: base.$prefix;
   visibility: hidden;
 }
 
-// Responsive visibility utilities
-$breakpoints: (
-  'sm': 600px,
-  'md': 960px,
-  'lg': 1280px,
-  'xl': 1920px
-);
+// Responsive visibility utilities (M3 window size classes + sm/md/lg/xl aliases)
+@each $name, $alias in v.$breakpoint-pairs {
+  $value: v.breakpoint($name);
 
-@each $breakpoint, $value in $breakpoints {
   // Hide on and above a breakpoint
-  .#{$prefix}-hide-#{$breakpoint}-up {
+  .#{$prefix}-hide-#{$name}-up,
+  .#{$prefix}-hide-#{$alias}-up {
     @media (min-width: $value) {
       display: none !important;
     }
   }
-  
+
   // Hide below a breakpoint
-  .#{$prefix}-hide-#{$breakpoint}-down {
+  .#{$prefix}-hide-#{$name}-down,
+  .#{$prefix}-hide-#{$alias}-down {
     @media (max-width: $value - 1) {
       display: none !important;
     }
   }
-  
+
   // Show only at and above a breakpoint
-  .#{$prefix}-show-#{$breakpoint}-up {
+  .#{$prefix}-show-#{$name}-up,
+  .#{$prefix}-show-#{$alias}-up {
     display: none !important;
-    
+
     @media (min-width: $value) {
       display: block !important;
     }
   }
-  
+
   // Show only below a breakpoint
-  .#{$prefix}-show-#{$breakpoint}-down {
+  .#{$prefix}-show-#{$name}-down,
+  .#{$prefix}-show-#{$alias}-down {
     display: none !important;
-    
+
     @media (max-width: $value - 1) {
       display: block !important;
     }

@@ -1,5 +1,6 @@
 // src/styles/utilities/_spacing.scss
 @use '../abstract/base' as base;
+@use '../abstract/variables' as v;
 @use 'sass:map';
 
 $prefix: base.$prefix;
@@ -104,14 +105,9 @@ $spacing-scale: (
   }
 }
 
-// Responsive margin utilities for common breakpoints
-@each $breakpoint in (sm, md, lg, xl) {
-  @media (min-width: map.get((
-    sm: 600px,
-    md: 960px,
-    lg: 1280px,
-    xl: 1920px
-  ), $breakpoint)) {
+// Responsive margin utilities for M3 breakpoints (+ sm/md/lg/xl aliases)
+@each $name, $alias in v.$breakpoint-pairs {
+  @media (min-width: v.breakpoint($name)) {
     @each $key, $value in (
       '0': 0,
       '4': 16px,
@@ -121,16 +117,19 @@ $spacing-scale: (
       '12': 48px,
       'auto': auto
     ) {
-      .#{$prefix}-#{$breakpoint}:m-#{$key} {
+      .#{$prefix}-#{$name}\:m-#{$key},
+      .#{$prefix}-#{$alias}\:m-#{$key} {
         margin: $value;
       }
-      
-      .#{$prefix}-#{$breakpoint}:mx-#{$key} {
+
+      .#{$prefix}-#{$name}\:mx-#{$key},
+      .#{$prefix}-#{$alias}\:mx-#{$key} {
         margin-left: $value;
         margin-right: $value;
       }
-      
-      .#{$prefix}-#{$breakpoint}:my-#{$key} {
+
+      .#{$prefix}-#{$name}\:my-#{$key},
+      .#{$prefix}-#{$alias}\:my-#{$key} {
         margin-top: $value;
         margin-bottom: $value;
       }
