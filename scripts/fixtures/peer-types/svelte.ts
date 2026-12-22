@@ -49,3 +49,13 @@ export const extractedCustom: ComponentProps<typeof InboxScaffold> = {
 };
 const extractedRef = mount(InboxScaffold, { target, props: extractedCustom });
 extractedRef.element?.show("message");
+
+const freshListDetail = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+  home: "list",
+});
+const bareCustom = mount(Scaffold, { target, props: {
+  // @ts-expect-error bare Svelte props accept a preset, not a custom definition
+  layout: freshListDetail,
+} });
+bareCustom.element?.layout.toUpperCase();

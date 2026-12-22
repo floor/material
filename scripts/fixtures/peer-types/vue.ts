@@ -1,4 +1,4 @@
-import { h } from "vue";
+import { h, shallowRef } from "vue";
 import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
 import { MButton } from "material/vue";
 import { MScaffold } from "material/vue/scaffold";
@@ -45,3 +45,12 @@ export const extractedCustom: InstanceType<typeof InboxScaffold>["$props"] = {
     void visible;
   },
 };
+
+const freshListDetail = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+  home: "list",
+});
+const bareRef = shallowRef<InstanceType<typeof MScaffold>>();
+// @ts-expect-error bare Vue props accept a preset, not a custom definition
+h(MScaffold, { layout: freshListDetail, ref: bareRef });
+bareRef.value?.element?.layout.toUpperCase();
