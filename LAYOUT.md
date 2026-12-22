@@ -5,7 +5,6 @@ Material 3 layout in `material` uses one source of breakpoint widths (`$breakpoi
 References (read 2026-12-22):
 - [Material 3 breakpoints overview](https://m3.material.io/foundations/layout/breakpoints/overview)
 - [Material 3 breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large and extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large)
-- [Material 3 grids and spacing](https://m3.material.io/foundations/layout/grids-spacing/overview)
 - [Material 3 scaffold panes](https://m3.material.io/foundations/layout/scaffold/panes)
 
 ## Sass layout values
@@ -15,7 +14,7 @@ References (read 2026-12-22):
 | Symbol | Values | M3 source (read 2026-12-22) |
 | --- | --- | --- |
 | `$layout-margins` / `layout-margin($size)` | `compact`: `16px`, `medium` / `expanded` / `large` / `extra-large`: `24px` | [Breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
-| `$pane-spacer` | `24px` | [Grids and spacing overview](https://m3.material.io/foundations/layout/grids-spacing/overview) |
+| `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 | `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 
 ## Breakpoint mixin (`m.breakpoint`)
