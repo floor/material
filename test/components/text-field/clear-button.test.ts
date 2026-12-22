@@ -159,12 +159,20 @@ describe('text-field clear button readonly parity (#2094 review)', () => {
     expect(inputs).toEqual([]);
   });
 
-  test('the button stays visible while it itself is focused', () => {
+  test('the button stays visible while it itself is focused and during input-to-button blur transition', () => {
     const field = mount({ clearButton: true, value: 'Ada' });
     const button = buttonOf(field)!;
     focusInput(field);
     expect(button.hidden).toBe(false);
+    // Simulate HTML focus update steps: input blurs with relatedTarget = clear button before button receives focus.
+    field.element.classList.remove('mtrl-text-field--focused');
+    field.input.dispatchEvent(new dom.window.FocusEvent('blur', { relatedTarget: button }));
+    expect(button.hidden).toBe(false);
     (button as HTMLElement).focus();
     expect(button.hidden).toBe(false);
+    // Blurring away from the button to outside hides it.
+    (button as HTMLElement).blur();
+    button.dispatchEvent(new dom.window.FocusEvent('blur', { relatedTarget: null }));
+    expect(button.hidden).toBe(true);
   });
 });

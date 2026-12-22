@@ -65,13 +65,18 @@ export const withClearButton = <T extends ClearButtonConfig & object>(config: T)
     let button: HTMLButtonElement | null = null;
 
     // The M3 active state: cursor (focus) in the field and a value present.
-    // The button's own focus counts, so tabbing to it does not hide it.
-    const update = (): void => {
+    // The button's own focus — and a blur transitioning focus between the input
+    // and the button (HTML focus update steps fire blur before focus lands) —
+    // keeps the button rendered so Tab from the input can land on it.
+    const update = (event?: Event): void => {
       if (!button) return;
       const root = button.getRootNode() as ShadowRoot | Document;
+      const related = event && 'relatedTarget' in event ? (event as FocusEvent).relatedTarget : null;
+      const movingWithin = related === button || related === component.input;
       const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`)
         || root.activeElement === button
-        || document.activeElement === button;
+        || document.activeElement === button
+        || movingWithin;
       const blocked = component.input?.disabled || component.input?.readOnly;
       button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
     };

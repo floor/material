@@ -286,24 +286,25 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     }
 
     // The cancel (clear) button reserves the same 52dp inline-end room as a
-    // trailing icon (#2067); with both, the app icon moves outward.
+    // trailing icon (#2067). When both are present, the app's trailing icon
+    // keeps the outer slot (4px for a button, 12px for a non-button icon), the
+    // clear button sits inward at 52px so the two 48px touch targets meet at
+    // 48px with zero overlap, and --end grows to 100px so input text clears
+    // both controls.
     &--with-clear-button {
         --#{$component}-end: 52px;
-
-        .#{$component}__trailing-icon {
-            inset-inline-end: 48px;
-        }
-
-        // An app's trailing icon button sits at 4px like the clear button's
-        // own rule; with both present the app icon moves outward (0-3-0 beats the
-        // button rule's 0-2-0).
-        .#{$component}__trailing-icon.#{$component}__trailing-icon--button {
-            inset-inline-end: 48px;
-        }
     }
 
     &--with-trailing-icon {
         --#{$component}-end: 52px;
+    }
+
+    &--with-clear-button.#{$component}--with-trailing-icon {
+        --#{$component}-end: 100px;
+
+        .#{$component}__clear-button {
+            inset-inline-end: 52px;
+        }
     }
 
     // A search input with a clear affordance of our own — a trailing icon or

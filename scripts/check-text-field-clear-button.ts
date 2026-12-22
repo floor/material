@@ -154,6 +154,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             w.__field = el;
           }
           w.__inputs = 0;
+          const after = document.createElement("button");
+          after.id = "after";
+          after.type = "button";
+          after.textContent = "After";
+          stage.appendChild(after);
           const host = (w.__field as { element?: HTMLElement }).element ?? (w.__field as unknown as HTMLElement);
           const scope = (host as HTMLElement).shadowRoot ?? host;
           scope.querySelector(".mtrl-text-field__input")?.addEventListener("input", () => {
@@ -173,6 +178,17 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
           const trailing = host.querySelector(".mtrl-text-field__trailing-icon") as HTMLElement | null;
           const bRect = button?.getBoundingClientRect();
           const tRect = trailing?.getBoundingClientRect();
+          const inputStyle = getComputedStyle(input);
+          const endPadding = Number.parseFloat(
+            getComputedStyle(host).direction === "rtl" ? inputStyle.paddingLeft : inputStyle.paddingRight,
+          );
+          const targetRect = (r: DOMRect) => {
+            const padX = Math.max(0, (48 - r.width) / 2);
+            return { left: r.left - padX, right: r.right + padX };
+          };
+          const bTarget = bRect && bRect.width > 0 ? targetRect(bRect) : null;
+          const tTarget = tRect && tRect.width > 0 ? targetRect(tRect) : null;
+          const activeEl = (input.getRootNode() as ShadowRoot).activeElement ?? document.activeElement;
           return {
             hasButton: !!button,
             hidden: button?.hidden ?? null,
@@ -181,9 +197,13 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             value: input?.value ?? null,
             readOnly: input?.readOnly ?? null,
             inputs: w.__inputs,
-            activeElementIsInput: (input.getRootNode() as ShadowRoot).activeElement === input || document.activeElement === input,
+            activeElementIsInput: activeEl === input,
+            activeElementIsButton: activeEl === button,
+            endPadding,
+            buttonRectWidth: bRect?.width ?? 0,
+            trailingRectWidth: tRect?.width ?? 0,
             buttonSide: bRect ? (bRect.left < fieldEl.getBoundingClientRect().left + fieldEl.getBoundingClientRect().width / 2 ? "start" : "end") : null,
-            trailingOverlap: bRect && tRect ? (tRect.left < bRect.left + bRect.width && bRect.left < tRect.left + tRect.width) : null,
+            trailingOverlap: bTarget && tTarget ? (tTarget.left < bTarget.right && bTarget.left < tTarget.right) : null,
             fieldCanon: canonNode(fieldEl),
           };
         }, canonNode.toString());
@@ -243,14 +263,35 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         s = await state();
         check(s.hidden === true, `${tag}: hidden on blur despite the value, got ${s.hidden}`);
 
+        // Real Tab from input lands on the clear button (blur must not hide it
+        // before focus arrives), and Tab out hides it again.
+        // On macOS WebKit, Option+Tab ("Alt+Tab") is the native key to focus buttons.
+        const tabKey = engine === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+        await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          (scope.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+        });
+        await settle(page);
+        await page.keyboard.press(tabKey);
+        await settle(page);
+        s = await state();
+        check(s.activeElementIsButton === true && s.hidden === false, `${tag}: real ${tabKey} from input focuses clear button and keeps it visible, activeIsButton=${s.activeElementIsButton} hidden=${s.hidden}`);
+        await page.keyboard.press(tabKey);
+        await settle(page);
+        s = await state();
+        check(s.hidden === true, `${tag}: ${tabKey} past clear button hides it, got ${s.hidden}`);
+
         // App trailing icon keeps its slot; the clear button sits before it.
+        // Mount with a value so both controls are visible when measuring targets and text clearance.
         await page.evaluate(({ api }) => {
           const stage = document.getElementById("stage")!;
           stage.innerHTML = "";
           const w = window as unknown as { tf: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } }; __field?: unknown };
           if (api === "factory") {
             const field = w.tf.createTextField({
-              label: "Password", clearButton: true,
+              label: "Password", clearButton: true, value: "secret",
               trailingIcon: '<svg viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>',
               trailingIconLabel: "Show password",
             });
@@ -260,6 +301,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             const el = document.createElement("m-text-field");
             el.setAttribute("label", "Password");
             el.setAttribute("clear-button", "");
+            el.setAttribute("value", "secret");
             el.setAttribute("trailing-icon", '<svg viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>');
             el.setAttribute("trailing-icon-label", "Show password");
             stage.appendChild(el);
@@ -277,7 +319,8 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             .map((el) => el.classList.contains("mtrl-text-field__clear-button") ? "clear" : "trailing");
         });
         check(order.join(",") === "clear,trailing", `${tag}: app trailing icon keeps its slot, clear button nearest the text, got ${order.join(",")}`);
-        // F2: with an app trailing icon button, the two must not overlap.
+        // F1 & F2: with a value and focused, both buttons are visible, their 48px targets do not overlap,
+        // and input inline-end padding clears both buttons so text never runs under them.
         await page.evaluate(() => {
           const w = window as unknown as { __field: { element?: HTMLElement } };
           const host = (w.__field.element ?? w.__field) as HTMLElement;
@@ -286,7 +329,9 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         });
         await settle(page);
         const coexist = await state();
-        check(coexist.trailingOverlap === false, `${tag}: clear button and app trailing button do not overlap, overlap=${coexist.trailingOverlap}`);
+        check(coexist.hidden === false && coexist.buttonRectWidth > 0 && coexist.trailingRectWidth > 0, `${tag}: both clear and trailing buttons are visible, hidden=${coexist.hidden} w=${coexist.buttonRectWidth}/${coexist.trailingRectWidth}`);
+        check(coexist.trailingOverlap === false, `${tag}: 48px targets of clear button and app trailing button do not overlap, overlap=${coexist.trailingOverlap}`);
+        check(coexist.endPadding >= 96, `${tag}: input inline-end padding clears both buttons (>= 96px), got ${coexist.endPadding}px`);
 
         // F5: readonly behaves like disabled — no clear button, no clearing.
         await page.evaluate(({ api }) => {
@@ -307,6 +352,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             w.__field = el;
           }
           w.__inputs = 0;
+          const after = document.createElement("button");
+          after.id = "after";
+          after.type = "button";
+          after.textContent = "After";
+          stage.appendChild(after);
           const host = (w.__field as { element?: HTMLElement }).element ?? (w.__field as unknown as HTMLElement);
           const scope = (host as HTMLElement).shadowRoot ?? host;
           scope.querySelector(".mtrl-text-field__input")?.addEventListener("input", () => {
