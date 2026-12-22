@@ -71,10 +71,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             inset-inline-start: calc(-1 * var(--#{base.$prefix}-drawer-width, #{$default-width}));
             inset-inline-end: auto;
-            border-start-end-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
-            border-end-end-radius: v.shape('large');
-            border-start-start-radius: 0;
-            border-end-start-radius: 0;
+            @include m.shape('large', 'end'); // NavigationDrawerTokens container-shape: corner-large-end
         }
 
         &.#{$component}--open {
@@ -88,10 +85,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             inset-inline-start: auto;
             inset-inline-end: calc(-1 * var(--#{base.$prefix}-drawer-width, #{$default-width}));
-            border-start-start-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-start
-            border-end-start-radius: v.shape('large');
-            border-start-end-radius: 0;
-            border-end-end-radius: 0;
+            @include m.shape('large', 'start'); // NavigationDrawerTokens container-shape: corner-large-start
         }
 
         &.#{$component}--open {
@@ -266,10 +260,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             max-width: none;
             height: auto;
             max-height: 100%;
-            border-start-start-radius: v.shape('large');
-            border-start-end-radius: v.shape('large');
-            border-end-start-radius: 0;
-            border-end-end-radius: 0;
+            @include m.shape('large', 'top');
             transform: translateY(100%);
         }
 
@@ -298,10 +289,7 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             min-width: 100%;
             height: auto;
             max-height: 100%;
-            border-start-start-radius: v.shape('large');
-            border-start-end-radius: v.shape('large');
-            border-end-start-radius: 0;
-            border-end-end-radius: 0;
+            @include m.shape('large', 'top');
             transform: none;
         }
 
