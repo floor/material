@@ -3,12 +3,13 @@
 import * as React from "react";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
-import { serializeLayout } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../elements/adapter";
-import { createComponent, type ComponentProps, type MComponent } from "./create";
+import { createComponent, type ComponentProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
+type ScaffoldProps = Omit<ComponentProps<Spec>, "layout"> & { layout?: string | LayoutDefinition };
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "react", tag: string): void;
@@ -18,7 +19,9 @@ const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 const useMountEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
-export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<ScaffoldElement, ComponentProps<Spec>>(
+export const Scaffold: React.ForwardRefExoticComponent<
+  React.PropsWithoutRef<ScaffoldProps> & React.RefAttributes<ScaffoldElement>
+> = React.forwardRef<ScaffoldElement, ScaffoldProps>(
   (input, ref) => {
     const prefix = getPrefix();
     const [mounted, setMounted] = React.useState(false);
@@ -48,6 +51,6 @@ export const Scaffold: MComponent<Spec, ScaffoldElement> = React.forwardRef<Scaf
     const rules = scaffoldPageRules(prefix, props.paneBars);
     const pageStyle = isBrowser ? React.createElement("style", null, rules)
       : React.createElement("style", { dangerouslySetInnerHTML: { __html: rules } });
-    return React.createElement(Base, { ...props, ref }, template, pageStyle, props.children);
+    return React.createElement(Base, { ...(props as ComponentProps<Spec>), ref }, template, pageStyle, props.children);
   },
 );

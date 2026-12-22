@@ -2,7 +2,7 @@
   import type { Action } from "svelte/action";
   import "material/elements/css/scaffold";
   import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element.js";
-  import { serializeLayout } from "../components/scaffold/layouts.js";
+  import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
   import type { scaffoldRoot } from "../components/scaffold/server.js";
   import { getPrefix, isBrowser } from "../elements/adapter.js";
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
@@ -36,7 +36,8 @@
     return `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
   };
 
-  let { pane = $bindable(), children, ...props }: SvelteProps<typeof scaffoldSpec> = $props();
+  type ScaffoldProps = Omit<SvelteProps<typeof scaffoldSpec>, "layout"> & { layout?: string | LayoutDefinition };
+  let { pane = $bindable(), children, ...props }: ScaffoldProps = $props();
   let node = $state<ScaffoldElement | null>(null);
   export { node as element };
   const normalizedProps = $derived(
