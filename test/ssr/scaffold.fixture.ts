@@ -58,8 +58,9 @@ test("renderElement forwards linked styles to nested scaffolds and keeps their p
     .toBe(renderScaffold({ layout: "list-detail" }, "", options));
   const html = renderElement("m-card", {}, '<m-scaffold layout="list-detail"></m-scaffold>', { ...options, nonce: "test" });
   const scaffold = parsed(html).querySelector("m-scaffold")!;
-  expect(shadowOf(scaffold)!.innerHTML).toContain('<link rel="stylesheet" nonce="test" href="/css/hosts/scaffold.css">');
-  expect(shadowOf(scaffold)!.innerHTML).toContain('<link rel="stylesheet" nonce="test" href="/css/scaffold.css">');
+  const root = (shadowOf(scaffold) as HTMLTemplateElement).content;
+  expect(Array.from(root.querySelectorAll('link[rel="stylesheet"][nonce="test"]'), link => link.getAttribute("href")))
+    .toEqual(["/css/hosts/scaffold.css", "/css/scaffold.css"]);
   expect(scaffold.querySelector("style")!.getAttribute("nonce")).toBe("test");
 });
 

@@ -522,7 +522,12 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   const attributes = { layout, style: "width:900px;height:200px" };
   const children = '<div slot="inbox">Inbox</div><div slot="message">Message</div>';
   const linked = renderScaffold({ ...attributes, id: "linked" }, children, { styles: "link", cssBase: "/css" });
-  const inline = renderScaffold({ ...attributes, id: "inline" }, children);
+  const packedScaffold = await Bun.file("dist/elements/css/scaffold.css").text();
+  const inline = (() => {
+    registerStyles({ scaffold: packedScaffold });
+    try { return renderScaffold({ ...attributes, id: "inline" }, children); }
+    finally { registerStyles({ scaffold: css }); }
+  })();
   const sheets = ["/css/hosts/scaffold.css", "/css/scaffold.css"];
   const requested = new Set<string>();
   await page.route("http://scaffold-styles.local/**", route => {
