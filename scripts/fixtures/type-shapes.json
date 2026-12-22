@@ -1623,7 +1623,8 @@
   "PresetLayoutDefinition": {
     "kind": "extends",
     "bases": [
-      "LayoutDefinition<Name>"
+      "LayoutDefinition<Name>",
+      "PresetLayoutBrand"
     ]
   },
   "ProgressShape": {

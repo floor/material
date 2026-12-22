@@ -2,7 +2,7 @@ import { createComponent as component, createSignal, mergeProps, onMount, splitP
 import { Dynamic, isServer, ssr } from "solid-js/web";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, toAttribute } from "../elements/adapter";
@@ -17,7 +17,7 @@ type ScaffoldProps<Name extends string, Layout = unknown> = Omit<SolidProps<
 };
 type ScaffoldComponent = {
   <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldProps<Name, Layout>): ReturnType<Component>;
-} & Component<ScaffoldProps<ScaffoldPane>>;
+} & Component<ScaffoldProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "solid", tag: string): void;

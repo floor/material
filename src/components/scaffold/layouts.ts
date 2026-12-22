@@ -61,12 +61,13 @@ export interface LayoutDefinition<Name extends string = string> {
   readonly shows: LayoutShows;
 }
 
-declare const PRESET_DEFINITION: unique symbol;
+/** Nominal brand: spreading a preset object drops its private member. */
+declare class PresetLayoutBrand {
+  private readonly presetBrand: undefined;
+}
 
 /** A stock definition whose preset identity is preserved by `defineLayout`. */
-export interface PresetLayoutDefinition<Name extends string = string> extends LayoutDefinition<Name> {
-  readonly [PRESET_DEFINITION]: true;
-}
+export interface PresetLayoutDefinition<Name extends string = string> extends LayoutDefinition<Name>, PresetLayoutBrand {}
 
 const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
   compact: 0,
@@ -130,7 +131,7 @@ function buildLayout<const Name extends string>(input: LayoutInput<Name>): Layou
 function buildLayout<const Name extends string>(
   input: LayoutInput<Name>,
   { presetName }: BuildLayoutOptions = {},
-): LayoutDefinition<Name> {
+): LayoutDefinition<Name> | PresetLayoutDefinition<Name> {
   if (!isPlainRecord(input)) {
     throw new TypeError("Scaffold layout definition must be an object");
   }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../elements/adapter";
@@ -18,7 +18,7 @@ type ScaffoldRefProps<Name extends string, Layout = unknown> = React.PropsWithou
   & React.RefAttributes<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
 type ScaffoldComponent = {
   <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldRefProps<Name, Layout>): React.ReactNode;
-} & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane>>;
+} & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "react", tag: string): void;
