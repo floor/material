@@ -39,18 +39,48 @@ export function createTextFieldGroup(config: TextFieldGroupConfig = {}): TextFie
   if (config.ariaLabelledBy) element.setAttribute("aria-labelledby", config.ariaLabelledBy);
 
   const fields = config.fields ? [...config.fields] : [];
-  for (const field of fields) {
-    element.appendChild(fieldElement(field));
+  const rows = parseRows(config.rows, fields.length);
+  if (rows) {
+    // Two-axis layout (M3 card form): wrap fields into row containers.
+    element.classList.add(`${baseClass}--rows`);
+    let index = 0;
+    for (const count of rows) {
+      const row = document.createElement("div");
+      row.className = `${baseClass}__row`;
+      for (let c = 0; c < count; c++) row.appendChild(fieldElement(fields[index++]!));
+      element.appendChild(row);
+    }
+  } else {
+    for (const field of fields) {
+      element.appendChild(fieldElement(field));
+    }
   }
 
   return {
     element,
     orientation,
+    rows,
     fields,
     destroy: () => {
       element.remove();
     },
   };
 }
+
+/**
+ * Validates `rows` counts: positive integers summing to the field count.
+ * Returns undefined when no rows layout is requested.
+ */
+export const parseRows = (rows: readonly number[] | undefined, fieldCount: number): readonly number[] | undefined => {
+  if (rows === undefined) return undefined;
+  const counts = [...rows];
+  if (!counts.length || counts.some((n) => !Number.isInteger(n) || n < 1)) {
+    throw new RangeError("TextFieldGroup rows must be positive integers");
+  }
+  if (counts.reduce((a, b) => a + b, 0) !== fieldCount) {
+    throw new RangeError("TextFieldGroup rows must sum to the number of fields");
+  }
+  return counts;
+};
 
 export default createTextFieldGroup;
