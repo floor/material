@@ -1103,7 +1103,6 @@
     },
     "rules": {
       "@typescript-eslint/no-unsafe-function-type": "off",
-      "@typescript-eslint/no-redeclare": "error",
       "@typescript-eslint/ban-ts-comment": "warn",
       "prefer-const": "error",
       "no-var": "error",
@@ -1139,6 +1138,14 @@
               "message": "Import from the defining core module instead of a core barrel."
             }
           ]
+        }
+      },
+      {
+        "files": [
+          "browser-checks/**/*.{ts,tsx}"
+        ],
+        "rules": {
+          "@typescript-eslint/no-redeclare": "error"
         }
       }
     ],
