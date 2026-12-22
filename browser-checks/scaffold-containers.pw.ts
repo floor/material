@@ -106,13 +106,24 @@ test("scaffold named containers and breakpoint mixin", async ({ launchBrowser })
   html, body { margin: 0; padding: 0; height: 100%; }
   #host { width: 900px; height: 500px; }
   #narrow-host { width: 360px; height: 200px; }
+  .enclosing-frame {
+    container-type: inline-size;
+    container-name: mtrl-scaffold-frame;
+    width: 600px;
+    height: 300px;
+  }
+  .enclosing-frame > .mtrl-scaffold {
+    --mtrl-scaffold-frame-container-type: normal;
+  }
 </style>
 <style>${css}</style>
 <div id="host"></div>
 <div id="narrow-host"></div>
 <div id="bare-unnamed" style="width: 900px; container-type: inline-size;">
   <div id="bare-probe" class="probe-pane probe-viewport"><span>A</span><span>B</span></div>
-</div>`);
+</div>
+<div id="enclosing-stock" class="enclosing-frame"></div>
+<div id="enclosing-custom" class="enclosing-frame"></div>`);
       await page.addScriptTag({ content: js });
 
       const result = await page.evaluate(() => {
@@ -214,11 +225,67 @@ test("scaffold named containers and breakpoint mixin", async ({ launchBrowser })
           inner: readProbe(innerProbe),
         };
 
+        // Enclosing named frame (--mtrl-scaffold-frame-container-type: normal):
+        // both stock list-detail and custom-width list-detail (generated
+        // paneWidthRules eligibility queries) respond to the enclosing
+        // mtrl-scaffold-frame at 600px and 840px.
+        const enclosingStockHost = document.querySelector<HTMLElement>("#enclosing-stock")!;
+        const stockList = document.createElement("div");
+        stockList.textContent = "Stock list";
+        const stockDetail = document.createElement("div");
+        stockDetail.textContent = "Stock detail";
+        const enclosingStock = window.createContainerScaffold({
+          layout: "list-detail",
+          panes: { list: stockList, detail: stockDetail },
+          container: enclosingStockHost,
+        });
+
+        const enclosingCustomHost = document.querySelector<HTMLElement>("#enclosing-custom")!;
+        const customList = document.createElement("div");
+        customList.textContent = "Custom list";
+        const customDetail = document.createElement("div");
+        customDetail.textContent = "Custom detail";
+        const enclosingCustom = window.createContainerScaffold({
+          layout: "list-detail",
+          twoPaneMinWidth: 600,
+          fixedPaneWidth: 200,
+          panes: { list: customList, detail: customDetail },
+          container: enclosingCustomHost,
+        });
+
+        const sampleEnclosing = (sc: ScaffoldComponent) => {
+          const area = getComputedStyle(sc.element.querySelector(":scope > .mtrl-scaffold__area")!);
+          return {
+            size: sc.getSize(),
+            marginStart: area.paddingInlineStart,
+            marginEnd: area.paddingInlineEnd,
+            visible: sc.getVisible(),
+          };
+        };
+
+        void enclosingStockHost.offsetWidth;
+        void enclosingCustomHost.offsetWidth;
+        const enclosingAt600 = {
+          stock: sampleEnclosing(enclosingStock),
+          custom: sampleEnclosing(enclosingCustom),
+        };
+
+        enclosingStockHost.style.width = "840px";
+        enclosingCustomHost.style.width = "840px";
+        void enclosingStockHost.offsetWidth;
+        void enclosingCustomHost.offsetWidth;
+        const enclosingAt840 = {
+          stock: sampleEnclosing(enclosingStock),
+          custom: sampleEnclosing(enclosingCustom),
+        };
+
+        enclosingStock.destroy();
+        enclosingCustom.destroy();
         outer.destroy();
         inner.destroy();
         narrow.destroy();
 
-        return { containers, at900, at1200 };
+        return { containers, at900, at1200, enclosingAt600, enclosingAt840 };
       });
 
       // 1. All three named containers at both outer and inner depths.
@@ -271,6 +338,34 @@ test("scaffold named containers and breakpoint mixin", async ({ launchBrowser })
       assert.equal(result.at1200.inner.panesMode, "compact");
       assert.equal(result.at1200.inner.frameMode, "compact");
       assert.equal(result.at1200.inner.cols, 1);
+
+      // 6. Enclosing named frame (container-name: mtrl-scaffold-frame,
+      // --mtrl-scaffold-frame-container-type: normal) drives both stock and
+      // custom-width (paneWidthRules) eligibility at 600px and 840px.
+      assert.deepEqual(result.enclosingAt600.stock, {
+        size: "medium",
+        marginStart: "24px",
+        marginEnd: "24px",
+        visible: ["list"],
+      });
+      assert.deepEqual(result.enclosingAt600.custom, {
+        size: "medium",
+        marginStart: "24px",
+        marginEnd: "24px",
+        visible: ["list", "detail"],
+      });
+      assert.deepEqual(result.enclosingAt840.stock, {
+        size: "expanded",
+        marginStart: "24px",
+        marginEnd: "24px",
+        visible: ["list", "detail"],
+      });
+      assert.deepEqual(result.enclosingAt840.custom, {
+        size: "expanded",
+        marginStart: "24px",
+        marginEnd: "24px",
+        visible: ["list", "detail"],
+      });
     } finally {
       await page.close();
     }

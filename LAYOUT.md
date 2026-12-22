@@ -59,6 +59,8 @@ The scaffold stylesheet (`material/styles/scaffold`) establishes three named `in
 
 Because the names stay identical at every depth, `@container mtrl-scaffold-pane (...)` inside a nested scaffold queries the inner pane, not the outer pane.
 
+**Enclosing frame contract:** When an app supplies its own enclosing frame and sets `--mtrl-scaffold-frame-container-type: normal` on the scaffold, that enclosing element must be an `inline-size` container named `mtrl-scaffold-frame` (`m-scaffold-frame` under `$prefix: 'm'`), because both the stock stylesheet and generated `paneWidthRules` eligibility queries target that container name.
+
 ## Public ruler custom properties
 
 The scaffold publishes its layout rulers as CSS custom properties on its frame, regions, and panes. Under the opt-in `m-` prefix (`$prefix: 'm'`), replace `--mtrl-scaffold-` with `--m-scaffold-`.
