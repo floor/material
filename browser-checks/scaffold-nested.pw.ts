@@ -519,7 +519,7 @@ async function runInBrowser(browser: Browser) {
       let svelteOuterReq = 0;
       let svelteInnerChange = 0;
       let svelteBlockInner = false;
-      const svelteAdapter = createSvelteAdapter(scaffoldSpec, defineScaffold);
+      const svelteAdapter = createSvelteAdapter(scaffoldSpec, defineScaffold, true);
       const svelteRoot = document.getElementById("svelte-root")!;
       const svelteOuterEl = document.createElement(svelteAdapter.tag) as any;
       svelteOuterEl.setAttribute("layout", "list-detail");

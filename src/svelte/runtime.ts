@@ -119,7 +119,7 @@ export interface Adapter {
  * @param spec - The element's spec (`switchElement.spec`)
  * @param define - Registers the element and anything it needs (`defineSwitch`)
  */
-export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string): Adapter => {
+export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) => string, ownEventsOnly = false): Adapter => {
   const described = describe(spec);
   const { attributes, properties, events, form } = described;
   const eventProps = new Set(events.map((event) => `on${event}`));
@@ -180,7 +180,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
 
     const listeners = events.map((event) => {
       const listener = (e: Event): void => {
-        if (spec.name === "scaffold" && e.target !== node) return;
+        if (ownEventsOnly && e.target !== node) return;
         const handler = binding.props[`on${event}`];
         if (typeof handler === "function") (handler as (e: Event) => void)(e);
         for (const property of properties) {

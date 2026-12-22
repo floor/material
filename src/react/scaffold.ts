@@ -13,7 +13,7 @@ type Writer = {
   install(framework: "react", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 const useMountEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
