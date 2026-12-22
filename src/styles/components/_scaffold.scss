@@ -370,13 +370,16 @@ $page-preview: true !default;
     }
   }
 
-  &__pane {
-    // A scaffold nested inside a pane inherits zeroed insets and a zero margin
-    // multiplier so the outer scaffold applies safe-area insets and margins once.
+  &[data-safe-areas] > &__area > &__panes > &__grid > &__pane {
+    // A descendant can use the inherited insets if this frame did not use them.
     #{$p}-safe-area-top: 0px;
     #{$p}-safe-area-bottom: 0px;
     #{$p}-safe-area-left: 0px;
     #{$p}-safe-area-right: 0px;
+  }
+
+  &__pane {
+    // The outer frame already accounts for the margin.
     #{$p}-nested-margin: 0;
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
@@ -973,6 +976,7 @@ $page-preview: true !default;
     // hand-written host so slotted bars, rails and panes read the same rulers
     // and boxes before upgrade.
     &:not([data-mtrl-ssr], :has(> style:first-child)) {
+      $pane-slots: ":is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra'])";
       @include scaffold-safe-rulers;
       #{$p}-spacer: 24px;
       #{$p}-columns: initial;
@@ -983,6 +987,14 @@ $page-preview: true !default;
         padding-bottom: var(#{$p}-safe-bottom);
         padding-left: var(#{$p}-safe-left);
         padding-right: var(#{$p}-safe-right);
+
+        // An author declaration on a directly slotted inner host can override the reset.
+        @at-root :where(#{&} > #{$pane-slots}) {
+          #{$p}-safe-area-top: 0px;
+          #{$p}-safe-area-bottom: 0px;
+          #{$p}-safe-area-left: 0px;
+          #{$p}-safe-area-right: 0px;
+        }
       }
 
       > * {
@@ -996,21 +1008,9 @@ $page-preview: true !default;
         #{$p}-content-gutter: var(#{$p}-spacer);
       }
 
-      // Pre-upgrade nesting: zero safe-area overrides on pane slots (an explicit
-      // value on the inner scaffold or a wrapper between them still wins) and
-      // zero outer margins on descendants of a pane slot without zeroing the
-      // outer pane slot's own margin-inline.
-      > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra']) {
-        @at-root :where(#{&}) {
-          #{$p}-safe-area-top: 0px;
-          #{$p}-safe-area-bottom: 0px;
-          #{$p}-safe-area-left: 0px;
-          #{$p}-safe-area-right: 0px;
-        }
-
-        > * {
-          #{$p}-nested-margin: 0;
-        }
+      // Suppress descendant margins while retaining the outer slot's own margin.
+      > #{$pane-slots} > * {
+        #{$p}-nested-margin: 0;
       }
 
       &[margins='compact'] > * {

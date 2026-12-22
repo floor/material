@@ -8,10 +8,11 @@
  * `material/styles/scaffold`, and no other component imports it.
  *
  * Nesting: one level of nesting (a scaffold inside a pane of another scaffold)
- * is supported. Safe-area insets and outer margins are applied once by the
- * outer scaffold through inherited CSS custom properties (an explicit
- * `--mtrl-scaffold-safe-area-*` declared on the inner scaffold or a wrapper
- * between them beats the inherited zero). The inner scaffold is the pane's only
+ * is supported. The outer scaffold applies the outer margins. If it opts into
+ * safe areas, it applies the insets and passes zero insets to its panes. An inner
+ * scaffold can opt into insets when the outer scaffold leaves them available.
+ * A `--mtrl-scaffold-safe-area-*` value declared on the inner scaffold or a wrapper
+ * between them overrides inherited insets. The inner scaffold is the pane's only
  * child at `block-size: 100%`, so the outer pane does not scroll and the inner
  * panes scroll instead. Keep primary navigation (rail or bar) in the outermost
  * scaffold and use tabs in a pane bar for secondary navigation inside an inner

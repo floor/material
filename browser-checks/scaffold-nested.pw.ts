@@ -54,6 +54,7 @@ test.beforeAll(async () => {
         build.onLoad({ filter: /scaffold-nested-entry\.ts$/ }, () => ({
           contents: `
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { createApp, h as vueH } from "vue";
 import { createComponent as solidComp } from "solid-js";
@@ -69,7 +70,7 @@ import { createComponent as solidAdapter } from ${JSON.stringify(resolve(repoRoo
 import { adapter as createSvelteAdapter } from ${JSON.stringify(resolve(repoRoot, "src/svelte/runtime.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/styles.ts"))};
 (window as any).__nested = {
-  React, createRoot,
+  React, createRoot, flushSync,
   createApp, vueH,
   solidComp, solidRender,
   createScaffold, defineScaffold, scaffoldSpec,
@@ -760,9 +761,9 @@ test("nested resizable scaffold widths are isolated at server first paint", asyn
 test("non-scaffold adapters forward configured events from descendants", async ({ page }) => {
   await page.setContent("<main><div id='react'></div><div id='vue'></div><div id='solid'></div><div id='svelte'></div></main>");
   await page.addScriptTag({ content: js });
-  const calls = await page.evaluate(async () => {
+  const calls = await page.evaluate(() => {
     const {
-      React, createRoot, createApp, vueH, solidComp, solidRender,
+      React, createRoot, flushSync, createApp, vueH, solidComp, solidRender,
       reactAdapter, vueAdapter, solidAdapter, createSvelteAdapter, scaffoldSpec,
     } = (window as any).__nested;
     const spec = { ...scaffoldSpec, name: "event-fixture" };
@@ -772,9 +773,10 @@ test("non-scaffold adapters forward configured events from descendants", async (
     };
     const seen: string[] = [];
     const handler = (framework: string) => () => seen.push(framework);
-    createRoot(document.querySelector("#react")).render(
+    const root = createRoot(document.querySelector("#react"));
+    flushSync(() => root.render(
       React.createElement(reactAdapter(spec, define, "EventFixture"), { onPanechange: handler("react") }),
-    );
+    ));
     createApp({
       render: () => vueH(vueAdapter(spec, define, "EventFixture"), { onPanechange: handler("vue") }),
     }).mount("#vue");
@@ -784,7 +786,6 @@ test("non-scaffold adapters forward configured events from descendants", async (
     document.querySelector("#svelte")!.append(node);
     svelte.action(node, { props: { onpanechange: handler("svelte") }, live: {}, set: {} });
 
-    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     for (const host of document.querySelectorAll("m-event-fixture")) {
       const child = host.appendChild(document.createElement("span"));
       child.dispatchEvent(new Event("panechange", { bubbles: true }));
