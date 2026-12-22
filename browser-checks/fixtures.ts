@@ -21,8 +21,70 @@
  * - `engines(...)`: the engines the original script ran in. The check is
  *   skipped in the others.
  */
-import { test as base, type Browser, type BrowserContext, type LaunchOptions } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, type LaunchOptions, type Page } from "@playwright/test";
 import { launchChromium } from "../scripts/browser-profile";
+
+/** Bounds a single navigation or action well under the 30-minute lane timeout (#2079). */
+export const DEFAULT_NAVIGATION_TIMEOUT = 30_000;
+export const DEFAULT_ACTION_TIMEOUT = 30_000;
+
+const guardedPages = new WeakSet<Page>();
+
+/**
+ * Guard a page opened by a browser check so a failing test server cannot stall
+ * a worker until the 30-minute test timeout (#2079):
+ *   1. Cap default navigation and action timeouts at 30 s (checks that need a
+ *      longer timeout still call `page.setDefaultTimeout(...)` afterwards).
+ *   2. Reject `page.goto()` immediately when the response status is 5xx (such
+ *      as an uncaught throw in `Bun.serve`'s `fetch()` during SSR rendering).
+ */
+export const guardPage = (page: Page): Page => {
+  if (guardedPages.has(page)) return page;
+  guardedPages.add(page);
+  page.setDefaultNavigationTimeout(DEFAULT_NAVIGATION_TIMEOUT);
+  page.setDefaultTimeout(DEFAULT_ACTION_TIMEOUT);
+  const originalGoto = page.goto.bind(page);
+  page.goto = (async (url, options) => {
+    const response = await originalGoto(url, options);
+    if (response && response.status() >= 500) {
+      throw new Error(`Server error ${response.status()} for ${response.url() || url}`);
+    }
+    return response;
+  }) as Page["goto"];
+  return page;
+};
+
+export const guardContext = (context: BrowserContext): BrowserContext => new Proxy(context, {
+  get(target, property, receiver) {
+    if (property === "newPage") {
+      return async (...args: Parameters<BrowserContext["newPage"]>) => guardPage(await target.newPage(...args));
+    }
+    if (property === "pages") {
+      return () => target.pages().map(guardPage);
+    }
+    if (property === "browser") {
+      return () => {
+        const browser = target.browser();
+        return browser ? guardBrowser(browser) : null;
+      };
+    }
+    const value = Reflect.get(target, property, receiver);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
+
+export const guardBrowser = (browser: Browser): Browser => new Proxy(browser, {
+  get(target, property, receiver) {
+    if (property === "newPage") {
+      return async (...args: Parameters<Browser["newPage"]>) => guardPage(await target.newPage(...args));
+    }
+    if (property === "newContext") {
+      return async (...args: Parameters<Browser["newContext"]>) => guardContext(await target.newContext(...args));
+    }
+    const value = Reflect.get(target, property, receiver);
+    return typeof value === "function" ? value.bind(target) : value;
+  },
+});
 
 type ChromiumOptions = NonNullable<Parameters<typeof launchChromium>[0]>;
 type Launch = (options?: LaunchOptions & ChromiumOptions) => Promise<Browser | BrowserContext>;
@@ -36,7 +98,7 @@ export const test = base.extend<{ plainChromium: boolean; launch: Launch; launch
     await use(async (options) => {
       const browser = await playwright[browserName].launch(options);
       opened.push(browser);
-      return browser;
+      return guardBrowser(browser);
     });
     // Closing twice is harmless: a test that closed its browser is done here.
     for (const browser of opened) await browser.close().catch(() => {});
@@ -48,7 +110,7 @@ export const test = base.extend<{ plainChromium: boolean; launch: Launch; launch
       if (browserName !== "chromium") return launchBrowser(options);
       const context = await launchChromium(options);
       opened.push(context);
-      return context;
+      return guardContext(context);
     });
     for (const context of opened) await context.close().catch(() => {});
   },

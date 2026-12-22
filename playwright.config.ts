@@ -106,7 +106,11 @@ export default defineConfig({
   // `--trace on` to look into a failure.
   projects: selectedEngines.map((engine) => ({
     name: engine,
-    use: { browserName: engine },
+    use: {
+      browserName: engine,
+      navigationTimeout: 30_000,
+      actionTimeout: 30_000,
+    },
     testIgnore: ignored(engine),
   })),
 });
