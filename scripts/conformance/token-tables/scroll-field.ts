@@ -13,6 +13,7 @@ const tables: ComponentTables = {
   cases: [],
   declared: [
     { suffix: "container.height", reason: "The pinned md.comp.scroll-field.container.height token is 200dp, while the component keeps the Specs 120dp minimum measured by timepicker/probe/scroll-field/container-height (120px). The conflict is recorded here and the measured value stays 120." },
+    { suffix: "container-3-digits.min-width", reason: "Reference conflict recorded: the pinned md.comp.scroll-field.container-3-digits.min-width token is 120dp on https://m3.material.io/components/scroll-fields/specs (Tokens & specs, read 2026-12-06; live re-read 2026-12-22, TOKEN_TABLE snapshot 2026-12-17_12-20-16), while the same site's Guidelines say Medium (3 digits) 144dp on https://m3.material.io/components/scroll-fields/guidelines (read 2026-12-22). The component follows the specs token 120dp; the measured value stays 120px." },
   ],
   manual: [
     { suffix: "hovered.state-layer.opacity", reason: manualReason },
