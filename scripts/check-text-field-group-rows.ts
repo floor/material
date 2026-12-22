@@ -237,10 +237,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             }),
           };
         });
-      const all16 = (corners: number[][]): boolean => corners.every((c) => c.every((v) => Math.abs(v - 16) <= 0.5));
       const cornerEq = (c: number[], expected: number[]): boolean => c.every((v, i) => Math.abs(v - expected[i]!) <= 0.5);
 
-      // Remove the middle field: rows [1,2] no longer sum to 2 children.
+      // Remove the middle field: rows [1,2] no longer sum to 2 children, so
+      // the group falls back to the single axis and the two remaining fields
+      // stay connected (stacked: outer 16dp, meeting 4dp).
       await page.evaluate(() => {
         const w = window as unknown as { _group: HTMLElement };
         w._group.children[1]?.remove();
@@ -249,7 +250,8 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       let s = await groupState();
       check(s.rowWrappers === 0 && !s.rowsClass, `${tag}: remove drops the rows layout (rowWrappers=${s.rowWrappers}, rowsClass=${s.rowsClass})`);
       check(s.slots.every((v) => v === null), `${tag}: remove clears row slot names, got ${JSON.stringify(s.slots)}`);
-      check(all16(s.corners), `${tag}: remove leaves every corner at 16dp, got ${JSON.stringify(s.corners)}`);
+      check(cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 16, 16]),
+        `${tag}: remove falls back to stacked corners, got ${JSON.stringify(s.corners)}`);
 
       // Rebuild, then reorder: last field moves to the front.
       await build("element", "ltr");
@@ -265,19 +267,25 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       check(cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 16]) && cornerEq(s.corners[2]!, [4, 4, 16, 4]),
         `${tag}: reorder moves the corners with the fields, got ${JSON.stringify(s.corners)}`);
 
-      // Append a fourth field: rows [1,2] no longer sum to 4 children.
+      // Append a fourth field: rows [1,2] no longer sum to 4 children, so the
+      // group falls back to the single axis; four fields stack and connect.
       await build("element", "ltr");
       await page.evaluate(() => {
-        const w = window as unknown as { _group: HTMLElement; tfGroup: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } } };
+        const w = window as unknown as { _group: HTMLElement };
         const el = document.createElement("m-text-field");
         el.setAttribute("label", "Extra");
         w._group.appendChild(el);
       });
       await settle(page);
+      await page.waitForTimeout(50);
+      await settle(page);
       s = await groupState();
       check(s.rowWrappers === 0 && !s.rowsClass, `${tag}: append drops the rows layout (rowWrappers=${s.rowWrappers}, rowsClass=${s.rowsClass})`);
       check(s.slots.every((v) => v === null), `${tag}: append clears row slot names, got ${JSON.stringify(s.slots)}`);
-      check(all16(s.corners), `${tag}: append leaves every corner at 16dp, got ${JSON.stringify(s.corners)}`);
+      check(s.corners.length === 4
+        && cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 16])
+        && cornerEq(s.corners[2]!, [4, 4, 4, 16]) && cornerEq(s.corners[3]!, [4, 4, 16, 16]),
+        `${tag}: append falls back to stacked corners, got ${JSON.stringify(s.corners)}`);
     }
   } finally {
     await page.close();
