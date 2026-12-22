@@ -285,13 +285,13 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{$component}-start: 52px;
     }
 
-    // The cancel (clear) button reserves the same 52dp inline-end room as a
-    // trailing icon (#2067). When both are present, the app's trailing icon
-    // keeps the outer slot (4px for a button, 12px for a non-button icon), the
-    // clear button sits inward at 52px so the two 48px touch targets meet at
-    // 48px with zero overlap, and --end grows to 100px so input text clears
-    // both controls.
-    &--with-clear-button {
+    // The cancel (clear) button only appears in the active state with a value
+    // (m3.material.io/components/text-fields/accessibility). While it is hidden
+    // (unfocused, empty, readonly, disabled), the field keeps its normal
+    // inline-end padding (16dp expressive / 12dp baseline per
+    // m3.material.io/components/text-fields/specs). Reserve 52px only while
+    // the button is visible.
+    &--with-clear-button:has(.#{$component}__clear-button:not([hidden])) {
         --#{$component}-end: 52px;
     }
 

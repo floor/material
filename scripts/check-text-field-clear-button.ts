@@ -209,17 +209,18 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         }, canonNode.toString());
         type FieldHandleLike = FieldHandle & { element?: HTMLElement };
 
-        // Option on: button exists, labelled, hidden while not focused.
+        // Option on: button exists, labelled, hidden while not focused; end padding stays 16px (normal).
         let s = await state();
         check(s.hasButton, `${tag}: clear button present with the option`);
         check(s.label === "Clear text", `${tag}: button labelled for its action, got ${JSON.stringify(s.label)}`);
         check(s.tabIndex === 0, `${tag}: button in the tab order like other icon buttons, got tabindex ${s.tabIndex}`);
         check(s.hidden === true, `${tag}: hidden before focus, got ${s.hidden}`);
+        check(s.endPadding === 16, `${tag}: unfocused clearButton-only keeps 16px end padding, got ${s.endPadding}px`);
         if (api === "element") {
           check(s.fieldCanon === ssrFieldCanon, `${tag}: client markup equals server markup`);
         }
 
-        // Focus with a value: visible; on the inline-end side.
+        // Focus with a value: visible; on the inline-end side; end padding widens to 52px.
         await page.evaluate(() => {
           const w = window as unknown as { __field: { element?: HTMLElement } };
           const host = (w.__field.element ?? w.__field) as HTMLElement;
@@ -229,10 +230,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         await settle(page);
         s = await state();
         check(s.hidden === false, `${tag}: visible while focused with a value, got ${s.hidden}`);
+        check(s.endPadding === 52, `${tag}: focused clearButton-only with value widens end padding to 52px, got ${s.endPadding}px`);
         check(s.buttonSide === (dir === "ltr" ? "end" : "start"), `${tag}: button on the inline-end side (${dir}), got ${s.buttonSide}`);
 
         // Activate with a real pointer click (a dispatched event never sees the
-        // blur-first problem): value cleared, input fired, focus kept, hidden.
+        // blur-first problem): value cleared, input fired, focus kept, hidden, end padding returns to 16px.
         await page.click(".mtrl-text-field__clear-button");
         await settle(page);
         s = await state();
@@ -240,6 +242,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         check(s.inputs === 1, `${tag}: click fires one input event like typing, got ${s.inputs}`);
         check(s.activeElementIsInput, `${tag}: focus stays in the input after clearing`);
         check(s.hidden === true, `${tag}: button hides once the value is gone, got ${s.hidden}`);
+        check(s.endPadding === 16, `${tag}: focused empty clearButton-only returns to 16px end padding, got ${s.endPadding}px`);
 
         // Type, then blur: hidden again until focused.
         await page.evaluate(() => {
@@ -382,10 +385,34 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         await settle(page);
         const ro = await state();
         check(ro.hidden === true, `${tag}: readonly field hides the clear button even when focused with a value, got ${ro.hidden}`);
+        check(ro.endPadding === 16, `${tag}: readonly clearButton-only keeps 16px end padding, got ${ro.endPadding}px`);
         await page.click(".mtrl-text-field__clear-button").catch(() => {});
         await settle(page);
         const ro2 = await state();
         check(ro2.value === "Ada" && ro2.inputs === 0, `${tag}: readonly field does not clear, value=${JSON.stringify(ro2.value)} inputs=${ro2.inputs}`);
+
+        // Disabled clearButton-only: button stays hidden and end padding stays 16px.
+        await page.evaluate(({ api }) => {
+          const stage = document.getElementById("stage")!;
+          stage.innerHTML = "";
+          const w = window as unknown as { tf: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } }; __field?: unknown };
+          if (api === "factory") {
+            const field = w.tf.createTextField({ label: "Search", clearButton: true, value: "Ada", disabled: true });
+            stage.appendChild(field.element);
+            w.__field = field;
+          } else {
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", "Search");
+            el.setAttribute("clear-button", "");
+            el.setAttribute("value", "Ada");
+            el.setAttribute("disabled", "");
+            stage.appendChild(el);
+            w.__field = el;
+          }
+        }, { api });
+        await settle(page);
+        const dis = await state();
+        check(dis.hidden === true && dis.endPadding === 16, `${tag}: disabled clearButton-only hides button and keeps 16px end padding, hidden=${dis.hidden} endPadding=${dis.endPadding}px`);
       }
     }
 
