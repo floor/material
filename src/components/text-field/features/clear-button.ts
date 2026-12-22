@@ -16,6 +16,7 @@ interface InputElementComponent {
   lifecycle?: {
     destroy: () => void;
   };
+  destroy?: () => void;
   setValue?: (value: string) => unknown;
 }
 
@@ -58,121 +59,159 @@ export interface ClearButtonComponent extends BaseComponent, ClearButtonFeature 
  * `trailingIcon` keeps its slot, and the two share the inline-end side with the
  * clear button nearest the text.
  */
+const attachClearButton = <C extends InputElementComponent>(
+  component: C,
+  PREFIX: string,
+  NAME: string,
+  initialDisabled: boolean,
+): C & ClearButtonFeature => {
+  let button: HTMLButtonElement | null = null;
+
+  // The M3 active state: cursor (focus) in the field and a value present.
+  // The button's own focus — and a blur transitioning focus between the input
+  // and the button (HTML focus update steps fire blur before focus lands) —
+  // keeps the button rendered so Tab from the input can land on it.
+  const update = (event?: Event): void => {
+    if (!button) return;
+    const root = button.getRootNode() as ShadowRoot | Document;
+    const related = event && 'relatedTarget' in event ? (event as FocusEvent).relatedTarget : null;
+    const movingWithin = related === button || related === component.input;
+    const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`)
+      || root.activeElement === button
+      || document.activeElement === button
+      || movingWithin;
+    const blocked = component.input?.disabled || component.input?.readOnly;
+    button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
+  };
+
+  const clear = (): void => {
+    const input = component.input;
+    if (!input || input.disabled || input.readOnly) return;
+    // Clearing fires the same `input` event typing would; setValue() is silent.
+    input.value = "";
+    input.dispatchEvent(new (input.ownerDocument.defaultView ?? window).Event("input", { bubbles: true, composed: true }));
+    update();
+    input.focus();
+  };
+
+  const ensure = (): HTMLButtonElement => {
+    if (button?.parentNode) return button;
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = `${PREFIX}-${NAME}__clear-button`;
+    // Icon button labels explain the action (m3.material.io text fields,
+    // accessibility): "Clear text", not "Cancel".
+    element.setAttribute('aria-label', 'Clear text');
+    element.disabled = Boolean(component.input?.disabled ?? initialDisabled);
+    setHTML(element, getIcon('close', CANCEL_ICON));
+    // A real pointer press would blur the input first, and the blur hides the
+    // button before the click lands. Preventing the default keeps focus (and
+    // the active state) where it is; the click still fires.
+    element.addEventListener('pointerdown', (event) => event.preventDefault());
+    element.addEventListener('click', clear);
+    element.addEventListener('focus', update);
+    element.addEventListener('blur', update);
+    // Before any trailing icon, so an app's own icon keeps the outer slot.
+    const field = fieldOf(component);
+    const trailing = field.querySelector(`.${PREFIX}-${NAME}__trailing-icon`);
+    field.insertBefore(element, trailing ?? null);
+    component.element.classList.add(`${PREFIX}-${NAME}--with-clear-button`);
+    button = element;
+    update();
+    return element;
+  };
+
+  const detach = (): void => {
+    button?.remove();
+    button = null;
+    component.element.classList.remove(`${PREFIX}-${NAME}--with-clear-button`);
+  };
+
+  const input = component.input;
+  if (input) {
+    input.addEventListener('focus', update);
+    input.addEventListener('blur', update);
+    input.addEventListener('input', update);
+  }
+
+  const cleanup = (): void => {
+    detach();
+    if (input) {
+      input.removeEventListener('focus', update);
+      input.removeEventListener('blur', update);
+      input.removeEventListener('input', update);
+    }
+  };
+
+  // setValue() is silent (no input event), so the button's visibility follows
+  // it through the wrapped setter, the same way the counter wraps it.
+  const innerSetValue = component.setValue;
+  const wrappedSetValue = innerSetValue
+    ? function (this: unknown, value: string) {
+        const result = innerSetValue.call(this, value);
+        update();
+        return result;
+      }
+    : undefined;
+
+  ensure();
+
+  if ('lifecycle' in component && component.lifecycle?.destroy) {
+    const originalDestroy = component.lifecycle.destroy as () => void;
+    component.lifecycle.destroy = () => {
+      cleanup();
+      originalDestroy.call(component.lifecycle);
+    };
+  } else if (typeof component.destroy === 'function') {
+    const originalDestroy = component.destroy;
+    component.destroy = function (this: unknown) {
+      cleanup();
+      return originalDestroy.call(this);
+    };
+  }
+
+  // Define on the same object, not a spread: the API step defines accessors
+  // (leadingIcon, trailingIcon, …) that a spread would flatten into stale
+  // snapshots. This feature runs after the pipe, so mutating keeps them live.
+  const target = component as C & ClearButtonFeature;
+  Object.defineProperty(target, 'clearButton', {
+    get: () => button,
+    configurable: true,
+    enumerable: true,
+  });
+  if (wrappedSetValue) {
+    Object.defineProperty(target, 'setValue', {
+      value: wrappedSetValue,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
+  }
+  target.setClearButton = function (this: C & ClearButtonFeature, enabled: boolean) {
+    if (enabled) ensure();
+    else detach();
+    return this;
+  };
+  return target;
+};
+
 export const withClearButton = <T extends ClearButtonConfig & object>(config: T) =>
   <C extends InputElementComponent>(component: C): C & ClearButtonFeature => {
     const PREFIX = config.prefix || DEFAULT_PREFIX;
     const NAME = config.componentName || 'text-field';
-    let button: HTMLButtonElement | null = null;
+    const initialDisabled = Boolean(config.disabled);
 
-    // The M3 active state: cursor (focus) in the field and a value present.
-    // The button's own focus — and a blur transitioning focus between the input
-    // and the button (HTML focus update steps fire blur before focus lands) —
-    // keeps the button rendered so Tab from the input can land on it.
-    const update = (event?: Event): void => {
-      if (!button) return;
-      const root = button.getRootNode() as ShadowRoot | Document;
-      const related = event && 'relatedTarget' in event ? (event as FocusEvent).relatedTarget : null;
-      const movingWithin = related === button || related === component.input;
-      const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`)
-        || root.activeElement === button
-        || document.activeElement === button
-        || movingWithin;
-      const blocked = component.input?.disabled || component.input?.readOnly;
-      button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
-    };
-
-    const clear = (): void => {
-      const input = component.input;
-      if (!input || input.disabled || input.readOnly) return;
-      // Clearing fires the same `input` event typing would; setValue() is silent.
-      input.value = "";
-      input.dispatchEvent(new (input.ownerDocument.defaultView ?? window).Event("input", { bubbles: true, composed: true }));
-      update();
-      input.focus();
-    };
-
-    const ensure = (): HTMLButtonElement => {
-      if (button?.parentNode) return button;
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.className = `${PREFIX}-${NAME}__clear-button`;
-      // Icon button labels explain the action (m3.material.io text fields,
-      // accessibility): "Clear text", not "Cancel".
-      element.setAttribute('aria-label', 'Clear text');
-      element.disabled = Boolean(component.input?.disabled ?? config.disabled);
-      setHTML(element, getIcon('close', CANCEL_ICON));
-      // A real pointer press would blur the input first, and the blur hides the
-      // button before the click lands. Preventing the default keeps focus (and
-      // the active state) where it is; the click still fires.
-      element.addEventListener('pointerdown', (event) => event.preventDefault());
-      element.addEventListener('click', clear);
-      element.addEventListener('focus', update);
-      element.addEventListener('blur', update);
-      // Before any trailing icon, so an app's own icon keeps the outer slot.
-      const field = fieldOf(component);
-      const trailing = field.querySelector(`.${PREFIX}-${NAME}__trailing-icon`);
-      field.insertBefore(element, trailing ?? null);
-      component.element.classList.add(`${PREFIX}-${NAME}--with-clear-button`);
-      button = element;
-      update();
-      return element;
-    };
-
-    const detach = (): void => {
-      button?.remove();
-      button = null;
-      component.element.classList.remove(`${PREFIX}-${NAME}--with-clear-button`);
-    };
-
-    const input = component.input;
-    if (input) {
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('input', update);
+    if (config.clearButton) {
+      return attachClearButton(component, PREFIX, NAME, initialDisabled);
     }
 
-    // setValue() is silent (no input event), so the button's visibility follows
-    // it through the wrapped setter, the same way the counter wraps it.
-    const innerSetValue = component.setValue;
-    const wrappedSetValue = innerSetValue
-      ? function (this: unknown, value: string) {
-          const result = innerSetValue.call(this, value);
-          update();
-          return result;
-        }
-      : undefined;
-
-    if (config.clearButton) ensure();
-
-    if ('lifecycle' in component && component.lifecycle?.destroy) {
-      const originalDestroy = component.lifecycle.destroy as () => void;
-      component.lifecycle.destroy = () => {
-        detach();
-        originalDestroy.call(component.lifecycle);
-      };
-    }
-
-    // Define on the same object, not a spread: the API step defines accessors
-    // (leadingIcon, trailingIcon, …) that a spread would flatten into stale
-    // snapshots. This feature runs after the pipe, so mutating keeps them live.
+    // Idle text fields without clearButton pay zero listeners and zero wrapped
+    // setters; the feature attaches lazily on the first setClearButton(true).
     const target = component as C & ClearButtonFeature;
-    Object.defineProperty(target, 'clearButton', {
-      get: () => button,
-      configurable: true,
-      enumerable: true,
-    });
-    if (wrappedSetValue) {
-      Object.defineProperty(target, 'setValue', {
-        value: wrappedSetValue,
-        writable: true,
-        configurable: true,
-        enumerable: true,
-      });
-    }
+    target.clearButton = null;
     target.setClearButton = function (this: C & ClearButtonFeature, enabled: boolean) {
-      if (enabled) ensure();
-      else detach();
-      return this;
+      if (!enabled) return this;
+      return attachClearButton(this, PREFIX, NAME, initialDisabled);
     };
     return target;
   };

@@ -88,9 +88,12 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withPlacement(), // Add dynamic positioning for elements
       (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
     )(baseConfig) as TextFieldComponent;
-    // Cancel (clear) icon while active and filled (#2067). Applied outside the
-    // pipe: the compose pipe's overloads stop at 20 steps, like applyTextFieldRows.
-    textField = withClearButton(baseConfig)(textField) as TextFieldComponent;
+    // Cancel (clear) icon while active and filled (#2067). Applied only when
+    // enabled at creation; otherwise api.ts's setClearButton attaches lazily so
+    // idle fields keep their baseline heap footprint.
+    if (baseConfig.clearButton) {
+      textField = withClearButton(baseConfig)(textField) as TextFieldComponent;
+    }
     // Multiline rows/maxRows: fixed visible rows or a growth cap. Applied to
     // the finished component (the compose pipe's overloads stop at 20 steps)
     // with no per-instance closure; the shared element host calls the same
