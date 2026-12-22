@@ -15,11 +15,12 @@ type Config = {
   verifyRest?: boolean;
   dialVariant?: "expressive" | "baseline";
   standalone?: boolean;
+  scrollSize?: "small" | "medium" | "large";
   inputTypography?: boolean;
 };
 
 const mount: Case["mount"] = (mtrl, host, data) => {
-  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone, inputTypography } = data as Config;
+  const { direction, seconds, experimental, disabled, toggleToInput, focusUnselected, verifyRest, type, format, orientation, dialVariant = "baseline", standalone, scrollSize = "small", inputTypography } = data as Config;
   const page = window as Window & { measuredTimepicker?: TimePickerComponent };
   page.measuredTimepicker?.destroy();
   document.documentElement.dir = direction;
@@ -27,7 +28,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
     // The standalone scroll-field's default container height is the Specs
     // 120dp minimum (120px), below the 200dp md.comp.scroll-field.container.height
     // token; the time picker's fields use 120px too.
-    host.innerHTML = '<div class="mtrl-scroll-field mtrl-scroll-field--small"><div class="mtrl-scroll-field__container"></div></div>';
+    host.innerHTML = `<div class="mtrl-scroll-field mtrl-scroll-field--${scrollSize}"><div class="mtrl-scroll-field__container"></div></div>`;
     return;
   }
   const create = mtrl.createTimePicker as unknown as (settings: TimePickerConfig) => TimePickerComponent;
@@ -311,12 +312,19 @@ addCapture("inline/period-selected/rest", "input", ".mtrl-time-picker__inline .m
 
 // The standalone scroll field, for md.comp.scroll-field.container.height
 // (the token is 200dp; the component uses the Specs 120dp minimum); the time picker's fields use md.comp.time-pickers.scroll-field.container.height (120dp).
-cases.push({
-  id: "standalone/scroll-field/light",
-  config: { type: "dial", format: "12h", orientation: "vertical", direction: "ltr", standalone: true },
-  mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
-  parts: [part("standaloneScroll", ".mtrl-scroll-field__container"), ...parts],
-});
+// The medium and large cases expose the 120dp and 186dp min-width presets.
+for (const [id, scrollSize] of [
+  ["standalone/scroll-field/light", "small"],
+  ["standalone/scroll-field-medium/light", "medium"],
+  ["standalone/scroll-field-large/light", "large"],
+] as const) {
+  cases.push({
+    id,
+    config: { type: "dial", format: "12h", orientation: "vertical", direction: "ltr", standalone: true, scrollSize },
+    mount, scheme: "light", density: 0, properties, state: "rest", before: 180,
+    parts: [part("standaloneScroll", ".mtrl-scroll-field__container"), ...parts],
+  });
+}
 
 // The M3 Expressive dial (the default dial variant): vertical and horizontal
 // layouts, measured with the baseline dial cases kept on variant "baseline".
@@ -336,7 +344,7 @@ cases.push({
 });
 
 await runFieldFixture("timepicker", cases, id => id.includes("/v3/") ? ["stateTarget"]
-  : id === "standalone/scroll-field/light" ? ["standaloneScroll"]
+  : id.startsWith("standalone/scroll-field") ? ["standaloneScroll"]
   : id === "expressive-dial/vertical-24h/light" ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
   : id.startsWith("expressive-dial/") ? ["surface", "title", "content", "inputContainer", "selectors", "hours", "mins", "separator", "period", "selectedPeriod", "restPeriod", "dial", "handle", "handleLayer", "center", "track", "dialRest", "dialSelected", "actions", "confirm", "cancel", "toggle"]
   : id === "input/scroll" || id.startsWith("input/scroll-period-") ? ["surface", "content", "actions", "actionButtons", "scroll", "separator", "period", "selectedPeriod", "restPeriod"]
