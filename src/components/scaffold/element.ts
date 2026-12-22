@@ -70,7 +70,7 @@ export interface ScaffoldTreeOptions {
 
 const treePlan = (options: ScaffoldTreeOptions): LayoutGeometry => {
   const layout = options.layout;
-  return planLayout(layout && typeof layout === "object" ? resolveLayout(layout) : parseLayoutAttribute(layout), options.widths);
+  return planLayout(typeof layout === "string" ? parseLayoutAttribute(layout) : resolveLayout(layout), options.widths);
 };
 
 const panePartClass = (plan: LayoutGeometry, name: string, part: "pane" | "pane-bar", edge?: "top" | "bottom"): string => {

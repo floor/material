@@ -164,26 +164,29 @@ const buildLayout = <const Name extends string>(
     }
 
     const priority = raw.priority;
-    if (priority !== undefined && (typeof priority !== "number" || !Number.isInteger(priority))) {
+    const hasPriority = typeof priority === "number";
+    if (priority !== undefined && (!hasPriority || !Number.isInteger(priority))) {
       throw new TypeError(`Priority for scaffold pane "${name}" must be a whole number`);
     }
 
     const adapt = raw.adapt;
-    if (adapt !== undefined && adapt !== "hide" && adapt !== "reflow") {
+    const hasAdapt = adapt === "hide" || adapt === "reflow";
+    if (adapt !== undefined && !hasAdapt) {
       throw new TypeError(`Invalid adapt mode for scaffold pane "${name}": ${String(adapt)}`);
     }
 
     const label = raw.label;
-    if (label !== undefined && typeof label !== "string") {
+    const hasLabel = typeof label === "string";
+    if (label !== undefined && !hasLabel) {
       throw new TypeError(`Label for scaffold pane "${name}" must be a string`);
     }
 
     return Object.freeze({
       name: name as Name,
       width,
-      ...(priority !== undefined ? { priority } : {}),
-      ...(adapt !== undefined ? { adapt } : {}),
-      ...(label !== undefined ? { label } : {}),
+      ...(hasPriority ? { priority } : {}),
+      ...(hasAdapt ? { adapt } : {}),
+      ...(hasLabel ? { label } : {}),
     });
   });
 
@@ -211,12 +214,14 @@ const buildLayout = <const Name extends string>(
 
   const rawTwo = showsIn.two;
   const rawThree = showsIn.three;
+  const hasTwo = isValidBreakpoint(rawTwo);
+  const hasThree = isValidBreakpoint(rawThree);
 
   if (rawTwo !== undefined) {
     if (normalizedPanes.length < 2) {
       throw new RangeError("Single-pane scaffold layout cannot specify shows.two");
     }
-    if (!isValidBreakpoint(rawTwo)) {
+    if (!hasTwo) {
       throw new RangeError("Scaffold layout shows.two must be a size class or whole pixels 1..10000");
     }
   }
@@ -224,19 +229,19 @@ const buildLayout = <const Name extends string>(
     if (normalizedPanes.length < 3) {
       throw new RangeError("Scaffold layout with fewer than three panes cannot specify shows.three");
     }
-    if (!isValidBreakpoint(rawThree)) {
+    if (!hasThree) {
       throw new RangeError("Scaffold layout shows.three must be a size class or whole pixels 1..10000");
     }
   }
 
   const two: LayoutBreakpoint | undefined =
-    rawTwo !== undefined
+    hasTwo
       ? rawTwo
       : normalizedPanes.length >= 2
         ? (allFlex ? "medium" : "expanded")
         : undefined;
   const three: LayoutBreakpoint | undefined =
-    rawThree !== undefined
+    hasThree
       ? rawThree
       : normalizedPanes.length === 3
         ? "extra-large"
