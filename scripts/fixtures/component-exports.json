@@ -2329,6 +2329,11 @@
       "status": "public"
     },
     {
+      "name": "morph",
+      "kind": "value",
+      "status": "public"
+    },
+    {
       "name": "normalizePolygon",
       "kind": "value",
       "status": "public"
@@ -2359,8 +2364,18 @@
       "status": "public"
     },
     {
+      "name": "PolygonFeature",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "polygonMaxRadius",
       "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "PolygonMorph",
+      "kind": "type",
       "status": "public"
     },
     {
