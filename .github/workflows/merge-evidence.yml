@@ -66,6 +66,7 @@ jobs:
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/browser-check-command.ts" -o "$RUNNER_TEMP/scripts/browser-check-command.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-browser-plan.ts" -o "$RUNNER_TEMP/scripts/gate-browser-plan.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/gate-run-evidence.ts" -o "$RUNNER_TEMP/scripts/gate-run-evidence.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/package-job-checks.ts" -o "$RUNNER_TEMP/scripts/package-job-checks.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/named-engines.ts" -o "$RUNNER_TEMP/browser-checks/named-engines.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/browser-checks/timings.ts" -o "$RUNNER_TEMP/browser-checks/timings.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/.github/merge-evidence-rules.json" -o "$RUNNER_TEMP/merge-evidence-rules.json"

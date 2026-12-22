@@ -36,6 +36,9 @@ import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
 import { sourceFiles } from "./conformance/matrix-hash";
 import { matrixBindings, matrixBuildInputs, matrixFixtureInputs } from "./conformance/matrix-inputs";
+import { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
+
+export { PACKAGE_CHECKS, PACKAGE_JOB_CHECKS } from "./package-job-checks";
 
 export interface GuardCheck {
   check: string;
@@ -322,27 +325,6 @@ export const isStylesheetChange = (file: string): boolean =>
   file.endsWith(".css") ||
   file === "scripts/build-styles.ts" ||
   file === "scripts/style-manifest.ts";
-
-export const PACKAGE_JOB_CHECKS: readonly string[] = [
-  "dist-modules:check",
-  "syntax:check",
-  "typescale-defaults:check",
-  "elements-css:check",
-  "tooling:check",
-  "tokens:catalogue:check",
-  "classes:check",
-  "ssr-comments:check",
-  "ssr-consumer:check",
-  "size:check",
-  "styles-package:check",
-  "readme:check",
-  "notice:check",
-  "docs-imports:check",
-  "declaration-docs:check",
-  "declaration-exports:check",
-  "size",
-  "adapters:size",
-];
 
 const packageJobScripts = (scripts: Readonly<Record<string, string>>): Set<string> => {
   const out = new Set<string>();
@@ -866,13 +848,6 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "scripts/generate-adapters.ts --check",
 ]);
 
-/** Checks the package set runs. */
-const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
-  ...PACKAGE_JOB_CHECKS,
-  "combined-stylesheet-pins:check",
-  "release-sync:check",
-]);
-
 /** Known non-`:check` scripts that are runnable guard checks. */
 const KNOWN_CHECK_SCRIPTS: ReadonlySet<string> = new Set([
   "build",
@@ -894,7 +869,6 @@ export const isGuardCheckScript = (name: string): boolean =>
   name.startsWith("check:") ||
   name.endsWith(":floor") ||
   KNOWN_CHECK_SCRIPTS.has(name);
-
 /**
  * The kind of a printed check or command: build, static, package, tests or
  * browser. Browser is the default: a check a PR adds is picked from
@@ -1036,6 +1010,7 @@ function resolveRangeRefs(args: readonly string[]): { range: string; baseRef: st
 
 export const isSelectorFile = (file: string): boolean =>
   file === "scripts/guard-checks.ts" ||
+  file === "scripts/package-job-checks.ts" ||
   file === "scripts/ci-checks.ts" ||
   file.startsWith("scripts/ci-checks/");
 
