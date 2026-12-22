@@ -815,6 +815,7 @@
     "menu-section-label:check": "bunx --bun playwright test browser-checks/menu-section-label.pw.ts",
     "menu-trailing-icon:check": "bunx --bun playwright test browser-checks/menu-trailing-icon.pw.ts",
     "menu-visible-startup:check": "bunx --bun playwright test browser-checks/menu-visible-startup.pw.ts",
+    "menu-setitems-listeners:check": "bun run scripts/check-menu-setitems-listeners.ts",
     "menu-opening-focus:check": "bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-opening-focus$' && bunx --bun playwright test browser-checks/elements.pw.ts -g '@menu-opening-focus$' --project=webkit",
     "menu-horizontal:check": "bunx --bun playwright test browser-checks/menu-horizontal.pw.ts",
     "menu-owned-icon-button:check": "bunx --bun playwright test browser-checks/menu-owned-icon-button.pw.ts",

@@ -88,6 +88,31 @@ const withController =
     for (const item of chosen) item.classList.remove(chosenClass);
     return chosen;
   };
+  // Listeners each item element carries, so a rebuild releases them instead of
+  // accumulating them on detached nodes (#2081).
+  const itemListeners = new WeakMap<HTMLElement, Array<() => void>>();
+  const trackItemListener = (
+    el: HTMLElement,
+    type: string,
+    listener: EventListener,
+    options?: boolean | AddEventListenerOptions,
+  ): void => {
+    el.addEventListener(type, listener, options);
+    let offs = itemListeners.get(el);
+    if (!offs) {
+      offs = [];
+      itemListeners.set(el, offs);
+    }
+    offs.push(() => el.removeEventListener(type, listener, options));
+  };
+  const releaseItemListeners = (container: HTMLElement): void => {
+    for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) {
+      const offs = itemListeners.get(item);
+      if (!offs) continue;
+      for (const off of offs) off();
+      itemListeners.delete(item);
+    }
+  };
   const unmountRipples = (container: HTMLElement): void => {
     if (!ripple) return;
     for (const item of container.querySelectorAll<HTMLElement>(`.${itemClass}`)) ripple.unmount(item);
@@ -285,36 +310,37 @@ const withController =
     target.setAttribute("aria-hidden", "true");
     itemElement.append(target, contentContainer);
 
-    // Add event listeners
+    // Add event listeners, tracked so a rebuild can release them (#2081)
     if (!item.disabled) {
       ripple?.mount(itemElement);
       // Mouse events
-      itemElement.addEventListener("click", (e) =>
-        handleItemClick(e, item, index),
+      trackItemListener(itemElement, "click", (e) =>
+        handleItemClick(e as MouseEvent | KeyboardEvent, item, index),
       );
 
       // Additional keyboard event handler for accessibility
-      itemElement.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          if (!e.repeat) handleItemClick(e, item, index);
+      trackItemListener(itemElement, "keydown", (e) => {
+        const ke = e as KeyboardEvent;
+        if (ke.key === "Enter" || ke.key === " ") {
+          ke.preventDefault();
+          if (!ke.repeat) handleItemClick(ke, item, index);
         }
       });
 
       // Focus handling
-      itemElement.addEventListener("focus", () => {
+      trackItemListener(itemElement, "focus", () => {
         state.activeItemIndex = index;
       });
 
       if (item.hasSubmenu && config.openSubmenuOnHover) {
         // Use submenu feature for hover handling
-        itemElement.addEventListener("mouseenter", () => {
+        trackItemListener(itemElement, "mouseenter", () => {
           submenu.handleSubmenuHover(item, index, itemElement);
         });
 
         // handleSubmenuLeave takes no parameters -- the event was being
         // passed and silently discarded.
-        itemElement.addEventListener("mouseleave", () => {
+        trackItemListener(itemElement, "mouseleave", () => {
           submenu.handleSubmenuLeave();
         });
       }
@@ -403,6 +429,7 @@ const withController =
       }
     });
 
+    releaseItemListeners(component.element);
     unmountRipples(component.element);
     component.element.replaceChildren();
     component.element.appendChild(menuList);
@@ -953,6 +980,7 @@ const withController =
 
   component.on("remove-menu-items", ({ container }: { container: HTMLElement }) => {
     clearChosen(container);
+    releaseItemListeners(container);
     unmountRipples(container);
   });
 
@@ -1003,6 +1031,7 @@ const withController =
       // of the pipe; it still does. A load still in flight is dropped.
       loader.destroy();
       clearChosen(component.element);
+      releaseItemListeners(component.element);
       unmountRipples(component.element);
 
       originalDestroy.call(component.lifecycle);
