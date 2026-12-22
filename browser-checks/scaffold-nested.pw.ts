@@ -63,6 +63,9 @@ import { defineScaffold, scaffoldSpec } from ${JSON.stringify(resolve(repoRoot, 
 import { Scaffold as ReactScaffold } from ${JSON.stringify(resolve(repoRoot, "src/react/scaffold.ts"))};
 import { MScaffold as VueScaffold } from ${JSON.stringify(resolve(repoRoot, "src/vue/scaffold.ts"))};
 import { Scaffold as SolidScaffold } from ${JSON.stringify(resolve(repoRoot, "src/solid/scaffold.ts"))};
+import { createComponent as reactAdapter } from ${JSON.stringify(resolve(repoRoot, "src/react/create.ts"))};
+import { createComponent as vueAdapter } from ${JSON.stringify(resolve(repoRoot, "src/vue/create.ts"))};
+import { createComponent as solidAdapter } from ${JSON.stringify(resolve(repoRoot, "src/solid/create.ts"))};
 import { adapter as createSvelteAdapter } from ${JSON.stringify(resolve(repoRoot, "src/svelte/runtime.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/styles.ts"))};
 (window as any).__nested = {
@@ -71,6 +74,7 @@ import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/
   solidComp, solidRender,
   createScaffold, defineScaffold, scaffoldSpec,
   ReactScaffold, VueScaffold, SolidScaffold, createSvelteAdapter,
+  reactAdapter, vueAdapter, solidAdapter,
   registerStyles,
 };
 `,
@@ -644,4 +648,104 @@ test("a class on the directly slotted scaffold overrides its script-off inset re
   } finally {
     await context.close();
   }
+});
+
+test("a nested resizable scaffold keeps its own width through an outer collapse", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1580, height: 720 } });
+  try {
+    const page = await context.newPage();
+    await page.setContent(`<!doctype html><style>body { margin: 0 } ${css}</style>`);
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => {
+      const { createScaffold } = (window as any).__nested;
+      const inner = createScaffold({
+        layout: "list-detail",
+        resizable: true,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+      });
+      inner.element.id = "inner-width";
+      const outer = createScaffold({
+        layout: "list-detail",
+        resizable: true,
+        paneWidth: 500,
+        panes: { list: document.createElement("div"), detail: inner.element },
+        container: document.body,
+      });
+      outer.element.id = "outer-width";
+      outer.element.style.height = "600px";
+      outer.element.style.setProperty("--mtrl-scaffold-split-secondary", "300px");
+    });
+    const outerList = page.locator("#outer-width > .mtrl-scaffold__area .mtrl-scaffold__pane--list").first();
+    const innerList = page.locator("#inner-width .mtrl-scaffold__pane--list");
+    const innerSplit = await page.locator("#inner-width").evaluate(
+      (inner) => getComputedStyle(inner).getPropertyValue("--mtrl-scaffold-split-secondary"),
+    );
+    const before = [(await outerList.boundingBox())?.width, (await innerList.boundingBox())?.width];
+    await page.locator("#outer-width .mtrl-scaffold__handle").first().press("Home");
+    await outerList.waitFor({ state: "hidden" });
+    const after = (await innerList.boundingBox())?.width;
+    assert.deepEqual({ before, after, innerSplit }, { before: [500, 360], after: 412, innerSplit: "" });
+  } finally {
+    await context.close();
+  }
+});
+
+test("nested resizable scaffold widths are isolated at server first paint", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1580, height: 720 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    registerStyles({ scaffold: css });
+    const panes = '<div slot="list">List</div><div slot="detail">Detail</div>';
+    for (const width of [undefined, 430]) {
+      const inner = renderScaffold({ id: "inner", layout: "list-detail", slot: "detail", resizable: true, "pane-width": width }, panes);
+      const outer = renderScaffold(
+        { id: "outer", layout: "list-detail", resizable: true, "pane-width": 500, style: "width:1580px;height:720px" },
+        `<div slot="list">Outer list</div>${inner}`,
+      );
+      await page.setContent(`<!doctype html><style>body { margin: 0 }</style>${outer}`);
+      const readList = (id: string) => page.locator(id).evaluate(
+        (host) => host.shadowRoot!.querySelector(".mtrl-scaffold__pane--list")!.getBoundingClientRect().width,
+      );
+      assert.deepEqual([await readList("#outer"), await readList("#inner")], [500, width ?? 360]);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("non-scaffold adapters forward configured events from descendants", async ({ page }) => {
+  await page.setContent("<main><div id='react'></div><div id='vue'></div><div id='solid'></div><div id='svelte'></div></main>");
+  await page.addScriptTag({ content: js });
+  const calls = await page.evaluate(async () => {
+    const {
+      React, createRoot, createApp, vueH, solidComp, solidRender,
+      reactAdapter, vueAdapter, solidAdapter, createSvelteAdapter, scaffoldSpec,
+    } = (window as any).__nested;
+    const spec = { ...scaffoldSpec, name: "event-fixture" };
+    const define = () => {
+      if (!customElements.get("m-event-fixture")) customElements.define("m-event-fixture", class extends HTMLElement {});
+      return "m-event-fixture";
+    };
+    const seen: string[] = [];
+    const handler = (framework: string) => () => seen.push(framework);
+    createRoot(document.querySelector("#react")).render(
+      React.createElement(reactAdapter(spec, define, "EventFixture"), { onPanechange: handler("react") }),
+    );
+    createApp({
+      render: () => vueH(vueAdapter(spec, define, "EventFixture"), { onPanechange: handler("vue") }),
+    }).mount("#vue");
+    solidRender(() => solidComp(solidAdapter(spec, define), { onPanechange: handler("solid") }), document.querySelector("#solid"));
+    const svelte = createSvelteAdapter(spec, define);
+    const node = document.createElement(svelte.tag);
+    document.querySelector("#svelte")!.append(node);
+    svelte.action(node, { props: { onpanechange: handler("svelte") }, live: {}, set: {} });
+
+    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    for (const host of document.querySelectorAll("m-event-fixture")) {
+      const child = host.appendChild(document.createElement("span"));
+      child.dispatchEvent(new Event("panechange", { bubbles: true }));
+    }
+    return seen.sort();
+  });
+  assert.deepEqual(calls, ["react", "solid", "svelte", "vue"]);
 });
