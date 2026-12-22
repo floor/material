@@ -303,8 +303,8 @@ export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
 export type ScaffoldPaneResizeEvent = CustomEvent<ScaffoldPaneResizeDetail>;
 
 export interface ScaffoldElement<Name extends string = ScaffoldPane> extends HTMLElement {
-  /** The preset name or layout definition, reflected by the `layout` attribute. */
-  get layout(): ScaffoldLayout | LayoutDefinition<Name>;
+  /** The reflected layout. The default element type reads a preset name. */
+  get layout(): [Name, ScaffoldPane] extends [ScaffoldPane, Name] ? ScaffoldLayout : ScaffoldLayout | LayoutDefinition<Name>;
   set layout(value: ScaffoldLayout | LayoutDefinition<Name>);
   /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
   pane: Name;
@@ -405,6 +405,17 @@ export const scaffoldSpec = {
     "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
   ],
 } as const satisfies ComponentSpec;
+
+/** Adapter event details for the pane names supplied by a layout definition. */
+export type ScaffoldAdapterSpec<Name extends string> = Omit<typeof scaffoldSpec, "events"> & {
+  events: {
+    [K in keyof ScaffoldEvents<Name>]: {
+      detail: (payload: never) => K extends "panerequest"
+        ? Pick<ScaffoldPaneRequest<Name>, "pane" | "from">
+        : ScaffoldEvents<Name>[K];
+    };
+  };
+};
 
 const createScaffoldClass = (): CustomElementConstructor => {
   class Scaffold extends HTMLElement {

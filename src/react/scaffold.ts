@@ -2,14 +2,21 @@
 
 import * as React from "react";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement } from "../components/scaffold/element";
 import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../elements/adapter";
 import { createComponent, type ComponentProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
-type ScaffoldProps = Omit<ComponentProps<Spec>, "layout"> & { layout?: string | LayoutDefinition };
+type ScaffoldProps<Name extends string> = Omit<ComponentProps<ScaffoldAdapterSpec<NoInfer<Name>>>, "layout"> & {
+  layout?: string | LayoutDefinition<Name>;
+};
+type ScaffoldRefProps<Name extends string> = React.PropsWithoutRef<ScaffoldProps<Name>> & React.RefAttributes<ScaffoldElement<NoInfer<Name>>>;
+type ScaffoldComponent = {
+  <Name extends string = ScaffoldPane>(props: ScaffoldRefProps<Name>): React.ReactNode;
+} & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "react", tag: string): void;
@@ -19,9 +26,7 @@ const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 const useMountEffect = isBrowser ? React.useLayoutEffect : React.useEffect;
 
-export const Scaffold: React.ForwardRefExoticComponent<
-  React.PropsWithoutRef<ScaffoldProps> & React.RefAttributes<ScaffoldElement>
-> = React.forwardRef<ScaffoldElement, ScaffoldProps>(
+export const Scaffold = React.forwardRef<ScaffoldElement, ScaffoldProps<ScaffoldPane>>(
   (input, ref) => {
     const prefix = getPrefix();
     const [mounted, setMounted] = React.useState(false);
@@ -53,4 +58,4 @@ export const Scaffold: React.ForwardRefExoticComponent<
       : React.createElement("style", { dangerouslySetInnerHTML: { __html: rules } });
     return React.createElement(Base, { ...(props as ComponentProps<Spec>), ref }, template, pageStyle, props.children);
   },
-);
+) as ScaffoldComponent;
