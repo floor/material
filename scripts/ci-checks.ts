@@ -40,12 +40,14 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "components-a": ["components-a", "components-a-interactions"],
   "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
-  "carousel-behaviour-keys": ["carousel-behaviour-keys"],
+  "carousel-behaviour-keys-firefox": ["carousel-behaviour-keys-firefox"],
+  "carousel-behaviour-keys-webkit": ["carousel-behaviour-keys-webkit"],
   "carousel-behaviour-a": ["carousel-behaviour-a"],
   "carousel-behaviour-b": ["carousel-behaviour-b"],
   "carousel-layout-padding-chromium": ["carousel-layout-padding-chromium"],
-  "carousel-layout-padding-webkit": ["carousel-layout-padding-webkit"],
-  "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
+  "carousel-layout-padding-webkit-ltr": ["carousel-layout-padding-webkit-ltr"],
+  "carousel-layout-padding-webkit-rtl": ["carousel-layout-padding-webkit-rtl"],
+  "container-07": ["search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
   "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
   "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
@@ -61,14 +63,23 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
+  // Keep the expensive FAB menu cases in a separate shard from navigation-rail and material-compat.
+  "container-08": [
+    "navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row",
+    "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label",
+    "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "scroll-field",
+  ],
+  "container-11": [
+    "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates",
+    "theme-documents", "list-drifts", "carousel-ax-tree", "close-icon-button-ripple",
+  ],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
   "carousel-fluid-firefox": ["carousel-fluid-firefox"],
   "carousel-fluid-webkit": ["carousel-fluid-webkit"],
   "host-03": ["shadow-styles", "menu-deferred", "fab-menu-position", "menu-item-checked", "fab-menu-ripple", "segmented-button"],
-  "container-10": ["carousel-engine"],
+  "container-10": ["carousel-engine", "menu-drifts"],
   "adapters": ["adapters"],
   "bottom-app-bar-toolbar": ["bottom-app-bar-toolbar"],
   "layout-count": ["layout-count"],
@@ -121,14 +132,15 @@ export const GROUPS: readonly Group[] = [
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
-  { group: "carousel-behaviour-keys", browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"] },
+  { group: "carousel-behaviour-keys-firefox", browsers: "firefox", checks: ["carousel-behaviour-keys-firefox:check"] },
+  { group: "carousel-behaviour-keys-webkit", browsers: "webkit", checks: ["carousel-behaviour-keys-webkit:check"] },
   { group: "carousel-engine", browsers: "chromium firefox webkit", checks: ["carousel-engine:check", "carousel-iframe-drag:check"] },
   { group: "carousel-compare", browsers: "chromium firefox webkit", checks: ["carousel-compare:check"] },
   { group: "carousel-reference", browsers: "chromium webkit", checks: ["carousel-reference:check"] },
-  // The check runs about 520 s over both engines, above the job limit: one
-  // engine per group, and each group is its own shard.
+  // Keep the 408-second WebKit check under budget by separating directions.
   { group: "carousel-layout-padding-chromium", browsers: "chromium", checks: ["carousel-layout-padding-chromium:check"] },
-  { group: "carousel-layout-padding-webkit", browsers: "webkit", checks: ["carousel-layout-padding-webkit:check"] },
+  { group: "carousel-layout-padding-webkit-ltr", browsers: "webkit", checks: ["carousel-layout-padding-webkit-ltr:check"] },
+  { group: "carousel-layout-padding-webkit-rtl", browsers: "webkit", checks: ["carousel-layout-padding-webkit-rtl:check"] },
   { group: "carousel-uncontained-widths", browsers: "chromium firefox webkit", checks: ["carousel-uncontained-widths:check"] },
   { group: "carousel-loop-inset", browsers: "chromium firefox webkit", checks: ["carousel-loop-inset:check"] },
   { group: "carousel-size-stability", browsers: "chromium webkit", checks: ["carousel-size-stability:check", "carousel-ssr-preview:check", "carousel-wheel-snap:check", "carousel-click-retarget:check"] },

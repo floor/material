@@ -28,7 +28,9 @@ export const NON_GROUP_COMMANDS = [
 // Commands that are local convenience wrappers around scripts already verified
 // by GROUPS (e.g. split into :a/:b or per-engine) or by `bun test`.
 export const COVERED_ALIASES: Readonly<Record<string, string>> = {
-  "carousel-layout-padding:check": "carousel-layout-padding-chromium:check + carousel-layout-padding-webkit:check (GROUPS)",
+  "carousel-behaviour-keys:check": "carousel-behaviour-keys-firefox:check + carousel-behaviour-keys-webkit:check (GROUPS)",
+  "carousel-layout-padding:check": "carousel-layout-padding-chromium:check + both WebKit directions (GROUPS)",
+  "carousel-layout-padding-webkit:check": "carousel-layout-padding-webkit-ltr:check + carousel-layout-padding-webkit-rtl:check (GROUPS)",
   "elements:check": "elements:check:a + elements:check:b (GROUPS)",
   "keyboard-focus:check": "core:check (GROUPS)",
   "pins:check": "pins:update --check (test/build/pins-update.test.ts)",
