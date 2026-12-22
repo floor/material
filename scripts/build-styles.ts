@@ -12,6 +12,7 @@ import {
 } from "./style-manifest";
 import { chunkGraph } from "./size";
 import { preupgradeSheet } from "../src/elements/styles";
+import { SCAFFOLD_HOST_STYLES } from "../src/components/scaffold/element";
 import { filledSmallRoundCss } from "./button-style-profile";
 import { profileStyleModule } from "./optional-style-profiles";
 import { bottomAppBarToolbarCss, bottomAppBarToolbarStyle, bottomAppBarToolbarDependencies } from "./bottom-app-bar-toolbar-style";
@@ -507,6 +508,8 @@ async function emitElementStyles(outdir: string, options: sass.StringOptions<"sy
     const hostCss = hostStyleText(element.spec);
     await writeFile(`${dir}/hosts/${element.spec.name}.css`, hostCss);
   }
+  if (graph) recordCatalogueInputs(graph.members, "dist/elements/css/hosts/scaffold.css", ["src/components/scaffold/element.ts"]);
+  await writeFile(`${dir}/hosts/scaffold.css`, SCAFFOLD_HOST_STYLES);
 
   // The standalone sheets stay scoped to one tag. The combined sheet can
   // share a single copy of the pre-upgrade rules for the two app bar names.

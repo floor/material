@@ -1878,6 +1878,13 @@
       "undefined"
     ]
   },
+  "ScaffoldRenderOptions.styles": {
+    "kind": "union",
+    "members": [
+      "\"inline\"",
+      "\"link\""
+    ]
+  },
   "ScaffoldResizeMode": {
     "kind": "union",
     "members": [

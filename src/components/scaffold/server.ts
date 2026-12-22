@@ -23,6 +23,7 @@ import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinit
 import { planLayout } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
+import { stylesheetBase } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import { parsePaneWidth } from "./drag-handle";
@@ -44,6 +45,8 @@ export interface ScaffoldRenderAttributes {
 /**
  * `prefix` is the tag prefix, `m` by default — the same option
  * `renderElement` takes.
+ * `styles` defaults to `"inline"`. Use `"link"` with the URL of the published
+ * `elements/css` directory as `cssBase` to share the host and scaffold sheets.
  *
  * `trustedChildren` is markup written after `children` as given, never through
  * the HTML policy. It is for markup the app composed and trusts; user content
@@ -52,6 +55,8 @@ export interface ScaffoldRenderAttributes {
 export interface ScaffoldRenderOptions {
   readonly prefix?: string;
   readonly trustedChildren?: string;
+  readonly styles?: "inline" | "link";
+  readonly cssBase?: string;
 }
 
 const TAG = "scaffold";
@@ -63,7 +68,7 @@ const escapeText = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#13;");
 const escapeAttribute = (text: string): string => escapeText(text).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-const OPTIONS = new Set(["prefix", "trustedChildren"]);
+const OPTIONS = new Set(["prefix", "trustedChildren", "styles", "cssBase"]);
 
 /** A children input: a string, refused otherwise, with no coercion. */
 const childrenOf = (value: unknown, what: string): string => {
@@ -71,23 +76,31 @@ const childrenOf = (value: unknown, what: string): string => {
   return value;
 };
 
-/** Options, read once: unknown keys, the prefix and trustedChildren. */
-const optionsOf = (options: ScaffoldRenderOptions): { prefix: string; trusted: string } => {
+/** Validate options from one snapshot before writing markup. */
+const optionsOf = (options: ScaffoldRenderOptions) => {
   if (!options || typeof options !== "object" || Array.isArray(options)) throw new TypeError("Invalid render options");
   let prefix: unknown = DEFAULT_PREFIX;
   let trusted = "";
+  let styles: unknown;
+  let cssBase: unknown;
+  let hasCssBase = false;
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
     if (key === "prefix") {
       const value = options.prefix;
       if (value !== undefined) prefix = value;
-    } else {
+    } else if (key === "trustedChildren") {
       const value = options.trustedChildren;
       if (value !== undefined) trusted = childrenOf(value, "trustedChildren");
+    } else if (key === "styles") {
+      styles = options.styles;
+    } else {
+      hasCssBase = true;
+      cssBase = options.cssBase;
     }
   }
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
-  return { prefix, trusted };
+  return { prefix, trusted, cssBase: stylesheetBase(styles, cssBase, hasCssBase) };
 };
 
 /**
@@ -205,7 +218,7 @@ const sheetText = (): string => {
 };
 
 /** The root and the template, written from a snapshot this call already took. */
-const writeRoot = (values: ReadonlyMap<string, string>): string => {
+const writeRoot = (values: ReadonlyMap<string, string>, cssBase: string | undefined): string => {
   const options = treeOptions(values);
   const { widths } = options;
   const plan = planLayout(options.layout, widths);
@@ -215,19 +228,25 @@ const writeRoot = (values: ReadonlyMap<string, string>): string => {
   const rules = widths ? paneWidthRules(widths, navigation) : "";
   const generated = plan.preset ? undefined : layoutRules(plan);
   const layoutStyle = generated ? `<style ${LAYOUT_ATTRIBUTE}="${generated.key}">${generated.css}</style>` : "";
-  return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${layoutStyle}${scaffoldTree(options, plan, generated)}`;
+  const styles = cssBase === undefined
+    ? `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>`
+    : `<link rel="stylesheet" href="${escapeAttribute(`${cssBase}/hosts/scaffold.css`)}">` +
+      `<link rel="stylesheet" href="${escapeAttribute(`${cssBase}/scaffold.css`)}">` +
+      (rules ? `<style${marker}>${rules}</style>` : "");
+  return `${styles}${layoutStyle}${scaffoldTree(options, plan, generated)}`;
 };
 
-const writeTemplate = (values: ReadonlyMap<string, string>): string =>
-  `<template shadowrootmode="open">${writeRoot(values)}</template>`;
+const writeTemplate = (values: ReadonlyMap<string, string>, cssBase: string | undefined): string =>
+  `<template shadowrootmode="open">${writeRoot(values, cssBase)}</template>`;
 
 /**
  * The declarative root's inner markup: the host's rule, the stylesheet and the
  * tree, in that order. `scaffoldTemplate` wraps it; the framework adapters put
  * it in a `<template>` of their own.
  */
-export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string {
-  return writeRoot(snapshot(attributes));
+export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}, options: ScaffoldRenderOptions = {}): string {
+  const { cssBase } = optionsOf(options);
+  return writeRoot(snapshot(attributes), cssBase);
 }
 
 /**
@@ -235,8 +254,8 @@ export function scaffoldRoot(attributes: ScaffoldRenderAttributes = {}): string 
  * no focus delegation, so a press in the frame's margin focuses nothing.
  */
 export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, options: ScaffoldRenderOptions = {}): string {
-  optionsOf(options);
-  return writeTemplate(snapshot(attributes));
+  const { cssBase } = optionsOf(options);
+  return writeTemplate(snapshot(attributes), cssBase);
 }
 
 /**
@@ -257,12 +276,12 @@ export function scaffoldPageStyle(prefix: string = DEFAULT_PREFIX, paneBars?: st
  * upgrade. An empty declared slot still reserves its pane's place in that row.
  */
 export function renderScaffold(attributes: ScaffoldRenderAttributes = {}, children = "", options: ScaffoldRenderOptions = {}): string {
-  const { prefix, trusted } = optionsOf(options);
+  const { prefix, trusted, cssBase } = optionsOf(options);
   const body = childrenOf(children, "Children");
   const values = snapshot(attributes);
   const light = throughPolicy(body);
   const tag = `${prefix}-${TAG}`;
-  return `<${tag}${attributeText(values)}>${writeTemplate(values)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
+  return `<${tag}${attributeText(values)}>${writeTemplate(values, cssBase)}${scaffoldPageStyle(prefix, values.get(PANE_BARS))}${light}${trusted}</${tag}>`;
 }
 
 type Framework = "react" | "vue" | "solid";

@@ -170,3 +170,7 @@ The server does not know the client's viewport or container width. Therefore:
 1. **Render every region and pane in the server markup.** Container queries in the stylesheet choose which regions and panes show at first paint, with no script deciding the initial layout (`renderScaffold` in `material/components/scaffold/server` upgrades in place).
 2. **Never branch a server or initial client render on size class.** `material` intentionally exports no breakpoint hook or reactive store for rendering, because doing so causes hydration mismatches and a second paint.
 3. **Use `getSize()` and `sizechange` only for behaviour after mount** (for example, analytics, focus adjustments, or imperative side effects once the element is live in the browser).
+
+`renderScaffold`, `scaffoldTemplate`, and `scaffoldRoot` inline the scaffold stylesheet by default. For pages with many scaffolds, pass `{ styles: "link", cssBase: "/assets/material/elements/css" }` as the render options and serve the published `elements/css` files there. Each root links to `hosts/scaffold.css` and `scaffold.css`. The generated rules for a custom layout or explicit pane widths stay in its root. `renderScaffold` still writes the page rule for the scaffold's outer slots.
+
+Linked scaffolds use the default `mtrl-` class prefix and need both sheets for their styled layout before upgrade. Browsers can paint a declarative shadow root while its linked stylesheets are still loading. Keep inline mode for a custom class prefix or when the layout must be styled independently of stylesheet requests.

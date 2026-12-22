@@ -65,6 +65,27 @@ test("the writer wraps only the requested framework and prefix", () => {
 });
 
 describe("the registered stylesheet is raw text", () => {
+  test("linked roots share the stock sheets and keep layout-specific rules", () => {
+    const options = { styles: "link", cssBase: "/assets/elements/css/" } as const;
+    const links = '<link rel="stylesheet" href="/assets/elements/css/hosts/scaffold.css"><link rel="stylesheet" href="/assets/elements/css/scaffold.css">';
+    const attributes = { layout: '{"panes":[{"name":"inbox","width":216},{"name":"message","width":"flex"}]}' };
+    const inline = scaffoldRoot(attributes);
+    expect(scaffoldRoot(attributes, options)).toBe(inline.replace(/^<style>[^]*?<\/style>/, links));
+    expect(scaffoldTemplate(attributes, options)).toBe(`<template shadowrootmode="open">${scaffoldRoot(attributes, options)}</template>`);
+    expect(renderScaffold(attributes, "", options)).toContain(scaffoldTemplate(attributes, options));
+    expect(scaffoldRoot({}, options)).not.toContain("<style");
+    expect(scaffoldRoot({ layout: "list-detail", "fixed-pane-width": 216 }, options)).toContain("<style data-scaffold-widths=");
+    expect(scaffoldRoot(attributes, { styles: "inline" })).toBe(inline);
+  });
+
+  test("linked roots reject invalid stylesheet options", () => {
+    for (const options of [
+      { styles: "other" }, { styles: "link" }, { styles: "inline", cssBase: "/css" },
+      { styles: "link", cssBase: "//example.test/css" }, { styles: "link", cssBase: 'bad"url' },
+      { styles: "link", cssBase: "https://user:pass@example.test/css" },
+    ]) expect(() => scaffoldRoot({}, options as never)).toThrow(TypeError);
+  });
+
   test("a replacement sheet is written as the root's style, unchanged", () => {
     registerStyles({ scaffold: "x{y:z}" });
     expect(scaffoldRoot()).toContain("<style>:host{display:block");

@@ -6,7 +6,7 @@ import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
+import { stylesheetBase, type StyleOptions } from "../core/dom/stylesheet-options.js";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
@@ -33,9 +33,9 @@ export type RenderAttributes = Readonly<Record<string, string | number | boolean
  * uncompressed for the checked 44-root page.
  *
  * `styles: "link"` writes `<link>` tags to the stylesheets under `cssBase`
- * (`dist/elements/css`). WebKit paints the roots unstyled until they arrive
- * (about 470 ms with each sheet 300 ms away; a preload does not help);
- * Chromium and Firefox wait for them. Measured on Playwright's engines.
+ * (`dist/elements/css`). A browser can paint a declarative shadow root while
+ * its linked stylesheets are still loading. Use `styles: "inline"` when the
+ * initial layout must be styled independently of stylesheet requests.
  * The linked stylesheets use the default `mtrl-` prefix; `styles: "link"`
  * throws when `PREFIX` is set to another prefix. Use `styles: "inline"` with
  * `setPrefix("m")`.
@@ -48,10 +48,7 @@ export type RenderOptions = {
    * Must be a non-empty string without control characters.
    */
   nonce?: string;
-} & (
-  | { styles?: "inline" }
-  | { styles: "link"; cssBase: string }
-);
+} & StyleOptions;
 let renderingDocument: Document | undefined;
 
 const specs = new Map<string, ElementSpec<ElementComponent>>(
@@ -106,20 +103,7 @@ const validateOptions = (options: RenderOptions): string => {
       throw new TypeError("nonce must be a non-empty string without control characters");
     }
   }
-  if (options.styles !== undefined && options.styles !== "inline" && options.styles !== "link") throw new TypeError("Invalid styles mode");
-  if (options.styles === "link" && PREFIX !== DEFAULT_CLASS_PREFIX) {
-    throw new TypeError(`styles: "link" serves the default ${DEFAULT_CLASS_PREFIX}- stylesheets; use styles: "inline" with the "${PREFIX}" prefix`);
-  }
-  if (options.styles === "link") {
-    const base = options.cssBase;
-    // eslint-disable-next-line no-control-regex
-    if (typeof base !== "string" || !base || /[\s\u0000-\u001f\u007f\\<>"'?#]/.test(base) || base.startsWith("//") ||
-        (/^[^/]*:/.test(base) && !/^https?:\/\/[^/]+/i.test(base))) throw new TypeError("cssBase must be a relative or HTTP(S) URL base");
-    if (/^https?:/i.test(base)) {
-      const url = new URL(base);
-      if (url.username || url.password) throw new TypeError("cssBase must not contain credentials");
-    }
-  } else if ("cssBase" in options) throw new TypeError("cssBase requires styles: link");
+  stylesheetBase(options.styles, options.styles === "link" ? options.cssBase : undefined, "cssBase" in options);
   return prefix;
 };
 
@@ -202,6 +186,7 @@ const scaffoldAttributes = (attributes: RenderAttributes, writer: ScaffoldWriter
 interface ScaffoldWriter {
   readonly root: (
     attributes: Readonly<Record<string, string | number | boolean | null | undefined>>,
+    options?: StyleOptions,
   ) => string;
   readonly pageStyle: (prefix: string, paneBars?: string) => string;
 }
@@ -310,8 +295,9 @@ function render(tag: string, attributes: RenderAttributes, children: string, opt
           const content = Array.from(element.childNodes, node => serializeNode(node, expand, depth + 1)).join("");
           const attributes = Object.fromEntries(authored);
           const nonceAttr = options.nonce ? ` nonce="${escapeAttribute(options.nonce)}"` : "";
-          const stampNonce = (markup: string) => nonceAttr ? markup.replace(/<style(?=[\s>])/g, `<style${nonceAttr}`) : markup;
-          const root = stampNonce(scaffold.root(attributes));
+          const stampNonce = (markup: string) => nonceAttr ? markup.replace(/<(style|link)(?=[\s>])/g, `<$1${nonceAttr}`) : markup;
+          const styles = options.styles === "link" ? { styles: "link", cssBase: options.cssBase } as const : undefined;
+          const root = stampNonce(scaffold.root(attributes, styles));
           return `<${element.localName}${attributesText(authored)}><template shadowrootmode="open">${root}</template>` +
             `${stampNonce(scaffold.pageStyle(prefix, attributes["pane-bars"]))}${content}</${element.localName}>`;
         }
