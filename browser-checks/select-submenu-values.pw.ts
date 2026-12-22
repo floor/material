@@ -193,8 +193,13 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
     const copy = select.getOptions();
     const more = copy.find((o: any) => o.id === "more");
     const nestedIdsBefore = more?.submenu?.map((o: any) => o.id);
+    more.submenu[0].text = "Mutated text";
     more.submenu.push({ id: "mutated", text: "Mutated" });
-    const nestedIdsAfter = select.getOptions().find((o: any) => o.id === "more")?.submenu?.map((o: any) => o.id);
+    const afterCopy = select.getOptions().find((o: any) => o.id === "more");
+    const nestedIdsAfter = afterCopy?.submenu?.map((o: any) => o.id);
+    const roseTextAfterMutation = afterCopy?.submenu?.[0]?.text;
+    select.setValue("rose");
+    const selectedTextAfterMutation = select.getText();
 
     // setOptions keeping "rose" preserves selection
     select.setOptions([
@@ -210,14 +215,16 @@ test("select with submenu: setValue, initial value, pointer/keyboard pick, getOp
     ]);
     const clearedValue = select.getValue();
 
-    return { nestedIdsBefore, nestedIdsAfter, keptValue, clearedValue };
+    return { nestedIdsBefore, nestedIdsAfter, roseTextAfterMutation, selectedTextAfterMutation, keptValue, clearedValue };
   });
   assert.deepEqual(optionsCheck, {
     nestedIdsBefore: ["rose", "amber"],
     nestedIdsAfter: ["rose", "amber"],
+    roseTextAfterMutation: "Rose",
+    selectedTextAfterMutation: "Rose",
     keptValue: "rose",
     clearedValue: null,
-  }, "getOptions should clone nested submenus and setOptions should preserve or clear nested selection");
+  }, "getOptions should clone nested submenus and option objects, and setOptions should preserve or clear nested selection");
 
   // 6. Top-level selection still works unchanged and leaves submenu items as menuitem
   await page.evaluate(() => {

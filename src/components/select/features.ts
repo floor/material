@@ -80,15 +80,16 @@ const findOption = (
 };
 
 /**
- * Clones the option tree's arrays (including nested `submenu` arrays) so
+ * Clones the option tree (every option object and nested `submenu` array) so
  * callers inspecting `getOptions()` cannot mutate internal state.
  */
 const cloneOptions = (options: readonly SelectOption[]): SelectOption[] =>
-  options.map((opt) =>
-    opt && Array.isArray(opt.submenu)
+  options.map((opt) => {
+    if (!opt || typeof opt !== "object") return opt;
+    return Array.isArray(opt.submenu)
       ? { ...opt, submenu: cloneOptions(opt.submenu) }
-      : opt,
-  );
+      : { ...opt };
+  });
 
 /**
  * Creates a text field for the select component

@@ -113,9 +113,9 @@ const withController =
   // menuitemradio requires aria-checked (WAI-ARIA 1.2) -- the check Material
   // shows beside a chosen menu item's label
   // (m3.material.io/components/menus/specs, selected state). Only the level
-  // that holds the selection is marked: a submenu's items are commands and are
-  // created as menuitem. A menu with no selection keeps menuitem, and a listbox
-  // keeps option with aria-selected.
+  // (root menu or submenu) that holds the selection marks its choice items as
+  // menuitemradio; levels without the selection stay menuitem, submenu openers
+  // stay menuitem, and a listbox keeps option with aria-selected.
   const levelContainsSelected = (items: readonly MenuContent[], itemId: string | null): boolean =>
     Boolean(itemId) && items.some((entry) => !("type" in entry) && !entry.hasSubmenu && entry.id === itemId);
 
@@ -193,9 +193,9 @@ const withController =
       itemElement.setAttribute("aria-disabled", "false");
     }
 
-    // The check belongs to the level that carries the selection and to the
-    // items that are choices: a submenu's items are created as menuitem, and
-    // so is the item that opens a submenu.
+    // The check belongs to whichever level (root menu or submenu) carries the
+    // selection and to the items that are choices: levels without the selection
+    // stay menuitem, and so does the item that opens a submenu.
     if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
       if (state.selectedItemId && item.id === state.selectedItemId) {
         itemElement.classList.add(`${itemClass}--selected`);
