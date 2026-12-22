@@ -146,3 +146,96 @@ describe("<m-text-field-group>", () => {
     expect(c1.style.getPropertyValue("--mtrl-text-field-corner-ss")).toContain("extra-small");
   });
 });
+
+describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
+  const makeField = () => {
+    const el = document.createElement("div");
+    el.className = "mtrl-text-field";
+    return el;
+  };
+  const corner = (el: HTMLElement, c: string) => el.style.getPropertyValue(`--mtrl-text-field-corner-${c}`);
+  const tight = (el: HTMLElement, c: string) => expect(corner(el, c)).toContain("extra-small");
+  const loose = (el: HTMLElement, c: string) => expect(corner(el, c)).toBe("");
+
+  test("assigns flat children to shadow rows and sets card-form corners", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    group.setAttribute("aria-label", "Card");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+
+    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
+    const rowEls = root.querySelectorAll(".mtrl-text-field-group__row");
+    expect(rowEls.length).toBe(2);
+    expect(card.getAttribute("slot")).toBe("row-0");
+    expect(mm.getAttribute("slot")).toBe("row-1");
+    expect(cvc.getAttribute("slot")).toBe("row-1");
+
+    // Card number: outer top 16dp, bottom connected to row 2 (4dp).
+    loose(card, "ss"); loose(card, "se"); tight(card, "es"); tight(card, "ee");
+    // MM / YY: top 4dp (row above), bottom-start 16dp, bottom-end 4dp (CVC).
+    tight(mm, "ss"); tight(mm, "se"); loose(mm, "es"); tight(mm, "ee");
+    // CVC: top 4dp, bottom-start 4dp (MM / YY), bottom-end 16dp.
+    tight(cvc, "ss"); tight(cvc, "se"); tight(cvc, "es"); loose(cvc, "ee");
+  });
+
+  test("corners are logical and identical under dir=rtl", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    group.setAttribute("dir", "rtl");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+
+    tight(card, "es"); tight(card, "ee");
+    tight(mm, "ss"); tight(mm, "se"); tight(mm, "ee");
+    tight(cvc, "ss"); tight(cvc, "se"); tight(cvc, "es");
+  });
+
+  test("a field in error separates per field in a two-row group", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "1,2");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+
+    mm.classList.add("mtrl-text-field--error");
+    await Promise.resolve();
+    for (const c of ["ss", "se", "es", "ee"]) loose(mm, c);
+    // CVC loses its inline-start connection to the errored MM / YY (es), but
+    // keeps its top corners (ss/se) connected to the clean row above.
+    loose(cvc, "es");
+    tight(cvc, "ss"); tight(cvc, "se");
+    // Card keeps its bottom connection (row below still has a clean field).
+    tight(card, "es"); tight(card, "ee");
+
+    mm.classList.remove("mtrl-text-field--error");
+    await Promise.resolve();
+    tight(mm, "ss"); tight(cvc, "es");
+  });
+
+  test("rows whose counts do not sum to the child count fall back to single-axis", async () => {
+    const group = document.createElement("m-text-field-group");
+    group.setAttribute("rows", "2,2");
+    const a = makeField();
+    const b = makeField();
+    group.append(a, b);
+    document.body.appendChild(group);
+    await Promise.resolve();
+    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
+    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
+    expect(a.getAttribute("slot")).toBeNull();
+    // single-axis vertical: a's bottom corners tighten, b's top corners tighten
+    tight(a, "es"); tight(a, "ee"); tight(b, "ss"); tight(b, "se");
+  });
+});

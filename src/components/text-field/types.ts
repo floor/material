@@ -440,6 +440,13 @@ export type TextFieldGroupField = { readonly element: HTMLElement } | HTMLElemen
 export interface TextFieldGroupConfig {
   /** Layout axis of the connected fields. @default "vertical" */
   orientation?: TextFieldGroupOrientation;
+  /**
+   * Row layout for two-axis connected blocks (the M3 card form: one field on
+   * top, two side by side under it). Counts per row, in order; their sum must
+   * equal `fields.length`. Absent means a single row/column on `orientation`
+   * (the 3.22.0 behavior, unchanged).
+   */
+  rows?: readonly number[];
   /** Connected text field components or elements to mount in order. */
   fields?: readonly TextFieldGroupField[];
   /** Accessible name for the group (`role="group"`). */
@@ -460,6 +467,8 @@ export interface TextFieldGroupComponent {
   readonly element: HTMLElement;
   /** Current layout axis. */
   readonly orientation: TextFieldGroupOrientation;
+  /** Parsed row counts when a two-axis `rows` layout is used, else undefined. */
+  readonly rows: readonly number[] | undefined;
   /** The field components or elements mounted in the group. */
   readonly fields: readonly TextFieldGroupField[];
   /** Removes the group container from the DOM. */

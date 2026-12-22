@@ -12,7 +12,7 @@
  * @module elements
  */
 
-import { createTextFieldGroup } from "../components/text-field/group";
+import { createTextFieldGroup, parseRows } from "../components/text-field/group";
 import type {
   TextFieldGroupComponent,
   TextFieldGroupConfig,
@@ -64,27 +64,67 @@ const setCorner = (el: HTMLElement, corner: Corner, active: boolean): void => {
 const syncCorners = (
   children: readonly HTMLElement[],
   orientation: TextFieldGroupOrientation,
+  rows?: readonly number[],
 ): void => {
   const errors = children.map(isFieldError);
+  if (!rows || rows.reduce((a, b) => a + b, 0) !== children.length) {
+    for (let i = 0; i < children.length; i++) {
+      const el = children[i]!;
+      if (errors[i]) {
+        clearCorners(el);
+        continue;
+      }
+      const prevClean = i > 0 && !errors[i - 1];
+      const nextClean = i < children.length - 1 && !errors[i + 1];
+      if (orientation === "vertical") {
+        setCorner(el, "ss", prevClean);
+        setCorner(el, "se", prevClean);
+        setCorner(el, "es", nextClean);
+        setCorner(el, "ee", nextClean);
+      } else {
+        setCorner(el, "ss", prevClean);
+        setCorner(el, "es", prevClean);
+        setCorner(el, "se", nextClean);
+        setCorner(el, "ee", nextClean);
+      }
+    }
+    return;
+  }
+  // Two-axis rows layout (M3 card form): corners tighten where a clean field has
+  // a clean neighbour above (previous row), below (next row), inline-start or
+  // inline-end (same row).
+  const rowOf: number[] = [];
+  const colOf: number[] = [];
+  let index = 0;
+  rows.forEach((count, r) => {
+    for (let c = 0; c < count; c++) {
+      rowOf[index] = r;
+      colOf[index] = c;
+      index++;
+    }
+  });
+  const cleanInRow = (r: number): boolean => {
+    for (let i = 0; i < children.length; i++) {
+      if (rowOf[i] === r && !errors[i]) return true;
+    }
+    return false;
+  };
   for (let i = 0; i < children.length; i++) {
     const el = children[i]!;
     if (errors[i]) {
       clearCorners(el);
       continue;
     }
-    const prevClean = i > 0 && !errors[i - 1];
-    const nextClean = i < children.length - 1 && !errors[i + 1];
-    if (orientation === "vertical") {
-      setCorner(el, "ss", prevClean);
-      setCorner(el, "se", prevClean);
-      setCorner(el, "es", nextClean);
-      setCorner(el, "ee", nextClean);
-    } else {
-      setCorner(el, "ss", prevClean);
-      setCorner(el, "es", prevClean);
-      setCorner(el, "se", nextClean);
-      setCorner(el, "ee", nextClean);
-    }
+    const r = rowOf[i]!;
+    const c = colOf[i]!;
+    const topClean = r > 0 && cleanInRow(r - 1);
+    const bottomClean = r < rows.length - 1 && cleanInRow(r + 1);
+    const prevClean = c > 0 && !errors[i - 1];
+    const nextClean = c < rows[r]! - 1 && !errors[i + 1];
+    setCorner(el, "ss", topClean || prevClean);
+    setCorner(el, "se", topClean || nextClean);
+    setCorner(el, "es", bottomClean || prevClean);
+    setCorner(el, "ee", bottomClean || nextClean);
   }
 };
 
@@ -156,6 +196,12 @@ const textFieldGroupSpec = {
         syncHandlers.get(host)?.();
       },
     },
+    rows: {
+      type: "string",
+      update: (_c, _v, host) => {
+        syncHandlers.get(host)?.();
+      },
+    },
     "aria-label": {
       type: "string",
       config: "ariaLabel",
@@ -169,6 +215,8 @@ const textFieldGroupSpec = {
   setup: (host, c) => {
     const slot = document.createElement("slot");
     c.element.appendChild(slot);
+    const rowSlots: HTMLSlotElement[] = [];
+    const rowEls: HTMLElement[] = [];
 
     let disposed = false;
     let tracked: HTMLElement[] = [];
@@ -185,9 +233,44 @@ const textFieldGroupSpec = {
     const currentOrientation = (): TextFieldGroupOrientation =>
       host.getAttribute("orientation") === "horizontal" ? "horizontal" : "vertical";
 
+    const currentRows = (): readonly number[] | undefined => {
+      const raw = host.getAttribute("rows");
+      if (!raw) return undefined;
+      const counts = raw.split(/[,\s]+/).filter(Boolean).map(Number);
+      try {
+        return parseRows(counts, host.children.length);
+      } catch {
+        return undefined;
+      }
+    };
+
+    const buildRowSlots = (rows: readonly number[] | undefined): void => {
+      for (const rs of rowSlots) rs.remove();
+      rowSlots.length = 0;
+      for (const re of rowEls) re.remove();
+      rowEls.length = 0;
+      slot.style.display = "";
+      if (!rows) return;
+      // Two-axis layout: row wrappers live in the shadow group, light children
+      // are assigned to them by slot name (SSR serializes the same attributes).
+      slot.style.display = "none";
+      const group = GROUP_CLASS();
+      c.element.classList.toggle(`${group}--rows`, true);
+      for (let r = 0; r < rows.length; r++) {
+        const row = document.createElement("div");
+        row.className = `${group}__row`;
+        const rs = document.createElement("slot");
+        rs.name = `row-${r}`;
+        row.appendChild(rs);
+        c.element.appendChild(row);
+        rowSlots.push(rs);
+        rowEls.push(row);
+      }
+    };
+
     const sync = (): void => {
       if (disposed) return;
-      syncCorners(tracked, currentOrientation());
+      syncCorners(tracked, currentOrientation(), currentRows());
     };
 
     const observeShadow = (child: HTMLElement): void => {
@@ -210,10 +293,29 @@ const textFieldGroupSpec = {
       observers.length = 0;
       observedShadows.clear();
 
-      const assigned = typeof slot.assignedElements === "function"
+      const rows = currentRows();
+      const activeRows = rows && rows.reduce((a, b) => a + b, 0) === host.children.length ? rows : undefined;
+      buildRowSlots(activeRows);
+      // With rows active the default slot is hidden and children carry slot
+      // names, so assignedElements on it would come back empty; the light
+      // children in order are the source of truth in both layouts.
+      const assigned = !activeRows && typeof slot.assignedElements === "function"
         ? slot.assignedElements({ flatten: true })
         : Array.from(host.children);
       const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
+      if (rowSlots.length && activeRows) {
+        let index = 0;
+        activeRows.forEach((count, r) => {
+          for (let c = 0; c < count; c++) {
+            const el = next[index++];
+            if (el) el.setAttribute("slot", `row-${r}`);
+          }
+        });
+      } else {
+        for (const el of next) {
+          if (el.getAttribute("slot")?.startsWith("row-")) el.removeAttribute("slot");
+        }
+      }
 
       for (const prev of tracked) {
         if (!next.includes(prev)) clearCorners(prev);

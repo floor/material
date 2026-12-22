@@ -47,3 +47,49 @@ describe("createTextFieldGroup", () => {
     group.destroy();
   });
 });
+
+describe("createTextFieldGroup rows (two-axis card form, #2064)", () => {
+  test("rows wraps fields into row containers in order", () => {
+    const card = createTextField({ label: "Credit card number" });
+    const mm = createTextField({ label: "MM / YY" });
+    const cvc = createTextField({ label: "CVC" });
+    const group = mount(createTextFieldGroup({
+      fields: [card, mm, cvc],
+      rows: [1, 2],
+      ariaLabel: "Card",
+    }));
+
+    expect(group.rows).toEqual([1, 2]);
+    expect(group.element.classList.contains("mtrl-text-field-group--rows")).toBe(true);
+    const rows = group.element.children;
+    expect(rows.length).toBe(2);
+    expect(rows[0]!.classList.contains("mtrl-text-field-group__row")).toBe(true);
+    expect(rows[0]!.children[0]).toBe(card.element);
+    expect(rows[1]!.children[0]).toBe(mm.element);
+    expect(rows[1]!.children[1]).toBe(cvc.element);
+    group.destroy();
+    card.destroy();
+    mm.destroy();
+    cvc.destroy();
+  });
+
+  test("rows must be positive integers summing to the field count", () => {
+    const f = createTextField({ label: "A" });
+    expect(() => createTextFieldGroup({ fields: [f], rows: [2] })).toThrow(RangeError);
+    expect(() => createTextFieldGroup({ fields: [f], rows: [1.5] })).toThrow(RangeError);
+    expect(() => createTextFieldGroup({ fields: [f], rows: [] })).toThrow(RangeError);
+    f.destroy();
+  });
+
+  test("absent rows keeps the 3.22.0 single-axis behavior", () => {
+    const f1 = createTextField({ label: "First" });
+    const f2 = createTextField({ label: "Second" });
+    const group = mount(createTextFieldGroup({ fields: [f1, f2] }));
+    expect(group.rows).toBeUndefined();
+    expect(group.element.classList.contains("mtrl-text-field-group--rows")).toBe(false);
+    expect(group.element.children.length).toBe(2);
+    group.destroy();
+    f1.destroy();
+    f2.destroy();
+  });
+});

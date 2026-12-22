@@ -1209,4 +1209,52 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
             --#{$component}-corner-se: #{f.get-shape("extra-small")};
         }
     }
+
+    // Two-axis rows layout (M3 card form, #2064): rows stack with a 2dp gap,
+    // fields inside a row sit side by side with a 2dp gap.
+    &--rows {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    &__row {
+        display: flex;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 2px;
+
+        > .#{$component},
+        ::slotted(*) {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        // Within a row: a clean field followed by a clean field tightens its
+        // inline-end corners to 4dp.
+        > .#{$component}:not(.#{$component}--error):has(+ .#{$component}:not(.#{$component}--error)) {
+            --#{$component}-corner-se: #{f.get-shape("extra-small")};
+            --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+        }
+
+        // Within a row: a clean field preceded by a clean field tightens its
+        // inline-start corners to 4dp.
+        > .#{$component}:not(.#{$component}--error) + .#{$component}:not(.#{$component}--error) {
+            --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+            --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        }
+    }
+
+    // Between rows: a clean field in a row followed by a clean row tightens its
+    // block-end corners to 4dp.
+    &--rows > &__row:not(:has(.#{$component}--error)):has(+ &__row:not(:has(.#{$component}--error))) > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-es: #{f.get-shape("extra-small")};
+        --#{$component}-corner-ee: #{f.get-shape("extra-small")};
+    }
+
+    // Between rows: a clean field in a clean row preceded by a clean row
+    // tightens its block-start corners to 4dp.
+    &--rows > &__row:not(:has(.#{$component}--error)) + &__row:not(:has(.#{$component}--error)) > .#{$component}:not(.#{$component}--error) {
+        --#{$component}-corner-ss: #{f.get-shape("extra-small")};
+        --#{$component}-corner-se: #{f.get-shape("extra-small")};
+    }
 }
