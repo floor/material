@@ -284,19 +284,22 @@ test("scaffold panechange reports each real visibility change under reflow", asy
 
 test("scaffold panechange follows reporting and silent selection writes", async ({ launchBrowser }) => {
   const browser = await launchBrowser();
-  for (const write of ["show", "property"]) {
-    const page = await open(browser, js, 500, "ltr", renderScaffold({ layout: "list-detail" }, listDetailContent));
-    try {
-      const events = await observeChanges(page);
-      await page.locator("m-scaffold").evaluate((element: ScaffoldElement, kind) => {
-        if (kind === "show") element.show("detail");
-        else element.pane = "detail";
-      }, write);
-      await resize(page, 510);
-      assert.deepEqual(await readVisible(page), ["detail"]);
-      assert.deepEqual(await events.jsonValue(), write === "show" ? [{ pane: "detail", visible: ["detail"] }] : []);
-    } finally {
-      await page.close();
+  for (const width of [500, 700]) {
+    for (const write of ["show", "property"]) {
+      const page = await open(browser, js, width, "ltr", renderScaffold({ layout: "list-detail" }, listDetailContent));
+      try {
+        const events = await observeChanges(page);
+        await page.locator("m-scaffold").evaluate((element: ScaffoldElement, kind) => {
+          if (kind === "show") element.show("detail");
+          else element.pane = "detail";
+        }, write);
+        await resize(page, width + 10);
+        assert.deepEqual(await readVisible(page), ["detail"]);
+        const expected = write === "show" ? [{ pane: "detail", visible: ["detail"] }] : [];
+        assert.deepEqual(await events.jsonValue(), expected, `${write} at ${width}px`);
+      } finally {
+        await page.close();
+      }
     }
   }
 });
