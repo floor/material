@@ -218,6 +218,7 @@ export const createController = <Name extends string>(
   let lastFit = false;
   let lastExtra = false;
   let lastVisible: (Name | "extra")[] | null = null;
+  let selectedWhileHidden = false;
   let reportingWidth = false;
 
   const measuredWidth = (): number => {
@@ -248,7 +249,9 @@ export const createController = <Name extends string>(
     // A silent write advances the visibility sample only when the old
     // selection still renders what the observer last saw. A width change
     // already in progress is reported by the observer with the new selection.
-    const updateSample = !reportingWidth && lastVisible !== null && laidOut() && (report || samePanes(lastVisible, visible()));
+    const hasLayout = laidOut();
+    if (!hasLayout && lastVisible !== null) selectedWhileHidden = true;
+    const updateSample = !reportingWidth && lastVisible !== null && hasLayout && (report || samePanes(lastVisible, visible()));
     selected = next;
     // The first selection change enables the entering pane's transition.
     root.setAttribute("data-moved", "");
@@ -475,7 +478,11 @@ export const createController = <Name extends string>(
         const pane = selected;
         const previousSize = lastSize;
         const shown = visible();
-        const changed = lastVisible !== null && !samePanes(lastVisible, shown);
+        // A selection made while hidden has no rendered baseline. On reveal,
+        // only a fit change can make that selection part of a width report.
+        const fitChanged = fit !== lastFit || extra !== lastExtra;
+        const changed = lastVisible !== null && (!selectedWhileHidden || fitChanged) && !samePanes(lastVisible, shown);
+        selectedWhileHidden = false;
         lastVisible = shown;
         lastSize = size;
         lastFit = fit;
