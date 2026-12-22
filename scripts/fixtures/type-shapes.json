@@ -1686,7 +1686,7 @@
   "ScaffoldConfig.layout": {
     "kind": "union",
     "members": [
-      "LayoutDefinition",
+      "LayoutDefinition<Pane>",
       "ScaffoldLayout"
     ]
   },
@@ -1760,6 +1760,20 @@
       "undefined"
     ]
   },
+  "ScaffoldElement.visible[]": {
+    "kind": "union",
+    "members": [
+      "\"extra\"",
+      "Name"
+    ]
+  },
+  "ScaffoldEvents.panechange.visible[]": {
+    "kind": "union",
+    "members": [
+      "\"extra\"",
+      "Pane"
+    ]
+  },
   "ScaffoldLayout": {
     "kind": "union",
     "members": [
@@ -1817,20 +1831,8 @@
   "ScaffoldPaneBarSlot": {
     "kind": "union",
     "members": [
-      "\"detail-bottom\"",
-      "\"detail-top\"",
-      "\"feed-bottom\"",
-      "\"feed-top\"",
-      "\"list-bottom\"",
-      "\"list-top\"",
-      "\"main-bottom\"",
-      "\"main-top\"",
-      "\"primary-bottom\"",
-      "\"primary-top\"",
-      "\"secondary-bottom\"",
-      "\"secondary-top\"",
-      "\"supporting-bottom\"",
-      "\"supporting-top\""
+      "`${Exclude<Pane, \"extra\">}-bottom`",
+      "`${Exclude<Pane, \"extra\">}-top`"
     ]
   },
   "ScaffoldPaneResizeDetail.anchor": {
@@ -1911,6 +1913,7 @@
   "ScaffoldTreeOptions.layout": {
     "kind": "union",
     "members": [
+      "LayoutDefinition",
       "null",
       "string"
     ]
