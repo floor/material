@@ -23,7 +23,7 @@ type Writer = {
 const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = isServer ? describe(scaffoldSpec) : undefined;
 
-export const Scaffold = ((input: ScaffoldProps<ScaffoldPane>) => {
+export const Scaffold: ScaffoldComponent = <Name extends string = ScaffoldPane>(input: ScaffoldProps<Name>) => {
   const prefix = getPrefix();
   const [mounted, setMounted] = createSignal(false);
   const globals = globalThis as unknown as Record<symbol, unknown>;
@@ -67,4 +67,4 @@ export const Scaffold = ((input: ScaffoldProps<ScaffoldPane>) => {
   }) as Parameters<typeof Base>[0]);
   onMount(() => setMounted(true));
   return node;
-}) as ScaffoldComponent;
+};
