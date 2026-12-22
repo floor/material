@@ -1,15 +1,22 @@
 // Three-engine browser check for nested scaffolds (#2097):
 // an outer list-detail scaffold at 1280px with safe areas (20px overrides) and
 // an inner list-detail scaffold in its detail pane.
-// Verifies: inner getSize() matches its pane's width (not large); inner frame
-// has 0px insets and 0px outer margins while outer has both (factory & server
-// first paint); outer detail pane scrollHeight === clientHeight; inner
-// panechange does not reach the outer React adapter handler; no main or
-// navigation roles emitted by the scaffold.
+//
+// Red on next (before #2110):
+// - inner frame insets (20px -> 0px) and inner area outer margins (24px -> 0px)
+//   in factory, pre-upgrade script-off first paint, and SSR script-off first paint
+// - explicit inner `--mtrl-scaffold-safe-area-top` override preserved via private default
+// - React, Vue, Solid, and Svelte adapter event isolation for `panechange`,
+//   cancelable `panerequest`, and shadow-retargeted `composedPath()` ownership
+//
+// Guards (already hold on next, kept to prevent regressions):
+// - inner `getSize()` matches its pane width (`medium`, not `large`)
+// - outer detail pane does not scroll (`scrollHeight === clientHeight`)
+// - scaffold emits no `main` or `navigation` landmark roles
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
-import { engines, test, type Browser, type BrowserContext, type Page } from "./fixtures";
+import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
 
@@ -18,12 +25,6 @@ engines("chromium", "firefox", "webkit");
 const repoRoot = resolve(import.meta.dir, "..");
 let css = "";
 let js = "";
-
-const settle = async (page: Page): Promise<void> => {
-  await page.evaluate(
-    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30)))),
-  );
-};
 
 test.beforeAll(async () => {
   css = sass.compileString(`@use "components/scaffold";`, {
@@ -53,11 +54,24 @@ test.beforeAll(async () => {
           contents: `
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { createApp, h as vueH } from "vue";
+import { createComponent as solidComp } from "solid-js";
+import { render as solidRender } from "solid-js/web";
 import createScaffold from ${JSON.stringify(resolve(repoRoot, "src/components/scaffold/scaffold.ts"))};
-import { defineScaffold } from ${JSON.stringify(resolve(repoRoot, "src/components/scaffold/element.ts"))};
-import { Scaffold } from ${JSON.stringify(resolve(repoRoot, "src/react/scaffold.ts"))};
+import { defineScaffold, scaffoldSpec } from ${JSON.stringify(resolve(repoRoot, "src/components/scaffold/element.ts"))};
+import { Scaffold as ReactScaffold } from ${JSON.stringify(resolve(repoRoot, "src/react/scaffold.ts"))};
+import { MScaffold as VueScaffold } from ${JSON.stringify(resolve(repoRoot, "src/vue/scaffold.ts"))};
+import { Scaffold as SolidScaffold } from ${JSON.stringify(resolve(repoRoot, "src/solid/scaffold.ts"))};
+import { adapter as createSvelteAdapter } from ${JSON.stringify(resolve(repoRoot, "src/svelte/runtime.ts"))};
 import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/styles.ts"))};
-(window as any).__nested = { React, createRoot, createScaffold, defineScaffold, Scaffold, registerStyles };
+(window as any).__nested = {
+  React, createRoot,
+  createApp, vueH,
+  solidComp, solidRender,
+  createScaffold, defineScaffold, scaffoldSpec,
+  ReactScaffold, VueScaffold, SolidScaffold, createSvelteAdapter,
+  registerStyles,
+};
 `,
           loader: "ts",
         }));
@@ -69,11 +83,125 @@ import { registerStyles } from ${JSON.stringify(resolve(repoRoot, "src/elements/
 });
 
 async function runInBrowser(browser: Browser) {
+  // A. Script-off first paint (pre-upgrade hand-written <m-scaffold> AND SSR DSD)
+  const noJsContext: BrowserContext = await browser.newContext({
+    viewport: { width: 1280, height: 720 },
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await noJsContext.newPage();
+
+    // A1. Pre-upgrade hand-written <m-scaffold> (script off): both direct slot
+    // (<m-scaffold slot="detail">) and wrapped (<div slot="detail"><m-scaffold>)
+    await page.setContent(`<!doctype html>
+<html>
+<head><style>
+  html, body { margin: 0; padding: 0; width: 1280px; height: 720px; }
+  ${css}
+</style></head>
+<body>
+  <m-scaffold id="pre-outer" layout="list-detail" safe-areas
+    style="width:1280px;height:360px;--mtrl-scaffold-safe-area-top:20px;--mtrl-scaffold-safe-area-bottom:20px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:20px">
+    <div id="pre-outer-list" slot="list">Outer list</div>
+    <m-scaffold id="pre-inner-direct" slot="detail" layout="list-detail" safe-areas>
+      <div id="pre-inner-direct-list" slot="list">Inner direct list</div>
+      <div slot="detail">Inner direct detail</div>
+    </m-scaffold>
+  </m-scaffold>
+
+  <m-scaffold id="pre-outer-wrap" layout="list-detail" safe-areas
+    style="width:1280px;height:360px;--mtrl-scaffold-safe-area-top:20px;--mtrl-scaffold-safe-area-bottom:20px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:20px">
+    <div slot="list">Outer list 2</div>
+    <div id="pre-outer-detail-wrap" slot="detail" style="height:100%">
+      <m-scaffold id="pre-inner-wrapped" layout="list-detail" safe-areas style="--mtrl-scaffold-safe-area-top:12px">
+        <div id="pre-inner-wrapped-list" slot="list">Inner wrapped list</div>
+        <div slot="detail">Inner wrapped detail</div>
+      </m-scaffold>
+    </div>
+  </m-scaffold>
+</body>
+</html>`);
+
+    const preResult = await page.evaluate(() => {
+      const readPad = (el: Element) => {
+        const s = getComputedStyle(el);
+        return [s.paddingTop, s.paddingBottom, s.paddingLeft, s.paddingRight];
+      };
+      const readMargin = (el: Element) => {
+        const s = getComputedStyle(el);
+        return [s.marginInlineStart, s.marginInlineEnd];
+      };
+      return {
+        outerInsets: readPad(document.getElementById("pre-outer")!),
+        outerListMargins: readMargin(document.getElementById("pre-outer-list")!),
+        outerDetailDirectMargins: readMargin(document.getElementById("pre-inner-direct")!),
+        innerDirectInsets: readPad(document.getElementById("pre-inner-direct")!),
+        innerDirectListMargins: readMargin(document.getElementById("pre-inner-direct-list")!),
+        outerDetailWrapMargins: readMargin(document.getElementById("pre-outer-detail-wrap")!),
+        innerWrappedInsets: readPad(document.getElementById("pre-inner-wrapped")!),
+        innerWrappedListMargins: readMargin(document.getElementById("pre-inner-wrapped-list")!),
+      };
+    });
+
+    assert.deepEqual(preResult.outerInsets, ["20px", "20px", "20px", "20px"], "pre-upgrade outer must keep 20px insets");
+    assert.deepEqual(preResult.outerListMargins, ["24px", "24px"], "pre-upgrade outer list must keep 24px start and 24px gap");
+    assert.deepEqual(preResult.outerDetailDirectMargins, ["0px", "24px"], "pre-upgrade direct nested scaffold must keep outer detail trailing 24px margin");
+    assert.deepEqual(preResult.innerDirectInsets, ["0px", "0px", "0px", "0px"], "pre-upgrade inner scaffold must have 0px insets (script off)");
+    assert.deepEqual(preResult.innerDirectListMargins, ["0px", "0px"], "pre-upgrade inner list must have 0px margins (no doubled margins, script off)");
+    assert.deepEqual(preResult.outerDetailWrapMargins, ["0px", "24px"], "pre-upgrade wrapped outer detail must keep 24px trailing margin");
+    assert.deepEqual(preResult.innerWrappedInsets, ["12px", "0px", "0px", "0px"], "pre-upgrade explicit inner safe-area-top override (12px) must still apply");
+    assert.deepEqual(preResult.innerWrappedListMargins, ["0px", "0px"], "pre-upgrade wrapped inner list must have 0px margins (script off)");
+
+    // A2. Server-rendered nested <m-scaffold> (DSD, script off): first paint before upgrade
+    registerStyles({ scaffold: css });
+    const innerHtml = renderScaffold(
+      { layout: "list-detail", "safe-areas": true, slot: "detail" },
+      '<div slot="list">Inner SSR list</div><div slot="detail">Inner SSR detail</div>',
+    );
+    const outerHtml = renderScaffold(
+      {
+        layout: "list-detail",
+        "safe-areas": true,
+        style: "width:1280px;height:720px;--mtrl-scaffold-safe-area-top:20px;--mtrl-scaffold-safe-area-bottom:20px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:20px",
+      },
+      `<div slot="list">Outer SSR list</div>${innerHtml}`,
+    );
+
+    await page.setContent(`<!doctype html><html><head><style>html,body{margin:0;padding:0;}</style></head><body>${outerHtml}</body></html>`);
+
+    const ssrResult = await page.evaluate(() => {
+      const outerEl = document.querySelector("m-scaffold")!;
+      const innerEl = outerEl.querySelector("m-scaffold")!;
+      const outerFrame = outerEl.shadowRoot!.querySelector(".mtrl-scaffold")!;
+      const outerArea = outerFrame.querySelector(":scope > .mtrl-scaffold__area")!;
+      const innerFrame = innerEl.shadowRoot!.querySelector(".mtrl-scaffold")!;
+      const innerArea = innerFrame.querySelector(":scope > .mtrl-scaffold__area")!;
+      const os = getComputedStyle(outerFrame);
+      const oa = getComputedStyle(outerArea);
+      const is = getComputedStyle(innerFrame);
+      const ia = getComputedStyle(innerArea);
+      return {
+        outerInsets: [os.paddingTop, os.paddingBottom, os.paddingLeft, os.paddingRight],
+        outerMargins: [oa.paddingInlineStart, oa.paddingInlineEnd],
+        innerInsets: [is.paddingTop, is.paddingBottom, is.paddingLeft, is.paddingRight],
+        innerMargins: [ia.paddingInlineStart, ia.paddingInlineEnd],
+      };
+    });
+
+    assert.deepEqual(ssrResult.outerInsets, ["20px", "20px", "20px", "20px"], "SSR outer frame must keep 20px insets");
+    assert.deepEqual(ssrResult.outerMargins, ["24px", "24px"], "SSR outer area must keep 24px margins");
+    assert.deepEqual(ssrResult.innerInsets, ["0px", "0px", "0px", "0px"], "SSR inner frame must have 0px insets at first paint (script off)");
+    assert.deepEqual(ssrResult.innerMargins, ["0px", "0px"], "SSR inner area must have 0px outer margins at first paint (script off)");
+  } finally {
+    await noJsContext.close();
+  }
+
+  // B. Interactive tests (factory + all four framework adapters)
   const context: BrowserContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   try {
     const page = await context.newPage();
 
-    // 1. Factory nested scaffold at 1280px with 20px safe-area overrides
+    // B1. Factory nested scaffold at 1280px with 20px safe-area overrides + explicit inner override
     await page.setContent(`<!doctype html>
 <html>
 <head><style>
@@ -123,18 +251,32 @@ async function runInBrowser(browser: Browser) {
       const outerAreaStyle = getComputedStyle(outer.element.querySelector(":scope > .mtrl-scaffold__area")!);
       const innerStyle = getComputedStyle(inner.element);
       const innerAreaStyle = getComputedStyle(inner.element.querySelector(":scope > .mtrl-scaffold__area")!);
+      const innerDetailPane = inner.element.querySelector<HTMLElement>(":scope > .mtrl-scaffold__area .mtrl-scaffold__pane--detail")!;
+      inner.show("detail");
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 20))));
+
       const outerDetailPane = outer.element.querySelector<HTMLElement>(":scope > .mtrl-scaffold__area .mtrl-scaffold__pane--detail")!;
       const landmarks = [...outer.element.querySelectorAll('[role="main"], [role="navigation"]')].length;
+
+      const innerInsetsDefault = [innerStyle.paddingTop, innerStyle.paddingBottom, innerStyle.paddingLeft, innerStyle.paddingRight];
+
+      // Explicit inner override beats the inherited 0px
+      inner.element.style.setProperty("--mtrl-scaffold-safe-area-top", "12px");
+      void inner.element.offsetHeight;
+      const innerTopOverride = getComputedStyle(inner.element).paddingTop;
 
       return {
         outerSize: outer.getSize(),
         innerSize: inner.getSize(),
         outerInsets: [outerStyle.paddingTop, outerStyle.paddingBottom, outerStyle.paddingLeft, outerStyle.paddingRight],
         outerMargins: [outerAreaStyle.paddingInlineStart, outerAreaStyle.paddingInlineEnd],
-        innerInsets: [innerStyle.paddingTop, innerStyle.paddingBottom, innerStyle.paddingLeft, innerStyle.paddingRight],
+        innerInsets: innerInsetsDefault,
+        innerTopOverride,
         innerMargins: [innerAreaStyle.paddingInlineStart, innerAreaStyle.paddingInlineEnd],
         outerDetailScrollHeight: outerDetailPane.scrollHeight,
         outerDetailClientHeight: outerDetailPane.clientHeight,
+        innerDetailScrollHeight: innerDetailPane.scrollHeight,
+        innerDetailClientHeight: innerDetailPane.clientHeight,
         landmarks,
       };
     });
@@ -144,108 +286,286 @@ async function runInBrowser(browser: Browser) {
     assert.deepEqual(factoryResult.outerInsets, ["20px", "20px", "20px", "20px"], "outer frame must keep 20px insets");
     assert.deepEqual(factoryResult.outerMargins, ["24px", "24px"], "outer area must keep 24px margins");
     assert.deepEqual(factoryResult.innerInsets, ["0px", "0px", "0px", "0px"], "inner frame must have 0px insets");
+    assert.equal(factoryResult.innerTopOverride, "12px", "explicit inner --mtrl-scaffold-safe-area-top must beat inherited 0px");
     assert.deepEqual(factoryResult.innerMargins, ["0px", "0px"], "inner area must have 0px outer margins");
     assert.equal(
       factoryResult.outerDetailScrollHeight,
       factoryResult.outerDetailClientHeight,
       `outer detail pane should not scroll (${factoryResult.outerDetailScrollHeight} !== ${factoryResult.outerDetailClientHeight})`,
     );
+    assert(
+      factoryResult.innerDetailScrollHeight > factoryResult.innerDetailClientHeight,
+      `inner detail pane should scroll (${factoryResult.innerDetailScrollHeight} <= ${factoryResult.innerDetailClientHeight})`,
+    );
     assert.equal(factoryResult.landmarks, 0, "scaffold must not emit main or navigation roles");
 
-    // 2. Server-rendered nested <m-scaffold>: insets and margins suppressed at first paint before upgrade
-    registerStyles({ scaffold: css });
-    const innerHtml = renderScaffold(
-      { layout: "list-detail", "safe-areas": true, slot: "detail" },
-      '<div slot="list">Inner SSR list</div><div slot="detail">Inner SSR detail</div>',
-    );
-    const outerHtml = renderScaffold(
-      {
-        layout: "list-detail",
-        "safe-areas": true,
-        style: "width:1280px;height:720px;--mtrl-scaffold-safe-area-top:20px;--mtrl-scaffold-safe-area-bottom:20px;--mtrl-scaffold-safe-area-left:20px;--mtrl-scaffold-safe-area-right:20px",
-      },
-      `<div slot="list">Outer SSR list</div>${innerHtml}`,
-    );
-
-    await page.setContent(`<!doctype html><html><head><style>html,body{margin:0;padding:0;}</style></head><body>${outerHtml}</body></html>`);
-    await settle(page);
-
-    const ssrResult = await page.evaluate(() => {
-      const outerEl = document.querySelector("m-scaffold")!;
-      const innerEl = outerEl.querySelector("m-scaffold")!;
-      const outerFrame = outerEl.shadowRoot!.querySelector(".mtrl-scaffold")!;
-      const outerArea = outerFrame.querySelector(":scope > .mtrl-scaffold__area")!;
-      const innerFrame = innerEl.shadowRoot!.querySelector(".mtrl-scaffold")!;
-      const innerArea = innerFrame.querySelector(":scope > .mtrl-scaffold__area")!;
-      const os = getComputedStyle(outerFrame);
-      const oa = getComputedStyle(outerArea);
-      const is = getComputedStyle(innerFrame);
-      const ia = getComputedStyle(innerArea);
-      return {
-        outerInsets: [os.paddingTop, os.paddingBottom, os.paddingLeft, os.paddingRight],
-        outerMargins: [oa.paddingInlineStart, oa.paddingInlineEnd],
-        innerInsets: [is.paddingTop, is.paddingBottom, is.paddingLeft, is.paddingRight],
-        innerMargins: [ia.paddingInlineStart, ia.paddingInlineEnd],
-      };
-    });
-
-    assert.deepEqual(ssrResult.outerInsets, ["20px", "20px", "20px", "20px"], "SSR outer frame must keep 20px insets");
-    assert.deepEqual(ssrResult.outerMargins, ["24px", "24px"], "SSR outer area must keep 24px margins");
-    assert.deepEqual(ssrResult.innerInsets, ["0px", "0px", "0px", "0px"], "SSR inner frame must have 0px insets at first paint");
-    assert.deepEqual(ssrResult.innerMargins, ["0px", "0px"], "SSR inner area must have 0px outer margins at first paint");
-
-    // 3. React adapter event isolation: inner panechange must not reach outer onPanechange
+    // B2. All four framework adapters (React, Vue, Solid, Svelte):
+    // - inner panechange does not reach outer handler
+    // - outer panerequest calling preventDefault() does not cancel inner show()
+    // - inner panerequest calling preventDefault() cancels only inner show()
+    // - shadow-retargeted composed event (e.target === outer, composedPath()[0] === inner) is ignored by outer
     await page.setContent(`<!doctype html>
 <html>
 <head><style>html, body { margin: 0; padding: 0; width: 1280px; height: 720px; }</style></head>
 <body>
-  <div id="react-root" style="width: 1280px; height: 720px;"></div>
+  <div id="react-root" style="width: 1280px; height: 180px;"></div>
+  <div id="vue-root" style="width: 1280px; height: 180px;"></div>
+  <div id="solid-root" style="width: 1280px; height: 180px;"></div>
+  <div id="svelte-root" style="width: 1280px; height: 180px;"></div>
 </body>
 </html>`);
     await page.addScriptTag({ content: js });
 
-    const reactResult = await page.evaluate(async (sheet) => {
-      const { React, createRoot, Scaffold, registerStyles } = (window as any).__nested;
+    const adapterResults = await page.evaluate(async (sheet) => {
+      const {
+        React, createRoot,
+        createApp, vueH,
+        solidComp, solidRender,
+        defineScaffold, scaffoldSpec,
+        ReactScaffold, VueScaffold, SolidScaffold, createSvelteAdapter,
+        registerStyles,
+      } = (window as any).__nested;
       registerStyles({ scaffold: sheet });
+      defineScaffold();
 
-      let outerHits = 0;
-      let innerHits = 0;
-      const innerRef = React.createRef<any>();
+      const wait = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 40))));
 
-      const app = React.createElement(
-        Scaffold,
-        {
-          layout: "list-detail",
-          style: { width: "1280px", height: "720px" },
-          onPanechange: () => { outerHits++; },
-        },
-        React.createElement("div", { slot: "list" }, "Outer list"),
+      // Helper to test an inner <m-scaffold> inside another element's shadow
+      // root slotted into the outer scaffold: its composed events retarget to
+      // the shadow wrapper (not outerHost) and outer adapters must ignore them.
+      const dispatchFromNestedShadow = (outerHost: HTMLElement) => {
+        const wrapper = document.createElement("div");
+        wrapper.slot = "detail";
+        const sr = wrapper.attachShadow({ mode: "open" });
+        const shadowInner = document.createElement("m-scaffold") as any;
+        shadowInner.setAttribute("layout", "list-detail");
+        const l = document.createElement("div");
+        l.slot = "list";
+        const d = document.createElement("div");
+        d.slot = "detail";
+        shadowInner.append(l, d);
+        sr.append(shadowInner);
+        outerHost.append(wrapper);
+        const ok = shadowInner.show("detail");
+        wrapper.remove();
+        return ok;
+      };
+
+      // 1. React
+      let reactOuterChange = 0;
+      let reactOuterReq = 0;
+      let reactInnerChange = 0;
+      let reactBlockInner = false;
+      const reactOuterRef = React.createRef<any>();
+      const reactInnerRef = React.createRef<any>();
+      const reactRoot = createRoot(document.getElementById("react-root")!);
+      reactRoot.render(
         React.createElement(
-          Scaffold,
+          ReactScaffold,
           {
-            ref: innerRef,
-            slot: "detail",
+            ref: reactOuterRef,
             layout: "list-detail",
-            onPanechange: () => { innerHits++; },
+            style: { width: "1280px", height: "180px" },
+            onPanerequest: (e: Event) => { reactOuterReq++; e.preventDefault(); },
+            onPanechange: () => { reactOuterChange++; },
           },
-          React.createElement("div", { slot: "list" }, "Inner list"),
-          React.createElement("div", { slot: "detail" }, "Inner detail"),
+          React.createElement("div", { slot: "list" }, "Outer list"),
+          React.createElement(
+            ReactScaffold,
+            {
+              ref: reactInnerRef,
+              slot: "detail",
+              layout: "list-detail",
+              onPanerequest: (e: Event) => { if (reactBlockInner) e.preventDefault(); },
+              onPanechange: () => { reactInnerChange++; },
+            },
+            React.createElement("div", { slot: "list" }, "Inner list"),
+            React.createElement("div", { slot: "detail" }, "Inner detail"),
+          ),
         ),
       );
+      await wait();
+      const reactShowDetail = reactInnerRef.current.show("detail");
+      await wait();
+      reactBlockInner = true;
+      const reactShowListBlocked = reactInnerRef.current.show("list");
+      await wait();
+      dispatchFromNestedShadow(reactOuterRef.current);
+      await wait();
+      const reactPaneAfterBlock = reactInnerRef.current.pane;
+      reactRoot.unmount();
 
-      const root = createRoot(document.getElementById("react-root")!);
-      root.render(app);
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60))));
+      // 2. Vue
+      let vueOuterChange = 0;
+      let vueOuterReq = 0;
+      let vueInnerChange = 0;
+      let vueBlockInner = false;
+      const vueHost = document.getElementById("vue-root")!;
+      const vueApp = createApp({
+        render() {
+          return vueH(
+            VueScaffold,
+            {
+              id: "vue-outer",
+              layout: "list-detail",
+              style: "width:1280px;height:180px",
+              onPanerequest: (e: Event) => { vueOuterReq++; e.preventDefault(); },
+              onPanechange: () => { vueOuterChange++; },
+            },
+            {
+              default: () => [
+                vueH("div", { slot: "list" }, "Outer list"),
+                vueH(
+                  VueScaffold,
+                  {
+                    id: "vue-inner",
+                    slot: "detail",
+                    layout: "list-detail",
+                    onPanerequest: (e: Event) => { if (vueBlockInner) e.preventDefault(); },
+                    onPanechange: () => { vueInnerChange++; },
+                  },
+                  {
+                    default: () => [
+                      vueH("div", { slot: "list" }, "Inner list"),
+                      vueH("div", { slot: "detail" }, "Inner detail"),
+                    ],
+                  },
+                ),
+              ],
+            },
+          );
+        },
+      });
+      vueApp.mount(vueHost);
+      await wait();
+      const vueOuterEl = document.getElementById("vue-outer") as any;
+      const vueInnerEl = document.getElementById("vue-inner") as any;
+      const vueShowDetail = vueInnerEl.show("detail");
+      await wait();
+      vueBlockInner = true;
+      const vueShowListBlocked = vueInnerEl.show("list");
+      await wait();
+      dispatchFromNestedShadow(vueOuterEl);
+      await wait();
+      const vuePaneAfterBlock = vueInnerEl.pane;
+      vueApp.unmount();
 
-      innerRef.current.show("detail");
-      await new Promise<void>((r) => setTimeout(r, 40));
-      root.unmount();
+      // 3. Solid
+      let solidOuterChange = 0;
+      let solidOuterReq = 0;
+      let solidInnerChange = 0;
+      let solidBlockInner = false;
+      let solidOuterEl: any;
+      let solidInnerEl: any;
+      const solidDispose = solidRender(
+        () =>
+          solidComp(SolidScaffold, {
+            ref: (el: any) => { solidOuterEl = el; },
+            layout: "list-detail",
+            style: "width:1280px;height:180px",
+            onPanerequest: (e: Event) => { solidOuterReq++; e.preventDefault(); },
+            onPanechange: () => { solidOuterChange++; },
+            get children() {
+              const list = document.createElement("div");
+              list.slot = "list";
+              list.textContent = "Outer list";
+              const inner = solidComp(SolidScaffold, {
+                ref: (el: any) => { solidInnerEl = el; },
+                slot: "detail",
+                layout: "list-detail",
+                onPanerequest: (e: Event) => { if (solidBlockInner) e.preventDefault(); },
+                onPanechange: () => { solidInnerChange++; },
+                get children() {
+                  const il = document.createElement("div");
+                  il.slot = "list";
+                  const id = document.createElement("div");
+                  id.slot = "detail";
+                  return [il, id];
+                },
+              });
+              return [list, inner];
+            },
+          }),
+        document.getElementById("solid-root")!,
+      );
+      await wait();
+      const solidShowDetail = solidInnerEl.show("detail");
+      await wait();
+      solidBlockInner = true;
+      const solidShowListBlocked = solidInnerEl.show("list");
+      await wait();
+      dispatchFromNestedShadow(solidOuterEl);
+      await wait();
+      const solidPaneAfterBlock = solidInnerEl.pane;
+      solidDispose();
 
-      return { outerHits, innerHits };
+      // 4. Svelte (adapter action runtime)
+      let svelteOuterChange = 0;
+      let svelteOuterReq = 0;
+      let svelteInnerChange = 0;
+      let svelteBlockInner = false;
+      const svelteAdapter = createSvelteAdapter(scaffoldSpec, defineScaffold);
+      const svelteRoot = document.getElementById("svelte-root")!;
+      const svelteOuterEl = document.createElement(svelteAdapter.tag) as any;
+      svelteOuterEl.setAttribute("layout", "list-detail");
+      svelteOuterEl.style.cssText = "width:1280px;height:180px";
+      const svelteOuterList = document.createElement("div");
+      svelteOuterList.slot = "list";
+      const svelteInnerEl = document.createElement(svelteAdapter.tag) as any;
+      svelteInnerEl.slot = "detail";
+      svelteInnerEl.setAttribute("layout", "list-detail");
+      const svelteInnerList = document.createElement("div");
+      svelteInnerList.slot = "list";
+      const svelteInnerDetail = document.createElement("div");
+      svelteInnerDetail.slot = "detail";
+      svelteInnerEl.append(svelteInnerList, svelteInnerDetail);
+      svelteOuterEl.append(svelteOuterList, svelteInnerEl);
+      svelteRoot.append(svelteOuterEl);
+
+      const svelteOuterAction = svelteAdapter.action(svelteOuterEl, {
+        props: {
+          onpanerequest: (e: Event) => { svelteOuterReq++; e.preventDefault(); },
+          onpanechange: () => { svelteOuterChange++; },
+        },
+        live: {},
+        set: {},
+      });
+      const svelteInnerAction = svelteAdapter.action(svelteInnerEl, {
+        props: {
+          onpanerequest: (e: Event) => { if (svelteBlockInner) e.preventDefault(); },
+          onpanechange: () => { svelteInnerChange++; },
+        },
+        live: {},
+        set: {},
+      });
+      await wait();
+      const svelteShowDetail = svelteInnerEl.show("detail");
+      await wait();
+      svelteBlockInner = true;
+      const svelteShowListBlocked = svelteInnerEl.show("list");
+      await wait();
+      dispatchFromNestedShadow(svelteOuterEl);
+      await wait();
+      const sveltePaneAfterBlock = svelteInnerEl.pane;
+      svelteInnerAction?.destroy?.();
+      svelteOuterAction?.destroy?.();
+
+      return {
+        react: { outerChange: reactOuterChange, outerReq: reactOuterReq, innerChange: reactInnerChange, showDetail: reactShowDetail, showListBlocked: reactShowListBlocked, pane: reactPaneAfterBlock },
+        vue: { outerChange: vueOuterChange, outerReq: vueOuterReq, innerChange: vueInnerChange, showDetail: vueShowDetail, showListBlocked: vueShowListBlocked, pane: vuePaneAfterBlock },
+        solid: { outerChange: solidOuterChange, outerReq: solidOuterReq, innerChange: solidInnerChange, showDetail: solidShowDetail, showListBlocked: solidShowListBlocked, pane: solidPaneAfterBlock },
+        svelte: { outerChange: svelteOuterChange, outerReq: svelteOuterReq, innerChange: svelteInnerChange, showDetail: svelteShowDetail, showListBlocked: svelteShowListBlocked, pane: sveltePaneAfterBlock },
+      };
     }, css);
 
-    assert.equal(reactResult.innerHits, 1, `expected inner onPanechange to fire once, got ${reactResult.innerHits}`);
-    assert.equal(reactResult.outerHits, 0, `outer onPanechange must ignore inner panechange, got ${reactResult.outerHits}`);
+    for (const [name, res] of Object.entries(adapterResults)) {
+      assert.equal(res.showDetail, true, `${name}: inner show("detail") must not be cancelled by outer onPanerequest`);
+      assert.equal(res.showListBlocked, false, `${name}: inner onPanerequest preventDefault() must cancel inner show("list")`);
+      assert.equal(res.pane, "detail", `${name}: inner pane must stay "detail" after inner cancel`);
+      assert.equal(res.innerChange, 1, `${name}: inner onPanechange should fire once, got ${res.innerChange}`);
+      assert.equal(res.outerChange, 0, `${name}: outer onPanechange must ignore inner & shadow-retargeted events, got ${res.outerChange}`);
+      assert.equal(res.outerReq, 0, `${name}: outer onPanerequest must ignore inner panerequest, got ${res.outerReq}`);
+    }
   } finally {
     await context.close();
   }

@@ -980,13 +980,28 @@ $page-preview: true !default;
 
       > * {
         @include scaffold-ruler-size(4, 16px);
-        #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
-        #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+        #{$p}-margin-start: calc(var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default))) * var(#{$p}-nested-margin, 1));
+        #{$p}-margin-end: calc(var(#{$p}-margin-trailing, var(#{$p}-margin-default)) * var(#{$p}-nested-margin, 1));
         #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
         #{$p}-pane-columns: var(#{$p}-columns);
         #{$p}-content-start: 0px;
         #{$p}-content-end: 0px;
         #{$p}-content-gutter: var(#{$p}-spacer);
+      }
+
+      // Pre-upgrade nesting: zero safe-area overrides on pane slots (an explicit
+      // value on the inner scaffold or a wrapper between them still wins) and
+      // zero outer margins on descendants of a pane slot without zeroing the
+      // outer pane slot's own margin-inline.
+      > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra']) {
+        #{$p}-safe-area-top: 0px;
+        #{$p}-safe-area-bottom: 0px;
+        #{$p}-safe-area-left: 0px;
+        #{$p}-safe-area-right: 0px;
+
+        > * {
+          #{$p}-nested-margin: 0;
+        }
       }
 
       &[margins='compact'] > * {

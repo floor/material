@@ -9,13 +9,17 @@
  *
  * Nesting: one level of nesting (a scaffold inside a pane of another scaffold)
  * is supported. Safe-area insets and outer margins are applied once by the
- * outer scaffold through inherited CSS custom properties. Keep primary
- * navigation (rail or bar) in the outermost scaffold and use tabs in a pane bar
- * for secondary navigation inside an inner scaffold. The snackbar and FAB are
- * not hosted by the scaffold (place one snackbar outside any scaffold, and a
- * FAB in a rail region of the scaffold whose content it acts on). Give each
- * resizable scaffold its own `handleLabel`, and filter hand-written DOM
- * listeners by `event.target === outer` (the React, Vue, Solid and Svelte
+ * outer scaffold through inherited CSS custom properties (an explicit
+ * `--mtrl-scaffold-safe-area-*` declared on the inner scaffold or a wrapper
+ * between them beats the inherited zero). The inner scaffold is the pane's only
+ * child at `block-size: 100%`, so the outer pane does not scroll and the inner
+ * panes scroll instead. Keep primary navigation (rail or bar) in the outermost
+ * scaffold and use tabs in a pane bar for secondary navigation inside an inner
+ * scaffold. The snackbar and FAB are not hosted by the scaffold (place one
+ * snackbar outside any scaffold, and a FAB in a rail region of the scaffold
+ * whose content it acts on). Give each resizable scaffold its own `handleLabel`.
+ * Listen on the scaffold itself; if you delegate on an ancestor,
+ * `event.composedPath()[0]` is the owner (the React, Vue, Solid and Svelte
  * adapters ignore events from nested elements automatically).
  */
 
