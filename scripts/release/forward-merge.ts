@@ -307,6 +307,31 @@ const PROVENANCE_HASH_LINE = /^\s*"(?:inputHash|measurementHash)"\s*:\s*"[0-9a-f
 const isMatrixRecordConflictFile = (file: string): boolean =>
   MATRIX_RECORD_FILE.test(file) && file !== "conformance/matrix/index.json";
 
+const canonicalJson = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
+
+/** The record as canonical JSON with only provenance.inputHash/measurementHash removed. */
+function matrixRecordWithoutProvenanceHashes(source: string): string | null {
+  try {
+    const parsed = JSON.parse(source) as unknown;
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as { provenance?: unknown };
+    if (record.provenance !== null && typeof record.provenance === "object" && !Array.isArray(record.provenance)) {
+      const { inputHash: _inputHash, measurementHash: _measurementHash, ...rest } = record.provenance as Record<string, unknown>;
+      record.provenance = rest;
+    }
+    return canonicalJson(record);
+  } catch {
+    return null;
+  }
+}
+
 const runMatrixProvenance: VerifyMatrixProvenance = async (cwd) => {
   let proc: ReturnType<typeof Bun.spawn>;
   try {
@@ -349,6 +374,13 @@ async function matrixConflictTouchesOnlyProvenanceHashes(cwd: string, file: stri
       return false;
     }
   } catch {
+    return false;
+  }
+  // Taking next's whole record would drop any non-hash edit on main's side
+  // that merged cleanly outside the conflict hunks.
+  const baseWithoutHashes = matrixRecordWithoutProvenanceHashes(baseRes.stdout);
+  const theirsWithoutHashes = matrixRecordWithoutProvenanceHashes(theirsRes.stdout);
+  if (baseWithoutHashes === null || theirsWithoutHashes === null || baseWithoutHashes !== theirsWithoutHashes) {
     return false;
   }
   const safeName = file.replaceAll("/", "_");

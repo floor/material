@@ -1939,4 +1939,29 @@ describe("forward-merge matrix record provenance conflicts", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("refuses when main changes another field in the same matrix record alongside the hash conflict", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      const cardPath = join(work, "conformance/matrix/card.json");
+      const card = JSON.parse(await readFile(cardPath, "utf8")) as { component: Record<string, unknown> };
+      card.component.name = "Card";
+      await writeFile(cardPath, JSON.stringify(card, null, 2) + "\n");
+      await git(work, "add", "conformance/matrix/card.json");
+      await git(work, "commit", "-m", "record: main component name");
+      await git(work, "push", "origin", "main");
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/card.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });
