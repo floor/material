@@ -892,13 +892,22 @@ export const guardPicks = (checks: readonly GuardCheck[], comparison?: GuardComp
   }));
 
 /** Attach execution engines to the picks without duplicating engine-independent jobs. */
-export function guardJobs(checks: readonly GuardCheck[], labels: readonly string[], comparison?: GuardComparison) {
+export function guardJobs(
+  checks: readonly GuardCheck[],
+  labels: readonly string[],
+  comparison?: GuardComparison,
+  scripts: Readonly<Record<string, string>> = {},
+) {
   const engines = requestedEngines(labels);
   return checks.flatMap(({ check }) => {
     const command = guardCommand(check, comparison);
     const fixed = FIXED_BROWSER_ENGINES.get(check);
-    const jobEngines = fixed ? [fixed] : guardKind(check) === "browser" ? engines : [null];
-    return jobEngines.map(engine => ({ check, command, engine }));
+    const required = [...(scripts[check] ?? "").matchAll(/\s--project=(chromium|firefox|webkit)(?=\s|$)/g)]
+      .map(([, engine]) => engine as BrowserEngine);
+    const jobEngines = guardKind(check) === "browser"
+      ? new Set([...(fixed ? [fixed] : engines), ...required])
+      : [null];
+    return [...jobEngines].map(engine => ({ check, command, engine }));
   });
 }
 
@@ -1207,7 +1216,7 @@ if (import.meta.main) {
   }
   if (json) {
     const picks = guardPicks(checks, comparison);
-    const jobs = guardJobs(checks, labels, comparison);
+    const jobs = guardJobs(checks, labels, comparison, scripts);
     console.log(JSON.stringify({ base: baseCommit, head: headCommit, picks, jobs }));
   } else {
     console.log(formatGuardChecks(checks, comparison));

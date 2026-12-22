@@ -53,6 +53,14 @@ describe("the browser matrix", () => {
     });
     expect(shards.flatMap(shard => shard.groups).sort((a, b) => a.group.localeCompare(b.group)))
       .toEqual([...GROUPS].sort((a, b) => a.group.localeCompare(b.group)));
+    for (const [name, groups] of Object.entries({
+      "components-a": ["components-a", "components-a-interactions"],
+      "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
+      "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
+      "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
+    })) {
+      expect(shards.find(shard => shard.group === name)?.groups.map(group => group.group)).toEqual(groups);
+    }
     for (const shard of shards) {
       expect(shard.browsers.split(" ")).toEqual([...new Set(shard.groups.flatMap(group => group.browsers.split(" ")))].sort());
     }
@@ -64,7 +72,7 @@ describe("the browser matrix", () => {
       "carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys",
       "carousel-layout-padding-chromium", "carousel-layout-padding-webkit",
       "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit",
-      "forced-colors-edges", "timepicker-scroll", "timepicker-element-motion",
+      "timepicker-scroll", "timepicker-element-motion",
       "scaffold-a", "ssr-b", "heap-budgets", "heap-budgets-retention",
     ]) {
       expect(shards.find(shard => shard.group === name)?.groups).toEqual(GROUPS.filter(group => group.group === name));
@@ -114,7 +122,7 @@ describe("the browser matrix", () => {
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {
-    const selected = pick(["scripts/check-theme-documents.ts"]).matrix;
+    const selected = pick(["browser-checks/theme-documents.pw.ts"]).matrix;
     expect(selected).toHaveLength(1);
     const group = { ...selected[0], args: "--fixture-arg" };
     expect(browserShards([group]).flatMap(shard => shard.groups)).toEqual([group]);
@@ -202,7 +210,8 @@ describe("the fast tier", () => {
     expect(result.matrix.map((group) => group.group)).toEqual(expect.arrayContaining(["carousel-behaviour-a", "carousel-behaviour-b", "carousel-behaviour-keys", "carousel-compare", "carousel-engine",
       "carousel-fluid", "carousel-fluid-firefox", "carousel-fluid-webkit", "carousel-layout-padding-chromium", "carousel-layout-padding-webkit", "carousel-loop-inset", "carousel-reference", "carousel-uncontained-widths", "components-a", "components-b", "elements-a", "elements-b", "heap-budgets", "layout-count", "ssr-a", "ssr-b", "ssr-upgrade", "zoom-shadow"]));
     // A group keeps only its selected checks, in their order.
-    expect(result.matrix.find((group) => group.group === "components-a")!.checks).toEqual(expect.arrayContaining(["core:check", "carousel:check"]));
+    expect(result.matrix.find((group) => group.group === "components-a")?.checks).toEqual(["core:check"]);
+    expect(result.matrix.find((group) => group.group === "components-a-interactions")?.checks).toEqual(["carousel:check"]);
     expect(result.matrix.find((group) => group.group === "carousel-behaviour-keys")).toMatchObject({
       browsers: "firefox webkit", checks: ["carousel-behaviour-keys:check"],
     });
@@ -297,7 +306,7 @@ describe("the fast tier", () => {
   });
 
   test("runs sheet closed focus in the closed-surfaces group on all three engines", () => {
-    const result = pick(["scripts/check-sheet-closed-focus.ts"]);
+    const result = pick(["browser-checks/sheet-closed-focus.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.matrix).toEqual([{
       group: "closed-surfaces",
@@ -307,7 +316,7 @@ describe("the fast tier", () => {
   });
 
   test("checks canvas theme changes across documents in all three engines", () => {
-    const result = pick(["scripts/check-theme-documents.ts"]);
+    const result = pick(["browser-checks/theme-documents.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.matrix).toEqual([{
       group: "theme-documents",
@@ -339,8 +348,8 @@ describe("the fast tier", () => {
     expect(pick(["README.md"]).checks).toEqual(["readme-browser:check"]);
   });
 
-  test("a changed check script runs the checks that use it", () => {
-    const result = pick(["scripts/check-carousel-click-drag.ts"]);
+  test("a changed check spec runs the checks that use it", () => {
+    const result = pick(["browser-checks/carousel-click-drag.pw.ts"]);
     expect(result.full).toBe(false);
     expect(result.checks).toEqual(["carousel:check"]);
   });

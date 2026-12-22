@@ -683,8 +683,9 @@ describe("CI (.github/workflows/ci.yml)", () => {
   });
 
   test("runs the keyboard-focus browser check inside core:check", () => {
-    expect(scripts["keyboard-focus:check"]).toBe("bun run scripts/check-keyboard-focus.ts");
-    expect(scripts["core:check"]).toContain("bun run scripts/check-keyboard-focus.ts");
+    const keyboardFocus = "bunx --bun playwright test browser-checks/keyboard-focus.pw.ts";
+    expect(scripts["keyboard-focus:check"]).toBe(keyboardFocus);
+    expect(scripts["core:check"]).toContain(keyboardFocus);
   });
 
   // Browser groups and comparators can skip on a docs-only or tooling-only diff.
