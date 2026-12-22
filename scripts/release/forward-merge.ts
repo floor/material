@@ -137,7 +137,7 @@ export function checkForwardMergeVersionFloor(input: VersionFloorInput): Version
 }
 
 export type MatrixProvenanceCheckResult =
-  | { readonly ok: true }
+  | { readonly ok: true; readonly reason?: undefined }
   | { readonly ok: false; readonly reason: string };
 
 export type VerifyMatrixProvenance = (cwd: string) => Promise<MatrixProvenanceCheckResult>;
@@ -572,7 +572,7 @@ export async function runForwardMergeInRepo(options: ForwardMergeRepoOptions): P
 
   if (matrixRecords.length > 0) {
     const verified = await (options.verifyMatrixProvenance ?? runMatrixProvenance)(cwd);
-    if (!verified.ok) {
+    if (verified.ok === false) {
       await execGit(cwd, ["merge", "--abort"]);
       const detail = `Resolved matrix record conflicts from next (${matrixRecords.join(", ")}), then matrix:provenance failed on the merged tree:\n${verified.reason}`;
       return {
