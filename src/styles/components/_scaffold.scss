@@ -103,6 +103,9 @@ $page-preview: true !default;
 }
 
 .#{$component} {
+  // Resize state belongs to this frame. Its own inline values take precedence.
+  #{$p}-user-width: initial;
+  #{$p}-split-secondary: initial;
   display: grid;
   box-sizing: border-box;
   block-size: 100%;

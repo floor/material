@@ -180,7 +180,7 @@ export const adapter = (spec: ComponentSpec, define: (options?: DefineOptions) =
 
     const listeners = events.map((event) => {
       const listener = (e: Event): void => {
-        if (e.target !== node) return;
+        if (spec.name === "scaffold" && e.target !== node) return;
         const handler = binding.props[`on${event}`];
         if (typeof handler === "function") (handler as (e: Event) => void)(e);
         for (const property of properties) {

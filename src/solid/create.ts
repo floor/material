@@ -247,7 +247,7 @@ export const createComponent = <S, E extends HTMLElement>(
       sync();
       for (const event of events) {
         const listener = (e: Event): void => {
-          if (e.target !== el) return;
+          if (spec.name === "scaffold" && e.target !== el) return;
           const handler = props[`on${pascal(event)}`];
           if (typeof handler === "function") (handler as (e: Event) => void)(e);
         };
