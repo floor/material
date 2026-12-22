@@ -186,6 +186,7 @@ export const createComponent = <S, E extends HTMLElement>(
       if (!el) return;
       const listeners = [...new Set(events.values())].map((event) => {
         const listener = (e: Event): void => {
+          if (e.target !== el) return;
           latest.current.handlers[event]?.(e);
           // Controlled: if the handler did not change the prop, put it back,
           // as React does for <input checked>. React flushes a state update

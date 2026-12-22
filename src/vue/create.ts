@@ -224,6 +224,7 @@ export const createComponent = <S, E extends HTMLElement>(
         sync();
         for (const event of events) {
           const listener = (e: Event): void => {
+            if (e.target !== el) return;
             emit(event, e);
             const target = el as unknown as Record<string, unknown>;
             for (const property of properties) {

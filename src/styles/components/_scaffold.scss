@@ -135,8 +135,8 @@ $page-preview: true !default;
   &__bottom-rail {
     // The frame is the query container, so its regions publish the column count.
     @include scaffold-ruler-size(4, 16px);
-    #{$p}-margin-start: var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default)));
-    #{$p}-margin-end: var(#{$p}-margin-trailing, var(#{$p}-margin-default));
+    #{$p}-margin-start: calc(var(#{$p}-frame-leading-padding, var(#{$p}-margin-leading, var(#{$p}-margin-default))) * var(#{$p}-nested-margin, 1));
+    #{$p}-margin-end: calc(var(#{$p}-margin-trailing, var(#{$p}-margin-default)) * var(#{$p}-nested-margin, 1));
     #{$p}-title-ruler: calc(var(#{$p}-rail-edge, 0px) + var(#{$p}-margin-start));
   }
 
@@ -364,6 +364,13 @@ $page-preview: true !default;
   }
 
   &__pane {
+    // A scaffold nested inside a pane inherits zeroed insets and a zero margin
+    // multiplier so the outer scaffold applies safe-area insets and margins once.
+    #{$p}-safe-area-top: 0px;
+    #{$p}-safe-area-bottom: 0px;
+    #{$p}-safe-area-left: 0px;
+    #{$p}-safe-area-right: 0px;
+    #{$p}-nested-margin: 0;
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
     #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-columns));
