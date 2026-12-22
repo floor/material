@@ -784,6 +784,19 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
       add(check, file);
     }
   }
+  // A browser check the PR itself adds is not in the base GROUPS, so
+  // `checksOfScript` cannot see it (this selector runs the base's code during
+  // gate verify). Map a changed or added browser-checks file through the
+  // head tree's package.json scripts — independent of GROUPS.
+  for (const file of files) {
+    if (!/^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file)) continue;
+    for (const [name, command] of Object.entries(scripts)) {
+      if (!isGuardCheckScript(name)) continue;
+      if (!(command ?? "").split(/\s+/).includes(file)) continue;
+      explicitlyNamed.add(name);
+      add(name, `browser check file ${file} in the head's package.json scripts`);
+    }
+  }
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
       if (isGuardCheckScript(name)) explicitlyNamed.add(name);
@@ -1178,10 +1191,15 @@ if (import.meta.main) {
   // Git tree. The test inventory below also comes from the candidate.
   let packageJsonDiff: PackageJsonDiff | undefined;
   let headScripts: Record<string, string> | undefined;
-  if (files.includes("package.json")) {
+  // Head scripts also matter when only a browser-checks file changed: a PR
+  // can add `browser-checks/x.pw.ts` plus its package.json script, and the
+  // base's GROUPS cannot name that script.
+  const headScriptsNeeded = files.includes("package.json")
+    || files.some((file) => /^browser-checks\/(?:on-demand\/)?[\w.-]+\.pw\.ts$/.test(file));
+  if (headScriptsNeeded) {
     const basePkg = readJsonAtGitRef(baseRef, "package.json");
     const headPkg = readJsonAtGitRef(headRef, "package.json");
-    if (basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
+    if (files.includes("package.json") && basePkg && headPkg) packageJsonDiff = diffPackageJson(basePkg, headPkg);
     if (headPkg?.scripts && typeof headPkg.scripts === "object" && !Array.isArray(headPkg.scripts)) {
       headScripts = headPkg.scripts as Record<string, string>;
     }
