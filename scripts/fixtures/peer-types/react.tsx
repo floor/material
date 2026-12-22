@@ -49,3 +49,15 @@ export const extractedCustom: React.ComponentProps<typeof Scaffold<typeof inbox.
   },
   ref: el => { el?.show("message"); },
 };
+
+const freshListDetail = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+  home: "list",
+});
+// @ts-expect-error bare props accept a preset, not a custom definition
+export const bareCustomProps: React.ComponentProps<typeof Scaffold> = {
+  layout: freshListDetail,
+  ref: el => { if (el) el.layout.toUpperCase(); },
+};
+// @ts-expect-error the custom layout makes the ref's layout a definition
+export const bareCustomRef = <Scaffold layout={freshListDetail} ref={el => { if (el) el.layout.toUpperCase(); }} />;

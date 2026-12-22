@@ -15,7 +15,9 @@ import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
 import type { SvelteProps } from "../../src/svelte/runtime";
 import type { SolidProps } from "../../src/solid/create";
-import { createScaffold, defineLayout, supportingPane } from "../../src/components/scaffold";
+import type { ComponentProps as SolidComponentProps } from "solid-js";
+import type { Scaffold as SolidScaffold } from "../../src/solid/scaffold";
+import { createScaffold, defineLayout, listDetail, supportingPane } from "../../src/components/scaffold";
 
 /** true when A and B are the same type */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -122,3 +124,28 @@ const namedLikePreset = defineLayout({
 presetElement.layout = namedLikePreset;
 const customWithStockNames = createScaffold({ layout: namedLikePreset });
 assert<Equals<ReturnType<typeof customWithStockNames.getVisible>, ("list" | "detail")[]>>();
+
+// Spreading a preset drops its brand: the spread is a custom definition and
+// cannot be assigned to a bare element's layout setter.
+const spreadPreset = defineLayout({ ...listDetail, home: "detail" });
+// @ts-expect-error the spread lost the preset brand, so it is a custom definition
+presetElement.layout = spreadPreset;
+presetElement.layout = defineLayout(listDetail);
+presetElement.layout = defineLayout(supportingPane);
+
+const freshListDetail = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+  home: "list",
+});
+// @ts-expect-error bare adapter props accept a preset, not a custom definition
+const bareReactProps: ReactProps<typeof ReactScaffold> = {
+  layout: freshListDetail,
+  ref: r => { if (r) r.layout.toUpperCase(); },
+};
+void bareReactProps;
+// @ts-expect-error bare adapter props accept a preset, not a custom definition
+const bareSolidProps: SolidComponentProps<typeof SolidScaffold> = {
+  layout: freshListDetail,
+  ref: el => { if (el) el.layout.toUpperCase(); },
+};
+void bareSolidProps;

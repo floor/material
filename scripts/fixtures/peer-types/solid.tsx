@@ -43,3 +43,13 @@ export const extractedCustom: ComponentProps<typeof Scaffold<typeof inbox.home>>
   },
   ref: el => { el.show("message"); },
 };
+
+const freshListDetail = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+  home: "list",
+});
+// @ts-expect-error bare props accept a preset, not a custom definition
+export const bareCustomProps: ComponentProps<typeof Scaffold> = {
+  layout: freshListDetail,
+  ref: el => { if (el) el.layout.toUpperCase(); },
+};
