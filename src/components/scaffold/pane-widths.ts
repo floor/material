@@ -78,17 +78,18 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const min = widths.min ?? 840;
   const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"]`;
   const areaPart = `>.${BLOCK}__area`;
-  const query = (width: number, rules: string): string => `@container(width>=${width}px){${rules}}`;
+  const frameQuery = (width: number, rules: string): string => `@container ${BLOCK}-frame (width>=${width}px){${rules}}`;
+  const panesQuery = (width: number, rules: string): string => `@container ${BLOCK}-panes (width>=${width}px){${rules}}`;
   const splitMin = widths.min ?? 600;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
   const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-handle:flex;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;${P}-split-user-columns:var(${P}-user-width) 24px ${COLUMN};` +
     `${P}-pane-cols-split:4;${P}-col-second-split:var(${P}-col-second-two,2)}`;
-  const splitLargeRule = query(Math.max(splitMin, 1200), `${splitArea}{${P}-pane-cols-split:6}`);
+  const splitLargeRule = frameQuery(Math.max(splitMin, 1200), `${splitArea}{${P}-pane-cols-split:6}`);
   const third = (area: string, cutoff: number): string =>
-    query(Math.max(1600, cutoff), `${area}{${P}-third-animation:${BLOCK}-extra-fit}`);
+    frameQuery(Math.max(1600, cutoff), `${area}{${P}-third-animation:${BLOCK}-extra-fit}`);
   const extraFitRules = third(`${scope}[data-extra-open]:not([data-layout="split-pane"])${areaPart}`, min) +
     third(`${scope}[data-extra-open][data-layout="split-pane"]${areaPart}`, splitMin);
-  const extraSplitRule = (splitMin === min ? "" : query(splitMin, splitDecl)) + splitLargeRule;
+  const extraSplitRule = (splitMin === min ? "" : frameQuery(splitMin, splitDecl)) + splitLargeRule;
   // Adaptive navigation in Medium (600-839px) follows the exact frame width at
   // which two panes first fit without the rail, matching factory and element.
   const fixedNavMin = Math.max(min, (widths.fixed ?? 360) + 392);
@@ -97,10 +98,10 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const navSplit = `${scope}[data-navigation="auto"][data-layout="split-pane"]`;
   const navRules = !navigation ? "" :
     (fixedNavMin < 840
-      ? `@container(${Math.max(600, fixedNavMin)}px<=width<840px){${navNonSplit}>.${BLOCK}__leading{display:none}${navNonSplit}>.${BLOCK}__bottom{display:block}}`
+      ? `@container ${BLOCK}-frame (${Math.max(600, fixedNavMin)}px<=width<840px){${navNonSplit}>.${BLOCK}__leading{display:none}${navNonSplit}>.${BLOCK}__bottom{display:block}}`
       : "") +
     (splitNavMin > 600
-      ? `@container(600px<=width<${Math.min(840, splitNavMin)}px){${navSplit}>.${BLOCK}__bottom{display:none}${navSplit}>.${BLOCK}__leading{display:block}}`
+      ? `@container ${BLOCK}-frame (600px<=width<${Math.min(840, splitNavMin)}px){${navSplit}>.${BLOCK}__bottom{display:none}${navSplit}>.${BLOCK}__leading{display:block}}`
       : "");
   if (widths.fixed === undefined) {
     // The stock fit queries still apply. Only the frame's eligibility moves.
@@ -116,8 +117,8 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
       `${P}-pane-cols-${width}-fixed:${on ? "4" : "initial"};` +
       `${P}-pane-cols-${width}-flex:${on ? (width === 412 ? "8" : "4") : "initial"}`;
     const fixedArea = `${scope}:not([data-layout="split-pane"])${areaPart}`;
-    return query(min, `${fixedArea}{${flags(360, true)}}${splitMin === min ? splitDecl : ""}`) +
-      query(Math.max(min, 1200), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
+    return frameQuery(min, `${fixedArea}{${flags(360, true)}}${splitMin === min ? splitDecl : ""}`) +
+      frameQuery(Math.max(min, 1200), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
       extraSplitRule + extraFitRules + navRules;
   }
 
@@ -139,9 +140,9 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const colsFlex = `${P}-width-cols-flex`;
   return `${fixedArea}{${width}:initial;${two}:initial;${handle}:initial;${fit}:initial;${still}:initial;${colSecond}:initial;${resized}:initial;${collapsed}:initial;${colsFixed}:initial;${colsFlex}:initial;${columns}:${COLUMN} var(${width});${rcolumns}:${COLUMN} 24px var(${resized})}` +
     `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN};${rcolumns}:var(${resized}) 24px ${COLUMN}}` +
-    query(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${handle}:flex;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2);${resized}:var(${P}-user-width,${widths.fixed}px);${collapsed}:none;${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
-    query(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
-    query(widths.fixed + 24 + 320,
+    frameQuery(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${handle}:flex;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2);${resized}:var(${P}-user-width,${widths.fixed}px);${collapsed}:none;${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
+    frameQuery(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
+    panesQuery(widths.fixed + 24 + 320,
       `${grid}{grid-template-columns:var(${P}-third-grid,var(${columns},${COLUMN}));${P}-col-second:var(${colSecond},1)}` +
       `${grid}>:is(.${BLOCK}__pane:not(.${BLOCK}__pane--extra),.${BLOCK}__pane-bar){display:var(${P}-third-display,var(${two},var(${P}-one)));${P}-width-motion:var(${still})}` +
       `${grid}>.${BLOCK}__pane--list,${grid}>.${BLOCK}__pane--supporting{${P}-pane-columns:var(${P}-third-columns,var(${colsFixed},var(${P}-columns)))}` +

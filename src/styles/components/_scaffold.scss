@@ -115,8 +115,10 @@ $fixed-large: v.pane-fixed-width("large");
   min-block-size: 0;
   // The frame. A container cannot be styled by its own queries, so the grid
   // below never changes: side regions that are not rendered leave their
-  // columns empty.
+  // columns empty. Named so descendants can target the frame explicitly
+  // (`@container mtrl-scaffold-frame (...)`), with the same name at every depth.
   container-type: var(#{$p}-frame-container-type, inline-size);
+  container-name: #{$component}-frame;
   grid-template-columns: auto $one-column auto;
   grid-template-rows: auto auto $one-column auto auto;
   grid-template-areas:
@@ -349,6 +351,7 @@ $fixed-large: v.pane-fixed-width("large");
   &__panes {
     block-size: 100%;
     container-type: inline-size;
+    container-name: #{$component}-panes;
     // A pane slides in from outside this box.
     overflow-x: clip;
   }
@@ -374,6 +377,11 @@ $fixed-large: v.pane-fixed-width("large");
   }
 
   &__pane {
+    // Named inline-size container (M3 panes: https://m3.material.io/foundations/layout/scaffold/panes,
+    // read 2026-12-22): content inside a pane lays out by its own pane width
+    // rather than the wider frame or pane area. Same name at every depth.
+    container-type: inline-size;
+    container-name: #{$component}-pane;
     #{$p}-one: var(#{$p}-first);
     #{$p}-width-motion: initial;
     #{$p}-pane-columns: var(#{$p}-third-columns, var(#{$p}-columns));
@@ -576,7 +584,7 @@ $fixed-large: v.pane-fixed-width("large");
 }
 
 // The class, from the frame's width.
-@container (width >= #{$bp-medium}) {
+@container #{$component}-frame (width >= #{$bp-medium}) {
   .#{$component}__leading {
     display: var(#{$p}-frame-leading-display, block);
   }
@@ -633,13 +641,13 @@ $fixed-large: v.pane-fixed-width("large");
   inline-size: clamp(220px, attr(expanded-width px, 280px), 360px);
 }
 
-@container (width >= #{$bp-medium}) {
+@container #{$component}-frame (width >= #{$bp-medium}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
     inline-size: 96px;
   }
 }
 
-@container (#{$bp-medium} <= width < #{$bp-expanded}) {
+@container #{$component}-frame (#{$bp-medium} <= width < #{$bp-expanded}) {
   .#{$component}[data-navigation="auto"]:not([data-layout="split-pane"]) > .#{$component}__bottom {
     display: none;
   }
@@ -649,7 +657,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-@container (width >= #{$bp-expanded}) {
+@container #{$component}-frame (width >= #{$bp-expanded}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__bottom {
     display: none;
   }
@@ -672,7 +680,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-@container (width >= #{$bp-large}) {
+@container #{$component}-frame (width >= #{$bp-large}) {
   .#{$component}[data-navigation="auto"] > .#{$component}__leading > slot::slotted(:not(:defined)) {
     @include preupgrade-expanded-rail-width;
   }
@@ -720,7 +728,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-@container (width >= #{$bp-extra-large}) {
+@container #{$component}-frame (width >= #{$bp-extra-large}) {
   .#{$component}__area {
     #{$p}-size: extra-large;
     #{$p}-step: 5px;
@@ -729,14 +737,14 @@ $fixed-large: v.pane-fixed-width("large");
 
 // Under the 320px a pane needs, the observed element changes size too, so the
 // one observer sees the pane area cross that width inside a size class.
-@container (width < 320px) {
+@container #{$component}-panes (width < 320px) {
   .#{$component}__state {
     block-size: 2px;
   }
 }
 
 // The fit, from the pane area's width: the fixed pane, the gap and 320px.
-@container (width >= 704px) {
+@container #{$component}-panes (width >= 704px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-360, #{$one-column}));
     #{$p}-col-second: var(#{$p}-col-second-360, 1);
@@ -776,7 +784,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-@container (width >= 756px) {
+@container #{$component}-panes (width >= 756px) {
   .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-columns-412, var(#{$p}-columns-360, #{$one-column})));
     #{$p}-col-second: var(#{$p}-col-second-412, var(#{$p}-col-second-360, 1));
@@ -845,7 +853,7 @@ $fixed-large: v.pane-fixed-width("large");
 // ~104px for the leading pane), while falling back to one pane when an
 // expanded rail at 600px leaves 272px (where the leading pane would be
 // negative).
-@container (width >= 440px) {
+@container #{$component}-panes (width >= 440px) {
   .#{$component}[data-layout="split-pane"] > .#{$component}__area > .#{$component}__panes > .#{$component}__grid {
     grid-template-columns: var(#{$p}-third-grid, var(#{$p}-split-columns, #{$one-column}));
     #{$p}-col-second: var(#{$p}-col-second-split, 1);
@@ -894,7 +902,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
-@container (width >= #{$bp-extra-large}) {
+@container #{$component}-frame (width >= #{$bp-extra-large}) {
   .#{$component}[data-extra-open]:not([data-scaffold-widths]) > .#{$component}__area {
     #{$p}-third-animation: #{$component}-extra-fit;
   }

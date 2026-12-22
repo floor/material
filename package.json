@@ -980,7 +980,8 @@
     "scaffold-third-pane:check": "bunx --bun playwright test browser-checks/scaffold-third-pane.pw.ts",
     "scaffold-reflow:check": "bunx --bun playwright test browser-checks/scaffold-reflow.pw.ts",
     "scaffold-nav-swap:check": "bunx --bun playwright test browser-checks/scaffold-nav-swap.pw.ts",
-    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts"
+    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
+    "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts"
   },
   "repository": {
     "type": "git",
