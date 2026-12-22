@@ -118,6 +118,38 @@ test("custom scaffold first paint scopes matching slots by geometry", async ({ l
   })), { selected: "constructor", sheets: 0, preset: null });
 });
 
+test("hand-written scaffold markup has layout-specific pre-upgrade previews", async ({ page }) => {
+  const markup = (id: string, layout: string, content: string, attrs = "") =>
+    `<m-scaffold id="${id}" layout="${layout}" ${attrs}>${content}</m-scaffold>`;
+  const supporting = pane("main") + pane("supporting");
+  await page.setContent(shell([
+    frame(900, markup("list", "list-detail", pane("list") + pane("detail"))),
+    frame(900, markup("split", "split-pane", pane("primary") + pane("secondary"))),
+    frame(900, markup("plain", "supporting-pane", supporting)),
+    frame(900, markup("extra", "supporting-pane", supporting + pane("extra"), "extra-open")),
+    frame(900, markup("bars", "supporting-pane", supporting + '<div slot="main-top">Toolbar</div>')),
+    frame(500, markup("reflow", "supporting-pane", supporting, "reflow")),
+  ].join("")));
+  await page.addStyleTag({ content: css });
+
+  const previews = await page.locator("m-scaffold").evaluateAll(hosts => hosts.map(host => {
+    const [first, second] = Array.from(host.children).slice(0, 2).map(pane => pane.getBoundingClientRect());
+    return {
+      layout: host.id,
+      display: getComputedStyle(host).display,
+      sideBySide: first!.width > 0 && second!.width > 0 && first!.y === second!.y && first!.x !== second!.x,
+    };
+  }));
+  assert.deepEqual(previews, [
+    { layout: "list", display: "flex", sideBySide: true },
+    { layout: "split", display: "flex", sideBySide: true },
+    { layout: "plain", display: "inline", sideBySide: false },
+    { layout: "extra", display: "flex", sideBySide: true },
+    { layout: "bars", display: "grid", sideBySide: false },
+    { layout: "reflow", display: "flex", sideBySide: false },
+  ]);
+});
+
 test("custom scaffold matches fixed-pane presets at their boundaries", async ({ page }) => {
   const cases = [
     { layout: "list-detail", fixed: "list", flexible: "detail", leading: true },

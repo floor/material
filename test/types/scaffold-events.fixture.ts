@@ -15,7 +15,7 @@ import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
 import type { SvelteProps } from "../../src/svelte/runtime";
 import type { SolidProps } from "../../src/solid/create";
-import { createScaffold, defineLayout } from "../../src/components/scaffold";
+import { createScaffold, defineLayout, supportingPane } from "../../src/components/scaffold";
 
 /** true when A and B are the same type */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -88,6 +88,8 @@ customElement.show("list");
 
 const inbox = createScaffold({ layout: inboxLayout, pane: "inbox", labels: { message: "Message" } });
 assert<Equals<ReturnType<typeof inbox.getPane>, "inbox" | "message">>();
+assert<Equals<ReturnType<typeof inbox.getVisible>, ("inbox" | "message")[]>>();
+assert<Equals<keyof ReturnType<typeof inbox.getRulers>["panes"], "inbox" | "message">>();
 inbox.show("message");
 inbox.on("panerequest", event => {
   assert<Equals<typeof event.pane, "inbox" | "message">>();
@@ -98,3 +100,14 @@ inbox.setPane("list");
 createScaffold({ layout: inboxLayout, pane: "list" });
 // @ts-expect-error neither can an unrelated label key
 createScaffold({ layout: inboxLayout, labels: { list: "List" } });
+// @ts-expect-error custom layouts have no optional third pane
+createScaffold({ layout: inboxLayout, panes: { extra: document.createElement("div") } });
+
+const preset = createScaffold({ layout: supportingPane, panes: { extra: document.createElement("div") } });
+assert<Equals<ReturnType<typeof preset.getVisible>, ("main" | "supporting" | "extra")[]>>();
+
+const namedLikePreset = defineLayout({
+  panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
+});
+const customWithStockNames = createScaffold({ layout: namedLikePreset });
+assert<Equals<ReturnType<typeof customWithStockNames.getVisible>, ("list" | "detail")[]>>();
