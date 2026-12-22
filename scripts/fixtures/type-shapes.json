@@ -1329,6 +1329,32 @@
       "BaseComponent"
     ]
   },
+  "LayoutBreakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\"",
+      "number"
+    ]
+  },
+  "LayoutDefinition.controlledPane": {
+    "kind": "union",
+    "members": [
+      "Name",
+      "null"
+    ]
+  },
+  "LayoutPaneWidth": {
+    "kind": "union",
+    "members": [
+      "\"fixed\"",
+      "\"flex\"",
+      "number"
+    ]
+  },
   "LifecycleComponent": {
     "kind": "extends",
     "bases": [

@@ -9,7 +9,8 @@
 //   - KEY_STEP (24px) / KEY_STEP_LARGE (48px): ArrowLeft/ArrowRight and Shift+Arrow keyboard steps
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../core/config";
-import { readExtra, readFit } from "./controller";
+import { paneOrder, readExtra, readFit } from "./controller";
+import { resolveLayout } from "./layouts";
 import type {
   ScaffoldLayout,
   ScaffoldPane,
@@ -94,12 +95,8 @@ export const parseSnapAnchors = (value: boolean | string | readonly ScaffoldSnap
   return null;
 };
 
-export const controlledPaneOf = (layout: ScaffoldLayout): ScaffoldPane | null => {
-  if (layout === "list-detail") return "list";
-  if (layout === "supporting-pane") return "supporting";
-  if (layout === "split-pane") return "primary";
-  return null;
-};
+export const controlledPaneOf = (layout: ScaffoldLayout): ScaffoldPane | null =>
+  resolveLayout(layout).controlledPane;
 
 let handleIdCounter = 0;
 
@@ -110,8 +107,9 @@ export const createDragHandle = (
   onResize: (detail: ScaffoldPaneResizeDetail) => void,
 ): DragHandleController => {
   const { root, panes, grid, state, cells, handle } = tree;
-  const controlled = controlledPaneOf(layout);
-  const isSplit = layout === "split-pane";
+  const def = resolveLayout(layout);
+  const controlled = def.controlledPane;
+  const isSplit = def.split;
 
   let enabled = !!initial.resizable && controlled !== null;
   let mode: ScaffoldResizeMode = parseResizeMode(initial.resizeMode);
@@ -138,8 +136,10 @@ export const createDragHandle = (
   }
 
   const isRtl = (): boolean => getComputedStyle(root).direction === "rtl";
-  const isTrailingControlled = (): boolean =>
-    layout === "supporting-pane" && root.getAttribute("data-supporting") !== "leading";
+  const isTrailingControlled = (): boolean => {
+    const side = root.getAttribute("data-supporting") === "leading" ? "leading" : "trailing";
+    return controlled !== null && paneOrder(layout, side)[1] === controlled;
+  };
 
   const twoPaneActive = (): boolean => {
     if (!controlled || !state.getClientRects().length) return false;

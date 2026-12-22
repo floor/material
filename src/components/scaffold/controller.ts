@@ -2,6 +2,7 @@
 import { PREFIX } from "../../core/config";
 import { shadowHost } from "../../core/dom/shadow-host";
 import { warnDev } from "../../core/utils/warn";
+import { paneWidthOf, PRESET_LAYOUTS, resolveLayout } from "./layouts";
 import type { ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldRegion, ScaffoldRulers, ScaffoldSize } from "./types";
 
 /** Where the supporting pane can sit. */
@@ -14,19 +15,22 @@ export const marginsOf = (value: string | null | undefined): ScaffoldMargins =>
   (MARGINS as readonly string[]).includes(value ?? "") ? (value as ScaffoldMargins) : "standard";
 
 /** The panes of each layout, the first one first: the pane `dismiss()` returns to. */
-export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = {
-  "list-detail": ["list", "detail"],
-  "supporting-pane": ["main", "supporting"],
-  "split-pane": ["primary", "secondary"],
-  feed: ["feed"],
-  "single-pane": ["main"],
-};
+export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = Object.fromEntries(
+  (Object.keys(PRESET_LAYOUTS) as ScaffoldLayout[]).map((key) => [
+    key,
+    PRESET_LAYOUTS[key].panes.map((pane) => pane.name),
+  ]),
+) as Record<ScaffoldLayout, ScaffoldPane[]>;
 
 const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
 
 /** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
 export const paneLabel = (layout: ScaffoldLayout, pane: ScaffoldPane, label?: string | null): string | null =>
-  pane === "extra" ? label ?? "Side sheet" : layout === "single-pane" ? (label?.trim() ? label : null) : label ?? (pane[0] as string).toUpperCase() + pane.slice(1);
+  pane === "extra"
+    ? label ?? "Side sheet"
+    : resolveLayout(layout).unnamedDefault
+      ? (label?.trim() ? label : null)
+      : label ?? (pane[0] as string).toUpperCase() + pane.slice(1);
 
 export const labelPane = (cell: HTMLElement, label: string | null): void => {
   if (label === null) {
@@ -39,8 +43,11 @@ export const labelPane = (cell: HTMLElement, label: string | null): void => {
 };
 
 /** The panes of a layout in the order they are in the document and on screen. */
-export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] =>
-  layout === "supporting-pane" && side === "leading" ? [...PANES[layout]].reverse() : PANES[layout];
+export const paneOrder = (layout: ScaffoldLayout, side: "leading" | "trailing"): ScaffoldPane[] => {
+  const def = resolveLayout(layout);
+  const names = def.panes.map((pane) => pane.name);
+  return def.flippable && side === "leading" ? names.reverse() : names;
+};
 
 // The CSS flags carry the fit independently of zoom and probe padding.
 export const readFit = (style: CSSStyleDeclaration): boolean =>
@@ -112,9 +119,10 @@ export const createController = (
   owner: ScaffoldOwner,
 ): ScaffoldController => {
   const { root, panes, grid, state, cells } = tree;
+  const def = resolveLayout(layout);
   const regionNodes: Partial<Record<ScaffoldRegion, HTMLElement>> = { ...tree.regions };
-  const names = PANES[layout];
-  const first = names[0] as ScaffoldPane;
+  const names = def.panes.map((pane) => pane.name);
+  const first = def.home;
   let destroyed = false;
 
   let selected: ScaffoldPane = start.pane && names.includes(start.pane) ? start.pane : first;
@@ -122,7 +130,7 @@ export const createController = (
   let order = paneOrder(layout, side);
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", selected);
-  if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
+  if (def.flippable) root.setAttribute("data-supporting", side);
 
   const rendered = (name: ScaffoldPane): boolean => !!cells.get(name)?.getClientRects().length;
   const visible = (): ScaffoldPane[] => {
@@ -209,7 +217,7 @@ export const createController = (
     if (panesWidth <= 0) return;
     const gridStyle = getComputedStyle(grid);
     const extraSize = parsePx(gridStyle.getPropertyValue(`--${PREFIX}-scaffold-extra-size`), 400);
-    const extraFixed = layout === "split-pane"
+    const extraFixed = def.split
       ? 320
       : parsePx(gridStyle.getPropertyValue(`--${PREFIX}-scaffold-extra-fixed`), 412);
     const extraMin = extraFixed + 24 + 320 + 24 + extraSize;
@@ -278,8 +286,8 @@ export const createController = (
     if (pane === "extra") return 0;
     const total = size === "compact" ? 4 : (size === "medium" || size === "expanded") ? 8 : 12;
     if (!fit || names.length < 2) return total;
-    if (layout === "split-pane") return size === "large" || size === "extra-large" ? 6 : 4;
-    if (pane === "list" || pane === "supporting") return 4;
+    if (def.split) return size === "large" || size === "extra-large" ? 6 : 4;
+    if (paneWidthOf(def, pane) !== "flex") return 4;
     return size === "large" || size === "extra-large" ? 8 : 4;
   };
 
@@ -421,7 +429,7 @@ export const createController = (
         const fallbackMargin = size === "compact" ? 16 : 24;
         cachedMarginStart = areaStyle ? parsePx(areaStyle.paddingInlineStart, fallbackMargin) : fallbackMargin;
         cachedMarginEnd = areaStyle ? parsePx(areaStyle.paddingInlineEnd, fallbackMargin) : fallbackMargin;
-        if (layout === "split-pane") {
+        if (def.split) {
           const halfOffset = Math.round(((railEdge + cachedMarginStart - cachedMarginEnd) / 2) * 100) / 100;
           root.style.setProperty(`--${PREFIX}-scaffold-split-secondary`, `calc(50% + ${halfOffset}px - 12px)`);
         }
@@ -511,7 +519,7 @@ export const createController = (
     },
     setSupportingPosition(next) {
       if (destroyed) return;
-      if (layout !== "supporting-pane" || !(SUPPORTING_POSITIONS as readonly string[]).includes(next)) {
+      if (!def.flippable || !(SUPPORTING_POSITIONS as readonly string[]).includes(next)) {
         warnDev("Scaffold", `no "${String(next)}" side in ${layout}`);
         return;
       }

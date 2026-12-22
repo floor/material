@@ -10,6 +10,21 @@
 
 export { default, default as createScaffold } from "./scaffold";
 
+export {
+  defineLayout,
+  feed,
+  listDetail,
+  singlePane,
+  splitPane,
+  supportingPane,
+  type LayoutBreakpoint,
+  type LayoutDefinition,
+  type LayoutInput,
+  type LayoutPaneDefinition,
+  type LayoutPaneWidth,
+  type LayoutShows,
+} from "./layouts";
+
 export type {
   ScaffoldComponent,
   ScaffoldConfig,

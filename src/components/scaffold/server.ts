@@ -19,6 +19,7 @@
  * @module components/scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "./pane-bars";
+import { resolveLayout } from "./layouts";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
@@ -137,7 +138,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const layout = values.get("layout");
   const min = values.get(TWO_PANE_MIN_WIDTH);
   const fixed = values.get(FIXED_PANE_WIDTH);
-  const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
+  const widths = resolveLayout(layout).panes.length < 2 || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
   const resizable = values.has("resizable");
   const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;

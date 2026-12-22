@@ -14,6 +14,7 @@ import { PREFIX } from "../../core/config";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder, PANES, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { resolveLayout } from "./layouts";
 import { createDragHandle, controlledPaneOf, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, mediumTwoPaneThreshold, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
@@ -29,7 +30,7 @@ type Side = (typeof SUPPORTING_POSITIONS)[number];
 export const SCAFFOLD_HOST_STYLES = ":host{display:block;block-size:100%;min-block-size:0}";
 
 const layoutOf = (value: string | null): ScaffoldLayout =>
-  Object.hasOwn(PANES, value as string) ? (value as ScaffoldLayout) : "list-detail";
+  resolveLayout(value).name ?? "list-detail";
 const sideOf = (value: string | null | undefined): Side =>
   (SUPPORTING_POSITIONS as readonly string[]).includes(value ?? "") ? (value as Side) : "trailing";
 /** The pane a value names in a layout, or the layout's first pane. */
@@ -87,12 +88,13 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
       `<div class="${blockClass()}__pane ${blockClass()}__pane--${name}" tabindex="-1"${naming}><slot name="${name}"></slot></div>` +
       bar("bottom");
   };
-  const twoPanes = PANES[layout].length > 1;
+  const def = resolveLayout(layout);
+  const twoPanes = def.panes.length > 1;
   const geometry = options.widths && twoPanes ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths))}"` : "";
   const resizable = options.resizable && twoPanes;
   const userWidth = resizable ? parsePaneWidth(options.paneWidth) : undefined;
   const resizeAttrs = resizable
-    ? ` data-resizable=""${userWidth !== undefined ? ` data-user-width=""${layout !== "split-pane" && userWidth === 0 ? ' data-collapsed="true"' : ""}` : ""}`
+    ? ` data-resizable=""${userWidth !== undefined ? ` data-user-width=""${!def.split && userWidth === 0 ? ' data-collapsed="true"' : ""}` : ""}`
     : "";
   const controlled = controlledPaneOf(layout);
   const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
@@ -117,7 +119,7 @@ export const scaffoldTree = (options: ScaffoldTreeOptions = {}): string => {
   ].filter(Boolean).join(";");
   const widthAttr = inlineWidths ? ` style="${inlineWidths}"` : "";
   const navAttr = options.navigation === "auto" ? ' data-navigation="auto"' : "";
-  return `<div class="${blockClass()}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${layout === "supporting-pane" ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
+  return `<div class="${blockClass()}" data-layout="${layout}" data-pane="${paneOf(layout, options.pane)}"${def.flippable ? ` data-supporting="${side}"` : ""}${geometry}${resizeAttrs}${align}${marginAttr}${safeAttr}${reflowAttr}${navAttr}${extraAttr}${widthAttr}>` +
     region("leading") + region("top") + region("top-rail") +
     `<div class="${blockClass()}__area"><div class="${blockClass()}__panes"><div class="${blockClass()}__grid"><div class="${blockClass()}__state"></div>` +
     body + (extra ? cell("extra") : "") +
@@ -171,7 +173,7 @@ const placeTree = (doc: Document, options: ScaffoldTreeOptions = {}): HTMLElemen
   root.className = blockClass();
   root.setAttribute("data-layout", layout);
   root.setAttribute("data-pane", paneOf(layout, options.pane));
-  if (layout === "supporting-pane") root.setAttribute("data-supporting", side);
+  if (resolveLayout(layout).flippable) root.setAttribute("data-supporting", side);
   if (options.alignPaneBars) root.setAttribute("data-align-pane-bars", "");
   const marginMode = marginsOf(options.margins);
   if (marginMode !== "standard") root.setAttribute("data-margins", marginMode);
@@ -458,7 +460,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#syncNavSwap(controller.getSize());
       } else if (name === "supporting-position") {
         // As written, so that a side that is not one is said; on another layout a side is not a fault.
-        if (this.layout === "supporting-pane") {
+        if (resolveLayout(this.layout).flippable) {
           controller.setSupportingPosition((value ?? "trailing") as Side);
           this.#dragHandle?.syncLayout();
         }
@@ -1028,7 +1030,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     #labelCell(cell: HTMLElement, layout: ScaffoldLayout, pane: ScaffoldPane, value: string | null): void {
       const label = paneLabel(layout, pane, value);
-      if (layout === "single-pane") labelPane(cell, label);
+      if (resolveLayout(layout).unnamedDefault) labelPane(cell, label);
       else cell.setAttribute("aria-label", label ?? "");
     }
 
@@ -1194,7 +1196,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#controller = controller;
       this.#updateExtra();
       if (this.navigation === "auto") this.#syncNavSwap(controller.getSize());
-      if (layout === "supporting-pane") controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
+      if (resolveLayout(layout).flippable) controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       const pane = this.getAttribute("pane");
       if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());
       if (this.hasAttribute("resizable")) this.#syncResize();
