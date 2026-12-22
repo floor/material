@@ -1767,3 +1767,201 @@ describe("forward-merge carries the next minor version", () => {
     }
   });
 });
+
+describe("forward-merge matrix record provenance conflicts", () => {
+  const hash = (digit: string): string => digit.repeat(64);
+  const recordJson = (component: string, inputHash: string, measurementHash: string, measured?: string): string =>
+    JSON.stringify({
+      schema: 1,
+      ...(measured ? { measured } : {}),
+      component: { id: component },
+      provenance: { inputHash, measurementHash },
+    }, null, 2) + "\n";
+  const indexJson = (material: string): string =>
+    JSON.stringify({ schema: 1, material, measured: "2026-12-22", components: ["button", "card"], commit: "abc1234" }, null, 2) + "\n";
+
+  const seedMatrixConflict = async (provenanceStub: (nextCardInputHash: string) => string) => {
+    const fixture = await createFixtureRepo();
+    const { work } = fixture;
+    const nextCardInput = hash("c");
+    const nextCardMeasured = hash("d");
+    await git(work, "checkout", "main");
+    await mkdir(join(work, "conformance/matrix"), { recursive: true });
+    await mkdir(join(work, "scripts"), { recursive: true });
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.21.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.0"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("a"), hash("b")));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("e"), hash("f")));
+    await writeFile(join(work, "scripts/matrix-provenance-stub.ts"), provenanceStub(nextCardInput));
+    await git(work, "add", ".");
+    await git(work, "commit", "-m", "release: bump material to 3.21.0");
+    await git(work, "push", "origin", "main");
+    await git(work, "checkout", "next");
+    await git(work, "merge", "--ff-only", "main");
+    await git(work, "push", "origin", "next");
+
+    // Main publishes 3.21.1 and refreshes the record hashes it measured.
+    await git(work, "checkout", "main");
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.21.1", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.21.1"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash("1"), hash("2")));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("3"), hash("4")));
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: bump material to 3.21.1");
+    await git(work, "push", "origin", "main");
+
+    // Next declares 3.22.0 and has its own provenance hashes for the same records.
+    await git(work, "checkout", "next");
+    await writeFile(join(work, "package.json"), JSON.stringify({
+      name: "material", version: "3.22.0", scripts: { "matrix:provenance": "bun scripts/matrix-provenance-stub.ts" },
+    }, null, 2) + "\n");
+    await writeFile(join(work, "conformance/matrix/index.json"), indexJson("3.22.0"));
+    await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", nextCardInput, nextCardMeasured));
+    await writeFile(join(work, "conformance/matrix/button.json"), recordJson("button", hash("7"), hash("8")));
+    await git(work, "add", "package.json", "conformance/matrix");
+    await git(work, "commit", "-m", "release: declare 3.22.0 on next");
+    await git(work, "push", "origin", "next");
+    return { fixture, nextCardInput, nextCardMeasured };
+  };
+
+  test("takes next's provenance hashes when only matrix provenance hash hunks conflict and verifies matrix:provenance on the merged tree", async () => {
+    const { fixture, nextCardInput, nextCardMeasured } = await seedMatrixConflict(nextCardInput => `
+      import { readFileSync } from "node:fs";
+      const record = JSON.parse(readFileSync("conformance/matrix/card.json", "utf8"));
+      if (record.provenance.inputHash !== ${JSON.stringify(nextCardInput)}) {
+        console.error("matrix-provenance: merged card record does not carry next's hashes");
+        process.exit(1);
+      }
+      console.log("matrix-provenance: checked measurement inputs and src/ content ${hash("0")}");
+    `);
+    try {
+      const { work } = fixture;
+      const merged = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: false,
+      });
+      expect(merged.status).toBe("merged");
+      if (merged.status !== "merged") throw new Error(`expected merged, got ${merged.status}: ${"detail" in merged ? merged.detail : ""}`);
+      const card = JSON.parse(await readFile(join(work, "conformance/matrix/card.json"), "utf8")) as {
+        provenance: { inputHash: string; measurementHash: string };
+      };
+      expect(card.provenance).toEqual({ inputHash: nextCardInput, measurementHash: nextCardMeasured });
+      const button = JSON.parse(await readFile(join(work, "conformance/matrix/button.json"), "utf8")) as {
+        provenance: { inputHash: string; measurementHash: string };
+      };
+      expect(button.provenance).toEqual({ inputHash: hash("7"), measurementHash: hash("8") });
+      expect(await readFile(join(work, "conformance/matrix/card.json"), "utf8")).not.toContain("<<<<<<<");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses to push when matrix:provenance fails on the merged tree, with the reason", async () => {
+    const { fixture } = await seedMatrixConflict(() => `
+      console.error("matrix-provenance: measurement inputs changed for: card. Run bun run build and bun run conformance --matrix for the affected components, then commit their records.");
+      process.exit(1);
+    `);
+    try {
+      const { work } = fixture;
+      const result = await runForwardMergeInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        nextRef: "origin/next",
+        version: "3.21.1",
+        npmLatestVersion: "3.21.1",
+        push: true,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("matrix:provenance");
+      expect(result.detail).toContain("measurement inputs changed for: card");
+      expect(await git(work, "ls-remote", "--heads", "origin", "forward-merge/v3.21.1")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("still refuses a matrix record conflict outside provenance hash fields, and any other conflicting file", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      // A conflicting measured date beside the provenance hashes in the same record.
+      for (const [side, measured] of [["main", "2026-12-21"], ["next", "2026-12-22"]] as const) {
+        await git(work, "checkout", side);
+        await writeFile(join(work, "conformance/matrix/card.json"), recordJson("card", hash(side === "main" ? "1" : "c"), hash(side === "main" ? "2" : "d"), measured));
+        await git(work, "add", "conformance/matrix/card.json");
+        await git(work, "commit", "-m", `record measured ${side}`);
+        await git(work, "push", "origin", side);
+      }
+      const nonHash = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(nonHash.status).toBe("conflict");
+      expect(nonHash.pushed).toBe(false);
+      if (nonHash.status !== "conflict") throw new Error("expected conflict");
+      expect(nonHash.detail).toContain("conformance/matrix/card.json");
+
+      // Another conflicting file alongside a provenance-only matrix conflict still refuses.
+      const fixture2 = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+      try {
+        const { work: work2 } = fixture2.fixture;
+        for (const [side, value] of [["main", "100"], ["next", "200"]] as const) {
+          await git(work2, "checkout", side);
+          await writeFile(join(work2, "app.ts"), `export const value = ${value};\n`);
+          await git(work2, "add", "app.ts");
+          await git(work2, "commit", "-m", `app ${side}`);
+          await git(work2, "push", "origin", side);
+        }
+        const mixed = await runForwardMergeInRepo({
+          cwd: work2, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+          version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+        });
+        expect(mixed.status).toBe("conflict");
+        expect(mixed.pushed).toBe(false);
+        if (mixed.status !== "conflict") throw new Error("expected conflict");
+        expect(mixed.detail).toContain("app.ts");
+      } finally {
+        await rm(fixture2.fixture.root, { recursive: true, force: true });
+      }
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  test("refuses when main changes another field in the same matrix record alongside the hash conflict", async () => {
+    const { fixture } = await seedMatrixConflict(() => "console.log('matrix-provenance: ok');\n");
+    try {
+      const { work } = fixture;
+      await git(work, "checkout", "main");
+      const cardPath = join(work, "conformance/matrix/card.json");
+      const card = JSON.parse(await readFile(cardPath, "utf8")) as { component: Record<string, unknown> };
+      card.component.name = "Card";
+      await writeFile(cardPath, JSON.stringify(card, null, 2) + "\n");
+      await git(work, "add", "conformance/matrix/card.json");
+      await git(work, "commit", "-m", "record: main component name");
+      await git(work, "push", "origin", "main");
+      const result = await runForwardMergeInRepo({
+        cwd: work, remote: "origin", mainRef: "origin/main", nextRef: "origin/next",
+        version: "3.21.1", npmLatestVersion: "3.21.1", push: false,
+      });
+      expect(result.status).toBe("conflict");
+      expect(result.pushed).toBe(false);
+      if (result.status !== "conflict") throw new Error("expected conflict");
+      expect(result.detail).toContain("conformance/matrix/card.json");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
+});
