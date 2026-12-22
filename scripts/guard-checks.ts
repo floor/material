@@ -30,7 +30,7 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, GROUPS, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -637,12 +637,14 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   const coveredCheckScripts = new Set<string>();
   if (narrowPackageJson && packageJsonDiff) {
     for (const name of packageJsonDiff.added) {
+      if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} added`);
       for (const token of (scripts[name] ?? "").split(/\s+/)) {
         if (/^scripts\/check-[\w.-]+\.ts$/.test(token)) coveredCheckScripts.add(token);
       }
     }
     for (const name of packageJsonDiff.changed) {
+      if (!isGuardCheckScript(name)) continue;
       add(name, `package.json script ${name} changed`);
       for (const token of (scripts[name] ?? "").split(/\s+/)) {
         if (/^scripts\/check-[\w.-]+\.ts$/.test(token)) coveredCheckScripts.add(token);
@@ -800,7 +802,9 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
     }
   }
   if (narrowPackageJson && packageJsonDiff) {
-    for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) explicitlyNamed.add(name);
+    for (const name of [...packageJsonDiff.added, ...packageJsonDiff.changed]) {
+      if (isGuardCheckScript(name)) explicitlyNamed.add(name);
+    }
   }
   if (narrowCiChecks && ciChecksDiff) {
     for (const check of ciChecksDiff.checks) explicitlyNamed.add(check);
@@ -863,6 +867,20 @@ const PACKAGE_CHECKS: ReadonlySet<string> = new Set([
   "combined-stylesheet-pins:check",
   "release-sync:check",
 ]);
+
+/** Known non-`:check` scripts that are runnable guard checks. */
+const KNOWN_CHECK_SCRIPTS: ReadonlySet<string> = new Set([
+  "build",
+  ...STATIC_CHECKS,
+  ...PACKAGE_CHECKS,
+  ...GROUPS.flatMap((group) => group.checks),
+  ...SMOKE,
+  ...FIXED_BROWSER_ENGINES.keys(),
+]);
+
+/** True when a `package.json` script name is a runnable guard check, not a CLI tool. */
+export const isGuardCheckScript = (name: string): boolean =>
+  name.endsWith(":check") || KNOWN_CHECK_SCRIPTS.has(name);
 
 /**
  * The kind of a printed check or command: build, static, package, tests or

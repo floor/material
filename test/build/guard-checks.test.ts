@@ -290,6 +290,38 @@ describe("scripts/guard-checks.ts", () => {
     expect(selected.filter((e) => guardKind(e.check) === "browser").length).toBeLessThan(20);
   });
 
+  test("package.json non-check script addition does not become a pick while :check and known checks do", () => {
+    const basePkg = { name: "material", version: "3.22.0", scripts: { ...scripts } };
+    const headScripts = {
+      ...scripts,
+      "release:backport": "bun run scripts/release/backport.ts",
+      "foo:check": "bun run scripts/check-foo.ts",
+      "elements:check:a": `${scripts["elements:check:a"]} --strict`,
+    };
+    const headPkg = { ...basePkg, scripts: headScripts };
+    const pkgDiff = diffPackageJson(basePkg, headPkg);
+    expect(pkgDiff).toEqual({
+      scriptsOnly: true,
+      added: ["foo:check", "release:backport"],
+      changed: ["elements:check:a"],
+      removed: [],
+    });
+    const selected = selectGuardChecks({
+      files: ["package.json", "test/build/release-automation.test.ts"],
+      components,
+      scripts: headScripts,
+      imports,
+      matrixInputs,
+      testFiles: [...testFiles, "test/build/release-automation.test.ts"],
+      packageJsonDiff: pkgDiff,
+    });
+    const map = new Map(selected.map((e) => [e.check, e.reasons]));
+    expect(map.has("release:backport")).toBe(false);
+    expect(map.get("foo:check")).toContain("package.json script foo:check added");
+    expect(map.get("elements:check:a")).toContain("package.json script elements:check:a changed");
+    expect(map.has("bun test test/build/release-automation.test.ts")).toBe(true);
+  });
+
   test("package.json scripts-only change selects the changed script instead of the whole matrix", () => {
     const basePkg = { name: "material", version: "3.17.1", scripts: { ...scripts } };
     const headScripts = { ...scripts, "slider:check": `${scripts["slider:check"]} --strict` };
