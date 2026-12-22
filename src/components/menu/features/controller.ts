@@ -116,7 +116,11 @@ const withController =
   // that holds the selection is marked: a submenu's items are commands and are
   // created as menuitem. A menu with no selection keeps menuitem, and a listbox
   // keeps option with aria-selected.
-  const itemRole = (): string => (state.selectedItemId ? "menuitemradio" : "menuitem");
+  const levelContainsSelected = (items: readonly MenuContent[], itemId: string | null): boolean =>
+    Boolean(itemId) && items.some((entry) => !("type" in entry) && !entry.hasSubmenu && entry.id === itemId);
+
+  const itemRole = (items: readonly MenuContent[] = state.items): string =>
+    (levelContainsSelected(items, state.selectedItemId) ? "menuitemradio" : "menuitem");
   /** Where a listbox says which option is chosen, and a menu which item is checked. */
   const checkedAttribute = listbox ? "aria-selected" : "aria-checked";
 
@@ -487,25 +491,35 @@ const withController =
     // Also update state
     state.selectedItemId = itemId;
 
-    // Get all menu items
-    const menuItems = component.element.querySelectorAll(
-      `.${component.getClass("menu__item")}`,
-    ) as NodeListOf<HTMLElement>;
+    const itemSelector = `.${component.getClass("menu__item")}`;
+    const selectedClass = `${component.getClass("menu__item--selected")}`;
+    const containers: HTMLElement[] = [
+      component.element,
+      ...(component.submenu ? component.submenu.getActiveSubmenus().map((entry) => entry.element) : []),
+    ];
 
-    // Update selected state for each item
-    menuItems.forEach((item) => {
-      // An item that opens a submenu is a menuitem with a popup, never a
-      // radio, and it is not one of the choices.
-      const opens = item.hasAttribute("aria-haspopup");
-      const selected = !opens && item.getAttribute("data-id") === itemId;
+    for (const container of containers) {
+      const menuItems = container.querySelectorAll(itemSelector) as NodeListOf<HTMLElement>;
+      const levelHasSelection = Boolean(itemId) && [...menuItems].some(
+        (item) => !item.hasAttribute("aria-haspopup") && item.getAttribute("data-id") === itemId,
+      );
 
-      item.classList.toggle(`${component.getClass("menu__item--selected")}`, selected);
-      // A listbox's options keep aria-selected; a menu's items are
-      // menuitemradio while it carries a selection, and menuitem without one.
-      if (!listbox) item.setAttribute("role", opens ? "menuitem" : itemRole());
-      if (listbox || (itemId && !opens)) item.setAttribute(checkedAttribute, String(selected));
-      else item.removeAttribute(checkedAttribute);
-    });
+      // Update selected state for each item at this menu level
+      menuItems.forEach((item) => {
+        // An item that opens a submenu is a menuitem with a popup, never a
+        // radio, and it is not one of the choices.
+        const opens = item.hasAttribute("aria-haspopup");
+        const selected = !opens && item.getAttribute("data-id") === itemId;
+
+        item.classList.toggle(selectedClass, selected);
+        // A listbox's options keep aria-selected; a menu or submenu level's
+        // items are menuitemradio while that level holds the selection, and
+        // menuitem otherwise.
+        if (!listbox) item.setAttribute("role", opens || !levelHasSelection ? "menuitem" : "menuitemradio");
+        if (listbox || (levelHasSelection && !opens)) item.setAttribute(checkedAttribute, String(selected));
+        else item.removeAttribute(checkedAttribute);
+      });
+    }
   };
 
   // What the registry closes when another menu opens. Focus is not restored to
@@ -935,12 +949,12 @@ const withController =
       } else if ("type" in item && item.type === "section-label") {
         element = createSectionLabel(item, index);
       } else {
-        // A submenu's items are commands under the selection's own level: they
-        // stay menuitem and never carry its check, and use their own menu's orientation.
+        // Only the level that holds the selection marks its choices as
+        // menuitemradio; submenus without the selection stay menuitem.
         element = createMenuItem(
           item as MenuItem,
           index,
-          "menuitem",
+          itemRole(items),
           container.closest(`.${component.getClass("menu--horizontal")}`) !== null,
         );
       }
