@@ -59,6 +59,10 @@ export interface GuardPick {
 const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
   ["carousel-layout-padding-chromium:check", "chromium"],
   ["carousel-layout-padding-webkit:check", "webkit"],
+  ["carousel-layout-padding-webkit-ltr:check", "webkit"],
+  ["carousel-layout-padding-webkit-rtl:check", "webkit"],
+  ["carousel-behaviour-keys-firefox:check", "firefox"],
+  ["carousel-behaviour-keys-webkit:check", "webkit"],
   ["carousel-fluid-sweep-firefox:check", "firefox"],
   ["carousel-fluid-sweep-webkit:check", "webkit"],
   ["conformance-firefox:check", "firefox"],

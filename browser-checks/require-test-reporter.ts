@@ -1,15 +1,26 @@
+import { relative, resolve } from "node:path";
 import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 
 /** Project and case filters can match only skipped tests. */
 export default class RequireTestReporter implements Reporter {
   private ranTest = false;
+  private readonly pendingFiles = new Set(
+    (JSON.parse(process.env.MTRL_PW_CHAIN ?? "[]") as string[]).map(file => resolve(file)),
+  );
 
-  onTestEnd(_test: TestCase, result: TestResult): void {
-    if (result.status !== "skipped") this.ranTest = true;
+  onTestEnd(test: Pick<TestCase, "location">, result: Pick<TestResult, "status">): void {
+    if (result.status === "skipped") return;
+    this.ranTest = true;
+    this.pendingFiles.delete(resolve(test.location.file));
   }
 
-  onEnd(result: FullResult): { status: "failed" } | undefined {
-    if (result.status !== "passed" || this.ranTest || process.argv.includes("--list")) return;
+  async onEnd(result: Pick<FullResult, "status">): Promise<{ status: "failed" } | undefined> {
+    if (result.status !== "passed" || process.argv.includes("--list")) return;
+    if (this.pendingFiles.size) {
+      console.error(`Playwright selected no tests that ran in: ${[...this.pendingFiles].map(file => relative(process.cwd(), file)).join(", ")}`);
+      return { status: "failed" };
+    }
+    if (this.ranTest) return;
     console.error("Playwright selected no tests that ran.");
     return { status: "failed" };
   }
