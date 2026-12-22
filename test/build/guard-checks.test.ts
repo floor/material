@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectMatrixReadingTests, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -1549,5 +1549,53 @@ describe("scripts/guard-checks.ts", () => {
       }).map((c) => c.check),
     );
     expect(docsOnly.has("touch-selection:check")).toBe(false);
+  });
+
+  test("a change under conformance/matrix/ picks tests that read conformance/matrix records (#2071)", () => {
+    const repoTests = Bun.spawnSync(["git", "-C", root, "ls-files", "test/"], { stdout: "pipe", stderr: "pipe" })
+      .stdout.toString().split("\n").map((s) => s.trim()).filter((f) => /\.test\.tsx?$/.test(f));
+    const matrixReaders = collectMatrixReadingTests(repoTests, (path) => {
+      try {
+        return readFileSync(join(root, path), "utf8");
+      } catch {
+        return null;
+      }
+    });
+    expect(matrixReaders).toContain("test/scripts/md3io-export-totals.test.ts");
+    expect(matrixReaders.some((f) => f.startsWith("test/build/"))).toBe(false);
+
+    const matrixDiff = selectGuardChecks({
+      files: ["conformance/matrix/navigation-bar.json"],
+      components,
+      scripts,
+      imports,
+      elements,
+      exercises,
+      matrixInputs,
+      styleImporters,
+      testFiles: repoTests,
+      matrixReadingTests: matrixReaders,
+    });
+    const matrixChecks = new Set(matrixDiff.map((c) => c.check));
+    expect(matrixChecks.has("bun test test/scripts/md3io-export-totals.test.ts")).toBe(true);
+    for (const reader of matrixReaders) {
+      expect(matrixChecks.has(`bun test ${reader}`), `missing matrix reader ${reader}`).toBe(true);
+    }
+
+    const docsOnly = new Set(
+      selectGuardChecks({
+        files: ["AGENTS.md"],
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+        testFiles: repoTests,
+        matrixReadingTests: matrixReaders,
+      }).map((c) => c.check),
+    );
+    expect(docsOnly.has("bun test test/scripts/md3io-export-totals.test.ts")).toBe(false);
   });
 });
