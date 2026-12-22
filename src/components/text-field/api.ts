@@ -54,7 +54,7 @@ export const withAPI =
       element: element,
       // The cancel (clear) icon feature applies after this pipe step and
       // overwrites both members; these placeholders only satisfy the type here.
-      clearButton: (component as Partial<TextFieldComponent>).clearButton ?? null,
+      clearButton: (component as unknown as Partial<TextFieldComponent>).clearButton ?? null,
       setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
         const feature = (this as unknown as { setClearButton?: (e: boolean) => TextFieldComponent }).setClearButton;
         return feature ? feature.call(this, enabled) : this;
