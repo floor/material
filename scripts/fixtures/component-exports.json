@@ -2316,17 +2316,20 @@
     {
       "name": "materialShape",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated",
+      "note": "use `shape`. Removal in 4.0."
     },
     {
       "name": "MaterialShapeName",
       "kind": "type",
-      "status": "public"
+      "status": "deprecated",
+      "note": "use `ShapeName`. Removal in 4.0."
     },
     {
       "name": "materialShapePath",
       "kind": "value",
-      "status": "public"
+      "status": "deprecated",
+      "note": "use `shapePath`. Removal in 4.0."
     },
     {
       "name": "normalizePolygon",
@@ -2405,6 +2408,11 @@
     },
     {
       "name": "scalePolygon",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shape",
       "kind": "value",
       "status": "public"
     },
@@ -2514,7 +2522,17 @@
       "status": "public"
     },
     {
+      "name": "ShapeName",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "shapeOval",
+      "kind": "value",
+      "status": "public"
+    },
+    {
+      "name": "shapePath",
       "kind": "value",
       "status": "public"
     },

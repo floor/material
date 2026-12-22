@@ -2142,6 +2142,46 @@
       "\"outlined\""
     ]
   },
+  "ShapeName": {
+    "kind": "union",
+    "members": [
+      "\"arch\"",
+      "\"arrow\"",
+      "\"boom\"",
+      "\"bun\"",
+      "\"burst\"",
+      "\"circle\"",
+      "\"clamShell\"",
+      "\"clover4Leaf\"",
+      "\"clover8Leaf\"",
+      "\"cookie12Sided\"",
+      "\"cookie4Sided\"",
+      "\"cookie6Sided\"",
+      "\"cookie7Sided\"",
+      "\"cookie9Sided\"",
+      "\"diamond\"",
+      "\"fan\"",
+      "\"flower\"",
+      "\"gem\"",
+      "\"ghostish\"",
+      "\"heart\"",
+      "\"oval\"",
+      "\"pentagon\"",
+      "\"pill\"",
+      "\"pixelCircle\"",
+      "\"pixelTriangle\"",
+      "\"puffy\"",
+      "\"puffyDiamond\"",
+      "\"semiCircle\"",
+      "\"slanted\"",
+      "\"softBoom\"",
+      "\"softBurst\"",
+      "\"square\"",
+      "\"sunny\"",
+      "\"triangle\"",
+      "\"verySunny\""
+    ]
+  },
   "ShapeStep": {
     "kind": "union",
     "members": [
