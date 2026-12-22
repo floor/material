@@ -28,7 +28,31 @@ type Fixture = Window & {
 
 engines("chromium", "firefox", "webkit");
 
-test("required text field and select include the asterisk in their accessible name across client and SSR", async ({ launchBrowser, browserName }) => {
+test("1. Labeling elements: accessible name equals label text and role is textbox", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "text-field", packageEntry: true, engine }, await launchBrowser());
+  try {
+    const { page } = harness;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => {
+      const { createTextField } = (window as unknown as Fixture).mtrl;
+      const mount = document.querySelector("#mount")!;
+      mount.innerHTML = '<div id="filled" style="width:280px;margin-bottom:16px"></div><div id="outlined" style="width:280px"></div>';
+      document.querySelector("#filled")!.append(createTextField({ label: "Full name", variant: "filled" }).element);
+      document.querySelector("#outlined")!.append(createTextField({ label: "Email address", variant: "outlined" }).element);
+    });
+    await settle(page, { target: "#mount" });
+
+    const filledSnap = await page.locator("#filled").ariaSnapshot();
+    assert.match(filledSnap, /textbox "Full name"/, `${engine} filled label: ${filledSnap}`);
+    const outlinedSnap = await page.locator("#outlined").ariaSnapshot();
+    assert.match(outlinedSnap, /textbox "Email address"/, `${engine} outlined label: ${outlinedSnap}`);
+  } finally {
+    await harness.close();
+  }
+});
+
+test("2. Asterisks in required fields: required text field and select include the asterisk in their accessible name across client and SSR", async ({ launchBrowser, browserName }) => {
   const engine: Engine = browserName as Engine;
   const harness = await createSpecHarness({ component: "text-field", packageEntry: true, engine }, await launchBrowser());
   try {
@@ -137,4 +161,164 @@ test("required text field and select include the asterisk in their accessible na
     await harness.close();
   }
   console.log(`Required asterisk accessible name passed in ${engine}.`);
+});
+
+test("3. Supporting text: exposed as description via aria-describedby, not in the accessible name", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "text-field", packageEntry: true, engine }, await launchBrowser());
+  try {
+    const { page } = harness;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => {
+      const { createTextField } = (window as unknown as Fixture).mtrl;
+      const mount = document.querySelector("#mount")!;
+      mount.innerHTML = '<div id="host" style="width:280px"></div>';
+      document.querySelector("#host")!.append(
+        createTextField({ label: "Phone", supportingText: "Include country code" }).element,
+      );
+    });
+    await settle(page, { target: "#host" });
+
+    const snap = await page.locator("#host").ariaSnapshot();
+    assert.match(snap, /textbox "Phone"/, `${engine} supporting text must not pollute accessible name: ${snap}`);
+    assert.doesNotMatch(snap, /textbox "Phone.*Include country code/, `${engine} supporting text leaked into name: ${snap}`);
+
+    const described = await page.locator("#host").evaluate((host) => {
+      const input = host.querySelector<HTMLInputElement>("input")!;
+      const helper = host.querySelector<HTMLElement>(".mtrl-text-field__helper")!;
+      const ids = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+      return {
+        linked: ids.includes(helper.id),
+        helperText: helper.textContent,
+        role: helper.getAttribute("role"),
+      };
+    });
+    assert.equal(described.linked, true, `${engine} input aria-describedby must reference helper`);
+    assert.equal(described.helperText, "Include country code");
+    assert.equal(described.role, null, `${engine} non-error supporting text must not carry role=alert`);
+  } finally {
+    await harness.close();
+  }
+});
+
+test("4. Errors: error message replaces supporting text as description and is announced with role=alert", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "text-field", packageEntry: true, engine }, await launchBrowser());
+  try {
+    const { page } = harness;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => {
+      const { createTextField } = (window as unknown as Fixture).mtrl;
+      const mount = document.querySelector("#mount")!;
+      mount.innerHTML = '<div id="host" style="width:280px"></div>';
+      const tf = createTextField({ label: "Email", supportingText: "Work email" });
+      (window as unknown as { __tf?: TextFieldComponent }).__tf = tf;
+      document.querySelector("#host")!.append(tf.element);
+      tf.setError(true, "Enter a valid email");
+    });
+    await settle(page, { target: "#host" });
+
+    const errSnap = await page.locator("#host").ariaSnapshot();
+    assert.match(errSnap, /alert: Enter a valid email/, `${engine} error must be exposed with role=alert: ${errSnap}`);
+    assert.doesNotMatch(errSnap, /Work email/, `${engine} error must replace supporting text: ${errSnap}`);
+
+    const errMeta = await page.locator("#host").evaluate((host) => {
+      const input = host.querySelector<HTMLInputElement>("input")!;
+      const helper = host.querySelector<HTMLElement>(".mtrl-text-field__helper")!;
+      const ids = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+      return {
+        linked: ids.includes(helper.id),
+        invalid: input.getAttribute("aria-invalid"),
+        role: helper.getAttribute("role"),
+        text: helper.textContent,
+      };
+    });
+    assert.equal(errMeta.linked, true, `${engine} error alert must be referenced by aria-describedby`);
+    assert.equal(errMeta.invalid, "true");
+    assert.equal(errMeta.role, "alert");
+    assert.equal(errMeta.text, "Enter a valid email");
+
+    // Clearing error restores supporting text and drops role=alert.
+    await page.evaluate(() => {
+      (window as unknown as { __tf?: TextFieldComponent }).__tf!.setError(false);
+    });
+    await settle(page, { target: "#host" });
+    const clearedSnap = await page.locator("#host").ariaSnapshot();
+    assert.doesNotMatch(clearedSnap, /alert:/, `${engine} cleared error must drop role=alert: ${clearedSnap}`);
+    assert.match(clearedSnap, /Work email/, `${engine} cleared error must restore supporting text: ${clearedSnap}`);
+  } finally {
+    await harness.close();
+  }
+});
+
+test("5. Icons & buttons: action button label switches with state, status icon is labelled as img, decorative icons are hidden", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "text-field", packageEntry: true, engine }, await launchBrowser());
+  try {
+    const { page } = harness;
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.evaluate(() => {
+      const { createTextField } = (window as unknown as Fixture).mtrl;
+      const ICON = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
+      const mount = document.querySelector("#mount")!;
+      mount.innerHTML = [
+        '<div id="password" style="width:280px;margin-bottom:16px"></div>',
+        '<div id="status" style="width:280px;margin-bottom:16px"></div>',
+        '<div id="decorative" style="width:280px"></div>',
+      ].join("");
+
+      // Action button: Show password -> Hide password on click
+      let visible = false;
+      const pw = createTextField({
+        label: "Password",
+        type: "password",
+        trailingIcon: ICON,
+        trailingIconLabel: "Show password",
+        onTrailingClick: () => {
+          visible = !visible;
+          pw.input.type = visible ? "text" : "password";
+          pw.setTrailingIcon(ICON, visible ? "Hide password" : "Show password");
+        },
+      });
+      document.querySelector("#password")!.append(pw.element);
+
+      // Non-button status icon (e.g. error icon labelled "Error")
+      const statusField = createTextField({
+        label: "Username",
+        error: true,
+        supportingText: "Required",
+        trailingIcon: ICON,
+        trailingIconStatus: "Error",
+      } as TextFieldConfig);
+      document.querySelector("#status")!.append(statusField.element);
+
+      // Decorative leading and trailing icons (no label, no status)
+      const decoField = createTextField({
+        label: "Search",
+        leadingIcon: ICON,
+        trailingIcon: ICON,
+      });
+      document.querySelector("#decorative")!.append(decoField.element);
+    });
+    await settle(page, { target: "#mount" });
+
+    // Action button starts as "Show password", switches to "Hide password" on activation.
+    const pwBefore = await page.locator("#password").ariaSnapshot();
+    assert.match(pwBefore, /button "Show password"/, `${engine} password toggle before click: ${pwBefore}`);
+    await page.locator('#password button[aria-label="Show password"]').click();
+    await settle(page, { target: "#password" });
+    const pwAfter = await page.locator("#password").ariaSnapshot();
+    assert.match(pwAfter, /button "Hide password"/, `${engine} password toggle after click: ${pwAfter}`);
+
+    // Status icon is exposed as img "Error" (not a button, not aria-hidden).
+    const statusSnap = await page.locator("#status").ariaSnapshot();
+    assert.match(statusSnap, /img "Error"/, `${engine} error status icon must be exposed as img "Error": ${statusSnap}`);
+    assert.doesNotMatch(statusSnap, /button "Error"/, `${engine} status icon must not be a button: ${statusSnap}`);
+
+    // Decorative icons are hidden from the accessibility tree.
+    const decoSnap = await page.locator("#decorative").ariaSnapshot();
+    assert.doesNotMatch(decoSnap, /button|img/, `${engine} decorative icons must stay hidden: ${decoSnap}`);
+  } finally {
+    await harness.close();
+  }
 });

@@ -167,12 +167,16 @@ const textFieldSpec = {
     "trailing-icon": {
       type: "string",
       config: "trailingIcon",
-      update: (c, v, host) => void (v ? c.setTrailingIcon(String(v), host.getAttribute("trailing-icon-label") ?? "") : c.removeTrailingIcon()),
+      update: (c, v, host) => void (v
+        ? c.setTrailingIcon(String(v), host.getAttribute("trailing-icon-label") ?? "", {
+          status: host.getAttribute("trailing-icon-status") ?? "",
+        })
+        : c.removeTrailingIcon()),
     },
     /**
      * The trailing icon button's accessible name. With it the icon is a button
      * that emits `trailing`; without it, or with an empty value, the icon is
-     * decorative. A change updates the existing icon through the factory setter.
+     * non-interactive. A change updates the existing icon through the factory setter.
      */
     "trailing-icon-label": {
       type: "string",
@@ -180,7 +184,24 @@ const textFieldSpec = {
       update: (c, v, host) => {
         const icon = host.getAttribute("trailing-icon");
         if (!icon) return;
-        c.setTrailingIcon(icon, v === null ? "" : String(v));
+        c.setTrailingIcon(icon, v === null ? "" : String(v), {
+          status: host.getAttribute("trailing-icon-status") ?? "",
+        });
+      },
+    },
+    /**
+     * Accessible status label for a non-button trailing icon (such as `"Error"`).
+     * Exposes the icon span as `role="img"` with `aria-label` instead of `aria-hidden`.
+     */
+    "trailing-icon-status": {
+      type: "string",
+      config: "trailingIconStatus",
+      update: (c, v, host) => {
+        const icon = host.getAttribute("trailing-icon");
+        if (!icon) return;
+        c.setTrailingIcon(icon, host.getAttribute("trailing-icon-label") ?? "", {
+          status: v === null ? "" : String(v),
+        });
       },
     },
     maxlength: { type: "number", config: "maxLength", update: inputAttribute("maxlength") },

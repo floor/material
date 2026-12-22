@@ -220,6 +220,17 @@ describe("decorative icons are hidden", () => {
     field.setTrailingIcon(ICON, "");
     expect(field.trailingIcon?.getAttribute("aria-hidden")).toBe("true");
   });
+
+  test("a non-button status icon exposes role=img and aria-label instead of aria-hidden", () => {
+    const field = mount({ trailingIcon: ICON, trailingIconStatus: "Error", error: true });
+    expect(field.trailingIcon?.tagName).toBe("SPAN");
+    expect(field.trailingIcon?.getAttribute("role")).toBe("img");
+    expect(field.trailingIcon?.getAttribute("aria-label")).toBe("Error");
+    expect(field.trailingIcon?.hasAttribute("aria-hidden")).toBe(false);
+    field.setTrailingIcon(ICON, "", { status: "" });
+    expect(field.trailingIcon?.getAttribute("aria-hidden")).toBe("true");
+    expect(field.trailingIcon?.getAttribute("role")).toBeNull();
+  });
 });
 
 describe("an interactive trailing icon is a button", () => {
