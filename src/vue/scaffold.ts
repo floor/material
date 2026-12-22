@@ -1,13 +1,27 @@
 import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef, type DefineSetupFnComponent } from "vue";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
 import { createComponent, type Exposed, type VueEmits, type VueProps, type VueSlots } from "./create";
 
 type Spec = typeof scaffoldSpec;
-type ScaffoldProps = Omit<VueProps<Spec>, "layout"> & { layout?: string | LayoutDefinition };
+type ScaffoldProps<Name extends string, Layout> = Omit<VueProps<Spec>, "layout"> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+type ScaffoldView<Name extends string, Layout> = DefineSetupFnComponent<
+  ScaffoldProps<Name, Layout>,
+  VueEmits<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
+  VueSlots<Spec>
+>;
+type ScaffoldViewProps<Name extends string, Layout = unknown> = ScaffoldProps<Name, Layout>
+  & Omit<ConstructorParameters<ScaffoldView<Name, Layout>>[0], "layout">;
+type ScaffoldInstance<Name extends string, Layout = unknown> = InstanceType<ScaffoldView<Name, Layout>>
+  & Exposed<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
+type ScaffoldComponent = {
+  new <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldViewProps<Name, Layout>): ScaffoldInstance<Name, Layout>;
+  new (props: ScaffoldViewProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>): ScaffoldInstance<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
+};
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "vue", tag: string): void;
@@ -61,4 +75,4 @@ export const MScaffold = defineComponent({
       });
     };
   },
-}) as unknown as DefineSetupFnComponent<ScaffoldProps, VueEmits<Spec>, VueSlots<Spec>>;
+}) as unknown as ScaffoldComponent;

@@ -9,7 +9,7 @@ import { createController, labelPane, marginsOf, paneLabel, paneOrder } from "./
 import { createDragHandle, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { planLayout } from "./geometry";
 import { layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE } from "./layout-rules";
-import { resolveLayout, type LayoutDefinition } from "./layouts";
+import { resolveLayout, type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
 import { extraWidthOption, paneWidth, paneWidths } from "./pane-widths";
 import { followLayoutRules, followPaneWidths } from "./width-sheets";
@@ -20,12 +20,20 @@ import type {
 /** The regions in the order they are on screen, with the panes' area among them. */
 const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", "bottom"] as const;
 
+type ExtraFor<Layout> = Layout extends LayoutDefinition
+  ? Layout extends PresetLayoutDefinition ? "extra" : never
+  : "extra";
+
 /**
  * Creates a scaffold: the frame of a page. It holds bars, rails and panes and
  * arranges them by its own width. The arrangement is the stylesheet's
  * (`material/styles/scaffold`); this factory builds the tree, and the
  * controller keeps the selected pane and asks before it changes it.
  */
+export default function createScaffold<
+  const Name extends string = ScaffoldPane,
+  const Layout extends ScaffoldConfig<Name>["layout"] = ScaffoldConfig<Name>["layout"],
+>(config?: ScaffoldConfig<Name, ExtraFor<NoInfer<Layout>>> & { layout?: Layout }): ScaffoldComponent<Name, ExtraFor<Layout>>;
 export default function createScaffold<const Name extends string = ScaffoldPane>(config: ScaffoldConfig<Name> = {}): ScaffoldComponent<Name> {
   const options = createComponentConfig({} as ScaffoldConfig<Name>, config, "scaffold");
   // Read after the merge: an explicit undefined replaces a default there. A

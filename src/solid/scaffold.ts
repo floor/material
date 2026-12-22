@@ -1,14 +1,23 @@
 import { createComponent as component, createSignal, mergeProps, onMount, splitProps, type Component } from "solid-js";
 import { Dynamic, isServer, ssr } from "solid-js/web";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
+import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, toAttribute } from "../elements/adapter";
 import { createComponent, type SolidProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
-type ScaffoldProps = Omit<SolidProps<Spec, ScaffoldElement>, "layout"> & { layout?: string | LayoutDefinition };
+type ScaffoldProps<Name extends string, Layout = unknown> = Omit<SolidProps<
+  ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>,
+  ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>
+>, "layout"> & {
+  layout?: (string | LayoutDefinition<Name>) & Layout;
+};
+type ScaffoldComponent = {
+  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldProps<Name, Layout>): ReturnType<Component>;
+} & Component<ScaffoldProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>>;
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "solid", tag: string): void;
@@ -17,7 +26,7 @@ type Writer = {
 const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = isServer ? describe(scaffoldSpec) : undefined;
 
-export const Scaffold: Component<ScaffoldProps> = input => {
+export const Scaffold: ScaffoldComponent = <Name extends string = ScaffoldPane, Layout = unknown>(input: ScaffoldProps<Name, Layout>) => {
   const prefix = getPrefix();
   const [mounted, setMounted] = createSignal(false);
   const globals = globalThis as unknown as Record<symbol, unknown>;

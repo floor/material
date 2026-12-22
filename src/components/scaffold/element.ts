@@ -18,7 +18,7 @@ import { createController, labelPane, marginsOf, paneLabel, paneOrder, SUPPORTIN
 import { createDragHandle, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { planLayout, type LayoutGeometry } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE, type LayoutRules } from "./layout-rules";
-import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, type LayoutDefinition } from "./layouts";
+import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
 import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
@@ -298,14 +298,20 @@ const adoptPageRules = (host: HTMLElement): void => {
 
 /** The request before the selected pane changes: cancelable. */
 export type ScaffoldPaneRequestEvent<Name extends string = ScaffoldPane> = CustomEvent<{ pane: Name; from: Name }>;
-export type ScaffoldPaneChangeEvent<Name extends string = ScaffoldPane> = CustomEvent<{ pane: Name; visible: (Name | "extra")[] }>;
+/** The optional extra pane belongs to preset layouts. */
+export type ScaffoldLayoutExtra<Name extends string, Layout = unknown> =
+  ScaffoldPane extends Name ? "extra" : Layout extends PresetLayoutDefinition ? "extra" : never;
+export type ScaffoldPaneChangeEvent<Name extends string = ScaffoldPane, Extra extends "extra" = ScaffoldLayoutExtra<Name>> =
+  CustomEvent<ScaffoldEvents<Name, Extra>["panechange"]>;
 export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
 export type ScaffoldPaneResizeEvent = CustomEvent<ScaffoldPaneResizeDetail>;
 
-export interface ScaffoldElement<Name extends string = ScaffoldPane> extends HTMLElement {
-  /** The preset name or layout definition, reflected by the `layout` attribute. */
-  get layout(): ScaffoldLayout | LayoutDefinition<Name>;
-  set layout(value: ScaffoldLayout | LayoutDefinition<Name>);
+type DefaultPaneNames<Name extends string> = [Name, ScaffoldPane] extends [ScaffoldPane, Name] ? true : false;
+
+export interface ScaffoldElement<Name extends string = ScaffoldPane, Extra extends "extra" = ScaffoldLayoutExtra<Name>> extends HTMLElement {
+  /** The reflected layout. The default element type reads a preset name. */
+  get layout(): DefaultPaneNames<Name> extends true ? ScaffoldLayout : ScaffoldLayout | LayoutDefinition<Name>;
+  set layout(value: ScaffoldLayout | (DefaultPaneNames<Name> extends true ? PresetLayoutDefinition<Name> : LayoutDefinition<Name>));
   /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
   pane: Name;
   /** The side of the supporting pane. The `supporting-position` attribute. */
@@ -346,9 +352,9 @@ export interface ScaffoldElement<Name extends string = ScaffoldPane> extends HTM
   /** The size class of the frame; also the `size` attribute, which the element writes. */
   readonly size: ScaffoldSize;
   /** The panes shown, in the order they are on screen. */
-  readonly visible: (Name | "extra")[];
+  readonly visible: (Name | Extra)[];
   /** Cached layout rulers from the scaffold's ResizeObserver (never forces layout). */
-  readonly rulers: ScaffoldRulers<Name>;
+  readonly rulers: ScaffoldRulers<Name, Extra>;
   /** Asks (`panerequest`, cancelable), then shows the pane; true when the scaffold changed it. */
   show: (pane: Name) => boolean;
   /** Asks, then shows the layout's home pane. */
@@ -405,6 +411,17 @@ export const scaffoldSpec = {
     "feed-top", "feed-bottom", "primary-top", "primary-bottom", "secondary-top", "secondary-bottom",
   ],
 } as const satisfies ComponentSpec;
+
+/** Adapter event details for the pane names supplied by a layout definition. */
+export type ScaffoldAdapterSpec<Name extends string, Extra extends "extra" = ScaffoldLayoutExtra<Name>> = Omit<typeof scaffoldSpec, "events"> & {
+  events: {
+    [K in keyof ScaffoldEvents<Name, Extra>]: {
+      detail: (payload: never) => K extends "panerequest"
+        ? Pick<ScaffoldPaneRequest<Name>, "pane" | "from">
+        : ScaffoldEvents<Name, Extra>[K];
+    };
+  };
+};
 
 const createScaffoldClass = (): CustomElementConstructor => {
   class Scaffold extends HTMLElement {
