@@ -170,7 +170,7 @@ $menu: "#{base.$prefix}-menu";
     }
 }
 
-.#{$component}__menu.#{$menu} .#{$menu}__item-icon {
+.#{$component}__menu.#{$menu}:not(.#{$menu}--dense) .#{$menu}__item-icon {
     width: 24px;
     height: 24px;
 
