@@ -1,20 +1,5 @@
 {
   "extends": "../scripts/tsconfig.json",
-  "compilerOptions": {
-    "baseUrl": "..",
-    "paths": {
-      "material": ["src/index.ts"],
-      "material/ssr": ["src/ssr/index.ts"],
-      "material/elements": ["src/elements/index.ts"],
-      "material/elements/*": ["src/elements/*.ts"],
-      "material/components/*": ["src/components/*/index.ts"],
-      "material/core/*": ["src/core/*.ts"],
-      "material/react": ["src/react/index.ts"],
-      "material/solid": ["src/solid/index.ts"],
-      "material/vue": ["src/vue/index.ts"],
-      "material/svelte": ["src/svelte/index.ts"]
-    }
-  },
   "include": [
     "./**/*.ts",
     "../playwright.config.ts"

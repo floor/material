@@ -250,7 +250,7 @@ For each batch:
 4. One planted failure. Change one expected value in one spec, run it, see it
    fail on that line, and restore it. A green spec proves nothing until one of
    them has been seen red.
-5. `bunx tsc --project browser-checks/tsconfig.json --noEmit` passes.
+5. `bunx tsc --project browser-checks/tsconfig.typecheck.json --noEmit` passes.
 
 Report one line per script: script, spec, engines, the script's result, the
 spec's result, the four counts, and any note. List the scripts you left alone
