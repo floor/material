@@ -15,7 +15,7 @@
 // keeps the previous selection for a value no option carries, where tabs refuse
 // the first and radios clear on the second.
 import { describe, test, expect, beforeEach, mock } from 'bun:test';
-import type { SelectOption } from '../../../src/components/select/types';
+import type { SelectDivider, SelectOption } from '../../../src/components/select/types';
 import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const g = globalThis as any;
@@ -138,17 +138,24 @@ describe('select', () => {
   });
 
   test('divider entries are typed without a value and skipped by getOptions and setValue', async () => {
-    const options: SelectOption[] = [
+    const options: Array<SelectOption | SelectDivider> = [
       { id: 's', text: 'Small' },
       { type: 'divider' },
       { id: 'l', text: 'Large' },
     ];
+    // Existing consumer reads on SelectOption[] still yield string (not string | undefined).
+    const plainOptions: SelectOption[] = [{ id: 's', text: 'Small' }];
+    const plainId: string = plainOptions[0]!.id;
+    const plainText: string = plainOptions[0]!.text;
+    void plainId;
+    void plainText;
+
     // @ts-expect-error a divider carries no value
-    const dividerWithValue: SelectOption = { type: 'divider', value: 'x' };
+    const dividerWithValue: SelectOption | SelectDivider = { type: 'divider', value: 'x' };
     // @ts-expect-error a divider carries no id
-    const dividerWithId: SelectOption = { type: 'divider', id: 'sep' };
+    const dividerWithId: SelectOption | SelectDivider = { type: 'divider', id: 'sep' };
     // @ts-expect-error a divider carries no text
-    const dividerWithText: SelectOption = { type: 'divider', text: 'Sep' };
+    const dividerWithText: SelectOption | SelectDivider = { type: 'divider', text: 'Sep' };
     void dividerWithValue;
     void dividerWithId;
     void dividerWithText;
@@ -160,7 +167,7 @@ describe('select', () => {
 
     const withStrayId = [
       { id: 's', text: 'Small' },
-      { type: 'divider', id: 'sep', text: 'Sep' } as unknown as SelectOption,
+      { type: 'divider', id: 'sep', text: 'Sep' } as unknown as SelectDivider,
     ];
     select.setOptions(withStrayId);
     expect(select.getOptions().map((option) => option.id)).toEqual(['s']);

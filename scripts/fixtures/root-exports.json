@@ -918,11 +918,6 @@
     "status": "public"
   },
   {
-    "name": "SelectOptionItem",
-    "kind": "type",
-    "status": "public"
-  },
-  {
     "name": "SelectVariant",
     "kind": "type",
     "status": "public"

@@ -5,7 +5,7 @@ import createTextField from "../text-field";
 import { createOnDemandMenu, type OnDemandMenu } from "../menu/on-demand";
 import { MenuItem, MenuContent, MenuDivider, MenuPosition, MenuVariant } from "../menu/types";
 import { MENU } from "../menu/inner";
-import { SelectOption, SelectOptionItem, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
+import { SelectOption, SelectDivider, SelectConfig, SelectComponent, BaseComponent } from "./types";
 import { warnUnknownValue } from "../../core/utils/warn";
 import { activeElementOf } from "../../core/dom/focus";
 import { getIcon } from "../../core/icons/registry";
@@ -74,7 +74,7 @@ export const withTextField =
     let initialText = "";
     if (config.value) {
       const option = (config.options || []).find(
-        (opt): opt is SelectOptionItem => !isDivider(opt) && opt.id === config.value,
+        (opt): opt is SelectOption => !isDivider(opt) && opt.id === config.value,
       );
       if (option) {
         initialText = option.text;
@@ -160,7 +160,7 @@ export const withTextField =
  * Whether menu item data is a select option. Callers can replace the menu
  * items through `config.menu`, so the data is not known to be one.
  */
-const isSelectOption = (value: unknown): value is SelectOptionItem =>
+const isSelectOption = (value: unknown): value is SelectOption =>
   typeof value === "object" &&
   value !== null &&
   !("type" in value && (value as { type?: unknown }).type === "divider") &&
@@ -180,11 +180,11 @@ const isSelectOption = (value: unknown): value is SelectOptionItem =>
  * branch it is true in, but leaves the union intact in the branch after it,
  * so every field read below would still see MenuDivider.
  */
-const isDivider = (option: SelectOption | MenuDivider): option is SelectDivider | MenuDivider =>
+const isDivider = (option: SelectOption | SelectDivider | MenuDivider): option is SelectDivider | MenuDivider =>
   typeof option === "object" && option !== null && "type" in option && option.type === "divider";
 
 const processMenuItems = (
-  options: Array<SelectOption | MenuDivider>
+  options: Array<SelectOption | SelectDivider | MenuDivider>
 ): MenuContent[] => {
   return options.map((option): MenuContent => {
     if (isDivider(option)) {
@@ -317,8 +317,8 @@ const setupCombobox = (
   component: BaseComponent,
   textField: NonNullable<BaseComponent["textField"]>,
   menu: OnDemandMenu,
-  state: { options: SelectOption[]; selectedOption: SelectOptionItem | null },
-  choose: (option: SelectOptionItem, originalEvent?: Event) => void,
+  state: { options: Array<SelectOption | SelectDivider>; selectedOption: SelectOption | null },
+  choose: (option: SelectOption, originalEvent?: Event) => void,
   prefix: string,
 ): void => {
   const input = textField.input as HTMLInputElement;
@@ -358,10 +358,10 @@ const setupCombobox = (
       (option) =>
         option.getAttribute("aria-disabled") !== "true" && option.checkVisibility?.() !== false,
     );
-  const optionFor = (element: HTMLElement | null): SelectOptionItem | undefined =>
+  const optionFor = (element: HTMLElement | null): SelectOption | undefined =>
     element
       ? state.options.find(
-          (option): option is SelectOptionItem =>
+          (option): option is SelectOption =>
             !isDivider(option) && String(option.id) === element.getAttribute("data-id"),
         )
       : undefined;
@@ -660,13 +660,13 @@ export const withMenu =
     // Initialize state
     const state = {
       options: config.options || [],
-      selectedOption: null as SelectOptionItem | null,
+      selectedOption: null as SelectOption | null,
     };
 
     // Find initial selected option
     if (config.value) {
       state.selectedOption = state.options.find(
-        (opt): opt is SelectOptionItem => !isDivider(opt) && opt.id === config.value,
+        (opt): opt is SelectOption => !isDivider(opt) && opt.id === config.value,
       ) ?? null;
     }
 
@@ -786,7 +786,7 @@ export const withMenu =
     textField.input.addEventListener("focus", preload, { once: true });
 
     // Selecting an option, by pointer or by key
-    const choose = (option: SelectOptionItem, originalEvent?: Event) => {
+    const choose = (option: SelectOption, originalEvent?: Event) => {
       state.selectedOption = option;
 
       // Update text field
@@ -972,7 +972,7 @@ export const withMenu =
           }
 
           const option = state.options.find(
-            (opt): opt is SelectOptionItem => !isDivider(opt) && opt.id === value,
+            (opt): opt is SelectOption => !isDivider(opt) && opt.id === value,
           );
           if (option) {
             state.selectedOption = option;
@@ -1004,7 +1004,7 @@ export const withMenu =
 
         getSelectedOption: () => state.selectedOption,
 
-        getOptions: () => state.options.filter((opt): opt is SelectOptionItem => !isDivider(opt)),
+        getOptions: () => state.options.filter((opt): opt is SelectOption => !isDivider(opt)),
 
         setOptions: (options) => {
           state.options = options;

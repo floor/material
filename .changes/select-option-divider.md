@@ -1,3 +1,3 @@
 Section: Fixed
 
-- **Select**: `SelectOption` now includes `{ type: 'divider' }` as a discriminated union (`SelectOptionItem | SelectDivider`), and `getOptions()` / `setValue()` skip divider entries.
+**Select**: accept `{ type: 'divider' }` entries in `options` and `setOptions()`, while `getOptions()` and `setValue()` skip dividers (#2075)
