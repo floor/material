@@ -94,16 +94,31 @@ def token_classes():
     except Exception as e:
         fail(f"token_classes: generator unavailable: {e}", code=3)
     fault = os.environ.get("M3_EXPORT_FAULT", "")
+    # One generator process classifies every component: spawning bun per
+    # component dominated the export's runtime. Per-component failures are
+    # reported in the batch payload and re-raised by run() exactly as before.
+    batch = (
+        'import { generateComponentRows } from "./scripts/conformance/token-generator.ts";'
+        "const ids = " + json.dumps(ids) + ";"
+        "const out = [];"
+        "for (const cid of ids) {"
+        "  try { out.push({ cid, ok: true, data: generateComponentRows(cid) }); }"
+        "  catch (e) { out.push({ cid, ok: false, error: String((e && e.message) || e) }); }"
+        "}"
+        "console.log(JSON.stringify(out));"
+    )
+    try:
+        done = subprocess.run(["bun", "-e", batch], cwd=WT, capture_output=True, text=True, check=True)
+        results = {r["cid"]: r for r in json.loads(done.stdout)}
+    except Exception as e:
+        fail(f"token_classes: generator unavailable: {e}", code=3)
 
     def run(cid):
         generator_failure(cid, fault)
-        done = subprocess.run(
-            ["bun", "scripts/conformance/token-generator.ts", cid, "--json"],
-            cwd=WT, capture_output=True, text=True,
-        )
-        if done.returncode != 0:
-            raise RuntimeError((done.stderr or done.stdout or "exit %d" % done.returncode).strip().splitlines()[-1])
-        return json.loads(done.stdout)
+        r = results.get(cid)
+        if r is None or not r.get("ok"):
+            raise RuntimeError(((r or {}).get("error") or "missing generator result").strip().splitlines()[-1])
+        return r["data"]
 
     return classify(ids, run)
 
@@ -157,15 +172,42 @@ mat_files = [f.split("/")[-1] for f in ls_proc.stdout.split() if f.endswith(".js
 if not mat_files:
     fail(f"no matrix records found under conformance/matrix/ at {REF}")
 
-MAT = {}
-for f in mat_files:
-    show = subprocess.run(
-        ["git", "-C", REPO, "show", f"{REF_SHA}:conformance/matrix/{f}"],
-        capture_output=True, text=True,
+def _read_git_blobs(repo, oids):
+    if not oids:
+        return {}
+    proc = subprocess.run(
+        ["git", "-C", repo, "cat-file", "--batch"],
+        input=("\n".join(oids) + "\n").encode("utf-8"),
+        capture_output=True,
     )
-    if show.returncode != 0:
-        fail(f"failed to read conformance/matrix/{f} at {REF}: {show.stderr.strip()}")
-    MAT[f] = json.loads(show.stdout)
+    if proc.returncode != 0:
+        fail(f"git cat-file --batch failed: {(proc.stderr or b'').decode('utf-8', 'replace').strip()}")
+    buf = proc.stdout
+    pos = 0
+    out = {}
+    for oid in oids:
+        nl = buf.index(b"\n", pos)
+        header = buf[pos:nl].decode("utf-8", "replace").split()
+        pos = nl + 1
+        if len(header) >= 2 and header[1] == "missing":
+            out[oid] = None
+            continue
+        size = int(header[2])
+        out[oid] = buf[pos:pos + size].decode("utf-8", "replace")
+        pos += size + 1
+    return out
+
+
+MAT = {}
+# One cat-file --batch reads every matrix record: a git show per file
+# dominated the export's runtime.
+_blob_oids = [f"{REF_SHA}:conformance/matrix/{f}" for f in mat_files]
+_blobs = _read_git_blobs(REPO, _blob_oids)
+for f, oid in zip(mat_files, _blob_oids):
+    raw = _blobs.get(oid)
+    if raw is None:
+        fail(f"failed to read conformance/matrix/{f} at {REF}: missing blob {oid}")
+    MAT[f] = json.loads(raw)
 
 
 def _material_measurements(raw):
@@ -192,32 +234,6 @@ def _material_measurements(raw):
             continue
         key = prop.get("id") if isinstance(prop.get("id"), str) else f"#{idx}"
         out[key] = prop.get("material")
-    return out
-
-
-def _read_git_blobs(repo, oids):
-    if not oids:
-        return {}
-    proc = subprocess.run(
-        ["git", "-C", repo, "cat-file", "--batch"],
-        input=("\n".join(oids) + "\n").encode("utf-8"),
-        capture_output=True,
-    )
-    if proc.returncode != 0:
-        fail(f"git cat-file --batch failed: {(proc.stderr or b'').decode('utf-8', 'replace').strip()}")
-    buf = proc.stdout
-    pos = 0
-    out = {}
-    for oid in oids:
-        nl = buf.index(b"\n", pos)
-        header = buf[pos:nl].decode("utf-8", "replace").split()
-        pos = nl + 1
-        if len(header) >= 2 and header[1] == "missing":
-            out[oid] = None
-            continue
-        size = int(header[2])
-        out[oid] = buf[pos:pos + size].decode("utf-8", "replace")
-        pos += size + 1
     return out
 
 
