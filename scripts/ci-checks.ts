@@ -168,7 +168,7 @@ export const GROUPS: readonly Group[] = [
   { group: "menu-deferred", browsers: "chromium webkit", checks: ["menu-deferred:check", "menu-container-space:check"] },
   { group: "menu-item-checked", browsers: "chromium", checks: ["menu-item-checked:check"] },
   { group: "menu-focus-ring", browsers: "chromium webkit", checks: ["menu-focus-ring:check"] },
-  { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check"] },
+  { group: "menu-submenu-state", browsers: "chromium firefox webkit", checks: ["menu-submenu-state:check", "menu-setitems-listeners:check"] },
   { group: "menu-drifts", browsers: "chromium webkit", checks: ["menu-drifts:check", "menu-role-name:check", "menu-section-label:check", "menu-opening-focus:check", "menu-horizontal:check", "menu-owned-icon-button:check", "menu-trailing-icon:check", "menu-m3-geometry:check", "menu-dense-padding:check", "menu-visible-startup:check", "menu-item-inset:check"] },
   { group: "fab-menu-ripple", browsers: "chromium", checks: ["fab-menu-ripple:check"] },
   { group: "fab-menu-position", browsers: "chromium", checks: ["fab-menu-position:check"] },
