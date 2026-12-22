@@ -238,4 +238,35 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
     // single-axis vertical: a's bottom corners tighten, b's top corners tighten
     tight(a, "es"); tight(a, "ee"); tight(b, "ss"); tight(b, "se");
   });
+
+  test("setting or clearing rows after mount rebuilds the row slots", async () => {
+    const group = document.createElement("m-text-field-group");
+    const card = makeField();
+    const mm = makeField();
+    const cvc = makeField();
+    group.append(card, mm, cvc);
+    document.body.appendChild(group);
+    await Promise.resolve();
+
+    const root = group.shadowRoot?.querySelector("[role='group']") as HTMLElement;
+    const slot = group.shadowRoot?.querySelector("slot") as HTMLSlotElement;
+    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
+    expect(slot.style.display).toBe("");
+
+    group.setAttribute("rows", "1,2");
+    await Promise.resolve();
+    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(2);
+    expect(card.getAttribute("slot")).toBe("row-0");
+    expect(mm.getAttribute("slot")).toBe("row-1");
+    expect(slot.style.display).toBe("none");
+    tight(card, "es"); tight(card, "ee");
+
+    group.removeAttribute("rows");
+    await Promise.resolve();
+    expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
+    expect(card.getAttribute("slot")).toBeNull();
+    expect(slot.style.display).toBe("");
+    // back to single-axis vertical: card bottom, MM top+bottom, CVC top tighten
+    tight(card, "es"); tight(card, "ee"); tight(mm, "ss"); tight(cvc, "ss");
+  });
 });

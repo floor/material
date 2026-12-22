@@ -129,6 +129,7 @@ const syncCorners = (
 };
 
 const syncHandlers = new WeakMap<HTMLElement, () => void>();
+const rebindHandlers = new WeakMap<HTMLElement, () => void>();
 const nameObservers = new WeakMap<HTMLElement, MutationObserver[]>();
 
 const labelRoot = (host: HTMLElement): Document | ShadowRoot => host.getRootNode() as Document | ShadowRoot;
@@ -199,7 +200,9 @@ const textFieldGroupSpec = {
     rows: {
       type: "string",
       update: (_c, _v, host) => {
-        syncHandlers.get(host)?.();
+        // Setting or clearing rows after mount rebuilds the row slots, not
+        // just the corners.
+        rebindHandlers.get(host)?.();
       },
     },
     "aria-label": {
@@ -298,10 +301,12 @@ const textFieldGroupSpec = {
       buildRowSlots(activeRows);
       // With rows active the default slot is hidden and children carry slot
       // names, so assignedElements on it would come back empty; the light
-      // children in order are the source of truth in both layouts.
-      const assigned = !activeRows && typeof slot.assignedElements === "function"
+      // children in order are the source of truth in both layouts. Where slot
+      // assignment is not implemented (test DOMs) they are the only source.
+      const fromSlot = !activeRows && typeof slot.assignedElements === "function"
         ? slot.assignedElements({ flatten: true })
-        : Array.from(host.children);
+        : [];
+      const assigned = fromSlot.length > 0 ? fromSlot : Array.from(host.children);
       const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
       if (rowSlots.length && activeRows) {
         let index = 0;
@@ -344,12 +349,14 @@ const textFieldGroupSpec = {
     };
 
     syncHandlers.set(host, sync);
+    rebindHandlers.set(host, rebind);
     slot.addEventListener("slotchange", rebind);
     rebind();
 
     return () => {
       disposed = true;
       syncHandlers.delete(host);
+      rebindHandlers.delete(host);
       disconnectNameObservers(host);
       slot.removeEventListener("slotchange", rebind);
       for (const observer of observers) observer.disconnect();
