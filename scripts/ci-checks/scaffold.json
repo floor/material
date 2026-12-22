@@ -11,6 +11,7 @@
     "scaffold-server:check",
     "scaffold-split-pane:check",
     "scaffold-third-pane:check",
+    "scaffold-visible-change:check",
     "scaffold-webkit-zoom:check",
     "scaffold:check"
   ]

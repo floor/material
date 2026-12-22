@@ -198,7 +198,11 @@ export const createController = (
   let lastSize: ScaffoldSize | null = null;
   let lastFit = false;
   let lastExtra = false;
+  let lastVisible: ScaffoldPane[] | null = null;
   let reportingWidth = false;
+
+  const samePanes = (a: readonly ScaffoldPane[], b: readonly ScaffoldPane[] | null): boolean =>
+    b !== null && a.length === b.length && a.every((pane, i) => pane === b[i]);
 
   const measuredWidth = (): number => {
     const width = Number.parseFloat(getComputedStyle(panes).width);
@@ -446,12 +450,18 @@ export const createController = (
         if (!stateSeen) return;
         const pane = selected;
         const previousSize = lastSize;
-        const visiblePanes = previousSize !== null && (fit !== lastFit || extra !== lastExtra)
-          ? (fit ? [...order, ...(extra ? ["extra"] as const : [])] : [pane])
+        // The event's visible list comes from the same function as
+        // getVisible(), and is compared before dispatch: the event fires only
+        // when what is rendered actually changed (#2114). Fit stays a separate
+        // value, for the drag handle.
+        const nextVisible = visible();
+        const visiblePanes = previousSize !== null && !samePanes(nextVisible, lastVisible)
+          ? nextVisible
           : null;
         lastSize = size;
         lastFit = fit;
         lastExtra = extra;
+        lastVisible = nextVisible;
         reportingWidth = true;
         try {
           if (size !== previousSize) owner.sized?.(size);
