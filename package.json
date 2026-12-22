@@ -785,6 +785,7 @@
     "text-field-pressed-state:check": "bunx --bun playwright test browser-checks/text-field-pressed-state.pw.ts && bunx --bun playwright test browser-checks/text-field-focus-tokens.pw.ts",
     "text-field-suggestions:check": "bunx --bun playwright test browser-checks/text-field-suggestions.pw.ts",
     "text-field-preupgrade:check": "bunx --bun playwright test browser-checks/text-field-select-preupgrade.pw.ts && bunx --bun playwright test browser-checks/text-field-ssr-notch.pw.ts && bunx --bun playwright test browser-checks/text-field-label-typography.pw.ts",
+    "text-field-counter-a11y:check": "bunx --bun playwright test browser-checks/text-field-counter-a11y.pw.ts",
     "text-field-error-alert:check": "bunx --bun playwright test browser-checks/text-field-error-alert.pw.ts",
     "text-field-submit-invalid:check": "bunx --bun playwright test browser-checks/text-field-submit-invalid.pw.ts",
     "modal-focus-trap:check": "bunx --bun playwright test browser-checks/modal-focus-trap.pw.ts",
