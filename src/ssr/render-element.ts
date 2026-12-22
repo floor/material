@@ -6,7 +6,7 @@ import { renderFabMenu } from "./fab-menu";
 import { stampDeclaredFocus } from "../elements/keep-declarations";
 import { createElementClass, type ElementSpec, type ElementComponent } from "../elements/define";
 import { isFallbackStyle, RENDERED_HOST_ATTRIBUTE } from "../elements/styles";
-import { stylesheetBase, type StyleOptions } from "../core/dom/stylesheet-options";
+import { stylesheetBase, type StyleOptions } from "../core/dom/stylesheet-options.js";
 import { getComponentDefaults } from "../core/config/global";
 import { setHTML } from "../core/dom/html";
 import { renderOpenMenu } from "./menu";
