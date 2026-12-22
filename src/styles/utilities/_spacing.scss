@@ -1,5 +1,6 @@
 // src/styles/utilities/_spacing.scss
 @use '../abstract/base' as base;
+@use '../abstract/variables' as v;
 @use 'sass:map';
 
 $prefix: base.$prefix;
@@ -104,14 +105,9 @@ $spacing-scale: (
   }
 }
 
-// Responsive margin utilities for common breakpoints
-@each $breakpoint in (sm, md, lg, xl) {
-  @media (min-width: map.get((
-    sm: 600px,
-    md: 960px,
-    lg: 1280px,
-    xl: 1920px
-  ), $breakpoint)) {
+// Responsive margin utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
+@each $bp in v.$legacy-breakpoints {
+  @media (min-width: v.breakpoint($bp)) {
     @each $key, $value in (
       '0': 0,
       '4': 16px,
@@ -121,16 +117,16 @@ $spacing-scale: (
       '12': 48px,
       'auto': auto
     ) {
-      .#{$prefix}-#{$breakpoint}:m-#{$key} {
+      .#{$prefix}-#{$bp}\:m-#{$key} {
         margin: $value;
       }
-      
-      .#{$prefix}-#{$breakpoint}:mx-#{$key} {
+
+      .#{$prefix}-#{$bp}\:mx-#{$key} {
         margin-left: $value;
         margin-right: $value;
       }
-      
-      .#{$prefix}-#{$breakpoint}:my-#{$key} {
+
+      .#{$prefix}-#{$bp}\:my-#{$key} {
         margin-top: $value;
         margin-bottom: $value;
       }

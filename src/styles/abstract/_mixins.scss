@@ -348,13 +348,13 @@ $sheet-overshoot-guard: 32px;
 }
 
 @mixin breakpoint-down($size) {
-  @media (max-width: f.get-breakpoint($size) - 1) {
+  @media (width < #{f.get-breakpoint($size)}) {
     @content;
   }
 }
 
 @mixin breakpoint-between($min, $max) {
-  @media (min-width: f.get-breakpoint($min)) and (max-width: f.get-breakpoint($max) - 1) {
+  @media (#{f.get-breakpoint($min)} <= width < #{f.get-breakpoint($max)}) {
     @content;
   }
 }
@@ -632,5 +632,60 @@ $sheet-overshoot-guard: 32px;
   -webkit-tap-highlight-color: transparent;
   @if $touch-action != null {
     touch-action: $touch-action;
+  }
+}
+
+// M3 window size class names accepted by container queries in `m.breakpoint()`.
+// Width values live exclusively in `v.$breakpoints` (never copied here).
+$_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large');
+
+// Responsive width query from `v.$breakpoints` (distinct from `v.breakpoint()`
+// value lookup and the legacy viewport-only `breakpoint-up`/`breakpoint-down`
+// mixins).
+//
+// M3 window size classes (https://m3.material.io/foundations/layout/breakpoints/overview,
+// read 2026-12-22): compact (< 600dp), medium (600–839dp), expanded (840–1199dp),
+// large (1200–1599dp), extra-large (>= 1600dp).
+//
+// Defaults to `$of: pane`, querying the scaffold pane container by name
+// (`@container #{base.$prefix}-scaffold-pane (width >= <width>)`) so an
+// unnamed container (such as a card in between) cannot intercept the query,
+// and with no pane above nothing matches (compact form applies).
+// - `$of: pane` (default): `@container #{base.$prefix}-scaffold-pane (...)`
+// - `$of: frame`: `@container #{base.$prefix}-scaffold-frame (...)`
+// - `$of: panes`: `@container #{base.$prefix}-scaffold-panes (...)`
+// - `$of: <name>`: `@container <name> (...)` for an app's own named container
+// - `$of: viewport`: `@media (width >= <width>)` (accepts M3 names and legacy
+//   `xs`/`sm`/`md`/`lg`/`xl` aliases)
+// Container forms accept only the five M3 names (`compact`..`extra-large`).
+@mixin breakpoint($class, $of: pane) {
+  @if $of == null or $of == '' or $of == container or $of == 'container' {
+    @error "m.breakpoint() requires a named container ($of: pane, frame, panes, or a container name) or $of: viewport.";
+  }
+  $key: '#{$class}';
+  @if not map.has-key(v.$breakpoints, $key) {
+    @error "Unknown breakpoint '#{$class}'. Expected one of: #{map.keys(v.$breakpoints)}.";
+  }
+  $width: map.get(v.$breakpoints, $key);
+  $threshold: if($width == 0, 0px, $width);
+  @if $of == viewport or $of == 'viewport' {
+    @media (width >= #{$threshold}) {
+      @content;
+    }
+  } @else {
+    @if not list.index($_m3-breakpoint-names, $key) {
+      @error "Container queries in m.breakpoint() accept only M3 size classes (#{$_m3-breakpoint-names}); '#{$class}' is viewport-only (pass $of: viewport).";
+    }
+    $target: $of;
+    @if $of == pane or $of == 'pane' {
+      $target: '#{base.$prefix}-scaffold-pane';
+    } @else if $of == frame or $of == 'frame' {
+      $target: '#{base.$prefix}-scaffold-frame';
+    } @else if $of == panes or $of == 'panes' {
+      $target: '#{base.$prefix}-scaffold-panes';
+    }
+    @container #{$target} (width >= #{$threshold}) {
+      @content;
+    }
   }
 }

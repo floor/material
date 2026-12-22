@@ -31,13 +31,7 @@ $defaults: (
   'grid-gap': 16px,
   'grid-min': 200px,
   'grid-columns': 12,
-  'breakpoints': (
-    'xs': 0,
-    'sm': 600px,
-    'md': 960px,
-    'lg': 1280px,
-    'xl': 1920px
-  )
+  'breakpoints': v.$breakpoints
 );
 
 // ----------------------------------------
@@ -53,21 +47,21 @@ $defaults: (
   padding-right: map.get($defaults, 'gap');
   box-sizing: border-box;
   
-  // Different container sizes
+  // Different container sizes (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
   &--sm {
-    max-width: 600px;
+    max-width: v.breakpoint('sm');
   }
-  
+
   &--md {
-    max-width: 960px;
+    max-width: v.breakpoint('md');
   }
-  
+
   &--lg {
-    max-width: 1280px;
+    max-width: v.breakpoint('lg');
   }
-  
+
   &--xl {
-    max-width: 1920px;
+    max-width: v.breakpoint('xl');
   }
   
   &--fluid {
@@ -75,20 +69,20 @@ $defaults: (
   }
   
   // Mobile padding adjustments
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     padding-left: 12px;
     padding-right: 12px;
   }
   
   // Mobile width options
   &--mobile-narrow {
-    @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+    @media (width < #{v.breakpoint('medium')}) {
       max-width: 90%;
     }
   }
   
   &--mobile-full {
-    @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+    @media (width < #{v.breakpoint('medium')}) {
       padding-left: 0;
       padding-right: 0;
     }
@@ -265,14 +259,13 @@ $defaults: (
   }
   
   // Responsive width items
-  @each $bp, $width in map.get($defaults, 'breakpoints') {
-    @if $bp != 'xs' {
-      @for $i from 1 through 12 {
-        > .#{$layout}__item--#{$bp}-#{$i} {
-          @media (min-width: $width) {
-            flex: 0 0 auto;
-            width: calc(#{math.div($i, 12) * 100%} - (#{map.get($defaults, 'row-gap')} * #{math.div(12 - $i, 12)}));
-          }
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
+    @for $i from 1 through 12 {
+      > .#{$layout}__item--#{$bp}-#{$i} {
+        @media (min-width: $width) {
+          flex: 0 0 auto;
+          width: calc(#{math.div($i, 12) * 100%} - (#{map.get($defaults, 'row-gap')} * #{math.div(12 - $i, 12)}));
         }
       }
     }
@@ -327,13 +320,12 @@ $defaults: (
   }
   
   // Responsive column counts
-  @each $bp, $width in map.get($defaults, 'breakpoints') {
-    @if $bp != 'xs' {
-      @for $i from 1 through 6 {
-        &-#{$bp}-cols-#{$i} {
-          @media (min-width: $width) {
-            grid-template-columns: repeat($i, 1fr);
-          }
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
+    @for $i from 1 through 6 {
+      &-#{$bp}-cols-#{$i} {
+        @media (min-width: $width) {
+          grid-template-columns: repeat($i, 1fr);
         }
       }
     }
@@ -426,13 +418,12 @@ $defaults: (
   }
   
   // Responsive item spans
-  @each $bp, $width in map.get($defaults, 'breakpoints') {
-    @if $bp != 'xs' {
-      @for $i from 1 through 12 {
-        > .#{$layout}__item--#{$bp}-span-#{$i} {
-          @media (min-width: $width) {
-            grid-column: span $i;
-          }
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
+    @for $i from 1 through 12 {
+      > .#{$layout}__item--#{$bp}-span-#{$i} {
+        @media (min-width: $width) {
+          grid-column: span $i;
         }
       }
     }
@@ -480,18 +471,17 @@ $defaults: (
 // ----------------------------------------
 
 // Hide on specific breakpoints
-@each $bp, $width in map.get($defaults, 'breakpoints') {
-  @if $bp != 'xs' {
-    .#{$layout}--hide-#{$bp}-up {
-      @media (min-width: $width) {
-        display: none !important;
-      }
+@each $bp in v.$legacy-breakpoints {
+  $width: v.breakpoint($bp);
+  .#{$layout}--hide-#{$bp}-up {
+    @media (min-width: $width) {
+      display: none !important;
     }
-    
-    .#{$layout}--hide-#{$bp}-down {
-      @media (max-width: $width - 1px) {
-        display: none !important;
-      }
+  }
+
+  .#{$layout}--hide-#{$bp}-down {
+    @media (width < #{$width}) {
+      display: none !important;
     }
   }
 }
@@ -499,7 +489,7 @@ $defaults: (
 // Mobile-specific layouts - now redundant as stacking is default behavior
 // These are kept for backward compatibility
 .#{$layout}--stack-mobile {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -516,7 +506,7 @@ $defaults: (
 }
 
 .#{$layout}--row-mobile-scroll {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -569,7 +559,7 @@ $defaults: (
 
 // Touch-friendly spacing
 .#{$layout}--touch-friendly {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     > * {
       min-height: 44px; // Minimum recommended touch target size
       margin-bottom: 12px; // Ensure adequate spacing between touch targets
