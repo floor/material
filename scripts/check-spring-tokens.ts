@@ -881,7 +881,7 @@ async function assertPacked(): Promise<void> {
       .replace('"components/navigation-rail"', '"material/src/styles/components/navigation-rail"')
       .replace('"components/fab-menu"', '"material/src/styles/components/fab-menu"'));
     assert.equal(packedOn, compile(on));
-    assert.equal(declarations(packedOn).size, 13);
+    assert.equal(declarations(packedOn).size, 19);
     assert.match(flat(packedOn), new RegExp(escapeRegExp(RAIL_MIDPOINT)));
     assert.match(flat(packedOn), new RegExp(escapeRegExp(FAB_DELAY)));
   } finally {
