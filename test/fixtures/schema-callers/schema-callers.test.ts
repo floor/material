@@ -106,6 +106,16 @@ describe("schema caller fixtures (#2102)", () => {
       (f) => f.id === "form-layout-with-factories",
     );
     expect(form?.coverage).toBe("partial");
+    expect(form?.expectedDom.attrs).toEqual({
+      method: "POST",
+      autocomplete: "off",
+    });
+    expect(form?.expectedTeardown?.destroysComponents).toEqual([
+      "info.username",
+      "info.weight",
+      "cancel",
+      "submit",
+    ]);
     expect(form?.expectedTeardown?.removesRoot).toBe(false);
     expect(form?.expectedTeardown?.remainingParentChildren).toBe(2);
     expect(form?.expectedFormTeardown?.destroysFields).toEqual([
@@ -113,8 +123,8 @@ describe("schema caller fixtures (#2102)", () => {
       "weight",
     ]);
     expect(form?.expectedFormTeardown?.destroysControls).toEqual([
-      "cancel",
       "submit",
+      "cancel",
     ]);
     expect(form?.expectedFormTeardown?.removesFormContainer).toBe(true);
     expect(form?.expectedFormTeardown?.remainingHostChildren).toBe(0);
