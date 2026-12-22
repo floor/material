@@ -262,8 +262,9 @@ export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
 export type ScaffoldPaneResizeEvent = CustomEvent<ScaffoldPaneResizeDetail>;
 
 export interface ScaffoldElement extends HTMLElement {
-  /** The layout, reflected by the `layout` attribute. */
-  layout: ScaffoldLayout;
+  /** The layout, reflected by the `layout` attribute (accepts a preset name or `LayoutDefinition`). */
+  get layout(): ScaffoldLayout;
+  set layout(value: ScaffoldLayout | LayoutDefinition);
   /** The selected pane. Writing it, or the `pane` attribute, changes it without asking and without an event. */
   pane: ScaffoldPane;
   /** The side of the supporting pane. The `supporting-position` attribute. */

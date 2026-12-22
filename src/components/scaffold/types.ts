@@ -1,4 +1,5 @@
 // src/components/scaffold/types.ts
+import type { LayoutDefinition } from "./layouts";
 
 /** The layouts a scaffold arranges its panes in. */
 export type ScaffoldLayout = "list-detail" | "supporting-pane" | "split-pane" | "feed" | "single-pane";
@@ -101,8 +102,8 @@ export interface ScaffoldEvents {
 }
 
 export interface ScaffoldConfig {
-  /** A value that is not a layout is taken as the default. @default "list-detail" */
-  layout?: ScaffoldLayout;
+  /** A preset name or `LayoutDefinition` (default `"list-detail"`). @default "list-detail" */
+  layout?: ScaffoldLayout | LayoutDefinition;
   /** The bar above the panes, such as an app bar */
   top?: HTMLElement;
   /** The bar under the panes, such as a navigation bar */

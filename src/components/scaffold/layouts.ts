@@ -72,6 +72,15 @@ const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
 const TOP_KEYS = new Set(["panes", "home", "shows"]);
 const PANE_KEYS = new Set(["name", "width", "priority", "adapt", "label"]);
 const SHOWS_KEYS = new Set(["two", "three"]);
+const RESERVED_PANE_NAMES = new Set([
+  "top",
+  "bottom",
+  "leading",
+  "trailing",
+  "top-rail",
+  "bottom-rail",
+  "extra",
+]);
 const PANE_NAME_RE = /^[a-z][a-z0-9-]*$/;
 
 /** Every definition created by `defineLayout` or a built-in preset. */
@@ -132,8 +141,14 @@ const buildLayout = <const Name extends string>(
     assertKnownKeys(raw, PANE_KEYS, `scaffold layout pane at index ${index}`);
 
     const name = raw.name;
-    if (typeof name !== "string" || !PANE_NAME_RE.test(name)) {
-      throw new TypeError(`Invalid scaffold pane name: ${String(name)}`);
+    if (
+      typeof name !== "string" ||
+      !PANE_NAME_RE.test(name) ||
+      RESERVED_PANE_NAMES.has(name) ||
+      name.endsWith("-top") ||
+      name.endsWith("-bottom")
+    ) {
+      throw new TypeError(`Invalid or reserved scaffold pane name: ${String(name)}`);
     }
     if (seen.has(name)) {
       throw new TypeError(`Duplicate scaffold pane name: ${name}`);
@@ -275,7 +290,12 @@ const buildLayout = <const Name extends string>(
  */
 export const defineLayout = <const Name extends string>(
   input: LayoutInput<Name>,
-): LayoutDefinition<Name> => buildLayout(input);
+): LayoutDefinition<Name> => {
+  if (typeof input === "object" && input !== null && PRESET_NAME_BY_DEF.has(input as LayoutDefinition)) {
+    return input as LayoutDefinition<Name>;
+  }
+  return buildLayout(input);
+};
 
 /**
  * Internal normalizer for custom layout definitions (used by step 2 and
@@ -385,13 +405,13 @@ export const controlledPaneOfDef = <Name extends string>(def: LayoutDefinition<N
  * Accepts only `defineLayout` output for object inputs; refuses plain objects.
  */
 export const resolveLayout = (
-  layout: ScaffoldLayout | LayoutDefinition<ScaffoldPane> | string | null | undefined,
+  layout: ScaffoldLayout | LayoutDefinition | string | null | undefined,
 ): LayoutDefinition<ScaffoldPane> => {
   if (typeof layout === "object" && layout !== null) {
     if (!DEFINED_LAYOUTS.has(layout)) {
       throw new TypeError("Scaffold layout definition must be created with defineLayout()");
     }
-    return layout;
+    return layout as LayoutDefinition<ScaffoldPane>;
   }
   return isPresetLayout(layout) ? PRESET_LAYOUTS[layout] : PRESET_LAYOUTS["list-detail"];
 };

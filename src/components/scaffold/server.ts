@@ -35,7 +35,7 @@ import type { ScaffoldPane } from "./types";
  * omit it.
  */
 export interface ScaffoldRenderAttributes {
-  readonly layout?: string | LayoutDefinition | null | undefined;
+  readonly layout?: string | number | boolean | LayoutDefinition | null | undefined;
   readonly [name: string]: string | number | boolean | LayoutDefinition | null | undefined;
 }
 
@@ -115,8 +115,8 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
       }
       continue;
     }
-    if (name === "layout") {
-      const text = serializeLayout(value as string | LayoutDefinition);
+    if (name === "layout" && typeof value === "object") {
+      const text = serializeLayout(value as LayoutDefinition);
       if (text === undefined) continue;
       if (text.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
       values.set(name, text);

@@ -1683,6 +1683,13 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition",
+      "ScaffoldLayout"
+    ]
+  },
   "ScaffoldConfig.snapAnchors": {
     "kind": "union",
     "members": [
@@ -1855,7 +1862,9 @@
     "kind": "union",
     "members": [
       "LayoutDefinition",
+      "boolean",
       "null",
+      "number",
       "string",
       "undefined"
     ]

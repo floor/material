@@ -5,6 +5,7 @@
 // identity-only resolveLayout, and single wire form serializeLayout().
 import { describe, expect, test } from "bun:test";
 import {
+  createScaffold,
   defineLayout,
   feed,
   listDetail,
@@ -12,7 +13,9 @@ import {
   singlePane,
   splitPane,
   supportingPane,
+  type ScaffoldLayout,
 } from "../../../src/components/scaffold";
+import type { ScaffoldElement } from "../../../src/components/scaffold/element";
 import {
   breakpointPx,
   controlledPaneOfDef,
@@ -213,11 +216,14 @@ describe("scaffold layouts as data (§13a)", () => {
       ],
     })).toThrow(TypeError);
 
-    // Name must be a present lowercase string (no coercion)
+    // Name must be a present lowercase string and not a reserved region/slot/suffix (§12)
     expect(() => defineLayout({ panes: [{ name: undefined as unknown as string, width: "flex" }] })).toThrow(TypeError);
     expect(() => defineLayout({ panes: [{ name: 123 as unknown as string, width: "flex" }] })).toThrow(TypeError);
     expect(() => defineLayout({ panes: [{ name: "Main", width: "flex" }] })).toThrow(TypeError);
     expect(() => defineLayout({ panes: [{ name: "a b", width: "flex" }] })).toThrow(TypeError);
+    for (const reserved of ["top", "bottom", "leading", "trailing", "top-rail", "bottom-rail", "extra", "main-top", "detail-bottom"]) {
+      expect(() => defineLayout({ panes: [{ name: reserved, width: "flex" }] })).toThrow(TypeError);
+    }
     expect(() => defineLayout({
       panes: [
         { name: "main", width: "flex" },
@@ -282,7 +288,14 @@ describe("scaffold layouts as data (§13a)", () => {
     })).toThrow(RangeError);
   });
 
-  test("defineLayout refuses custom layouts until step 2 lands", () => {
+  test("defineLayout returns known presets unchanged by identity and refuses custom layouts until step 2 lands", () => {
+    // All five stock presets round-trip by identity
+    expect(defineLayout(listDetail)).toBe(listDetail);
+    expect(defineLayout(supportingPane)).toBe(supportingPane);
+    expect(defineLayout(splitPane)).toBe(splitPane);
+    expect(defineLayout(feed)).toBe(feed);
+    expect(defineLayout(singlePane)).toBe(singlePane);
+
     // 1-pane custom layout
     expect(() => defineLayout({
       panes: [{ name: "custom", width: "flex" }],
@@ -369,12 +382,27 @@ describe("scaffold layouts as data (§13a)", () => {
     // Forged plain objects are refused
     expect(() => serializeLayout({ panes: [{ name: "a", width: "flex" }], home: "a", shows: {} } as unknown as Parameters<typeof serializeLayout>[0])).toThrow(TypeError);
 
-    // Server writer calls serializeLayout() for both preset and custom definitions (escaped once)
+    // Server writer calls serializeLayout() for definitions (escaped once) and preserves 3.x scalar handling
     registerStyles({ scaffold: "" });
     const presetHtml = renderScaffold({ layout: supportingPane });
     expect(presetHtml).toContain('layout="supporting-pane"');
     expect(presetHtml).toContain('data-supporting="trailing"');
     const customHtml = renderScaffold({ layout: a });
     expect(customHtml).toContain('layout="{&quot;panes&quot;:');
+    expect(renderScaffold({ layout: true })).toContain('layout=""');
+    expect(renderScaffold({ layout: 123 })).toContain('layout="123"');
+  });
+
+  test("TS consumer calls accept preset LayoutDefinition values without casts", () => {
+    // Factory, element, and server consumer calls type-check with a preset LayoutDefinition (no casts)
+    const checkFactoryTyping = () => createScaffold({ layout: supportingPane });
+    const checkElementTyping = (el: ScaffoldElement): ScaffoldLayout => {
+      el.layout = supportingPane;
+      el.layout = "list-detail";
+      return el.layout;
+    };
+    expect(typeof checkFactoryTyping).toBe("function");
+    expect(typeof checkElementTyping).toBe("function");
+    expect(renderScaffold({ layout: supportingPane })).toContain('layout="supporting-pane"');
   });
 });
