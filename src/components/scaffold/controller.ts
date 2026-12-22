@@ -27,7 +27,7 @@ export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = Object.fromEntries(
 const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
 const geometryByRoot = new WeakMap<HTMLElement, LayoutGeometry>();
 const samePanes = (before: readonly string[], after: readonly string[]): boolean =>
-  before.length === after.length && after.every(name => before.includes(name));
+  before.length === after.length && after.every((name, index) => name === before[index]);
 
 export const geometryOf = (root: HTMLElement): LayoutGeometry | undefined => geometryByRoot.get(root);
 
@@ -251,7 +251,7 @@ export const createController = <Name extends string>(
     // already in progress is reported by the observer with the new selection.
     const hasLayout = laidOut();
     if (!hasLayout && lastVisible !== null) selectedWhileHidden = true;
-    const updateSample = !reportingWidth && lastVisible !== null && hasLayout && (report || samePanes(lastVisible, visible()));
+    const updateSample = lastVisible !== null && hasLayout && ((report && !reportingWidth) || samePanes(lastVisible, visible()));
     selected = next;
     // The first selection change enables the entering pane's transition.
     root.setAttribute("data-moved", "");
@@ -259,7 +259,7 @@ export const createController = <Name extends string>(
     const shown = report ? visible() : undefined;
     if (updateSample) {
       lastVisible = shown ?? visible();
-      if (shown) {
+      if (shown && !reportingWidth) {
         const style = getComputedStyle(state);
         lastFit = readFit(style);
         lastExtra = readExtra(style);
@@ -268,7 +268,7 @@ export const createController = <Name extends string>(
     // The owner's callback can re-enter through the reflected attribute.
     owner.selected?.(next);
     if (!destroyed) followFocus(focusedPane());
-    if (!destroyed && shown) owner.changed(next, shown);
+    if (!destroyed && shown) owner.changed(next, shown.slice());
   };
 
   const known = (next: Name): boolean => {
@@ -495,7 +495,7 @@ export const createController = <Name extends string>(
           followFocus(focusedPane());
           if (destroyed) return;
           if (previousSize !== null && size !== previousSize) owner.resized(size);
-          if (!destroyed && changed) owner.changed(pane, shown);
+          if (!destroyed && changed) owner.changed(pane, shown.slice());
         } finally {
           reportingWidth = false;
         }
@@ -564,6 +564,12 @@ export const createController = <Name extends string>(
       if (next === side) return;
       side = next;
       order = paneOrder(plan, side);
+      if (lastVisible) {
+        // A side change is silent. Reorder the cached panes without sampling
+        // any visibility change a pending width report still needs to see.
+        const previous = lastVisible;
+        lastVisible = [...order, "extra" as const].filter(pane => previous.includes(pane));
+      }
       // The order in the document is the order on screen, so one of the two
       // cells moves: the one that does not hold focus, because a node taken out
       // of the tree and put back loses the focus inside it. A moved scroller
