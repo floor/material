@@ -745,10 +745,11 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         }
         return parts as CaseResult["parts"];
       });
-      // Serialize pointer-pressed/dragged states per WebKit browser instance so
-      // concurrent theme tabs in the same WebKit browser do not race on :active.
+      // Serialize pointer-pressed/dragged states per non-Chromium browser
+      // instance (WebKit and Firefox) so concurrent theme tabs in the same
+      // browser do not race on :active. Chromium is 0/50 without the lock.
       const browser = page.context().browser();
-      const parts = (state === "pressed" || state === "dragged") && browser?.browserType().name() === "webkit"
+      const parts = (state === "pressed" || state === "dragged") && browser?.browserType().name() !== "chromium"
         ? await withPointerLock(browser, runDrive)
         : await runDrive();
       if (snapshotFile && snapshot) appendFileSync(snapshotFile, JSON.stringify(snapshot) + "\n");
