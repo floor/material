@@ -366,18 +366,19 @@ export const withAPI =
     };
   };
 
-const warned = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const warnedTrailing = /*#__PURE__*/ new WeakSet<HTMLElement>();
+const warnedLeading = /*#__PURE__*/ new WeakSet<HTMLElement>();
 /** Development diagnostic, shared by the factory and its element host. */
 export const checkTrailingLabel = (element: HTMLElement): void => {
-  if (!warned.has(element)) {
-    warned.add(element);
+  if (!warnedTrailing.has(element)) {
+    warnedTrailing.add(element);
     warnDev('text-field', 'Set trailingIconLabel/trailing-icon-label');
   }
 };
 /** Development diagnostic, shared by the factory and its element host. */
 export const checkLeadingLabel = (element: HTMLElement): void => {
-  if (!warned.has(element)) {
-    warned.add(element);
+  if (!warnedLeading.has(element)) {
+    warnedLeading.add(element);
     warnDev('text-field', 'Set leadingIconLabel/leading-icon-label');
   }
 };
