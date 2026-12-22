@@ -16,7 +16,7 @@ import {
   type RunRecord,
 } from "../../scripts/gate-log";
 import { GROUPS } from "../../scripts/ci-checks";
-import { PACKAGE_JOB_CHECKS } from "../../scripts/guard-checks";
+import { guardKind, PACKAGE_CHECKS } from "../../scripts/guard-checks";
 import { parseGateLog, type MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 const RULES = JSON.parse(
@@ -61,8 +61,10 @@ describe("scripts/gate-log.ts", () => {
     expect(gateOfJob({ check: "size:check", engine: null })).toBe("package");
     expect(gateOfJob({ check: "lint", engine: null })).toBe("static");
     expect(gateOfJob({ check: "elements:check:a", engine: "chromium" })).toBe("browser");
-    for (const check of PACKAGE_JOB_CHECKS) {
+    expect(gateOfJob({ check: "release-sync:check", engine: null })).toBe("package");
+    for (const check of PACKAGE_CHECKS) {
       expect(gateOfJob({ check, engine: null })).toBe("package");
+      expect(guardKind(check)).toBe("package");
     }
     expect(declaredEnginesOfCheck("elements:check:a")).toContain("chromium");
     expect(declaredEnginesOfCheck("lint")).toEqual([]);
