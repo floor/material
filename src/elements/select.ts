@@ -36,7 +36,7 @@ import { keepingSingleControl } from "./keep";
 import createSelect from "../components/select";
 import type { MenuPosition } from "../components/menu/types";
 import { innerMenu } from "../components/menu/inner";
-import type { SelectComponent, SelectConfig, SelectOption } from "../components/select/types";
+import type { SelectComponent, SelectConfig, SelectOptionItem } from "../components/select/types";
 import type { SelectMenuVariantOwner } from "../components/select/features";
 import type { TextFieldVariant } from "../components/text-field/types";
 import {
@@ -44,9 +44,9 @@ import {
   type ElementAttributes, type ElementHost, type ElementInstance, type ElementSpec,
 } from "./define";
 
-const declaredOptions = (host: HTMLElement): SelectOption[] => {
+const declaredOptions = (host: HTMLElement): SelectOptionItem[] => {
   const optionTag = `${host.localName}-option`;
-  const options: SelectOption[] = [];
+  const options: SelectOptionItem[] = [];
   for (const child of Array.from(host.children)) {
     if (child.localName !== optionTag) continue;
     const text = child.getAttribute("label") ?? (child.textContent ?? "").trim();

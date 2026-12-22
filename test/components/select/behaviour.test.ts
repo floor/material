@@ -15,6 +15,7 @@
 // keeps the previous selection for a value no option carries, where tabs refuse
 // the first and radios clear on the second.
 import { describe, test, expect, beforeEach, mock } from 'bun:test';
+import type { SelectOption } from '../../../src/components/select/types';
 import { JSDOM } from 'jsdom';
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { url: 'http://localhost/', pretendToBeVisual: true });
 const g = globalThis as any;
@@ -133,6 +134,37 @@ describe('select', () => {
     const select = await mount({ value: 'm' });
     select.setOptions([{ id: 'xl', text: 'Extra large' }]);
     expect(select.getOptions().map((option) => option.id)).toEqual(['xl']);
+    expect(select.getValue()).toBeNull();
+  });
+
+  test('divider entries are typed without a value and skipped by getOptions and setValue', async () => {
+    const options: SelectOption[] = [
+      { id: 's', text: 'Small' },
+      { type: 'divider' },
+      { id: 'l', text: 'Large' },
+    ];
+    // @ts-expect-error a divider carries no value
+    const dividerWithValue: SelectOption = { type: 'divider', value: 'x' };
+    // @ts-expect-error a divider carries no id
+    const dividerWithId: SelectOption = { type: 'divider', id: 'sep' };
+    // @ts-expect-error a divider carries no text
+    const dividerWithText: SelectOption = { type: 'divider', text: 'Sep' };
+    void dividerWithValue;
+    void dividerWithId;
+    void dividerWithText;
+
+    const select = await mount({ options });
+    expect(select.getOptions().map((option) => option.id)).toEqual(['s', 'l']);
+    select.setValue('l');
+    expect(select.getValue()).toBe('l');
+
+    const withStrayId = [
+      { id: 's', text: 'Small' },
+      { type: 'divider', id: 'sep', text: 'Sep' } as unknown as SelectOption,
+    ];
+    select.setOptions(withStrayId);
+    expect(select.getOptions().map((option) => option.id)).toEqual(['s']);
+    select.setValue('sep');
     expect(select.getValue()).toBeNull();
   });
 

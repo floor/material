@@ -903,12 +903,22 @@
     "status": "public"
   },
   {
+    "name": "SelectDivider",
+    "kind": "type",
+    "status": "public"
+  },
+  {
     "name": "SelectEvent",
     "kind": "type",
     "status": "public"
   },
   {
     "name": "SelectOption",
+    "kind": "type",
+    "status": "public"
+  },
+  {
+    "name": "SelectOptionItem",
     "kind": "type",
     "status": "public"
   },

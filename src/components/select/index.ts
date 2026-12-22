@@ -21,6 +21,8 @@ export type {
   SelectVariant,
   SelectComponent,
   SelectOption,
+  SelectOptionItem,
+  SelectDivider,
   SelectEvent,
   SelectChangeEvent
 } from './types';

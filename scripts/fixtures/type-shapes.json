@@ -2134,6 +2134,13 @@
       "string"
     ]
   },
+  "SelectOption": {
+    "kind": "union",
+    "members": [
+      "SelectDivider",
+      "SelectOptionItem"
+    ]
+  },
   "SelectVariant": {
     "kind": "union",
     "members": [
