@@ -60,7 +60,7 @@ ${content} {
   }
 }
 `;
-const frameCss = "display:block;container-type:inline-size;height:300px;width:600px";
+const frameCss = "display:block;container:mtrl-scaffold-frame / inline-size;height:300px;width:600px";
 test("scaffold frame", async ({ launchBrowser, browserName }) => {
 const engine = { name: () => browserName };
 const failures: string[] = [];
