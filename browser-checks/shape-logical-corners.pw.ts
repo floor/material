@@ -73,6 +73,28 @@ async function runInBrowser(browser: Browser) {
     </div>
   </div>
 
+  <!-- Closed drawers in LTR, self dir="rtl", and CSS direction: rtl -->
+  <div id="drawer-closed-ltr-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start" dir="ltr">
+    <div class="mtrl-drawer__sheet"></div>
+  </div>
+  <div id="drawer-closed-ltr-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end" dir="ltr">
+    <div class="mtrl-drawer__sheet"></div>
+  </div>
+  <div id="drawer-closed-self-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start" dir="rtl">
+    <div class="mtrl-drawer__sheet"></div>
+  </div>
+  <div id="drawer-closed-self-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end" dir="rtl">
+    <div class="mtrl-drawer__sheet"></div>
+  </div>
+  <div style="direction: rtl">
+    <div id="drawer-closed-css-rtl-start" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--start">
+      <div class="mtrl-drawer__sheet"></div>
+    </div>
+    <div id="drawer-closed-css-rtl-end" class="mtrl-drawer mtrl-drawer--modal mtrl-drawer--end">
+      <div class="mtrl-drawer__sheet"></div>
+    </div>
+  </div>
+
   <!-- Side sheet modal start/end in LTR and RTL -->
   <div id="side-ltr-end" class="mtrl-side-sheet mtrl-side-sheet--modal mtrl-side-sheet--end" dir="ltr">
     <div class="mtrl-side-sheet__container"></div>
@@ -133,6 +155,25 @@ async function runInBrowser(browser: Browser) {
     assert.deepEqual(await read("#drawer-css-rtl-start .mtrl-drawer__sheet"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
     assert.equal(await readDock("#drawer-css-rtl-end"), "left");
     assert.deepEqual(await read("#drawer-css-rtl-end .mtrl-drawer__sheet"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
+
+    const readClosedSide = (drawerSelector: string): Promise<"off-left" | "off-right" | "on-screen"> =>
+      page.evaluate((sel) => {
+        const drawer = document.querySelector(sel)!;
+        const sheet = drawer.querySelector(".mtrl-drawer__sheet")!;
+        const dr = drawer.getBoundingClientRect();
+        const sr = sheet.getBoundingClientRect();
+        if (sr.right <= dr.left + 0.5) return "off-left";
+        if (sr.left >= dr.right - 0.5) return "off-right";
+        return "on-screen";
+      }, drawerSelector);
+
+    // Closed drawers dismiss off their anchoring edge in LTR, self dir="rtl", and CSS direction: rtl
+    assert.equal(await readClosedSide("#drawer-closed-ltr-start"), "off-left");
+    assert.equal(await readClosedSide("#drawer-closed-ltr-end"), "off-right");
+    assert.equal(await readClosedSide("#drawer-closed-self-rtl-start"), "off-right");
+    assert.equal(await readClosedSide("#drawer-closed-self-rtl-end"), "off-left");
+    assert.equal(await readClosedSide("#drawer-closed-css-rtl-start"), "off-right");
+    assert.equal(await readClosedSide("#drawer-closed-css-rtl-end"), "off-left");
 
     // Side sheet modal: --end rounds inline-start, --start rounds inline-end
     assert.deepEqual(await read("#side-ltr-end .mtrl-side-sheet__container"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });

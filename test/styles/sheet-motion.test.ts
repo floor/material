@@ -92,8 +92,12 @@ describe('spring tokens', () => {
 
 describe('drawer', () => {
   test('the modal sheet opens on the spatial spring and closes on fast effects', () => {
-    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__sheet', 'transition')).toBe(on('transform', 'default-spatial'));
-    expect(value('drawer', '.mtrl-drawer__sheet', 'transition')).toBe(on('transform', 'fast-effects'));
+    expect(value('drawer', '.mtrl-drawer--open .mtrl-drawer__sheet', 'transition')).toBe(
+      `${on('transform', 'default-spatial')}, ${on('inset-inline-start', 'default-spatial')}, ${on('inset-inline-end', 'default-spatial')}`,
+    );
+    expect(value('drawer', '.mtrl-drawer__sheet', 'transition')).toBe(
+      `${on('transform', 'fast-effects')}, ${on('inset-inline-start', 'fast-effects')}, ${on('inset-inline-end', 'fast-effects')}`,
+    );
   });
 
   test('the scrim rides with the sheet', () => {
