@@ -103,7 +103,7 @@ createScaffold({ layout: inboxLayout, labels: { list: "List" } });
 // @ts-expect-error custom layouts have no optional third pane
 createScaffold({ layout: inboxLayout, panes: { extra: document.createElement("div") } });
 
-const preset = createScaffold({ layout: supportingPane, panes: { extra: document.createElement("div") } });
+const preset = createScaffold({ layout: defineLayout(supportingPane), panes: { extra: document.createElement("div") } });
 assert<Equals<ReturnType<typeof preset.getVisible>, ("main" | "supporting" | "extra")[]>>();
 
 const namedLikePreset = defineLayout({
