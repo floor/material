@@ -112,6 +112,8 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
           _els?: Array<HTMLElement & { setError?: (e: boolean, m?: string) => void }>;
           _group?: HTMLElement;
         };
+        w._fields = undefined;
+        w._els = undefined;
         if (api === "factory") {
           const fields = ["Credit card number", "MM / YY", "CVC"].map((label) => w.tfGroup.createTextField({ label }));
           const group = w.tfGroup.createTextFieldGroup({ fields, rows: [1, 2], ariaLabel: "Card" });
@@ -191,8 +193,9 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         }
         // 2dp gaps: between the rows and inside the second row.
         assertGap(`${tag} gap row0-row1`, mm!.top - card!.bottom, 2);
-        assertGap(`${tag} gap in row1`, Math.abs(cvc!.left - mm!.right), 2);
-        check(Math.abs(card!.right - cvc!.right) <= 0.5 && Math.abs(card!.left - mm!.left) <= 0.5,
+        // Inline gap between the two row-1 fields, independent of direction.
+        assertGap(`${tag} gap in row1`, Math.abs(Math.min(mm!.right, cvc!.right) - Math.max(mm!.left, cvc!.left)), 2);
+        check(Math.abs(card!.left - Math.min(mm!.left, cvc!.left)) <= 0.5 && Math.abs(card!.right - Math.max(mm!.right, cvc!.right)) <= 0.5,
           `${tag}: row edges align (card spans the full row)`);
 
         // Error case: MM / YY in error separates; card stays connected below.

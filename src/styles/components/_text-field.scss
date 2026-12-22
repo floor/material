@@ -1244,16 +1244,17 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         }
     }
 
-    // Between rows: a clean field in a row followed by a clean row tightens its
-    // block-end corners to 4dp.
-    &--rows > &__row:not(:has(.#{$component}--error)):has(+ &__row:not(:has(.#{$component}--error))) > .#{$component}:not(.#{$component}--error) {
+    // Between rows: a clean field in a row followed by a row holding a clean
+    // field tightens its block-end corners to 4dp. (:has() cannot nest, so the
+    // next row's cleanliness is matched as a descendant inside the one :has.)
+    &--rows > &__row:has(+ &__row .#{$component}:not(.#{$component}--error)) > .#{$component}:not(.#{$component}--error) {
         --#{$component}-corner-es: #{f.get-shape("extra-small")};
         --#{$component}-corner-ee: #{f.get-shape("extra-small")};
     }
 
-    // Between rows: a clean field in a clean row preceded by a clean row
-    // tightens its block-start corners to 4dp.
-    &--rows > &__row:not(:has(.#{$component}--error)) + &__row:not(:has(.#{$component}--error)) > .#{$component}:not(.#{$component}--error) {
+    // Between rows: a clean field in a row preceded by a row holding a clean
+    // field tightens its block-start corners to 4dp.
+    &--rows > &__row:has(.#{$component}:not(.#{$component}--error)) + &__row > .#{$component}:not(.#{$component}--error) {
         --#{$component}-corner-ss: #{f.get-shape("extra-small")};
         --#{$component}-corner-se: #{f.get-shape("extra-small")};
     }
