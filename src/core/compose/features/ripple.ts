@@ -55,31 +55,49 @@ export interface RippleComponent extends BaseComponent {
  */
 const RELEASE = ["pointerup", "pointercancel", "mouseleave"] as const;
 
-/**
- * For each document, the elements a ripple was mounted on in the running
- * task, each after the function that looks at it. Keyed weakly by the
- * document, so a list lasts no longer than its document where the microtask
- * never runs (a server render). Not a property of the document: a document
- * answers for the names of its forms, images and embeds ahead of anything a
- * script stored on it, so a page could take any property name.
- */
-const pending = new WeakMap<Document, ((() => boolean) | HTMLElement)[]>();
+type RippleBatch = {
+  kind: "frame" | "timer" | "microtask";
+  items: ((() => boolean) | HTMLElement)[];
+};
 
 /**
- * Looks at every element mounted in the task, then makes the static ones
- * relative: every read before any write, so the batch costs one style
- * recalculation however many elements it holds.
+ * For each document, the batches of ripple mounts waiting to be looked at,
+ * each element after the function that looks at it. Keyed weakly by the
+ * document, so a batch lasts no longer than its document where the scheduled
+ * callback never runs (a server render). Not a property of the document: a
+ * document answers for the names of its forms, images and embeds ahead of
+ * anything a script stored on it, so a page could take any property name.
  */
-const settle = (owner: Document): void => {
-  const mounted = pending.get(owner);
-  // Settled already, by a press that came before the microtask.
-  if (!mounted) return;
-  pending.delete(owner);
+const pending = new WeakMap<Document, RippleBatch[]>();
+
+/**
+ * Looks at every element of one batch, then makes the static ones relative:
+ * every read before any write, so the batch costs one style recalculation
+ * however many elements it holds.
+ */
+const settleItems = (items: ((() => boolean) | HTMLElement)[]): void => {
   const fix: HTMLElement[] = [];
-  for (let index = 0; index < mounted.length; index += 2) {
-    if ((mounted[index] as () => boolean)()) fix.push(mounted[index + 1] as HTMLElement);
+  for (let index = 0; index < items.length; index += 2) {
+    if ((items[index] as () => boolean)()) fix.push(items[index + 1] as HTMLElement);
   }
   for (const element of fix) element.style.position = "relative";
+};
+
+const settleBatch = (owner: Document, batch: RippleBatch): void => {
+  const batches = pending.get(owner);
+  const index = batches?.indexOf(batch) ?? -1;
+  if (!batches || index < 0) return;
+  batches.splice(index, 1);
+  if (!batches.length) pending.delete(owner);
+  settleItems(batch.items);
+};
+
+/** Settles every waiting batch, as a press before its scheduled callback does. */
+const settle = (owner: Document): void => {
+  const batches = pending.get(owner);
+  if (!batches) return;
+  pending.delete(owner);
+  for (const batch of batches) settleItems(batch.items);
 };
 
 export const createRipple = (config: RippleConfig = {}): RippleController => {
@@ -114,13 +132,31 @@ export const createRipple = (config: RippleConfig = {}): RippleController => {
         return view.getComputedStyle?.(element).position === "static";
       };
       // The elements mounted in one task are looked at together at its end,
-      // before the first paint.
-      let mounted = pending.get(doc);
-      if (!mounted) {
-        pending.set(doc, (mounted = []));
-        queueMicrotask(() => settle(doc));
+      // before the first paint. While the parser is building the page, each
+      // custom element it connects gets its own microtask checkpoint, so a
+      // microtask would still look at every element alone and force a style
+      // recalculation per host. Wait for the next frame instead; in a hidden
+      // tab that frame waits until the tab is shown, still before its first
+      // paint. Without a frame loop, fall back to a timer. After loading, a
+      // mount keeps its own microtask batch, so it never waits behind a
+      // parser batch's frame.
+      const kind: RippleBatch["kind"] = doc.readyState !== "loading"
+        ? "microtask"
+        : typeof view.requestAnimationFrame === "function"
+          ? "frame"
+          : typeof view.setTimeout === "function" ? "timer" : "microtask";
+      let batches = pending.get(doc);
+      let batch = batches?.find((candidate) => candidate.kind === kind);
+      if (!batch) {
+        batch = { kind, items: [] };
+        if (batches) batches.push(batch);
+        else pending.set(doc, (batches = [batch]));
+        const scheduled = batch;
+        if (kind === "frame") view.requestAnimationFrame(() => settleBatch(doc, scheduled));
+        else if (kind === "timer") view.setTimeout(() => settleBatch(doc, scheduled), 0);
+        else queueMicrotask(() => settleBatch(doc, scheduled));
       }
-      mounted.push(look, element);
+      batch.items.push(look, element);
 
       // Pointer events, so a touch shows its press while the finger is down: the ripple
       // is the press, and mousedown only fires on touch after the finger lifts.
