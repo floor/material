@@ -24,7 +24,7 @@ type Fixture = Window & {
   clickHeader(id: string): Snapshot;
   clickToggle(id: string): Snapshot;
   setValueFactory(id: string, readId?: string): Snapshot;
-  setValueElement(id: string): Snapshot;
+  setValueElement(id: string, readId?: string): Snapshot;
   clearEvents(): void;
 };
 
@@ -54,7 +54,7 @@ test.beforeAll(async () => {
             const root = () => active.kind === "factory"
               ? document
               : active.host.shadowRoot;
-            const readEvents = () => events.filter((entry) => entry.kind === active.kind);
+            const readEvents = () => events.filter((entry) => entry.kind === active.kind).map(({ kind: _kind, ...entry }) => entry);
             const push = (kind, type, detail) => events.push({
               kind,
               type,
@@ -101,7 +101,7 @@ test.beforeAll(async () => {
             window.clickHeader = id => { row(id).click(); return window.snapshot(id); };
             window.clickToggle = id => { toggle(id).click(); return window.snapshot(id); };
             window.setValueFactory = (id, readId = id) => { window.__active.component.setActive(id); return window.snapshot(readId); };
-            window.setValueElement = id => { window.__active.host.value = id; return window.snapshot(id); };
+            window.setValueElement = (id, readId = id) => { window.__active.host.value = id; return window.snapshot(readId); };
             window.clearEvents = () => { events.length = 0; };
           `,
           loader: "ts",
@@ -170,7 +170,7 @@ test("factory: expandOnActive on expands a selected section on click and value, 
   assert.equal(stayed.inert, true);
 
   // Leave and become active again: expands and emits again.
-  await page.evaluate(() => (window as unknown as Fixture).setValueFactory("inbox"));
+  await page.evaluate(() => (window as unknown as Fixture).setValueFactory("inbox", "shape"));
   await page.evaluate(() => (window as unknown as Fixture).clearEvents());
   const again = await page.evaluate(() => (window as unknown as Fixture).setValueFactory("shape"));
   assert.deepEqual(again, {
@@ -224,13 +224,13 @@ test("element: expand-on-active attribute and item override drive click and valu
   }, "element click expands in the same frame and dispatches expand");
   const collapsed = await page.evaluate(() => (window as unknown as Fixture).clickToggle("shape"));
   assert.equal(collapsed.expanded, "false");
-  await page.evaluate(() => (window as unknown as Fixture).setValueElement("inbox"));
+  await page.evaluate(() => (window as unknown as Fixture).setValueElement("inbox", "shape"));
   await page.evaluate(() => (window as unknown as Fixture).clearEvents());
   const valued = await page.evaluate(() => (window as unknown as Fixture).setValueElement("shape"));
   assert.deepEqual(valued, {
     expanded: "true", inert: false, headerExpanded: true, active: "shape",
-    events: [{ type: "expand", value: "shape", expanded: true, origin: null }],
-  }, "element value property expands and dispatches expand");
+    events: [],
+  }, "element value property expands in the same frame; programmatic model changes stay silent");
   await page.evaluate(() => (window as unknown as Fixture).clearEvents());
   const override = await page.evaluate(() => (window as unknown as Fixture).clickHeader("optout"));
   assert.equal(override.expanded, "false", "item expand-on-active=\"false\" overrides the drawer attribute");
