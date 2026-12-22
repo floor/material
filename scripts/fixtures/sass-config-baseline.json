@@ -396,7 +396,7 @@
     "core/compose/features/input.js": "f896d733d39dc911767de57690cf6d9aaaa7345397a880c18b9e879302c3f370",
     "core/compose/features/lifecycle.js": "42b40424300e7430d26de6a9daef5d3806e0d28a3a21a9b3d8def54a1643ce34",
     "core/compose/features/position.js": "37fac2a9aaae86389c76cff628fc1734c796a20519b1437ce911c3e81f2297ff",
-    "core/compose/features/ripple.js": "e78d3332b982020b24f6621570e81c09741b82801b0d2b36f2336a5c35475fb1",
+    "core/compose/features/ripple.js": "9bf7b478d9e42c563ae4b3c034725a1c6b135729c177d559b0538e920ceb9534",
     "core/compose/features/size.js": "551171dd87fa94a5105b3ae8802b8526cc462c443fbd2dabd2bbdca1a689b63d",
     "core/compose/features/style.js": "e1a324556538875b7be842a2f0b16e45eeb3f6fcc60620b7546727d523270bdf",
     "core/compose/features/text.js": "04a7bebde752ed4a5cbc64e9fba1e3e2a40a4c7a1622ba1a63b58523ccbde449",
