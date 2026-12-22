@@ -323,7 +323,7 @@ $fixed-large: v.pane-fixed-width("large");
   // upgrade in SSR, 50cqw preserves arbitrary rail widths at zoom 1.
   &[data-layout="split-pane"] > &__area > &__panes {
     display: grid;
-    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, #{$margin-medium}))));
+    grid-template-columns: #{$one-column} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium})))));
     grid-template-rows: minmax(0, 1fr);
     column-gap: #{$spacer};
 
@@ -340,7 +340,7 @@ $fixed-large: v.pane-fixed-width("large");
   }
 
   &[data-layout="split-pane"][data-resizable] > &__area > &__panes {
-    grid-template-columns: #{$one-column} #{$spacer} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - var(#{$p}-margin-trailing, #{$margin-medium}))));
+    grid-template-columns: #{$one-column} #{$spacer} minmax(0, var(#{$p}-split-secondary, calc(50cqw - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, #{$margin-medium})))));
     column-gap: 0;
   }
 
