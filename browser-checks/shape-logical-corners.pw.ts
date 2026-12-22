@@ -106,17 +106,32 @@ async function runInBrowser(browser: Browser) {
         };
       }, selector);
 
-    // LTR drawer: start rounds right (16px), end rounds left (16px), bottom rounds top (16px)
+    const readDock = (drawerSelector: string): Promise<"left" | "right"> =>
+      page.evaluate((sel) => {
+        const drawer = document.querySelector(sel)!;
+        const sheet = drawer.querySelector(".mtrl-drawer__sheet")!;
+        const dr = drawer.getBoundingClientRect();
+        const sr = sheet.getBoundingClientRect();
+        return Math.abs(sr.left - dr.left) < Math.abs(sr.right - dr.right) ? "left" : "right";
+      }, drawerSelector);
+
+    // LTR drawer: start docks left and rounds right (16px); end docks right and rounds left (16px); bottom rounds top (16px)
+    assert.equal(await readDock("#drawer-ltr-start"), "left");
     assert.deepEqual(await read("#drawer-ltr-start .mtrl-drawer__sheet"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
+    assert.equal(await readDock("#drawer-ltr-end"), "right");
     assert.deepEqual(await read("#drawer-ltr-end .mtrl-drawer__sheet"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
     assert.deepEqual(await read("#drawer-ltr-bottom .mtrl-drawer__sheet"), { tl: "16px", tr: "16px", bl: "0px", br: "0px" });
 
-    // RTL drawer (self dir="rtl"): start rounds left (inline-end), end rounds right (inline-start)
+    // RTL drawer (self dir="rtl"): start docks right and rounds left (inner); end docks left and rounds right (inner)
+    assert.equal(await readDock("#drawer-self-rtl-start"), "right");
     assert.deepEqual(await read("#drawer-self-rtl-start .mtrl-drawer__sheet"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
+    assert.equal(await readDock("#drawer-self-rtl-end"), "left");
     assert.deepEqual(await read("#drawer-self-rtl-end .mtrl-drawer__sheet"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
 
-    // RTL drawer (CSS direction: rtl): same mirrored corners without [dir="rtl"]
+    // RTL drawer (CSS direction: rtl): same mirrored docking and corners without [dir="rtl"]
+    assert.equal(await readDock("#drawer-css-rtl-start"), "right");
     assert.deepEqual(await read("#drawer-css-rtl-start .mtrl-drawer__sheet"), { tl: "16px", tr: "0px", bl: "16px", br: "0px" });
+    assert.equal(await readDock("#drawer-css-rtl-end"), "left");
     assert.deepEqual(await read("#drawer-css-rtl-end .mtrl-drawer__sheet"), { tl: "0px", tr: "16px", bl: "0px", br: "16px" });
 
     // Side sheet modal: --end rounds inline-start, --start rounds inline-end

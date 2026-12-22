@@ -66,8 +66,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &--start {
         .#{$component}__sheet {
-            left: 0;
-            right: auto;
+            inset-inline-start: 0;
+            inset-inline-end: auto;
             border-start-end-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
             border-end-end-radius: v.shape('large');
             border-start-start-radius: 0;
@@ -75,10 +75,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             transform: translateX(-100%);
         }
 
-        @include m.rtl {
+        @include m.rtl($self: true) {
             .#{$component}__sheet {
-                left: auto;
-                right: 0;
                 transform: translateX(100%);
             }
         }
@@ -92,8 +90,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
 
     &--end {
         .#{$component}__sheet {
-            left: auto;
-            right: 0;
+            inset-inline-start: auto;
+            inset-inline-end: 0;
             border-start-start-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-start
             border-end-start-radius: v.shape('large');
             border-start-end-radius: 0;
@@ -101,10 +99,8 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             transform: translateX(100%);
         }
 
-        @include m.rtl {
+        @include m.rtl($self: true) {
             .#{$component}__sheet {
-                left: 0;
-                right: auto;
                 transform: translateX(-100%);
             }
         }
