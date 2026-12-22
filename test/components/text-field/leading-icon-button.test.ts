@@ -25,7 +25,7 @@ g.requestAnimationFrame = (cb: FrameRequestCallback) => setTimeout(() => cb(Date
 g.cancelAnimationFrame = () => {};
 g.ResizeObserver = class { observe() {} disconnect() {} unobserve() {} };
 
-import createTextField from "../../../src/components/text-field";
+import createTextField, { type TextFieldLeadingPayload } from "../../../src/components/text-field";
 
 const ICON = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>';
 
@@ -53,8 +53,8 @@ describe("leadingIconLabel makes the leading icon a button", () => {
   });
 
   test("activating it emits `leading` with the value and the click", () => {
-    const seen: Array<{ value: string }> = [];
-    const field = mount({ leadingIcon: ICON, leadingIconLabel: "Microphone", onLeadingClick: (p: { value: string }) => seen.push(p) });
+    const seen: TextFieldLeadingPayload[] = [];
+    const field = mount({ leadingIcon: ICON, leadingIconLabel: "Microphone", onLeadingClick: (p: TextFieldLeadingPayload) => seen.push(p) });
     field.setValue("hello");
     (field.leadingIcon as unknown as HTMLButtonElement).click();
     expect(seen).toEqual([{ value: "hello", event: expect.anything() }]);
@@ -71,7 +71,7 @@ describe("leadingIconLabel makes the leading icon a button", () => {
   test("setLeadingIcon's label turns an existing icon into a button and back", () => {
     const field = mount({ leadingIcon: ICON });
     field.setLeadingIcon(ICON, "Pick date");
-    let icon = field.leadingIcon as unknown as HTMLButtonElement;
+    let icon = field.leadingIcon as unknown as HTMLElement;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Pick date");
     const fieldEl = field.element.querySelector(".mtrl-text-field__field")!;
