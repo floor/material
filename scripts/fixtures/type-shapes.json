@@ -1347,6 +1347,13 @@
       "null"
     ]
   },
+  "LayoutPaneAdapt": {
+    "kind": "union",
+    "members": [
+      "\"hide\"",
+      "\"reflow\""
+    ]
+  },
   "LayoutPaneWidth": {
     "kind": "union",
     "members": [

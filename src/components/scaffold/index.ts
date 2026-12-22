@@ -20,6 +20,7 @@ export {
   type LayoutBreakpoint,
   type LayoutDefinition,
   type LayoutInput,
+  type LayoutPaneAdapt,
   type LayoutPaneDefinition,
   type LayoutPaneWidth,
   type LayoutShows,

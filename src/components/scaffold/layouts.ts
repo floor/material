@@ -11,12 +11,17 @@ import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 /** Width rule of a pane: flexible, M3's default fixed width (360/412 px), or whole CSS pixels (1..10000). */
 export type LayoutPaneWidth = "flex" | "fixed" | number;
 
+/** How a pane adapts when fewer panes fit side by side (`"hide"` by default; `"reflow"` stacks below). */
+export type LayoutPaneAdapt = "hide" | "reflow";
+
 /** One pane in a layout definition, in document and visual order. */
 export interface LayoutPaneDefinition<Name extends string = string> {
   readonly name: Name;
   readonly width: LayoutPaneWidth;
   /** Relative importance when fewer panes fit than are defined (higher stays visible). */
   readonly priority?: number;
+  /** Adaptation when the pane cannot fit beside others (`"hide"` by default; scaffold-wide `reflow` stays as shorthand). */
+  readonly adapt?: LayoutPaneAdapt;
   /** Optional default accessible label for the pane. */
   readonly label?: string;
 }
@@ -118,10 +123,16 @@ const buildLayout = <const Name extends string>(
       throw new RangeError(`Invalid width for pane "${pane.name}": expected "flex", "fixed", or whole pixels 1..10000`);
     }
 
+    const adapt: LayoutPaneAdapt = pane.adapt ?? "hide";
+    if (adapt !== "hide" && adapt !== "reflow") {
+      throw new TypeError(`Invalid adapt mode "${String(adapt)}" for pane "${pane.name}": expected "hide" or "reflow"`);
+    }
+
     return Object.freeze({
       name: pane.name,
       width: pane.width,
       ...(pane.priority !== undefined ? { priority: pane.priority } : {}),
+      adapt,
       ...(pane.label !== undefined ? { label: pane.label } : {}),
     });
   });

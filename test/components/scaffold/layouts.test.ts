@@ -26,8 +26,8 @@ describe("scaffold layouts as data", () => {
     expect(listDetail).toEqual({
       name: "list-detail",
       panes: [
-        { name: "list", width: "fixed" },
-        { name: "detail", width: "flex" },
+        { name: "list", width: "fixed", adapt: "hide" },
+        { name: "detail", width: "flex", adapt: "hide" },
       ],
       home: "list",
       shows: { two: "expanded" },
@@ -40,8 +40,8 @@ describe("scaffold layouts as data", () => {
     expect(supportingPane).toEqual({
       name: "supporting-pane",
       panes: [
-        { name: "main", width: "flex" },
-        { name: "supporting", width: "fixed" },
+        { name: "main", width: "flex", adapt: "hide" },
+        { name: "supporting", width: "fixed", adapt: "hide" },
       ],
       home: "main",
       shows: { two: "expanded" },
@@ -54,8 +54,8 @@ describe("scaffold layouts as data", () => {
     expect(splitPane).toEqual({
       name: "split-pane",
       panes: [
-        { name: "primary", width: "flex" },
-        { name: "secondary", width: "flex" },
+        { name: "primary", width: "flex", adapt: "hide" },
+        { name: "secondary", width: "flex", adapt: "hide" },
       ],
       home: "primary",
       shows: { two: "medium" },
@@ -67,7 +67,7 @@ describe("scaffold layouts as data", () => {
 
     expect(feed).toEqual({
       name: "feed",
-      panes: [{ name: "feed", width: "flex" }],
+      panes: [{ name: "feed", width: "flex", adapt: "hide" }],
       home: "feed",
       shows: {},
       split: false,
@@ -78,7 +78,7 @@ describe("scaffold layouts as data", () => {
 
     expect(singlePane).toEqual({
       name: "single-pane",
-      panes: [{ name: "main", width: "flex" }],
+      panes: [{ name: "main", width: "flex", adapt: "hide" }],
       home: "main",
       shows: {},
       split: false,
@@ -114,7 +114,7 @@ describe("scaffold layouts as data", () => {
     const mail = defineLayout({
       panes: [
         { name: "folders", width: 240, priority: 0 },
-        { name: "list", width: "fixed", priority: 1 },
+        { name: "list", width: "fixed", priority: 1, adapt: "reflow" },
         { name: "detail", width: "flex", priority: 2, label: "Message" },
       ],
       home: "list",
@@ -123,6 +123,9 @@ describe("scaffold layouts as data", () => {
 
     expect(mail.name).toBeUndefined();
     expect(mail.home).toBe("list");
+    expect(mail.panes[0]!.adapt).toBe("hide");
+    expect(mail.panes[1]!.adapt).toBe("reflow");
+    expect(mail.panes[2]!.adapt).toBe("hide");
     expect(mail.shows).toEqual({ two: "expanded", three: "extra-large" });
     expect(mail.controlledPane).toBe("folders");
     expect(mail.split).toBe(false);
@@ -180,6 +183,11 @@ describe("scaffold layouts as data", () => {
     expect(() => defineLayout({
       panes: [{ name: "main", width: "flex" }],
       home: "other" as "main",
+    })).toThrow(TypeError);
+
+    // Invalid adapt mode
+    expect(() => defineLayout({
+      panes: [{ name: "main", width: "flex", adapt: "levitate" as "hide" }],
     })).toThrow(TypeError);
 
     // Breakpoint validation

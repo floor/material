@@ -4664,6 +4664,11 @@
       "status": "public"
     },
     {
+      "name": "LayoutPaneAdapt",
+      "kind": "type",
+      "status": "public"
+    },
+    {
       "name": "LayoutPaneDefinition",
       "kind": "type",
       "status": "public"
