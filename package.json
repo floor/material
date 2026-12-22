@@ -847,6 +847,7 @@
     "select-opening-keys:check": "bunx --bun playwright test browser-checks/select-opening-keys.pw.ts",
     "select-focus-ring:check": "bunx --bun playwright test browser-checks/select-focus-ring.pw.ts",
     "select-pressed-state:check": "bunx --bun playwright test browser-checks/select-pressed-state.pw.ts && bunx --bun playwright test browser-checks/select-pressed-state.pw.ts --project=webkit",
+    "select-submenu-values:check": "bun run scripts/check-select-submenu-values.ts",
     "chip-hit-target:check": "bunx --bun playwright test browser-checks/chip-hit-target.pw.ts",
     "snackbar-conformance:check": "bunx --bun playwright test browser-checks/snackbar-close-insets.pw.ts",
     "snackbar-close-state-layer:check": "bunx --bun playwright test browser-checks/snackbar-close-state-layer.pw.ts",

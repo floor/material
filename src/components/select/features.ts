@@ -70,12 +70,10 @@ export const withTextField =
   <C extends object>(
     component: C,
   ): C & Required<Pick<BaseComponent, "element" | "textField">> => {
-    // Get option text from value if provided
+    // Get option text from value if provided, at any depth (#2072)
     let initialText = "";
     if (config.value) {
-      const option = (config.options || []).find(
-        (opt) => opt.id === config.value,
-      );
+      const option = findOptionDeep(config.options || [], config.value);
       if (option) {
         initialText = option.text;
       }
@@ -162,6 +160,25 @@ export const withTextField =
  */
 const isSelectOption = (value: unknown): value is SelectOption =>
   typeof value === "object" && value !== null && "id" in value && "text" in value;
+
+/**
+ * Finds an option by id at any depth: an option inside a submenu is a value
+ * like a top-level one (#2072).
+ */
+const findOptionDeep = (
+  options: readonly (SelectOption | MenuDivider)[],
+  id: string,
+): SelectOption | null => {
+  for (const option of options) {
+    if (isDivider(option)) continue;
+    if (option.id === id) return option;
+    if (option.hasSubmenu && Array.isArray(option.submenu)) {
+      const nested = findOptionDeep(option.submenu, id);
+      if (nested) return nested;
+    }
+  }
+  return null;
+};
 
 /**
  * Recursively processes select options to create menu items
@@ -658,9 +675,7 @@ export const withMenu =
 
     // Find initial selected option
     if (config.value) {
-      state.selectedOption = state.options.find(
-        (opt) => opt.id === config.value,
-      ) ?? null;
+      state.selectedOption = findOptionDeep(state.options, config.value);
     }
 
     // Convert options to menu items with proper recursive processing
@@ -964,9 +979,8 @@ export const withMenu =
             return component;
           }
 
-          const option = state.options.find(
-            (opt) => "id" in opt && opt.id === value,
-          );
+          // A value inside a submenu selects like a top-level one (#2072).
+          const option = findOptionDeep(state.options, value);
           if (option && "text" in option) {
             state.selectedOption = option;
             textField.setValue(option.text);
@@ -1005,12 +1019,11 @@ export const withMenu =
           const menuItems = processMenuItems(options);
           menu.setItems(menuItems);
 
-          // If previously selected option is no longer available, clear selection
+          // If previously selected option is no longer available — at any
+          // depth, a submenu value survives as long as it is still there —
+          // clear selection
           const selected = state.selectedOption;
-          if (
-            selected &&
-            !options.find((opt) => "id" in opt && opt.id === selected.id)
-          ) {
+          if (selected && !findOptionDeep(options, selected.id)) {
             state.selectedOption = null;
             textField.setValue("");
           }

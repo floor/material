@@ -250,8 +250,10 @@ export interface SelectComponent {
   getValue: () => string | null;
 
   /**
-   * Sets the select's value (by option id)
-   * @param value - Option id to select, or null/undefined to clear
+   * Sets the select's value (by option id). An id inside a submenu selects
+   * like a top-level one: the field shows its text and the submenu item is
+   * marked selected.
+   * @param value - Option id to select, at any depth, or null/undefined to clear
    * @returns Select component for chaining
    */
   setValue: (value: string | null | undefined) => SelectComponent;
@@ -273,12 +275,15 @@ export interface SelectComponent {
   getSelectedOption: () => SelectOption | null;
 
   /**
-   * Gets all available options
+   * Gets all available options as the tree they were given in: top-level
+   * entries in order, with nested options under their parent's `submenu`.
    */
   getOptions: () => SelectOption[];
 
   /**
-   * Sets new options
+   * Sets new options. Nested options (a parent's `submenu`) are honoured: a
+   * selected value inside a submenu survives while it is still present at
+   * any depth.
    * @param options - New options array
    * @returns Select component for chaining
    */

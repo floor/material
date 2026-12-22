@@ -85,6 +85,77 @@ describe('select', () => {
   });
 });
 
+describe('select: values inside submenus (#2072)', () => {
+  const nestedOptions = [
+    { id: 'light', text: 'Light' },
+    { id: 'dark', text: 'Dark' },
+    {
+      id: 'more', text: 'More colors', hasSubmenu: true,
+      submenu: [
+        { id: 'ocean', text: 'Ocean' },
+        { id: 'forest', text: 'Forest' },
+      ],
+    },
+  ];
+
+  const fieldValue = (select: ReturnType<typeof createSelect>): string =>
+    (select.element.querySelector('input') as HTMLInputElement).value;
+
+  test('setValue finds a nested value: field text, getValue, getText, selected mark', async () => {
+    const select = createSelect({ label: 'Theme', options: nestedOptions });
+    document.body.appendChild(select.element);
+
+    select.setValue('ocean');
+    expect(select.getValue()).toBe('ocean');
+    expect(select.getText()).toBe('Ocean');
+    expect(fieldValue(select)).toBe('Ocean');
+
+    // open the menu and the submenu: the nested item carries the selection
+    select.open();
+    await after(200);
+    menuItems(document.body).find((el) => el.getAttribute('data-id') === 'more')!.click();
+    await after(200);
+    const subItem = document.body.querySelector('.mtrl-menu--submenu [data-id="ocean"]') as HTMLElement | null;
+    expect(subItem).not.toBeNull();
+    expect(subItem!.classList.contains('mtrl-menu__item--selected')).toBe(true);
+    expect(subItem!.getAttribute('aria-checked')).toBe('true');
+    select.destroy();
+  });
+
+  test('config value inside a submenu selects on creation', () => {
+    const select = createSelect({ label: 'Theme', options: nestedOptions, value: 'forest' });
+    document.body.appendChild(select.element);
+    expect(select.getValue()).toBe('forest');
+    expect(select.getText()).toBe('Forest');
+    expect(fieldValue(select)).toBe('Forest');
+    select.destroy();
+  });
+
+  test('setOptions keeps a nested selection while the value is still there, clears when gone', () => {
+    const select = createSelect({ label: 'Theme', options: nestedOptions, value: 'ocean' });
+    document.body.appendChild(select.element);
+    expect(select.getValue()).toBe('ocean');
+
+    select.setOptions(nestedOptions.map((o) => ({ ...o })));
+    expect(select.getValue()).toBe('ocean');
+    expect(fieldValue(select)).toBe('Ocean');
+
+    select.setOptions([{ id: 'light', text: 'Light' }]);
+    expect(select.getValue()).toBeNull();
+    expect(fieldValue(select)).toBe('');
+    select.destroy();
+  });
+
+  test('getOptions returns the tree with nested options under submenu', () => {
+    const select = createSelect({ label: 'Theme', options: nestedOptions });
+    document.body.appendChild(select.element);
+    const opts = select.getOptions();
+    expect(opts.map((o) => o.id)).toEqual(['light', 'dark', 'more']);
+    expect(opts[2]!.submenu!.map((o) => o.id)).toEqual(['ocean', 'forest']);
+    select.destroy();
+  });
+});
+
 test('select.textField is the text field; 3.0.0 keeps no textfield alias, which reads undefined', () => {
   const select = createSelect({ label: 'Fruit', options });
   expect(select.textField).toBeDefined();

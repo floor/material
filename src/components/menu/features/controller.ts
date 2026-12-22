@@ -483,29 +483,48 @@ const withController =
    * Updates the selected state of menu items
    * @param itemId - The ID of the item to mark as selected, or null to clear selection
    */
+  // Marks one item against the current selection. Shared by setSelected and
+  // item creation, so an item born into an open submenu starts marked.
+  const applySelectedState = (item: HTMLElement): void => {
+    // An item that opens a submenu is a menuitem with a popup, never a
+    // radio, and it is not one of the choices.
+    const opens = item.hasAttribute("aria-haspopup");
+    const selected = !opens && item.getAttribute("data-id") === state.selectedItemId;
+
+    item.classList.toggle(`${component.getClass("menu__item--selected")}`, selected);
+    // A listbox's options keep aria-selected; a menu's items are
+    // menuitemradio while it carries a selection, and menuitem without one.
+    if (!listbox) item.setAttribute("role", opens ? "menuitem" : itemRole());
+    if (listbox || (state.selectedItemId && !opens)) item.setAttribute(checkedAttribute, String(selected));
+    else item.removeAttribute(checkedAttribute);
+  };
+
   const updateSelectedState = (itemId: string | null): void => {
     // Also update state
     state.selectedItemId = itemId;
 
+    const itemClass = component.getClass("menu__item");
+
     // Get all menu items
-    const menuItems = component.element.querySelectorAll(
-      `.${component.getClass("menu__item")}`,
-    ) as NodeListOf<HTMLElement>;
+    const menuItems: HTMLElement[] = Array.from(
+      component.element.querySelectorAll<HTMLElement>(`.${itemClass}`),
+    );
+    // A submenu mounts beside a top-layer menu or on document.body, never
+    // inside the menu element, so its items are found through the owner id
+    // recorded on the submenu surface — a selected value can live down there.
+    const ownerId = component.element.id;
+    if (ownerId) {
+      // The id is the caller's or the generated `menu-<ts>-<rand>`; escape it
+      // when the platform can (JSDOM has no CSS global).
+      const safeId = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(ownerId) : ownerId;
+      const owned = document.querySelectorAll<HTMLElement>(
+        `.${component.getClass("menu--submenu")}[data-owner="${safeId}"] .${itemClass}`,
+      );
+      menuItems.push(...Array.from(owned));
+    }
 
     // Update selected state for each item
-    menuItems.forEach((item) => {
-      // An item that opens a submenu is a menuitem with a popup, never a
-      // radio, and it is not one of the choices.
-      const opens = item.hasAttribute("aria-haspopup");
-      const selected = !opens && item.getAttribute("data-id") === itemId;
-
-      item.classList.toggle(`${component.getClass("menu__item--selected")}`, selected);
-      // A listbox's options keep aria-selected; a menu's items are
-      // menuitemradio while it carries a selection, and menuitem without one.
-      if (!listbox) item.setAttribute("role", opens ? "menuitem" : itemRole());
-      if (listbox || (itemId && !opens)) item.setAttribute(checkedAttribute, String(selected));
-      else item.removeAttribute(checkedAttribute);
-    });
+    menuItems.forEach(applySelectedState);
   };
 
   // What the registry closes when another menu opens. Focus is not restored to
@@ -945,6 +964,9 @@ const withController =
         );
       }
       container.appendChild(element);
+      // A submenu item born while a selection exists starts marked, like a
+      // top-level item does: the check follows the value into the submenu.
+      if (element.classList.contains(itemClass)) applySelectedState(element as HTMLElement);
       if (onItemCreated) {
         onItemCreated(element);
       }
