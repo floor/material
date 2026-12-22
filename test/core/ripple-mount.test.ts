@@ -130,6 +130,218 @@ describe("mounting a ripple", () => {
     ripple.unmount(element);
   });
 
+  test("elements mounted while the document is loading are read together on the next frame", async () => {
+    const doc = dom.window.document;
+    const frames: FrameRequestCallback[] = [];
+    const keptFrame = dom.window.requestAnimationFrame;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    const keptHidden = Object.getOwnPropertyDescriptor(doc, "hidden");
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "loading" });
+    Object.defineProperty(doc, "hidden", { configurable: true, value: false });
+    dom.window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }) as typeof dom.window.requestAnimationFrame;
+    try {
+      const elements = [host(), host()];
+      const ripples = elements.map((element) => {
+        const ripple = createRipple();
+        ripple.mount(element);
+        return ripple;
+      });
+      await taskEnd();
+      expect(styleReads).toBe(0);
+      expect(frames).toHaveLength(1);
+
+      frames[0]!(0);
+      expect(styleReads).toBe(2);
+      for (const element of elements) expect(element.style.position).toBe("relative");
+      ripples.forEach((ripple, index) => ripple.unmount(elements[index]!));
+    } finally {
+      dom.window.requestAnimationFrame = keptFrame;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+      if (keptHidden) Object.defineProperty(doc, "hidden", keptHidden);
+      else delete (doc as unknown as { hidden?: unknown }).hidden;
+    }
+  });
+
+  test("a hidden loading document waits for the frame, with no microtask read", async () => {
+    const doc = dom.window.document;
+    const frames: FrameRequestCallback[] = [];
+    const timers: Array<() => void> = [];
+    const keptFrame = dom.window.requestAnimationFrame;
+    const keptTimeout = dom.window.setTimeout;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    const keptHidden = Object.getOwnPropertyDescriptor(doc, "hidden");
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "loading" });
+    Object.defineProperty(doc, "hidden", { configurable: true, value: true });
+    dom.window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }) as typeof dom.window.requestAnimationFrame;
+    dom.window.setTimeout = ((callback: () => void) => {
+      timers.push(callback);
+      return timers.length;
+    }) as typeof dom.window.setTimeout;
+    try {
+      const elements = [host(), host()];
+      const ripples = elements.map((element) => {
+        const ripple = createRipple();
+        ripple.mount(element);
+        return ripple;
+      });
+      await taskEnd();
+      expect(styleReads).toBe(0);
+      expect(frames).toHaveLength(1);
+      expect(timers).toHaveLength(0);
+
+      frames[0]!(0);
+      expect(styleReads).toBe(2);
+      for (const element of elements) expect(element.style.position).toBe("relative");
+      ripples.forEach((ripple, index) => ripple.unmount(elements[index]!));
+    } finally {
+      dom.window.requestAnimationFrame = keptFrame;
+      dom.window.setTimeout = keptTimeout;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+      if (keptHidden) Object.defineProperty(doc, "hidden", keptHidden);
+      else delete (doc as unknown as { hidden?: unknown }).hidden;
+    }
+  });
+
+  test("without a frame loop a loading document reads together on a timer", async () => {
+    const doc = dom.window.document;
+    const timers: Array<() => void> = [];
+    const keptFrame = Object.getOwnPropertyDescriptor(dom.window, "requestAnimationFrame");
+    const keptTimeout = dom.window.setTimeout;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    Object.defineProperty(dom.window, "requestAnimationFrame", { configurable: true, value: undefined });
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "loading" });
+    dom.window.setTimeout = ((callback: () => void) => {
+      timers.push(callback);
+      return timers.length;
+    }) as typeof dom.window.setTimeout;
+    try {
+      const elements = [host(), host()];
+      const ripples = elements.map((element) => {
+        const ripple = createRipple();
+        ripple.mount(element);
+        return ripple;
+      });
+      await taskEnd();
+      expect(styleReads).toBe(0);
+      expect(timers).toHaveLength(1);
+
+      timers[0]!();
+      expect(styleReads).toBe(2);
+      for (const element of elements) expect(element.style.position).toBe("relative");
+      ripples.forEach((ripple, index) => ripple.unmount(elements[index]!));
+    } finally {
+      if (keptFrame) Object.defineProperty(dom.window, "requestAnimationFrame", keptFrame);
+      else delete (dom.window as unknown as { requestAnimationFrame?: unknown }).requestAnimationFrame;
+      dom.window.setTimeout = keptTimeout;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+    }
+  });
+
+  test("a frame requested while loading still settles after the document finishes loading", async () => {
+    const doc = dom.window.document;
+    const frames: FrameRequestCallback[] = [];
+    const keptFrame = dom.window.requestAnimationFrame;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "loading" });
+    dom.window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }) as typeof dom.window.requestAnimationFrame;
+    try {
+      const element = host();
+      const ripple = createRipple();
+      ripple.mount(element);
+      await taskEnd();
+      expect(styleReads).toBe(0);
+      expect(frames).toHaveLength(1);
+
+      Object.defineProperty(doc, "readyState", { configurable: true, value: "complete" });
+      frames[0]!(0);
+      expect(styleReads).toBe(1);
+      expect(element.style.position).toBe("relative");
+      ripple.unmount(element);
+    } finally {
+      dom.window.requestAnimationFrame = keptFrame;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+    }
+  });
+
+  test("a host mounted after load does not wait behind the parser's pending frame", async () => {
+    const doc = dom.window.document;
+    const frames: FrameRequestCallback[] = [];
+    const keptFrame = dom.window.requestAnimationFrame;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "loading" });
+    dom.window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }) as typeof dom.window.requestAnimationFrame;
+    try {
+      const parsed = host();
+      const parsedRipple = createRipple();
+      parsedRipple.mount(parsed);
+      await taskEnd();
+      expect(frames).toHaveLength(1);
+      expect(styleReads).toBe(0);
+
+      Object.defineProperty(doc, "readyState", { configurable: true, value: "complete" });
+      const late = host();
+      const lateRipple = createRipple();
+      lateRipple.mount(late);
+      await taskEnd();
+      expect(styleReads).toBe(1);
+      expect(late.style.position).toBe("relative");
+      expect(parsed.style.position).toBe("");
+      expect(frames).toHaveLength(1);
+
+      frames[0]!(0);
+      expect(styleReads).toBe(2);
+      expect(parsed.style.position).toBe("relative");
+      parsedRipple.unmount(parsed);
+      lateRipple.unmount(late);
+    } finally {
+      dom.window.requestAnimationFrame = keptFrame;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+    }
+  });
+
+  test("after loading, hosts stay on the microtask path with no frame", async () => {
+    const doc = dom.window.document;
+    const frames: FrameRequestCallback[] = [];
+    const keptFrame = dom.window.requestAnimationFrame;
+    const keptReadyState = Object.getOwnPropertyDescriptor(doc, "readyState");
+    Object.defineProperty(doc, "readyState", { configurable: true, value: "complete" });
+    dom.window.requestAnimationFrame = ((callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    }) as typeof dom.window.requestAnimationFrame;
+    try {
+      const element = host();
+      const ripple = createRipple();
+      ripple.mount(element);
+      await taskEnd();
+      expect(styleReads).toBe(1);
+      expect(frames).toHaveLength(0);
+      expect(element.style.position).toBe("relative");
+      ripple.unmount(element);
+    } finally {
+      dom.window.requestAnimationFrame = keptFrame;
+      if (keptReadyState) Object.defineProperty(doc, "readyState", keptReadyState);
+      else delete (doc as unknown as { readyState?: unknown }).readyState;
+    }
+  });
+
   test("an element its stylesheet positions is read once and left as it is", async () => {
     const element = host("placed");
     const ripple = createRipple();
