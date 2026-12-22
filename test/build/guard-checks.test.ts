@@ -653,8 +653,8 @@ describe("scripts/guard-checks.ts", () => {
       expect(styleDiff).toContain("forced-colors-edges:check");
     }
 
-    // Explicit edit to the slow check's own script still runs it.
-    expect(namesOf(["scripts/check-forced-colors-edges.ts"])).toContain("forced-colors-edges:check");
+    // Explicit edit to the slow check's own spec still runs it.
+    expect(namesOf(["browser-checks/forced-colors-edges.pw.ts"])).toContain("forced-colors-edges:check");
   });
 
   test("select and text-field changes pick the select drift check", () => {
@@ -693,12 +693,12 @@ describe("scripts/guard-checks.ts", () => {
     ]);
   });
 
-  test("a check script outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
-    const checkScript = /^scripts\/check-[\w.-]+\.ts$/;
+  test("a check file outside the browser matrix is mapped or named, so a new one cannot widen in silence", () => {
+    const checkFile = /^(?:scripts\/check-[\w.-]+\.ts|browser-checks\/[\w./-]+\.pw\.ts)$/;
     const outside = new Set<string>();
     for (const command of Object.values(scripts)) {
       for (const token of command.split(/\s+/)) {
-        if (!checkScript.test(token)) continue;
+        if (!checkFile.test(token)) continue;
         if (checksOfScript(token, scripts).length > 0) continue;
         outside.add(token);
       }
@@ -719,6 +719,8 @@ describe("scripts/guard-checks.ts", () => {
     for (const file of mapped) expect(namesOf([file])).not.toContain("elements:check:a");
     const stillWide = [...outside].filter((file) => !(file in STANDALONE_CHECK_SCRIPTS)).sort();
     expect(stillWide).toEqual([
+      "browser-checks/ssr-parity.pw.ts",
+      "browser-checks/ssr-security.pw.ts",
       "scripts/check-adapter-size.ts",
       "scripts/check-catalogue-identity.ts",
       "scripts/check-class-names.ts",
@@ -739,8 +741,6 @@ describe("scripts/guard-checks.ts", () => {
       "scripts/check-readme.ts",
       "scripts/check-ssr-comments.ts",
       "scripts/check-ssr-consumer.ts",
-      "scripts/check-ssr-parity.ts",
-      "scripts/check-ssr-security.ts",
       "scripts/check-ssr-worker.ts",
       "scripts/check-styles-package.ts",
       "scripts/check-syntax-floor.ts",
@@ -868,8 +868,8 @@ describe("scripts/guard-checks.ts", () => {
 
   const explicitBrowserChecks = [
     {
-      name: "shared check script",
-      files: ["scripts/check-carousel-fluid-sweep.ts"],
+      name: "shared check spec",
+      files: ["browser-checks/carousel-fluid-sweep.pw.ts"],
       expected: [
         { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
         { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },

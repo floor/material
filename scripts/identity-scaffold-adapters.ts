@@ -28,7 +28,10 @@ const adapterTargets = (name: string): Record<string, Record<string, string>> =>
 
 /** The browser check an entry's adapters need: `<name>-adapters:check`. */
 export const adaptersCheck = (name: string): string => `${name}-adapters:check`;
-const checkCommand = (name: string): string => `bun run scripts/check-${name}-adapters.ts`;
+// The scaffold adapter check has no spec yet.
+const checkCommand = (name: string): string => name === "scaffold"
+  ? "bun run scripts/check-scaffold-adapters.ts"
+  : `bunx --bun playwright test browser-checks/${name}-adapters.pw.ts`;
 
 interface AdapterShipment {
   readonly baseExports: Readonly<Record<string, unknown>>;
