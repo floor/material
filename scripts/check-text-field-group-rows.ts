@@ -144,9 +144,9 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
           ? Array.from((w._group as HTMLElement).querySelectorAll(`:scope > * > .${fieldClass}, :scope > .${fieldClass}`)) as HTMLElement[]
           : (w._els ?? []).map((el) => el.shadowRoot?.querySelector(`.${fieldClass}`) as HTMLElement);
         return fieldRoots.map((rootEl) => {
-          const painted = (rootEl.querySelector(`.${fieldClass}__field`) ?? rootEl) as HTMLElement;
+          const painted = (rootEl.querySelector(`.${fieldClass}__input`) ?? rootEl) as HTMLElement;
           const cs = getComputedStyle(painted);
-          const rect = painted.getBoundingClientRect();
+          const rect = (rootEl.querySelector(`.${fieldClass}__field`) ?? rootEl).getBoundingClientRect();
           return {
             corners: {
               tl: parseFloat(cs.borderTopLeftRadius),
