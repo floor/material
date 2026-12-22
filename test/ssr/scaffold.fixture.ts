@@ -51,6 +51,18 @@ test("the scaffold's children are rendered elements, after the page rule", async
   expect(html).toContain("<slot>Save</slot>");
 });
 
+test("renderElement forwards linked styles to nested scaffolds and keeps their page rule", async () => {
+  const { renderScaffold } = await import("../../src/components/scaffold/server");
+  const options = { styles: "link", cssBase: "/css" } as const;
+  expect(renderElement("m-scaffold", { layout: "list-detail" }, "", options))
+    .toBe(renderScaffold({ layout: "list-detail" }, "", options));
+  const html = renderElement("m-card", {}, '<m-scaffold layout="list-detail"></m-scaffold>', { ...options, nonce: "test" });
+  const scaffold = parsed(html).querySelector("m-scaffold")!;
+  expect(shadowOf(scaffold)!.innerHTML).toContain('<link rel="stylesheet" nonce="test" href="/css/hosts/scaffold.css">');
+  expect(shadowOf(scaffold)!.innerHTML).toContain('<link rel="stylesheet" nonce="test" href="/css/scaffold.css">');
+  expect(scaffold.querySelector("style")!.getAttribute("nonce")).toBe("test");
+});
+
 test("a scaffold nested in another element renders its root there too", () => {
   const html = renderElement("m-card", {}, '<m-scaffold layout="feed"><m-button label="Go"></m-button></m-scaffold>');
   const scaffold = parsed(html).querySelector("m-scaffold")!;

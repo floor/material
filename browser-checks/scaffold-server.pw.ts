@@ -517,6 +517,43 @@ test("scaffold server", async ({ launchBrowser, browserName: requested }) => {
   console.log(`ok scaffold server (${requested}): ${checked} checks`);
 });
 
+test("linked scaffolds match inline layout before upgrade", async ({ page }) => {
+  const layout = '{"panes":[{"name":"inbox","width":216},{"name":"message","width":"flex"}]}';
+  const attributes = { layout, style: "width:900px;height:200px" };
+  const children = '<div slot="inbox">Inbox</div><div slot="message">Message</div>';
+  const linked = renderScaffold({ ...attributes, id: "linked" }, children, { styles: "link", cssBase: "/css" });
+  const inline = renderScaffold({ ...attributes, id: "inline" }, children);
+  const sheets = ["/css/hosts/scaffold.css", "/css/scaffold.css"];
+  const requested = new Set<string>();
+  await page.route("http://scaffold-styles.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (sheets.includes(path)) {
+      requested.add(path);
+      return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    }
+    return route.fulfill({ contentType: "text/html", body: `<!doctype html>${inline}${linked}` });
+  });
+  await page.goto("http://scaffold-styles.local/");
+  const read = () => page.evaluate(() => ["inline", "linked"].map(id => {
+    const root = document.getElementById(id)!.shadowRoot!;
+    const selectors = [".mtrl-scaffold", ".mtrl-scaffold__pane--inbox", ".mtrl-scaffold__pane--message"];
+    const origin = root.host.getBoundingClientRect();
+    return selectors.map(selector => {
+      const { x, y, width, height } = root.querySelector(selector)!.getBoundingClientRect();
+      return [x - origin.x, y - origin.y, width, height];
+    });
+  }));
+  assert.equal(await page.evaluate(() => !!customElements.get("m-scaffold")), false);
+  assert.deepEqual([...requested].sort(), sheets);
+  const [beforeInline, beforeLinked] = await read();
+  assert.equal(beforeInline![1]![2], 216);
+  assert.deepEqual(beforeLinked, beforeInline);
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  const [afterInline, afterLinked] = await read();
+  assert.deepEqual(afterLinked, afterInline);
+});
+
 for (const direction of ["ltr", "rtl"] as const) {
   test(`server-rendered nested split panes stay equal through upgrade (${direction})`, async ({ page }) => {
     const panes = '<div slot="primary">Primary</div><div slot="secondary">Secondary</div>';
