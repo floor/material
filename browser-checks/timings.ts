@@ -65,18 +65,21 @@ export const unitsOf = (specs: string[], named: (spec: string) => Engine[], timi
 /** The specs that have no unit: each names none of the engines asked for. */
 export const withoutUnit = (specs: string[], units: Unit[]): string[] => specs.filter((spec) => !units.some((unit) => unit.spec === spec));
 
-/** The longest unit first, each into the lane that holds the fewest seconds. */
-export const pack = <T extends Unit>(units: T[], lanes: number): T[][] => {
+/** Assign the longest work first to the lane holding the fewest seconds. */
+export const packBySeconds = <T extends { seconds: number }>(work: readonly T[], lanes: number): T[][] => {
   const packed: T[][] = Array.from({ length: lanes }, () => []);
   const load = new Array<number>(lanes).fill(0);
-  const order = [...units].sort((a, b) => b.seconds - a.seconds || a.spec.localeCompare(b.spec) || a.engine.localeCompare(b.engine));
-  for (const unit of order) {
+  const order = [...work].sort((a, b) => b.seconds - a.seconds);
+  for (const item of order) {
     const lightest = load.indexOf(Math.min(...load));
-    packed[lightest]!.push(unit);
-    load[lightest]! += unit.seconds;
+    packed[lightest]!.push(item);
+    load[lightest]! += item.seconds;
   }
   return packed;
 };
+
+export const pack = <T extends Unit>(units: T[], lanes: number): T[][] =>
+  packBySeconds([...units].sort((a, b) => a.spec.localeCompare(b.spec) || a.engine.localeCompare(b.engine)), lanes);
 
 const secondsOf = (units: Unit[]): number => Math.round(units.reduce((sum, unit) => sum + unit.seconds, 0));
 

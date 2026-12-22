@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pack } from "../../browser-checks/timings";
 import { planBrowserChecks, withBrowserSpecs } from "../../scripts/gate-browser-plan";
-import { parseRunRecords, renderGateLog, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
+import { parseRunRecords, renderGateLog, scheduleLane, verifyGateLogCoverage, type GuardJob, type RunRecord } from "../../scripts/gate-log";
 import type { MergeEvidenceRules } from "../../scripts/merge-evidence";
 
 const rules = await Bun.file(".github/merge-evidence-rules.json").json() as MergeEvidenceRules;
@@ -44,6 +44,25 @@ test("the planner keeps projects, cases and mixed commands, sharing identical un
   expect(browserPlan.checks.has("bun run delta")).toBe(false);
   const oldPlan = planBrowserChecks(withBrowserSpecs([jobs[0]!], scripts), readSpec);
   expect(oldPlan.checks.has("bun run alpha")).toBe(false);
+});
+
+test("recorded Playwright units and fallback commands share one lane budget", () => {
+  const [shared, tagged] = browserPlan.units;
+  const timings = {
+    commands: new Map([["delta", 27]]),
+    units: new Map([[shared!.spec, 34], [tagged!.spec, 12]]),
+  };
+  const first = scheduleLane(jobs, "browser", 1, 2, browserPlan, timings);
+  const second = scheduleLane(jobs, "browser", 2, 2, browserPlan, timings);
+  expect(first.commands).toEqual([]);
+  expect(first.units.map(({ spec, seconds }) => [spec, seconds])).toEqual([[shared!.spec, 34]]);
+  expect(first.items).toEqual([
+    ["bun run gamma", null],
+    ["bun run alpha", shared!.spec],
+    ["bun run beta", shared!.spec],
+  ]);
+  expect(second.units.map(({ spec, seconds }) => [spec, seconds])).toEqual([[tagged!.spec, 12]]);
+  expect(second.items).toEqual([["bun run delta"], ["bun run alpha", tagged!.spec]]);
 });
 
 test("gate logs cover each check once and verify a no-unit row from the plan", () => {

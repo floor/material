@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { planBrowserChecks, withBrowserSpecs } from "../../scripts/gate-browser-plan";
@@ -100,7 +100,7 @@ test("8. an empty CLI lane records its completion and covers its part", () => in
   }
   const lines = readFileSync(paths[3]!, "utf8").trimEnd().split("\n").map((line) => JSON.parse(line));
   expect(lines).toHaveLength(2);
-  expect(lines[0]).toMatchObject({ type: "start", part: 4, parts: 4, items: [] });
+  expect(lines[0]).toMatchObject({ type: "start", part: 4, parts: 4, packing: "seconds", items: [] });
   expect(lines[1]).toEqual({ type: "end", count: 0 });
   const render = Bun.spawnSync([
     process.execPath, script, "render", "--plan", planPath,
@@ -109,4 +109,66 @@ test("8. an empty CLI lane records its completion and covers its part", () => in
   ], { stdout: "pipe", stderr: "pipe" });
   expect(render.exitCode, render.stderr.toString()).toBe(0);
   expect(render.stdout.toString()).toContain("| static | `true` | pass |");
+}));
+
+test("render tells the caller how to split unbound or differently bound files", () => inScratch((dir) => {
+  const planPath = join(dir, "plan.json");
+  writeFileSync(planPath, JSON.stringify(plan));
+  const unbound = join(dir, "unbound.jsonl");
+  writeFileSync(unbound, JSON.stringify(command) + "\n");
+  const plainText = join(dir, "plain-text.log");
+  writeFileSync(plainText, "check passed\n");
+  const wrongDigest = fixture(join(dir, "wrong-digest.jsonl"), [command], { digest: planDigest({ ...plan, jobs: [] }) });
+  for (const [path, reason] of [
+    [unbound, "missing run start"],
+    [plainText, "invalid run start"],
+    [wrongDigest, "run plan digest does not match"],
+  ]) {
+    const run = Bun.spawnSync([
+      process.execPath, resolve("scripts/gate-log.ts"), "render", "--plan", planPath, "--runs", path,
+      "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
+    ], { stdout: "pipe", stderr: "pipe" });
+    expect(run.exitCode).not.toBe(0);
+    expect(run.stderr.toString()).toContain(reason);
+    expect(run.stderr.toString()).toContain("split with --chunk i/n from the same plan; a hand split cannot be rendered");
+    expect(run.stdout.toString()).toBe("");
+  }
+}));
+
+test("run and render agree on chunks weighted by the recorded timings at the head", () => inScratch((dir) => {
+  const git = (...args: string[]) => {
+    const result = Bun.spawnSync(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return result.stdout.toString().trim();
+  };
+  git("init", "-q");
+  mkdirSync(join(dir, "browser-checks"));
+  const timingsPath = join(dir, "browser-checks", "gate-timings.json");
+  writeFileSync(timingsPath, JSON.stringify({ commands: { medium: 6, short: 2, long: 9, extra: 4 }, units: [] }));
+  git("add", "browser-checks/gate-timings.json");
+  git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "--no-gpg-sign", "-qm", "record timings");
+  writeFileSync(timingsPath, JSON.stringify({ commands: {}, units: [] }));
+  const jobs = ["medium", "short", "long", "extra"].map(check => ({ check, command: `printf ${check}`, engine: null }));
+  const localPlan = { base, head: git("rev-parse", "HEAD"), jobs };
+  const planPath = join(dir, "plan.json");
+  writeFileSync(planPath, JSON.stringify(localPlan));
+  const script = resolve("scripts/gate-log.ts");
+  const paths = [1, 2].map(part => join(dir, `weighted-${part}.jsonl`));
+  for (const [index, path] of paths.entries()) {
+    const run = Bun.spawnSync([
+      process.execPath, script, "run", "--plan", planPath, "--out", path, "--chunk", `${index + 1}/2`,
+    ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+    expect(run.exitCode, run.stderr.toString()).toBe(0);
+  }
+  const headers = paths.map(path => JSON.parse(readFileSync(path, "utf8").split("\n")[0]!));
+  expect(headers.map(({ items }) => items)).toEqual([
+    [["printf short"], ["printf long"]],
+    [["printf medium"], ["printf extra"]],
+  ]);
+  const render = Bun.spawnSync([
+    process.execPath, script, "render", "--plan", planPath, ...paths.flatMap(path => ["--runs", path]),
+    "--lane", "fast", "--size", "1 B", "--agent", "GPT · builder",
+  ], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+  expect(render.exitCode, render.stderr.toString()).toBe(0);
+  for (const job of jobs) expect(render.stdout.toString()).toContain(`| static | \`${job.command}\` | pass |`);
 }));

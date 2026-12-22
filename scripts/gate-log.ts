@@ -16,12 +16,13 @@
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { pack, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
+import { pack, packBySeconds, runUnit, unitFailed, type Timings } from "../browser-checks/timings";
 import type { BrowserSpec } from "./browser-check-command";
 import { GROUPS } from "./ci-checks";
 import { noBrowserUnitsResult, planBrowserChecks, withBrowserSpecs, type BrowserGatePlan, type BrowserGateUnit } from "./gate-browser-plan";
-import { planDigest, readRunEvidence, RUN_SCOPES, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
+import { planDigest, readRunEvidence, RUN_SCOPES, type LanePacking, type RunItem, type RunMode, type RunScope, type RunStart } from "./gate-run-evidence";
 import { parseGateLog, type MergeEvidenceRules, type ParsedGateLog } from "./merge-evidence";
+import { PACKAGE_CHECKS } from "./package-job-checks";
 
 export type GateKind = "repro" | "static" | "tests" | "build" | "package" | "browser" | "extra";
 
@@ -95,28 +96,6 @@ export interface GateLogCoverageResult {
   missingEngines: string[];
   gaps: string[];
 }
-
-const PACKAGE_CHECKS = new Set([
-  "dist-modules:check",
-  "syntax:check",
-  "typescale-defaults:check",
-  "elements-css:check",
-  "tooling:check",
-  "tokens:catalogue:check",
-  "classes:check",
-  "ssr-comments:check",
-  "ssr-consumer:check",
-  "size:check",
-  "styles-package:check",
-  "readme:check",
-  "notice:check",
-  "docs-imports:check",
-  "declaration-docs:check",
-  "declaration-exports:check",
-  "size",
-  "adapters:size",
-  "combined-stylesheet-pins:check",
-]);
 
 const ENGINE_ORDER = ["chromium", "firefox", "webkit"] as const;
 const FULL_CI_NA_RE = /^n\/a:\s*covered by Full CI (\d{8,})$/;
@@ -709,12 +688,31 @@ function browserRunner(flags: ReadonlyMap<string, string[]>): RunMode {
   return mode;
 }
 
-function scheduleLane(
+export interface GateLaneTimings {
+  commands: ReadonlyMap<string, number>;
+  units: ReadonlyMap<string, number>;
+}
+
+function gateLaneTimingsAtHead(head: string): GateLaneTimings {
+  const result = Bun.spawnSync(["git", "show", `${head}:browser-checks/gate-timings.json`], { stdout: "pipe", stderr: "pipe" });
+  if (result.exitCode !== 0) return { commands: new Map(), units: new Map() };
+  const data = JSON.parse(result.stdout.toString()) as {
+    commands: Record<string, number>;
+    units: [file: string, engine: string, grep: string | null, seconds: number][];
+  };
+  return {
+    commands: new Map(Object.entries(data.commands)),
+    units: new Map(data.units.map(([file, engine, grep, seconds]) => [JSON.stringify([file, engine, grep]), seconds])),
+  };
+}
+
+export function scheduleLane(
   jobs: readonly GuardJob[],
   scope: RunScope,
   part: number,
   parts: number,
   browserPlan?: BrowserGatePlan,
+  timings?: GateLaneTimings,
 ): { commands: GuardJob[]; units: BrowserGateUnit[]; empty: string[]; items: RunItem[] } {
   const seen = new Set<string>();
   const eligible = jobs.filter((job) => {
@@ -725,9 +723,23 @@ function scheduleLane(
     seen.add(job.command);
     return true;
   });
-  const size = Math.ceil(eligible.length / parts);
-  const commands = eligible.slice((part - 1) * size, part * size);
-  const units = browserPlan ? pack(browserPlan.units, parts)[part - 1]! : [];
+  let commands: GuardJob[];
+  let units: BrowserGateUnit[];
+  if (timings) {
+    const work = [
+      ...eligible.map(job => ({ job, seconds: timings.commands.get(job.check) ?? 10 })),
+      ...(browserPlan?.units ?? []).map(unit => ({ ...unit, seconds: timings.units.get(unit.spec) ?? unit.seconds })),
+    ];
+    const lane = packBySeconds(work, parts)[part - 1]!;
+    const chosen = new Set(lane.flatMap(item => "job" in item ? [item.job] : []));
+    commands = eligible.filter(job => chosen.has(job));
+    units = lane.filter((item): item is BrowserGateUnit => !("job" in item));
+  } else {
+    // Older receipts are bound to the original command slices and unit lanes.
+    const size = Math.ceil(eligible.length / parts);
+    commands = eligible.slice((part - 1) * size, part * size);
+    units = browserPlan ? pack(browserPlan.units, parts)[part - 1]! : [];
+  }
   const empty = browserPlan && part === 1
     ? [...browserPlan.checks].filter(([, check]) => !check.units.size).map(([command]) => command)
     : [];
@@ -844,10 +856,12 @@ async function runSubcommand(argv: readonly string[]): Promise<number> {
   const browserPlan = wanted === "planner" && (scope === "all" || scope === "browser") && existsSync("browser-checks/timings.ts")
     ? browserPlanAtHead(jobs, plan.head)
     : undefined;
-  const scheduled = scheduleLane(jobs, scope, part, parts, browserPlan);
+  const packing: LanePacking | undefined = parts > 1 ? "seconds" : undefined;
+  const timings = packing ? gateLaneTimingsAtHead(plan.head) : undefined;
+  const scheduled = scheduleLane(jobs, scope, part, parts, browserPlan, timings);
   const start: RunStart = {
     type: "start", head: plan.head, base: plan.base, digest: planDigest(plan),
-    mode: browserPlan ? "planner" : "commands", scope, part, parts, items: scheduled.items,
+    mode: browserPlan ? "planner" : "commands", scope, part, parts, packing, items: scheduled.items,
   };
   writeFileSync(outPath, `${JSON.stringify(start)}\n`, { flag: "wx" });
   let count = 0;
@@ -888,12 +902,14 @@ function renderSubcommand(argv: readonly string[]): number {
   const comparison: GuardComparisonRef = { base: plan.base, branch, head: plan.head };
   const jobs = fullGroups ? withFullGroups(plan.jobs, comparison) : plan.jobs;
   let browserPlan: BrowserGatePlan | undefined;
+  let timings: GateLaneTimings | undefined;
+  const timingsFor = (header: RunStart) => header.packing ? (timings ??= gateLaneTimingsAtHead(plan.head)) : undefined;
   const records = readRunEvidence(runPaths, plan, (header) => {
     if (header.mode === "planner") {
       if (header.scope !== "all" && header.scope !== "browser") throw new Error("planner evidence must include browser work");
       browserPlan ??= browserPlanAtHead(jobs, plan.head);
     }
-    return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined).items;
+    return scheduleLane(jobs, header.scope, header.part, header.parts, header.mode === "planner" ? browserPlan : undefined, timingsFor(header)).items;
   }, parseRunRecords);
   let extraRecords: RunRecord[] = [];
   if (extraPaths.length || extraPlanPath) {
@@ -904,7 +920,7 @@ function renderSubcommand(argv: readonly string[]): number {
     if (extraPlan.jobs.some((job) => planned.has(job.command))) throw new Error(`${extraPlanPath}: extra plan overlaps the guard plan`);
     extraRecords = readRunEvidence(extraPaths, extraPlan, (header) => {
       if (header.mode !== "commands") throw new Error("extra evidence must use commands mode");
-      return scheduleLane(extraPlan.jobs, header.scope, header.part, header.parts).items;
+      return scheduleLane(extraPlan.jobs, header.scope, header.part, header.parts, undefined, timingsFor(header)).items;
     }, parseRunRecords);
     const recorded = new Set(extraRecords.map((record) => record.command));
     const missing = extraPlan.jobs.find((job) => !recorded.has(job.command));
