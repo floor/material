@@ -85,8 +85,8 @@ Because the names stay identical at every depth, `@container mtrl-scaffold-pane 
 | `singlePane` | `"single-pane"` | `main` |
 
 - `createScaffold({ layout })`, `<m-scaffold>`, `renderScaffold`, and the React/Vue/Solid/Svelte wrappers accept either a kebab-case preset name or a `LayoutDefinition` value.
-- The `<m-scaffold layout="...">` HTML attribute keeps the kebab-case preset names (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`); `serializeLayout(def)` maps any preset back to its kebab name (and custom definitions to normalised JSON).
-- `defineLayout(input)` validates layout definitions strictly (no coercion); in step 1 it accepts the five presets and rejects custom definitions that cannot render yet.
+- The `<m-scaffold layout="...">` HTML attribute accepts kebab-case preset names and the normalised JSON returned by `serializeLayout(def)` for custom layouts. Serialising a preset returns its kebab-case name.
+- `defineLayout(input)` validates definitions without coercion. It accepts the five presets and [custom fixed-and-flexible pairs](#custom-two-pane-layouts).
 
 ## Public ruler custom properties
 
