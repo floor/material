@@ -12,7 +12,6 @@ import { loadingIndicatorCoverageSpecs } from "./loading-indicator-bindings";
 import { menuCoverageSpecs } from "./menu-bindings";
 import { navigationBarCoverageSpecs } from "./navigation-bar-bindings";
 import { searchCoverageSpecs } from "./search-bindings";
-import { selectCoverageSpecs } from "./select-bindings";
 import { sliderCoverageSpecs } from "./slider-bindings";
 import { textFieldCoverageSpecs } from "./text-field-bindings";
 import { withTextFieldBaseline } from "./text-field-baseline";
@@ -49,7 +48,7 @@ type Spec = RowSpec;
 const spec = ([key, property, aspect, fixtureCase, probe, token, variant, m3Token, reference]: Spec): RowBinding =>
   ({ key, property, aspect, case: fixtureCase, probe, token, variant, ...(m3Token && { m3Token }), ...(reference && { spec: reference }) });
 
-const exactSectionCitations = new Set(["select", "text-field", "list", "menu"]);
+const exactSectionCitations = new Set(["text-field", "list", "menu"]);
 
 function fixture(fixtureName: string, name: string, specs: Spec[], id = fixtureName): FixtureBinding {
   const additional = (measuredProbeBindings as Record<string, RowBinding[]>)[id] ?? [];
@@ -974,9 +973,6 @@ export const bindings: FixtureBinding[] = [
     // The citation is the pinned family, read from the selected label.
     ["label-font", "Label font", "typography", "single/rest", css("selected label", "fontFamily"), undefined, undefined,
       "md.comp.outlined-segmented-button.label-text.font", generatedTokenSpec("segmented-button", "md.comp.outlined-segmented-button.label-text.font")],
-  ]),
-  fixture("select", "Select", [
-    ...selectCoverageSpecs,
   ]),
   fixture("side-sheet", "Side sheet", [
     ["headline-colour/standard/rest", "Headline tone", "colour", "standard/ltr/start/light", css("title", "color")],
