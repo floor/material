@@ -42,6 +42,8 @@ jobs:
         with:
           bun-version: "1.4.5"
 
+      - run: bun install --frozen-lockfile
+
       - name: Verify backport is present on open release branch
         env:
           GH_TOKEN: ${{ github.token }}

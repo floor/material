@@ -886,6 +886,16 @@ describe("release automation workflow files", () => {
     expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
     expect(backportWfText).not.toContain("github-actions[bot]");
     expect(backportWfText).toContain("bun scripts/release/backport.ts --check");
+    // The check job loads scripts/release/backport.ts, whose import chain reaches
+    // typescript (a devDependency), so the job must run bun install before any bun
+    // invocation — a fresh checkout has no node_modules (#2061 review).
+    const backportRuns = backportWf.jobs.backport.steps.map((step) => step.run ?? "");
+    const firstBunRun = backportRuns.findIndex((run) => /\bbun\s/.test(run) && !run.includes("bun install"));
+    const installRun = backportRuns.findIndex((run) => run.includes("bun install"));
+    expect(firstBunRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeGreaterThanOrEqual(0);
+    expect(installRun).toBeLessThan(firstBunRun);
+    expect(backportRuns[installRun]).toContain("--frozen-lockfile");
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
     expect(backportSrc).not.toContain("--skip-measure");
     expect(backportSrc).not.toContain("publishSignedBranchForWorkflow");
