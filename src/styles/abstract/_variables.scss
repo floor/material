@@ -260,11 +260,6 @@ $breakpoints: (
   'xl': 1600px
 ) !default;
 
-// Legacy @media utility breakpoint keys (sm/md/lg/xl), mapped to the M3 widths
-// above. M3 class names (compact/medium/expanded/large/extra-large) are
-// reserved for container-query utilities rather than viewport @media classes.
-$legacy-breakpoints: ('sm', 'md', 'lg', 'xl') !default;
-
 // M3 layout margins by window size class
 // (m3.material.io/foundations/layout/breakpoints/{compact,medium,expanded,large-extra-large},
 // read 2026-12-22, 2026-12-17 revision): 16dp at compact, 24dp from medium up.
