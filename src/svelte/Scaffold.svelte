@@ -2,6 +2,7 @@
   import type { Action } from "svelte/action";
   import "material/elements/css/scaffold";
   import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element.js";
+  import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
   import type { scaffoldRoot } from "../components/scaffold/server.js";
   import { getPrefix, isBrowser } from "../elements/adapter.js";
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
@@ -35,10 +36,14 @@
     return `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
   };
 
-  let { pane = $bindable(), children, ...props }: SvelteProps<typeof scaffoldSpec> = $props();
+  type ScaffoldProps = Omit<SvelteProps<typeof scaffoldSpec>, "layout"> & { layout?: string | LayoutDefinition };
+  let { pane = $bindable(), children, ...props }: ScaffoldProps = $props();
   let node = $state<ScaffoldElement | null>(null);
   export { node as element };
-  const attributes = $derived(runtime.attributes(props, { pane }));
+  const normalizedProps = $derived(
+    props.layout !== undefined ? { ...props, layout: serializeLayout(props.layout) } : props,
+  );
+  const attributes = $derived(runtime.attributes(normalizedProps, { pane }));
   const shadow = $derived(template(attributes));
   const rules = $derived(scaffoldPageRules(getPrefix(), props.paneBars));
 </script>
@@ -47,5 +52,5 @@
   this={runtime.tag}
   bind:this={node}
   {...attributes}
-  use:action={{ props, live: { pane }, set: { pane: next => { pane = next as typeof pane; } } }}
+  use:action={{ props: normalizedProps, live: { pane }, set: { pane: next => { pane = next as typeof pane; } } }}
 >{#if shadow}{@html shadow}{/if}<svelte:element this={"style"}>{rules}</svelte:element>{@render children?.()}{#each runtime.snippets(props) as [slot, snippet] (slot)}<span style="display: contents" {...{ slot }}>{@render snippet()}</span>{/each}</svelte:element>

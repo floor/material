@@ -1,11 +1,13 @@
-import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef } from "vue";
+import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef, type DefineSetupFnComponent } from "vue";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
-import { createComponent, type Exposed, type MComponent } from "./create";
+import { createComponent, type Exposed, type VueEmits, type VueProps, type VueSlots } from "./create";
 
 type Spec = typeof scaffoldSpec;
+type ScaffoldProps = Omit<VueProps<Spec>, "layout"> & { layout?: string | LayoutDefinition };
 type Writer = {
   root: typeof scaffoldRoot;
   install(framework: "vue", tag: string): void;
@@ -30,6 +32,7 @@ export const MScaffold = defineComponent({
         throw new Error("Import material/components/scaffold/server to render Scaffold.");
       }
       const props: Record<string, unknown> = { ...attrs, ref: instance };
+      if (props.layout !== undefined) props.layout = serializeLayout(props.layout as Parameters<typeof serializeLayout>[0]);
       if (mounted.value) {
         delete props.defaultPane;
         delete props["default-pane"];
@@ -58,4 +61,4 @@ export const MScaffold = defineComponent({
       });
     };
   },
-}) as unknown as MComponent<Spec, ScaffoldElement>;
+}) as unknown as DefineSetupFnComponent<ScaffoldProps, VueEmits<Spec>, VueSlots<Spec>>;

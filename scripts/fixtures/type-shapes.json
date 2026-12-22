@@ -1329,6 +1329,32 @@
       "BaseComponent"
     ]
   },
+  "LayoutBreakpoint": {
+    "kind": "union",
+    "members": [
+      "\"compact\"",
+      "\"expanded\"",
+      "\"extra-large\"",
+      "\"large\"",
+      "\"medium\"",
+      "number"
+    ]
+  },
+  "LayoutPaneAdapt": {
+    "kind": "union",
+    "members": [
+      "\"hide\"",
+      "\"reflow\""
+    ]
+  },
+  "LayoutPaneWidth": {
+    "kind": "union",
+    "members": [
+      "\"fixed\"",
+      "\"flex\"",
+      "number"
+    ]
+  },
   "LifecycleComponent": {
     "kind": "extends",
     "bases": [
@@ -1657,6 +1683,13 @@
       "BaseComponent"
     ]
   },
+  "ScaffoldConfig.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition",
+      "ScaffoldLayout"
+    ]
+  },
   "ScaffoldConfig.snapAnchors": {
     "kind": "union",
     "members": [
@@ -1823,6 +1856,17 @@
       "\"top\"",
       "\"top-rail\"",
       "\"trailing\""
+    ]
+  },
+  "ScaffoldRenderAttributes.layout": {
+    "kind": "union",
+    "members": [
+      "LayoutDefinition",
+      "boolean",
+      "null",
+      "number",
+      "string",
+      "undefined"
     ]
   },
   "ScaffoldResizeMode": {

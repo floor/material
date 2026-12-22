@@ -1,5 +1,6 @@
 import { PREFIX } from "../../core/config";
 import { warnDev } from "../../core/utils/warn";
+import { breakpointPx, isSplitLayout, resolveLayout } from "./layouts";
 
 export const WIDTHS_ATTRIBUTE = "data-scaffold-widths";
 export const TWO_PANE_MIN_WIDTH = "two-pane-min-width";
@@ -51,9 +52,10 @@ export const parseWidthsAttr = (attr: string | null): PaneWidths | undefined => 
  * live `__panes` width) so toggling the rail cannot oscillate.
  */
 export const mediumTwoPaneThreshold = (layout: string, widths?: PaneWidths): number => {
-  if (layout === "feed" || layout === "single-pane") return Infinity;
-  if (layout === "split-pane") return Math.max(widths?.min ?? 600, 488);
-  const min = widths?.min ?? 840;
+  const def = resolveLayout(layout);
+  if (def.panes.length < 2) return Infinity;
+  if (isSplitLayout(def)) return Math.max(widths?.min ?? breakpointPx(def.shows.two, 600), 488);
+  const min = widths?.min ?? breakpointPx(def.shows.two, 840);
   const fixed = widths?.fixed ?? 360;
   return Math.max(min, fixed + 392);
 };
