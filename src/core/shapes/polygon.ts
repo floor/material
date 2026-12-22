@@ -33,11 +33,18 @@ export interface CornerRounding {
 
 export const UNROUNDED: CornerRounding = { radius: 0, smoothing: 0 };
 
+/** A run of consecutive cubics in a `RoundedPolygon`'s outline (#2083). */
+export type PolygonFeature =
+  | { readonly kind: 'corner'; readonly convex: boolean; readonly count: number }
+  | { readonly kind: 'edge'; readonly count: number };
+
 /** A closed shape made of contiguous cubics */
 export interface RoundedPolygon {
   cubics: Cubic[];
   centerX: number;
   centerY: number;
+  /** Optional corner/edge runs over `cubics` in outline order, used by `morph()`. */
+  features?: readonly PolygonFeature[];
 }
 
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
@@ -164,9 +171,23 @@ export const roundedPolygon = (
   }
   const vertex = (i: number): Point => [vertices[(i % n) * 2]!, vertices[(i % n) * 2 + 1]!];
 
-  const corners: RoundedCorner[] = [];
+  let signedArea = 0;
   for (let i = 0; i < n; i++) {
-    corners.push(roundedCorner(vertex(i + n - 1), vertex(i), vertex(i + 1), perVertexRounding?.[i] ?? rounding));
+    const a = vertex(i);
+    const b = vertex(i + 1);
+    signedArea += a[0] * b[1] - a[1] * b[0];
+  }
+  const areaSign = signedArea >= 0 ? 1 : -1;
+
+  const corners: RoundedCorner[] = [];
+  const cornerConvex: boolean[] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = vertex(i + n - 1);
+    const p1 = vertex(i);
+    const p2 = vertex(i + 1);
+    corners.push(roundedCorner(p0, p1, p2, perVertexRounding?.[i] ?? rounding));
+    const cross = (p1[0] - p0[0]) * (p2[1] - p1[1]) - (p1[1] - p0[1]) * (p2[0] - p1[0]);
+    cornerConvex.push(cross * areaSign >= 0);
   }
 
   // For each side, how much of the wanted cuts fit: rounding first, then smoothing
@@ -199,12 +220,18 @@ export const roundedPolygon = (
   }
 
   // The features in order, each corner followed by the straight edge to the next
-  const features: Cubic[][] = [];
+  type RawFeature =
+    | { readonly kind: 'corner'; readonly convex: boolean; readonly cubics: Cubic[] }
+    | { readonly kind: 'edge'; readonly cubics: Cubic[] };
+  const rawFeatures: RawFeature[] = [];
   for (let i = 0; i < n; i++) {
     const run = cornerRuns[i]!;
     const last = run[run.length - 1]!;
     const first = cornerRuns[(i + 1) % n]![0]!;
-    features.push(run, [straightLine(last[6], last[7], first[0], first[1])]);
+    rawFeatures.push(
+      { kind: 'corner', convex: cornerConvex[i]!, cubics: run },
+      { kind: 'edge', cubics: [straightLine(last[6], last[7], first[0], first[1])] },
+    );
   }
 
   // Flattened as graphics-shapes' RoundedPolygon.cubics does: a rounded
@@ -212,14 +239,37 @@ export const roundedPolygon = (
   // and ends with the corner's first half; zero-length cubics are dropped, the
   // cubic before them taking their end point; the last cubic ends exactly on
   // the first one's start.
-  const first = features[0]!;
-  const split = first.length === 3 ? splitCubic(first[1]!, 0.5) : null;
-  const all = split ? [split[1], first[2]!, ...features.slice(1).flat(), first[0]!, split[0]] : features.flat();
+  const firstFeature = rawFeatures[0]!;
+  const firstCubics = firstFeature.cubics;
+  const split = firstCubics.length === 3 ? splitCubic(firstCubics[1]!, 0.5) : null;
+  const orderedFeatures: RawFeature[] = split && firstFeature.kind === 'corner'
+    ? [
+        { kind: 'corner', convex: firstFeature.convex, cubics: [split[1], firstCubics[2]!] },
+        ...rawFeatures.slice(1),
+        { kind: 'corner', convex: firstFeature.convex, cubics: [firstCubics[0]!, split[0]] },
+      ]
+    : rawFeatures;
+
   const cubics: Cubic[] = [];
-  for (const c of all) {
-    const last = cubics.length - 1;
-    if (!zeroLength(c)) cubics.push(c);
-    else if (last >= 0) cubics[last] = [...cubics[last]!.slice(0, 6), c[6], c[7]] as unknown as Cubic;
+  const features: PolygonFeature[] = [];
+  for (const feature of orderedFeatures) {
+    let count = 0;
+    for (const c of feature.cubics) {
+      const last = cubics.length - 1;
+      if (!zeroLength(c)) {
+        cubics.push(c);
+        count++;
+      } else if (last >= 0) {
+        cubics[last] = [...cubics[last]!.slice(0, 6), c[6], c[7]] as unknown as Cubic;
+      }
+    }
+    if (count > 0 || feature.kind === 'corner') {
+      features.push(
+        feature.kind === 'corner'
+          ? { kind: 'corner', convex: feature.convex, count }
+          : { kind: 'edge', count },
+      );
+    }
   }
 
   let cx = centerX;
@@ -236,8 +286,11 @@ export const roundedPolygon = (
   }
   const last = cubics.length - 1;
   if (last >= 0) cubics[last] = [...cubics[last]!.slice(0, 6), cubics[0]![0], cubics[0]![1]] as unknown as Cubic;
-  else cubics.push([cx, cy, cx, cy, cx, cy, cx, cy]);
-  return { cubics, centerX: cx, centerY: cy };
+  else {
+    cubics.push([cx, cy, cx, cy, cx, cy, cx, cy]);
+    features.push({ kind: 'edge', count: 1 });
+  }
+  return { cubics, centerX: cx, centerY: cy, features };
 };
 
 const radial = (radius: number, angle: number, cx: number, cy: number): Point =>
@@ -310,7 +363,12 @@ export const rectangle = (
 
 export const transformPolygon = (polygon: RoundedPolygon, f: PointTransformer): RoundedPolygon => {
   const center = f(polygon.centerX, polygon.centerY);
-  return { cubics: polygon.cubics.map((c) => transformCubic(c, f)), centerX: center[0], centerY: center[1] };
+  return {
+    cubics: polygon.cubics.map((c) => transformCubic(c, f)),
+    centerX: center[0],
+    centerY: center[1],
+    ...(polygon.features ? { features: polygon.features } : {}),
+  };
 };
 
 /** Rotation about the origin, in degrees, positive clockwise on a y-down canvas */
