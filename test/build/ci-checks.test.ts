@@ -47,9 +47,9 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("packs the full matrix into 36 shards with every group and engine", () => {
+  test("packs the full matrix into 37 shards with every group and engine", () => {
     const shards = browserShards(GROUPS);
-    expect(shards).toHaveLength(36);
+    expect(shards).toHaveLength(37);
     expect(shards.find(shard => shard.group === "layout-count")).toEqual({
       group: "layout-count",
       browsers: "chromium",

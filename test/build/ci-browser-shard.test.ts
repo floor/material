@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { resolve } from "node:path";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import RequireTestReporter from "../../browser-checks/require-test-reporter";
 import { browserGroupSteps } from "../../scripts/ci-browser-shard";
 
@@ -48,11 +50,34 @@ test("every file in a Playwright batch must run a test", async () => {
   }
 });
 
-test("keeps Svelte SSR's process-global renderer out of other specs", () => {
-  const scripts = { svelte: play("svelte"), ssr: play("svelte-ssr"), next: play("next") };
-  expect(browserGroupSteps(group(Object.keys(scripts)), scripts)).toEqual([
-    { checks: ["svelte"], files: [file("svelte")] },
-    { checks: ["ssr"] },
-    { checks: ["next"], files: [file("next")] },
-  ]);
-});
+test("batched specs get fresh worker state", () => {
+  const root = mkdtempSync(join(tmpdir(), "playwright-worker-state-"));
+  try {
+    mkdirSync(join(root, "browser-checks"));
+    for (const path of ["playwright.config.ts", "browser-checks/named-engines.ts", "browser-checks/timings.ts", "browser-checks/require-test-reporter.ts"]) {
+      copyFileSync(path, join(root, path));
+    }
+    symlinkSync(resolve("node_modules"), join(root, "node_modules"), "dir");
+    const files = [file("one"), file("two")];
+    for (const path of files) {
+      writeFileSync(join(root, path), `
+        import { expect, test } from "@playwright/test";
+        test("starts with fresh state", () => {
+          expect(process.env.MTRL_TEST_WORKER_STATE).toBeUndefined();
+          process.env.MTRL_TEST_WORKER_STATE = "set";
+        });
+      `);
+    }
+    const result = Bun.spawnSync(["bun", resolve("node_modules/@playwright/test/cli.js"), "test", ...files], {
+      cwd: root,
+      env: { ...process.env, BROWSERS: "chromium", MTRL_PW_CHAIN: JSON.stringify(files), MTRL_TEST_WORKER_STATE: undefined },
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 10_000,
+    });
+    expect(result.exitCode, result.stdout.toString() + result.stderr.toString()).toBe(0);
+    expect(result.stdout.toString()).toContain("2 passed");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 15_000);

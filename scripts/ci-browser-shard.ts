@@ -15,9 +15,7 @@ export function browserGroupSteps(group: Group, scripts: Readonly<Record<string,
     const specs = group.args?.trim() || check === "tooltip:check" || `pre${check}` in scripts || `post${check}` in scripts
       ? undefined
       : browserSpecs(check, `bun run ${check}`, scripts[check]);
-    // The Svelte SSR check installs a process-global renderer that other specs must not inherit.
-    if (!specs || specs.some(spec => spec.grep || spec.project || spec.file.startsWith("browser-checks/on-demand/") ||
-      spec.file === "browser-checks/svelte-ssr.pw.ts") ||
+    if (!specs || specs.some(spec => spec.grep || spec.project || spec.file.startsWith("browser-checks/on-demand/")) ||
         new Set(specs.map(spec => spec.file)).size !== specs.length) {
       steps.push({ checks: [check] });
       continue;
