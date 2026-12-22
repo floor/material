@@ -13,6 +13,7 @@ import {
   singlePane,
   splitPane,
   supportingPane,
+  type LayoutDefinition,
   type ScaffoldLayout,
 } from "../../../src/components/scaffold";
 import type { ScaffoldElement } from "../../../src/components/scaffold/element";
@@ -35,7 +36,7 @@ import { registerStyles } from "../../../src/elements/styles";
 
 describe("scaffold layouts as data (§13a)", () => {
   test("the five presets carry only the frozen public keys (panes, home, shows) and absent adapt stays absent", () => {
-    expect(listDetail).toEqual({
+    expect<LayoutDefinition>(listDetail).toEqual({
       panes: [
         { name: "list", width: "fixed" },
         { name: "detail", width: "flex" },
@@ -44,7 +45,7 @@ describe("scaffold layouts as data (§13a)", () => {
       shows: { two: "expanded" },
     });
 
-    expect(supportingPane).toEqual({
+    expect<LayoutDefinition>(supportingPane).toEqual({
       panes: [
         { name: "main", width: "flex" },
         { name: "supporting", width: "fixed" },
@@ -53,7 +54,7 @@ describe("scaffold layouts as data (§13a)", () => {
       shows: { two: "expanded" },
     });
 
-    expect(splitPane).toEqual({
+    expect<LayoutDefinition>(splitPane).toEqual({
       panes: [
         { name: "primary", width: "flex" },
         { name: "secondary", width: "flex" },
@@ -62,13 +63,13 @@ describe("scaffold layouts as data (§13a)", () => {
       shows: { two: "medium" },
     });
 
-    expect(feed).toEqual({
+    expect<LayoutDefinition>(feed).toEqual({
       panes: [{ name: "feed", width: "flex" }],
       home: "feed",
       shows: {},
     });
 
-    expect(singlePane).toEqual({
+    expect<LayoutDefinition>(singlePane).toEqual({
       panes: [{ name: "main", width: "flex" }],
       home: "main",
       shows: {},
@@ -249,9 +250,9 @@ describe("scaffold layouts as data (§13a)", () => {
     expect(() => defineLayout({ panes: [{ name: "a", width: "flex", adapt: "levitate" as "hide" }] })).toThrow(TypeError);
 
     // Home must be a string naming one of the panes (compile-time inferred from panes alone)
+    // @ts-expect-error home is inferred from panes alone and cannot widen the union
     expect(() => defineLayout({
       panes: [{ name: "main", width: "flex" }],
-      // @ts-expect-error home is inferred from panes alone and cannot widen the union
       home: "other",
     })).toThrow(TypeError);
     expect(() => defineLayout({

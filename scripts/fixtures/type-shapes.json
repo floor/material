@@ -1620,6 +1620,13 @@
       "string"
     ]
   },
+  "PresetLayoutDefinition": {
+    "kind": "extends",
+    "bases": [
+      "LayoutDefinition<Name>",
+      "PresetLayoutBrand"
+    ]
+  },
   "ProgressShape": {
     "kind": "union",
     "members": [
@@ -1763,14 +1770,14 @@
   "ScaffoldElement.visible[]": {
     "kind": "union",
     "members": [
-      "\"extra\"",
+      "Extra",
       "Name"
     ]
   },
   "ScaffoldEvents.panechange.visible[]": {
     "kind": "union",
     "members": [
-      "\"extra\"",
+      "Extra",
       "Pane"
     ]
   },
