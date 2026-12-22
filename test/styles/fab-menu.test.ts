@@ -132,12 +132,13 @@ describe('fab menu stylesheet', () => {
     expect(rtl('.mtrl-fab-menu__list', 'right')).toBe('auto');
   });
 
-  test('the scrolling list: shadow room with matching negative margins, and the FAB above its lower room', () => {
+  test('the scrolling list: shadow room with matching negative margins, end room to the clip edge, and the FAB above the list', () => {
     const scroll = '.mtrl-fab-menu--list-scroll .mtrl-fab-menu__list';
     expect(value(scroll, 'box-sizing')).toBe('content-box');
     expect(value(scroll, 'overflow-y')).toBe('auto');
-    expect(value(scroll, 'padding')).toBe('8px 16px 20px');
-    expect(value(scroll, 'margin')).toBe('-8px -16px -20px');
+    expect(value(scroll, 'padding')).toBe('8px 16px var(--mtrl-fab-menu-scroll-end)');
+    expect(value(scroll, 'margin')).toBe('-8px -16px calc(-1 * var(--mtrl-fab-menu-scroll-end))');
+    expect(value(scroll, 'scroll-padding-block')).toBe('8px var(--mtrl-fab-menu-scroll-end)');
     expect(value(scroll, 'pointer-events')).toBeUndefined();
     expect(value('.mtrl-fab-menu--list-scroll .mtrl-fab-menu__fab', 'z-index')).toBe('1');
     // The fit list is unchanged: no room, no stacking change.

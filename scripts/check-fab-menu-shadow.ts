@@ -17,6 +17,15 @@
  *  3. An overlay scrollbar drag (Chromium with the overlay feature, WebKit
  *     where the platform exposes a hit-testable overlay scrollbar) scrolls the
  *     list and keeps it open.
+ *  4. At 390x330, for every placement (bottom-end, bottom-start, none), LTR
+ *     and RTL, and both presentations, factory and element: the scrolling
+ *     list's scrollport reaches the edge of the box it is in, with end padding
+ *     and negative margin equal to that extra room, the last item still scrolls
+ *     clear 8px above the close button, keyboard focus on the last item scrolls
+ *     it clear of the button, an item scrolled into the button's band stays
+ *     painted beside the button, the FAB stays on top and clickable, the side
+ *     shadows and room click stay as they were, and the menu presentation is
+ *     unchanged.
  *
  *   bun run scripts/check-fab-menu-shadow.ts
  */
@@ -278,6 +287,68 @@ const setClassicScrollbar = (page: Page, api: "factory" | "element", enabled: bo
           target.appendChild(s);
         }
       }, { api, enabled });
+
+const fixedItems = ["Bookmark this message", "Reply all", "Forward", "Archive", "Delete", "Move"];
+
+/** Mounts a FAB menu directly in the 390x330 stage, with a placement and presentation. */
+const buildFixedMenu = (
+  page: Page,
+  api: "factory" | "element",
+  presentation: "list" | "menu",
+  placement: "bottom-end" | "bottom-start" | "none",
+  dir: "ltr" | "rtl",
+  items: string[],
+): Promise<void> =>
+  page.evaluate(({ api, presentation, placement, dir, items }) => {
+    document.documentElement.dir = dir;
+    const stage = document.getElementById("stage")!;
+    stage.replaceChildren();
+    // Placement none stays in flow: a 16px inline gutter leaves the side
+    // shadow room inside the window, as an anchor would.
+    let mount: HTMLElement = stage;
+    if (placement === "none") {
+      const flow = document.createElement("div");
+      flow.style.cssText = "box-sizing: border-box; width: 100%; padding: 0 16px;";
+      stage.append(flow);
+      mount = flow;
+    }
+    const w = window as unknown as {
+      __fm: { createFabMenu: (c: Record<string, unknown>) => { element: HTMLElement; open: () => void } };
+      __fixed: { root: HTMLElement };
+    };
+    if (api === "factory") {
+      const fm = w.__fm.createFabMenu({
+        icon: "+",
+        ariaLabel: "Actions",
+        presentation,
+        placement,
+        items: items.map((text, i) => ({ id: `i${i}`, text, icon: "A" })),
+      });
+      mount.append(fm.element);
+      fm.open();
+      w.__fixed = { root: fm.element };
+    } else {
+      const el = document.createElement("m-fab-menu") as HTMLElement & { show: () => void };
+      el.setAttribute("aria-label", "Actions");
+      el.setAttribute("presentation", presentation);
+      el.setAttribute("placement", placement);
+      el.innerHTML = items.map((text, i) => `<m-fab-menu-item value="i${i}" label="${text}"></m-fab-menu-item>`).join("");
+      mount.append(el);
+      el.show();
+      w.__fixed = { root: el.shadowRoot!.querySelector(".mtrl-fab-menu") as HTMLElement };
+    }
+  }, { api, presentation, placement, dir, items });
+
+const fixedRootState = (page: Page): Promise<{ open: boolean; expanded: boolean; hasMenu: boolean }> =>
+  page.evaluate(() => {
+    const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+    const scope = rootEl.getRootNode() as Document | ShadowRoot;
+    return {
+      open: rootEl.classList.contains("mtrl-fab-menu--open"),
+      expanded: rootEl.querySelector(".mtrl-fab-menu__fab")!.getAttribute("aria-expanded") === "true",
+      hasMenu: !!rootEl.querySelector(".mtrl-menu--visible") || !!scope.querySelector(".mtrl-menu--visible"),
+    };
+  });
 
 try {
   for (const eng of ["chromium", "firefox", "webkit"] as const) {
@@ -704,6 +775,290 @@ try {
           document.documentElement.dir = "ltr";
         });
       }
+
+      const page390 = await ctx.newPage();
+      await page390.goto(`${baseUrl}/harness.html`, { waitUntil: "networkidle" });
+      // 4. 390x330: all placements, LTR and RTL, both presentations. The
+      // scrolling list's scrollport reaches the edge of its fixed 390x330 box,
+      // with end padding equal to the extra room, so the last item scrolls
+      // clear 8px above the close button and keyboard focus on it scrolls it
+      // clear too; an item scrolled into the button's band stays painted beside
+      // it; the FAB stays on top and clickable; side shadows and the room click
+      // stay as they were; the menu presentation is unchanged.
+      await page390.setViewportSize({ width: 390, height: 330 });
+      for (const api of ["factory", "element"] as const) {
+        for (const presentation of ["list", "menu"] as const) {
+          for (const placement of ["bottom-end", "bottom-start", "none"] as const) {
+            for (const dir of ["ltr", "rtl"] as const) {
+              const label = `${eng}/${api}/${presentation}/${placement}/${dir} 390x330`;
+              await buildFixedMenu(page390, api, presentation, placement, dir, fixedItems);
+              if (presentation === "menu") {
+                await page390.waitForFunction(() => {
+                  const rootEl = (window as unknown as { __fixed?: { root: HTMLElement } }).__fixed?.root;
+                  if (!rootEl) return false;
+                  const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                  return !!rootEl.querySelector(".mtrl-menu--visible") || !!scope.querySelector(".mtrl-menu--visible");
+                }, null, { timeout: 4000 }).catch(() => {});
+                await settle(page390);
+                const menuState = await page390.evaluate(() => {
+                  const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                  const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                  const menu = rootEl.querySelector(".mtrl-menu--visible") ?? scope.querySelector(".mtrl-menu--visible");
+                  const fab = rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement;
+                  const fr = fab.getBoundingClientRect();
+                  const hit = scope.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2);
+                  return {
+                    open: rootEl.classList.contains("mtrl-fab-menu--open"),
+                    menuClass: rootEl.classList.contains("mtrl-fab-menu--menu"),
+                    listScroll: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
+                    scrollEnd: rootEl.style.getPropertyValue("--mtrl-fab-menu-scroll-end"),
+                    expanded: fab.getAttribute("aria-expanded"),
+                    menuItems: menu ? menu.querySelectorAll("[role=menuitem]").length : 0,
+                    fabHit: !!hit && (hit === fab || fab.contains(hit)),
+                  };
+                });
+                check(menuState.menuClass, `${label} menu: missing --menu class`);
+                check(menuState.expanded === "true" && menuState.menuItems === fixedItems.length, `${label} menu: did not open (expanded=${menuState.expanded}, items=${menuState.menuItems})`);
+                check(menuState.menuItems === fixedItems.length, `${label} menu: opened ${menuState.menuItems} items, expected ${fixedItems.length}`);
+                check(!menuState.listScroll, `${label} menu: unexpected --list-scroll on menu presentation`);
+                check(menuState.scrollEnd === "", `${label} menu: scroll-end room set on menu presentation (${menuState.scrollEnd})`);
+                check(menuState.fabHit, `${label} menu: FAB center does not hit the FAB`);
+                await page390.keyboard.press("Escape");
+                await page390.waitForTimeout(300);
+                const closed = await fixedRootState(page390);
+                check(!closed.expanded && !closed.hasMenu, `${label} menu: Escape did not close the menu (expanded=${closed.expanded}, menu=${closed.hasMenu})`);
+                console.log(`${label} menu: items=${menuState.menuItems} expanded=${menuState.expanded} fabHit=${menuState.fabHit} closed=${!closed.expanded && !closed.hasMenu}`);
+                continue;
+              }
+
+              await settle(page390);
+              const listG = await page390.evaluate(() => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+                const fab = rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement;
+                list.scrollTop = 0;
+                const lr = list.getBoundingClientRect();
+                const fr = fab.getBoundingClientRect();
+                const cs = getComputedStyle(list);
+                const px = (v: string): number => parseFloat(v) || 0;
+                const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
+                const first = items[0]!.getBoundingClientRect();
+                const second = items[1]!.getBoundingClientRect();
+                const downward = rootEl.classList.contains("mtrl-fab-menu--list-down");
+                const maxH = px(cs.maxHeight);
+                const stage = document.getElementById("stage")!.getBoundingClientRect();
+                const clip = Math.min(stage.bottom, window.innerHeight);
+                const padTop = px(cs.paddingTop);
+                const padBottom = px(cs.paddingBottom);
+                const padLeft = px(cs.paddingLeft);
+                const padRight = px(cs.paddingRight);
+                const expectedContentBottom = downward ? fr.bottom + 8 + maxH : fr.top - 8;
+                const expectedContentTop = downward ? fr.bottom + 8 : fr.top - maxH - 8;
+                const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                const cx = fr.left + fr.width / 2;
+                const cy = fr.top + fr.height / 2;
+                const face = Math.min(fr.width, fr.height) / 2 - 0.75;
+                let fabMisses = 0;
+                let fabPoints = 0;
+                const fabMissSamples: string[] = [];
+                for (let a = 0; a < 24; a++) {
+                  for (const rad of [0, 0.5, 0.8, 0.95]) {
+                    const ang = (a / 24) * 2 * Math.PI;
+                    const x = cx + Math.cos(ang) * face * rad;
+                    const y = cy + Math.sin(ang) * face * rad;
+                    fabPoints++;
+                    const hit = scope.elementFromPoint(x, y);
+                    if (!hit || !(hit === fab || fab.contains(hit))) {
+                      fabMisses++;
+                      if (fabMissSamples.length < 3) fabMissSamples.push(`${x.toFixed(1)},${y.toFixed(1)}:${(hit as HTMLElement | null)?.className || hit?.tagName || "none"}`);
+                    }
+                  }
+                }
+                return {
+                  hasScroll: rootEl.classList.contains("mtrl-fab-menu--list-scroll"),
+                  overflowY: cs.overflowY,
+                  scrollH: list.scrollHeight,
+                  clientH: list.clientHeight,
+                  rect: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom },
+                  fab: { l: fr.left, r: fr.right, t: fr.top, b: fr.bottom },
+                  clip,
+                  padTop,
+                  padBottom,
+                  padLeft,
+                  padRight,
+                  marginTop: px(cs.marginTop),
+                  marginBottom: px(cs.marginBottom),
+                  marginLeft: px(cs.marginLeft),
+                  marginRight: px(cs.marginRight),
+                  scrollPadTop: px(cs.scrollPaddingTop),
+                  scrollPadBottom: px(cs.scrollPaddingBottom),
+                  maxH,
+                  downward,
+                  first: { l: first.left, r: first.right, t: first.top, b: first.bottom },
+                  gap: second.top - first.bottom,
+                  contentTop: lr.top + padTop,
+                  contentBottom: lr.bottom - padBottom,
+                  expectedContentBottom,
+                  expectedContentTop,
+                  expectedRoom: Math.max(0, clip - expectedContentBottom),
+                  leftStrip: list.clientLeft,
+                  rightStrip: list.offsetWidth - list.clientLeft - list.clientWidth,
+                  fabMisses,
+                  fabPoints,
+                  fabMissSamples,
+                };
+              });
+              check(listG.hasScroll, `${label} list: missing --list-scroll`);
+              check(listG.overflowY === "auto", `${label} list: overflow-y ${listG.overflowY}, expected auto`);
+              check(Math.abs(listG.rect.b - listG.clip) <= 0.5, `${label} list: scrollport bottom ${listG.rect.b} does not reach clip edge ${listG.clip}`);
+              check(Math.abs(listG.padBottom - listG.expectedRoom) <= 0.5, `${label} list: end padding ${listG.padBottom}, expected room ${listG.expectedRoom}`);
+              check(Math.abs(listG.marginBottom + listG.padBottom) <= 0.5, `${label} list: margin-bottom ${listG.marginBottom} does not match end padding ${listG.padBottom}`);
+              check(listG.padTop === 8 && listG.padLeft === 16 && listG.padRight === 16, `${label} list: top/inline padding ${listG.padTop}/${listG.padLeft}/${listG.padRight}, expected 8/16/16`);
+              check(listG.marginTop === -8 && listG.marginLeft === -16 && listG.marginRight === -16, `${label} list: top/inline margin ${listG.marginTop}/${listG.marginLeft}/${listG.marginRight}, expected -8/-16/-16`);
+              check(Math.abs(listG.scrollPadTop - 8) <= 0.5 && Math.abs(listG.scrollPadBottom - listG.padBottom) <= 0.5, `${label} list: scroll-padding ${listG.scrollPadTop}/${listG.scrollPadBottom}, expected 8/${listG.padBottom}`);
+              check(Math.abs(listG.contentBottom - listG.expectedContentBottom) <= 0.5, `${label} list: content bottom ${listG.contentBottom}, expected ${listG.expectedContentBottom}`);
+              check(Math.abs(listG.contentTop - listG.expectedContentTop) <= 0.5, `${label} list: content top ${listG.contentTop}, expected ${listG.expectedContentTop}`);
+              check(Math.abs(listG.first.t - listG.expectedContentTop) <= 0.5, `${label} list: first item top ${listG.first.t} moved from ${listG.expectedContentTop}`);
+              check(Math.abs(listG.gap - 4) <= 0.5, `${label} list: item gap ${listG.gap}, expected 4`);
+              check(listG.fabMisses === 0, `${label} list: ${listG.fabMisses}/${listG.fabPoints} FAB face points hit something else: ${listG.fabMissSamples.join(" ")}`);
+
+              await page390.mouse.move((listG.first.l + listG.first.r) / 2, (listG.first.t + listG.first.b) / 2);
+              await settle(page390);
+              const pngList = await page390.screenshot();
+              const listMidY = Math.round((listG.first.t + listG.first.b) / 2);
+              const listLeftPx = readPngPixel(pngList, Math.round(listG.first.l) - 4, listMidY);
+              const listRightPx = readPngPixel(pngList, Math.round(listG.first.r) + 4, listMidY);
+              check(isShadowed(listLeftPx), `${label} list hover left shadow clipped: rgb=${listLeftPx.join(",")}`);
+              check(isShadowed(listRightPx), `${label} list hover right shadow clipped: rgb=${listRightPx.join(",")}`);
+
+              await page390.evaluate(() => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                (rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement).scrollTop = 40;
+              });
+              await page390.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+              const behind = await page390.evaluate(() => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                // A downward list hangs below the FAB and never shares its band.
+                if (rootEl.classList.contains("mtrl-fab-menu--list-down")) return { skip: true as const };
+                const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+                const fab = rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement;
+                const fr = fab.getBoundingClientRect();
+                const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
+                let best: { overlap: number; x: number; y: number; el: HTMLElement } | null = null;
+                for (const el of items) {
+                  const r = el.getBoundingClientRect();
+                  const top = Math.max(r.top, fr.top) + 2;
+                  const bottom = Math.min(r.bottom, fr.bottom) - 2;
+                  if (bottom <= top) continue;
+                  const leftSpace = r.left < fr.left - 8;
+                  const rightSpace = r.right > fr.right + 8;
+                  if (!leftSpace && !rightSpace) continue;
+                  const overlap = bottom - top;
+                  if (!best || overlap > best.overlap) {
+                    const y = Math.round((top + bottom) / 2);
+                    const x = leftSpace
+                      ? Math.round((Math.max(r.left, 0) + fr.left) / 2)
+                      : Math.round((fr.right + Math.min(r.right, window.innerWidth)) / 2);
+                    best = { overlap, x, y, el };
+                  }
+                }
+                if (!best) return { skip: true as const };
+                const hit = scope.elementFromPoint(best.x, best.y);
+                return {
+                  skip: false as const,
+                  x: best.x,
+                  y: best.y,
+                  hitInside: !!hit && (hit === best.el || best.el.contains(hit)),
+                  hitName: hit ? ((hit as HTMLElement).className || hit.tagName) : "none",
+                };
+              });
+              if (!behind.skip) check(behind.hitInside, `${label} list: item beside the close button not painted at (${behind.x},${behind.y}) (hit ${behind.hitName})`);
+
+              await page390.evaluate(() => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+                list.scrollTop = 0;
+                (rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement).focus();
+              });
+              await page390.keyboard.press("ArrowUp");
+              await settle(page390);
+              const focusG = await page390.evaluate(() => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+                const fab = rootEl.querySelector(".mtrl-fab-menu__fab") as HTMLElement;
+                const items = [...list.querySelectorAll<HTMLElement>(".mtrl-fab-menu__item")];
+                const last = items[items.length - 1]!;
+                const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                const active = scope.activeElement;
+                const lr = last.getBoundingClientRect();
+                const fr = fab.getBoundingClientRect();
+                const cs = getComputedStyle(list);
+                const maxH = parseFloat(cs.maxHeight) || 0;
+                const downward = rootEl.classList.contains("mtrl-fab-menu--list-down");
+                const boundary = downward ? fr.bottom + 8 + maxH : fr.top - 8;
+                return {
+                  focused: active === last || (!!active && last.contains(active)),
+                  scrollTop: list.scrollTop,
+                  lastTop: lr.top,
+                  lastBottom: lr.bottom,
+                  boundary,
+                  clip: Math.min(document.getElementById("stage")!.getBoundingClientRect().bottom, window.innerHeight),
+                };
+              });
+              check(focusG.focused, `${label} list: ArrowUp did not focus the last item`);
+              check(focusG.scrollTop > 0, `${label} list: focusing the last item did not scroll the list (${focusG.scrollTop})`);
+              check(focusG.lastBottom <= focusG.boundary + 0.5, `${label} list: focused last item bottom ${focusG.lastBottom} not clear of the close button (boundary ${focusG.boundary})`);
+              check(focusG.lastBottom <= focusG.clip + 0.5, `${label} list: focused last item bottom ${focusG.lastBottom} outside the box (${focusG.clip})`);
+
+              await page390.keyboard.press("Escape");
+              await page390.waitForTimeout(350);
+              check(!(await fixedRootState(page390)).open, `${label} list: Escape did not close the list`);
+
+              await page390.mouse.click((listG.fab.l + listG.fab.r) / 2, (listG.fab.t + listG.fab.b) / 2);
+              await settle(page390);
+              check((await fixedRootState(page390)).open, `${label} list: clicking the FAB did not reopen the list`);
+              const roomPoint = await page390.evaluate(({ dir }) => {
+                const rootEl = (window as unknown as { __fixed: { root: HTMLElement } }).__fixed.root;
+                const list = rootEl.querySelector(".mtrl-fab-menu__list") as HTMLElement;
+                list.scrollTop = 0;
+                const first = list.querySelector(".mtrl-fab-menu__item") as HTMLElement;
+                const r = first.getBoundingClientRect();
+                const lr = list.getBoundingClientRect();
+                const leftStrip = list.clientLeft;
+                const rightStrip = list.offsetWidth - list.clientLeft - list.clientWidth;
+                const y = Math.round((r.top + r.bottom) / 2);
+                const pref = dir === "rtl" ? "right" : "left";
+                const scope = rootEl.getRootNode() as Document | ShadowRoot;
+                const made: string[] = [];
+                for (const side of [pref, pref === "left" ? "right" : "left"]) {
+                  if ((side === "left" ? leftStrip : rightStrip) >= 10) continue;
+                  const x = side === "left" ? Math.round(r.left - 8) : Math.round(r.right + 8);
+                  const hit = scope.elementFromPoint(x, y);
+                  made.push(`${side}:${x},${y}:${hit ? ((hit as HTMLElement).className || hit.tagName) : "none"}`);
+                  if (hit === list) return { found: true, x, y, made, leftStrip, rightStrip, listRect: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom } };
+                }
+                return { found: false, x: 0, y: 0, made, leftStrip, rightStrip, listRect: { l: lr.left, r: lr.right, t: lr.top, b: lr.bottom } };
+              }, { dir });
+              check(roomPoint.found, `${label} list: no room point beside the first item hits the list (${json(roomPoint)})`);
+              if (roomPoint.found) {
+                await page390.mouse.click(roomPoint.x, roomPoint.y);
+                await page390.waitForTimeout(450);
+                check(!(await fixedRootState(page390)).open, `${label} list: click beside the list did not close it`);
+              }
+              console.log(
+                `${label} list: bottom=${listG.rect.b}/${listG.clip} pad=${listG.padBottom}/${listG.expectedRoom} content=${listG.contentBottom}/${listG.expectedContentBottom} ` +
+                  `fabFace=${listG.fabPoints - listG.fabMisses}/${listG.fabPoints} hover(L=${listLeftPx.join(",")},R=${listRightPx.join(",")}) ` +
+                  `behind=${behind.skip ? "n/a" : `${behind.x},${behind.y}:${behind.hitInside}`} focusBottom=${focusG.lastBottom}/${focusG.boundary} room=${roomPoint.found ? `${roomPoint.x},${roomPoint.y}` : "none"}`,
+              );
+            }
+          }
+        }
+      }
+      await page390.close();
+      await page.evaluate(() => {
+        document.documentElement.dir = "ltr";
+      });
       await page.close();
     } finally {
       await ctx.close();
