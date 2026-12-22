@@ -135,9 +135,12 @@ export const matchingUnitTestTargets = (files: readonly string[], testFiles: rea
       if (area !== "components" && area !== "styles") addDir(`test/${area}`);
     }
   }
+  // Every changed test file is its own target even when a directory target
+  // already covers it: merge-evidence's expectedCoverageJobs requires each
+  // changed test/*.test.ts as its own row, so the gate log must be able to
+  // record it (#2054).
   for (const file of files) {
     if (!/\.test\.tsx?$/.test(file) || !testFileSet.has(file)) continue;
-    if ([...targets].some((target) => file === target || file.startsWith(`${target}/`))) continue;
     targets.add(file);
   }
   return [...targets].sort();
