@@ -18,6 +18,7 @@ interface Run {
   outputs?: Record<string, string>;
   localGates?: boolean;
   releasePr?: boolean;
+  previousCi?: string;
 }
 
 /** Fills the workflow expressions of the script in, as the runner would before bash sees it. */
@@ -39,6 +40,7 @@ const passes = (run: Run): boolean => {
       LOCAL_GATES: String(run.localGates ?? false),
       RELEASE_PR: String(run.releasePr ?? false),
       RELEASE_TYPE: run.outputs?.release_type ?? "",
+      PREVIOUS_CI: run.previousCi ?? "",
     },
     stdout: "pipe", stderr: "pipe",
   }).exitCode === 0;
@@ -52,17 +54,15 @@ const skipped = (...names: string[]): Record<string, string> => Object.fromEntri
 
 describe("ci-ok", () => {
   test("runs CI work on fork PRs, same-repo release/* and next->main PRs, full-ci PRs, and all non-PR events", () => {
-    expect(workflow.jobs.changes.if).toBe(
-      "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next') || contains(github.event.pull_request.labels.*.name, 'full-ci')",
-    );
+    expect(workflow.jobs.changes.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
     expect(gate.steps[0]?.env?.LOCAL_GATES).toBe(
-      "${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
+      "${{ github.event_name == 'pull_request' && github.event.action != 'labeled' && github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'release/') && !(github.base_ref == 'main' && github.head_ref == 'next') && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}",
     );
     expect(gate.steps[0]?.env?.RELEASE_PR).toBe(
       "${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'release/') || (github.base_ref == 'main' && github.head_ref == 'next')) }}",
     );
-    expect(gate.if).toBe("always()");
-    expect(workflow.jobs.check.if).toBe("always()");
+    expect(gate.if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')");
+    expect(workflow.jobs.check.if).toBe(gate.if);
     expect(workflow.jobs.check.needs).toEqual(["ci-ok", "changes"]);
     const releaseScope = workflow.jobs.changes.steps.find((step) => step.run === "bun scripts/release-scope.ts");
     expect(releaseScope).toBeDefined();
@@ -76,6 +76,8 @@ describe("ci-ok", () => {
       baseRef?: string;
       headRef?: string;
       labels?: string[];
+      action?: string;
+      eventLabel?: string;
     }
     const evalExpr = (raw: string, ctx: Context): boolean => {
       const expr = raw.replace(/^\$\{\{\s*|\s*\}\}$/g, "");
@@ -87,6 +89,8 @@ describe("ci-ok", () => {
         base_ref: ctx.baseRef ?? "",
         head_ref: ctx.headRef ?? "",
         event: {
+          action: ctx.action ?? "opened",
+          label: { name: ctx.eventLabel ?? "" },
           pull_request: {
             head: { repo: { full_name: ctx.headRepo ?? "" } },
             labels: ctx.labels ?? [],
@@ -104,6 +108,9 @@ describe("ci-ok", () => {
       ["same-repo release/3.17.3 PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "main", headRef: "release/3.17.3", labels: [] }, { changes: true, localGates: false, releasePr: true }],
       ["same-repo next->main minor promotion PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "main", headRef: "next", labels: [] }, { changes: true, localGates: false, releasePr: true }],
       ["same-repo PR with full-ci", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: ["full-ci"] }, { changes: true, localGates: false, releasePr: false }],
+      ["full-ci added after opening", { eventName: "pull_request", action: "labeled", eventLabel: "full-ci", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example" }, { changes: true, localGates: false, releasePr: false }],
+      ["another label on a PR with full-ci", { eventName: "pull_request", action: "labeled", eventLabel: "documentation", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: ["documentation", "full-ci"] }, { changes: false, localGates: false, releasePr: false }],
+      ["another label on a fork PR", { eventName: "pull_request", action: "labeled", eventLabel: "documentation", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: ["documentation"] }, { changes: false, localGates: false, releasePr: false }],
       ["ordinary same-repo PR", { eventName: "pull_request", repo: "floor/material", headRepo: "floor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: false, localGates: true, releasePr: false }],
       ["fork PR", { eventName: "pull_request", repo: "floor/material", headRepo: "contributor/material", baseRef: "next", headRef: "fix/example", labels: [] }, { changes: true, localGates: false, releasePr: false }],
       ["push to main", { eventName: "push", repo: "floor/material" }, { changes: true, localGates: false, releasePr: false }],
@@ -115,6 +122,14 @@ describe("ci-ok", () => {
         releasePr: evalExpr(releasePr, ctx),
       }, label).toEqual(expected);
     }
+  });
+
+  test("preserves the prior full run verdict when it skips the second workload", () => {
+    const results = skipped(...jobs.filter(job => job !== "changes"));
+    expect(passes({ results, previousCi: "success" })).toBe(true);
+    expect(passes({ results, previousCi: "failure" })).toBe(false);
+    expect(passes({ results, previousCi: "timed_out" })).toBe(false);
+    expect(passes({ results: { ...results, changes: "failure" }, previousCi: "success" })).toBe(false);
   });
 
   test("release PR enforces scoped requirements by release_type (minor, patch, docs)", () => {

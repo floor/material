@@ -376,7 +376,7 @@ that carries the `full-ci` label.
 - A new component folder under `src/components` needs its manifest `scripts/ci-checks/<component>.json`: the checks that cover it, or `"noCheckOfItsOwn": true`. A check named there must be a command in `GROUPS` of `scripts/ci-checks.ts`. `test/build/ci-checks.test.ts` fails otherwise.
 - Register a new browser check in `package.json` and one group of `GROUPS`. Update a component fixture in `test/fixtures/ci-select/` only if that component’s human selector output changes. Counts are derived.
 - In CI, a pull request into any branch other than `main` runs the full matrix.
-- The `full-ci` label forces every job, for a change to documents alone too. It starts no run by itself. It takes effect at the pull request’s next run: a push, or an edit of its title or description.
+- Adding `full-ci` starts full CI, including on documents-only pull requests. An opening or label event uses the result of an earlier full run for the same pull request, head and base when available.
 - `ci-ok` (and `check`, which mirrors it) fails when a job the run was meant to run was skipped. On a `release/*` pull request, `ci-ok` fails if `changes`, `build`, `package`, `browser`, or `comparators` was skipped or if the selected browser matrix was not the full one.
 - To pick every check the gate runs for a diff, run `bun scripts/guard-checks.ts <base> <head>` (or `<base>..<head>`). It prints one check per line with its reason and combines `scripts/ci-checks.ts`, shared pre-upgrade inputs (`*-server:check` and `*-adapters:check`), `scripts/conformance/matrix-inputs.ts` (`matrix:provenance` and `matrix:check`), stylesheet checks, and the always-on gates with `build` first.
 

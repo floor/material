@@ -770,12 +770,12 @@ describe("CI (.github/workflows/ci.yml)", () => {
     const check = workflow.jobs.check;
     const jobs = Object.keys(workflow.jobs).filter(name => name !== "ci-ok" && name !== "check" && name !== "nightly-issue" && name !== "speed-readings").sort();
     expect([gate.needs].flat().sort()).toEqual(jobs);
-    expect(gate.if).toBe("always()");
+    expect(gate.if).toStartWith("always() &&");
     const body = gate.steps.map(step => step.run ?? "").join("\n");
     expect(body).toContain("success|skipped");
     for (const job of jobs) expect(body).toContain(`needs.${job}.result`);
     expect([check.needs].flat()).toEqual(["ci-ok", "changes"]);
-    expect(check.if).toBe("always()");
+    expect(check.if).toBe(gate.if);
     const mirror = check.steps.map(step => step.run ?? "").join("\n");
     expect(mirror).toContain("[ '${{ needs.ci-ok.result }}' = success ]");
   });
@@ -915,7 +915,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
 
   test("reuses CI results on main only after a successful tree proof", () => {
     const { changes, static: staticJob, tests, build, package: pack } = workflow.jobs;
-    expect(changes.outputs?.covered).toBe("${{ steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true' }}");
+    expect(changes.outputs?.covered).toBe("${{ (steps.proof.outcome == 'success' && steps.proof.outputs.covered == 'true') || steps.same_ci.outputs.result != '' }}");
     const proof = changes.steps.find(step => step.run === "bun scripts/main-ci-proof.ts check");
     expect(proof?.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
     expect(proof?.["continue-on-error"]).toBe(true);
@@ -958,7 +958,9 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(select?.id).toBe("select");
     expect(select?.if).toBeUndefined();
     expect(select?.["continue-on-error"]).toBeUndefined();
-    expect(select?.env?.CI_LABELS).toBe("${{ join(github.event.pull_request.labels.*.name, ' ') }}");
+    const fullCiLabel = "${{ (github.event.label.name == 'full-ci' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'full-ci' || '' }}";
+    expect(select?.env?.CI_LABELS).toBe(fullCiLabel);
+    expect(changes.steps.find(step => step.id === "release_scope")?.env?.CI_LABELS).toBe(fullCiLabel);
     expect(select?.env?.CI_RUN_ALL).toBe("${{ steps.release_scope.outputs.run_all || steps.classify.outputs.run_all }}");
     expect(select?.env?.CI_RELEASE_TYPE).toBe("${{ steps.release_scope.outputs.release_type }}");
     expect(select?.env?.CI_PACKAGE_JSON_VERSION_ONLY).toBe("${{ steps.release_scope.outputs.package_json_version_only }}");
@@ -980,7 +982,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     const raw = workflow as unknown as { on: Record<string, unknown> };
     expect(Object.keys(raw.on).sort()).toEqual(["merge_group", "pull_request", "push", "schedule", "workflow_dispatch"]);
     // No job is limited to an event that leaves the merge queue out of the gate.
-    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always()");
+    for (const name of ["ci-ok", "check"]) expect(workflow.jobs[name].if).toBe("always() && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')");
     const classify = workflow.jobs.changes.steps.map(step => step.run ?? "").join("\n");
     expect(classify).toContain('if [ "$EVENT_NAME" != "pull_request" ]; then');
     // A merge queue run compares sizes and prototypes with the commit it is queued on.
@@ -1032,19 +1034,70 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(steps.findIndex(step => step.name === "Pack the tarball")).toBeGreaterThan(provenance);
   });
 
-  // The full-ci label is read from the event of a run. Adding it starts no
-  // run by itself (a `labeled` trigger would restart CI on any label): it
-  // takes effect at the next push, or at an edit of the title or description.
-  test("starts a run on a push and on an edit of the pull request, not on a label", () => {
+  test("handles the label event as well as pull request changes", () => {
     const raw = workflow as unknown as { on: { pull_request: { types: string[] } } };
-    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited"]);
+    expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited", "labeled"]);
+  });
+
+  test("reuses only a completed full run for this PR, head and base", () => {
+    const step = workflow.jobs.changes.steps.find(candidate => candidate.id === "same_ci");
+    const head = "b".repeat(40);
+    const base = "c".repeat(40);
+    const display = `CI PR #7 against ${base}`;
+    const prior = { id: 16, head_sha: head, status: "completed", conclusion: "success", display_title: display };
+    const forced = { ...prior, display_title: `${display} (full-ci)` };
+    const fullJobs = [
+      { name: "browser (shard-1)", conclusion: "success" },
+      { name: "comparator (react)", conclusion: "success" },
+    ];
+    const mockGh = `
+      gh() {
+        case "$*" in
+          */ci.yml/runs*) printf '%s\\n' "$PRIOR_RUNS" ;;
+          */jobs*) printf '%s\\n' "$PRIOR_JOBS" ;;
+          *) return 1 ;;
+        esac
+      }
+    `;
+    const output = (runs: unknown[], jobs: unknown[] = fullJobs, releaseScope = false) => {
+      const child = Bun.spawnSync(["bash", "-c", `${mockGh}\n${step!.run}`], {
+        env: {
+          ...process.env, GITHUB_REPOSITORY: "owner/library", GITHUB_RUN_ID: "17",
+          PR_BASE_SHA: base, PR_HEAD_SHA: head, PR_NUMBER: "7", GITHUB_OUTPUT: "/dev/stdout",
+          RELEASE_SCOPE: String(releaseScope),
+          PRIOR_RUNS: JSON.stringify({ workflow_runs: runs }),
+          PRIOR_JOBS: JSON.stringify({ jobs }),
+        },
+        stdout: "pipe", stderr: "pipe",
+      });
+      expect(child.exitCode, child.stderr.toString()).toBe(0);
+      return child.stdout.toString();
+    };
+    const result = (...args: Parameters<typeof output>) => output(...args).split("\n").find(line => line.startsWith("result="));
+    expect(step?.if).toContain("github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')");
+    expect(step?.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
+    expect(result([forced])).toBe("result=success");
+    expect(result([{ ...forced, conclusion: "failure" }])).toBe("result=failure");
+    expect(result([prior])).toBe("result=success");
+    expect(result([prior], fullJobs, true)).toBeUndefined();
+    expect(result([forced], fullJobs, true)).toBe("result=success");
+    const mirror = { name: "ci-ok", conclusion: "success", steps: [{ name: "Reuse full CI run 15", conclusion: "success" }] };
+    expect(output([forced], [mirror])).toContain("result=success\nrun=15\n");
+    expect(result([prior], fullJobs.slice(0, 1))).toBeUndefined();
+    expect(result([{ ...forced, status: "in_progress" }])).toBeUndefined();
+    expect(result([{ ...forced, conclusion: "cancelled" }])).toBeUndefined();
+    expect(result([{ ...forced, id: 17 }])).toBeUndefined();
+    expect(result([{ ...forced, head_sha: "a".repeat(40) }])).toBeUndefined();
+    expect(result([{ ...forced, display_title: display.replace("#7", "#8") + " (full-ci)" }])).toBeUndefined();
+    expect(result([{ ...forced, display_title: display.replace(base, "d".repeat(40)) + " (full-ci)" }])).toBeUndefined();
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
-    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' }}");
+    expect(workflow.concurrency?.["cancel-in-progress"]).toBe("${{ github.event_name == 'pull_request' && github.event.action != 'opened' && github.event.action != 'labeled' }}");
     const group = workflow.concurrency?.group ?? "";
     expect(group).toContain("github.run_id");
     expect(group).toContain("github.event.pull_request.number");
+    expect(group).toContain("github.event.action != 'labeled' || github.event.label.name == 'full-ci'");
     expect(group).not.toContain("github.ref");
   });
 });

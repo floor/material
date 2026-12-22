@@ -87,6 +87,9 @@ describe("outside PR decisions at the current head", () => {
     for (const build of [{ ...run, head_sha: old }, { ...run, head_repository: { id: 456 } },
       { ...run, conclusion: "failure" }, { ...run, path: "other.yml" }]) expect(state(approvals, [build])).not.toBe(ready);
     expect(state(approvals, [run, { ...run, id: 2, conclusion: "failure" }])).not.toBe(ready);
+    const ignored = { ...run, id: 2, display_title: "CI ignored label on PR #42 · run 2", conclusion: "skipped" };
+    expect(state(approvals, [run, ignored])).toBe(ready);
+    expect(state(approvals, [run, { ...ignored, conclusion: "failure" }])).not.toBe(ready);
     expect(state(approvals, [run], [])).not.toBe(ready);
     expect(state(approvals, [run], [{ ...commit, author: member }])).not.toBe(ready);
     expect(outsideState({ ...pr, draft: true }, [], approvals, [run], [commit], now)?.state).not.toBe(ready);

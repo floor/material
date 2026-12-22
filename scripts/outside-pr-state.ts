@@ -1,6 +1,6 @@
 // Events are wake-ups only. Reconcile from the base repository even if a
 // delayed signal arrives after a newer review, CI run or push.
-import { isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
+import { isIgnoredCiLabelRun, isOutsideContributor, isTeamLogin, matchesPullRequestRun, readCommitAgentTrailer, requiresOutsideCommitTrailer } from "./main-ci-proof";
 import { detectLab } from "./release-on-merge";
 
 const repository = "floor/material";
@@ -94,7 +94,7 @@ function authorLabs(pr: Pull, commits: Commit[]): Set<string> | null {
 export function outsideState(pr: Pull, reviews: Review[], comments: Comment[], runs: Run[], commits: Commit[], now: number) {
   if (!outside(pr)) return null;
   const current = runs.filter(r => r.event === "pull_request" && matches(pr, r)).sort((a, b) => b.id - a.id);
-  const build = current.find(r => r.path === ci);
+  const build = current.find(r => r.path === ci && !isIgnoredCiLabelRun(r));
   // Use GitHub's event clock, never a contributor's commit date or the PR's
   // updated_at (even labelling the PR changes it). Reopening starts a review too.
   const wake = current.find(r => r.path === signal && r.display_title === "Outside PR " + pr.number);
