@@ -845,6 +845,7 @@
     "select-popup:check": "bun run scripts/check-select-popup.ts",
     "menu-pending-keys:check": "bun run scripts/check-pending-menu-keys.ts",
     "select-opening-keys:check": "bun run scripts/check-select-opening-keys.ts",
+    "select-submenu-values:check": "bunx --bun playwright test browser-checks/select-submenu-values.pw.ts",
     "select-focus-ring:check": "bun run scripts/check-select-focus-ring.ts",
     "select-pressed-state:check": "bun run scripts/check-select-pressed-state.ts && bun run scripts/check-select-pressed-state.ts --webkit",
     "chip-hit-target:check": "bun run scripts/check-chip-hit-target.ts",

@@ -8,6 +8,7 @@
     "select-opening-keys:check",
     "select-popup:check",
     "select-pressed-state:check",
+    "select-submenu-values:check",
     "select:check",
     "text-field-preupgrade:check",
     "upgrade-focus-rest:check"
