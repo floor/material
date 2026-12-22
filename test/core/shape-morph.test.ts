@@ -253,4 +253,43 @@ describe("morph(from, to)", () => {
       expect(outlineDistance(p1, target)).toBeLessThan(2e-3);
     }
   });
+
+  test("all 595 unordered pairs of the 35 shapes keep constant cubic count and closed outlines (puffy and pixelTriangle first)", () => {
+    const ordered: MaterialShapeName[] = [
+      "puffy",
+      "pixelTriangle",
+      ...names.filter((n) => n !== "puffy" && n !== "pixelTriangle"),
+    ];
+    expect(ordered).toHaveLength(35);
+
+    const shapes = ordered.map((n) => materialShape(n));
+    const progresses = [0, 0.25, 0.5, 0.75, 1, 1.1];
+    let pairCount = 0;
+
+    for (let i = 0; i < shapes.length; i++) {
+      for (let j = i + 1; j < shapes.length; j++) {
+        pairCount++;
+        const from = shapes[i]!;
+        const to = shapes[j]!;
+        const at = morph(from, to);
+        let expectedCubics: number | undefined;
+        for (const p of progresses) {
+          const poly = at(p);
+          if (expectedCubics === undefined) {
+            expectedCubics = poly.cubics.length;
+            expect(expectedCubics).toBeGreaterThanOrEqual(
+              Math.max(from.cubics.length, to.cubics.length),
+            );
+          } else {
+            expect(poly.cubics.length).toBe(expectedCubics);
+          }
+          expect(contiguous(poly.cubics)).toBe(true);
+          const [minX, minY, maxX, maxY] = polygonBounds(poly);
+          expect(maxX - minX).toBeGreaterThan(0);
+          expect(maxY - minY).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(pairCount).toBe(595);
+  });
 });
