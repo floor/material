@@ -8,7 +8,7 @@ import { join } from "node:path";
 const artifact = "pr-merge-proof";
 const receiptFile = `${artifact}.json`;
 const sha = /^[0-9a-f]{40}$/;
-const positiveId = (id: number): boolean => Number.isSafeInteger(id) && id > 0;
+const positiveId = (id: unknown): id is number => typeof id === "number" && Number.isSafeInteger(id) && id > 0;
 const bodyHash = (body: string | null): string => createHash("sha256").update(body ?? "").digest("hex");
 
 interface Commit {
