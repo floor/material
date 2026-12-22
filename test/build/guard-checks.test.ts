@@ -898,7 +898,10 @@ describe("scripts/guard-checks.ts", () => {
   test("fixed-engine checks run only in their declared engine when selected", () => {
     const fixed = [
       { check: "carousel-layout-padding-chromium:check", engine: "chromium" },
-      { check: "carousel-layout-padding-webkit:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-ltr:check", engine: "webkit" },
+      { check: "carousel-layout-padding-webkit-rtl:check", engine: "webkit" },
+      { check: "carousel-behaviour-keys-firefox:check", engine: "firefox" },
+      { check: "carousel-behaviour-keys-webkit:check", engine: "webkit" },
       { check: "carousel-fluid-sweep-firefox:check", engine: "firefox" },
       { check: "carousel-fluid-sweep-webkit:check", engine: "webkit" },
       { check: "scaffold-webkit-zoom:check", engine: "webkit" },
