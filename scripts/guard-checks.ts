@@ -100,10 +100,10 @@ export interface GuardInput {
 }
 
 const MATRIX_RECORD_READ_PATTERN =
-  `["'\`]conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*\\(`;
+  `["'\`]([^"'\`]*/)?conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(^|[^A-Za-z0-9_])(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*(<[^>]+>)?[[:space:]]*\\(`;
 
 const MATRIX_RECORD_READ_RE =
-  /["'`]conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*\(/;
+  /["'`](?:[^"'`\n]*\/)?conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*(?:<[^>]+>)?\s*\(/;
 
 /**
  * Discover test files outside `test/build/` (which `ALWAYS_CHECKS` already runs)
@@ -123,7 +123,7 @@ export const collectMatrixReadingTests = (
   return out.sort();
 };
 
-function matrixReadingTestsAtGitRef(ref: string): string[] {
+export function matrixReadingTestsAtGitRef(ref: string): string[] {
   const child = Bun.spawnSync(
     ["git", "grep", "-l", "-E", MATRIX_RECORD_READ_PATTERN, ref, "--", "test", ":(exclude)test/build"],
     { stdout: "pipe", stderr: "pipe" },

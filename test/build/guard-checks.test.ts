@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { checkExercises, checksOfScript, componentFolders, componentImports, elementIndex, hostGroups, SMOKE } from "../../scripts/ci-checks";
-import { collectMatrixInputPaths, collectMatrixReadingTests, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
+import { collectMatrixInputPaths, collectMatrixReadingTests, collectStyleImporters, coreSetChecks, diffCiChecks, diffPackageJson, formatGuardChecks, guardJobs, guardKind, guardPicks, matchingUnitTestTargets, matrixReadingTestsAtGitRef, selectGuardChecks, STANDALONE_CHECK_SCRIPTS } from "../../scripts/guard-checks";
 
 const root = process.cwd();
 const { scripts } = await Bun.file("package.json").json() as { scripts: Record<string, string> };
@@ -1561,7 +1561,16 @@ describe("scripts/guard-checks.ts", () => {
         return null;
       }
     });
-    expect(matrixReaders).toContain("test/scripts/md3io-export-totals.test.ts");
+    const gitReaders = matrixReadingTestsAtGitRef("HEAD");
+    expect(gitReaders).toEqual(matrixReaders);
+    for (const required of [
+      "test/scripts/md3io-export-totals.test.ts",
+      "test/scripts/coverage-totals.test.ts",
+      "test/scripts/matrix-appearance-coverage.test.ts",
+      "test/scripts/token-generator.test.ts",
+    ]) {
+      expect(matrixReaders, `missing live matrix reader ${required}`).toContain(required);
+    }
     expect(matrixReaders.some((f) => f.startsWith("test/build/"))).toBe(false);
 
     const matrixDiff = selectGuardChecks({
