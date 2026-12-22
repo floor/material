@@ -1039,7 +1039,7 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
     expect(raw.on.pull_request.types).toEqual(["opened", "synchronize", "reopened", "edited", "labeled"]);
   });
 
-  test("reuses only a completed full run for this PR, head and base", () => {
+  test("reuses only a completed full run for this PR, head and base", async () => {
     const step = workflow.jobs.changes.steps.find(candidate => candidate.id === "same_ci");
     const head = "b".repeat(40);
     const base = "c".repeat(40);
@@ -1059,11 +1059,14 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
         esac
       }
     `;
-    const output = (runs: unknown[], jobs: unknown[] = fullJobs, releaseScope = false) => {
+    const dir = await mkdtemp(join(tmpdir(), "ci-reuse-"));
+    const outputFile = join(dir, "outputs");
+    const output = async (runs: unknown[], jobs: unknown[] = fullJobs, releaseScope = false) => {
+      await writeFile(outputFile, "");
       const child = Bun.spawnSync(["bash", "-c", `${mockGh}\n${step!.run}`], {
         env: {
           ...process.env, GITHUB_REPOSITORY: "owner/library", GITHUB_RUN_ID: "17",
-          PR_BASE_SHA: base, PR_HEAD_SHA: head, PR_NUMBER: "7", GITHUB_OUTPUT: "/dev/stdout",
+          PR_BASE_SHA: base, PR_HEAD_SHA: head, PR_NUMBER: "7", GITHUB_OUTPUT: outputFile,
           RELEASE_SCOPE: String(releaseScope),
           PRIOR_RUNS: JSON.stringify({ workflow_runs: runs }),
           PRIOR_JOBS: JSON.stringify({ jobs }),
@@ -1071,25 +1074,30 @@ printf '%s %s\\n' "$GH_REPO" "$*" >> "${logFile}"
         stdout: "pipe", stderr: "pipe",
       });
       expect(child.exitCode, child.stderr.toString()).toBe(0);
-      return child.stdout.toString();
+      return readFile(outputFile, "utf8");
     };
-    const result = (...args: Parameters<typeof output>) => output(...args).split("\n").find(line => line.startsWith("result="));
-    expect(step?.if).toContain("github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')");
-    expect(step?.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
-    expect(result([forced])).toBe("result=success");
-    expect(result([{ ...forced, conclusion: "failure" }])).toBe("result=failure");
-    expect(result([prior])).toBe("result=success");
-    expect(result([prior], fullJobs, true)).toBeUndefined();
-    expect(result([forced], fullJobs, true)).toBe("result=success");
-    const mirror = { name: "ci-ok", conclusion: "success", steps: [{ name: "Reuse full CI run 15", conclusion: "success" }] };
-    expect(output([forced], [mirror])).toContain("result=success\nrun=15\n");
-    expect(result([prior], fullJobs.slice(0, 1))).toBeUndefined();
-    expect(result([{ ...forced, status: "in_progress" }])).toBeUndefined();
-    expect(result([{ ...forced, conclusion: "cancelled" }])).toBeUndefined();
-    expect(result([{ ...forced, id: 17 }])).toBeUndefined();
-    expect(result([{ ...forced, head_sha: "a".repeat(40) }])).toBeUndefined();
-    expect(result([{ ...forced, display_title: display.replace("#7", "#8") + " (full-ci)" }])).toBeUndefined();
-    expect(result([{ ...forced, display_title: display.replace(base, "d".repeat(40)) + " (full-ci)" }])).toBeUndefined();
+    const result = async (...args: Parameters<typeof output>) =>
+      (await output(...args)).split("\n").find(line => line.startsWith("result="));
+    try {
+      expect(step?.if).toContain("github.event.action == 'opened' && contains(github.event.pull_request.labels.*.name, 'full-ci')");
+      expect(step?.if).toContain("github.event.action == 'labeled' && github.event.label.name == 'full-ci'");
+      expect(await result([forced])).toBe("result=success");
+      expect(await result([{ ...forced, conclusion: "failure" }])).toBe("result=failure");
+      expect(await result([prior])).toBe("result=success");
+      expect(await result([prior], fullJobs, true)).toBeUndefined();
+      expect(await result([forced], fullJobs, true)).toBe("result=success");
+      const mirror = { name: "ci-ok", conclusion: "success", steps: [{ name: "Reuse full CI run 15", conclusion: "success" }] };
+      expect(await output([forced], [mirror])).toBe("result=success\nrun=15\n");
+      expect(await result([prior], fullJobs.slice(0, 1))).toBeUndefined();
+      expect(await result([{ ...forced, status: "in_progress" }])).toBeUndefined();
+      expect(await result([{ ...forced, conclusion: "cancelled" }])).toBeUndefined();
+      expect(await result([{ ...forced, id: 17 }])).toBeUndefined();
+      expect(await result([{ ...forced, head_sha: "a".repeat(40) }])).toBeUndefined();
+      expect(await result([{ ...forced, display_title: display.replace("#7", "#8") + " (full-ci)" }])).toBeUndefined();
+      expect(await result([{ ...forced, display_title: display.replace(base, "d".repeat(40)) + " (full-ci)" }])).toBeUndefined();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test("cancels a superseded pull request run and never a run on main", () => {
