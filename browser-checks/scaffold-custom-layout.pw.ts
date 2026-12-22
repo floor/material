@@ -307,6 +307,37 @@ test("custom scaffold regression keeps the selected pane across reconnect after 
   });
 });
 
+test("custom scaffold ignores an authored extra slot in visibility, rulers, and events", async ({ page }) => {
+  await page.setContent(shell(frame(1800, renderScaffold({
+    layout: inboxLayout, pane: "message", "extra-open": true, "measure-rulers": true,
+  }, inboxContent + pane("extra")))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => window.defineCustomScaffold());
+  await settle(page);
+  const host = page.locator("m-scaffold");
+  const report = await host.evaluateHandle((node: ScaffoldElement) => {
+    const changes: string[][] = [];
+    node.addEventListener("panechange", event => {
+      changes.push((event as CustomEvent<{ visible: string[] }>).detail.visible);
+    });
+    return changes;
+  });
+  for (const width of [1800, 500, 1800]) {
+    await resize(page, width);
+    assert.deepEqual(await host.evaluate((node: ScaffoldElement) => ({
+      visible: node.visible,
+      rulers: Object.keys(node.rulers.panes).sort(),
+      extraSlot: Boolean(node.shadowRoot?.querySelector('slot[name="extra"]')),
+    })), {
+      visible: width < 600 ? ["message"] : ["inbox", "message"],
+      rulers: ["inbox", "message"],
+      extraSlot: false,
+    });
+  }
+  assert.deepEqual(await report.jsonValue(), [["message"], ["inbox", "message"]]);
+  await report.dispose();
+});
+
 test("custom scaffold reflows each pane according to its adapt value", async ({ page }) => {
   const cases = [["hide", "hide"], ["hide", "reflow"], ["reflow", "hide"], ["reflow", "reflow"], [undefined, undefined]] as const;
   await page.setContent(shell(cases.map(([first, second], index) => {

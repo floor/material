@@ -9,7 +9,7 @@
 // Compiled by `bun run tooling:check` via test/types/tsconfig.json.
 import type { ComponentProps as ReactProps } from "react";
 import type { Scaffold as ReactScaffold } from "../../src/react/scaffold";
-import type { scaffoldSpec, ScaffoldElement } from "../../src/components/scaffold/element";
+import type { scaffoldSpec, ScaffoldElement, ScaffoldPaneChangeEvent } from "../../src/components/scaffold/element";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "../../src/components/scaffold/types";
 import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
@@ -77,12 +77,21 @@ const inboxLayout = defineLayout({ panes: [{ name: "inbox", width: 248 }, { name
 declare const presetElement: ScaffoldElement;
 const presetLayout: ScaffoldLayout = presetElement.layout;
 presetElement.layout = presetLayout;
+presetElement.layout = supportingPane;
+presetElement.layout.toUpperCase();
+// @ts-expect-error a custom definition can change the getter to an object
+presetElement.layout = inboxLayout;
 presetElement.show("detail");
+assert<Equals<typeof presetElement.visible, ScaffoldPane[]>>();
+assert<Equals<keyof typeof presetElement.rulers.panes, ScaffoldPane>>();
 
 declare const customElement: ScaffoldElement<typeof inboxLayout.home>;
 customElement.layout = inboxLayout;
 customElement.show("message");
 assert<Equals<typeof customElement.pane, "inbox" | "message">>();
+assert<Equals<typeof customElement.visible, ("inbox" | "message")[]>>();
+assert<Equals<keyof typeof customElement.rulers.panes, "inbox" | "message">>();
+assert<Equals<ScaffoldPaneChangeEvent<typeof inboxLayout.home>["detail"]["visible"], ("inbox" | "message")[]>>();
 // @ts-expect-error a preset's pane name is outside this definition
 customElement.show("list");
 
@@ -109,5 +118,7 @@ assert<Equals<ReturnType<typeof preset.getVisible>, ("main" | "supporting" | "ex
 const namedLikePreset = defineLayout({
   panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
 });
+// @ts-expect-error matching a preset's pane names does not make it a preset definition
+presetElement.layout = namedLikePreset;
 const customWithStockNames = createScaffold({ layout: namedLikePreset });
 assert<Equals<ReturnType<typeof customWithStockNames.getVisible>, ("list" | "detail")[]>>();

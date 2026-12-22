@@ -11,7 +11,9 @@ export const bad = h(MButton, { disabled: "no", onChange: (event) => { const val
 // @ts-expect-error value is a string, not a number: fails if the payload collapsed to any
 export const payload = h(MButton, { onChange: (event) => { const value: number = event.detail.value; void value; } });
 
-export const scaffoldPreset = h(MScaffold, { layout: supportingPane });
+export const scaffoldPreset = h(MScaffold, { layout: supportingPane, onPanechange: event => {
+  event.detail.visible.includes("extra");
+} });
 export const scaffoldString = h(MScaffold, { layout: "list-detail" });
 // @ts-expect-error layout takes a preset name or LayoutDefinition, not a number
 export const scaffoldBad = h(MScaffold, { layout: 123 });
@@ -27,10 +29,19 @@ const inbox = defineLayout({ panes: [{ name: "inbox", width: 248 }, { name: "mes
 const InboxScaffold = MScaffold<typeof inbox.home>;
 export const custom = h(InboxScaffold, { layout: inbox, onPanechange: event => {
   const pane: "inbox" | "message" = event.detail.pane;
-  const visible: ("inbox" | "message" | "extra")[] = event.detail.visible;
+  const visible: ("inbox" | "message")[] = event.detail.visible;
   void [pane, visible];
 } });
 declare const customRef: InstanceType<typeof InboxScaffold>;
 customRef.element?.show("message");
 // @ts-expect-error a different layout's pane is not available on the ref
 customRef.element?.show("detail");
+
+export const extractedCustom: InstanceType<typeof InboxScaffold>["$props"] = {
+  layout: inbox,
+  onPanechange: event => {
+    if (event.detail.pane === "inbox") event.preventDefault();
+    const visible: ("inbox" | "message")[] = event.detail.visible;
+    void visible;
+  },
+};

@@ -12,7 +12,9 @@ export const bad = <Button disabled={"no"} onChange={(event) => { const value: s
 export const payload = <Button onChange={(event) => { const value: number = event.detail.value; void value; }} />;
 
 export const scaffoldPresetProps: React.ComponentProps<typeof Scaffold> = { layout: supportingPane };
-export const scaffoldPreset = <Scaffold layout={supportingPane} />;
+export const scaffoldPreset = <Scaffold layout={supportingPane} onPanechange={event => {
+  event.detail.visible.includes("extra");
+}} ref={el => { void el?.rulers.panes.extra; }} />;
 export const scaffoldString = <Scaffold layout="list-detail" />;
 // @ts-expect-error layout takes a preset name or LayoutDefinition, not a number
 export const scaffoldBad = <Scaffold layout={123} />;
@@ -30,10 +32,20 @@ export const custom = <Scaffold layout={inbox} onPanerequest={event => {
   const from: "inbox" | "message" = event.detail.from;
   void [pane, from];
 }} onPanechange={event => {
-  const visible: ("inbox" | "message" | "extra")[] = event.detail.visible;
+  const visible: ("inbox" | "message")[] = event.detail.visible;
   void visible;
 }} ref={el => {
   el?.show("message");
   // @ts-expect-error a different layout's pane is not available on the ref
   el?.show("detail");
 }} />;
+
+export const extractedCustom: React.ComponentProps<typeof Scaffold<typeof inbox.home>> = {
+  layout: inbox,
+  onPanechange: event => {
+    if (event.detail.pane === "inbox") event.preventDefault();
+    const visible: ("inbox" | "message")[] = event.detail.visible;
+    void visible;
+  },
+  ref: el => { el?.show("message"); },
+};
