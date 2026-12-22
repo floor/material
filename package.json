@@ -982,7 +982,8 @@
     "scaffold-nav-swap:check": "bunx --bun playwright test browser-checks/scaffold-nav-swap.pw.ts",
     "scaffold-nested:check": "bunx --bun playwright test browser-checks/scaffold-nested.pw.ts",
     "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
-    "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts"
+    "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
+    "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts"
   },
   "repository": {
     "type": "git",

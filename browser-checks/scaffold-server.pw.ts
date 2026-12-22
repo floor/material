@@ -516,3 +516,66 @@ test("scaffold server", async ({ launchBrowser, browserName: requested }) => {
   }
   console.log(`ok scaffold server (${requested}): ${checked} checks`);
 });
+
+test("custom scaffold pairs paint at the preset boundaries and adopt the served cells", async ({ page }) => {
+  const layouts = [
+    { preset: "list-detail", names: ["list", "detail"], fixed: 0 },
+    { preset: "supporting-pane", names: ["main", "supporting"], fixed: 1 },
+  ] as const;
+  const markup = layouts.flatMap(({ preset, names, fixed }) => {
+    const layout = JSON.stringify({ panes: names.map((name, i) => ({ name, width: i === fixed ? "fixed" : "flex" })) });
+    return [preset, layout].map(value => renderScaffold({ layout: value, resizable: true },
+      names.map(name => `<input slot="${name}">`).join("")));
+  });
+  const pair = (width: number) => JSON.stringify({
+    panes: [{ name: "detail", width }, { name: "results", width: "flex", label: "Messages" }],
+    shows: { two: "medium" }, home: "results",
+  });
+  for (const width of [240, 280]) {
+    markup.push(renderScaffold({ layout: pair(width), "pane-bars": "detail-top results-bottom", resizable: true },
+      '<div slot="detail-top" style="height:25px"></div><input slot="detail"><input slot="results"><div slot="results-bottom" style="height:30px"></div>'));
+  }
+  await page.setContent(`<!doctype html><style>body{margin:0}m-scaffold{height:240px}</style>${markup.join("")}`);
+  const sample = () => page.evaluate(() => {
+    const hosts = Array.from(document.querySelectorAll<ScaffoldElement>("m-scaffold"));
+    const cells = (host: ScaffoldElement) => Array.from(host.shadowRoot!.querySelectorAll<HTMLElement>(".mtrl-scaffold__pane"));
+    const rects = (host: ScaffoldElement) => cells(host).map(cell => {
+      const r = cell.getBoundingClientRect();
+      return r.width ? [r.x, r.y - host.getBoundingClientRect().y, r.width, r.height] : [0, 0, 0, 0];
+    });
+    const results = [];
+    for (const width of [500, 631, 632, 671, 672, 839, 840, 1199, 1200, 1599, 1600]) {
+      document.body.style.width = width + "px";
+      const boxes = hosts.map(rects);
+      for (let i = 0; i < 4; i += 2) {
+        if (JSON.stringify(boxes[i]) !== JSON.stringify(boxes[i + 1])) {
+          throw new Error(`preset ${i} at ${width}px: ${JSON.stringify(boxes.slice(i, i + 2))}`);
+        }
+      }
+      for (const [i, fixed] of [240, 280].entries()) {
+        const [left, right] = boxes[i + 4]!;
+        const fits = width >= fixed + 392;
+        if (left![2] !== (fits ? fixed : 0) || right![2] !== width - (width < 600 ? 32 : 48) - (fits ? fixed + 24 : 0)
+          || (fits && left![1] !== 25) || right![3] !== 210) {
+          throw new Error(`custom ${fixed} at ${width}px: ${JSON.stringify(boxes[i + 4])}`);
+        }
+      }
+      if (customElements.get("m-scaffold")) {
+        for (const host of hosts) {
+          const shown = cells(host).filter(cell => cell.getClientRects().length).map(cell => cell.querySelector("slot")!.name);
+          if (shown.join() !== host.visible.join()) throw new Error(`visible: ${host.visible} vs ${shown}`);
+        }
+      }
+      results.push(boxes);
+    }
+    return results;
+  });
+  const before = await sample();
+  const saved = await page.evaluateHandle(() => Array.from(document.querySelectorAll("m-scaffold"),
+    host => Array.from(host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane,slot"))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  assert.deepEqual(await sample(), before);
+  assert.ok(await page.evaluate(rows => rows.every(group => group.every(cell => cell.isConnected)), saved));
+  await saved.dispose();
+});

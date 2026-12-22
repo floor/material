@@ -1,6 +1,7 @@
 import { PREFIX } from "../../core/config";
 import { warnDev } from "../../core/utils/warn";
-import { breakpointPx, isSplitLayout, resolveLayout } from "./layouts";
+import { planLayout } from "./geometry";
+import { listDetail, resolveLayout, splitPane } from "./layouts";
 
 export const WIDTHS_ATTRIBUTE = "data-scaffold-widths";
 export const TWO_PANE_MIN_WIDTH = "two-pane-min-width";
@@ -51,14 +52,8 @@ export const parseWidthsAttr = (attr: string | null): PaneWidths | undefined => 
  * pane uses the collapsed rail. Depends only on static layout/config (never on
  * live `__panes` width) so toggling the rail cannot oscillate.
  */
-export const mediumTwoPaneThreshold = (layout: string, widths?: PaneWidths): number => {
-  const def = resolveLayout(layout);
-  if (def.panes.length < 2) return Infinity;
-  if (isSplitLayout(def)) return Math.max(widths?.min ?? breakpointPx(def.shows.two, 600), 488);
-  const min = widths?.min ?? breakpointPx(def.shows.two, 840);
-  const fixed = widths?.fixed ?? 360;
-  return Math.max(min, fixed + 392);
-};
+export const mediumTwoPaneThreshold = (layout: string, widths?: PaneWidths): number =>
+  planLayout(resolveLayout(layout), widths).navigationCutoff;
 
 /** The untransformed content width tested by the scaffold's container queries. */
 export const frameLayoutWidth = (frame: HTMLElement): number => {
@@ -94,8 +89,8 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   const extraSplitRule = (splitMin === min ? "" : frameQuery(splitMin, splitDecl)) + splitLargeRule;
   // Adaptive navigation in Medium (600-839px) follows the exact frame width at
   // which two panes first fit without the rail, matching factory and element.
-  const fixedNavMin = Math.max(min, (widths.fixed ?? 360) + 392);
-  const splitNavMin = Math.max(splitMin, 488);
+  const fixedNavMin = planLayout(listDetail, widths).navigationCutoff;
+  const splitNavMin = planLayout(splitPane, widths).navigationCutoff;
   const navNonSplit = `${scope}[data-navigation="auto"]:not([data-layout="split-pane"],[data-layout="feed"],[data-layout="single-pane"])`;
   const navSplit = `${scope}[data-navigation="auto"][data-layout="split-pane"]`;
   const navRules = !navigation ? "" :

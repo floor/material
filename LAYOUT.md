@@ -124,6 +124,32 @@ The scaffold publishes its layout rulers as CSS custom properties on its frame, 
 - Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
 - Application state and persistence: the app owns routing history and any persisted pane width.
 
+## Custom two-pane layouts
+
+Use `defineLayout()` with two panes in reading order, one fixed and one flexible. The fixed pane accepts a whole CSS pixel width or `"fixed"`, which uses 360px below the large frame breakpoint and 412px from large onward. Pane names become slots and are inferred for the factory's `panes`, `pane`, and `show()` API.
+
+```ts
+import { createScaffold, defineLayout } from "material/components/scaffold"
+
+const layout = defineLayout({
+  panes: [
+    { name: "inbox", width: 248, label: "Inbox", adapt: "hide" },
+    { name: "message", width: "flex", label: "Message" },
+  ],
+  home: "inbox",
+  shows: { two: "medium" },
+})
+
+const scaffold = createScaffold({ layout, panes: { inbox, message }, resizable: true })
+scaffold.show("message")
+```
+
+`shows.two` sets the minimum frame width. Both panes appear side by side once the pane area can also fit the fixed width, a 24px gap and 320px for the flexible pane. With `navigation="auto"`, a medium frame switches to the bottom bar once it meets the frame minimum and the same fit plus 48px for the standard margins.
+
+When only one pane fits beside the navigation, `home` is selected by default and `dismiss()` selects it again. A pane with `adapt: "reflow"` stays visible below or above the selected pane according to reading order. `adapt: "hide"` hides that pane when it is unselected. Omitted `adapt` follows the scaffold's `reflow` option. The selected pane always renders. Use `<pane>-top` and `<pane>-bottom` for each pane's bars.
+
+The element's `layout` property, the scaffold adapters and `renderScaffold({ layout }, children)` accept the same definition. Use `serializeLayout(layout)` when authoring the attribute yourself. Changing the definition preserves a selection that still exists and otherwise selects the new `home`. Matching pane slots keep their cells, so changing a label or `home` can preserve focus and scroll.
+
 ## Server rendering rule
 
 The server does not know the client's viewport or container width. Therefore:

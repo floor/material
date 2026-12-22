@@ -23,7 +23,6 @@ import {
   isPresetLayout,
   isSplitLayout,
   isUnnamedDefaultLayout,
-  normalizeLayout,
   PRESET_LAYOUTS,
   presetNameOf,
   resolveLayout,
@@ -113,7 +112,7 @@ describe("scaffold layouts as data (§13a)", () => {
     expect(controlledPaneOfDef(singlePane)).toBeNull();
 
     // A custom definition with identical panes to supportingPane is NOT the preset (identity check).
-    const customSupporting = normalizeLayout({
+    const customSupporting = defineLayout({
       panes: [
         { name: "main", width: "flex" },
         { name: "supporting", width: "fixed" },
@@ -150,7 +149,7 @@ describe("scaffold layouts as data (§13a)", () => {
   });
 
   test("normalizer builds a typed, frozen custom definition without coercing absent adapt", () => {
-    const mail = normalizeLayout({
+    const mail = defineLayout({
       panes: [
         { name: "folders", width: 240, priority: 0 },
         { name: "detail", width: "flex", priority: 2, adapt: "reflow", label: "Message" },
@@ -168,7 +167,7 @@ describe("scaffold layouts as data (§13a)", () => {
     expect(Object.isFrozen(mail.shows)).toBe(true);
 
     // Own-key lookup: "constructor" is a legal pane name and home.
-    const ownKey = normalizeLayout({
+    const ownKey = defineLayout({
       panes: [
         { name: "constructor", width: 280 },
         { name: "to-string", width: "flex" },
@@ -288,7 +287,7 @@ describe("scaffold layouts as data (§13a)", () => {
     })).toThrow(RangeError);
   });
 
-  test("defineLayout returns known presets unchanged by identity and refuses custom layouts until step 2 lands", () => {
+  test("defineLayout accepts presets by identity and custom fixed-and-flexible pairs", () => {
     // All five stock presets round-trip by identity
     expect(defineLayout(listDetail)).toBe(listDetail);
     expect(defineLayout(supportingPane)).toBe(supportingPane);
@@ -301,13 +300,12 @@ describe("scaffold layouts as data (§13a)", () => {
       panes: [{ name: "custom", width: "flex" }],
     })).toThrow(RangeError);
 
-    // 2-pane fixed + flex custom layout (step 2 widens this)
-    expect(() => defineLayout({
+    expect(defineLayout({
       panes: [
         { name: "nav", width: 280 },
         { name: "content", width: "flex" },
       ],
-    })).toThrow(RangeError);
+    }).home).toBe("nav");
 
     // 3-pane custom layout
     expect(() => defineLayout({
@@ -328,14 +326,14 @@ describe("scaffold layouts as data (§13a)", () => {
   });
 
   test("resolveLayout accepts only defineLayout / preset output for object inputs", () => {
-    const custom = normalizeLayout({
+    const custom = defineLayout({
       panes: [
         { name: "nav", width: 280 },
         { name: "content", width: "flex" },
       ],
     });
-    expect(resolveLayout(custom as unknown as Parameters<typeof resolveLayout>[0])).toBe(custom);
-    expect(resolveLayout(listDetail as unknown as Parameters<typeof resolveLayout>[0])).toBe(listDetail);
+    expect(resolveLayout(custom)).toBe(custom);
+    expect(resolveLayout(listDetail)).toBe(listDetail);
 
     const forged = {
       panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
@@ -358,7 +356,7 @@ describe("scaffold layouts as data (§13a)", () => {
     expect(serializeLayout(singlePane)).toBe("single-pane");
 
     // Different input key orders serialize to the exact same JSON string
-    const a = normalizeLayout({
+    const a = defineLayout({
       shows: { two: 900 },
       home: "content",
       panes: [
@@ -366,7 +364,7 @@ describe("scaffold layouts as data (§13a)", () => {
         { adapt: "reflow", name: "content", width: "flex" },
       ],
     });
-    const b = normalizeLayout({
+    const b = defineLayout({
       panes: [
         { name: "nav", width: 280, priority: 0, label: "Nav" },
         { name: "content", width: "flex", adapt: "reflow" },

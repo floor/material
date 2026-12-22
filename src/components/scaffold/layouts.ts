@@ -1,6 +1,6 @@
 // src/components/scaffold/layouts.ts
 //
-// Scaffold layouts as data (#2101, step 1; design note §13a).
+// Scaffold layouts as data (layout design, §13a).
 //
 // Each preset (list-detail, supporting-pane, split-pane, feed, single-pane) is
 // a `LayoutDefinition` value. The scaffold script reads the definition's
@@ -113,12 +113,11 @@ export const breakpointPx = (bp: LayoutBreakpoint | undefined, fallback: number)
 
 interface BuildLayoutOptions {
   readonly presetName?: ScaffoldLayout;
-  readonly allowCustom?: boolean;
 }
 
 const buildLayout = <const Name extends string>(
   input: LayoutInput<Name>,
-  options?: BuildLayoutOptions,
+  { presetName }: BuildLayoutOptions = {},
 ): LayoutDefinition<Name> => {
   if (!isPlainRecord(input)) {
     throw new TypeError("Scaffold layout definition must be an object");
@@ -247,14 +246,10 @@ const buildLayout = <const Name extends string>(
     throw new RangeError("Scaffold layout shows.two must not exceed shows.three");
   }
 
-  // Step 1 renderability gate: refuse custom layouts until step 2 lands.
-  // Validation above still runs first so callers see exact schema errors.
-  const presetName = options?.presetName;
+  // The shipped custom rules cover one fixed pane and one flexible pane.
   if (!presetName) {
-    if (!options?.allowCustom) {
-      throw new RangeError(
-        "Custom scaffold layouts are not yet supported; use a built-in preset (listDetail, supportingPane, splitPane, feed, singlePane)",
-      );
+    if (normalizedPanes.length === 1) {
+      throw new RangeError("Custom scaffold layouts must define a fixed and a flexible pane");
     }
     if (normalizedPanes.length === 3) {
       throw new RangeError("Three-pane custom scaffold layouts are not yet supported");
@@ -283,10 +278,9 @@ const buildLayout = <const Name extends string>(
 /**
  * Define a typed, validated scaffold layout as data.
  *
- * Validates without coercion: 1 to 3 panes, lower-case string pane names, at
- * least one flexible pane, bounded whole-pixel widths (1..10000), whole-number
- * priority, string labels, known keys only, and `shows` checked against pane
- * count and order after defaults. Refuses custom layouts until step 2 lands.
+ * Custom layouts have one fixed pane and one flexible pane, in either order.
+ * Pane names must be lowercase and must not collide with regions or pane bars.
+ * `home` defaults to the first pane. A pane-level `adapt` overrides `reflow`.
  */
 export const defineLayout = <const Name extends string>(
   input: LayoutInput<Name>,
@@ -296,14 +290,6 @@ export const defineLayout = <const Name extends string>(
   }
   return buildLayout(input);
 };
-
-/**
- * Internal normalizer for custom layout definitions (used by step 2 and
- * normalizer/serializer unit tests; not exported from the public barrel).
- */
-export const normalizeLayout = <const Name extends string>(
-  input: LayoutInput<Name>,
-): LayoutDefinition<Name> => buildLayout(input, { allowCustom: true });
 
 /** M3 list-detail canonical layout: fixed list pane + flexible detail pane from expanded (840 px). */
 export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
@@ -404,17 +390,22 @@ export const controlledPaneOfDef = <Name extends string>(def: LayoutDefinition<N
  * Resolve a preset name or a `defineLayout` output to its `LayoutDefinition`.
  * Accepts only `defineLayout` output for object inputs; refuses plain objects.
  */
-export const resolveLayout = (
-  layout: ScaffoldLayout | LayoutDefinition | string | null | undefined,
-): LayoutDefinition<ScaffoldPane> => {
+export function resolveLayout<Name extends string>(layout: LayoutDefinition<Name>): LayoutDefinition<Name>;
+export function resolveLayout(layout: string | null | undefined): LayoutDefinition<ScaffoldPane>;
+export function resolveLayout(layout: string | LayoutDefinition | null | undefined): LayoutDefinition;
+export function resolveLayout(layout: string | LayoutDefinition | null | undefined): LayoutDefinition {
   if (typeof layout === "object" && layout !== null) {
     if (!DEFINED_LAYOUTS.has(layout)) {
       throw new TypeError("Scaffold layout definition must be created with defineLayout()");
     }
-    return layout as LayoutDefinition<ScaffoldPane>;
+    return layout;
   }
   return isPresetLayout(layout) ? PRESET_LAYOUTS[layout] : PRESET_LAYOUTS["list-detail"];
-};
+}
+
+/** Recover the definition once from an element or server attribute. */
+export const parseLayoutAttribute = (value: string | null | undefined): LayoutDefinition =>
+  value?.trimStart().startsWith("{") ? defineLayout(JSON.parse(value) as LayoutInput) : resolveLayout(value);
 
 /**
  * Serialize a scaffold layout to its single wire form:

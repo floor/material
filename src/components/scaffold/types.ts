@@ -14,7 +14,7 @@ export type ScaffoldRegion = "top" | "bottom" | "leading" | "trailing" | "top-ra
 export type ScaffoldPaneBarEdge = "top" | "bottom";
 
 /** A declaration for a pane's top or bottom bar. */
-export type ScaffoldPaneBarSlot = `${Exclude<ScaffoldPane, "extra">}-${ScaffoldPaneBarEdge}`;
+export type ScaffoldPaneBarSlot<Pane extends string = ScaffoldPane> = `${Exclude<Pane, "extra">}-${ScaffoldPaneBarEdge}`;
 
 /** The size class of the scaffold's frame, by its own width. */
 export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-large";
@@ -23,7 +23,7 @@ export type ScaffoldSize = "compact" | "medium" | "expanded" | "large" | "extra-
 export type ScaffoldMargins = "compact" | "standard" | "wide";
 
 /** Live layout rulers cached from the scaffold's ResizeObserver (never forces layout). */
-export interface ScaffoldRulers {
+export interface ScaffoldRulers<Pane extends string = ScaffoldPane> {
   readonly size: ScaffoldSize;
   readonly marginStart: number;
   readonly marginEnd: number;
@@ -42,18 +42,18 @@ export interface ScaffoldRulers {
   readonly titleRuler: number;
   /** The frame count. Its CSS counterpart, `--mtrl-scaffold-columns`, resolves inside the layout regions. */
   readonly columns: number;
-  readonly panes: Readonly<Partial<Record<ScaffoldPane, { readonly columns: number; readonly width: number }>>>;
+  readonly panes: Readonly<Partial<Record<Pane | "extra", { readonly columns: number; readonly width: number }>>>;
 }
 
 /**
  * Asked before `show()` or `dismiss()` changes the selected pane. Prevented,
  * nothing changes: neither the pane nor focus.
  */
-export interface ScaffoldPaneRequest {
+export interface ScaffoldPaneRequest<Pane extends string = ScaffoldPane> {
   /** The pane asked for */
-  pane: ScaffoldPane;
+  pane: Pane;
   /** The pane selected now */
-  from: ScaffoldPane;
+  from: Pane;
   defaultPrevented: boolean;
   preventDefault: () => void;
 }
@@ -81,9 +81,9 @@ export interface ScaffoldPaneResizeDetail {
   phase: "drag" | "commit";
 }
 
-export interface ScaffoldEvents {
+export interface ScaffoldEvents<Pane extends string = ScaffoldPane> {
   /** Before a request changes the pane. Cancelable. */
-  panerequest: ScaffoldPaneRequest;
+  panerequest: ScaffoldPaneRequest<Pane>;
   /**
    * Reports an accepted request or a width change, with width payloads
    * captured before focus and delivered after focus and any `sizechange`.
@@ -94,16 +94,16 @@ export interface ScaffoldEvents {
    * The observer can coalesce a resize and its reversal in one task.
    * A `setPane()` write is silent.
    */
-  panechange: { pane: ScaffoldPane; visible: ScaffoldPane[] };
+  panechange: { pane: Pane; visible: (Pane | "extra")[] };
   /** After the size class changed. */
   sizechange: { size: ScaffoldSize };
   /** When the drag handle resizes, snaps, collapses or expands a pane. */
   paneresize: ScaffoldPaneResizeDetail;
 }
 
-export interface ScaffoldConfig {
-  /** A preset name or `LayoutDefinition` (default `"list-detail"`). @default "list-detail" */
-  layout?: ScaffoldLayout | LayoutDefinition;
+export interface ScaffoldConfig<Pane extends string = ScaffoldPane> {
+  /** A preset name or a definition from `defineLayout()`. @default "list-detail" */
+  layout?: ScaffoldLayout | LayoutDefinition<Pane>;
   /** The bar above the panes, such as an app bar */
   top?: HTMLElement;
   /** The bar under the panes, such as a navigation bar */
@@ -120,9 +120,9 @@ export interface ScaffoldConfig {
   /** A control strip in the bottom rail region, between the panes and the bottom bar: a toolbar, a chat input or a FAB. */
   bottomRail?: HTMLElement;
   /** The content of each pane of the layout */
-  panes?: Partial<Record<ScaffoldPane, HTMLElement>>;
+  panes?: Partial<Record<NoInfer<Pane> | "extra", HTMLElement>>;
   /** Declares pane-bar rows, including empty rows. Fill them with `setPaneBar`. */
-  paneBars?: readonly ScaffoldPaneBarSlot[];
+  paneBars?: readonly ScaffoldPaneBarSlot<NoInfer<Pane>>[];
   /** Aligns all panes to the pane-bar rows even when only one pane has a bar. @default false */
   alignPaneBars?: boolean;
   /** Request the optional trailing pane at extra-large, when all panes fit. @default false */
@@ -131,8 +131,8 @@ export interface ScaffoldConfig {
   extraWidth?: number;
   /** Accessible name of the extra pane group. @default "Side sheet" */
   extraLabel?: string;
-  /** The selected pane: the one shown when only one fits. Default: the layout's first pane. */
-  pane?: ScaffoldPane;
+  /** The selected pane shown when only one fits. Defaults to the definition's `home`. */
+  pane?: NoInfer<Pane>;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
   supportingPosition?: "leading" | "trailing";
   /** Frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 (600 for `split-pane`) */
@@ -143,12 +143,12 @@ export interface ScaffoldConfig {
   margins?: ScaffoldMargins;
   /** Pad the scaffold frame by `env(safe-area-inset-*)`. @default false */
   safeAreas?: boolean;
-  /** Stack the layout’s two panes when they cannot fit side by side. Defaults to false. */
+  /** Stack panes that cannot fit side by side, unless their definition specifies `adapt`. Defaults to false. */
   reflow?: boolean;
   /** Publish measured CSS rulers after the first ResizeObserver sample. Use `var(--mtrl-scaffold-rail-edge, 0px)` before that. */
   measureRulers?: boolean;
   /** App-supplied pane names. The single pane has no default name. */
-  labels?: Partial<Record<ScaffoldPane, string>>;
+  labels?: Partial<Record<NoInfer<Pane> | "extra", string>>;
   /** Opt-in drag handle in the 24dp spacer between two panes. @default false */
   resizable?: boolean;
   /** Whether a resized width survives breakpoint transitions. The library stores nothing. @default "persistent" */
@@ -167,43 +167,43 @@ export interface ScaffoldConfig {
   componentName?: string;
 }
 
-export interface ScaffoldComponent {
+export interface ScaffoldComponent<Pane extends string = ScaffoldPane> {
   element: HTMLElement;
   getClass: (name: string) => string;
   lifecycle: { destroy: () => void };
   /** The selected pane */
-  getPane: () => ScaffoldPane;
+  getPane: () => Pane;
   /** The panes on screen, in their order */
-  getVisible: () => ScaffoldPane[];
+  getVisible: () => (Pane | "extra")[];
   /** The frame's size class */
   getSize: () => ScaffoldSize;
   /** The cached layout rulers (never forces layout) */
-  getRulers: () => ScaffoldRulers;
+  getRulers: () => ScaffoldRulers<Pane>;
   /**
    * Asks to select a pane (`panerequest`), then selects it and reports it
    * (`panechange`). True when the scaffold changed the pane itself.
    */
-  show: (pane: ScaffoldPane) => boolean;
-  /** Asks to select the layout's first pane, as `show()` does. There is no history. */
+  show: (pane: Pane) => boolean;
+  /** Asks to select the definition's `home` as `show()` does. */
   dismiss: () => boolean;
   /** Selects a pane with no request and no event: a value the app writes */
-  setPane: (pane: ScaffoldPane) => ScaffoldComponent;
+  setPane: (pane: Pane) => ScaffoldComponent<Pane>;
   /** Requests or closes the optional trailing pane. */
-  setExtraOpen: (open: boolean) => ScaffoldComponent;
+  setExtraOpen: (open: boolean) => ScaffoldComponent<Pane>;
   /** Puts an element in a region, or empties the region with `null` */
-  setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent;
+  setRegion: (region: ScaffoldRegion, element: HTMLElement | null) => ScaffoldComponent<Pane>;
   /** Puts a bar above or below a single pane, or removes it with `null` */
-  setPaneBar: (pane: Exclude<ScaffoldPane, "extra">, edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => ScaffoldComponent;
+  setPaneBar: (pane: Exclude<Pane, "extra">, edge: ScaffoldPaneBarEdge, element: HTMLElement | null) => ScaffoldComponent<Pane>;
   /**
    * Moves the supporting pane to the other side, in `supporting-pane` only.
    * The panes keep their content, their scroll and the focus inside them.
    */
-  setSupportingPosition: (side: "leading" | "trailing") => ScaffoldComponent;
+  setSupportingPosition: (side: "leading" | "trailing") => ScaffoldComponent<Pane>;
   /** Current user-resized pane width in px (`0` when collapsed), or `null` at the layout default. */
   getPaneWidth: () => number | null;
   /** Sets a controlled pane width in px (`0` collapses a fixed pane), or `null` to return to the layout default. */
-  setPaneWidth: (width: number | null) => ScaffoldComponent;
-  on: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
-  off: <K extends keyof ScaffoldEvents>(event: K, handler: (payload: ScaffoldEvents[K]) => void) => ScaffoldComponent;
+  setPaneWidth: (width: number | null) => ScaffoldComponent<Pane>;
+  on: <K extends keyof ScaffoldEvents<Pane>>(event: K, handler: (payload: ScaffoldEvents<Pane>[K]) => void) => ScaffoldComponent<Pane>;
+  off: <K extends keyof ScaffoldEvents<Pane>>(event: K, handler: (payload: ScaffoldEvents<Pane>[K]) => void) => ScaffoldComponent<Pane>;
   destroy: () => void;
 }

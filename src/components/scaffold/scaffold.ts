@@ -4,14 +4,17 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
+import { warnDev } from "../../core/utils/warn";
 import { createController, labelPane, marginsOf, paneLabel, paneOrder } from "./controller";
-import { createDragHandle, controlledPaneOf, defaultHandleLabel, type DragHandleController } from "./drag-handle";
-import { presetNameOf, resolveLayout } from "./layouts";
+import { createDragHandle, defaultHandleLabel, type DragHandleController } from "./drag-handle";
+import { planLayout } from "./geometry";
+import { layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE } from "./layout-rules";
+import { resolveLayout, type LayoutDefinition } from "./layouts";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
 import { extraWidthOption, paneWidth, paneWidths } from "./pane-widths";
-import { followPaneWidths } from "./width-sheets";
+import { followLayoutRules, followPaneWidths } from "./width-sheets";
 import type {
-  ScaffoldComponent, ScaffoldConfig, ScaffoldLayout, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
+  ScaffoldComponent, ScaffoldConfig, ScaffoldPane, ScaffoldPaneBarEdge, ScaffoldPaneRequest, ScaffoldRegion,
 } from "./types";
 
 /** The regions in the order they are on screen, with the panes' area among them. */
@@ -23,12 +26,18 @@ const ORDER = ["leading", "top", "top-rail", "area", "trailing", "bottom-rail", 
  * (`material/styles/scaffold`); this factory builds the tree, and the
  * controller keeps the selected pane and asks before it changes it.
  */
-export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldComponent {
-  const options = createComponentConfig({} as ScaffoldConfig, config, "scaffold") as ScaffoldConfig;
+export default function createScaffold<const Name extends string = ScaffoldPane>(config: ScaffoldConfig<Name> = {}): ScaffoldComponent<Name> {
+  const options = createComponentConfig({} as ScaffoldConfig<Name>, config, "scaffold");
   // Read after the merge: an explicit undefined replaces a default there. A
   // layout that does not exist is taken as the default one.
-  const def = resolveLayout(options.layout);
-  const layout: ScaffoldLayout = presetNameOf(def) ?? "list-detail";
+  const def = resolveLayout(options.layout) as LayoutDefinition<Name>;
+  const hasLegacyWidths = options.twoPaneMinWidth !== undefined || options.fixedPaneWidth !== undefined;
+  const widths = hasLegacyWidths ? paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth) : undefined;
+  const geometry = planLayout(def, widths);
+  if (!geometry.preset && hasLegacyWidths) warnDev("Scaffold", "custom pane widths and thresholds come from defineLayout()");
+  const rules = geometry.preset ? undefined : layoutRules(geometry);
+  const own = <Value>(values: Partial<Record<Name | "extra", Value>> | undefined, pane: Name | "extra"): Value | undefined =>
+    values && Object.hasOwn(values, pane) ? values[pane] : undefined;
 
   const component = pipe(createBase, withElement(createElementConfig(options, { tag: "div" })), withLifecycle())(options);
   const root: HTMLElement = component.element;
@@ -55,28 +64,35 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
 
   // The supporting pane at the leading side comes first in the tree, so the
   // order in the document is the order on screen.
-  const cells = new Map<ScaffoldPane, HTMLElement>();
-  const ordered = paneOrder(layout, options.supportingPosition === "leading" ? "leading" : "trailing");
-  const extra = ordered.length === 2 && !!options.panes?.extra;
-  const names = extra ? [...ordered, "extra"] as const : ordered;
+  const cells = new Map<Name | "extra", HTMLElement>();
+  const ordered = paneOrder(geometry, options.supportingPosition === "leading" ? "leading" : "trailing");
+  const extra = !!geometry.preset && ordered.length === 2 && !!options.panes?.extra;
+  const names: (Name | "extra")[] = extra ? [...ordered, "extra"] : ordered;
+  const identifyPane = (node: HTMLElement, part: "pane" | "pane-bar", name: Name | "extra"): void => {
+    if (geometry.preset) node.classList.add(cls(`__${part}--${name}`));
+    else {
+      node.setAttribute(ORDINAL_ATTRIBUTE, String(geometry.ordinals.get(name)));
+      node.setAttribute(PANE_NAME_ATTRIBUTE, name);
+    }
+  };
   let handleNode: HTMLElement | null = null;
   for (const [i, name] of names.entries()) {
     const cell = make(`__pane`);
-    cell.classList.add(cls(`__pane--${name}`));
+    identifyPane(cell, "pane", name);
     cell.tabIndex = -1;
-    labelPane(cell, paneLabel(layout, name, (name === "extra" ? options.extraLabel : undefined) ?? options.labels?.[name]));
-    const content = options.panes?.[name];
+    labelPane(cell, paneLabel(geometry, name, (geometry.ordinals.has(name) ? undefined : options.extraLabel) ?? own(options.labels, name)));
+    const content = own(options.panes, name);
     if (content) cell.append(content);
     cells.set(name, cell);
     grid.append(cell);
-    if (i === 0 && ordered.length > 1 && options.resizable) {
-      const controlled = controlledPaneOf(layout);
-      const controlledLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
+    if (i === 0 && geometry.resize && options.resizable) {
+      const controlled = geometry.controlledPane!;
+      const controlledLabel = paneLabel(geometry, controlled, own(options.labels, controlled));
       handleNode = make("__handle");
       handleNode.setAttribute("role", "separator");
       handleNode.tabIndex = 0;
       handleNode.setAttribute("aria-orientation", "vertical");
-      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || defaultHandleLabel(layout, controlledLabel));
+      handleNode.setAttribute("aria-label", options.handleLabel?.trim() || defaultHandleLabel(geometry, controlledLabel));
       const pill = document.createElement("span");
       pill.className = cls("__handle-pill");
       pill.setAttribute("aria-hidden", "true");
@@ -115,14 +131,15 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     if (removed) observePaneBars();
   }
 
-  const placePaneBar = (pane: ScaffoldPane, edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
+  const placePaneBar = (pane: Name | "extra", edge: ScaffoldPaneBarEdge, element: HTMLElement | null): void => {
     const cell = cells.get(pane);
     if (!cell) return;
     const name = `${pane}-${edge}`;
     let box = paneBarBoxes.get(name);
     if (!box && (element || declared.has(name))) {
       box = make("__pane-bar");
-      box.classList.add(cls(`__pane-bar--${edge}`), cls(`__pane-bar--${pane}`));
+      box.classList.add(cls(`__pane-bar--${edge}`));
+      identifyPane(box, "pane-bar", pane);
       paneBarBoxes.set(name, box);
       grid.insertBefore(box, edge === "top" ? cell : cell.nextSibling);
       observePaneBars();
@@ -133,7 +150,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   };
   if (declared.size) {
     for (const pane of cells.keys()) {
-      if (pane === "extra") continue;
+      if (!geometry.ordinals.has(pane)) continue;
       for (const edge of PANE_BAR_EDGES) {
         if (declared.has(`${pane}-${edge}`)) placePaneBar(pane, edge, null);
       }
@@ -178,22 +195,20 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
   if (options.safeAreas) root.setAttribute("data-safe-areas", "");
   if (options.reflow) root.setAttribute("data-reflow", "");
 
-  const widths = options.twoPaneMinWidth === undefined && options.fixedPaneWidth === undefined
-    ? undefined : paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth);
-  const geometry = cells.size > 1 ? widths : undefined;
+  const legacyWidths = geometry.preset && geometry.resize ? widths : undefined;
   // Connect early only when the width rules need a root before the controller observes it.
-  if (geometry) options.container?.append(root);
-  const widthAttachment = geometry && followPaneWidths(root, state, geometry);
+  if (rules || legacyWidths) options.container?.append(root);
+  const widthAttachment = rules ? followLayoutRules(root, state, rules) : legacyWidths && followPaneWidths(root, state, legacyWidths);
 
   const controller = createController(
     { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
-    layout,
+    geometry,
     { pane: options.pane, supporting: options.supportingPosition, measureRulers: options.measureRulers },
     {
     filled: (name) => !!(cells.get(name) as HTMLElement).firstChild,
     beside: () => regions.has("leading") || regions.has("trailing"),
     ask(pane, from) {
-      const asked: ScaffoldPaneRequest = {
+      const asked: ScaffoldPaneRequest<Name> = {
         pane,
         from,
         defaultPrevented: false,
@@ -211,11 +226,11 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
 
   let dragHandle: DragHandleController | null = null;
   if (handleNode) {
-    const controlled = controlledPaneOf(layout);
-    const controlledPaneLabel = controlled ? paneLabel(layout, controlled, options.labels?.[controlled]) : null;
+    const controlled = geometry.controlledPane;
+    const controlledPaneLabel = controlled ? paneLabel(geometry, controlled, own(options.labels, controlled)) : null;
     dragHandle = createDragHandle(
       { root, panes, grid, state, cells, handle: handleNode },
-      layout,
+      geometry,
       {
         resizable: options.resizable,
         resizeMode: options.resizeMode,
@@ -229,7 +244,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
     );
   }
 
-  if (!geometry) options.container?.append(root);
+  if (!rules && !legacyWidths) options.container?.append(root);
 
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {
@@ -253,7 +268,7 @@ export default function createScaffold(config: ScaffoldConfig = {}): ScaffoldCom
       return read(...args);
     } : read;
 
-  const api: ScaffoldComponent = {
+  const api: ScaffoldComponent<Name> = {
     element: root,
     getClass,
     lifecycle: component.lifecycle,

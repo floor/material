@@ -1,14 +1,5 @@
-import type { ScaffoldSize } from "./types";
-
-interface GeometryDefinition<Name extends string> {
-  readonly panes: readonly {
-    readonly name: Name;
-    readonly width: "flex" | "fixed" | number;
-    readonly adapt?: "hide" | "reflow";
-  }[];
-  readonly home: Name;
-  readonly shows: { readonly two?: ScaffoldSize | number };
-}
+import { breakpointPx, isFlippableLayout, isUnnamedDefaultLayout, presetNameOf, type LayoutDefinition } from "./layouts";
+import type { ScaffoldLayout } from "./types";
 
 interface FitWidth {
   readonly standard: number;
@@ -22,6 +13,10 @@ interface LayoutRow {
 }
 
 export interface LayoutGeometry<Name extends string = string> {
+  readonly definition: LayoutDefinition<Name>;
+  readonly preset: ScaffoldLayout | undefined;
+  readonly flippable: boolean;
+  readonly unnamed: boolean;
   readonly names: readonly Name[];
   readonly home: Name;
   readonly ordinals: ReadonlyMap<string, number>;
@@ -32,41 +27,37 @@ export interface LayoutGeometry<Name extends string = string> {
   readonly twoPaneMin: number | null;
   readonly navigationCutoff: number;
   readonly resize: { readonly kind: "split" | "fixed"; readonly controlled: number } | null;
+  readonly controlledPane: Name | null;
 }
 
-const FRAME_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
-  compact: 0,
-  medium: 600,
-  expanded: 840,
-  large: 1200,
-  "extra-large": 1600,
-};
-
-const SINGLE_FIT = { standard: 320, large: 320 };
+export const FIXED_FLEX_MIN = 320;
+export const PANE_GAP = 24;
+const SINGLE_FIT = { standard: FIXED_FLEX_MIN, large: FIXED_FLEX_MIN };
 const SPLIT_FIT = { standard: 440, large: 440 };
 const STOCK_FIXED = { standard: 360, large: 412 };
-const GAP = 24;
 const STANDARD_MARGINS = 48;
 
 /** Geometry for the validated one- and two-pane definitions, in document order. */
 export function planLayout<const Name extends string>(
-  definition: GeometryDefinition<Name>,
+  definition: LayoutDefinition<Name>,
   legacy: { readonly min?: number; readonly fixed?: number } = {},
 ): LayoutGeometry<Name> {
   const { panes, home, shows } = definition;
+  const preset = presetNameOf(definition);
+  const overrides = preset ? legacy : {};
   const names = panes.map(pane => pane.name);
   const ordinals = new Map<string, number>(names.map((name, ordinal) => [name, ordinal]));
   const fixedWidths = panes.map(({ width }) => {
     if (width === "flex") return null;
-    const fixed = legacy.fixed ?? width;
+    const fixed = overrides.fixed ?? width;
     return fixed === "fixed" ? STOCK_FIXED : { standard: fixed, large: fixed };
   });
   const controlled = fixedWidths.findIndex(width => width !== null);
   const fixed = fixedWidths[controlled];
   const pair = panes.length === 2;
-  const pairFit = fixed ? { standard: fixed.standard + GAP + SINGLE_FIT.standard, large: fixed.large + GAP + SINGLE_FIT.large } : SPLIT_FIT;
+  const pairFit = fixed ? { standard: fixed.standard + PANE_GAP + FIXED_FLEX_MIN, large: fixed.large + PANE_GAP + FIXED_FLEX_MIN } : SPLIT_FIT;
   const twoPaneMin = pair
-    ? legacy.min ?? (typeof shows.two === "number" ? shows.two : FRAME_BREAKPOINTS[shows.two ?? (fixed ? "expanded" : "medium")])
+    ? overrides.min ?? breakpointPx(shows.two, fixed ? 840 : 600)
     : null;
   const rows = panes.map((_, selected) => {
     const stacked = panes.flatMap(({ adapt }, ordinal) =>
@@ -75,7 +66,12 @@ export function planLayout<const Name extends string>(
     const single = { panes: [selected], stacked, fit: SINGLE_FIT };
     return pair ? [single, { panes: [0, 1], stacked: [], fit: pairFit }] : [single];
   });
+  const resize = pair ? (controlled < 0 ? { kind: "split", controlled: 0 } as const : { kind: "fixed", controlled } as const) : null;
   return {
+    definition,
+    preset,
+    flippable: isFlippableLayout(definition),
+    unnamed: isUnnamedDefaultLayout(definition),
     names,
     home,
     ordinals,
@@ -83,6 +79,7 @@ export function planLayout<const Name extends string>(
     fixedWidths,
     twoPaneMin,
     navigationCutoff: twoPaneMin === null ? Infinity : Math.max(twoPaneMin, pairFit.standard + STANDARD_MARGINS),
-    resize: pair ? (controlled < 0 ? { kind: "split", controlled: 0 } : { kind: "fixed", controlled }) : null,
+    resize,
+    controlledPane: resize ? names[resize.controlled]! : null,
   };
 }
