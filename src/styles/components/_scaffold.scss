@@ -77,6 +77,10 @@ $page-preview: true !default;
   #{$p}-pane-width: initial;
 }
 
+@function scaffold-outer-margin($margin) {
+  @return calc($margin * var(#{$p}-nested-margin, 1));
+}
+
 @mixin scaffold-ruler-size($columns, $margin) {
   #{$p}-columns: #{$columns};
   #{$p}-margin-default: #{$margin};
@@ -944,7 +948,7 @@ $page-preview: true !default;
       #{$p}-preview-extra-gap: 0px;
       #{$p}-preview-extra-end: var(#{$p}-margin-end);
       #{$p}-preview-extra-columns: var(#{$p}-columns);
-      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
+      #{$p}-preview-extra-flex: 0 0 calc(50% - 12px - #{scaffold-outer-margin(var(#{$p}-margin-trailing, 24px))});
     }
     to {
       #{$p}-preview-extra-visibility: visible;
@@ -994,10 +998,12 @@ $page-preview: true !default;
       // zero outer margins on descendants of a pane slot without zeroing the
       // outer pane slot's own margin-inline.
       > :is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra']) {
-        #{$p}-safe-area-top: 0px;
-        #{$p}-safe-area-bottom: 0px;
-        #{$p}-safe-area-left: 0px;
-        #{$p}-safe-area-right: 0px;
+        @at-root :where(#{&}) {
+          #{$p}-safe-area-top: 0px;
+          #{$p}-safe-area-bottom: 0px;
+          #{$p}-safe-area-left: 0px;
+          #{$p}-safe-area-right: 0px;
+        }
 
         > * {
           #{$p}-nested-margin: 0;
@@ -1256,7 +1262,7 @@ $page-preview: true !default;
         min-inline-size: 0;
         min-block-size: 0;
         flex: 1 1 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width < 600px) {
@@ -1273,12 +1279,12 @@ $page-preview: true !default;
 
         > [slot='primary'] {
           flex: 1 1 0;
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px) 24px;
         }
 
         > [slot='secondary'] {
-          flex: 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px));
-          margin-inline: 0 24px;
+          flex: 0 0 calc(50% - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, 24px)));
+          margin-inline: 0 scaffold-outer-margin(24px);
         }
       }
 
@@ -1423,7 +1429,7 @@ $page-preview: true !default;
           > [slot='main'] { margin-inline: 0; }
         }
         &[layout='split-pane'] > [slot='secondary'] {
-          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - var(#{$p}-margin-trailing, 24px)));
+          flex: var(#{$p}-preview-extra-flex, 0 0 calc(50% - 12px - scaffold-outer-margin(var(#{$p}-margin-trailing, 24px))));
         }
       }
 
@@ -1491,7 +1497,7 @@ $page-preview: true !default;
         grid-column: 2 / 4;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       > :is([slot='list'], [slot='detail']) {
@@ -1500,14 +1506,14 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       > :is([slot='list-bottom'], [slot='detail-bottom']) {
         grid-column: 2 / 4;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       &:has(> [slot='list-top']) > [slot='list'],
@@ -1537,7 +1543,7 @@ $page-preview: true !default;
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
         > :is([slot='list'], [slot='list-top'], [slot='list-bottom'], [slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px);
         }
       }
 
@@ -1546,12 +1552,12 @@ $page-preview: true !default;
           grid-column: 2;
           inline-size: 360px;
           inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px) 24px;
         }
 
         > :is([slot='detail'], [slot='detail-top'], [slot='detail-bottom']) {
           grid-column: 3;
-          margin-inline: 0 24px;
+          margin-inline: 0 scaffold-outer-margin(24px);
         }
       }
 
@@ -1595,7 +1601,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       > :is([slot='main'], [slot='supporting']) {
@@ -1604,14 +1610,14 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       > :is([slot='main-bottom'], [slot='supporting-bottom']) {
         grid-column: 1 / -1;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       &:has(> [slot='main-top']) > [slot='main'],
@@ -1630,33 +1636,33 @@ $page-preview: true !default;
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
         > :is([slot='main'], [slot='main-top'], [slot='main-bottom'], [slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px);
         }
       }
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= 840px) {
         &:not([supporting-position='leading']) > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
           grid-column: 1;
-          margin-inline: 24px 0;
+          margin-inline: scaffold-outer-margin(24px) 0;
         }
 
         &:not([supporting-position='leading']) > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
           grid-column: 2;
           inline-size: 360px;
           inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          margin-inline: 24px scaffold-outer-margin(24px);
         }
 
         &[supporting-position='leading'] > :is([slot='supporting'], [slot='supporting-top'], [slot='supporting-bottom']) {
           grid-column: 1;
           inline-size: 360px;
           inline-size: var(#{$p}-preupgrade-fixed, 360px);
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px) 24px;
         }
 
         &[supporting-position='leading'] > :is([slot='main'], [slot='main-top'], [slot='main-bottom']) {
           grid-column: 2;
-          margin-inline: 0 24px;
+          margin-inline: 0 scaffold-outer-margin(24px);
         }
       }
 
@@ -1687,7 +1693,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 3;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       > :is([slot='primary'], [slot='secondary']) {
@@ -1696,7 +1702,7 @@ $page-preview: true !default;
         box-sizing: border-box;
         min-inline-size: 0;
         min-block-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
         order: 0;
       }
 
@@ -1704,7 +1710,7 @@ $page-preview: true !default;
         grid-column: 1 / -1;
         grid-row: 5;
         min-inline-size: 0;
-        margin-inline: 16px;
+        margin-inline: scaffold-outer-margin(16px);
       }
 
       &:has(> [slot='primary-top']) > [slot='primary'],
@@ -1724,12 +1730,12 @@ $page-preview: true !default;
       @container #{base.$prefix}-preupgrade-scaffold (width >= 600px) {
         > :is([slot='primary'], [slot='primary-top'], [slot='primary-bottom']) {
           grid-column: 1;
-          margin-inline: 24px;
+          margin-inline: scaffold-outer-margin(24px) 24px;
         }
 
         > :is([slot='secondary'], [slot='secondary-top'], [slot='secondary-bottom']) {
           grid-column: 2;
-          margin-inline: 0 var(#{$p}-margin-trailing, 24px);
+          margin-inline: 0 scaffold-outer-margin(var(#{$p}-margin-trailing, 24px));
         }
       }
 
