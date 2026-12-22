@@ -1,5 +1,3 @@
----
-section: Fixed
----
+Section: Fixed
 
-**Bottom sheet**: defer drag-handle gesture arming until pointer movement exceeds the 4 px drag threshold, eliminating the frozen frame on handle clicks and preventing a first click on a short partial sheet from closing it (#2058).
+**Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
