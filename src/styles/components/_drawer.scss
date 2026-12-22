@@ -68,7 +68,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             left: 0;
             right: auto;
-            @include m.shape('large', 'end'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-start-end-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-end
+            border-end-end-radius: v.shape('large');
+            border-start-start-radius: 0;
+            border-end-start-radius: 0;
             transform: translateX(-100%);
         }
 
@@ -91,7 +94,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         .#{$component}__sheet {
             left: auto;
             right: 0;
-            @include m.shape('large', 'start'); // NavigationDrawerTokens container-shape: corner-large-start
+            border-start-start-radius: v.shape('large'); // NavigationDrawerTokens container-shape: corner-large-start
+            border-end-start-radius: v.shape('large');
+            border-start-end-radius: 0;
+            border-end-end-radius: 0;
             transform: translateX(100%);
         }
 
@@ -253,7 +259,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             max-width: none;
             height: auto;
             max-height: 100%;
-            @include m.shape('large', 'top');
+            border-start-start-radius: v.shape('large');
+            border-start-end-radius: v.shape('large');
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
             transform: translateY(100%);
         }
 
@@ -282,7 +291,10 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             min-width: 100%;
             height: auto;
             max-height: 100%;
-            @include m.shape('large', 'top');
+            border-start-start-radius: v.shape('large');
+            border-start-end-radius: v.shape('large');
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
             transform: none;
         }
 
