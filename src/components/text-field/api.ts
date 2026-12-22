@@ -310,12 +310,13 @@ export const withAPI =
         // warnDev retains its defensive environment guard. The pure probe keeps raw
         // ESM safe; the separate literal check lets bundlers erase the entire branch,
         // including its try/catch, in production.
-        if (event === "trailing" && /*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
+        if ((event === "leading" || event === "trailing") && /*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
           // Keep the bridge identity on the owned root only in development, so
           // production has no otherwise-unused per-instance warning state.
           const host = (handler as typeof handler & { __h?: HTMLElement }).__h;
           if (host) (element as HTMLElement & { __h?: HTMLElement }).__h = host;
-          else if (component.trailingIcon?.tagName === "SPAN") checkTrailingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
+          else if (event === "leading" && component.leadingIcon?.tagName === "SPAN") checkLeadingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
+          else if (event === "trailing" && component.trailingIcon?.tagName === "SPAN") checkTrailingLabel((element as HTMLElement & { __h?: HTMLElement }).__h ?? element);
         }
         return this;
       },
@@ -371,5 +372,12 @@ export const checkTrailingLabel = (element: HTMLElement): void => {
   if (!warned.has(element)) {
     warned.add(element);
     warnDev('text-field', 'Set trailingIconLabel/trailing-icon-label');
+  }
+};
+/** Development diagnostic, shared by the factory and its element host. */
+export const checkLeadingLabel = (element: HTMLElement): void => {
+  if (!warned.has(element)) {
+    warned.add(element);
+    warnDev('text-field', 'Set leadingIconLabel/leading-icon-label');
   }
 };

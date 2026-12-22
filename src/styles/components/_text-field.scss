@@ -366,7 +366,9 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // the root reads the input's state instead.
     &:has(.#{$component}__input:disabled) {
         .#{$component}__label,
-        .#{$component}__supporting {
+        .#{$component}__supporting,
+        .#{$component}__leading-icon,
+        .#{$component}__trailing-icon {
             color: t.color("on-surface");
             opacity: 0.38;
         }

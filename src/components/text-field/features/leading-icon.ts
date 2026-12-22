@@ -161,6 +161,10 @@ export const withLeadingIcon = <T extends LeadingIconConfig & object>(config: T)
         slot.replaceWith(element);
         if (label && component.input && element.nextSibling !== component.input) {
           fieldOf(component).insertBefore(element, component.input);
+        } else if (!label) {
+          // A decorative span takes the slot's usual place at the end, where a
+          // fresh one would go.
+          fieldOf(component).appendChild(element);
         }
       } else {
         place(element);

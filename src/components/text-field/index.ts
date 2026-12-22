@@ -14,6 +14,7 @@ export type {
   TextFieldEvents,
   TextFieldValuePayload,
   TextFieldFocusPayload,
+  TextFieldLeadingPayload,
   TextFieldTrailingPayload,
   TextFieldGroupOrientation,
   TextFieldGroupField,

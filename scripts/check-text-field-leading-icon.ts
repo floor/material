@@ -236,17 +236,31 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
           check(String(focused).includes("__input"), `${tag}: second Tab lands on the text field input, got ${focused}`);
         }
 
-        // Activate: `leading` fired with the value.
+        // Activate with a real pointer click: `leading` fired once with the value.
+        await page.click(".mtrl-text-field__leading-icon");
+        await settle(page);
+        s = await state();
+        check(s.leading === 1, `${tag}: real click emits one leading event, got ${s.leading}`);
+        check(s.value === "2026-12-22", `${tag}: value untouched by the icon, got ${JSON.stringify(s.value)}`);
+
+        // Keyboard: Enter and Space on the focused button each emit `leading`.
         await page.evaluate(() => {
           const w = window as unknown as { __field: { element?: HTMLElement } };
           const host = (w.__field.element ?? w.__field) as HTMLElement;
           const scope = host.shadowRoot ?? host;
-          (scope.querySelector(".mtrl-text-field__leading-icon") as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+          (scope.querySelector(".mtrl-text-field__leading-icon") as HTMLElement).focus();
         });
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Space");
         await settle(page);
         s = await state();
-        check(s.leading === 1, `${tag}: click emits one leading event, got ${s.leading}`);
-        check(s.value === "2026-12-22", `${tag}: value untouched by the icon, got ${JSON.stringify(s.value)}`);
+        check(s.leading === 3, `${tag}: Enter and Space on the button each emit leading, got ${s.leading}`);
+
+        // Accessibility tree: the button is a named button, the input is a named
+        // textbox, and the decorative span (separate scenario below) is hidden.
+        const a11y = await page.locator("#stage").ariaSnapshot();
+        check(a11y.includes('button "Pick date"'), `${tag}: a11y tree has a button named Pick date, got ${a11y.slice(0, 400)}`);
+        check(a11y.includes('textbox "Date"'), `${tag}: a11y tree has a textbox named Date, got ${a11y.slice(0, 400)}`);
 
         // Element API: client markup equals the server-rendered markup.
         if (api === "element") {
@@ -324,7 +338,10 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       const icon = document.querySelector(".mtrl-text-field__leading-icon") as HTMLElement | null;
       return { tag: icon?.tagName ?? null, hidden: icon?.getAttribute("aria-hidden") ?? null };
     });
-    check(deco.tag === "SPAN" && deco.hidden === "true", `chromium: no label keeps a decorative span, got ${deco.tag}`);
+    check(deco.tag === "SPAN" && deco.hidden === "true", `${"chromium"}: no label keeps a decorative span, got ${deco.tag}`);
+    // The decorative span is aria-hidden, so it is absent from the a11y tree.
+    const decoA11y = await page.locator("#stage").ariaSnapshot();
+    check(!decoA11y.includes("button"), `${"chromium"}: decorative span is not a button in the accessibility tree, got ${decoA11y.slice(0, 300)}`);
   } finally {
     await context.close();
   }

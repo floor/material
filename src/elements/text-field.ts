@@ -28,7 +28,7 @@
 import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
-import { checkTrailingLabel } from "../components/text-field/api";
+import { checkLeadingLabel, checkTrailingLabel } from "../components/text-field/api";
 import type { TextFieldComponent, TextFieldConfig, TextFieldLeadingPayload, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
@@ -334,11 +334,18 @@ const textFieldSpec = {
   },
 } satisfies ElementSpec<TextFieldElementComponent>;
 
-if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") Object.assign(textFieldSpec.events.trailing, {
-  listen: (host: HTMLElement): void => {
-    if (host.getAttribute("trailing-icon") && !host.getAttribute("trailing-icon-label")) checkTrailingLabel(host);
-  },
-});
+if (/*#__PURE__*/ (() => { try { return process.env.NODE_ENV !== "production"; } catch { return false; } })() && process.env.NODE_ENV !== "production") {
+  Object.assign(textFieldSpec.events.trailing, {
+    listen: (host: HTMLElement): void => {
+      if (host.getAttribute("trailing-icon") && !host.getAttribute("trailing-icon-label")) checkTrailingLabel(host);
+    },
+  });
+  Object.assign(textFieldSpec.events.leading, {
+    listen: (host: HTMLElement): void => {
+      if (host.getAttribute("leading-icon") && !host.getAttribute("leading-icon-label")) checkLeadingLabel(host);
+    },
+  });
+}
 
 export const textFieldElement = defineElement<TextFieldElementComponent>(textFieldSpec);
 export type TextFieldSpec = typeof textFieldSpec;
