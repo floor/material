@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { supportingPane } from "material/components/scaffold";
+import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
 import { Button } from "material/react";
 import { Scaffold } from "material/react/scaffold";
 
@@ -16,3 +16,24 @@ export const scaffoldPreset = <Scaffold layout={supportingPane} />;
 export const scaffoldString = <Scaffold layout="list-detail" />;
 // @ts-expect-error layout takes a preset name or LayoutDefinition, not a number
 export const scaffoldBad = <Scaffold layout={123} />;
+
+export const presetRef = <Scaffold ref={el => {
+  if (!el) return;
+  const layout: ScaffoldLayout = el.layout;
+  el.layout = layout;
+  el.show("detail");
+}} />;
+
+const inbox = defineLayout({ panes: [{ name: "inbox", width: 248 }, { name: "message", width: "flex" }] });
+export const custom = <Scaffold layout={inbox} onPanerequest={event => {
+  const pane: "inbox" | "message" = event.detail.pane;
+  const from: "inbox" | "message" = event.detail.from;
+  void [pane, from];
+}} onPanechange={event => {
+  const visible: ("inbox" | "message" | "extra")[] = event.detail.visible;
+  void visible;
+}} ref={el => {
+  el?.show("message");
+  // @ts-expect-error a different layout's pane is not available on the ref
+  el?.show("detail");
+}} />;

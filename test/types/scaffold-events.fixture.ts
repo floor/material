@@ -10,7 +10,7 @@
 import type { ComponentProps as ReactProps } from "react";
 import type { Scaffold as ReactScaffold } from "../../src/react/scaffold";
 import type { scaffoldSpec, ScaffoldElement } from "../../src/components/scaffold/element";
-import type { ScaffoldEvents, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "../../src/components/scaffold/types";
+import type { ScaffoldEvents, ScaffoldLayout, ScaffoldPane, ScaffoldPaneRequest, ScaffoldSize } from "../../src/components/scaffold/types";
 import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
 import type { SvelteProps } from "../../src/svelte/runtime";
@@ -74,6 +74,18 @@ const solidHandler: NonNullable<SolidScaffoldProps["onPanerequest"]> = (event) =
 void solidHandler;
 
 const inboxLayout = defineLayout({ panes: [{ name: "inbox", width: 248 }, { name: "message", width: "flex" }] });
+declare const presetElement: ScaffoldElement;
+const presetLayout: ScaffoldLayout = presetElement.layout;
+presetElement.layout = presetLayout;
+presetElement.show("detail");
+
+declare const customElement: ScaffoldElement<typeof inboxLayout.home>;
+customElement.layout = inboxLayout;
+customElement.show("message");
+assert<Equals<typeof customElement.pane, "inbox" | "message">>();
+// @ts-expect-error a preset's pane name is outside this definition
+customElement.show("list");
+
 const inbox = createScaffold({ layout: inboxLayout, pane: "inbox", labels: { message: "Message" } });
 assert<Equals<ReturnType<typeof inbox.getPane>, "inbox" | "message">>();
 inbox.show("message");
