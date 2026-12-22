@@ -23,7 +23,7 @@ import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinit
 import { planLayout } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
-import { stylesheetBase, type StyleOptions } from "../../core/dom/stylesheet-options";
+import { stylesheetBase } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import { parsePaneWidth } from "./drag-handle";
@@ -52,10 +52,12 @@ export interface ScaffoldRenderAttributes {
  * the HTML policy. It is for markup the app composed and trusts; user content
  * never goes there.
  */
-export type ScaffoldRenderOptions = StyleOptions & {
+export interface ScaffoldRenderOptions {
   readonly prefix?: string;
   readonly trustedChildren?: string;
-};
+  readonly styles?: "inline" | "link";
+  readonly cssBase?: string;
+}
 
 const TAG = "scaffold";
 const PREFIX = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -82,7 +84,6 @@ const optionsOf = (options: ScaffoldRenderOptions) => {
   let styles: unknown;
   let cssBase: unknown;
   let hasCssBase = false;
-  const record = options as Record<string, unknown>;
   for (const key of Reflect.ownKeys(options)) {
     if (typeof key !== "string" || !OPTIONS.has(key)) throw new TypeError(`Invalid render option: ${String(key)}`);
     if (key === "prefix") {
@@ -92,10 +93,10 @@ const optionsOf = (options: ScaffoldRenderOptions) => {
       const value = options.trustedChildren;
       if (value !== undefined) trusted = childrenOf(value, "trustedChildren");
     } else if (key === "styles") {
-      styles = record.styles;
+      styles = options.styles;
     } else {
       hasCssBase = true;
-      cssBase = record.cssBase;
+      cssBase = options.cssBase;
     }
   }
   if (typeof prefix !== "string" || !PREFIX.test(prefix)) throw new TypeError("Invalid tag prefix");
