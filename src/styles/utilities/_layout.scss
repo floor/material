@@ -73,20 +73,20 @@ $defaults: (
   }
   
   // Mobile padding adjustments
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     padding-left: 12px;
     padding-right: 12px;
   }
   
   // Mobile width options
   &--mobile-narrow {
-    @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+    @media (width < #{v.breakpoint('medium')}) {
       max-width: 90%;
     }
   }
   
   &--mobile-full {
-    @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+    @media (width < #{v.breakpoint('medium')}) {
       padding-left: 0;
       padding-right: 0;
     }
@@ -489,7 +489,7 @@ $defaults: (
 
   .#{$layout}--hide-#{$name}-down,
   .#{$layout}--hide-#{$alias}-down {
-    @media (max-width: $width - 1px) {
+    @media (width < #{$width}) {
       display: none !important;
     }
   }
@@ -498,7 +498,7 @@ $defaults: (
 // Mobile-specific layouts - now redundant as stacking is default behavior
 // These are kept for backward compatibility
 .#{$layout}--stack-mobile {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -515,7 +515,7 @@ $defaults: (
 }
 
 .#{$layout}--row-mobile-scroll {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -568,7 +568,7 @@ $defaults: (
 
 // Touch-friendly spacing
 .#{$layout}--touch-friendly {
-  @media (max-width: map.get(map.get($defaults, 'breakpoints'), 'sm') - 1px) {
+  @media (width < #{v.breakpoint('medium')}) {
     > * {
       min-height: 44px; // Minimum recommended touch target size
       margin-bottom: 12px; // Ensure adequate spacing between touch targets

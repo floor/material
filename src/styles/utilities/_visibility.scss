@@ -62,7 +62,7 @@ $prefix: base.$prefix;
   // Hide below a breakpoint
   .#{$prefix}-hide-#{$name}-down,
   .#{$prefix}-hide-#{$alias}-down {
-    @media (max-width: $value - 1) {
+    @media (width < #{$value}) {
       display: none !important;
     }
   }
@@ -82,7 +82,7 @@ $prefix: base.$prefix;
   .#{$prefix}-show-#{$alias}-down {
     display: none !important;
 
-    @media (max-width: $value - 1) {
+    @media (width < #{$value}) {
       display: block !important;
     }
   }

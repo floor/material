@@ -348,13 +348,13 @@ $sheet-overshoot-guard: 32px;
 }
 
 @mixin breakpoint-down($size) {
-  @media (max-width: f.get-breakpoint($size) - 1) {
+  @media (width < #{f.get-breakpoint($size)}) {
     @content;
   }
 }
 
 @mixin breakpoint-between($min, $max) {
-  @media (min-width: f.get-breakpoint($min)) and (max-width: f.get-breakpoint($max) - 1) {
+  @media (#{f.get-breakpoint($min)} <= width < #{f.get-breakpoint($max)}) {
     @content;
   }
 }

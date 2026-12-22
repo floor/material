@@ -47,6 +47,16 @@ test("responsive utilities switch at M3 breakpoints (600/840/1200/1600) with sm/
       css.includes(`min-width:${m3}`) || css.includes(`min-width: ${m3}`),
       `${browserName}: M3 min-width:${m3} must appear in compiled utilities CSS`,
     );
+    assert.ok(
+      css.includes(`width < ${m3}`) || css.includes(`width<${m3}`),
+      `${browserName}: range query (width < ${m3}) must appear for -down utilities`,
+    );
+  }
+  for (const gap of ["599px", "839px", "1199px", "1599px"]) {
+    assert.ok(
+      !css.includes(`max-width:${gap}`) && !css.includes(`max-width: ${gap}`),
+      `${browserName}: legacy max-width:${gap} leaves a fractional-pixel dead zone and must not appear`,
+    );
   }
 
   const browser = await launchBrowser();
@@ -121,6 +131,52 @@ test("responsive utilities switch at M3 breakpoints (600/840/1200/1600) with sm/
     assert.equal(await display("hide-extra-large"), "none", `${browserName} 1600px hide-extra-large-up`);
 
     await context.close();
+
+    // Fractional width (839.4px and 839.5px at 2x DPR): -down (width < 840px)
+    // and -up (min-width: 840px) partition cleanly with no dead zone.
+    const fracContext = await browser.newContext({
+      viewport: { width: 1000, height: 600 },
+      deviceScaleFactor: 2,
+    });
+    const fracPage = await fracContext.newPage();
+    for (const fracWidth of ["839.4px", "839.5px"]) {
+      await fracPage.setContent(`<!doctype html><html><body style="margin:0"><iframe id="frac" style="width:${fracWidth};height:200px;border:0"></iframe></body></html>`);
+      await fracPage.evaluate((styles) => {
+        const iframe = document.getElementById("frac") as HTMLIFrameElement;
+        const doc = iframe.contentDocument!;
+        doc.open();
+        doc.write(`<!doctype html><html><head><style>${styles}</style></head><body>
+          <div id="hide-down" class="mtrl-hide-expanded-down">down</div>
+          <div id="show-down" class="mtrl-show-expanded-down">down</div>
+          <div id="hide-up" class="mtrl-hide-expanded-up">up</div>
+          <div id="layout-down" class="mtrl-layout--hide-expanded-down">down</div>
+        </body></html>`);
+        doc.close();
+      }, css);
+      const frac = await fracPage.evaluate(() => {
+        const doc = (document.getElementById("frac") as HTMLIFrameElement).contentDocument!;
+        const win = doc.defaultView!;
+        const d = (id: string) => win.getComputedStyle(doc.getElementById(id)!).display;
+        return {
+          hideDown: d("hide-down"),
+          showDown: d("show-down"),
+          hideUp: d("hide-up"),
+          layoutDown: d("layout-down"),
+        };
+      });
+      // Exactly one of -down or -up matches: never both visible (dead zone) and never both hidden.
+      const downMatched = frac.hideDown === "none";
+      const upMatched = frac.hideUp === "none";
+      assert.notEqual(
+        downMatched,
+        upMatched,
+        `${browserName} ${fracWidth}: -down and -up must partition cleanly (hideDown=${frac.hideDown}, hideUp=${frac.hideUp})`,
+      );
+      assert.equal(frac.showDown, downMatched ? "block" : "none", `${browserName} ${fracWidth} show-expanded-down`);
+      assert.equal(frac.layoutDown, downMatched ? "none" : "block", `${browserName} ${fracWidth} layout--hide-expanded-down`);
+    }
+
+    await fracContext.close();
   } finally {
     await browser.close();
   }

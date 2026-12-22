@@ -12,7 +12,7 @@ Responsive breakpoints and utilities (`_layout.scss`, `_visibility.scss`, `_spac
 
 #### Keep the old widths
 
-Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M3 values. Sass users who need the previous widths can configure `$breakpoints` before loading the stylesheets, since the map is `!default`:
+Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M3 values. Sass users who need the previous widths for the responsive utilities can configure `$breakpoints` (which is `!default`) in a **utilities-only** compilation used alongside the published scaffold styles:
 
 ```scss
 @use "material/src/styles/abstract/variables" with (
@@ -29,8 +29,12 @@ Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M
     "xl": 1920px,
   )
 );
-@use "material/src/styles/main";
+@use "material/src/styles/utilities/layout";
+@use "material/src/styles/utilities/visibility";
+@use "material/src/styles/utilities/spacing";
 ```
+
+Do not configure `$breakpoints` in a build that compiles `components/scaffold` (or `main.scss`): doing so also shifts the scaffold's container-query floors while `src/components/scaffold/pane-widths.ts` stays on the M3 thresholds (`600`/`840`/`1200`/`1600` px).
 
 ## Upgrading to 3.18.0
 
