@@ -663,10 +663,7 @@ $_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large')
     @error "m.breakpoint() requires a named container ($of: pane, frame, panes, or a container name) or $of: viewport.";
   }
   $key: '#{$class}';
-  @if not map.has-key(v.$breakpoints, $key) {
-    @error "Unknown breakpoint '#{$class}'. Expected one of: #{map.keys(v.$breakpoints)}.";
-  }
-  $width: map.get(v.$breakpoints, $key);
+  $width: v.breakpoint($key);
   $threshold: if($width == 0, 0px, $width);
   @if $of == viewport or $of == 'viewport' {
     @media (width >= #{$threshold}) {

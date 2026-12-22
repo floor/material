@@ -96,7 +96,7 @@
 
 // Breakpoints
 @function get-breakpoint($size) {
-  @return map.get(v.$breakpoints, $size);
+  @return v.breakpoint($size);
 }
 
 // Color utilities
