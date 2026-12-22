@@ -10,6 +10,7 @@
     "text-field-layouts:check",
     "text-field-pressed-state:check",
     "text-field-preupgrade:check",
+    "text-field-required-asterisk:check",
     "text-field-submit-invalid:check",
     "text-field-suggestions:check",
     "upgrade-control-focus:check",

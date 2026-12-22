@@ -5,11 +5,12 @@ import type { LabelManager } from "../../../core/compose/features/textlabel";
 import { PREFIX as DEFAULT_PREFIX } from "../../../core/config";
 
 /**
- * A required field's asterisk. M3's text field guidelines mark a
- * required field with an asterisk after its label, and Material's own web
- * text field appends it to the label text in the label's colour. Here it is a
- * span after the text, hidden from screen readers: the input's native
- * `required` already announces the field as required, and "star" would not.
+ * A required field's asterisk. M3's text field accessibility guidelines
+ * ("Asterisks in required fields",
+ * https://m3.material.io/components/text-fields/accessibility, read 2026-12-22)
+ * require that when an asterisk is shown in the label text, it is included in
+ * the accessibility label. Material's web text field appends it to the label
+ * text in the label's colour without `aria-hidden`.
  */
 export interface RequiredConfig {
   /** Whether the field is required; the input gets `required` from withTextInput */
@@ -55,7 +56,6 @@ export const withRequired =
         if (shown) return;
         const span = document.createElement("span");
         span.className = `${PREFIX}-${NAME}__required`;
-        span.setAttribute("aria-hidden", "true");
         span.textContent = "*";
         label.getElement().append(span);
       } else {

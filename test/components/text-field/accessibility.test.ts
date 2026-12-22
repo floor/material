@@ -57,10 +57,10 @@ beforeEach(() => {
 afterAll(() => dom.window.close());
 
 describe("the required asterisk", () => {
-  test("a required field's label ends in an asterisk hidden from screen readers; the input says required", () => {
+  test("a required field's label ends in an asterisk included in its accessible name; the input says required", () => {
     const field = mount({ required: true });
     expect(asterisk(field)?.textContent).toBe("*");
-    expect(asterisk(field)?.getAttribute("aria-hidden")).toBe("true");
+    expect(asterisk(field)?.getAttribute("aria-hidden")).toBeNull();
     expect(label(field).lastElementChild).toBe(asterisk(field));
     expect(field.input.required).toBe(true);
     expect(field.isRequired()).toBe(true);
