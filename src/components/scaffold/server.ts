@@ -19,6 +19,7 @@
  * @module components/scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "./pane-bars";
+import { resolveLayout, serializeLayout, type LayoutDefinition } from "./layouts";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
@@ -34,7 +35,8 @@ import type { ScaffoldPane } from "./types";
  * omit it.
  */
 export interface ScaffoldRenderAttributes {
-  readonly [name: string]: string | number | boolean | null | undefined;
+  readonly layout?: string | number | boolean | LayoutDefinition | null | undefined;
+  readonly [name: string]: string | number | boolean | LayoutDefinition | null | undefined;
 }
 
 /**
@@ -113,6 +115,13 @@ const snapshot = (attributes: ScaffoldRenderAttributes): ReadonlyMap<string, str
       }
       continue;
     }
+    if (name === "layout" && typeof value === "object") {
+      const text = serializeLayout(value as LayoutDefinition);
+      if (text === undefined) continue;
+      if (text.includes("\0")) throw new TypeError(`NUL in attribute: ${key}`);
+      values.set(name, text);
+      continue;
+    }
     if (!["string", "number", "boolean"].includes(typeof value) || (typeof value === "number" && !Number.isFinite(value))) {
       throw new TypeError(`Invalid value for attribute: ${key}`);
     }
@@ -137,7 +146,7 @@ const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions =
   const layout = values.get("layout");
   const min = values.get(TWO_PANE_MIN_WIDTH);
   const fixed = values.get(FIXED_PANE_WIDTH);
-  const widths = layout === "feed" || layout === "single-pane" || (min === undefined && fixed === undefined)
+  const widths = resolveLayout(layout).panes.length < 2 || (min === undefined && fixed === undefined)
     ? undefined : paneWidths(min, fixed);
   const resizable = values.has("resizable");
   const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;

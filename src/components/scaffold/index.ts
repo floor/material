@@ -44,6 +44,23 @@
 
 export { default, default as createScaffold } from "./scaffold";
 
+export {
+  defineLayout,
+  feed,
+  listDetail,
+  serializeLayout,
+  singlePane,
+  splitPane,
+  supportingPane,
+  type LayoutBreakpoint,
+  type LayoutDefinition,
+  type LayoutInput,
+  type LayoutPaneAdapt,
+  type LayoutPaneDefinition,
+  type LayoutPaneWidth,
+  type LayoutShows,
+} from "./layouts";
+
 export type {
   ScaffoldComponent,
   ScaffoldConfig,
