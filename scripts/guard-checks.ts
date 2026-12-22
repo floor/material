@@ -747,6 +747,13 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
           for (const check of componentCi.checks) add(check, "changed component beside a shared file");
         }
       }
+      // A check file added or edited beside a shared file must still run on the merge path.
+      for (const file of effectiveFiles) {
+        if (!file.startsWith("browser-checks/")) continue;
+        for (const check of checksOfScript(file, scripts)) {
+          add(check, `changed browser check beside a shared file (${file})`);
+        }
+      }
       // Shared style change: also run the checks of components whose
       // stylesheets import the changed partial (directly or transitively).
       if (stylesheetFiles.length > 0 && styleImporters) {

@@ -642,7 +642,7 @@ const CONSUMERS = [
   "src/styles/components/_toolbar.scss",
 ];
 
-const SPRING_KEY = /spring-(?:fast|default|slow)-(?:spatial|effects)|spring-fast-spatial-clamped/;
+const SPRING_KEY = /spring-(?:(?:standard-)?(?:fast|default|slow)-spatial|(?:fast|default|slow)-effects|fast-spatial-clamped)/;
 // `group-button-transition` passes the role into `v.motion` in its body.
 const THROUGH_ACCESSOR = /v\.motion\(|m\.spring(?:-duration)?\(|v\.spring-duration-div\(|v\.spring-delay-scale\(|group-button-transition\(/;
 
