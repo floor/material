@@ -286,10 +286,11 @@ export interface TextFieldComponent {
   /** Trailing icon element (if present) */
   trailingIcon: HTMLElement | null;
 
-  /** Sets the trailing icon HTML content */
   /**
-   * Sets the trailing icon. `label` makes it a button with that accessible name,
-   * an empty one makes it decorative; left out, the icon keeps what it is.
+   * Sets the trailing icon. `label` makes it a button with that accessible name;
+   * an empty `label` makes it non-interactive (decorative unless `options.status`
+   * gives it a `role="img"` status label such as `"Error"`); left out, the icon
+   * keeps its existing role and labels.
    */
   setTrailingIcon: (html: string, label?: string, options?: { status?: string }) => TextFieldComponent;
 

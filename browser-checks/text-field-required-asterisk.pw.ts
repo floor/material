@@ -318,6 +318,26 @@ test("5. Icons & buttons: action button label switches with state, status icon i
     // Decorative icons are hidden from the accessibility tree.
     const decoSnap = await page.locator("#decorative").ariaSnapshot();
     assert.doesNotMatch(decoSnap, /button|img/, `${engine} decorative icons must stay hidden: ${decoSnap}`);
+
+    // SSR <m-text-field trailing-icon-status="Error"> exposes the same img "Error" without aria-hidden.
+    const ssrStatus = renderElement(
+      "m-text-field",
+      {
+        label: "Username",
+        error: true,
+        "supporting-text": "Required",
+        "trailing-icon": '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>',
+        "trailing-icon-status": "Error",
+      },
+      "",
+      { styles: "link", cssBase: "/elements/css" },
+    );
+    assert.ok(ssrStatus.includes('role="img"') && ssrStatus.includes('aria-label="Error"'), "SSR trailing-icon-status emits role=img and aria-label");
+    const stripLinks = (html: string) => html.replace(/<link\b[^>]*>/g, "");
+    const ssrDoc = `<!doctype html><html><body><div id="ssr-status">${stripLinks(ssrStatus)}</div></body></html>`;
+    await page.goto(`data:text/html;charset=utf-8,${encodeURIComponent(ssrDoc)}`);
+    const ssrStatusSnap = await page.locator("#ssr-status").ariaSnapshot();
+    assert.match(ssrStatusSnap, /img "Error"/, `${engine} SSR trailing-icon-status must expose img "Error": ${ssrStatusSnap}`);
   } finally {
     await harness.close();
   }

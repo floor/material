@@ -6,12 +6,14 @@
  * live one, as on a native input: the attribute moves the value until the
  * user or script changes it. The `label` attribute is the floating
  * label, which the factory renders; there is no slot. The `trailing-icon`
- * attribute is the trailing icon's markup and `trailing-icon-label` its
- * button's accessible name: without the label the icon is decorative.
+ * attribute is the trailing icon's markup, `trailing-icon-label` its
+ * button's accessible name, and `trailing-icon-status` a non-button status
+ * label (such as `"Error"`, exposed as `role="img"`): without either, the
+ * icon is decorative.
  *
  * Changing `label` or `type` recreates the field and keeps the value.
- * Changing `trailing-icon-label` updates the existing icon in place, so the
- * button, the input and focus stay. A field created without a label has no
+ * Changing `trailing-icon-label` or `trailing-icon-status` updates the
+ * existing icon in place, so the button, the input and focus stay. A field created without a label has no
  * label element to update, and `type="multiline"` swaps the input for a
  * textarea.
  *
