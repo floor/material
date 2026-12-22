@@ -13,6 +13,7 @@ import {
   formatBackportCheckFailureComment,
   formatConflictComment,
   formatConflictIssue,
+  formatOneLineFailure,
   formatPrepareFailureIssue,
   formatReleasePrBody,
   isRegenerableGeneratedFile,
@@ -23,6 +24,7 @@ import {
   regenerateStylesheetSnapshot,
   runBackportInRepo,
   verifyBackportInReleaseBranch,
+  waitForBackportInReleaseBranch,
 } from "../../scripts/release/backport";
 import {
   checkForwardMergeVersionFloor,
@@ -867,13 +869,21 @@ describe("release automation workflow files", () => {
     // fragment, and comments on the merged PR on failure.
     const backportWfText = await Bun.file(".github/workflows/backport.yml").text();
     const backportWf = YAML.parse(backportWfText) as {
-      jobs: { backport: { permissions: Record<string, string>; steps: { run?: string }[] } };
+      jobs: {
+        backport: {
+          "timeout-minutes"?: number;
+          permissions: Record<string, string>;
+          steps: { with?: { ref?: string }; run?: string }[];
+        };
+      };
     };
     expect(backportWf.jobs.backport.permissions).toEqual({
       contents: "read",
       "pull-requests": "read",
       issues: "write",
     });
+    expect(backportWf.jobs.backport.steps[0]?.with?.ref).toBe("${{ github.event.pull_request.merge_commit_sha }}");
+    expect(backportWf.jobs.backport["timeout-minutes"]).toBeGreaterThanOrEqual(15);
     expect(backportWfText).not.toContain("github-actions[bot]");
     expect(backportWfText).toContain("bun scripts/release/backport.ts --check");
     const backportSrc = await Bun.file("scripts/release/backport.ts").text();
@@ -901,16 +911,127 @@ describe("release automation workflow files", () => {
 });
 
 describe("backport local mode CLI and workflow check-only verifier", () => {
-  test("parseBackportCliArgs distinguishes local <pr> mode from --check mode", () => {
-    expect(parseBackportCliArgs(["2040"])).toEqual({ mode: "local", prNumber: 2040, trailer: "Release: local backport" });
-    expect(parseBackportCliArgs(["--pr", "2040", "--trailer", "Agent: Gemini Neon 4 · reviewer"])).toEqual({
+  test("parseBackportCliArgs requires --agent in local mode, allows --check without it, and formatOneLineFailure outputs one line", () => {
+    expect(() => parseBackportCliArgs(["2040"])).toThrow(/--agent/);
+    expect(() => parseBackportCliArgs(["2040", "--agent", "not-a-valid-signature"])).toThrow(/--agent/);
+    expect(parseBackportCliArgs(["2040", "--agent", "Gemini Neon 4 · reviewer"])).toEqual({
       mode: "local",
       prNumber: 2040,
-      trailer: "Agent: Gemini Neon 4 · reviewer",
+      agentTrailer: "Agent: Gemini Neon 4 · reviewer",
+    });
+    expect(parseBackportCliArgs(["--pr", "2040", "--agent", "Agent: DeepSeek Flash V4.1 · operator"])).toEqual({
+      mode: "local",
+      prNumber: 2040,
+      agentTrailer: "Agent: DeepSeek Flash V4.1 · operator",
     });
     expect(parseBackportCliArgs(["--check"])).toEqual({ mode: "check" });
     expect(() => parseBackportCliArgs([])).toThrow();
-    expect(() => parseBackportCliArgs(["abc"])).toThrow();
+    expect(() => parseBackportCliArgs(["abc", "--agent", "Gemini Neon 4 · reviewer"])).toThrow();
+
+    const oneLine = formatOneLineFailure(
+      "CONFLICT (content): Merge conflict in src/app.ts\nAutomatic cherry-pick failed\nhint: resolve conflicts",
+      "bun run release:backport 2040",
+    );
+    expect(oneLine).not.toContain("\n");
+    expect(oneLine).toContain("CONFLICT (content): Merge conflict in src/app.ts");
+    expect(oneLine).toContain("bun run release:backport 2040");
+  });
+
+  test("waitForBackportInReleaseBranch polls with backoff for both a first patch (no release branch yet) and a later patch, and fails on timeout", async () => {
+    // 1. First patch: no release branch on attempt 1, appears and passes on attempt 3.
+    const sleepsFirst: number[] = [];
+    let clockFirst = 0;
+    let callsFirst = 0;
+    const firstPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockFirst,
+      sleep: async (ms) => {
+        sleepsFirst.push(ms);
+        clockFirst += ms;
+      },
+      refresh: async () => (callsFirst >= 2 ? ["release/3.20.1"] : []),
+      check: async (branches) => {
+        callsFirst++;
+        if (branches.length === 0) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "no-release-branch",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "no release branch yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(firstPatch.result.status).toBe("ok");
+    expect(firstPatch.attempts).toBe(3);
+    expect(sleepsFirst).toEqual([5_000, 10_000]);
+
+    // 2. Later patch: open release branch exists, missing commit on attempt 1, lands on attempt 2.
+    const sleepsLater: number[] = [];
+    let clockLater = 0;
+    let callsLater = 0;
+    const laterPatch = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockLater,
+      sleep: async (ms) => {
+        sleepsLater.push(ms);
+        clockLater += ms;
+      },
+      refresh: async () => ["release/3.20.1"],
+      check: async () => {
+        callsLater++;
+        if (callsLater === 1) {
+          return {
+            status: "fail",
+            ok: false,
+            reason: "missing-commit",
+            version: "3.20.1",
+            branch: "release/3.20.1",
+            detail: "commit not pushed yet",
+            comment: "missing",
+          };
+        }
+        return { status: "ok", ok: true, version: "3.20.1", branch: "release/3.20.1" };
+      },
+    });
+    expect(laterPatch.result.status).toBe("ok");
+    expect(laterPatch.attempts).toBe(2);
+    expect(sleepsLater).toEqual([5_000]);
+
+    // 3. Timeout after maxWaitMs: stops polling and returns the last failure.
+    const sleepsTimeout: number[] = [];
+    let clockTimeout = 0;
+    const timedOut = await waitForBackportInReleaseBranch({
+      maxWaitMs: 10 * 60 * 1000,
+      initialDelayMs: 5_000,
+      maxDelayMs: 60_000,
+      now: () => clockTimeout,
+      sleep: async (ms) => {
+        sleepsTimeout.push(ms);
+        clockTimeout += ms;
+      },
+      refresh: async () => [],
+      check: async () => ({
+        status: "fail",
+        ok: false,
+        reason: "no-release-branch",
+        version: "3.20.1",
+        branch: "release/3.20.1",
+        detail: "still no release branch",
+        comment: "missing",
+      }),
+    });
+    expect(timedOut.result.status).toBe("fail");
+    expect(clockTimeout).toBe(10 * 60 * 1000);
+    expect(sleepsTimeout.slice(0, 5)).toEqual([5_000, 10_000, 20_000, 40_000, 60_000]);
   });
 
   test("verifyBackportInReleaseBranch checks open release branch, merged commit, and fragment (in .changes or CHANGELOG)", async () => {

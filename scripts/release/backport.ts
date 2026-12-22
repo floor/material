@@ -359,16 +359,24 @@ async function mustGit(cwd: string, args: readonly string[]): Promise<string> {
 
 export type BackportCliArgs =
   | { readonly mode: "check" }
-  | { readonly mode: "local"; readonly prNumber: number; readonly trailer: string };
+  | { readonly mode: "local"; readonly prNumber: number; readonly agentTrailer: string };
 
-const DEFAULT_LOCAL_TRAILER = "Release: local backport";
+const AGENT_TRAILER_PATTERN = /^Agent: .+ · .+$/;
+
+export function formatOneLineFailure(reason: string, command: string): string {
+  const firstLine = reason
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean) ?? "unknown error";
+  return `release:backport failed: ${firstLine} (command: ${command})`;
+}
 
 export function parseBackportCliArgs(argv: readonly string[]): BackportCliArgs {
   if (argv.includes("--check")) {
     return { mode: "check" };
   }
   let raw: string | undefined;
-  let trailer = DEFAULT_LOCAL_TRAILER;
+  let agentRaw: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (arg === "--pr") {
@@ -376,24 +384,28 @@ export function parseBackportCliArgs(argv: readonly string[]): BackportCliArgs {
       i++;
     } else if (arg.startsWith("--pr=")) {
       raw = arg.slice("--pr=".length);
-    } else if (arg === "--trailer") {
-      const value = argv[i + 1]?.trim();
-      if (!value) throw new Error("--trailer requires a non-empty value");
-      trailer = value;
+    } else if (arg === "--agent") {
+      agentRaw = argv[i + 1];
       i++;
-    } else if (arg.startsWith("--trailer=")) {
-      const value = arg.slice("--trailer=".length).trim();
-      if (!value) throw new Error("--trailer requires a non-empty value");
-      trailer = value;
+    } else if (arg.startsWith("--agent=")) {
+      agentRaw = arg.slice("--agent=".length);
     } else if (!arg.startsWith("-")) {
       raw = arg;
     }
   }
   const prNumber = Number(raw);
   if (!raw || !Number.isSafeInteger(prNumber) || prNumber <= 0) {
-    throw new Error("Usage: bun run release:backport <pr-number> [--trailer \"...\"] | bun scripts/release/backport.ts --check");
+    throw new Error('Usage: bun run release:backport <pr-number> --agent "<Model · role>" | bun scripts/release/backport.ts --check');
   }
-  return { mode: "local", prNumber, trailer };
+  const trimmedAgent = agentRaw?.trim() ?? "";
+  if (!trimmedAgent) {
+    throw new Error('--agent is required in local mode (e.g. --agent "Model · role")');
+  }
+  const agentTrailer = trimmedAgent.startsWith("Agent:") ? trimmedAgent : `Agent: ${trimmedAgent}`;
+  if (!AGENT_TRAILER_PATTERN.test(agentTrailer)) {
+    throw new Error(`--agent must match "Model · role" or "Agent: Model · role" (got ${JSON.stringify(trimmedAgent)})`);
+  }
+  return { mode: "local", prNumber, agentTrailer };
 }
 
 export interface BackportCheckOptions {
@@ -439,9 +451,46 @@ export function formatBackportCheckFailureComment(
     `Run locally to prepare and push \`${branch}\` with your git identity:`,
     "",
     "```sh",
-    `bun run release:backport ${prNumber}`,
+    `bun run release:backport ${prNumber} --agent "<Model · role>"`,
     "```",
   ].join("\n");
+}
+
+export interface BackportPollOptions {
+  readonly maxWaitMs?: number;
+  readonly initialDelayMs?: number;
+  readonly maxDelayMs?: number;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly refresh: () => Promise<readonly string[]>;
+  readonly check: (openReleaseBranches: readonly string[]) => Promise<BackportCheckResult>;
+}
+
+export async function waitForBackportInReleaseBranch(
+  options: BackportPollOptions,
+): Promise<{ readonly result: BackportCheckResult; readonly attempts: number }> {
+  const maxWaitMs = options.maxWaitMs ?? 10 * 60 * 1000;
+  const initialDelayMs = options.initialDelayMs ?? 5_000;
+  const maxDelayMs = options.maxDelayMs ?? 60_000;
+  const now = options.now ?? (() => Date.now());
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+  const deadline = now() + maxWaitMs;
+  let attempts = 0;
+
+  for (let delay = initialDelayMs; ; delay = Math.min(delay * 2, maxDelayMs)) {
+    attempts++;
+    const openReleaseBranches = await options.refresh();
+    const result = await options.check(openReleaseBranches);
+    if (result.status === "ok") {
+      return { result, attempts };
+    }
+    const remaining = deadline - now();
+    if (remaining <= 0) {
+      return { result, attempts };
+    }
+    await sleep(Math.min(delay, remaining));
+  }
 }
 
 function changelogSectionForVersion(changelog: string, version: string): string {
@@ -757,6 +806,7 @@ async function execGh(args: readonly string[]): Promise<string> {
 async function regenerateBackportArtifacts(
   cwd: string,
   conflictedGenerated: readonly string[],
+  agentTrailer: string,
 ): Promise<void> {
   await execCommand(cwd, ["bun", "run", "build"]);
   await execCommand(cwd, ["bun", "run", "pins:update"]);
@@ -799,6 +849,8 @@ async function regenerateBackportArtifacts(
       "commit",
       "-m",
       "chore(conformance): refresh generated files after backport",
+      "-m",
+      agentTrailer,
     ]);
   }
 }
@@ -812,39 +864,50 @@ async function verifyBackportRelease(cwd: string): Promise<void> {
 }
 
 async function runCheckMode(): Promise<void> {
+  const cwd = process.cwd();
   const prNumber = Number(process.env.PR_NUMBER);
   const prTitle = process.env.PR_TITLE ?? "";
   const commitSha = process.env.MERGE_COMMIT_SHA ?? "";
   assert(Number.isSafeInteger(prNumber) && prNumber > 0, "PR_NUMBER must be a positive integer");
   assert(/^[0-9a-f]{40}$/.test(commitSha), "MERGE_COMMIT_SHA must be a 40-char SHA");
 
-  const openPrs = JSON.parse(
-    await execGh(["pr", "list", "--base", "main", "--state", "open", "--json", "number,headRefName,body"]),
-  ) as { number: number; headRefName: string; body: string }[];
-  const openReleaseBranches = openPrs
-    .map((pr) => pr.headRefName)
-    .filter((name) => RELEASE_BRANCH_PATTERN.test(name));
-
-  const check = await verifyBackportInReleaseBranch({
-    cwd: process.cwd(),
-    remote: "origin",
-    mainRef: "origin/main",
-    commitSha,
-    prNumber,
-    prTitle,
-    openReleaseBranches,
+  const { result: check, attempts } = await waitForBackportInReleaseBranch({
+    maxWaitMs: 10 * 60 * 1000,
+    initialDelayMs: 5_000,
+    maxDelayMs: 60_000,
+    refresh: async () => {
+      await mustGit(cwd, ["fetch", "origin", "main", "next", "--tags"]);
+      await execGit(cwd, ["fetch", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"]);
+      const openPrs = JSON.parse(
+        await execGh(["pr", "list", "--base", "main", "--state", "open", "--json", "number,headRefName,body"]),
+      ) as { number: number; headRefName: string; body: string }[];
+      return openPrs
+        .map((pr) => pr.headRefName)
+        .filter((name) => RELEASE_BRANCH_PATTERN.test(name));
+    },
+    check: (openReleaseBranches) =>
+      verifyBackportInReleaseBranch({
+        cwd,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha,
+        prNumber,
+        prTitle,
+        openReleaseBranches,
+      }),
   });
 
   if (check.status !== "ok") {
     await execGh(["pr", "comment", String(prNumber), "--body", check.comment]);
-    console.error(`Backport check failed (${check.reason}): ${check.detail}`);
+    console.error(formatOneLineFailure(check.detail, "bun scripts/release/backport.ts --check"));
     process.exit(1);
   }
-  console.log(`Backport check passed: #${prNumber} (${commitSha.slice(0, 9)}) and its fragment are on ${check.branch}`);
+  console.log(`Backport check passed after ${attempts} attempt(s): #${prNumber} (${commitSha.slice(0, 9)}) and its fragment are on ${check.branch}`);
 }
 
-async function runLocalMode(prNumber: number, trailer: string): Promise<void> {
+async function runLocalMode(prNumber: number, agentTrailer: string): Promise<void> {
   const cwd = process.cwd();
+  const invocation = `bun run release:backport ${prNumber} --agent "${agentTrailer}"`;
   const pr = JSON.parse(
     await execGh(["pr", "view", String(prNumber), "--json", "number,title,mergeCommit,mergedAt,labels"]),
   ) as {
@@ -911,7 +974,7 @@ async function runLocalMode(prNumber: number, trailer: string): Promise<void> {
       openReleaseBranches,
       existingPrBody: existingPr?.body,
       push: true,
-      regenerate: regenerateBackportArtifacts,
+      regenerate: (repoCwd, conflicted) => regenerateBackportArtifacts(repoCwd, conflicted, agentTrailer),
       prepare: async (repoCwd, version) => {
         await execCommand(repoCwd, [
           "bun",
@@ -920,7 +983,7 @@ async function runLocalMode(prNumber: number, trailer: string): Promise<void> {
           "--version",
           version,
           "--trailer",
-          trailer,
+          agentTrailer,
         ]);
         const baseTag = await latestReleaseTag(repoCwd, "origin/main");
         const sizeLine = await refreshReleaseSize({
@@ -946,7 +1009,7 @@ async function runLocalMode(prNumber: number, trailer: string): Promise<void> {
         "--label",
         result.issue.labels.join(","),
       ]);
-      console.error(`Backport failed (${result.kind}): ${result.detail}`);
+      console.error(formatOneLineFailure(result.detail, invocation));
       process.exit(1);
     }
 
@@ -985,14 +1048,15 @@ async function main(): Promise<void> {
   if (cli.mode === "check") {
     await runCheckMode();
   } else {
-    await runLocalMode(cli.prNumber, cli.trailer);
+    await runLocalMode(cli.prNumber, cli.agentTrailer);
   }
 }
 
 if (import.meta.main) {
   main().catch((error) => {
-    const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
-    console.error(`release:backport failed: ${message}`);
+    const raw = error instanceof Error ? error.message : String(error);
+    const command = `bun scripts/release/backport.ts ${process.argv.slice(2).join(" ")}`.trim();
+    console.error(formatOneLineFailure(raw, command));
     process.exit(1);
   });
 }
