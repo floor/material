@@ -338,10 +338,10 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       const icon = document.querySelector(".mtrl-text-field__leading-icon") as HTMLElement | null;
       return { tag: icon?.tagName ?? null, hidden: icon?.getAttribute("aria-hidden") ?? null };
     });
-    check(deco.tag === "SPAN" && deco.hidden === "true", `${"all engines"}: no label keeps a decorative span, got ${deco.tag}`);
+    check(deco.tag === "SPAN" && deco.hidden === "true", `${engine}: no label keeps a decorative span, got ${deco.tag}`);
     // The decorative span is aria-hidden, so it is absent from the a11y tree.
     const decoA11y = await page.locator("#stage").ariaSnapshot();
-    check(!decoA11y.includes("button"), `${"all engines"}: decorative span is not a button in the accessibility tree, got ${decoA11y.slice(0, 300)}`);
+    check(!decoA11y.includes("button"), `${engine}: decorative span is not a button in the accessibility tree, got ${decoA11y.slice(0, 300)}`);
   } finally {
     await context.close();
   }
