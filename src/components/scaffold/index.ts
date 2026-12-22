@@ -37,9 +37,9 @@
  * scaffold. The snackbar and FAB are not hosted by the scaffold (place one
  * snackbar outside any scaffold, and a FAB in a rail region of the scaffold
  * whose content it acts on). Give each resizable scaffold its own `handleLabel`.
- * Listen on the scaffold itself; if you delegate on an ancestor,
- * `event.composedPath()[0]` is the owner (the React, Vue, Solid and Svelte
- * adapters ignore events from nested elements automatically).
+ * Listen on the scaffold element. Delegation across a shadow boundary is
+ * not supported. The React, Vue, Solid and Svelte scaffold adapters ignore
+ * events from nested elements.
  */
 
 export { default, default as createScaffold } from "./scaffold";
