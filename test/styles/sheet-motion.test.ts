@@ -117,8 +117,10 @@ describe('drawer', () => {
 
   test('the standard sheet keeps the large end corners, mirrored in RTL', () => {
     const indicator = 'var(--mtrl-sys-shape-corner-large, 16px)';
-    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-top-right-radius')).toBe(indicator);
-    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-top-left-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-start-end-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--start .mtrl-drawer__sheet', 'border-end-end-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-start-start-radius')).toBe(indicator);
+    expect(value('drawer', '.mtrl-drawer--end .mtrl-drawer__sheet', 'border-end-start-radius')).toBe(indicator);
     // No standard override squares the end edge in either direction.
     for (const selector of [
       '.mtrl-drawer--standard.mtrl-drawer--start .mtrl-drawer__sheet',
@@ -126,7 +128,10 @@ describe('drawer', () => {
       '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--start .mtrl-drawer__sheet',
       '[dir=rtl] .mtrl-drawer--standard:not(:where(.mtrl-ltr, .mtrl-ltr *)).mtrl-drawer--end .mtrl-drawer__sheet',
     ]) {
-      for (const property of ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius']) {
+      for (const property of [
+        'border-top-left-radius', 'border-top-right-radius', 'border-bottom-left-radius', 'border-bottom-right-radius',
+        'border-start-start-radius', 'border-start-end-radius', 'border-end-start-radius', 'border-end-end-radius',
+      ]) {
         expect(value('drawer', selector, property), `${selector} ${property}`).toBeUndefined();
       }
     }
