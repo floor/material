@@ -517,6 +517,43 @@ test("scaffold server", async ({ launchBrowser, browserName: requested }) => {
   console.log(`ok scaffold server (${requested}): ${checked} checks`);
 });
 
+for (const direction of ["ltr", "rtl"] as const) {
+  test(`server-rendered nested split panes stay equal through upgrade (${direction})`, async ({ page }) => {
+    const panes = '<div slot="primary">Primary</div><div slot="secondary">Secondary</div>';
+    const layout = JSON.stringify({ panes: [{ name: "inbox", width: 216 }, { name: "message", width: "flex" }] });
+    const markup = [false, true].flatMap(resizable => [
+      renderScaffold({ id: `standalone-${resizable}`, layout: "split-pane", resizable, style: "width:900px;height:200px" }, panes),
+      renderScaffold({ layout, style: "width:1188px;height:200px" },
+        '<div slot="inbox">Inbox</div>' + renderScaffold({
+          id: `nested-${resizable}`, slot: "message", layout: "split-pane", resizable,
+        }, panes)),
+    ]);
+    await page.setContent(`<!doctype html><html dir="${direction}"><body style="margin:0">${markup.join("")}</body></html>`);
+    const read = () => page.evaluate(() => [false, true].flatMap(resizable =>
+      ["standalone", "nested"].map(kind => {
+        const host = document.getElementById(`${kind}-${resizable}`)!;
+        const pane = (name: string) => host.shadowRoot!.querySelector(`.mtrl-scaffold__pane--${name}`)!.getBoundingClientRect();
+        const primary = pane("primary");
+        const secondary = pane("secondary");
+        const gap = getComputedStyle(host).direction === "rtl"
+          ? primary.left - secondary.right
+          : secondary.left - primary.right;
+        return [host.getBoundingClientRect().width, primary.width, gap, secondary.width];
+      }),
+    ));
+    const before = await read();
+    await page.addScriptTag({ content: js });
+    await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+    await page.waitForFunction(() => [false, true].every(resizable => ["standalone", "nested"].every(kind => {
+      const frame = document.getElementById(`${kind}-${resizable}`)!.shadowRoot!.querySelector<HTMLElement>(".mtrl-scaffold")!;
+      return frame.style.getPropertyValue("--mtrl-scaffold-split-secondary") !== "";
+    })));
+    const after = await read();
+    const equalPanes = [[900, 414, 24, 414], [900, 438, 24, 438], [900, 414, 24, 414], [900, 438, 24, 438]];
+    assert.deepEqual({ before, after }, { before: equalPanes, after: equalPanes });
+  });
+}
+
 test("custom scaffold pairs paint at the preset boundaries and adopt the served cells", async ({ page }) => {
   const layouts = [
     { preset: "list-detail", names: ["list", "detail"], fixed: 0 },
