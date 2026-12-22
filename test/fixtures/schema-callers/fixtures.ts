@@ -1,4 +1,15 @@
-import type { SchemaCallerFixture } from "./types";
+import type { MeasuredEnvironment, SchemaCallerFixture } from "./types";
+
+/**
+ * Environment versions against which every DOM snapshot below was replayed and
+ * measured in jsdom. Layout and number-field sources at `4f4186695` are
+ * identical to `5da199d70`.
+ */
+export const MEASURED_ENV: MeasuredEnvironment = {
+  materialVersion: "3.22.0",
+  addonsCommit: "4f41866953e1bc6b823c16682c5e1b47d624fdf9",
+  runtime: "jsdom",
+};
 
 /**
  * Caller fixtures measured against `material-addons`'s `createLayout`
@@ -6,12 +17,15 @@ import type { SchemaCallerFixture } from "./types";
  * `src/components/form/features/layout.ts`, `fields.ts`, `controller.ts`,
  * `api.ts`, and `test/core/layout/layout.test.ts` / `test/skeleton.test.ts`).
  *
- * Each entry records:
- * - `call`: the real call shape as pure data (factory functions represented by
- *   symbolic `{ $factory }` descriptors so the fixture stays serialisable).
- * - `expectedDom`: exact tag, class list, attributes, and nesting produced today.
+ * Each entry captures one call shape as pure data:
+ * - Real factories are represented as `{ $factory: "<name>" }`; test stubs are
+ *   explicitly marked `{ $factory: "<name>", $stub: true }`.
+ * - `expectedDom`: exact tag, classes, attributes, and nesting produced today
+ *   (with `leafBoundary: true` where a real component's internal subtree begins).
  * - `expectedInstances`: named entries exposed by `get()` / `getAll()` / `component`.
- * - `expectedTeardown`: exact `destroy()` contract.
+ * - `expectedTeardown`: exact `layoutResult.destroy()` contract (`null` when the
+ *   entry returns a bare `HTMLElement`, e.g. `h()`).
+ * - `expectedFormTeardown`: separate `form.destroy()` contract where applicable.
  * - `expectedReveal`: for skeleton mode, the `reveal()` transition contract.
  */
 export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
@@ -21,6 +35,7 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/core/layout/schema.ts (processArraySchema)",
       "material-addons/test/core/layout/layout.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
       "Nested array schema of plain elements with explicit tag, verbatim classes (class, className, rawClass), attributes (id, role, aria-*, data-*), and textContent/text.",
     coverage: "partial",
@@ -96,6 +111,7 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/core/layout/schema.ts (applyLayoutClasses, applyLayoutItemClasses)",
       "material-addons/src/core/layout/index.ts (stack, row, grid, layout)",
     ],
+    measuredWith: MEASURED_ENV,
     description:
       "Structural boxes configured with layout (grid, stack, row, columns, gap, align, justify, dense, wrap, mobileStack) and layoutItem (width, responsive md, span, align) options.",
     coverage: "partial",
@@ -206,8 +222,9 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/core/layout/schema.ts (processObjectSchema)",
       "material-addons/test/core/layout/layout.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
-      "Object-map schema using custom factory creators and nested children maps; root result.element is the component wrapper rather than a bare HTMLElement.",
+      "Object-map schema using stub factory creators and nested children maps; root result.element is the component wrapper rather than a bare HTMLElement.",
     coverage: "out-of-scope",
     coverageNote:
       "Both the object-map schema syntax and the factory creator bridge stay outside material's schema surface. A factory in place of a named material element breaks typed get(), SSR, and ownership of destroy().",
@@ -215,15 +232,15 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       entry: "createLayout",
       schema: {
         element: {
-          creator: { $factory: "boxCreator" },
+          creator: { $factory: "stubBoxCreator", $stub: true },
           options: { class: "card", rawClass: "elevated", name: "card" },
           children: {
             header: {
-              creator: { $factory: "boxCreator" },
+              creator: { $factory: "stubBoxCreator", $stub: true },
               options: { tag: "header", class: "card-head", text: "Title" },
             },
             body: {
-              creator: { $factory: "boxCreator" },
+              creator: { $factory: "stubBoxCreator", $stub: true },
               options: { class: "card-body" },
             },
           },
@@ -239,9 +256,27 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       ],
     },
     expectedInstances: [
-      { name: "element", kind: "component", tag: "div", role: "root" },
-      { name: "header", kind: "component", tag: "header", role: "leaf" },
-      { name: "body", kind: "component", tag: "div", role: "leaf" },
+      {
+        name: "element",
+        kind: "component",
+        tag: "div",
+        role: "root",
+        factory: "stubBoxCreator",
+      },
+      {
+        name: "header",
+        kind: "component",
+        tag: "header",
+        role: "leaf",
+        factory: "stubBoxCreator",
+      },
+      {
+        name: "body",
+        kind: "component",
+        tag: "div",
+        role: "leaf",
+        factory: "stubBoxCreator",
+      },
     ],
     expectedTeardown: {
       destroysComponents: ["header", "body"],
@@ -262,13 +297,15 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/components/form/features/api.ts (destroy)",
       "material-addons/test/number-field.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
-      "Form component mounts a multi-root array schema into an existing <form> parent: structural boxes (div.mtrl-body, div.user-section, footer.form-actions) wrap factory component leaves named with dotted field prefixes (info.*, data.*, file.*) and control names (submit, cancel).",
+      "Form component mounts a multi-root array schema into its <form> element using real createTextField, createNumberField, and createButton factories with dotted field names (info.*) and control names (cancel, submit).",
     coverage: "partial",
     coverageNote:
-      "The structural box tree mounted into <form> is covered by material's schema surface. The factory bridge (createTextField, createNumberField, createButton), dotted-name extraction into form.ui / fields / controls, and form-managed destroy() stay in the add-ons adapter.",
+      "The structural box tree mounted into <form> (div.mtrl-body, div.user-section, footer.form-actions) is covered by material's schema surface. The factory bridge (createTextField, createNumberField, createButton), dotted-name extraction into form.ui / fields / controls, and separate layout.destroy() vs form.destroy() lifecycles stay in the add-ons adapter.",
     call: {
-      entry: "createLayout",
+      entry: "createForm",
+      delegatesTo: "createLayout",
       parentTag: "form",
       options: { skeleton: false },
       schema: [
@@ -286,7 +323,7 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
             [
               { $factory: "createNumberField" },
               "info.weight",
-              { label: "Weight" },
+              { label: "Weight", step: 0.1 },
             ],
           ],
         ],
@@ -311,13 +348,45 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
               children: [
                 {
                   tag: "div",
-                  classes: ["mtrl-textfield"],
-                  attrs: { "data-label": "Username" },
+                  classes: [
+                    "mtrl-text-field",
+                    "mtrl-text-field--filled",
+                    "mtrl-text-field--empty",
+                    "mtrl-text-field--label-start",
+                  ],
+                  attrs: { "data-density": "default" },
+                  leafBoundary: true,
+                  children: [
+                    {
+                      tag: "div",
+                      classes: ["mtrl-text-field__field"],
+                      leafBoundary: true,
+                    },
+                  ],
                 },
                 {
                   tag: "div",
                   classes: ["mtrl-number-field"],
-                  attrs: { "data-label": "Weight" },
+                  leafBoundary: true,
+                  children: [
+                    {
+                      tag: "div",
+                      classes: [
+                        "mtrl-text-field",
+                        "mtrl-number-field__field",
+                        "mtrl-text-field--filled",
+                        "mtrl-text-field--empty",
+                        "mtrl-text-field--label-start",
+                      ],
+                      attrs: { "data-density": "default" },
+                      leafBoundary: true,
+                    },
+                    {
+                      tag: "div",
+                      classes: ["mtrl-number-field__controls"],
+                      leafBoundary: true,
+                    },
+                  ],
                 },
               ],
             },
@@ -329,13 +398,43 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
           children: [
             {
               tag: "button",
-              classes: ["mtrl-button"],
-              children: ["Cancel"],
+              classes: [
+                "mtrl-button",
+                "mtrl-button--filled",
+                "mtrl-button--s",
+                "mtrl-button--round",
+                "mtrl-button--disabled",
+              ],
+              attrs: { name: "cancel", type: "button", disabled: "true" },
+              leafBoundary: true,
+              children: [
+                {
+                  tag: "span",
+                  classes: ["mtrl-button__text"],
+                  children: ["Cancel"],
+                },
+                { tag: "div", classes: ["mtrl-ripple"] },
+              ],
             },
             {
               tag: "button",
-              classes: ["mtrl-button"],
-              children: ["Save"],
+              classes: [
+                "mtrl-button",
+                "mtrl-button--filled",
+                "mtrl-button--s",
+                "mtrl-button--round",
+                "mtrl-button--disabled",
+              ],
+              attrs: { name: "submit", type: "button", disabled: "true" },
+              leafBoundary: true,
+              children: [
+                {
+                  tag: "span",
+                  classes: ["mtrl-button__text"],
+                  children: ["Save"],
+                },
+                { tag: "div", classes: ["mtrl-ripple"] },
+              ],
             },
           ],
         },
@@ -349,12 +448,14 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
         kind: "component",
         tag: "div",
         role: "form-field",
+        factory: "createTextField",
       },
       {
         name: "info.weight",
         kind: "component",
         tag: "div",
         role: "form-field",
+        factory: "createNumberField",
       },
       { name: "actions", kind: "element", tag: "footer", role: "container" },
       {
@@ -362,12 +463,14 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
         kind: "component",
         tag: "button",
         role: "form-control",
+        factory: "createButton",
       },
       {
         name: "submit",
         kind: "component",
         tag: "button",
         role: "form-control",
+        factory: "createButton",
       },
     ],
     expectedTeardown: {
@@ -377,7 +480,14 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       clearsLayoutKeys: true,
       swallowsDestroyErrors: true,
       remainingParentChildren: 2,
-      note: "Because the schema has two sibling top-level arrays, createLayout does not assign layout.element; layoutResult.destroy() destroys the 4 factory components while leaving the 2 plain wrapper boxes in <form>. Form's own destroy() removes <form>.",
+      note: "layoutResult.destroy() alone: because the schema has two sibling top-level arrays, createLayout leaves layout.element unset; destroy() tears down the 4 factory components while leaving div.mtrl-body and footer.form-actions inside <form>.",
+    },
+    expectedFormTeardown: {
+      destroysFields: ["username", "weight"],
+      destroysControls: ["cancel", "submit"],
+      removesFormContainer: true,
+      remainingHostChildren: 0,
+      note: "form.destroy() iterates component.fields and component.controls (calling destroy() on each), runs lifecycle.destroy(), removes component.element from its host container, and emits FORM_EVENTS.RESET.",
     },
   },
 
@@ -389,8 +499,9 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/components/form/features/api.ts (reveal)",
       "material-addons/test/skeleton.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
-      "Skeleton mode keeps plain structural boxes real, defers factory creators behind mtrl-skeleton-host carrying layoutItem classes, marks the region aria-busy='true', and swaps in real components on reveal() while mutating the named slot object in place.",
+      "Skeleton mode with a plain structural root (div.panel): plain boxes stay real, createButton is deferred behind mtrl-skeleton-host carrying layoutItem classes, the region carries aria-busy='true', and reveal() swaps only save.element while panel stays identical.",
     coverage: "out-of-scope",
     coverageNote:
       "pending / reveal skeleton placeholders and deferred factory instantiation are explicitly excluded from material's schema surface and stay in the add-ons adapter.",
@@ -404,7 +515,7 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
         [
           { $factory: "createButton" },
           "save",
-          { label: "Save", layoutItem: { span: 6 } },
+          { text: "Save", layoutItem: { span: 6 } },
         ],
       ],
     },
@@ -457,7 +568,13 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
     expectedInstances: [
       { name: "element", kind: "element", tag: "div", role: "root" },
       { name: "panel", kind: "element", tag: "div", role: "root" },
-      { name: "save", kind: "skeleton-slot", tag: "div", role: "leaf" },
+      {
+        name: "save",
+        kind: "skeleton-slot",
+        tag: "div",
+        role: "leaf",
+        factory: "createButton",
+      },
     ],
     expectedReveal: {
       creatorCallsBeforeReveal: 0,
@@ -475,12 +592,132 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
               {
                 tag: "button",
                 classes: [
-                  "real-button",
+                  "mtrl-button",
+                  "mtrl-button--filled",
+                  "mtrl-button--s",
+                  "mtrl-button--round",
                   "mtrl-layout__item",
                   "mtrl-layout__item--span-6",
                 ],
+                attrs: { name: "save", type: "button" },
+                leafBoundary: true,
+                children: [
+                  {
+                    tag: "span",
+                    classes: ["mtrl-button__text"],
+                    children: ["Save"],
+                  },
+                  { tag: "div", classes: ["mtrl-ripple"] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      preservesSlotIdentity: true,
+      clearsAriaBusy: true,
+      updatesRootReference: false,
+    },
+    expectedTeardown: {
+      destroysComponents: ["save"],
+      skipsPlainElements: true,
+      removesRoot: true,
+      clearsLayoutKeys: true,
+      swallowsDestroyErrors: true,
+      remainingParentChildren: 0,
+    },
+  },
+
+  {
+    id: "skeleton-root-creator",
+    source: [
+      "material-addons/src/core/layout/schema.ts (processArraySchema level === 1 reveal hook)",
+      "material-addons/test/skeleton.test.ts",
+    ],
+    measuredWith: MEASURED_ENV,
+    description:
+      "Single-component skeleton layout where the factory creator itself is the root: result.element and result.layout.element initially point to mtrl-skeleton-host and retarget to the real <button> on reveal().",
+    coverage: "out-of-scope",
+    coverageNote:
+      "Root retargeting on reveal() is specific to material-addons' skeleton slot lifecycle and stays outside material's schema surface.",
+    call: {
+      entry: "createLayout",
+      parentTag: "div",
+      options: { skeleton: true },
+      schema: [{ $factory: "createButton" }, "save", { text: "Save" }],
+    },
+    expectedDom: {
+      tag: "div",
+      attrs: {
+        "aria-busy": "true",
+        "data-mtrl-skeleton-wave": "",
+      },
+      children: [
+        {
+          tag: "div",
+          classes: ["mtrl-skeleton-host"],
+          children: [
+            {
+              tag: "div",
+              classes: ["mtrl-skeleton"],
+              attrs: {
+                part: "skeleton",
+                "data-variant": "rect",
+                "data-size": "medium",
+                "data-motion": "wave",
+                style: "--mtrl-skeleton-line-count: 1;",
+              },
+              children: [
+                {
+                  tag: "span",
+                  classes: ["mtrl-skeleton__shape"],
+                  attrs: {
+                    "aria-hidden": "true",
+                    part: "shape",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    expectedInstances: [
+      { name: "element", kind: "element", tag: "div", role: "root" },
+      {
+        name: "save",
+        kind: "skeleton-slot",
+        tag: "div",
+        role: "root",
+        factory: "createButton",
+      },
+    ],
+    expectedReveal: {
+      creatorCallsBeforeReveal: 0,
+      creatorCallsAfterReveal: 1,
+      domAfterReveal: {
+        tag: "div",
+        attrs: {
+          "data-mtrl-skeleton-wave": "",
+        },
+        children: [
+          {
+            tag: "button",
+            classes: [
+              "mtrl-button",
+              "mtrl-button--filled",
+              "mtrl-button--s",
+              "mtrl-button--round",
+            ],
+            attrs: { name: "save", type: "button" },
+            leafBoundary: true,
+            children: [
+              {
+                tag: "span",
+                classes: ["mtrl-button__text"],
                 children: ["Save"],
               },
+              { tag: "div", classes: ["mtrl-ripple"] },
             ],
           },
         ],
@@ -500,50 +737,127 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
   },
 
   {
-    id: "jsx-html-and-template-overloads",
+    id: "jsx-h-element",
     source: [
-      "material-addons/src/core/layout/jsx.ts (h, Fragment, createJsxLayout)",
-      "material-addons/src/core/layout/schema.ts (createLayout string/function/events/style branches)",
+      "material-addons/src/core/layout/jsx.ts (h, Fragment)",
+      "material-addons/test/skeleton.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
-      "Non-data overloads and inline DOM escape hatches: h() JSX factory, raw HTML string templates, callback-returning schema functions, inline style objects, and inline events / onClick handlers.",
+      "Direct JSX h() factory call with className, inline style object, onClick handler, and nested span text; returns a bare HTMLElement rather than a LayoutResult.",
     coverage: "out-of-scope",
     coverageNote:
-      "Material's schema accepts structured data only (no JSX h(), no HTML strings, no template functions, no inline style, and no event attributes; callers attach listeners via get(name).addEventListener()).",
+      "JSX h() / Fragment, inline style objects, and on* event props stay outside material's declarative schema surface.",
     call: {
-      entries: [
+      entry: "h",
+      tag: "div",
+      props: {
+        className: "jsx-box",
+        style: { display: "flex" },
+        onClick: { $handler: "onClick" },
+      },
+      children: [{ entry: "h", tag: "span", props: null, children: ["Hi"] }],
+    },
+    expectedDom: {
+      tag: "div",
+      classes: ["jsx-box"],
+      attrs: { style: "display: flex;" },
+      children: [{ tag: "span", children: ["Hi"] }],
+    },
+    expectedInstances: [
+      { name: "return", kind: "element", tag: "div", role: "root" },
+    ],
+    expectedTeardown: null,
+  },
+
+  {
+    id: "html-string-template",
+    source: [
+      "material-addons/src/core/layout/schema.ts (createLayout string branch)",
+    ],
+    measuredWith: MEASURED_ENV,
+    description:
+      "Raw HTML string passed to createLayout(); parsed via template.innerHTML and exposed only as result.element with no named child registry.",
+    coverage: "out-of-scope",
+    coverageNote:
+      "Raw HTML string schemas are excluded from material's schema surface; schemas are structured data only.",
+    call: {
+      entry: "createLayout",
+      schema: '<div class="tpl-root"><span>From HTML</span></div>',
+    },
+    expectedDom: {
+      tag: "div",
+      classes: ["tpl-root"],
+      children: [{ tag: "span", children: ["From HTML"] }],
+    },
+    expectedInstances: [
+      { name: "element", kind: "element", tag: "div", role: "root" },
+    ],
+    expectedTeardown: {
+      destroysComponents: [],
+      skipsPlainElements: true,
+      removesRoot: true,
+      clearsLayoutKeys: true,
+      swallowsDestroyErrors: true,
+    },
+  },
+
+  {
+    id: "template-function-schema",
+    source: [
+      "material-addons/src/core/layout/schema.ts (createLayout function branch)",
+    ],
+    measuredWith: MEASURED_ENV,
+    description:
+      "Callback function passed to createLayout() returning an array schema; evaluated immediately and exposes both element and the named root fromFn.",
+    coverage: "out-of-scope",
+    coverageNote:
+      "Function-valued schemas stay outside material's data-only defineSchema surface; callers pass plain data.",
+    call: {
+      entry: "createLayout",
+      schema: {
+        $templateFn: ["fromFn", { class: "fn-root", textContent: "Dynamic" }],
+      },
+    },
+    expectedDom: {
+      tag: "div",
+      classes: ["fn-root"],
+      children: ["Dynamic"],
+    },
+    expectedInstances: [
+      { name: "element", kind: "element", tag: "div", role: "root" },
+      { name: "fromFn", kind: "element", tag: "div", role: "root" },
+    ],
+    expectedTeardown: {
+      destroysComponents: [],
+      skipsPlainElements: true,
+      removesRoot: true,
+      clearsLayoutKeys: true,
+      swallowsDestroyErrors: true,
+    },
+  },
+
+  {
+    id: "inline-style-and-events",
+    source: [
+      "material-addons/src/core/layout/schema.ts (createComponentInstance style/events)",
+    ],
+    measuredWith: MEASURED_ENV,
+    description:
+      "Array schema node attaching an inline style object and an events map directly on the created element.",
+    coverage: "out-of-scope",
+    coverageNote:
+      "Material's schema disallows inline style and event attributes; callers style via classes/tokens and attach listeners via get(name).addEventListener().",
+    call: {
+      entry: "createLayout",
+      schema: [
+        "btn",
         {
-          entry: "h",
-          tag: "div",
-          props: {
-            className: "jsx-box",
-            style: { display: "flex" },
-            onClick: { $handler: "onClick" },
-          },
-          children: [{ entry: "h", tag: "span", props: null, children: ["Hi"] }],
-        },
-        {
-          entry: "createLayout",
-          schema: '<div class="tpl-root"><span>From HTML</span></div>',
-        },
-        {
-          entry: "createLayout",
-          schema: {
-            $templateFn: ["fromFn", { class: "fn-root", textContent: "Dynamic" }],
-          },
-        },
-        {
-          entry: "createLayout",
-          schema: [
-            "btn",
-            {
-              tag: "button",
-              class: "inline-evt",
-              style: { color: "red" },
-              events: { click: { $handler: "onTap" } },
-              textContent: "Tap",
-            },
-          ],
+          tag: "button",
+          class: "inline-evt",
+          style: { color: "red" },
+          events: { click: { $handler: "onTap" } },
+          textContent: "Tap",
         },
       ],
     },
@@ -573,8 +887,9 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       "material-addons/src/core/layout/schema.ts (createLayoutResult.destroy)",
       "material-addons/test/core/layout/layout.test.ts",
     ],
+    measuredWith: MEASURED_ENV,
     description:
-      "Teardown deduplicates component objects appearing in both layout[name] and layout.components, invokes destroy() once per component while swallowing errors, skips plain HTMLElements, removes the root from its parent, and clears layout keys.",
+      "Teardown deduplicates stub component objects appearing in both layout[name] and layout.components, invokes destroy() once per component while swallowing errors, skips plain HTMLElements, removes the root from its parent, and clears layout keys.",
     coverage: "partial",
     coverageNote:
       "Removing the mounted root/boundary and leaving plain elements un-invoked aligns with mountSchema().destroy(). Calling .destroy() on arbitrary factory component wrappers belongs to the add-ons adapter.",
@@ -584,8 +899,8 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
       schema: [
         "wrap",
         { class: "wrap" },
-        [{ $factory: "widgetCreator" }, "w1", {}],
-        [{ $factory: "throwingWidgetCreator" }, "w2", {}],
+        [{ $factory: "stubWidgetCreator", $stub: true }, "w1", {}],
+        [{ $factory: "stubThrowingWidgetCreator", $stub: true }, "w2", {}],
       ],
     },
     expectedDom: {
@@ -599,8 +914,20 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
     expectedInstances: [
       { name: "element", kind: "element", tag: "div", role: "root" },
       { name: "wrap", kind: "element", tag: "div", role: "root" },
-      { name: "w1", kind: "component", tag: "div", role: "leaf" },
-      { name: "w2", kind: "component", tag: "div", role: "leaf" },
+      {
+        name: "w1",
+        kind: "component",
+        tag: "div",
+        role: "leaf",
+        factory: "stubWidgetCreator",
+      },
+      {
+        name: "w2",
+        kind: "component",
+        tag: "div",
+        role: "leaf",
+        factory: "stubThrowingWidgetCreator",
+      },
     ],
     expectedTeardown: {
       destroysComponents: ["w1", "w2"],
