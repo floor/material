@@ -1,4 +1,4 @@
-import { DEFAULT_CLASS_PREFIX, PREFIX } from "../core/config";
+import { DEFAULT_CLASS_PREFIX, PREFIX } from "../config";
 
 export type StyleOptions = { styles?: "inline" } | { styles: "link"; cssBase: string };
 

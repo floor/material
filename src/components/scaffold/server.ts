@@ -23,7 +23,7 @@ import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinit
 import { planLayout } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
-import { stylesheetBase, type StyleOptions } from "../../ssr/style-options";
+import { stylesheetBase, type StyleOptions } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import { parsePaneWidth } from "./drag-handle";
