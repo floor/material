@@ -13,7 +13,7 @@ type Writer = {
   install(framework: "vue", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "MScaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "MScaffold", true);
 const described = !isBrowser ? describe(scaffoldSpec) : undefined;
 
 export const MScaffold = defineComponent({

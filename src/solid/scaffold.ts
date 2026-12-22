@@ -14,7 +14,7 @@ type Writer = {
   install(framework: "solid", tag: string): void;
 };
 
-const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold");
+const Base = createComponent<Spec, ScaffoldElement>(scaffoldSpec, defineScaffold, "Scaffold", true);
 const described = isServer ? describe(scaffoldSpec) : undefined;
 
 export const Scaffold: Component<ScaffoldProps> = input => {

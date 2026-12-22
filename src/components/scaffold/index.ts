@@ -24,6 +24,22 @@
  * Server rendering: render every region and pane in the markup and let
  * container queries choose at first paint; use `getSize()` and `sizechange`
  * only for behaviour after mount. See `LAYOUT.md`.
+ *
+ * Nesting: one level of nesting (a scaffold inside a pane of another scaffold)
+ * is supported. The outer scaffold applies the outer margins. If it opts into
+ * safe areas, it applies the insets and passes zero insets to its panes. An inner
+ * scaffold can opt into insets when the outer scaffold leaves them available.
+ * A `--mtrl-scaffold-safe-area-*` value declared on the inner scaffold or a wrapper
+ * between them overrides inherited insets. The inner scaffold is the pane's only
+ * child at `block-size: 100%`, so the outer pane does not scroll and the inner
+ * panes scroll instead. Keep primary navigation (rail or bar) in the outermost
+ * scaffold and use tabs in a pane bar for secondary navigation inside an inner
+ * scaffold. The snackbar and FAB are not hosted by the scaffold (place one
+ * snackbar outside any scaffold, and a FAB in a rail region of the scaffold
+ * whose content it acts on). Give each resizable scaffold its own `handleLabel`.
+ * Listen on the scaffold element. Delegation across a shadow boundary is
+ * not supported. The React, Vue, Solid and Svelte scaffold adapters ignore
+ * events from nested elements.
  */
 
 export { default, default as createScaffold } from "./scaffold";

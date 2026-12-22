@@ -111,6 +111,7 @@ describe("the browser matrix", () => {
       "scaffold-third-pane:check",
       "scaffold-reflow:check",
       "scaffold-nav-swap:check",
+      "scaffold-nested:check",
       "scaffold-webkit-zoom:check",
       "scaffold-containers:check",
     ]);

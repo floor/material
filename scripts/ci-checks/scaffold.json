@@ -4,6 +4,7 @@
     "scaffold-containers:check",
     "scaffold-drag-handle:check",
     "scaffold-nav-swap:check",
+    "scaffold-nested:check",
     "scaffold-pane-bars:check",
     "scaffold-rail-regions:check",
     "scaffold-reflow:check",

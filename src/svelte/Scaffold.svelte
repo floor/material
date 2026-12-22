@@ -7,7 +7,7 @@
   import { getPrefix, isBrowser } from "../elements/adapter.js";
   import { adapter, type Binding, type SvelteProps } from "./runtime.js";
 
-  const runtime = adapter(scaffoldSpec, defineScaffold);
+  const runtime = adapter(scaffoldSpec, defineScaffold, true);
   const action: Action<HTMLElement, Binding> = (node, initial) => {
     const mounted = runtime.action(node, initial);
     return {
