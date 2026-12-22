@@ -183,6 +183,12 @@ const textFieldSpec = {
         c.setTrailingIcon(icon, v === null ? "" : String(v));
       },
     },
+    /** Cancel (clear) icon button while the field is active and has a value (#2067) */
+    "clear-button": {
+      type: "boolean",
+      config: "clearButton",
+      update: (c, v) => void c.setClearButton(Boolean(v)),
+    },
     maxlength: { type: "number", config: "maxLength", update: inputAttribute("maxlength") },
     // Multiline only: rows fixes the visible line count, max-rows caps
     // auto-grow. Both update live, and rows wins over max-rows.

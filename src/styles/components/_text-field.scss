@@ -269,7 +269,8 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // between icons and text 16dp"), and Compose's icon slot keeps its room
     // whatever it draws.
     &__leading-icon[hidden],
-    &__trailing-icon[hidden] {
+    &__trailing-icon[hidden],
+    &__clear-button[hidden] {
         display: none;
     }
 
@@ -282,6 +283,16 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
     // label").
     &--with-leading-icon {
         --#{$component}-start: 52px;
+    }
+
+    // The cancel (clear) button reserves the same 52dp inline-end room as a
+    // trailing icon (#2067); with both, the app icon moves outward.
+    &--with-clear-button {
+        --#{$component}-end: 52px;
+
+        .#{$component}__trailing-icon {
+            inset-inline-end: 48px;
+        }
     }
 
     &--with-trailing-icon {
@@ -1101,6 +1112,68 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         .#{$component}--error & {
             background-color: t.color("error");
         }
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+// The cancel (clear) button while the field is active and has a value (#2067):
+// an icon button like the trailing one — 40dp round state layer on the 24dp
+// icon, 48dp target — placed inline-end of the input, before any app trailing
+// icon. `hidden` (not active or empty) hides it via the parts' rule above.
+.#{$component}__clear-button {
+    position: absolute;
+    inset-inline-end: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
+    color: t.color("on-surface-variant");
+    cursor: pointer;
+    z-index: 1;
+    @include m.touch-target(48px);
+    // The mixin makes its host relative; the button stays placed in the field
+    position: absolute;
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-color: currentColor;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &:hover:not(:disabled)::before {
+        opacity: 0.08;
+    }
+
+    &:focus-visible {
+        @include m.focus-ring($wrap: false);
+    }
+
+    &:focus-visible::before {
+        opacity: 0.1;
+    }
+
+    &:active:not(:disabled)::before {
+        opacity: v.state("pressed-state-layer-opacity");
     }
 
     &:disabled {

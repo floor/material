@@ -13,6 +13,7 @@ import { withAPI } from "./api";
 import {
   withLeadingIcon,
   withTrailingIcon,
+  withClearButton,
   withSupportingText,
   withPrefixText,
   withSuffixText,
@@ -65,7 +66,7 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
   try {
     // Build text field through functional composition
     // Each function in the pipe adds specific capabilities
-    const textField = pipe(
+    let textField = pipe(
       createBase, // Base component structure
       withEvents(), // Event handling system
       withElement(getElementConfig(baseConfig)), // Create DOM element
@@ -87,6 +88,9 @@ const createTextField = (config: TextFieldConfig = {}): TextFieldComponent => {
       withPlacement(), // Add dynamic positioning for elements
       (comp) => withAPI(getApiConfig(comp))(comp) // Add public API
     )(baseConfig) as TextFieldComponent;
+    // Cancel (clear) icon while active and filled (#2067). Applied outside the
+    // pipe: the compose pipe's overloads stop at 20 steps, like applyTextFieldRows.
+    textField = withClearButton(baseConfig)(textField) as TextFieldComponent;
     // Multiline rows/maxRows: fixed visible rows or a growth cap. Applied to
     // the finished component (the compose pipe's overloads stop at 20 steps)
     // with no per-instance closure; the shared element host calls the same

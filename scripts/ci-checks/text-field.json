@@ -4,6 +4,7 @@
     "form-reconnect:check",
     "heap-budgets:check",
     "md2:check",
+    "text-field-clear-button:check",
     "text-field-error-alert:check",
     "text-field-expressive:check",
     "text-field-group:check",

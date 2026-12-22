@@ -52,6 +52,13 @@ export const withAPI =
     };
     return {
       element: element,
+      // The cancel (clear) icon feature applies after this pipe step and
+      // overwrites both members; these placeholders only satisfy the type here.
+      clearButton: (component as Partial<TextFieldComponent>).clearButton ?? null,
+      setClearButton(this: TextFieldComponent, enabled: boolean): TextFieldComponent {
+        const feature = (this as unknown as { setClearButton?: (e: boolean) => TextFieldComponent }).setClearButton;
+        return feature ? feature.call(this, enabled) : this;
+      },
       // The container under the root: what a menu or popover anchors to, so the
       // supporting text row never pushes it down
       field: component.field ?? element,
