@@ -93,13 +93,18 @@ test("custom scaffold first paint scopes matching slots by geometry", async ({ l
   const before = await host.locator(".mtrl-scaffold__pane").first().elementHandle();
   const input = host.getByRole("textbox", { name: "detail" });
   await input.focus();
+  await settle(page);
   await before!.evaluate(cell => { cell.scrollTop = 90; });
+  await settle(page);
+  const scroll = await before!.evaluate(cell => cell.scrollTop);
+  assert.ok(scroll > 0, "the served cell scrolls before upgrade");
   await page.addScriptTag({ content: js });
   await page.evaluate(() => window.defineCustomScaffold());
   await settle(page);
   assert.deepEqual(await measure(page), await measure(scriptless));
   await expect(input).toBeFocused();
-  assert.equal(await host.locator(".mtrl-scaffold__pane").first().evaluate((cell, previous) => cell === previous && cell.scrollTop === 90, before), true);
+  assert.equal(await host.locator(".mtrl-scaffold__pane").first().evaluate((cell, previous) => cell === previous, before), true);
+  assert.equal(await before!.evaluate(cell => cell.scrollTop), scroll);
   assert.deepEqual(await host.evaluate((node: ScaffoldElement) => ({
     selected: node.pane,
     sheets: node.shadowRoot!.adoptedStyleSheets.length,
@@ -193,12 +198,24 @@ test("custom scaffold reflows each pane according to its adapt value", async ({ 
   }).join("")));
   await page.addScriptTag({ content: js });
   await page.evaluate(() => window.defineCustomScaffold());
+  await settle(page);
+  await page.evaluate(() => {
+    for (const host of document.querySelectorAll("m-scaffold")) {
+      host.addEventListener("panechange", event => {
+        const { visible } = (event as CustomEvent<{ visible: string[] }>).detail;
+        host.setAttribute("data-shown-at-change", JSON.stringify(visible));
+      });
+    }
+  });
   const names = ["detail", "constructor"] as const;
   for (const selection of names) {
     await page.locator("m-scaffold").evaluateAll((hosts: ScaffoldElement[], selected) => {
       for (const host of hosts) host.pane = selected;
     }, selection);
     for (const width of [900, 500, 900]) {
+      await page.locator("m-scaffold").evaluateAll(hosts => {
+        for (const host of hosts) host.removeAttribute("data-shown-at-change");
+      });
       await resize(page, width);
       for (const [index, modes] of cases.entries()) {
         const host = page.locator(`#case-${index}`);
@@ -210,9 +227,23 @@ test("custom scaffold reflows each pane according to its adapt value", async ({ 
           return { visible: node.visible, stacked: !!(a?.width && b?.width && a.left === b.left && a.bottom === b.top) };
         });
         assert.deepEqual(result, { visible: expected, stacked: width === 500 && expected.length === 2 }, `case ${index} at ${width}px with ${selection}`);
+        if (width === 500) {
+          assert.equal(await host.getAttribute("data-shown-at-change"), expected.length === 1 ? JSON.stringify(expected) : null);
+        }
       }
     }
   }
+  const hidden = page.locator("#case-1");
+  const stacked = page.locator("#case-2");
+  for (const host of [hidden, stacked]) await host.evaluate((node: ScaffoldElement) => { node.pane = "constructor"; });
+  const fieldIn = (host: typeof hidden) => host.getByRole("textbox", { name: "detail" });
+  await fieldIn(hidden).focus();
+  await resize(page, 500);
+  await expect(hidden.getByRole("group", { name: "Constructor" })).toBeFocused();
+  await resize(page, 900);
+  await fieldIn(stacked).focus();
+  await resize(page, 500);
+  await expect(fieldIn(stacked)).toBeFocused();
 });
 
 test("custom scaffold factory shares rules by geometry and chooses navigation before fit", async ({ page }) => {

@@ -2,6 +2,7 @@
   "checks": [
     "scaffold-adapters:check",
     "scaffold-containers:check",
+    "scaffold-custom-layout:check",
     "scaffold-drag-handle:check",
     "scaffold-nav-swap:check",
     "scaffold-nested:check",
