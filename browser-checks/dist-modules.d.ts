@@ -1,6 +1,6 @@
 // The browser checks import modules from dist/ at run time. The static job
 // type-checks without a build, so point the built module names at the source
-// that produces them; the paths live in browser-checks/tsconfig.json.
+// that produces them; the paths live in browser-checks/tsconfig.typecheck.json.
 declare module "*/dist/ssr/index.js" {
   export * from "material/ssr";
 }
