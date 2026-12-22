@@ -18,10 +18,10 @@ const pkg = await Bun.file(join(ROOT, "package.json")).json();
 const exported = Object.keys(pkg.exports as Record<string, unknown>);
 
 /** The documented core areas: README, the root-exports migration table, md3.io */
-const AREAS = ["canvas", "compose", "dom", "icons", "shapes", "state", "theme", "utils"];
+const AREAS = ["canvas", "compose", "dom", "icons", "motion", "shapes", "state", "theme", "utils"];
 
 describe("the core subpaths", () => {
-  test("the export map lists material/core and its eight areas, one by one", () => {
+  test("the export map lists material/core and its nine areas, one by one", () => {
     expect(exported.filter((key) => key === "./core" || key.startsWith("./core/")).sort())
       .toEqual(["./core", ...AREAS.map((area) => `./core/${area}`)].sort());
   });
