@@ -541,7 +541,7 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   await page.goto("http://scaffold-styles.local/");
   const read = () => page.evaluate(() => ["inline", "linked"].map(id => {
     const root = document.getElementById(id)!.shadowRoot!;
-    const selectors = [".mtrl-scaffold", ".mtrl-scaffold__pane--inbox", ".mtrl-scaffold__pane--message"];
+    const selectors = [".mtrl-scaffold", '[data-scaffold-pane="inbox"]', '[data-scaffold-pane="message"]'];
     const origin = root.host.getBoundingClientRect();
     return selectors.map(selector => {
       const { x, y, width, height } = root.querySelector(selector)!.getBoundingClientRect();
