@@ -150,6 +150,8 @@ When only one pane fits beside the navigation, `home` is selected by default and
 
 The element's `layout` property, the scaffold adapters and `renderScaffold({ layout }, children)` accept the same definition. Use `serializeLayout(layout)` when authoring the attribute yourself. Changing the definition preserves a selection that still exists and otherwise selects the new `home`. Matching pane slots keep their cells, so changing a label or `home` can preserve focus and scroll.
 
+For markup without a server-rendered root, the pre-upgrade rules cover `list-detail` and `supporting-pane` only. A custom layout uses its definition at first paint when `renderScaffold()` writes the root, and on upgrade when the element creates the root.
+
 ## Server rendering rule
 
 The server does not know the client's viewport or container width. Therefore:
