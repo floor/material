@@ -61,7 +61,7 @@ export const readExtra = (style: CSSStyleDeclaration): boolean =>
 
 /** The nodes of a scaffold the controller works on, whoever made them. */
 export interface ScaffoldTree<Name extends string = ScaffoldPane> {
-  /** Carries `data-layout`, `data-pane` and `data-supporting`. */
+  /** Carries the layout identity and selected pane. */
   root: HTMLElement;
   /** The query container of the fit, inside the margins. */
   panes: HTMLElement;
@@ -469,7 +469,8 @@ export const createController = <Name extends string>(
         const pane = selected;
         const previousSize = lastSize;
         const shown = visible();
-        const changed = lastVisible !== null && (shown.length !== lastVisible.length || shown.some((name, i) => name !== lastVisible![i]));
+        const previous = lastVisible;
+        const changed = previous !== null && (shown.length !== previous.length || shown.some(name => !previous.includes(name)));
         lastVisible = shown;
         lastSize = size;
         lastFit = fit;

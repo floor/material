@@ -47,6 +47,8 @@ export function layoutRules(plan: LayoutGeometry): LayoutRules {
   const layout = `${property}-layout`;
   const css = [
     `${grid}{${layout}-two:initial;${layout}-fit-rows:initial;${layout}-unstack:initial;${layout}-stack-rows:initial;${layout}-motion:initial;grid-template-columns:${column};grid-template-rows:var(${layout}-fit-rows,var(${layout}-stack-rows,${rows}))}`,
+    // Let the factory observe a sheet dropping out after a same-size move to another root.
+    `${grid}>.${block}__state{inline-size:calc(var(${property}-step) + 1px)}`,
     `${grid}>[${ORDINAL_ATTRIBUTE}]{${layout}-one:initial;${layout}-stack-offset:initial;display:var(${layout}-two,var(${layout}-one,none));grid-column:1;${offset}:var(${layout}-unstack,var(${layout}-stack-offset,0));transition:var(${layout}-motion,var(${property}-motion))}`,
     `${resizable}${handle}{display:none}`,
   ];

@@ -542,10 +542,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
 
     #preparePlan(): void {
       const definition = this.#readDefinition();
+      const preset = presetNameOf(definition);
       const min = this.getAttribute(TWO_PANE_MIN_WIDTH) ?? undefined;
       const fixed = this.getAttribute(FIXED_PANE_WIDTH) ?? undefined;
-      this.#widthInputs = presetNameOf(definition) ? paneWidths(min, fixed, () => this.#warnWidth()) : undefined;
-      if (!presetNameOf(definition) && (min !== undefined || fixed !== undefined) && !this.#warnedWidth) {
+      this.#widthInputs = preset ? paneWidths(min, fixed, () => this.#warnWidth()) : undefined;
+      if (!preset && (min !== undefined || fixed !== undefined) && !this.#warnedWidth) {
         this.#warnedWidth = true;
         warnDev("Scaffold", "custom pane widths and thresholds come from defineLayout()");
       }
@@ -1053,7 +1054,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#layoutSheet = undefined;
       let served = false;
       for (const style of root.querySelectorAll<HTMLStyleElement>(`style[${LAYOUT_ATTRIBUTE}]`)) {
-        if (rules && !served && style.getAttribute(LAYOUT_ATTRIBUTE) === rules.key && style.textContent === rules.css) served = true;
+        if (rules && !served && style.sheet && style.getAttribute(LAYOUT_ATTRIBUTE) === rules.key && style.textContent === rules.css) served = true;
         else style.remove();
       }
       if (rules) {

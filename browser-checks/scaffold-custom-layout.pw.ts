@@ -262,7 +262,7 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
   await expect(host.locator('[slot="leading"]')).toBeHidden();
   await expect(host.locator('[slot="bottom"]')).toBeVisible();
   assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["detail", "constructor"]);
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const build = <Name extends string>(fixed: Name, flexible: Name, width: number) => {
       const box = document.createElement("div");
       document.querySelector("#factory")!.append(box);
@@ -282,14 +282,26 @@ test("custom scaffold factory shares rules by geometry and chooses navigation be
     const collapsed = one.getVisible();
     one.setPaneWidth(null);
     const restored = one.getVisible();
+    const paint = () => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+    const shadow = document.createElement("div");
+    document.body.append(shadow);
+    const scope = shadow.attachShadow({ mode: "open" });
+    const base = document.querySelectorAll<HTMLStyleElement>("head > style");
+    scope.append(base[base.length - 1]!.cloneNode(true));
+    one.element.style.inlineSize = "400px";
+    await paint();
+    scope.append(one.element);
+    await paint();
+    const moved = { sheets: scope.adoptedStyleSheets.length, visible: one.getVisible() };
     one.destroy();
     const rulesWithTwo = document.adoptedStyleSheets.length;
     two.destroy();
     const rulesWithOne = document.adoptedStyleSheets.length;
     three.destroy();
-    return { shared, collapsed, restored, rules: [twoRules, rulesWithTwo, rulesWithOne, document.adoptedStyleSheets.length] };
+    return { shared, collapsed, restored, moved, released: scope.adoptedStyleSheets.length, rules: [twoRules, rulesWithTwo, rulesWithOne, document.adoptedStyleSheets.length] };
   });
   assert.deepEqual(result, {
-    shared: true, collapsed: ["detail"], restored: ["detail", "constructor"], rules: [3, 3, 2, 1],
+    shared: true, collapsed: ["detail"], restored: ["detail", "constructor"],
+    moved: { sheets: 1, visible: ["detail"] }, released: 0, rules: [3, 3, 2, 1],
   });
 });
