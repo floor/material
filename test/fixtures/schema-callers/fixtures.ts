@@ -337,6 +337,7 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
     },
     expectedDom: {
       tag: "form",
+      attrs: { method: "POST", autocomplete: "off" },
       children: [
         {
           tag: "div",
@@ -484,10 +485,10 @@ export const SCHEMA_CALLER_FIXTURES: readonly SchemaCallerFixture[] = [
     },
     expectedFormTeardown: {
       destroysFields: ["username", "weight"],
-      destroysControls: ["cancel", "submit"],
+      destroysControls: ["submit", "cancel"],
       removesFormContainer: true,
       remainingHostChildren: 0,
-      note: "form.destroy() iterates component.fields and component.controls (calling destroy() on each), runs lifecycle.destroy(), removes component.element from its host container, and emits FORM_EVENTS.RESET.",
+      note: "form.destroy() iterates component.fields and component.controls (in FORM_DEFAULTS.controls order: submit, cancel), runs lifecycle.destroy(), removes component.element from its host container, and emits FORM_EVENTS.RESET.",
     },
   },
 
