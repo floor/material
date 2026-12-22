@@ -211,6 +211,74 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         assertCorners(`${tag} MM / YY reconnects`, r[1]!.corners, dir === "ltr" ? [4, 4, 4, 16] : [4, 4, 16, 4]);
       }
     }
+
+    // Dynamic child changes while rows is active (element API): the host's
+    // childList must reach rebind — remove and append fall back to the single
+    // axis when the rows no longer sum to the child count, reorder reassigns
+    // the row slot names.
+    await build("element", "ltr");
+    {
+      const tag = `${engine} element ltr mutations`;
+      const groupState = async (): Promise<{ rowWrappers: number; rowsClass: boolean; slots: (string | null)[]; corners: number[][] }> =>
+        page.evaluate(() => {
+          const w = window as unknown as { _group: HTMLElement };
+          const host = w._group;
+          const group = host.shadowRoot?.querySelector(".mtrl-text-field-group") as HTMLElement | null;
+          const fieldClass = (window as unknown as { _fieldClass?: string })._fieldClass ?? "mtrl-text-field";
+          return {
+            rowWrappers: host.shadowRoot?.querySelectorAll(".mtrl-text-field-group__row").length ?? -1,
+            rowsClass: group?.classList.contains("mtrl-text-field-group--rows") ?? false,
+            slots: Array.from(host.children).map((c) => c.getAttribute("slot")),
+            corners: Array.from(host.children).map((c) => {
+              const rootEl = (c as HTMLElement).shadowRoot?.querySelector(`.${fieldClass}`) as HTMLElement;
+              const painted = (rootEl.querySelector(`.${fieldClass}__input`) ?? rootEl) as HTMLElement;
+              const cs = getComputedStyle(painted);
+              return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius].map((v) => parseFloat(v));
+            }),
+          };
+        });
+      const all16 = (corners: number[][]): boolean => corners.every((c) => c.every((v) => Math.abs(v - 16) <= 0.5));
+      const cornerEq = (c: number[], expected: number[]): boolean => c.every((v, i) => Math.abs(v - expected[i]!) <= 0.5);
+
+      // Remove the middle field: rows [1,2] no longer sum to 2 children.
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement };
+        w._group.children[1]?.remove();
+      });
+      await settle(page);
+      let s = await groupState();
+      check(s.rowWrappers === 0 && !s.rowsClass, `${tag}: remove drops the rows layout (rowWrappers=${s.rowWrappers}, rowsClass=${s.rowsClass})`);
+      check(s.slots.every((v) => v === null), `${tag}: remove clears row slot names, got ${JSON.stringify(s.slots)}`);
+      check(all16(s.corners), `${tag}: remove leaves every corner at 16dp, got ${JSON.stringify(s.corners)}`);
+
+      // Rebuild, then reorder: last field moves to the front.
+      await build("element", "ltr");
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement };
+        const host = w._group;
+        host.insertBefore(host.children[2]!, host.children[0]!);
+      });
+      await settle(page);
+      s = await groupState();
+      check(s.rowWrappers === 2 && s.rowsClass, `${tag}: reorder keeps the rows layout (rowWrappers=${s.rowWrappers})`);
+      check(JSON.stringify(s.slots) === JSON.stringify(["row-0", "row-1", "row-1"]), `${tag}: reorder reassigns row slots, got ${JSON.stringify(s.slots)}`);
+      check(cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 16]) && cornerEq(s.corners[2]!, [4, 4, 16, 4]),
+        `${tag}: reorder moves the corners with the fields, got ${JSON.stringify(s.corners)}`);
+
+      // Append a fourth field: rows [1,2] no longer sum to 4 children.
+      await build("element", "ltr");
+      await page.evaluate(() => {
+        const w = window as unknown as { _group: HTMLElement; tfGroup: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } } };
+        const el = document.createElement("m-text-field");
+        el.setAttribute("label", "Extra");
+        w._group.appendChild(el);
+      });
+      await settle(page);
+      s = await groupState();
+      check(s.rowWrappers === 0 && !s.rowsClass, `${tag}: append drops the rows layout (rowWrappers=${s.rowWrappers}, rowsClass=${s.rowsClass})`);
+      check(s.slots.every((v) => v === null), `${tag}: append clears row slot names, got ${JSON.stringify(s.slots)}`);
+      check(all16(s.corners), `${tag}: append leaves every corner at 16dp, got ${JSON.stringify(s.corners)}`);
+    }
   } finally {
     await page.close();
     if (ownsContext) await context.close();
@@ -235,4 +303,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation)");
+console.log("text-field-group-rows:check passed (chromium + firefox + webkit, factory + element, LTR + RTL, card-form corners/gaps, error separation, remove/reorder/append while rows active)");
