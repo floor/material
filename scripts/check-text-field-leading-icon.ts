@@ -108,7 +108,8 @@ const canonNode = (el: Element): string => {
 };
 const { JSDOM: JSDOMParse } = await import("jsdom");
 const ssrFieldEl = new JSDOMParse(ssrHtml).window.document
-  .querySelector("m-text-field template")!.content.querySelector(".mtrl-text-field__field")!;
+  .querySelector("m-text-field template") as HTMLTemplateElement;
+const ssrField = ssrFieldEl.content.querySelector(".mtrl-text-field__field")!;
 
 const failures: string[] = [];
 const check = (cond: boolean, msg: string): void => { if (!cond) failures.push(msg); };
@@ -174,7 +175,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         await settle(page);
 
         const state = () => page.evaluate(() => {
-          const w = window as unknown as { __field: { element?: HTMLElement }; __leading?: number };
+          const w = window as unknown as { __field: HTMLElement & { element?: HTMLElement }; __leading?: number };
           const root = w.__field.element ?? w.__field;
           const host = root.shadowRoot ? root.shadowRoot.querySelector(".mtrl-text-field") ?? root : root;
           const button = host.querySelector(".mtrl-text-field__leading-icon") as HTMLButtonElement | null;
@@ -282,7 +283,7 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             const field = scope.querySelector(".mtrl-text-field__field") as HTMLElement;
             return canon(field);
           }, canon.toString());
-          const ssrCanon = canonNode(ssrFieldEl);
+          const ssrCanon = canonNode(ssrField);
           if (client !== ssrCanon) {
             console.error(`PARITY DIFF ${tag}:\nCLIENT: ${client}\nSSR:    ${ssrCanon}`);
           }
