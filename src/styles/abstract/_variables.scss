@@ -234,12 +234,59 @@ $shape: (
   'full': 9999px
 ) !default;
 
+// Material 3 window size classes (breakpoints) and layout constants:
+// https://m3.material.io/foundations/layout/breakpoints/overview
+// https://m3.material.io/foundations/layout/breakpoints/compact
+// https://m3.material.io/foundations/layout/breakpoints/medium
+// https://m3.material.io/foundations/layout/breakpoints/expanded
+// https://m3.material.io/foundations/layout/breakpoints/large-extra-large
+// (read 2026-12-22, 2026-12-17 revision; Compose WindowSizeClass at 08ec699d):
+//   compact:     < 600dp    (0)
+//   medium:      600–839dp  (600px)
+//   expanded:    840–1199dp (840px)
+//   large:       1200–1599dp (1200px)
+//   extra-large: >= 1600dp  (1600px)
+// Legacy xs/sm/md/lg/xl keys remain as aliases of the M3 values.
 $breakpoints: (
+  'compact': 0,
+  'medium': 600px,
+  'expanded': 840px,
+  'large': 1200px,
+  'extra-large': 1600px,
   'xs': 0,
   'sm': 600px,
-  'md': 960px,
-  'lg': 1280px,
-  'xl': 1920px
+  'md': 840px,
+  'lg': 1200px,
+  'xl': 1600px
+) !default;
+
+// Legacy @media utility breakpoint keys (sm/md/lg/xl), mapped to the M3 widths
+// above. M3 class names (compact/medium/expanded/large/extra-large) are
+// reserved for container-query utilities rather than viewport @media classes.
+$legacy-breakpoints: ('sm', 'md', 'lg', 'xl') !default;
+
+// M3 layout margins by window size class
+// (m3.material.io/foundations/layout/breakpoints/{compact,medium,expanded,large-extra-large},
+// read 2026-12-22, 2026-12-17 revision): 16dp at compact, 24dp from medium up.
+$layout-margins: (
+  'compact': 16px,
+  'medium': 24px,
+  'expanded': 24px,
+  'large': 24px,
+  'extra-large': 24px
+) !default;
+
+// M3 pane spacer (m3.material.io/foundations/layout/grids-spacing/overview,
+// Compose PaneScaffoldDirective.kt:68,73, read 2026-12-22): 24dp between panes.
+$pane-spacer: 24px !default;
+
+// M3 fixed pane widths by window size class
+// (m3.material.io/foundations/layout/breakpoints/{expanded,large-extra-large},
+// read 2026-12-22, 2026-12-17 revision): 360dp at expanded, 412dp at large and above.
+$pane-fixed-widths: (
+  'expanded': 360px,
+  'large': 412px,
+  'extra-large': 412px
 ) !default;
 
 $z-index: (
@@ -449,6 +496,14 @@ $spacing-scale: (
 
 @function breakpoint($size) {
   @return map.get($breakpoints, $size);
+}
+
+@function layout-margin($size) {
+  @return map.get($layout-margins, $size);
+}
+
+@function pane-fixed-width($size) {
+  @return map.get($pane-fixed-widths, $size);
 }
 
 // The button shapes that are corner tokens: square and pressed. Round is half

@@ -4,6 +4,38 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Upgrading to 3.23.0
+
+### Breakpoints
+
+The Sass `$breakpoints` map now holds the Material 3 window size classes (`compact` 0, `medium` 600 px, `expanded` 840 px, `large` 1200 px, `extra-large` 1600 px) with `xs`/`sm`/`md`/`lg`/`xl` as aliases. The viewport `@media` utility classes (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) stay on `sm`/`md`/`lg`/`xl` — M3 class names are reserved for container queries — and `md`/`lg`/`xl` move from `960`/`1280`/`1920` px to `840`/`1200`/`1600` px.
+
+#### Keep the old widths
+
+Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M3 values. Sass users who need the previous widths for the responsive utilities can configure `$breakpoints` (which is `!default`) in a **utilities-only** compilation used alongside the published scaffold styles:
+
+```scss
+@use "material/src/styles/abstract/variables" with (
+  $breakpoints: (
+    "compact": 0,
+    "medium": 600px,
+    "expanded": 960px,
+    "large": 1280px,
+    "extra-large": 1920px,
+    "xs": 0,
+    "sm": 600px,
+    "md": 960px,
+    "lg": 1280px,
+    "xl": 1920px,
+  )
+);
+@use "material/src/styles/utilities/layout";
+@use "material/src/styles/utilities/visibility";
+@use "material/src/styles/utilities/spacing";
+```
+
+Do not configure `$breakpoints` in a build that compiles `components/scaffold` (or `main.scss`): doing so also shifts the scaffold's container-query floors while `src/components/scaffold/pane-widths.ts` stays on the M3 thresholds (`600`/`840`/`1200`/`1600` px).
+
 ## Upgrading to 3.18.0
 
 ### Themes
