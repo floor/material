@@ -5,6 +5,15 @@
 // Each preset (list-detail, supporting-pane, split-pane, feed, single-pane) is
 // a `LayoutDefinition` value. The scaffold script reads the definition's
 // properties rather than comparing layout names.
+//
+// M3 layout references (read 2026-12-22):
+// - https://m3.material.io/foundations/layout/scaffold/panes
+//   ("All layouts need at least one flexible pane", "Don't use more than three
+//   panes", fixed widths 360dp / 412dp, adaptation strategies show-and-hide / reflow)
+// - https://m3.material.io/foundations/layout/breakpoints/overview
+//   (compact <600dp, medium 600-839dp, expanded 840-1199dp, large 1200-1599dp,
+//   extra-large 1600dp+; single pane at compact/medium, two at expanded/large,
+//   three at extra-large)
 
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
