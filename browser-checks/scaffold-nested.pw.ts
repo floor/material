@@ -587,3 +587,61 @@ async function runInBrowser(browser: Browser) {
 test("nested scaffold applies insets and margins once and isolates adapter events", async ({ browser }) => {
   await runInBrowser(browser);
 });
+
+for (const { layout, first, second, bar, position } of [
+  { layout: "list-detail", first: "list", second: "detail", bar: "list-top" },
+  { layout: "split-pane", first: "primary", second: "secondary" },
+  { layout: "split-pane", first: "primary", second: "secondary", bar: "primary-top" },
+  { layout: "supporting-pane", first: "main", second: "supporting", bar: "main-top" },
+  { layout: "supporting-pane", first: "supporting", second: "main", bar: "main-top", position: "leading" },
+]) {
+  test(`nested script-off ${layout}${bar ? ` with ${bar}` : ""}${position ? ` (${position})` : ""} keeps only the pane gap`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1600, height: 720 }, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.setContent(`<!doctype html>
+        <style>body { margin: 0 } ${css}</style>
+        <m-scaffold layout="list-detail" style="height:360px" fixed-pane-width="360">
+          <div slot="list">Outer list</div>
+          <m-scaffold id="preview" slot="detail" layout="${layout}" ${position ? `supporting-position="${position}"` : ""}>
+            ${bar ? `<div slot="${bar}">Pane bar</div>` : ""}
+            <div slot="${first}">First pane</div>
+            <div slot="${second}">Second pane</div>
+          </m-scaffold>
+        </m-scaffold>`);
+      const measured = await page.locator("#preview").evaluate((preview, { first, second, bar }) => {
+        const bounds = preview.getBoundingClientRect();
+        const firstPane = preview.querySelector(`[slot="${first}"]`)!.getBoundingClientRect();
+        const secondPane = preview.querySelector(`[slot="${second}"]`)!.getBoundingClientRect();
+        const barBounds = bar ? preview.querySelector(`[slot="${bar}"]`)!.getBoundingClientRect() : null;
+        const barPane = bar?.startsWith(first + "-") ? firstPane : secondPane;
+        return {
+          edges: [firstPane.left - bounds.left, bounds.right - secondPane.right],
+          gap: secondPane.left - firstPane.right,
+          barEdges: barBounds ? [barBounds.left - barPane.left, barPane.right - barBounds.right] : null,
+        };
+      }, { first, second, bar });
+      assert.deepEqual(measured, { edges: [0, 0], gap: 24, barEdges: bar ? [0, 0] : null });
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("a class on the directly slotted scaffold overrides its script-off inset reset", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.setContent(`<!doctype html>
+      <style>.inner-inset { --mtrl-scaffold-safe-area-top: 12px } ${css}</style>
+      <m-scaffold layout="list-detail" pane="detail" safe-areas style="--mtrl-scaffold-safe-area-top:20px">
+        <m-scaffold id="preview" class="inner-inset" slot="detail" safe-areas>
+          <div slot="list">Inner list</div>
+        </m-scaffold>
+      </m-scaffold>`);
+    const padding = await page.locator("#preview").evaluate((preview) => getComputedStyle(preview).paddingTop);
+    assert.equal(padding, "12px");
+  } finally {
+    await context.close();
+  }
+});
