@@ -98,9 +98,12 @@ if (tree.exitCode !== 0 && diagnostics === 0) {
   process.exit(1);
 }
 
-// The Playwright checks are a separate project: their own tsconfig maps the
-// built dist/ names to src/, so they type-check without a build.
-const browser = typecheck("browser-checks/tsconfig.json");
+// The Playwright checks are a separate project. Their typecheck-only tsconfig
+// maps the package names to src/ so they type-check without a build; keeping
+// those paths out of browser-checks/tsconfig.json leaves Bun's runtime
+// resolution at the package exports (dist/), as the checks expect.
+const browserProject = "browser-checks/tsconfig.typecheck.json";
+const browser = typecheck(browserProject);
 const browserErrors = browser.output
   .split("\n")
   .filter((line) => /\(\d+,\d+\): error TS\d+:/.test(line));
@@ -109,7 +112,7 @@ if (browser.exitCode !== 0) {
   console.error(
     `\n${browserErrors.length > 0
       ? `${browserErrors.length} type error(s) in the browser checks.`
-      : `tsc -p browser-checks/tsconfig.json exited ${browser.exitCode} without a file(line,col) diagnostic.`}\n` +
+      : `tsc -p ${browserProject} exited ${browser.exitCode} without a file(line,col) diagnostic.`}\n` +
       `Fix it. browser-checks/ is part of test:types so a broken .pw.ts cannot go unseen.`,
   );
   process.exit(1);
