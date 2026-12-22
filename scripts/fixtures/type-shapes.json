@@ -1769,7 +1769,7 @@
   "ScaffoldElement.visible[]": {
     "kind": "union",
     "members": [
-      "\"extra\"",
+      "Extra",
       "Name"
     ]
   },

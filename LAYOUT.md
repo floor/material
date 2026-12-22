@@ -150,6 +150,17 @@ When only one pane fits beside the navigation, `home` is selected by default and
 
 The element's `layout` property, the scaffold adapters and `renderScaffold({ layout }, children)` accept the same definition. Use `serializeLayout(layout)` when authoring the attribute yourself. Changing the definition preserves a selection that still exists and otherwise selects the new `home`. Matching pane slots keep their cells, so changing a label or `home` can preserve focus and scroll.
 
+In TypeScript, use `ScaffoldElement<typeof layout.home>` from `material/components/scaffold/element` for an element that uses a custom definition. Its `visible` panes, ruler keys and `show()` arguments follow the definition. The default `ScaffoldElement` accepts preset names and preset definitions, and reading its `layout` returns the preset name.
+
+React and Solid infer custom pane names from `layout={layout}` in JSX. When extracting props with an adapter's `ComponentProps` helper, specialize the component first so the props retain the custom pane names. Use the same specialization for Vue's `h()` and Svelte's `mount()`.
+
+| Adapter | TypeScript usage with the custom `layout` above |
+| --- | --- |
+| React | `React.ComponentProps<typeof Scaffold<typeof layout.home>>` |
+| Solid | `ComponentProps<typeof Scaffold<typeof layout.home>>` from `solid-js` |
+| Vue | `h(MScaffold<typeof layout.home>, { layout })` |
+| Svelte | `mount(Scaffold<typeof layout.home>, { target, props: { layout } })` |
+
 For markup without a server-rendered root, the pre-upgrade rules arrange panes for the default layout, `list-detail`, and `split-pane`. For `supporting-pane`, they arrange panes when the host has `extra-open` or `reflow`, or when pane-bar content is slotted into the host. A custom layout uses its definition at first paint when `renderScaffold()` writes the root, and on upgrade when the element creates the root.
 
 ## Server rendering rule

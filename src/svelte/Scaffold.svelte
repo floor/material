@@ -1,7 +1,7 @@
-<script lang="ts" generics="Name extends string = ScaffoldPane">
+<script lang="ts" generics="Name extends string = ScaffoldPane, Layout = unknown">
   import type { Action } from "svelte/action";
   import "material/elements/css/scaffold";
-  import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement } from "../components/scaffold/element.js";
+  import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element.js";
   import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts.js";
   import type { scaffoldRoot } from "../components/scaffold/server.js";
   import type { ScaffoldPane } from "../components/scaffold/types.js";
@@ -37,9 +37,11 @@
     return `<template shadowrootmode="open">${writer.root(attributes)}</template>`;
   };
 
-  type ScaffoldProps = Omit<SvelteProps<ScaffoldAdapterSpec<NoInfer<Name>>>, "layout"> & { layout?: string | LayoutDefinition<Name> };
+  type Extra = ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>;
+  type ScaffoldProps = Omit<SvelteProps<ScaffoldAdapterSpec<NoInfer<Name>, Extra>>, "layout">
+    & { layout?: (string | LayoutDefinition<Name>) & Layout };
   let { pane = $bindable(), children, ...props }: ScaffoldProps = $props();
-  let node = $state<ScaffoldElement<Name> | null>(null);
+  let node = $state<ScaffoldElement<Name, Extra> | null>(null);
   export { node as element };
   const normalizedProps = $derived(
     props.layout !== undefined ? { ...props, layout: serializeLayout(props.layout) } : props,

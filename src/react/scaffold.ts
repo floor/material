@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import "material/elements/css/scaffold";
-import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement } from "../components/scaffold/element";
+import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
 import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import type { ScaffoldPane } from "../components/scaffold/types";
@@ -10,12 +10,14 @@ import { describe, getPrefix, isBrowser, serverDefaults, toAttribute } from "../
 import { createComponent, type ComponentProps } from "./create";
 
 type Spec = typeof scaffoldSpec;
-type ScaffoldProps<Name extends string> = Omit<ComponentProps<ScaffoldAdapterSpec<NoInfer<Name>>>, "layout"> & {
-  layout?: string | LayoutDefinition<Name>;
-};
-type ScaffoldRefProps<Name extends string> = React.PropsWithoutRef<ScaffoldProps<Name>> & React.RefAttributes<ScaffoldElement<NoInfer<Name>>>;
+type ScaffoldProps<Name extends string, Layout = unknown> = Omit<
+  ComponentProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
+  "layout"
+> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+type ScaffoldRefProps<Name extends string, Layout = unknown> = React.PropsWithoutRef<ScaffoldProps<Name, Layout>>
+  & React.RefAttributes<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
 type ScaffoldComponent = {
-  <Name extends string = ScaffoldPane>(props: ScaffoldRefProps<Name>): React.ReactNode;
+  <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldRefProps<Name, Layout>): React.ReactNode;
 } & React.ForwardRefExoticComponent<ScaffoldRefProps<ScaffoldPane>>;
 type Writer = {
   root: typeof scaffoldRoot;
