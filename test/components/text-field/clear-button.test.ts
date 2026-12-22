@@ -65,7 +65,9 @@ describe('text-field clear button (#2067)', () => {
     const button = buttonOf(field);
     expect(button).not.toBeNull();
     expect(button!.getAttribute('aria-label')).toBe('Clear text');
-    expect(button!.getAttribute('tabindex')).toBe('-1');
+    // In the tab order like other icon buttons.
+    expect(button!.tabIndex).toBe(0);
+    expect(button!.getAttribute('tabindex')).toBeNull();
     // Not focused yet: hidden despite the value.
     expect(button!.hidden).toBe(true);
 
@@ -140,5 +142,29 @@ describe('text-field clear button (#2067)', () => {
     button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     expect(field.getValue()).toBe('x');
     expect(inputs).toHaveLength(0);
+  });
+});
+
+describe('text-field clear button readonly parity (#2094 review)', () => {
+  test('a readonly field hides the button and does not clear', () => {
+    const field = mount({ clearButton: true, value: 'Ada', readonly: true });
+    const button = buttonOf(field);
+    expect(button).not.toBeNull();
+    focusInput(field);
+    expect(button!.hidden).toBe(true);
+    const inputs: unknown[] = [];
+    field.on('input', (e) => inputs.push(e));
+    button!.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    expect(field.getValue()).toBe('Ada');
+    expect(inputs).toEqual([]);
+  });
+
+  test('the button stays visible while it itself is focused', () => {
+    const field = mount({ clearButton: true, value: 'Ada' });
+    const button = buttonOf(field)!;
+    focusInput(field);
+    expect(button.hidden).toBe(false);
+    (button as HTMLElement).focus();
+    expect(button.hidden).toBe(false);
   });
 });

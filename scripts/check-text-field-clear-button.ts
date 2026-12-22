@@ -85,6 +85,31 @@ const server = Bun.serve({
   },
 });
 
+// Server-rendered markup for the same element, for the parity check (F6):
+// canonical form compares tag, sorted attributes and children, since attribute
+// order and the generated id differ between the serialisers.
+await import(resolve(root, "test/ssr/css.fixture.ts"));
+const { renderElement } = await import(resolve(root, "src/ssr/index.ts"));
+const canonNode = (el: Element): string => {
+  const attrs = Array.from(el.attributes)
+    .map((a) => [a.name, a.value.replace(/mtrl-text-field-[a-z0-9]+/g, "ID")] as const)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([n, v]) => `${n}=${v}`)
+    .join(" ");
+  return `${el.tagName}[${attrs}]${Array.from(el.children).map(canonNode).join("")}`;
+};
+const { JSDOM: JSDOMParse } = await import("jsdom");
+const ssrFieldCanon = (() => {
+  const html = renderElement("m-text-field", {
+    label: "Search",
+    "clear-button": "",
+    value: "Ada",
+  }).replace(/<style>[\s\S]*?<\/style>/, "");
+  const el = new JSDOMParse(html).window.document
+    .querySelector("m-text-field template")!.content.querySelector(".mtrl-text-field__field")!;
+  return canonNode(el);
+})();
+
 const failures: string[] = [];
 const check = (cond: boolean, msg: string): void => { if (!cond) failures.push(msg); };
 
@@ -137,30 +162,42 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         }, { api, dir });
         await settle(page);
 
-        const state = async () => page.evaluate(() => {
+        const state = async () => page.evaluate((canonSrc) => {
+          const canonNode = eval(canonSrc) as (el: Element) => string;
           const w = window as unknown as { __field: FieldHandleLike; __inputs: number };
           const root = w.__field.element ?? w.__field;
           const host = root.shadowRoot ? root.shadowRoot.querySelector(".mtrl-text-field") ?? root : root;
           const button = host.querySelector(".mtrl-text-field__clear-button") as HTMLButtonElement | null;
           const input = host.querySelector(".mtrl-text-field__input") as HTMLInputElement;
           const fieldEl = host.querySelector(".mtrl-text-field__field") as HTMLElement;
+          const trailing = host.querySelector(".mtrl-text-field__trailing-icon") as HTMLElement | null;
+          const bRect = button?.getBoundingClientRect();
+          const tRect = trailing?.getBoundingClientRect();
           return {
             hasButton: !!button,
             hidden: button?.hidden ?? null,
             label: button?.getAttribute("aria-label") ?? null,
+            tabIndex: button?.tabIndex ?? null,
             value: input?.value ?? null,
+            readOnly: input?.readOnly ?? null,
             inputs: w.__inputs,
             activeElementIsInput: (input.getRootNode() as ShadowRoot).activeElement === input || document.activeElement === input,
-            buttonSide: button ? (button.getBoundingClientRect().left < fieldEl.getBoundingClientRect().left + fieldEl.getBoundingClientRect().width / 2 ? "start" : "end") : null,
+            buttonSide: bRect ? (bRect.left < fieldEl.getBoundingClientRect().left + fieldEl.getBoundingClientRect().width / 2 ? "start" : "end") : null,
+            trailingOverlap: bRect && tRect ? (tRect.left < bRect.left + bRect.width && bRect.left < tRect.left + tRect.width) : null,
+            fieldCanon: canonNode(fieldEl),
           };
-        });
+        }, canonNode.toString());
         type FieldHandleLike = FieldHandle & { element?: HTMLElement };
 
         // Option on: button exists, labelled, hidden while not focused.
         let s = await state();
         check(s.hasButton, `${tag}: clear button present with the option`);
         check(s.label === "Clear text", `${tag}: button labelled for its action, got ${JSON.stringify(s.label)}`);
+        check(s.tabIndex === 0, `${tag}: button in the tab order like other icon buttons, got tabindex ${s.tabIndex}`);
         check(s.hidden === true, `${tag}: hidden before focus, got ${s.hidden}`);
+        if (api === "element") {
+          check(s.fieldCanon === ssrFieldCanon, `${tag}: client markup equals server markup`);
+        }
 
         // Focus with a value: visible; on the inline-end side.
         await page.evaluate(() => {
@@ -174,13 +211,9 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         check(s.hidden === false, `${tag}: visible while focused with a value, got ${s.hidden}`);
         check(s.buttonSide === (dir === "ltr" ? "end" : "start"), `${tag}: button on the inline-end side (${dir}), got ${s.buttonSide}`);
 
-        // Activate: value cleared, input fired, focus kept, button hidden.
-        await page.evaluate(() => {
-          const w = window as unknown as { __field: { element?: HTMLElement } };
-          const host = (w.__field.element ?? w.__field) as HTMLElement;
-          const scope = host.shadowRoot ?? host;
-          (scope.querySelector(".mtrl-text-field__clear-button") as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        });
+        // Activate with a real pointer click (a dispatched event never sees the
+        // blur-first problem): value cleared, input fired, focus kept, hidden.
+        await page.click(".mtrl-text-field__clear-button");
         await settle(page);
         s = await state();
         check(s.value === "", `${tag}: click clears the value, got ${JSON.stringify(s.value)}`);
@@ -244,6 +277,50 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             .map((el) => el.classList.contains("mtrl-text-field__clear-button") ? "clear" : "trailing");
         });
         check(order.join(",") === "clear,trailing", `${tag}: app trailing icon keeps its slot, clear button nearest the text, got ${order.join(",")}`);
+        // F2: with an app trailing icon button, the two must not overlap.
+        await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          (scope.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+        });
+        await settle(page);
+        const coexist = await state();
+        check(coexist.trailingOverlap === false, `${tag}: clear button and app trailing button do not overlap, overlap=${coexist.trailingOverlap}`);
+
+        // F5: readonly behaves like disabled — no clear button, no clearing.
+        await page.evaluate(({ api }) => {
+          const stage = document.getElementById("stage")!;
+          stage.innerHTML = "";
+          const w = window as unknown as { tf: { createTextField: (cfg: Record<string, unknown>) => { element: HTMLElement } }; __field?: unknown; __inputs?: number };
+          if (api === "factory") {
+            const field = w.tf.createTextField({ label: "Search", clearButton: true, value: "Ada", readonly: true });
+            stage.appendChild(field.element);
+            w.__field = field;
+          } else {
+            const el = document.createElement("m-text-field");
+            el.setAttribute("label", "Search");
+            el.setAttribute("clear-button", "");
+            el.setAttribute("value", "Ada");
+            el.setAttribute("readonly", "");
+            stage.appendChild(el);
+            w.__field = el;
+          }
+          w.__inputs = 0;
+          const host = (w.__field as { element?: HTMLElement }).element ?? (w.__field as unknown as HTMLElement);
+          const scope = (host as HTMLElement).shadowRoot ?? host;
+          scope.querySelector(".mtrl-text-field__input")?.addEventListener("input", () => {
+            w.__inputs = (w.__inputs ?? 0) + 1;
+          });
+          (scope.querySelector(".mtrl-text-field__input") as HTMLElement).focus();
+        }, { api });
+        await settle(page);
+        const ro = await state();
+        check(ro.hidden === true, `${tag}: readonly field hides the clear button even when focused with a value, got ${ro.hidden}`);
+        await page.click(".mtrl-text-field__clear-button").catch(() => {});
+        await settle(page);
+        const ro2 = await state();
+        check(ro2.value === "Ada" && ro2.inputs === 0, `${tag}: readonly field does not clear, value=${JSON.stringify(ro2.value)} inputs=${ro2.inputs}`);
       }
     }
 
@@ -281,4 +358,4 @@ if (failures.length > 0) {
   for (const f of failures) console.error(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log("text-field-clear-button:check passed (chromium + firefox + webkit, factory + element, LTR + RTL: button shows while active with a value, clears and fires input keeping focus, coexists with an app trailing icon)");
+console.log("text-field-clear-button:check passed (chromium + firefox + webkit, factory + element, LTR + RTL: labelled button in tab order, real-click clear with focus kept, no overlap with an app trailing button, readonly parity, SSR markup parity)");

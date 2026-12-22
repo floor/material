@@ -64,16 +64,21 @@ export const withClearButton = <T extends ClearButtonConfig & object>(config: T)
     const NAME = config.componentName || 'text-field';
     let button: HTMLButtonElement | null = null;
 
-    // The M3 active state: cursor (focus) in the input and a value present.
+    // The M3 active state: cursor (focus) in the field and a value present.
+    // The button's own focus counts, so tabbing to it does not hide it.
     const update = (): void => {
       if (!button) return;
-      const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`);
-      button.hidden = !(active && !!component.input?.value);
+      const root = button.getRootNode() as ShadowRoot | Document;
+      const active = component.element.classList.contains(`${PREFIX}-${NAME}--focused`)
+        || root.activeElement === button
+        || document.activeElement === button;
+      const blocked = component.input?.disabled || component.input?.readOnly;
+      button.hidden = !(active && !!component.input?.value) || Boolean(blocked);
     };
 
     const clear = (): void => {
       const input = component.input;
-      if (!input || input.disabled) return;
+      if (!input || input.disabled || input.readOnly) return;
       // Clearing fires the same `input` event typing would; setValue() is silent.
       input.value = "";
       input.dispatchEvent(new (input.ownerDocument.defaultView ?? window).Event("input", { bubbles: true, composed: true }));
@@ -89,11 +94,15 @@ export const withClearButton = <T extends ClearButtonConfig & object>(config: T)
       // Icon button labels explain the action (m3.material.io text fields,
       // accessibility): "Clear text", not "Cancel".
       element.setAttribute('aria-label', 'Clear text');
-      // Focus stays in the input while the field is active.
-      element.setAttribute('tabindex', '-1');
       element.disabled = Boolean(component.input?.disabled ?? config.disabled);
       setHTML(element, getIcon('close', CANCEL_ICON));
+      // A real pointer press would blur the input first, and the blur hides the
+      // button before the click lands. Preventing the default keeps focus (and
+      // the active state) where it is; the click still fires.
+      element.addEventListener('pointerdown', (event) => event.preventDefault());
       element.addEventListener('click', clear);
+      element.addEventListener('focus', update);
+      element.addEventListener('blur', update);
       // Before any trailing icon, so an app's own icon keeps the outer slot.
       const field = fieldOf(component);
       const trailing = field.querySelector(`.${PREFIX}-${NAME}__trailing-icon`);
