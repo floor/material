@@ -260,6 +260,35 @@ $breakpoints: (
   'xl': 1600px
 ) !default;
 
+// Normalize $breakpoints after !default configuration so a 3.x override with
+// only legacy keys (xs/sm/md/lg/xl) fills the M3 names and an M3-only override
+// fills the legacy aliases. Missing, null, or empty values fail at compile time
+// instead of emitting empty @media / @container queries.
+$-breakpoint-aliases: (
+  'compact': 'xs',
+  'medium': 'sm',
+  'expanded': 'md',
+  'large': 'lg',
+  'extra-large': 'xl'
+);
+@each $m3, $legacy in $-breakpoint-aliases {
+  $m3-val: map.get($breakpoints, $m3);
+  $legacy-val: map.get($breakpoints, $legacy);
+  @if $m3-val == null and $legacy-val != null {
+    $breakpoints: map.set($breakpoints, $m3, $legacy-val);
+  } @else if $legacy-val == null and $m3-val != null {
+    $breakpoints: map.set($breakpoints, $legacy, $m3-val);
+  }
+}
+@each $m3, $legacy in $-breakpoint-aliases {
+  @each $key in ($m3, $legacy) {
+    $val: map.get($breakpoints, $key);
+    @if $val == null or $val == '' {
+      @error "Invalid $breakpoints override: '#{$key}' is missing or empty. Provide a non-empty CSS length (or its paired alias).";
+    }
+  }
+}
+
 // M3 layout margins by window size class
 // (m3.material.io/foundations/layout/breakpoints/{compact,medium,expanded,large-extra-large},
 // read 2026-12-22, 2026-12-17 revision): 16dp at compact, 24dp from medium up.
@@ -490,7 +519,14 @@ $spacing-scale: (
 }
 
 @function breakpoint($size) {
-  @return map.get($breakpoints, $size);
+  @if not map.has-key($breakpoints, $size) {
+    @error "Unknown breakpoint '#{$size}'. Expected one of: #{map.keys($breakpoints)}.";
+  }
+  $value: map.get($breakpoints, $size);
+  @if $value == null or $value == '' {
+    @error "Empty breakpoint '#{$size}'. Provide a non-empty CSS length.";
+  }
+  @return $value;
 }
 
 @function layout-margin($size) {
