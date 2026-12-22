@@ -224,6 +224,10 @@ test("element: expand-on-active attribute and item override drive click and valu
   }, "element click expands in the same frame and dispatches expand");
   const collapsed = await page.evaluate(() => (window as unknown as Fixture).clickToggle("shape"));
   assert.equal(collapsed.expanded, "false");
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const stayedElement = await page.evaluate(() => (window as unknown as Fixture).snapshot("shape"));
+  assert.equal(stayedElement.expanded, "false", "an element hand collapse stays collapsed");
+  assert.equal(stayedElement.active, "shape");
   await page.evaluate(() => (window as unknown as Fixture).setValueElement("inbox", "shape"));
   await page.evaluate(() => (window as unknown as Fixture).clearEvents());
   const valued = await page.evaluate(() => (window as unknown as Fixture).setValueElement("shape"));
