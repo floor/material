@@ -12,7 +12,7 @@ The Sass `$breakpoints` map now holds the Material 3 window size classes (`compa
 
 #### Keep the old widths
 
-Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M3 values. Sass users who need the previous widths for the responsive utilities can configure `$breakpoints` (which is `!default`) in a **utilities-only** compilation used alongside the published scaffold styles:
+Prebuilt CSS (`material/styles`, `material/styles/utilities`) uses the M3 values. Sass users who need the previous widths for the responsive utilities can configure `$breakpoints` (which is `!default`) in a **utilities-only** compilation used alongside the published scaffold styles:
 
 ```scss
 @use "material/src/styles/abstract/variables" with (

@@ -159,4 +159,112 @@ describe('scaffold named containers and named queries', () => {
       `),
     ).toThrow(/was not declared with !default|not defined/i);
   });
+
+  test('utilities/visibility exposes a public $breakpoints map derived from abstract/variables', () => {
+    const css = compile(`
+      @use 'sass:map';
+      @use 'utilities/visibility' as vis;
+      .probe {
+        --sm: #{map.get(vis.$breakpoints, 'sm')};
+        --md: #{map.get(vis.$breakpoints, 'md')};
+        --lg: #{map.get(vis.$breakpoints, 'lg')};
+        --xl: #{map.get(vis.$breakpoints, 'xl')};
+      }
+    `);
+    expect(css).toContain('--sm: 600px');
+    expect(css).toContain('--md: 840px');
+    expect(css).toContain('--lg: 1200px');
+    expect(css).toContain('--xl: 1600px');
+  });
+
+  test('legacy-only $breakpoints override (xs/sm/md/lg/xl from next) normalizes M3 names with zero empty queries', () => {
+    const css = compile(`
+      @use 'abstract/variables' with (
+        $breakpoints: (
+          'xs': 0,
+          'sm': 600px,
+          'md': 960px,
+          'lg': 1280px,
+          'xl': 1920px
+        )
+      );
+      @use 'abstract/mixins' as m;
+      @use 'utilities/visibility' as vis;
+      @use 'components/scaffold';
+      .probe {
+        @include m.breakpoint(expanded, $of: frame) {
+          display: flex;
+        }
+        @include m.breakpoint-down('md') {
+          display: none;
+        }
+      }
+    `);
+    expect(css).not.toMatch(/width\s*(?:<|>=)\s*\)/);
+    expect(css).toContain('@container mtrl-scaffold-frame (width >= 960px)');
+    expect(css).toContain('@media (width < 960px)');
+    expect(css).toContain('@media (min-width: 1920px)');
+  });
+
+  test('M3-only $breakpoints override normalizes legacy aliases with zero empty queries', () => {
+    const css = compile(`
+      @use 'abstract/variables' with (
+        $breakpoints: (
+          'compact': 0,
+          'medium': 600px,
+          'expanded': 840px,
+          'large': 1200px,
+          'extra-large': 1600px
+        )
+      );
+      @use 'utilities/visibility';
+    `);
+    expect(css).not.toMatch(/width\s*(?:<|>=)\s*\)/);
+    expect(css).toContain('@media (width < 840px)');
+    expect(css).toContain('@media (min-width: 1600px)');
+  });
+
+  test('$breakpoints override with missing, null, or empty values fails at compile time', () => {
+    expect(() =>
+      compile(`
+        @use 'abstract/variables' with (
+          $breakpoints: (
+            'xs': 0,
+            'sm': 600px
+          )
+        );
+        .probe { content: ""; }
+      `),
+    ).toThrow(/Invalid \$breakpoints override/i);
+
+    expect(() =>
+      compile(`
+        @use 'abstract/variables' with (
+          $breakpoints: (
+            'xs': 0,
+            'sm': '',
+            'md': 960px,
+            'lg': 1280px,
+            'xl': 1920px
+          )
+        );
+        .probe { content: ""; }
+      `),
+    ).toThrow(/Invalid \$breakpoints override/i);
+
+    expect(() =>
+      compile(`
+        @use 'abstract/variables' with (
+          $breakpoints: (
+            'xs': 0,
+            'sm': null,
+            'md': 960px,
+            'lg': 1280px,
+            'xl': 1920px
+          )
+        );
+        .probe { content: ""; }
+      `),
+    ).toThrow(/Invalid \$breakpoints override/i);
+  });
 });
