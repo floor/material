@@ -22,6 +22,8 @@ type ComponentWithDensity = BaseComponent & {
   isError?: () => boolean;
   field?: HTMLElement;
   input?: HTMLInputElement | HTMLTextAreaElement;
+  leadingIcon?: HTMLElement | null;
+  setLeadingIcon?: (html: string, label?: string) => void;
   trailingIcon?: HTMLElement | null;
   setTrailingIcon?: (html: string, label?: string) => void;
   setRequired?: (required: boolean) => void;
@@ -44,12 +46,13 @@ export const withAPI =
     const schedulePlacement = (): void => {
       if (component.updateElementPositions) component.schedulePositionUpdate?.();
     };
-    // A trailing icon button is disabled with the field
-    const setTrailingDisabled = (off: boolean): void => {
+    // An icon button is disabled with the field
+    const setIconDisabled = (icon: HTMLElement | null | undefined, off: boolean): void => {
       // By tag, not instanceof: no global HTMLButtonElement is assumed (a server DOM)
-      const icon = component.trailingIcon;
       if (icon?.tagName === "BUTTON") (icon as HTMLButtonElement).disabled = off;
     };
+    const setLeadingDisabled = (off: boolean): void => setIconDisabled(component.leadingIcon, off);
+    const setTrailingDisabled = (off: boolean): void => setIconDisabled(component.trailingIcon, off);
     return {
       element: element,
       // The container under the root: what a menu or popover anchors to, so the
@@ -137,9 +140,9 @@ export const withAPI =
       get leadingIcon() {
         return component.leadingIcon ?? null;
       },
-      setLeadingIcon(html: string): TextFieldComponent {
+      setLeadingIcon(html: string, label?: string): TextFieldComponent {
         if (component.setLeadingIcon) {
-          component.setLeadingIcon(html);
+          component.setLeadingIcon(html, label);
           // Update positions after changing icon
           schedulePlacement();
         }
@@ -325,6 +328,7 @@ export const withAPI =
       // State management
       enable(): TextFieldComponent {
         disabled.enable();
+        setLeadingDisabled(false);
         setTrailingDisabled(false);
         return this;
       },
@@ -338,6 +342,7 @@ export const withAPI =
 
       disable(): TextFieldComponent {
         disabled.disable();
+        setLeadingDisabled(true);
         setTrailingDisabled(true);
         return this;
       },

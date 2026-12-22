@@ -29,7 +29,7 @@ import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
-import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
+import type { TextFieldComponent, TextFieldConfig, TextFieldLeadingPayload, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
 import { keepingText, TEXT_ORIGIN } from "./keep-text";
@@ -161,7 +161,21 @@ const textFieldSpec = {
     "leading-icon": {
       type: "string",
       config: "leadingIcon",
-      update: (c, v) => void (v ? c.setLeadingIcon(String(v)) : c.removeLeadingIcon()),
+      update: (c, v, host) => void (v ? c.setLeadingIcon(String(v), host.getAttribute("leading-icon-label") ?? "") : c.removeLeadingIcon()),
+    },
+    /**
+     * The leading icon button's accessible name. With it the icon is a button
+     * that emits `leading`; without it, or with an empty value, the icon is
+     * decorative. A change updates the existing icon through the factory setter.
+     */
+    "leading-icon-label": {
+      type: "string",
+      config: "leadingIconLabel",
+      update: (c, v, host) => {
+        const icon = host.getAttribute("leading-icon");
+        if (!icon) return;
+        c.setLeadingIcon(icon, v === null ? "" : String(v));
+      },
     },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": {
@@ -234,6 +248,13 @@ const textFieldSpec = {
     input: { detail: (payload) => ({ value: (payload as { value: string }).value }) },
     change: { detail: (payload) => ({ value: (payload as { value: string }).value }) },
     // Beside the value: activating the icon leaves the default value in force.
+    leading: {
+      detail: (payload) => {
+        const { value, event } = payload as TextFieldLeadingPayload;
+        return { value, event };
+      },
+      state: true,
+    },
     trailing: {
       detail: (payload) => {
         const { value, event } = payload as TextFieldTrailingPayload;

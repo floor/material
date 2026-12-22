@@ -1050,6 +1050,59 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
 }
 
 // ============================================================================
+// An interactive leading icon
+// ============================================================================
+// With `leadingIconLabel` the leading icon is a button, as an interactive
+// trailing icon is: a 40dp round state layer centred on the 24dp icon and a
+// 48dp target. It sits before the input in the DOM, so Tab lands on it first.
+.#{$component}__leading-icon.#{$component}__leading-icon--button {
+    inset-inline-start: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+    @include m.touch-target(48px);
+    // The mixin makes its host relative; the icon stays placed in the field
+    position: absolute;
+
+    // One state layer whose opacity the states set, as the icon button draws it
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background-color: currentColor;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &:hover:not(:disabled)::before {
+        opacity: 0.08;
+    }
+
+    &:focus-visible {
+        @include m.focus-ring($wrap: false);
+    }
+
+    &:focus-visible::before {
+        opacity: 0.1;
+    }
+
+    &:active:not(:disabled)::before {
+        opacity: v.state("pressed-state-layer-opacity");
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+// ============================================================================
 // An interactive trailing icon
 // ============================================================================
 // With `trailingIconLabel` the trailing icon is a button: M3 draws an

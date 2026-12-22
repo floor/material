@@ -1,7 +1,9 @@
 // src/components/text-field/types.ts
 import type { EventCallback } from "../../core/state/emitter";
+import type { TextFieldLeadingPayload } from "./features/leading-icon";
 import type { TextFieldTrailingPayload } from "./features/trailing-icon";
 
+export type { TextFieldLeadingPayload };
 export type { TextFieldTrailingPayload };
 
 /**
@@ -166,6 +168,18 @@ export interface TextFieldConfig {
   /** Leading icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   leadingIcon?: string;
 
+  /**
+   * Makes the leading icon a button with this accessible name (open a menu,
+   * pick a date, …), emitting `leading` when activated; Tab lands on it before
+   * the field. Without it the icon is decorative. M3 draws an interactive
+   * leading icon as an icon button, as Compose's leading slot holds an
+   * `IconButton`.
+   */
+  leadingIconLabel?: string;
+
+  /** `leading` listener registered at creation. */
+  onLeadingClick?: TextFieldEvents["leading"];
+
   /** Trailing icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   trailingIcon?: string;
 
@@ -216,6 +230,8 @@ export interface TextFieldFocusPayload {
 
 /** Events emitted by the text input feature. setValue() is silent. */
 export interface TextFieldEvents {
+  /** The leading icon button was activated (`leadingIconLabel`) */
+  leading: (payload: TextFieldLeadingPayload) => void;
   /** The trailing icon button was activated (`trailingIconLabel`) */
   trailing: (payload: TextFieldTrailingPayload) => void;
   input: (payload: TextFieldValuePayload) => void;
@@ -270,8 +286,11 @@ export interface TextFieldComponent {
   /** Leading icon element (if present) */
   leadingIcon: HTMLElement | null;
 
-  /** Sets the leading icon HTML content */
-  setLeadingIcon: (html: string) => TextFieldComponent;
+  /**
+   * Sets the leading icon. `label` makes it a button with that accessible name,
+   * an empty one makes it decorative; left out, the icon keeps what it is.
+   */
+  setLeadingIcon: (html: string, label?: string) => TextFieldComponent;
 
   /** Removes the leading icon */
   removeLeadingIcon: () => TextFieldComponent;
