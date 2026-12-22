@@ -47,29 +47,26 @@ $prefix: base.$prefix;
   visibility: hidden;
 }
 
-// Responsive visibility utilities (M3 window size classes + sm/md/lg/xl aliases)
-@each $name, $alias in v.$breakpoint-pairs {
-  $value: v.breakpoint($name);
+// Responsive visibility utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
+@each $bp in v.$legacy-breakpoints {
+  $value: v.breakpoint($bp);
 
   // Hide on and above a breakpoint
-  .#{$prefix}-hide-#{$name}-up,
-  .#{$prefix}-hide-#{$alias}-up {
+  .#{$prefix}-hide-#{$bp}-up {
     @media (min-width: $value) {
       display: none !important;
     }
   }
 
   // Hide below a breakpoint
-  .#{$prefix}-hide-#{$name}-down,
-  .#{$prefix}-hide-#{$alias}-down {
+  .#{$prefix}-hide-#{$bp}-down {
     @media (width < #{$value}) {
       display: none !important;
     }
   }
 
   // Show only at and above a breakpoint
-  .#{$prefix}-show-#{$name}-up,
-  .#{$prefix}-show-#{$alias}-up {
+  .#{$prefix}-show-#{$bp}-up {
     display: none !important;
 
     @media (min-width: $value) {
@@ -78,8 +75,7 @@ $prefix: base.$prefix;
   }
 
   // Show only below a breakpoint
-  .#{$prefix}-show-#{$name}-down,
-  .#{$prefix}-show-#{$alias}-down {
+  .#{$prefix}-show-#{$bp}-down {
     display: none !important;
 
     @media (width < #{$value}) {

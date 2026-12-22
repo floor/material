@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "535a38f5d5c8be4bfb6692b8f37ea63a1d2d83791f64897a4c1ca78eeff259c9",
-    "length": 559608
+    "sha256": "f0fa30ead0ac20c63cd9cc4865374fbd40b7f5cafc5169abac723cc3d6194923",
+    "length": 551152
   },
   "sources": {
-    "main": "bc548506a54a6f47bf31ac11b0c4e159732f71e046848c71c586e872a92b3a06",
+    "main": "164e69fc9128de85c5b8e82938723a6b8e0e27ab258ab2c282183f952d68075c",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "edfad53e0fb20051e0f1329ffc71c592eb3b04a5ea08aaf548a5a321c156f323",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -804,7 +804,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "1239397ca431b9851d3fe8fdf9e149bef91b96c3ae5384e1b8c5c31b7addc580",
+    "styles.css": "4e5dc2dff8856836928a3122b27b07bb9af9e6f25d986bcc501d4a94f0e03a56",
     "styles/badge.css": "92c2da14fd96d6f039f3f066e9c289c8d4a47208269c9aad706665ceba13bd0a",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "bb291edf380b88f772a052bac8a73020600c3a367211f8e42f32fbfc0a015db7",
@@ -901,7 +901,7 @@
     "styles/top-app-bar.js": "b0f8b1e09e613ce380730a05a349dd991d36f2510c4db02c6d0251b6057e50e8",
     "styles/typography.css": "b870452a84598a7ef066722fbee5657384bee63ba8606c4830765e556dc1e725",
     "styles/typography.js": "d1d5a01e8771e138f2a3fdca50a5a208380c18d78db8d5b40de44e0d1fa05ab3",
-    "styles/utilities.css": "459dfbfe770907fbdc39f328e5cc51a2976e7fb449b3d0b2e92ddd7dd5d814e3",
+    "styles/utilities.css": "6e46067bcd0b30b80d2e672809c648dbe4792bf6c7741abc04b76a5675b175fd",
     "styles/utilities.js": "af3795c6b7053d7bb45cc43200d7501d832da8aa8b1573d7e318574ecc1a9805",
     "svelte/index.js": "003daf9492714d262740327be2bdc287764281954788ea7698b78e237c47ad91",
     "svelte/runtime.js": "7244956f59019792d0514bfc7baf910bf774d09220cca23670d9982917a39101",

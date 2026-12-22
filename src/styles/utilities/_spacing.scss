@@ -105,9 +105,9 @@ $spacing-scale: (
   }
 }
 
-// Responsive margin utilities for M3 breakpoints (+ sm/md/lg/xl aliases)
-@each $name, $alias in v.$breakpoint-pairs {
-  @media (min-width: v.breakpoint($name)) {
+// Responsive margin utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
+@each $bp in v.$legacy-breakpoints {
+  @media (min-width: v.breakpoint($bp)) {
     @each $key, $value in (
       '0': 0,
       '4': 16px,
@@ -117,19 +117,16 @@ $spacing-scale: (
       '12': 48px,
       'auto': auto
     ) {
-      .#{$prefix}-#{$name}\:m-#{$key},
-      .#{$prefix}-#{$alias}\:m-#{$key} {
+      .#{$prefix}-#{$bp}\:m-#{$key} {
         margin: $value;
       }
 
-      .#{$prefix}-#{$name}\:mx-#{$key},
-      .#{$prefix}-#{$alias}\:mx-#{$key} {
+      .#{$prefix}-#{$bp}\:mx-#{$key} {
         margin-left: $value;
         margin-right: $value;
       }
 
-      .#{$prefix}-#{$name}\:my-#{$key},
-      .#{$prefix}-#{$alias}\:my-#{$key} {
+      .#{$prefix}-#{$bp}\:my-#{$key} {
         margin-top: $value;
         margin-bottom: $value;
       }

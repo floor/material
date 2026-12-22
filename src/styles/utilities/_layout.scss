@@ -47,25 +47,21 @@ $defaults: (
   padding-right: map.get($defaults, 'gap');
   box-sizing: border-box;
   
-  // Different container sizes (M3 window size classes + sm/md/lg/xl aliases)
-  &--medium,
+  // Different container sizes (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
   &--sm {
-    max-width: v.breakpoint('medium');
+    max-width: v.breakpoint('sm');
   }
 
-  &--expanded,
   &--md {
-    max-width: v.breakpoint('expanded');
+    max-width: v.breakpoint('md');
   }
 
-  &--large,
   &--lg {
-    max-width: v.breakpoint('large');
+    max-width: v.breakpoint('lg');
   }
 
-  &--extra-large,
   &--xl {
-    max-width: v.breakpoint('extra-large');
+    max-width: v.breakpoint('xl');
   }
   
   &--fluid {
@@ -263,11 +259,10 @@ $defaults: (
   }
   
   // Responsive width items
-  @each $name, $alias in v.$breakpoint-pairs {
-    $width: v.breakpoint($name);
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
     @for $i from 1 through 12 {
-      > .#{$layout}__item--#{$name}-#{$i},
-      > .#{$layout}__item--#{$alias}-#{$i} {
+      > .#{$layout}__item--#{$bp}-#{$i} {
         @media (min-width: $width) {
           flex: 0 0 auto;
           width: calc(#{math.div($i, 12) * 100%} - (#{map.get($defaults, 'row-gap')} * #{math.div(12 - $i, 12)}));
@@ -325,11 +320,10 @@ $defaults: (
   }
   
   // Responsive column counts
-  @each $name, $alias in v.$breakpoint-pairs {
-    $width: v.breakpoint($name);
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
     @for $i from 1 through 6 {
-      &-#{$name}-cols-#{$i},
-      &-#{$alias}-cols-#{$i} {
+      &-#{$bp}-cols-#{$i} {
         @media (min-width: $width) {
           grid-template-columns: repeat($i, 1fr);
         }
@@ -424,11 +418,10 @@ $defaults: (
   }
   
   // Responsive item spans
-  @each $name, $alias in v.$breakpoint-pairs {
-    $width: v.breakpoint($name);
+  @each $bp in v.$legacy-breakpoints {
+    $width: v.breakpoint($bp);
     @for $i from 1 through 12 {
-      > .#{$layout}__item--#{$name}-span-#{$i},
-      > .#{$layout}__item--#{$alias}-span-#{$i} {
+      > .#{$layout}__item--#{$bp}-span-#{$i} {
         @media (min-width: $width) {
           grid-column: span $i;
         }
@@ -478,17 +471,15 @@ $defaults: (
 // ----------------------------------------
 
 // Hide on specific breakpoints
-@each $name, $alias in v.$breakpoint-pairs {
-  $width: v.breakpoint($name);
-  .#{$layout}--hide-#{$name}-up,
-  .#{$layout}--hide-#{$alias}-up {
+@each $bp in v.$legacy-breakpoints {
+  $width: v.breakpoint($bp);
+  .#{$layout}--hide-#{$bp}-up {
     @media (min-width: $width) {
       display: none !important;
     }
   }
 
-  .#{$layout}--hide-#{$name}-down,
-  .#{$layout}--hide-#{$alias}-down {
+  .#{$layout}--hide-#{$bp}-down {
     @media (width < #{$width}) {
       display: none !important;
     }

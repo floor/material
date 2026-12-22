@@ -8,7 +8,7 @@ Changes below took effect in **3.0.0**, unless another version is stated. Canoni
 
 ### Breakpoints
 
-Responsive breakpoints and utilities (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) now use Material 3 window size classes (`compact` 0, `medium` 600 px, `expanded` 840 px, `large` 1200 px, `extra-large` 1600 px). The `xs`/`sm`/`md`/`lg`/`xl` aliases stay, and `md`/`lg`/`xl` move from `960`/`1280`/`1920` px to `840`/`1200`/`1600` px.
+The Sass `$breakpoints` map now holds the Material 3 window size classes (`compact` 0, `medium` 600 px, `expanded` 840 px, `large` 1200 px, `extra-large` 1600 px) with `xs`/`sm`/`md`/`lg`/`xl` as aliases. The viewport `@media` utility classes (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) stay on `sm`/`md`/`lg`/`xl` — M3 class names are reserved for container queries — and `md`/`lg`/`xl` move from `960`/`1280`/`1920` px to `840`/`1200`/`1600` px.
 
 #### Keep the old widths
 

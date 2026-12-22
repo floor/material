@@ -260,14 +260,10 @@ $breakpoints: (
   'xl': 1600px
 ) !default;
 
-// Ordered (M3 name, legacy alias) pairs above compact, used by responsive
-// utilities so each breakpoint emits one @media rule serving both names.
-$breakpoint-pairs: (
-  ('medium', 'sm'),
-  ('expanded', 'md'),
-  ('large', 'lg'),
-  ('extra-large', 'xl')
-) !default;
+// Legacy @media utility breakpoint keys (sm/md/lg/xl), mapped to the M3 widths
+// above. M3 class names (compact/medium/expanded/large/extra-large) are
+// reserved for container-query utilities rather than viewport @media classes.
+$legacy-breakpoints: ('sm', 'md', 'lg', 'xl') !default;
 
 // M3 layout margins by window size class
 // (m3.material.io/foundations/layout/breakpoints/{compact,medium,expanded,large-extra-large},
