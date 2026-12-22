@@ -35,9 +35,9 @@ export interface Group {
   args?: string;
 }
 
-// Preserve the original group definitions and selector. Shards only change scheduling.
+// Keep split groups in their existing shard. Each group has its own deadline.
 const SHARDS: Readonly<Record<string, readonly string[]>> = {
-  "components-a": ["components-a"],
+  "components-a": ["components-a", "components-a-interactions"],
   "ssr-upgrade": ["ssr-upgrade"],
   // These existing carousel checks each take more than the merged-shard budget.
   "carousel-behaviour-keys": ["carousel-behaviour-keys"],
@@ -47,13 +47,13 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "carousel-layout-padding-webkit": ["carousel-layout-padding-webkit"],
   "container-07": ["menu-drifts", "search-zoom", "app-bar-conformance", "card-state-layers", "drawer-divider", "tooltip-hide-delay", "button-group-pressed-corner", "form-reconnect", "drawer-headline", "list-conformance"],
   "container-06": ["upgrade-focus", "carousel-keyboard", "search-input-focus", "button-group-coupled"],
-  "container-03": ["components-b", "datepicker-menu-buttons"],
+  "container-03": ["components-b", "components-b-interactions", "datepicker-menu-buttons"],
   "ssr-b": ["ssr-b"],
   "scaffold-a": ["scaffold-a"],
   "container-02": ["scaffold-b"],
   "container-05": ["menu-submenu-state", "menu-focus-ring", "closed-surfaces", "card-vertical-actions"],
-  "container-04": ["select-opening-keys", "slider", "listbox"],
-  "forced-colors-edges": ["forced-colors-edges"],
+  "container-04": ["select-opening-keys", "select-menu-keyboard", "slider", "listbox"],
+  "forced-colors-edges": ["forced-colors-edges", "forced-colors-control-states"],
   "timepicker-scroll": ["timepicker-scroll"],
   "container-01": ["form-control-state", "timepicker-dial-targets", "text-field-preupgrade", "text-field-expressive", "text-field-error-alert", "text-field-submit-invalid", "modal-focus-trap", "chip-hit-target", "shadow-host"],
   "host-01": ["elements-a", "ssr-a", "button-profile"],
@@ -116,7 +116,8 @@ export const GROUPS: readonly Group[] = [
   { group: "heap-budgets", browsers: "chromium", checks: ["heap-budgets:check"] },
   { group: "heap-budgets-retention", browsers: "chromium", checks: ["heap-budgets-retention:check"] },
   { group: "adapters", browsers: "chromium", checks: ["react:check", "react-ssr:check", "vue:check", "svelte:check", "svelte-ssr:check", "vue-ssr:check", "solid-ssr:check", "solid:check", "solid-ssr:floor", "vue-ssr:floor", "react-types:check", "vue-types:check", "solid-types:check", "svelte-types:check", "react-types:floor", "vue-types:floor", "solid-types:floor", "svelte-types:floor"] },
-  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check", "carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
+  { group: "components-a", browsers: "chromium firefox webkit", checks: ["core:check"] },
+  { group: "components-a-interactions", browsers: "chromium firefox webkit", checks: ["carousel:check", "a11y-svg:check", "dialog-small-viewport:check", "bottom-sheet-top-inset:check", "input-chip-selection:check", "chip-avatar-shape:check", "chip-expressive:check", "shape-clip:check", "split-button:check"] },
   { group: "chip-hit-target", browsers: "chromium firefox webkit", checks: ["chip-hit-target:check"] },
   { group: "carousel-behaviour-a", browsers: "chromium", checks: ["carousel-behaviour-a:check"] },
   { group: "carousel-behaviour-b", browsers: "chromium", checks: ["carousel-behaviour-b:check"] },
@@ -142,10 +143,12 @@ export const GROUPS: readonly Group[] = [
   { group: "tabs-scrollable", browsers: "chromium firefox webkit", checks: ["tabs-scrollable:check"] },
   { group: "timepicker-scroll", browsers: "chromium firefox webkit", checks: ["timepicker-scroll:check"] },
   { group: "scroll-field", browsers: "chromium webkit", checks: ["scroll-field:check", "scroll-field-border:check", "scroll-field-sizing:check", "scroll-field-element:check"] },
-  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check", "datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
+  { group: "components-b", browsers: "chromium webkit", checks: ["consumer:check", "tabs:check", "tooltip-menu:check", "drawer:check", "drawer-pressed-layer:check", "drawer-focus:check", "navigation-bar:check", "toolbar-card:check", "select:check", "select-popup:check"] },
+  { group: "components-b-interactions", browsers: "chromium webkit", checks: ["datepicker-deferred:check", "readme-browser:check", "rtl:check", "touch-selection:check", "progress:check", "progress-context-retry:check", "progress-hebrew-rtl:check", "dialog-afteropen:check", "dialog-reduced-motion:check", "segmented-button-aria-label:check", "switch-transition:check", "bottom-sheet:check", "bottom-sheet-focus:check", "snackbar-conformance:check", "snackbar-close-state-layer:check", "aria-describedby:check"] },
   { group: "theme-documents", browsers: "chromium firefox webkit", checks: ["theme-documents:check"] },
   { group: "navigation-rail", browsers: "chromium webkit", checks: ["navigation-rail:check", "navigation-rail-pressed-state:check"] },
-  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-focus-ring:check", "select-pressed-state:check", "menu-pending-keys:check", "select-check-dense:check"] },
+  { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-focus-ring:check", "select-pressed-state:check"] },
+  { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
@@ -177,7 +180,8 @@ export const GROUPS: readonly Group[] = [
   { group: "md2", browsers: "chromium webkit", checks: ["md2:check"] },
   { group: "button-profile", browsers: "chromium", checks: ["button-profile:check"] },
   { group: "forced-colors-buttons", browsers: "chromium firefox webkit", checks: ["forced-colors-buttons:check"] },
-  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check", "forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
+  { group: "forced-colors-edges", browsers: "chromium firefox webkit", checks: ["forced-colors-edges:check"] },
+  { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
   { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-error-alert:check"] },
