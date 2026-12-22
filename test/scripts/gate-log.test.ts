@@ -362,6 +362,47 @@ describe("scripts/gate-log.ts", () => {
     }
   });
 
+  test("CLI run and render preserve the first stderr line when a check is refused", () => {
+    const dir = mkdtempSync(join(tmpdir(), "gate-log-refused."));
+    try {
+      const refusal = "Gate refused: pass --browser";
+      const details = Array.from({ length: 35 }, (_, index) => `'detail ${index + 1}'`).join(" ");
+      const refusedScript = join(dir, "refused.sh");
+      writeFileSync(refusedScript, `printf '%s\\n' '${refusal}' ${details} >&2\nexit 2\n`);
+      const plan: GuardPlan = {
+        base: BASE,
+        head: checkoutHead(),
+        jobs: [{ check: "lint", command: 'sh "$MTRL_TEST_REFUSED_SCRIPT"', engine: null }],
+      };
+      const planPath = join(dir, "plan.json");
+      const runsPath = join(dir, "runs.jsonl");
+      writeFileSync(planPath, JSON.stringify(plan));
+
+      const script = resolve(import.meta.dir, "../../scripts/gate-log.ts");
+      const runRes = Bun.spawnSync(["bun", "run", script, "run", "--plan", planPath, "--out", runsPath], {
+        env: { ...process.env, MTRL_TEST_REFUSED_SCRIPT: refusedScript },
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+      expect(runRes.exitCode).toBe(2);
+      const stderr = runRes.stderr.toString().trimEnd().split("\n");
+      expect(stderr[0]).toBe(refusal);
+      expect(stderr.at(-1)).toBe("detail 35");
+      expect(stderr).toHaveLength(30);
+
+      const renderRes = Bun.spawnSync([
+        "bun", "run", script, "render", "--plan", planPath, "--runs", runsPath,
+        "--lane", "fast", "--size", "own 0 B", "--agent", "Gemini Neon 4 · reviewer",
+      ], { stdout: "pipe", stderr: "pipe" });
+      expect(renderRes.exitCode, renderRes.stderr.toString()).toBe(0);
+      const markdown = renderRes.stdout.toString();
+      expect(markdown).toContain(refusal);
+      expect(parseGateLog(markdown, RULES).result).toBe("fail");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("CLI run sets MTRL_CATALOGUE_COMMIT from the plan head for tokens:catalogue:check", () => {
     const dir = mkdtempSync(join(tmpdir(), "gate-log-catalogue-env."));
     try {
