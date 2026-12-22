@@ -124,68 +124,75 @@ const measurePolygon = (polygon: RoundedPolygon): MeasuredPolygon => {
     cubics[cubics.length - 1]!.end = 1;
   }
 
-  // Extract corner features only when `features` counts match `cubics.length`.
+  // Extract corner features only when `features` obeys the PolygonFeature
+  // contract: non-empty, non-negative counts summing to `cubics.length`,
+  // strictly alternating corner/edge starting with a corner, and if the last
+  // run is a corner it is the first corner's other half (matching `convex`).
   const corners: ProgressableCorner[] = [];
   const feats = polygon.features;
-  if (feats && feats.length > 0 && feats.reduce((s, f) => s + f.count, 0) === raw.length) {
-    const runs: { kind: 'corner' | 'edge'; convex: boolean; firstIdx: number; count: number }[] = [];
-    let cursor = 0;
-    for (const f of feats) {
-      if (f.count > 0 || f.kind === 'corner') {
-        runs.push({
-          kind: f.kind,
-          convex: f.kind === 'corner' ? f.convex : true,
-          firstIdx: cursor,
-          count: f.count,
-        });
-        cursor += f.count;
-      }
+  const validFeatures = (() => {
+    if (!feats || feats.length < 2) return false;
+    let sum = 0;
+    for (let i = 0; i < feats.length; i++) {
+      const f = feats[i]!;
+      if (f.count < 0 || !Number.isInteger(f.count)) return false;
+      if (f.kind !== (i % 2 === 0 ? 'corner' : 'edge')) return false;
+      sum += f.count;
     }
-    // `roundedPolygon()` splits a rounded corner 0 across the start and end of
-    // `cubics`; recombine those two halves as a single corner at progress 0.
-    const splitWrap =
-      runs.length >= 2 &&
-      runs[0]!.kind === 'corner' &&
-      runs[0]!.count > 0 &&
-      runs[runs.length - 1]!.kind === 'corner' &&
-      runs[runs.length - 1]!.count > 0 &&
-      runs[0]!.convex === runs[runs.length - 1]!.convex;
+    if (sum !== raw.length) return false;
+    const last = feats[feats.length - 1]!;
+    const first = feats[0]!;
+    if (last.kind === 'corner' && first.kind === 'corner' && last.convex !== first.convex) return false;
+    return true;
+  })();
+
+  if (validFeatures && feats) {
+    const firstIdx: number[] = new Array(feats.length);
+    let cursor = 0;
+    for (let i = 0; i < feats.length; i++) {
+      firstIdx[i] = cursor;
+      cursor += feats[i]!.count;
+    }
+
+    const lastIdx = feats.length - 1;
+    const splitWrap = feats[lastIdx]!.kind === 'corner';
     const startRun = splitWrap ? 1 : 0;
-    const endRun = splitWrap ? runs.length - 1 : runs.length;
+    const endRun = splitWrap ? lastIdx : feats.length;
 
     if (splitWrap) {
-      const head = runs[0]!;
-      const tail = runs[runs.length - 1]!;
-      const cStart = raw[tail.firstIdx]!;
-      const cEnd = raw[head.firstIdx + head.count - 1]!;
-      corners.push({
-        progress: 0,
-        convex: head.convex,
-        repX: (cStart[0] + cEnd[6]) / 2,
-        repY: (cStart[1] + cEnd[7]) / 2,
-      });
+      const head = feats[0]!;
+      const tail = feats[lastIdx]!;
+      if (head.kind === 'corner' && tail.kind === 'corner') {
+        const cStart = raw[tail.count > 0 ? firstIdx[lastIdx]! : 0]!;
+        const cEnd = raw[head.count > 0 ? head.count - 1 : raw.length - 1]!;
+        corners.push({
+          progress: 0,
+          convex: head.convex,
+          repX: head.count === 0 && tail.count === 0 ? cStart[0] : (cStart[0] + cEnd[6]) / 2,
+          repY: head.count === 0 && tail.count === 0 ? cStart[1] : (cStart[1] + cEnd[7]) / 2,
+        });
+      }
     }
     for (let i = startRun; i < endRun; i++) {
-      const r = runs[i]!;
-      if (r.kind !== 'corner') continue;
-      if (r.count === 0) {
-        // Sharp (unrounded) vertex sitting at the boundary between cubics.
-        const idx = r.firstIdx % raw.length;
-        const c = raw[idx]!;
+      const f = feats[i]!;
+      if (f.kind !== 'corner') continue;
+      const start = firstIdx[i]!;
+      if (f.count === 0) {
+        const c = raw[start % raw.length]!;
         corners.push({
-          progress: positiveModulo(r.firstIdx < raw.length ? starts[r.firstIdx]! : 0, 1),
-          convex: r.convex,
+          progress: positiveModulo(start < raw.length ? starts[start]! : 0, 1),
+          convex: f.convex,
           repX: c[0],
           repY: c[1],
         });
         continue;
       }
-      const lastIdx = r.firstIdx + r.count - 1;
-      const cStart = raw[r.firstIdx]!;
-      const cEnd = raw[lastIdx]!;
+      const end = start + f.count - 1;
+      const cStart = raw[start]!;
+      const cEnd = raw[end]!;
       corners.push({
-        progress: positiveModulo((starts[r.firstIdx]! + ends[lastIdx]!) / 2, 1),
-        convex: r.convex,
+        progress: positiveModulo((starts[start]! + ends[end]!) / 2, 1),
+        convex: f.convex,
         repX: (cStart[0] + cEnd[6]) / 2,
         repY: (cStart[1] + cEnd[7]) / 2,
       });

@@ -10,6 +10,7 @@ import {
   polygonBounds,
   polygonClip,
   polygonPath,
+  rectangle,
   rotatePolygon,
   roundedPolygon,
   scalePolygon,
@@ -84,7 +85,28 @@ describe("RoundedPolygon.features", () => {
       expect(features.length, `${name} empty features`).toBeGreaterThan(0);
       expect(featureCountSum(features), `${name} feature count sum`).toBe(poly.cubics.length);
       expect(features.some((f) => f.kind === "corner"), `${name} has corners`).toBe(true);
+      // Runs strictly alternate corner and edge in outline order.
+      for (let i = 0; i < features.length; i++) {
+        expect(features[i]!.kind, `${name} feature[${i}] alternation`).toBe(i % 2 === 0 ? "corner" : "edge");
+      }
     }
+  });
+
+  test("a rectangle whose first corner radius exceeds its sides keeps alternating corner/edge runs with zero-count edges", () => {
+    const overRounded = rectangle(2, 2, { radius: 2 });
+    const features = overRounded.features!;
+    expect(featureCountSum(features)).toBe(overRounded.cubics.length);
+    for (let i = 0; i < features.length; i++) {
+      expect(features[i]!.kind).toBe(i % 2 === 0 ? "corner" : "edge");
+    }
+    expect(features.some((f) => f.kind === "edge" && f.count === 0)).toBe(true);
+    expect(features[features.length - 1]!.kind).toBe("corner");
+
+    const at = morph(overRounded, shapeSunny());
+    expect(contiguous(at(0).cubics)).toBe(true);
+    expect(contiguous(at(0.5).cubics)).toBe(true);
+    expect(contiguous(at(1).cubics)).toBe(true);
+    expect(outlineDistance(at(0), overRounded)).toBeLessThan(2e-3);
   });
 
   test("concave Material shapes carry concave corners so cookies, bursts and clovers match valley to valley", () => {
@@ -198,26 +220,37 @@ describe("morph(from, to)", () => {
     }
   });
 
-  test("ignores missing or mismatched features and falls back to arc-length mapping", () => {
+  test("ignores missing, mismatched, or non-alternating features and falls back to arc-length mapping", () => {
     const fromNoFeatures: RoundedPolygon = {
       cubics: shapeCircle().cubics,
       centerX: shapeCircle().centerX,
       centerY: shapeCircle().centerY,
     };
-    const toBadFeatures: RoundedPolygon = {
+    const toBadCount: RoundedPolygon = {
       cubics: shapeSquare().cubics,
       centerX: shapeSquare().centerX,
       centerY: shapeSquare().centerY,
       features: [{ kind: "corner", convex: true, count: 999 }],
     };
-    const at = morph(fromNoFeatures, toBadFeatures);
-    const p0 = at(0);
-    const pMid = at(0.5);
-    const p1 = at(1);
-    expect(contiguous(p0.cubics)).toBe(true);
-    expect(contiguous(pMid.cubics)).toBe(true);
-    expect(contiguous(p1.cubics)).toBe(true);
-    expect(outlineDistance(p0, fromNoFeatures)).toBeLessThan(5e-3);
-    expect(outlineDistance(p1, toBadFeatures)).toBeLessThan(5e-3);
+    const toNonAlternating: RoundedPolygon = {
+      cubics: shapeSquare().cubics,
+      centerX: shapeSquare().centerX,
+      centerY: shapeSquare().centerY,
+      features: [
+        { kind: "corner", convex: true, count: 4 },
+        { kind: "corner", convex: true, count: shapeSquare().cubics.length - 4 },
+      ],
+    };
+    for (const target of [toBadCount, toNonAlternating]) {
+      const at = morph(fromNoFeatures, target);
+      const p0 = at(0);
+      const pMid = at(0.5);
+      const p1 = at(1);
+      expect(contiguous(p0.cubics)).toBe(true);
+      expect(contiguous(pMid.cubics)).toBe(true);
+      expect(contiguous(p1.cubics)).toBe(true);
+      expect(outlineDistance(p0, fromNoFeatures)).toBeLessThan(2e-3);
+      expect(outlineDistance(p1, target)).toBeLessThan(2e-3);
+    }
   });
 });
