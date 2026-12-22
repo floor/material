@@ -17,6 +17,7 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
+import { name as packageName } from "../package.json";
 import { engines, test, type Browser, type BrowserContext } from "./fixtures";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
@@ -41,7 +42,7 @@ test.beforeAll(async () => {
     plugins: [{
       name: "virtual-entry",
       setup(build) {
-        build.onResolve({ filter: /^material\/elements\/css\/scaffold$/ }, () => ({
+        build.onResolve({ filter: new RegExp(`^${packageName}/elements/css/scaffold$`) }, () => ({
           path: resolve(repoRoot, "virtual-scaffold-css.ts"),
         }));
         build.onLoad({ filter: /virtual-scaffold-css\.ts$/ }, () => ({
