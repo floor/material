@@ -210,23 +210,43 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
             @include m.elevation(1);
         }
 
-        // Cover the gap the spring's overshoot opens at the docked edge
-        &.#{$component}--start .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
+        // Cover the gap the spring's overshoot opens at the docked edge using a
+        // logical-inset pseudo-element rather than a physical box-shadow so
+        // self dir="rtl" and inherited CSS direction: rtl cover the docked edge
+        // without painting a 32px guard on the inner edge.
+        &.#{$component}--start::after,
+        &.#{$component}--end::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: m.$sheet-overshoot-guard;
+            background-color: t.color("surface-container-low");
+            pointer-events: none;
+            transition: m.spring(inset-inline-start, fast-effects), m.spring(inset-inline-end, fast-effects);
         }
 
-        &.#{$component}--end .#{$component}__sheet {
-            box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
+        &.#{$component}--open.#{$component}--start::after,
+        &.#{$component}--open.#{$component}--end::after {
+            transition: m.spring(inset-inline-start, default-spatial), m.spring(inset-inline-end, default-spatial);
         }
 
-        @include m.rtl {
-            &.#{$component}--start .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), m.$sheet-overshoot-guard 0 0 0 t.color("surface-container-low");
-            }
+        &.#{$component}--start::after {
+            inset-inline-start: calc(-1 * (var(--#{base.$prefix}-drawer-width, #{$default-width}) + #{m.$sheet-overshoot-guard}));
+            inset-inline-end: auto;
+        }
 
-            &.#{$component}--end .#{$component}__sheet {
-                box-shadow: f.get-elevation(1), (-1 * m.$sheet-overshoot-guard) 0 0 0 t.color("surface-container-low");
-            }
+        &.#{$component}--start.#{$component}--open::after {
+            inset-inline-start: -1 * m.$sheet-overshoot-guard;
+        }
+
+        &.#{$component}--end::after {
+            inset-inline-start: auto;
+            inset-inline-end: calc(-1 * (var(--#{base.$prefix}-drawer-width, #{$default-width}) + #{m.$sheet-overshoot-guard}));
+        }
+
+        &.#{$component}--end.#{$component}--open::after {
+            inset-inline-end: -1 * m.$sheet-overshoot-guard;
         }
     }
 
@@ -1013,7 +1033,11 @@ $section-reveal-scale: var(--#{base.$prefix}-drawer-section-reveal-scale, 0);
         }
 
         &__scrim,
-        &--open .#{$component}__scrim--visible {
+        &--open .#{$component}__scrim--visible,
+        &--modal.#{$component}--start::after,
+        &--modal.#{$component}--end::after,
+        &--modal.#{$component}--open.#{$component}--start::after,
+        &--modal.#{$component}--open.#{$component}--end::after {
             transition: none;
         }
 
