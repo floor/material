@@ -30,7 +30,7 @@ import { join, posix } from "node:path";
 import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
-import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, GROUPS, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -874,13 +874,21 @@ const KNOWN_CHECK_SCRIPTS: ReadonlySet<string> = new Set([
   ...STATIC_CHECKS,
   ...PACKAGE_CHECKS,
   ...GROUPS.flatMap((group) => group.checks),
+  ...Object.keys(COVERS),
+  ...Object.keys(RELEASE_ONLY),
+  ...Object.keys(NIGHTLY_ONLY),
+  ...Object.keys(DISPATCH_ONLY),
   ...SMOKE,
   ...FIXED_BROWSER_ENGINES.keys(),
 ]);
 
 /** True when a `package.json` script name is a runnable guard check, not a CLI tool. */
 export const isGuardCheckScript = (name: string): boolean =>
-  name.endsWith(":check") || KNOWN_CHECK_SCRIPTS.has(name);
+  name.endsWith(":check") ||
+  name.includes(":check:") ||
+  name.startsWith("check:") ||
+  name.endsWith(":floor") ||
+  KNOWN_CHECK_SCRIPTS.has(name);
 
 /**
  * The kind of a printed check or command: build, static, package, tests or

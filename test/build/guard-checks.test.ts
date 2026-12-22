@@ -296,14 +296,17 @@ describe("scripts/guard-checks.ts", () => {
       ...scripts,
       "release:backport": "bun run scripts/release/backport.ts",
       "foo:check": "bun run scripts/check-foo.ts",
+      "check:foo": "bun run scripts/check-foo.ts",
       "elements:check:a": `${scripts["elements:check:a"]} --strict`,
+      "check:dist-tags": `${scripts["check:dist-tags"]} --strict`,
+      "matrix:determinism": `${scripts["matrix:determinism"]} --strict`,
     };
     const headPkg = { ...basePkg, scripts: headScripts };
     const pkgDiff = diffPackageJson(basePkg, headPkg);
     expect(pkgDiff).toEqual({
       scriptsOnly: true,
-      added: ["foo:check", "release:backport"],
-      changed: ["elements:check:a"],
+      added: ["check:foo", "foo:check", "release:backport"],
+      changed: ["check:dist-tags", "elements:check:a", "matrix:determinism"],
       removed: [],
     });
     const selected = selectGuardChecks({
@@ -318,7 +321,10 @@ describe("scripts/guard-checks.ts", () => {
     const map = new Map(selected.map((e) => [e.check, e.reasons]));
     expect(map.has("release:backport")).toBe(false);
     expect(map.get("foo:check")).toContain("package.json script foo:check added");
+    expect(map.get("check:foo")).toContain("package.json script check:foo added");
     expect(map.get("elements:check:a")).toContain("package.json script elements:check:a changed");
+    expect(map.get("check:dist-tags")).toContain("package.json script check:dist-tags changed");
+    expect(map.get("matrix:determinism")).toContain("package.json script matrix:determinism changed");
     expect(map.has("bun test test/build/release-automation.test.ts")).toBe(true);
   });
 
