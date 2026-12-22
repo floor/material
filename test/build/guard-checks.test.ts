@@ -1550,4 +1550,12 @@ describe("scripts/guard-checks.ts", () => {
     );
     expect(docsOnly.has("touch-selection:check")).toBe(false);
   });
+
+  test("a changed browser-checks/*.pw.ts beside a shared file still picks its check on the merge path", () => {
+    const selected = byName(["package.json", "browser-checks/boolean-value-default.pw.ts"]);
+    expect(selected.has("boolean-value-default:check")).toBe(true);
+    expect(selected.get("boolean-value-default:check")).toContain(
+      "changed browser check beside a shared file (browser-checks/boolean-value-default.pw.ts)",
+    );
+  });
 });
