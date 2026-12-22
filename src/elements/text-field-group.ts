@@ -252,13 +252,13 @@ const textFieldGroupSpec = {
       rowSlots.length = 0;
       for (const re of rowEls) re.remove();
       rowEls.length = 0;
+      const group = GROUP_CLASS();
+      c.element.classList.toggle(`${group}--rows`, Boolean(rows));
       slot.style.display = "";
       if (!rows) return;
       // Two-axis layout: row wrappers live in the shadow group, light children
       // are assigned to them by slot name (SSR serializes the same attributes).
       slot.style.display = "none";
-      const group = GROUP_CLASS();
-      c.element.classList.toggle(`${group}--rows`, true);
       for (let r = 0; r < rows.length; r++) {
         const row = document.createElement("div");
         row.className = `${group}__row`;

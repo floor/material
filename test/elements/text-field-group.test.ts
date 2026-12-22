@@ -255,6 +255,7 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
 
     group.setAttribute("rows", "1,2");
     await Promise.resolve();
+    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(true);
     expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(2);
     expect(card.getAttribute("slot")).toBe("row-0");
     expect(mm.getAttribute("slot")).toBe("row-1");
@@ -263,10 +264,22 @@ describe("<m-text-field-group rows=\"1,2\"> (card form, #2064)", () => {
 
     group.removeAttribute("rows");
     await Promise.resolve();
+    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
     expect(root.querySelectorAll(".mtrl-text-field-group__row").length).toBe(0);
     expect(card.getAttribute("slot")).toBeNull();
     expect(slot.style.display).toBe("");
     // back to single-axis vertical: card bottom, MM top+bottom, CVC top tighten
     tight(card, "es"); tight(card, "ee"); tight(mm, "ss"); tight(cvc, "ss");
+
+    // clearing rows on a horizontal group also removes --rows so it does not stay stacked
+    group.setAttribute("orientation", "horizontal");
+    group.setAttribute("rows", "1,2");
+    await Promise.resolve();
+    expect(root.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
+    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(true);
+    group.removeAttribute("rows");
+    await Promise.resolve();
+    expect(root.classList.contains("mtrl-text-field-group--horizontal")).toBe(true);
+    expect(root.classList.contains("mtrl-text-field-group--rows")).toBe(false);
   });
 });
