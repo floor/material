@@ -61,6 +61,13 @@ export interface LayoutDefinition<Name extends string = string> {
   readonly shows: LayoutShows;
 }
 
+declare const PRESET_DEFINITION: unique symbol;
+
+/** A stock definition whose preset identity is preserved by `defineLayout`. */
+export interface PresetLayoutDefinition<Name extends string = string> extends LayoutDefinition<Name> {
+  readonly [PRESET_DEFINITION]: true;
+}
+
 const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
   compact: 0,
   medium: 600,
@@ -115,10 +122,15 @@ interface BuildLayoutOptions {
   readonly presetName?: ScaffoldLayout;
 }
 
-const buildLayout = <const Name extends string>(
+function buildLayout<const Name extends string>(
+  input: LayoutInput<Name>,
+  options: { readonly presetName: ScaffoldLayout },
+): PresetLayoutDefinition<Name>;
+function buildLayout<const Name extends string>(input: LayoutInput<Name>): LayoutDefinition<Name>;
+function buildLayout<const Name extends string>(
   input: LayoutInput<Name>,
   { presetName }: BuildLayoutOptions = {},
-): LayoutDefinition<Name> => {
+): LayoutDefinition<Name> {
   if (!isPlainRecord(input)) {
     throw new TypeError("Scaffold layout definition must be an object");
   }
@@ -278,7 +290,7 @@ const buildLayout = <const Name extends string>(
   DEFINED_LAYOUTS.add(definition);
   if (presetName) PRESET_NAME_BY_DEF.set(definition, presetName);
   return definition;
-};
+}
 
 /**
  * Define a typed, validated scaffold layout as data.
@@ -287,17 +299,19 @@ const buildLayout = <const Name extends string>(
  * Pane names must be lowercase and must not collide with regions or pane bars.
  * `home` defaults to the first pane. A pane-level `adapt` overrides `reflow`.
  */
-export const defineLayout = <const Name extends string>(
+export function defineLayout<const Name extends string>(input: PresetLayoutDefinition<Name>): PresetLayoutDefinition<Name>;
+export function defineLayout<const Name extends string>(input: LayoutInput<Name>): LayoutDefinition<Name>;
+export function defineLayout<const Name extends string>(
   input: LayoutInput<Name>,
-): LayoutDefinition<Name> => {
+): LayoutDefinition<Name> {
   if (typeof input === "object" && input !== null && PRESET_NAME_BY_DEF.has(input as LayoutDefinition)) {
     return input as LayoutDefinition<Name>;
   }
   return buildLayout(input);
-};
+}
 
 /** M3 list-detail canonical layout: fixed list pane + flexible detail pane from expanded (840 px). */
-export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
+export const listDetail: PresetLayoutDefinition<"list" | "detail"> = buildLayout(
   {
     panes: [
       { name: "list", width: "fixed" },
@@ -310,7 +324,7 @@ export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
 );
 
 /** M3 supporting-pane canonical layout: flexible main pane + fixed supporting pane (flippable) from expanded (840 px). */
-export const supportingPane: LayoutDefinition<"main" | "supporting"> = buildLayout(
+export const supportingPane: PresetLayoutDefinition<"main" | "supporting"> = buildLayout(
   {
     panes: [
       { name: "main", width: "flex" },
@@ -323,7 +337,7 @@ export const supportingPane: LayoutDefinition<"main" | "supporting"> = buildLayo
 );
 
 /** Split-pane layout: two flexible panes with a centred spacer from medium (600 px). */
-export const splitPane: LayoutDefinition<"primary" | "secondary"> = buildLayout(
+export const splitPane: PresetLayoutDefinition<"primary" | "secondary"> = buildLayout(
   {
     panes: [
       { name: "primary", width: "flex" },
@@ -336,7 +350,7 @@ export const splitPane: LayoutDefinition<"primary" | "secondary"> = buildLayout(
 );
 
 /** M3 feed canonical layout: one flexible feed pane. */
-export const feed: LayoutDefinition<"feed"> = buildLayout(
+export const feed: PresetLayoutDefinition<"feed"> = buildLayout(
   {
     panes: [{ name: "feed", width: "flex" }],
     home: "feed",
@@ -345,7 +359,7 @@ export const feed: LayoutDefinition<"feed"> = buildLayout(
 );
 
 /** Single-pane layout: one flexible main pane with no default accessible label. */
-export const singlePane: LayoutDefinition<"main"> = buildLayout(
+export const singlePane: PresetLayoutDefinition<"main"> = buildLayout(
   {
     panes: [{ name: "main", width: "flex" }],
     home: "main",
@@ -354,12 +368,12 @@ export const singlePane: LayoutDefinition<"main"> = buildLayout(
 );
 
 /** Lookup table of the five stock presets by their string name. */
-export const PRESET_LAYOUTS: Readonly<Record<ScaffoldLayout, LayoutDefinition<ScaffoldPane>>> = Object.freeze({
-  "list-detail": listDetail as LayoutDefinition<ScaffoldPane>,
-  "supporting-pane": supportingPane as LayoutDefinition<ScaffoldPane>,
-  "split-pane": splitPane as LayoutDefinition<ScaffoldPane>,
-  feed: feed as LayoutDefinition<ScaffoldPane>,
-  "single-pane": singlePane as LayoutDefinition<ScaffoldPane>,
+export const PRESET_LAYOUTS: Readonly<Record<ScaffoldLayout, PresetLayoutDefinition<ScaffoldPane>>> = Object.freeze({
+  "list-detail": listDetail,
+  "supporting-pane": supportingPane,
+  "split-pane": splitPane,
+  feed,
+  "single-pane": singlePane,
 });
 
 /** True when `value` is one of the five stock preset layout names (own-key check). */

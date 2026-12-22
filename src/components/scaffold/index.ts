@@ -59,6 +59,7 @@ export {
   type LayoutPaneDefinition,
   type LayoutPaneWidth,
   type LayoutShows,
+  type PresetLayoutDefinition,
 } from "./layouts";
 
 export type {
