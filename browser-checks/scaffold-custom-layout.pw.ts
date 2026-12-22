@@ -26,6 +26,11 @@ const pair = (width: LayoutPaneWidth, min = 620) => defineLayout({
   home: "constructor",
   shows: { two: min },
 });
+const inboxLayout = defineLayout({
+  panes: [{ name: "inbox", width: 216 }, { name: "message", width: "flex" }],
+  shows: { two: 600 },
+});
+const inboxContent = pane("inbox") + pane("message");
 const frame = (width: number, markup: string) => `<div class="frame" style="width:${width}px">${markup}</div>`;
 const shell = (markup: string) => `<!doctype html><style>body{margin:0}.frame{height:320px}</style>${markup}`;
 const settle = (page: Page) => page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
@@ -186,6 +191,87 @@ test("custom scaffold keeps matching cells when labels, home, and geometry chang
   assert.deepEqual(result, {
     metadata: { sameSheet: true, samePane: true, selected: "constructor", label: "Session", handle: "Resize Instruments pane", focus: "constructor", scroll: 70 },
     dismissed: true, geometry: { samePane: true, selected: "constructor" }, replaced: true, selected: "detail",
+  });
+});
+
+test("custom scaffold regression keeps a reused handle in sync when the fixed pane changes", async ({ page }) => {
+  await page.setContent(shell(frame(900, renderScaffold({ layout: inboxLayout, resizable: true }, inboxContent))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => window.defineCustomScaffold());
+  const host = page.locator("m-scaffold");
+  const handle = host.getByRole("separator");
+  await handle.press("Enter");
+  assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["message"]);
+  const changed = await host.evaluate((node: ScaffoldElement) => {
+    const root = node.shadowRoot!.querySelector(".mtrl-scaffold")!;
+    node.layout = window.defineCustomLayout({
+      panes: [{ name: "inbox", width: "flex" }, { name: "message", width: 216 }],
+      shows: { two: 600 },
+    });
+    return { reused: root.isConnected, collapsed: root.hasAttribute("data-collapsed"), visible: node.visible };
+  });
+  assert.deepEqual(changed, { reused: true, collapsed: false, visible: ["inbox", "message"] });
+  await expect(handle).toHaveAttribute("aria-valuenow", "216");
+  await handle.press("Enter");
+  assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["inbox"]);
+  await expect(handle).toHaveAttribute("aria-valuenow", "0");
+});
+
+test("custom scaffold regression restores collapse before reporting visibility on return to fit", async ({ page }) => {
+  await page.setContent(shell(frame(640, renderScaffold({
+    layout: inboxLayout, pane: "message", resizable: true, "pane-width": 0,
+  }, inboxContent))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => window.defineCustomScaffold());
+  await settle(page);
+  const host = page.locator("m-scaffold");
+  const reports = await host.evaluateHandle((node: ScaffoldElement) => {
+    const changes: string[][] = [];
+    node.addEventListener("panechange", event => {
+      changes.push((event as CustomEvent<{ visible: string[] }>).detail.visible);
+    });
+    return changes;
+  });
+  for (const width of [640, 500, 640]) {
+    await resize(page, width);
+    assert.deepEqual(await host.evaluate((node: ScaffoldElement) => node.visible), ["message"], `visible at ${width}px`);
+  }
+  assert.deepEqual(await reports.jsonValue(), [], "an already collapsed pane must not appear in a report");
+  await reports.dispose();
+});
+
+test("custom scaffold regression clamps the requested fixed track before upgrade", async ({ page }) => {
+  await page.setContent(shell(frame(640, renderScaffold({
+    layout: inboxLayout, resizable: true, "pane-width": 420,
+  }, inboxContent))));
+  const widths = () => page.locator("m-scaffold").evaluate(node =>
+    Array.from(node.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane"), cell => cell.getBoundingClientRect().width));
+  assert.deepEqual(await widths(), [248, 320], "server first paint leaves room for the flexible pane");
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => window.defineCustomScaffold());
+  assert.deepEqual(await widths(), [248, 320], "upgrade preserves the server geometry");
+});
+
+test("custom scaffold regression keeps the selected pane across reconnect after a home update", async ({ page }) => {
+  await page.setContent(shell(frame(500, renderScaffold({ layout: inboxLayout }, inboxContent))));
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => window.defineCustomScaffold());
+  const actual = await page.locator("m-scaffold").evaluate((node: ScaffoldElement) => {
+    const initial = { pane: node.pane, attribute: node.getAttribute("pane") };
+    node.layout = window.defineCustomLayout({
+      panes: [{ name: "inbox", width: 216 }, { name: "message", width: "flex" }],
+      home: "message", shows: { two: 600 },
+    });
+    const updated = { pane: node.pane, attribute: node.getAttribute("pane") };
+    const parent = node.parentElement!;
+    node.remove();
+    parent.append(node);
+    return { initial, updated, reconnected: node.pane };
+  });
+  assert.deepEqual(actual, {
+    initial: { pane: "inbox", attribute: null },
+    updated: { pane: "inbox", attribute: "inbox" },
+    reconnected: "inbox",
   });
 });
 
