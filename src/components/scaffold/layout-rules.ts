@@ -1,5 +1,5 @@
 import { PREFIX } from "../../core/config";
-import { PANE_GAP, type LayoutGeometry } from "./geometry";
+import { FIXED_FLEX_MIN, PANE_GAP, type LayoutGeometry } from "./geometry";
 import { breakpointPx } from "./layouts";
 
 export const LAYOUT_ATTRIBUTE = "data-scaffold-layout";
@@ -67,7 +67,7 @@ export function layoutRules(plan: LayoutGeometry): LayoutRules {
   }
   for (const band of bands) {
     const fixedWidth = `${band.width}px`;
-    const userWidth = `var(${property}-user-width,${fixedWidth})`;
+    const userWidth = `clamp(0px,var(${property}-user-width,${fixedWidth}),calc(100% - ${PANE_GAP + FIXED_FLEX_MIN}px))`;
     const columns = fixed === 0 ? `${fixedWidth} ${column}` : `${column} ${fixedWidth}`;
     const resizeColumns = fixed === 0 ? `${userWidth} ${PANE_GAP}px ${column}` : `${column} ${PANE_GAP}px ${userWidth}`;
     const collapsed = `${scope}[data-resizable][data-collapsed="true"]${gridPath}`;

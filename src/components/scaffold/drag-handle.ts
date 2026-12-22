@@ -217,13 +217,19 @@ export const createDragHandle = <Name extends string>(
     return false;
   };
 
+  const writeWidth = (width: number | null): void => {
+    if (width === null) root.style.removeProperty(userWidthProp());
+    else root.style.setProperty(userWidthProp(), `${width}px`);
+    root.toggleAttribute("data-user-width", width !== null);
+    if (!isSplit && width === 0) root.setAttribute("data-collapsed", "true");
+    else root.removeAttribute("data-collapsed");
+  };
+
   const applyWidth = (next: number | null, preservePreferred = false): void => {
     if (!preservePreferred) preferredWidth = next;
     if (next === null) {
       appliedWidth = null;
-      root.style.removeProperty(userWidthProp());
-      root.removeAttribute("data-user-width");
-      root.removeAttribute("data-collapsed");
+      writeWidth(null);
       syncAria(currentMeasuredWidth());
       return;
     }
@@ -233,14 +239,8 @@ export const createDragHandle = <Name extends string>(
     if (!preservePreferred && clamped > 0) lastExpandedWidth = clamped;
     const collapsing = !isSplit && clamped === 0;
     const shouldMoveFocus = collapsing && focusInsideControlledPane();
-    root.style.setProperty(userWidthProp(), `${clamped}px`);
-    root.setAttribute("data-user-width", "");
-    if (collapsing) {
-      root.setAttribute("data-collapsed", "true");
-      if (shouldMoveFocus) handle.focus({ preventScroll: true });
-    } else {
-      root.removeAttribute("data-collapsed");
-    }
+    writeWidth(clamped);
+    if (shouldMoveFocus) handle.focus({ preventScroll: true });
     syncAria(clamped);
   };
 
@@ -496,9 +496,7 @@ export const createDragHandle = <Name extends string>(
     if (enabled) root.setAttribute("data-resizable", "");
     else {
       root.removeAttribute("data-resizable");
-      root.removeAttribute("data-user-width");
-      root.removeAttribute("data-collapsed");
-      root.style.removeProperty(userWidthProp());
+      writeWidth(null);
     }
     handle.setAttribute("aria-label", resolvedLabel());
   };
@@ -522,12 +520,12 @@ export const createDragHandle = <Name extends string>(
       if (mode === "temporary") {
         preferredWidth = null;
         appliedWidth = null;
-        root.style.removeProperty(userWidthProp());
-        root.removeAttribute("data-user-width");
-        root.removeAttribute("data-collapsed");
-      } else {
+        writeWidth(null);
+      } else if (geometry.preset) {
         root.removeAttribute("data-collapsed");
       }
+      // Custom collapse rules only apply where both panes fit. Keep the
+      // persistent flag so the first fitted layout already reflects it.
     } else if (active && preferredWidth !== null) {
       // Two panes active (or returned to two panes): clamp preferredWidth without overwriting it.
       applyWidth(preferredWidth, true);
@@ -538,11 +536,8 @@ export const createDragHandle = <Name extends string>(
   };
 
   syncEnabled();
-  if (enabled && preferredWidth !== null) {
-    root.style.setProperty(userWidthProp(), `${preferredWidth}px`);
-    root.setAttribute("data-user-width", "");
-    if (!isSplit && preferredWidth === 0) root.setAttribute("data-collapsed", "true");
-  }
+  // A reused tree may still carry the previous handle's width and collapse.
+  if (enabled) writeWidth(preferredWidth);
   syncAria(preferredWidth ?? defaultWidth());
 
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => syncLayout()) : null;

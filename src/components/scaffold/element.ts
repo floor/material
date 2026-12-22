@@ -1113,6 +1113,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
       }
     }
 
+    #reflectPane(pane: string): void {
+      if ((this.getAttribute("pane") ?? this.#plan.home) !== pane) this.#reflect("pane", pane);
+    }
+
     #cell(name: string): HTMLElement | null {
       const ordinal = this.#plan.ordinals.get(name);
       if (this.#plan.preset) {
@@ -1220,6 +1224,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const matches = treeCells.length === order.length + (extra ? 1 : 0) && order.every((name, index) => slotName(treeCells[index]!) === name);
       if (previous && tree && matches && previousPlan.preset === plan.preset && this.#layoutSheet?.key === rules?.key) {
         previous.setHome(plan.home);
+        this.#reflectPane(previous.getPane());
         order.forEach((name, index) => this.#labelCell(treeCells[index]!, name));
         this.#syncResize();
         return;
@@ -1303,9 +1308,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           // The host says what is true when it becomes true: before focus moves
           // and apart from any report. With no `pane` attribute the home pane
           // is what the host already says.
-          selected: (pane) => {
-            if ((this.getAttribute("pane") ?? this.#plan.home) !== pane) this.#reflect("pane", pane);
-          },
+          selected: (pane) => this.#reflectPane(pane),
           sized: (size) => {
             this.#reflect("size", size);
             if (this.navigation === "auto") this.#syncNavSwap(size);
@@ -1319,8 +1322,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       this.#updateExtra();
       if (this.navigation === "auto") this.#syncNavSwap(controller.getSize());
       if (plan.flippable) controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
-      const pane = this.getAttribute("pane");
-      if (pane !== null && pane !== controller.getPane()) this.#reflect("pane", controller.getPane());
+      this.#reflectPane(controller.getPane());
       if (this.hasAttribute("resizable")) this.#syncResize();
     }
   }
