@@ -61,7 +61,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
   "timepicker-element-motion": ["timepicker-element-motion"],
-  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
+  "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "motion-spring", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
   // The sweep measures three engines over three fixtures; each engine runs in
   // its own shard so full CI wall time stays around ~10 minutes.
   "carousel-fluid": ["carousel-fluid"],
@@ -203,6 +203,7 @@ export const GROUPS: readonly Group[] = [
   { group: "card-vertical-actions", browsers: "chromium firefox webkit", checks: ["card-vertical-actions:check"] },
   { group: "settle-helper", browsers: "chromium webkit", checks: ["browser-settle:check"] },
   { group: "styles", browsers: "chromium", checks: ["preupgrade:check", "tokens:check", "tokens:catalogue-browser:check", "contrast-emit:check", "theme-root-scope:check", "theme-runtime:check", "theme-roles:check", "surface-tint-role:check", "theme-origins:check", "spring-tokens:check", "base-lite:check", "base-elements:check", "typescale-consumers:check", "component-sheets:check", "density:check"] },
+  { group: "motion-spring", browsers: "chromium firefox webkit", checks: ["motion-spring:check"] },
   { group: "ssr-a", browsers: "chromium", checks: ["ssr:check:a", "ssr-nonce-csp:check"] },
   { group: "ssr-b", browsers: "firefox webkit", checks: ["ssr:check:b"] },
   { group: "ssr-upgrade", browsers: "chromium webkit", checks: ["ssr-upgrade:check"] },

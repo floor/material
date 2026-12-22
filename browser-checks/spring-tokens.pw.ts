@@ -132,7 +132,7 @@ function assertSheets(): { off: string; on: string } {
 
   const on = compile(ON_SOURCE);
   const emitted = declarations(on);
-  assert.equal(emitted.size, 13, `expected 13 spring properties, got ${[...emitted.keys()].join(" ")}`);
+  assert.equal(emitted.size, 19, `expected 19 spring properties, got ${[...emitted.keys()].join(" ")}`);
   for (const [name, value] of emitted) {
     assert.doesNotMatch(value, /var\(/, `${name} reads itself`);
     assert.notEqual(value, "0ms", `${name} was reset`);
