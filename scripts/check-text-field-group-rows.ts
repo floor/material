@@ -283,8 +283,8 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
       check(s.rowWrappers === 0 && !s.rowsClass, `${tag}: append drops the rows layout (rowWrappers=${s.rowWrappers}, rowsClass=${s.rowsClass})`);
       check(s.slots.every((v) => v === null), `${tag}: append clears row slot names, got ${JSON.stringify(s.slots)}`);
       check(s.corners.length === 4
-        && cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 16])
-        && cornerEq(s.corners[2]!, [4, 4, 4, 16]) && cornerEq(s.corners[3]!, [4, 4, 16, 16]),
+        && cornerEq(s.corners[0]!, [16, 16, 4, 4]) && cornerEq(s.corners[1]!, [4, 4, 4, 4])
+        && cornerEq(s.corners[2]!, [4, 4, 4, 4]) && cornerEq(s.corners[3]!, [4, 4, 16, 16]),
         `${tag}: append falls back to stacked corners, got ${JSON.stringify(s.corners)}`);
     }
   } finally {
