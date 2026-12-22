@@ -30,7 +30,8 @@ import createNavigationBar from "../navigation-bar";
 import type { NavigationBarComponent, NavigationBarSelectEvent } from "../navigation-bar/types";
 import createNavigationRail from "../navigation-rail";
 import type { NavigationRailComponent, NavigationRailSelectEvent } from "../navigation-rail/types";
-import { frameLayoutWidth, mediumTwoPaneThreshold, parseWidthsAttr, WIDTHS_ATTRIBUTE } from "./pane-widths";
+import { geometryOf } from "./controller";
+import { frameLayoutWidth } from "./pane-widths";
 import type { ScaffoldComponent, ScaffoldSize } from "./types";
 
 /** The active navigation presentation selected by the breakpoint rules. */
@@ -90,8 +91,7 @@ export interface AdaptiveNavigationComponent {
  * comparing the scaffold frame width against the static fit threshold.
  */
 const isMediumTwoPane = (root: HTMLElement): boolean => {
-  const layout = root.getAttribute("data-layout") ?? "list-detail";
-  const threshold = mediumTwoPaneThreshold(layout, parseWidthsAttr(root.getAttribute(WIDTHS_ATTRIBUTE)));
+  const threshold = geometryOf(root)?.navigationCutoff ?? Infinity;
   if (threshold >= 840) return false;
   if (threshold <= 600) return true;
   return frameLayoutWidth(root) >= threshold;
@@ -138,8 +138,8 @@ const focusDestination = (container: HTMLElement, id: string, items: readonly De
  * a bottom navigation bar and a leading navigation rail (collapsed or expanded)
  * as the scaffold crosses breakpoints. Preserves selection, badges, and focus.
  */
-export function createAdaptiveNavigation(
-  scaffold: ScaffoldComponent,
+export function createAdaptiveNavigation<Name extends string>(
+  scaffold: ScaffoldComponent<Name>,
   config: AdaptiveNavigationConfig,
 ): AdaptiveNavigationComponent {
   const emitter = createEmitter();

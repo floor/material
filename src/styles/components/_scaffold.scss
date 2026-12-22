@@ -678,7 +678,7 @@ $fixed-large: v.pane-fixed-width("large");
   .#{$component}[data-navigation="auto"] > .#{$component}__bottom {
     display: none;
   }
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}[data-layout]:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: #{$fixed-expanded};
     #{$p}-resized-360: var(#{$p}-user-width, #{$fixed-expanded});
     #{$p}-collapsed-360: none;
@@ -702,7 +702,7 @@ $fixed-large: v.pane-fixed-width("large");
     @include preupgrade-expanded-rail-width;
   }
 
-  .#{$component}:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
+  .#{$component}[data-layout]:not([data-layout="feed"], [data-layout="single-pane"], [data-layout="split-pane"], [data-scaffold-widths]) > .#{$component}__area {
     #{$p}-fixed-360: initial;
     #{$p}-resized-360: initial;
     #{$p}-collapsed-360: initial;

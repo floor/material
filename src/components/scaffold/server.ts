@@ -19,7 +19,9 @@
  * @module components/scaffold/server
  */
 import { declaredPaneBars, PANE_BARS } from "./pane-bars";
-import { resolveLayout, serializeLayout, type LayoutDefinition } from "./layouts";
+import { parseLayoutAttribute, presetNameOf, serializeLayout, type LayoutDefinition } from "./layouts";
+import { planLayout } from "./geometry";
+import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
 import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
@@ -137,24 +139,24 @@ const attributeText = (values: ReadonlyMap<string, string>): string =>
   Array.from(values, ([name, value]) => ` ${name}="${escapeAttribute(value)}"`).join("");
 
 /** What `scaffoldTree` reads of the same snapshot. */
-const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions => {
+const treeOptions = (values: ReadonlyMap<string, string>): ScaffoldTreeOptions & { layout: LayoutDefinition } => {
   const labels: Partial<Record<ScaffoldPane, string>> = {};
   for (const pane of ["list", "detail", "main", "supporting", "feed", "primary", "secondary", "extra"] as const) {
     const label = values.get(`${pane}-label`);
     if (label !== undefined) labels[pane] = label;
   }
-  const layout = values.get("layout");
+  const layout = parseLayoutAttribute(values.get("layout"));
+  const preset = presetNameOf(layout);
   const min = values.get(TWO_PANE_MIN_WIDTH);
   const fixed = values.get(FIXED_PANE_WIDTH);
-  const widths = resolveLayout(layout).panes.length < 2 || (min === undefined && fixed === undefined)
-    ? undefined : paneWidths(min, fixed);
+  const widths = preset && layout.panes.length === 2 ? paneWidths(min, fixed) : undefined;
   const resizable = values.has("resizable");
   const initialPaneWidth = resizable ? parsePaneWidth(values.get("pane-width")) : undefined;
   return {
     layout,
     pane: values.get("pane"),
     supportingPosition: values.get("supporting-position"),
-    labels,
+    labels: preset ? labels : undefined,
     widths,
     resizable,
     paneWidth: initialPaneWidth,
@@ -206,11 +208,14 @@ const sheetText = (): string => {
 const writeRoot = (values: ReadonlyMap<string, string>): string => {
   const options = treeOptions(values);
   const { widths } = options;
+  const plan = planLayout(options.layout, widths);
   const navigation = options.navigation === "auto";
   const navMarker = navigation ? " data-scaffold-nav-widths" : "";
   const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"${navMarker}` : "";
   const rules = widths ? paneWidthRules(widths, navigation) : "";
-  return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${scaffoldTree(options)}`;
+  const generated = plan.preset ? undefined : layoutRules(plan);
+  const layoutStyle = generated ? `<style ${LAYOUT_ATTRIBUTE}="${generated.key}">${generated.css}</style>` : "";
+  return `<style${marker}>${SCAFFOLD_HOST_STYLES}\n${sheetText()}${rules}</style>${layoutStyle}${scaffoldTree(options, plan, generated)}`;
 };
 
 const writeTemplate = (values: ReadonlyMap<string, string>): string =>

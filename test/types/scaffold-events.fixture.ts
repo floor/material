@@ -15,6 +15,7 @@ import type { ElementEvents } from "../../src/elements";
 import type { VueEmits } from "../../src/vue/create";
 import type { SvelteProps } from "../../src/svelte/runtime";
 import type { SolidProps } from "../../src/solid/create";
+import { createScaffold, defineLayout } from "../../src/components/scaffold";
 
 /** true when A and B are the same type */
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -71,3 +72,17 @@ const solidHandler: NonNullable<SolidScaffoldProps["onPanerequest"]> = (event) =
   void event.detail.preventDefault;
 };
 void solidHandler;
+
+const inboxLayout = defineLayout({ panes: [{ name: "inbox", width: 248 }, { name: "message", width: "flex" }] });
+const inbox = createScaffold({ layout: inboxLayout, pane: "inbox", labels: { message: "Message" } });
+assert<Equals<ReturnType<typeof inbox.getPane>, "inbox" | "message">>();
+inbox.show("message");
+inbox.on("panerequest", event => {
+  assert<Equals<typeof event.pane, "inbox" | "message">>();
+});
+// @ts-expect-error a preset's pane name is outside this definition
+inbox.setPane("list");
+// @ts-expect-error the initial pane cannot widen the definition's names
+createScaffold({ layout: inboxLayout, pane: "list" });
+// @ts-expect-error neither can an unrelated label key
+createScaffold({ layout: inboxLayout, labels: { list: "List" } });

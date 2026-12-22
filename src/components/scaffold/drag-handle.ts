@@ -10,7 +10,9 @@
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../core/config";
 import { paneOrder, readExtra, readFit } from "./controller";
-import { controlledPaneOfDef, isSplitLayout, resolveLayout } from "./layouts";
+import { FIXED_FLEX_MIN, PANE_GAP, planLayout, type LayoutGeometry } from "./geometry";
+import { breakpointPx, resolveLayout } from "./layouts";
+import { frameLayoutWidth } from "./pane-widths";
 import type {
   ScaffoldLayout,
   ScaffoldPane,
@@ -20,8 +22,8 @@ import type {
   ScaffoldSnapAnchor,
 } from "./types";
 
-export const defaultHandleLabel = (layout: ScaffoldLayout, controlledPaneLabel?: string | null): string => {
-  const pane = controlledPaneOf(layout);
+export const defaultHandleLabel = (geometry: LayoutGeometry, controlledPaneLabel?: string | null): string => {
+  const pane = geometry.controlledPane;
   const name = controlledPaneLabel?.trim() || (pane ? pane[0]!.toUpperCase() + pane.slice(1) : "");
   return name ? `Resize ${name} pane` : "Resize panes";
 };
@@ -29,7 +31,6 @@ export const DEFAULT_SNAP_ANCHORS: readonly ScaffoldSnapAnchor[] = [360, 412, "c
 
 // Library constants (not M3 values).
 const SPLIT_MIN_PANE = 100;
-const FIXED_FLEX_MIN = 320;
 const COLLAPSE_THRESHOLD = 180;
 const KEY_STEP = 24;
 const KEY_STEP_LARGE = 48;
@@ -96,20 +97,19 @@ export const parseSnapAnchors = (value: boolean | string | readonly ScaffoldSnap
 };
 
 export const controlledPaneOf = (layout: ScaffoldLayout): ScaffoldPane | null =>
-  controlledPaneOfDef(resolveLayout(layout));
+  planLayout(resolveLayout(layout)).controlledPane;
 
 let handleIdCounter = 0;
 
-export const createDragHandle = (
-  tree: { root: HTMLElement; panes: HTMLElement; grid: HTMLElement; state: HTMLElement; cells: Map<ScaffoldPane, HTMLElement>; handle: HTMLElement },
-  layout: ScaffoldLayout,
+export const createDragHandle = <Name extends string>(
+  tree: { root: HTMLElement; panes: HTMLElement; grid: HTMLElement; state: HTMLElement; cells: ReadonlyMap<Name | "extra", HTMLElement>; handle: HTMLElement },
+  geometry: LayoutGeometry<Name>,
   initial: DragHandleOptions,
   onResize: (detail: ScaffoldPaneResizeDetail) => void,
 ): DragHandleController => {
   const { root, panes, grid, state, cells, handle } = tree;
-  const def = resolveLayout(layout);
-  const controlled = controlledPaneOfDef(def);
-  const isSplit = isSplitLayout(def);
+  const controlled = geometry.controlledPane;
+  const isSplit = geometry.resize?.kind === "split";
 
   let enabled = !!initial.resizable && controlled !== null;
   let mode: ScaffoldResizeMode = parseResizeMode(initial.resizeMode);
@@ -117,7 +117,7 @@ export const createDragHandle = (
   let anchors: readonly ScaffoldSnapAnchor[] | null = parseSnapAnchors(initial.snapAnchors);
   let paneDisplayName: string | null = initial.controlledPaneLabel ?? null;
   let customLabel: string | null = initial.handleLabel?.trim() || null;
-  const resolvedLabel = (): string => customLabel || defaultHandleLabel(layout, paneDisplayName);
+  const resolvedLabel = (): string => customLabel || defaultHandleLabel(geometry, paneDisplayName);
 
   // preferredWidth tracks the user's requested width independently of temporary
   // clamping at narrower breakpoints (e.g. 1200 -> 900 -> 500 -> 1200 restores 808).
@@ -138,7 +138,7 @@ export const createDragHandle = (
   const isRtl = (): boolean => getComputedStyle(root).direction === "rtl";
   const isTrailingControlled = (): boolean => {
     const side = root.getAttribute("data-supporting") === "leading" ? "leading" : "trailing";
-    return controlled !== null && paneOrder(layout, side)[1] === controlled;
+    return controlled !== null && paneOrder(geometry, side)[1] === controlled;
   };
 
   const twoPaneActive = (): boolean => {
@@ -155,8 +155,8 @@ export const createDragHandle = (
     const extraWidth = extraCell()?.getBoundingClientRect().width ?? 0;
     const minOther = !isSplit || extraWidth > 0 ? FIXED_FLEX_MIN : SPLIT_MIN_PANE;
     const min = isSplit ? minOther : 0;
-    const extraSpace = extraWidth > 0 ? extraWidth + 24 : 0;
-    const max = Math.max(min, Math.floor(panesWidth - 24 - extraSpace - minOther));
+    const extraSpace = extraWidth > 0 ? extraWidth + PANE_GAP : 0;
+    const max = Math.max(min, Math.floor(panesWidth - PANE_GAP - extraSpace - minOther));
     return { min, max, panesWidth };
   };
 
@@ -179,8 +179,9 @@ export const createDragHandle = (
 
   const defaultWidth = (): number => {
     if (isSplit) return centerAnchorWidth();
-    const frameWidth = root.getBoundingClientRect().width;
-    return frameWidth >= 1200 ? 412 : 360;
+    const width = geometry.fixedWidths[geometry.resize?.controlled ?? 0];
+    if (!width) return 0;
+    return frameLayoutWidth(root) >= breakpointPx("large", 1200) ? width.large : width.standard;
   };
 
   const currentMeasuredWidth = (): number => {
@@ -216,13 +217,19 @@ export const createDragHandle = (
     return false;
   };
 
+  const writeWidth = (width: number | null): void => {
+    if (width === null) root.style.removeProperty(userWidthProp());
+    else root.style.setProperty(userWidthProp(), `${width}px`);
+    root.toggleAttribute("data-user-width", width !== null);
+    if (!isSplit && width === 0) root.setAttribute("data-collapsed", "true");
+    else root.removeAttribute("data-collapsed");
+  };
+
   const applyWidth = (next: number | null, preservePreferred = false): void => {
     if (!preservePreferred) preferredWidth = next;
     if (next === null) {
       appliedWidth = null;
-      root.style.removeProperty(userWidthProp());
-      root.removeAttribute("data-user-width");
-      root.removeAttribute("data-collapsed");
+      writeWidth(null);
       syncAria(currentMeasuredWidth());
       return;
     }
@@ -232,14 +239,8 @@ export const createDragHandle = (
     if (!preservePreferred && clamped > 0) lastExpandedWidth = clamped;
     const collapsing = !isSplit && clamped === 0;
     const shouldMoveFocus = collapsing && focusInsideControlledPane();
-    root.style.setProperty(userWidthProp(), `${clamped}px`);
-    root.setAttribute("data-user-width", "");
-    if (collapsing) {
-      root.setAttribute("data-collapsed", "true");
-      if (shouldMoveFocus) handle.focus({ preventScroll: true });
-    } else {
-      root.removeAttribute("data-collapsed");
-    }
+    writeWidth(clamped);
+    if (shouldMoveFocus) handle.focus({ preventScroll: true });
     syncAria(clamped);
   };
 
@@ -495,9 +496,7 @@ export const createDragHandle = (
     if (enabled) root.setAttribute("data-resizable", "");
     else {
       root.removeAttribute("data-resizable");
-      root.removeAttribute("data-user-width");
-      root.removeAttribute("data-collapsed");
-      root.style.removeProperty(userWidthProp());
+      writeWidth(null);
     }
     handle.setAttribute("aria-label", resolvedLabel());
   };
@@ -521,12 +520,12 @@ export const createDragHandle = (
       if (mode === "temporary") {
         preferredWidth = null;
         appliedWidth = null;
-        root.style.removeProperty(userWidthProp());
-        root.removeAttribute("data-user-width");
-        root.removeAttribute("data-collapsed");
-      } else {
+        writeWidth(null);
+      } else if (geometry.preset) {
         root.removeAttribute("data-collapsed");
       }
+      // Custom collapse rules only apply where both panes fit. Keep the
+      // persistent flag so the first fitted layout already reflects it.
     } else if (active && preferredWidth !== null) {
       // Two panes active (or returned to two panes): clamp preferredWidth without overwriting it.
       applyWidth(preferredWidth, true);
@@ -537,11 +536,8 @@ export const createDragHandle = (
   };
 
   syncEnabled();
-  if (enabled && preferredWidth !== null) {
-    root.style.setProperty(userWidthProp(), `${preferredWidth}px`);
-    root.setAttribute("data-user-width", "");
-    if (!isSplit && preferredWidth === 0) root.setAttribute("data-collapsed", "true");
-  }
+  // A reused tree may still carry the previous handle's width and collapse.
+  if (enabled) writeWidth(preferredWidth);
   syncAria(preferredWidth ?? defaultWidth());
 
   const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => syncLayout()) : null;
