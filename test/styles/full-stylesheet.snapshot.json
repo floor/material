@@ -2315,8 +2315,8 @@
     ".mtrl-text-field--outlined:not(.mtrl-text-field--empty) .mtrl-text-field__label,.mtrl-text-field--outlined.mtrl-text-field--focused .mtrl-text-field__label,.mtrl-text-field--outlined:has(.mtrl-text-field__input:is(:not(:placeholder-shown),:autofill,:-webkit-autofill)) .mtrl-text-field__label",
     ".mtrl-text-field--outlined:not(:has(>.mtrl-text-field__field>.mtrl-text-field__label)) .mtrl-text-field__input",
     ".mtrl-text-field--with-clear-button",
-    ".mtrl-text-field--with-clear-button.mtrl-text-field--with-trailing-icon",
     ".mtrl-text-field--with-clear-button.mtrl-text-field--with-trailing-icon .mtrl-text-field__clear-button",
+    ".mtrl-text-field--with-clear-button.mtrl-text-field--with-trailing-icon:has(.mtrl-text-field__clear-button:not([hidden]))",
     ".mtrl-text-field--with-leading-icon",
     ".mtrl-text-field--with-prefix",
     ".mtrl-text-field--with-suffix",
@@ -3330,6 +3330,7 @@
     "--vertical",
     "--vibrant",
     "--visible",
+    "--with-trailing-icon",
     "--xl",
     "--xs"
   ]

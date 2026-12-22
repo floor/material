@@ -299,11 +299,20 @@ $label-preview-width: "round(up, anchor-size(--#{$component}-label-w width), 0.1
         --#{$component}-end: 52px;
     }
 
+    // When both clearButton and an app trailing icon are present, the app icon
+    // keeps the outer slot (4px for a button, 12px for a non-button icon) and
+    // the clear button sits inward at 52px so the two 48px touch targets meet
+    // at 48px with zero overlap. While the clear button is hidden (unfocused or
+    // empty), --end stays at 52px; only while it is visible does --end widen to
+    // 100px — a derived value (4px outer edge + two 48px touch targets meeting,
+    // not a published M3 value) so input text clears both controls.
     &--with-clear-button.#{$component}--with-trailing-icon {
-        --#{$component}-end: 100px;
-
         .#{$component}__clear-button {
             inset-inline-end: 52px;
+        }
+
+        &:has(.#{$component}__clear-button:not([hidden])) {
+            --#{$component}-end: 100px;
         }
     }
 

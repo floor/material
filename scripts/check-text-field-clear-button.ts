@@ -319,8 +319,11 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
             .map((el) => el.classList.contains("mtrl-text-field__clear-button") ? "clear" : "trailing");
         });
         check(order.join(",") === "clear,trailing", `${tag}: app trailing icon keeps its slot, clear button nearest the text, got ${order.join(",")}`);
-        // F1 & F2: with a value and focused, both buttons are visible, their 48px targets do not overlap,
-        // and input inline-end padding clears both buttons so text never runs under them.
+        // Unfocused with a value: clear button is hidden, so end padding stays 52px (trailing icon only).
+        const coexistUnfocused = await state();
+        check(coexistUnfocused.hidden === true && coexistUnfocused.endPadding === 52, `${tag}: unfocused coexist keeps 52px end padding, hidden=${coexistUnfocused.hidden} endPadding=${coexistUnfocused.endPadding}px`);
+        // F1 & F2: focused with a value, both buttons are visible, their 48px targets do not overlap,
+        // and input inline-end padding widens to 100px (>= 96px) to clear both controls.
         await page.evaluate(() => {
           const w = window as unknown as { __field: { element?: HTMLElement } };
           const host = (w.__field.element ?? w.__field) as HTMLElement;
@@ -331,7 +334,19 @@ const runEngine = async (engine: string, host: Browser | BrowserContext): Promis
         const coexist = await state();
         check(coexist.hidden === false && coexist.buttonRectWidth > 0 && coexist.trailingRectWidth > 0, `${tag}: both clear and trailing buttons are visible, hidden=${coexist.hidden} w=${coexist.buttonRectWidth}/${coexist.trailingRectWidth}`);
         check(coexist.trailingOverlap === false, `${tag}: 48px targets of clear button and app trailing button do not overlap, overlap=${coexist.trailingOverlap}`);
-        check(coexist.endPadding >= 96, `${tag}: input inline-end padding clears both buttons (>= 96px), got ${coexist.endPadding}px`);
+        check(coexist.endPadding === 100, `${tag}: focused coexist with value widens end padding to 100px, got ${coexist.endPadding}px`);
+        // Focused with empty value: clear button hides and end padding returns to 52px.
+        await page.evaluate(() => {
+          const w = window as unknown as { __field: { element?: HTMLElement } };
+          const host = (w.__field.element ?? w.__field) as HTMLElement;
+          const scope = host.shadowRoot ?? host;
+          const input = scope.querySelector(".mtrl-text-field__input") as HTMLInputElement;
+          input.value = "";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await settle(page);
+        const coexistEmpty = await state();
+        check(coexistEmpty.hidden === true && coexistEmpty.endPadding === 52, `${tag}: focused empty coexist returns to 52px end padding, hidden=${coexistEmpty.hidden} endPadding=${coexistEmpty.endPadding}px`);
 
         // F5: readonly behaves like disabled — no clear button, no clearing.
         await page.evaluate(({ api }) => {
