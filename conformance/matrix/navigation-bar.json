@@ -155,6 +155,9 @@
         "id": "navigation-bar/container-padding-block-start/vertical",
         "property": "Space above active indicator",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.vertical.container.between-space"
+        ],
         "variant": "vertical",
         "state": "rest",
         "density": 0,
@@ -354,6 +357,9 @@
         "id": "navigation-bar/icon-label-gap/horizontal",
         "property": "Icon to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space"
+        ],
         "variant": "horizontal",
         "state": "rest",
         "density": 0,
@@ -447,6 +453,9 @@
         "id": "navigation-bar/indicator-colour",
         "property": "Active indicator tone",
         "aspect": "colour",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.active.indicator.color"
+        ],
         "variant": "vertical",
         "state": "rest",
         "density": 0,
@@ -555,6 +564,9 @@
         "id": "navigation-bar/indicator-label-gap/vertical",
         "property": "Indicator to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.active-indicator.icon-label-space"
+        ],
         "variant": "vertical",
         "state": "rest",
         "density": 0,
@@ -586,6 +598,9 @@
         "id": "navigation-bar/indicator-label-spacing/vertical",
         "property": "Indicator to label gap",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.vertical.active-indicator.icon-label-space"
+        ],
         "variant": "vertical",
         "state": "rest",
         "density": 0,
@@ -617,6 +632,9 @@
         "id": "navigation-bar/indicator-leading-space/horizontal/selected",
         "property": "Indicator start padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.horizontal.active-indicator.leading-space"
+        ],
         "variant": "horizontal",
         "state": "selected",
         "density": 0,
@@ -719,6 +737,9 @@
         "id": "navigation-bar/indicator-trailing-space/horizontal/token",
         "property": "Indicator end padding",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.horizontal.active-indicator.trailing-space"
+        ],
         "variant": "horizontal",
         "state": "token",
         "density": 0,
@@ -781,6 +802,9 @@
         "id": "navigation-bar/item-spacing/vertical",
         "property": "Gap between items",
         "aspect": "spacing",
+        "m3Tokens": [
+          "md.comp.nav-bar.item.between-space"
+        ],
         "variant": "vertical",
         "state": "rest",
         "density": 0,
@@ -1610,40 +1634,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/nav-bar/item/active-indicator/icon-label-space",
-        "property": "Active indicator icon label space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.active-indicator.icon-label-space",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.active-indicator.icon-label-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "normal",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "navigation-bar/m3/nav-bar/item/active-indicator/shape",
         "property": "Active indicator shape",
         "aspect": "shape",
@@ -1875,50 +1865,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/nav-bar/item/active/indicator/color",
-        "property": "Active indicator color",
-        "aspect": "colour",
-        "m3Token": "md.comp.nav-bar.item.active.indicator.color",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "SecondaryContainer",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.active.indicator.color",
-          "read": "2026-12-06",
-          "resolved": {
-            "light": "#E8DEF8",
-            "dark": "#4A4458",
-            "seed": "#CFE9D9"
-          }
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "transparent",
-          "engines": null,
-          "resolved": {
-            "light": "#00000000",
-            "dark": "#00000000",
-            "seed": "#00000000"
-          }
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "navigation-bar/m3/nav-bar/item/active/label-text/color",
         "property": "Label text color",
         "aspect": "colour",
@@ -2038,40 +1984,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/nav-bar/item/between-space",
-        "property": "Between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.between-space",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "content",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "0dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "normal",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "navigation-bar/m3/nav-bar/item/horizontal/active-indicator/height",
         "property": "Active indicator height",
         "aspect": "size",
@@ -2103,108 +2015,6 @@
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "navigation-bar/m3/nav-bar/item/horizontal/active-indicator/icon-label-space",
-        "property": "Active indicator icon label space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space",
-        "case": "horizontal/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.horizontal.active-indicator.icon-label-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "normal",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "navigation-bar/m3/nav-bar/item/horizontal/active-indicator/leading-space",
-        "property": "Active indicator leading space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.horizontal.active-indicator.leading-space",
-        "case": "horizontal/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.horizontal.active-indicator.leading-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
-        "id": "navigation-bar/m3/nav-bar/item/horizontal/active-indicator/trailing-space",
-        "property": "Active indicator trailing space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.horizontal.active-indicator.trailing-space",
-        "case": "horizontal/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "16dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.horizontal.active-indicator.trailing-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "0px",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "navigation-bar/m3/nav-bar/item/icon/size",
@@ -2488,40 +2298,6 @@
         "issue": null
       },
       {
-        "id": "navigation-bar/m3/nav-bar/item/vertical/active-indicator/icon-label-space",
-        "property": "Active indicator icon label space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.vertical.active-indicator.icon-label-space",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "indicator",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "4dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.vertical.active-indicator.icon-label-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "normal",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
-      },
-      {
         "id": "navigation-bar/m3/nav-bar/item/vertical/active-indicator/width",
         "property": "Active indicator width",
         "aspect": "size",
@@ -2553,40 +2329,6 @@
         },
         "note": "",
         "issue": null
-      },
-      {
-        "id": "navigation-bar/m3/nav-bar/item/vertical/container/between-space",
-        "property": "Container between space",
-        "aspect": "spacing",
-        "m3Token": "md.comp.nav-bar.item.vertical.container.between-space",
-        "case": "vertical/light/ltr/selected/rest/0",
-        "element": "content",
-        "state": "rest",
-        "density": 0,
-        "spec": {
-          "value": "6dp",
-          "url": "https://m3.material.io/components/navigation-bar/specs",
-          "section": "Tokens & specs · md.comp.nav-bar.item.vertical.container.between-space",
-          "read": "2026-12-06"
-        },
-        "compose": {
-          "value": null,
-          "file": null,
-          "symbol": null,
-          "line": null,
-          "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0"
-        },
-        "material": {
-          "value": "normal",
-          "engines": null
-        },
-        "status": {
-          "spec": "drift",
-          "compose": "no-value"
-        },
-        "note": "",
-        "issue": null,
-        "candidate": true
       },
       {
         "id": "navigation-bar/m3/nav-bar/item/vertical/label-text/font",
@@ -2630,8 +2372,9 @@
       }
     ]
   },
+  "measured": "2026-12-22",
   "provenance": {
-    "inputHash": "775ec105f493ea06948b9dab9cb58298240274d498402d70f9baba34672762d6",
-    "measurementHash": "47c29a57d0bab28bac475428c0b100c84be0dad28328d4da3a09569ad3329fe3"
+    "inputHash": "308ed687949322be7db35f43169f5b94b2fe6b065ee3111c4711b8c59434a1f3",
+    "measurementHash": "b65692ecd84485673b1df1d93c34af076feb13d916e13fdfd637babf2e20e841"
   }
 }
