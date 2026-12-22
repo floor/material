@@ -395,7 +395,9 @@ const lerpCubic = (a: Cubic, b: Cubic, t: number): Cubic => [
  * interpolates in Chromium and Firefox, while WebKit parses `shape()` without
  * CSS-transition interpolation (measured 2026-12-22). Under reduced motion
  * (`prefers-reduced-motion: reduce`), set the end shape without the morph
- * (M3 transitions, "Follows accessibility settings").
+ * (M3 transitions, "Follows accessibility settings"). To retarget to a third
+ * shape mid-morph, start a new `morph(at(p), third)` from the current outline
+ * (matched by arc length since `at(p)` carries no `features`).
  */
 export const morph = (from: RoundedPolygon, to: RoundedPolygon): PolygonMorph => {
   const pairs = matchPolygons(from, to);
