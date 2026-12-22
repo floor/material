@@ -5,13 +5,14 @@
 // Red on next (before #2110):
 // - inner frame insets (20px -> 0px) and inner area outer margins (24px -> 0px)
 //   in factory, pre-upgrade script-off first paint, and SSR script-off first paint
-// - explicit inner `--mtrl-scaffold-safe-area-top` override preserved via private default
 // - React, Vue, Solid, and Svelte adapter event isolation for `panechange`,
-//   cancelable `panerequest`, and shadow-retargeted `composedPath()` ownership
+//   cancelable `panerequest`, and an inner scaffold inside another element's shadow root
 //
 // Guards (already hold on next, kept to prevent regressions):
+// - explicit inner `--mtrl-scaffold-safe-area-top` override beats the inherited zero
 // - inner `getSize()` matches its pane width (`medium`, not `large`)
-// - outer detail pane does not scroll (`scrollHeight === clientHeight`)
+// - outer detail pane does not scroll (`scrollHeight === clientHeight`) while
+//   the inner detail pane scrolls (`scrollHeight > clientHeight`)
 // - scaffold emits no `main` or `navigation` landmark roles
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
@@ -332,7 +333,8 @@ async function runInBrowser(browser: Browser) {
 
       // Helper to test an inner <m-scaffold> inside another element's shadow
       // root slotted into the outer scaffold: its composed events retarget to
-      // the shadow wrapper (not outerHost) and outer adapters must ignore them.
+      // the shadow wrapper (not outerHost) and outer adapters must ignore them
+      // while the inner panerequest still fires uncancelled and changes pane.
       const dispatchFromNestedShadow = (outerHost: HTMLElement) => {
         const wrapper = document.createElement("div");
         wrapper.slot = "detail";
@@ -346,9 +348,16 @@ async function runInBrowser(browser: Browser) {
         shadowInner.append(l, d);
         sr.append(shadowInner);
         outerHost.append(wrapper);
+        let fired = 0;
+        let defaultPrevented = false;
+        shadowInner.addEventListener("panerequest", (e: Event) => {
+          fired++;
+          defaultPrevented = e.defaultPrevented;
+        });
         const ok = shadowInner.show("detail");
+        const pane = shadowInner.pane;
         wrapper.remove();
-        return ok;
+        return { ok, fired, defaultPrevented, pane };
       };
 
       // 1. React
@@ -390,7 +399,7 @@ async function runInBrowser(browser: Browser) {
       reactBlockInner = true;
       const reactShowListBlocked = reactInnerRef.current.show("list");
       await wait();
-      dispatchFromNestedShadow(reactOuterRef.current);
+      const reactShadow = dispatchFromNestedShadow(reactOuterRef.current);
       await wait();
       const reactPaneAfterBlock = reactInnerRef.current.pane;
       reactRoot.unmount();
@@ -445,7 +454,7 @@ async function runInBrowser(browser: Browser) {
       vueBlockInner = true;
       const vueShowListBlocked = vueInnerEl.show("list");
       await wait();
-      dispatchFromNestedShadow(vueOuterEl);
+      const vueShadow = dispatchFromNestedShadow(vueOuterEl);
       await wait();
       const vuePaneAfterBlock = vueInnerEl.pane;
       vueApp.unmount();
@@ -494,7 +503,7 @@ async function runInBrowser(browser: Browser) {
       solidBlockInner = true;
       const solidShowListBlocked = solidInnerEl.show("list");
       await wait();
-      dispatchFromNestedShadow(solidOuterEl);
+      const solidShadow = dispatchFromNestedShadow(solidOuterEl);
       await wait();
       const solidPaneAfterBlock = solidInnerEl.pane;
       solidDispose();
@@ -544,17 +553,17 @@ async function runInBrowser(browser: Browser) {
       svelteBlockInner = true;
       const svelteShowListBlocked = svelteInnerEl.show("list");
       await wait();
-      dispatchFromNestedShadow(svelteOuterEl);
+      const svelteShadow = dispatchFromNestedShadow(svelteOuterEl);
       await wait();
       const sveltePaneAfterBlock = svelteInnerEl.pane;
       svelteInnerAction?.destroy?.();
       svelteOuterAction?.destroy?.();
 
       return {
-        react: { outerChange: reactOuterChange, outerReq: reactOuterReq, innerChange: reactInnerChange, showDetail: reactShowDetail, showListBlocked: reactShowListBlocked, pane: reactPaneAfterBlock },
-        vue: { outerChange: vueOuterChange, outerReq: vueOuterReq, innerChange: vueInnerChange, showDetail: vueShowDetail, showListBlocked: vueShowListBlocked, pane: vuePaneAfterBlock },
-        solid: { outerChange: solidOuterChange, outerReq: solidOuterReq, innerChange: solidInnerChange, showDetail: solidShowDetail, showListBlocked: solidShowListBlocked, pane: solidPaneAfterBlock },
-        svelte: { outerChange: svelteOuterChange, outerReq: svelteOuterReq, innerChange: svelteInnerChange, showDetail: svelteShowDetail, showListBlocked: svelteShowListBlocked, pane: sveltePaneAfterBlock },
+        react: { outerChange: reactOuterChange, outerReq: reactOuterReq, innerChange: reactInnerChange, showDetail: reactShowDetail, showListBlocked: reactShowListBlocked, pane: reactPaneAfterBlock, shadow: reactShadow },
+        vue: { outerChange: vueOuterChange, outerReq: vueOuterReq, innerChange: vueInnerChange, showDetail: vueShowDetail, showListBlocked: vueShowListBlocked, pane: vuePaneAfterBlock, shadow: vueShadow },
+        solid: { outerChange: solidOuterChange, outerReq: solidOuterReq, innerChange: solidInnerChange, showDetail: solidShowDetail, showListBlocked: solidShowListBlocked, pane: solidPaneAfterBlock, shadow: solidShadow },
+        svelte: { outerChange: svelteOuterChange, outerReq: svelteOuterReq, innerChange: svelteInnerChange, showDetail: svelteShowDetail, showListBlocked: svelteShowListBlocked, pane: sveltePaneAfterBlock, shadow: svelteShadow },
       };
     }, css);
 
@@ -563,6 +572,10 @@ async function runInBrowser(browser: Browser) {
       assert.equal(res.showListBlocked, false, `${name}: inner onPanerequest preventDefault() must cancel inner show("list")`);
       assert.equal(res.pane, "detail", `${name}: inner pane must stay "detail" after inner cancel`);
       assert.equal(res.innerChange, 1, `${name}: inner onPanechange should fire once, got ${res.innerChange}`);
+      assert.equal(res.shadow.fired, 1, `${name}: shadow-nested inner panerequest must fire once, got ${res.shadow.fired}`);
+      assert.equal(res.shadow.defaultPrevented, false, `${name}: shadow-nested inner panerequest must not be cancelled by outer`);
+      assert.equal(res.shadow.ok, true, `${name}: shadow-nested inner show("detail") must return true`);
+      assert.equal(res.shadow.pane, "detail", `${name}: shadow-nested inner pane must change to "detail"`);
       assert.equal(res.outerChange, 0, `${name}: outer onPanechange must ignore inner & shadow-retargeted events, got ${res.outerChange}`);
       assert.equal(res.outerReq, 0, `${name}: outer onPanerequest must ignore inner panerequest, got ${res.outerReq}`);
     }
