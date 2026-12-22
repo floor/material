@@ -47,3 +47,12 @@ test("every file in a Playwright batch must run a test", async () => {
     else process.env.MTRL_PW_CHAIN = prior;
   }
 });
+
+test("keeps Svelte SSR's process-global renderer out of other specs", () => {
+  const scripts = { svelte: play("svelte"), ssr: play("svelte-ssr"), next: play("next") };
+  expect(browserGroupSteps(group(Object.keys(scripts)), scripts)).toEqual([
+    { checks: ["svelte"], files: [file("svelte")] },
+    { checks: ["ssr"] },
+    { checks: ["next"], files: [file("next")] },
+  ]);
+});
