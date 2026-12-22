@@ -77,7 +77,7 @@ describe('snackbar stylesheet', () => {
     expect(value('.mtrl-snackbar--center', 'translate')).toBe('-50% 0');
     expect(value('.mtrl-snackbar--start', 'inset-inline-start')).toBe('16px');
     expect(value('.mtrl-snackbar--end', 'inset-inline-end')).toBe('16px');
-    expect(css).toMatch(/max-width: 599px\)\s*\{\s*\.mtrl-snackbar\s*\{[^}]*width: calc\(100% - 32px\)/);
+    expect(css).toMatch(/\(width < 600px\)\s*\{\s*\.mtrl-snackbar\s*\{[^}]*width: calc\(100% - 32px\)/);
     expect(css).not.toContain('.mtrl-snackbar--primary');
     expect(css).not.toContain('.mtrl-snackbar--multiline');
   });
