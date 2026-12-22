@@ -33,9 +33,9 @@ export type RenderAttributes = Readonly<Record<string, string | number | boolean
  * uncompressed for the checked 44-root page.
  *
  * `styles: "link"` writes `<link>` tags to the stylesheets under `cssBase`
- * (`dist/elements/css`). WebKit paints the roots unstyled until they arrive
- * (about 470 ms with each sheet 300 ms away; a preload does not help);
- * Chromium and Firefox wait for them. Measured on Playwright's engines.
+ * (`dist/elements/css`). A browser can paint a declarative shadow root while
+ * its linked stylesheets are still loading. Use `styles: "inline"` when the
+ * initial layout must be styled independently of stylesheet requests.
  * The linked stylesheets use the default `mtrl-` prefix; `styles: "link"`
  * throws when `PREFIX` is set to another prefix. Use `styles: "inline"` with
  * `setPrefix("m")`.
