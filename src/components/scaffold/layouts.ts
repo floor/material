@@ -102,9 +102,14 @@ export const breakpointPx = (bp: LayoutBreakpoint | undefined, fallback: number)
   return typeof bp === "number" ? bp : SIZE_BREAKPOINTS[bp];
 };
 
+interface BuildLayoutOptions {
+  readonly presetName?: ScaffoldLayout;
+  readonly allowCustom?: boolean;
+}
+
 const buildLayout = <const Name extends string>(
   input: LayoutInput<Name>,
-  presetName?: ScaffoldLayout,
+  options?: BuildLayoutOptions,
 ): LayoutDefinition<Name> => {
   if (!isPlainRecord(input)) {
     throw new TypeError("Scaffold layout definition must be an object");
@@ -227,8 +232,15 @@ const buildLayout = <const Name extends string>(
     throw new RangeError("Scaffold layout shows.two must not exceed shows.three");
   }
 
-  // Step 1/2 renderability gate: refuse custom shapes the scaffold cannot render yet.
+  // Step 1 renderability gate: refuse custom layouts until step 2 lands.
+  // Validation above still runs first so callers see exact schema errors.
+  const presetName = options?.presetName;
   if (!presetName) {
+    if (!options?.allowCustom) {
+      throw new RangeError(
+        "Custom scaffold layouts are not yet supported; use a built-in preset (listDetail, supportingPane, splitPane, feed, singlePane)",
+      );
+    }
     if (normalizedPanes.length === 3) {
       throw new RangeError("Three-pane custom scaffold layouts are not yet supported");
     }
@@ -259,11 +271,19 @@ const buildLayout = <const Name extends string>(
  * Validates without coercion: 1 to 3 panes, lower-case string pane names, at
  * least one flexible pane, bounded whole-pixel widths (1..10000), whole-number
  * priority, string labels, known keys only, and `shows` checked against pane
- * count and order after defaults. Refuses shapes the scaffold cannot render yet.
+ * count and order after defaults. Refuses custom layouts until step 2 lands.
  */
 export const defineLayout = <const Name extends string>(
   input: LayoutInput<Name>,
 ): LayoutDefinition<Name> => buildLayout(input);
+
+/**
+ * Internal normalizer for custom layout definitions (used by step 2 and
+ * normalizer/serializer unit tests; not exported from the public barrel).
+ */
+export const normalizeLayout = <const Name extends string>(
+  input: LayoutInput<Name>,
+): LayoutDefinition<Name> => buildLayout(input, { allowCustom: true });
 
 /** M3 list-detail canonical layout: fixed list pane + flexible detail pane from expanded (840 px). */
 export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
@@ -275,7 +295,7 @@ export const listDetail: LayoutDefinition<"list" | "detail"> = buildLayout(
     home: "list",
     shows: { two: "expanded" },
   },
-  "list-detail",
+  { presetName: "list-detail" },
 );
 
 /** M3 supporting-pane canonical layout: flexible main pane + fixed supporting pane (flippable) from expanded (840 px). */
@@ -288,7 +308,7 @@ export const supportingPane: LayoutDefinition<"main" | "supporting"> = buildLayo
     home: "main",
     shows: { two: "expanded" },
   },
-  "supporting-pane",
+  { presetName: "supporting-pane" },
 );
 
 /** Split-pane layout: two flexible panes with a centred spacer from medium (600 px). */
@@ -301,7 +321,7 @@ export const splitPane: LayoutDefinition<"primary" | "secondary"> = buildLayout(
     home: "primary",
     shows: { two: "medium" },
   },
-  "split-pane",
+  { presetName: "split-pane" },
 );
 
 /** M3 feed canonical layout: one flexible feed pane. */
@@ -310,7 +330,7 @@ export const feed: LayoutDefinition<"feed"> = buildLayout(
     panes: [{ name: "feed", width: "flex" }],
     home: "feed",
   },
-  "feed",
+  { presetName: "feed" },
 );
 
 /** Single-pane layout: one flexible main pane with no default accessible label. */
@@ -319,7 +339,7 @@ export const singlePane: LayoutDefinition<"main"> = buildLayout(
     panes: [{ name: "main", width: "flex" }],
     home: "main",
   },
-  "single-pane",
+  { presetName: "single-pane" },
 );
 
 /** Lookup table of the five stock presets by their string name. */
