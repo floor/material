@@ -16,8 +16,8 @@
 // - stylesheet changes -> `bun test test/styles`, `styles-package:check`,
 //   `combined-stylesheet-pins:check`, and `forced-colors-edges:check`;
 // - always -> `build` first, then `lint`, `ts:check`, `test:naming`, `test:types`,
-//   `tooling:check`, `ids:check`, `public-names:check`, `changelog:check`, and
-//   `bun test test/build`;
+//   `tooling:check`, `ids:check`, `public-names:check`, `prefix:check`,
+//   `commit-messages:check`, `changelog:check`, and `bun test test/build`;
 // - a check script the browser matrix does not name (STANDALONE_CHECK_SCRIPTS),
 //   including one a workflow runs directly -> its standalone check or the
 //   always-run suite that covers it.
@@ -273,6 +273,7 @@ const ALWAYS_CHECKS: readonly { check: string; reason: string }[] = [
   { check: "ids:check", reason: "always" },
   { check: "public-names:check", reason: "always" },
   { check: "prefix:check", reason: "always" },
+  { check: "commit-messages:check", reason: "always" },
   { check: "changelog:check", reason: "always" },
   { check: "bun test test/build", reason: "always" },
   { check: "bun run scripts/generate-adapters.ts --check", reason: "always" },
@@ -829,6 +830,9 @@ interface GuardComparison {
 
 const printCommand = (check: string, comparison?: GuardComparison): string => {
   if (!comparison) return check;
+  if (check === "commit-messages:check") {
+    return `bun run ${check} ${comparison.base}`;
+  }
   if (check === "changelog:check") {
     return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
   }
@@ -856,6 +860,7 @@ const STATIC_CHECKS: ReadonlySet<string> = new Set([
   "ids:check",
   "public-names:check",
   "prefix:check",
+  "commit-messages:check",
   "changelog:check",
   "matrix:provenance",
   "scripts/generate-adapters.ts --check",
@@ -901,7 +906,7 @@ export const guardKind = (check: string): GuardKind => {
   if (/^bun test(?:\s|$)/.test(normalized)) return "tests";
   const name = normalized.startsWith("bun run ") ? normalized.slice("bun run ".length).trim() : normalized;
   if (name === "build") return "build";
-  if (STATIC_CHECKS.has(name)) return "static";
+  if (STATIC_CHECKS.has(name) || name.startsWith("commit-messages:check ")) return "static";
   if (PACKAGE_CHECKS.has(name)) return "package";
   return "browser";
 };

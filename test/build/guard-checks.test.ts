@@ -81,6 +81,7 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
       "bun run scripts/generate-adapters.ts --check",
@@ -92,8 +93,18 @@ describe("scripts/guard-checks.ts", () => {
     const selected = byName(["AGENTS.md"]);
     expect(selected.get("test:types") ?? [], "test:types always").toContain("always");
     expect(selected.get("test:naming") ?? [], "test:naming always").toContain("always");
+    expect(selected.get("commit-messages:check") ?? [], "commit-messages:check always").toContain("always");
     expect(guardKind("bun run test:types")).toBe("static");
     expect(guardKind("bun run test:naming")).toBe("static");
+    const base = "a".repeat(40);
+    const head = "b".repeat(40);
+    const [pickRow] = guardPicks([{ check: "commit-messages:check", reasons: ["always"] }], { base, branch: "next", head });
+    expect(pickRow).toEqual({
+      command: `bun run commit-messages:check ${base}`,
+      kind: "static",
+      reason: "always",
+    });
+    expect(guardKind(pickRow!.command)).toBe("static");
   });
 
   test("#949 pre-upgrade stylesheet diff selects every *-server:check, *-adapters:check, and stylesheet checks", () => {
@@ -351,7 +362,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.get("slider:check")).toContain("package.json script slider:check changed");
     expect(map.has("carousel:check")).toBe(false);
     expect(map.has("matrix:provenance")).toBe(false);
-    expect(selected.length).toBe(14);
+    expect(selected.length).toBe(15);
   });
 
   test("package.json dependency change still selects the whole matrix", () => {
@@ -416,7 +427,7 @@ describe("scripts/guard-checks.ts", () => {
     expect(map.has("bun test test/build")).toBe(true);
     expect(map.has("bun test test/scripts")).toBe(true);
     expect(map.has("carousel:check")).toBe(false);
-    expect(selected.length).toBe(15);
+    expect(selected.length).toBe(16);
   });
 
   test("removing one component from a check in its manifest selects that check", async () => {
@@ -563,6 +574,7 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
       "bun run scripts/generate-adapters.ts --check",
@@ -584,6 +596,7 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
       "bun run scripts/generate-adapters.ts --check",
@@ -727,6 +740,7 @@ describe("scripts/guard-checks.ts", () => {
       "ids:check",
       "public-names:check",
       "prefix:check",
+      "commit-messages:check",
       "changelog:check",
       "bun test test/build",
       "bun run scripts/generate-adapters.ts --check",
