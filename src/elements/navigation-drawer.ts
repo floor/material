@@ -87,6 +87,8 @@ const declaredItems = (host: Element, tag: string, active: string | null, sectio
       item.active = id === active;
       item.href = child.getAttribute("href") ?? undefined;
     }
+    const expandOnActive = child.getAttribute("expand-on-active");
+    if (expandOnActive !== null) item.expandOnActive = expandOnActive !== "false";
     items.push(item);
   }
   return items;
@@ -180,6 +182,7 @@ export const createDrawerSpec = (name: string) => ({
     position: { type: "string", config: "position" },
     width: { type: "string", config: "width" },
     dense: { type: "boolean", config: "dense" },
+    "expand-on-active": { type: "boolean-value", config: "expandOnActive", default: false },
     // Read as the user asks to close (see `setup`): nothing to update
     "no-close-on-scrim-click": { type: "boolean", update: () => undefined },
     "no-close-on-escape": { type: "boolean", update: () => undefined },
@@ -277,6 +280,8 @@ export const navigationDrawerItemDeclaration = {
     expanded: { type: "boolean" },
     /** On a parent item: its header is a destination of its own (see `selectable` on the item config). */
     selectable: { type: "boolean" },
+    /** Overrides the drawer's `expand-on-active` for this section. */
+    "expand-on-active": { type: "boolean-value" },
     disabled: { type: "boolean" },
   },
 } as const;
