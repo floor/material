@@ -5,6 +5,9 @@
 
 $prefix: base.$prefix;
 
+// Internal @media utility breakpoint keys (sm/md/lg/xl) mapped to M3 widths.
+$-legacy-breakpoints: ('sm', 'md', 'lg', 'xl');
+
 // Hide element but keep it accessible to screen readers
 .#{$prefix}-sr-only {
   @include m.visually-hidden;
@@ -48,7 +51,7 @@ $prefix: base.$prefix;
 }
 
 // Responsive visibility utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
-@each $bp in v.$legacy-breakpoints {
+@each $bp in $-legacy-breakpoints {
   $value: v.breakpoint($bp);
 
   // Hide on and above a breakpoint

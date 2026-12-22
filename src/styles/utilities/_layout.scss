@@ -9,6 +9,10 @@
 $prefix: base.$prefix;
 $layout: '#{$prefix}-layout';
 
+// Internal @media utility breakpoint keys (sm/md/lg/xl) mapped to M3 widths.
+// M3 class names are reserved for container-query utilities.
+$-legacy-breakpoints: ('sm', 'md', 'lg', 'xl');
+
 // Common gap sizes for layout components
 $gap-sizes: (
   '0': 0,
@@ -259,7 +263,7 @@ $defaults: (
   }
   
   // Responsive width items
-  @each $bp in v.$legacy-breakpoints {
+  @each $bp in $-legacy-breakpoints {
     $width: v.breakpoint($bp);
     @for $i from 1 through 12 {
       > .#{$layout}__item--#{$bp}-#{$i} {
@@ -320,7 +324,7 @@ $defaults: (
   }
   
   // Responsive column counts
-  @each $bp in v.$legacy-breakpoints {
+  @each $bp in $-legacy-breakpoints {
     $width: v.breakpoint($bp);
     @for $i from 1 through 6 {
       &-#{$bp}-cols-#{$i} {
@@ -418,7 +422,7 @@ $defaults: (
   }
   
   // Responsive item spans
-  @each $bp in v.$legacy-breakpoints {
+  @each $bp in $-legacy-breakpoints {
     $width: v.breakpoint($bp);
     @for $i from 1 through 12 {
       > .#{$layout}__item--#{$bp}-span-#{$i} {
@@ -471,7 +475,7 @@ $defaults: (
 // ----------------------------------------
 
 // Hide on specific breakpoints
-@each $bp in v.$legacy-breakpoints {
+@each $bp in $-legacy-breakpoints {
   $width: v.breakpoint($bp);
   .#{$layout}--hide-#{$bp}-up {
     @media (min-width: $width) {

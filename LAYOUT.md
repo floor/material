@@ -4,7 +4,19 @@ Material 3 layout in `material` uses one source of breakpoint widths (`$breakpoi
 
 References (read 2026-12-22):
 - [Material 3 breakpoints overview](https://m3.material.io/foundations/layout/breakpoints/overview)
+- [Material 3 breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large and extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large)
+- [Material 3 grids and spacing](https://m3.material.io/foundations/layout/grids-spacing/overview)
 - [Material 3 scaffold panes](https://m3.material.io/foundations/layout/scaffold/panes)
+
+## Sass layout values
+
+`material/src/styles/abstract/variables` exposes the M3 layout measurements as `!default` Sass variables and lookup functions (used by `_scaffold.scss` and available to Sass consumers):
+
+| Symbol | Values | M3 source (read 2026-12-22) |
+| --- | --- | --- |
+| `$layout-margins` / `layout-margin($size)` | `compact`: `16px`, `medium` / `expanded` / `large` / `extra-large`: `24px` | [Breakpoints: compact](https://m3.material.io/foundations/layout/breakpoints/compact), [medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
+| `$pane-spacer` | `24px` | [Grids and spacing overview](https://m3.material.io/foundations/layout/grids-spacing/overview) |
+| `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 
 ## Breakpoint mixin (`m.breakpoint`)
 
@@ -60,6 +72,22 @@ The scaffold stylesheet (`material/styles/scaffold`) establishes three named `in
 Because the names stay identical at every depth, `@container mtrl-scaffold-pane (...)` inside a nested scaffold queries the inner pane, not the outer pane.
 
 **Enclosing frame contract:** When an app supplies its own enclosing frame and sets `--mtrl-scaffold-frame-container-type: normal` on the scaffold, that enclosing element must be an `inline-size` container named `mtrl-scaffold-frame` (`m-scaffold-frame` under `$prefix: 'm'`), because both the stock stylesheet and generated `paneWidthRules` eligibility queries target that container name.
+
+## Layouts as data
+
+`material/components/scaffold` exports `defineLayout`, `serializeLayout`, and the five frozen preset definitions alongside the kebab-case string names:
+
+| Preset export | Kebab attribute name | Panes |
+| --- | --- | --- |
+| `listDetail` | `"list-detail"` | `list`, `detail` |
+| `supportingPane` | `"supporting-pane"` | `main`, `supporting` |
+| `splitPane` | `"split-pane"` | `primary`, `secondary` |
+| `feed` | `"feed"` | `feed` |
+| `singlePane` | `"single-pane"` | `main` |
+
+- `createScaffold({ layout })`, `<m-scaffold>`, `renderScaffold`, and the React/Vue/Solid/Svelte wrappers accept either a kebab-case preset name or a `LayoutDefinition` value.
+- The `<m-scaffold layout="...">` HTML attribute keeps the kebab-case preset names (`"list-detail"`, `"supporting-pane"`, `"split-pane"`, `"feed"`, `"single-pane"`); `serializeLayout(def)` maps any preset back to its kebab name (and custom definitions to normalised JSON).
+- `defineLayout(input)` validates layout definitions strictly (no coercion); in step 1 it accepts the five presets and rejects custom definitions that cannot render yet.
 
 ## Public ruler custom properties
 
