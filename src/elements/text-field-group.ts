@@ -307,8 +307,11 @@ const textFieldGroupSpec = {
       const fromSlot = !activeRows && typeof slot.assignedElements === "function"
         ? slot.assignedElements({ flatten: true })
         : [];
-      const assigned = fromSlot.length > 0 ? fromSlot : Array.from(host.children);
-      const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
+      // The light children in order are the source of truth in both layouts:
+      // falling back from rows leaves stale row slot names on them, and the
+      // default slot then reports only the children without one.
+      const light = Array.from(host.children).filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const next = light.length > 0 ? light : fromSlot.filter((el): el is HTMLElement => el instanceof HTMLElement);
       const rowsKey = activeRows ? activeRows.join(",") : "";
       // A slotchange fired by our own slot assignments finds the layout
       // already built and skips the rebuild instead of running it twice.
