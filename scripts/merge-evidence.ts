@@ -564,6 +564,10 @@ const statusOf = async (compare: EvidenceInput["compare"], base: string, head: s
 
 const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
 
+/** Gated bases: the vendored rules plus any patch release branch `release/X.Y.Z`. */
+export const isGatedBase = (base: string, rules: Pick<MergeEvidenceRules, "bases">): boolean =>
+  rules.bases.includes(base) || RELEASE_HEAD_RE.test(base);
+
 /**
  * The commits a release PR into main is judged by when GitHub cannot list them all, or null
  * for every other PR. A release carries all of next since the last one, often more than the
@@ -594,7 +598,8 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
 
   if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
   if (pull.draft) gaps.push("PR is a draft");
-  if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
+  const releaseBase = RELEASE_HEAD_RE.test(pull.base.ref);
+  if (!isGatedBase(pull.base.ref, rules)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
   const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
@@ -838,9 +843,11 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     }
   }
 
-  const lane = outsidePr
+  const computedLane = outsidePr
     ? derivedLane
     : (loggedLane === "fast" || loggedLane === "core" ? stricterLane(derivedLane, loggedLane) : undefined);
+  // A release branch carries the same two-lab signature requirement as a core lane.
+  const lane = releaseBase && computedLane !== undefined ? "core" : computedLane;
 
   let reviewerLabs: string[] = [];
   if (!outsidePr) {
