@@ -291,6 +291,8 @@ const textFieldGroupSpec = {
       observers.push(shadowObserver);
     };
 
+    let lastRowsKey: string | undefined;
+
     const rebind = (): void => {
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
@@ -298,7 +300,6 @@ const textFieldGroupSpec = {
 
       const rows = currentRows();
       const activeRows = rows && rows.reduce((a, b) => a + b, 0) === host.children.length ? rows : undefined;
-      buildRowSlots(activeRows);
       // With rows active the default slot is hidden and children carry slot
       // names, so assignedElements on it would come back empty; the light
       // children in order are the source of truth in both layouts. Where slot
@@ -308,24 +309,36 @@ const textFieldGroupSpec = {
         : [];
       const assigned = fromSlot.length > 0 ? fromSlot : Array.from(host.children);
       const next = assigned.filter((el): el is HTMLElement => el instanceof HTMLElement);
-      if (rowSlots.length && activeRows) {
-        let index = 0;
-        activeRows.forEach((count, r) => {
-          for (let c = 0; c < count; c++) {
-            const el = next[index++];
-            if (el) el.setAttribute("slot", `row-${r}`);
+      const rowsKey = activeRows ? activeRows.join(",") : "";
+      // A slotchange fired by our own slot assignments finds the layout
+      // already built and skips the rebuild instead of running it twice.
+      const layoutUnchanged = lastRowsKey !== undefined
+        && rowsKey === lastRowsKey
+        && next.length === tracked.length
+        && next.every((el, i) => el === tracked[i]);
+      if (!layoutUnchanged) {
+        buildRowSlots(activeRows);
+        if (rowSlots.length && activeRows) {
+          let index = 0;
+          activeRows.forEach((count, r) => {
+            for (let c = 0; c < count; c++) {
+              const el = next[index++];
+              const want = `row-${r}`;
+              if (el && el.getAttribute("slot") !== want) el.setAttribute("slot", want);
+            }
+          });
+        } else {
+          for (const el of next) {
+            if (el.getAttribute("slot")?.startsWith("row-")) el.removeAttribute("slot");
           }
-        });
-      } else {
-        for (const el of next) {
-          if (el.getAttribute("slot")?.startsWith("row-")) el.removeAttribute("slot");
         }
-      }
 
-      for (const prev of tracked) {
-        if (!next.includes(prev)) clearCorners(prev);
+        for (const prev of tracked) {
+          if (!next.includes(prev)) clearCorners(prev);
+        }
+        tracked = next;
+        lastRowsKey = rowsKey;
       }
-      tracked = next;
 
       if (typeof MutationObserver === "function") {
         for (const child of tracked) {
@@ -351,6 +364,13 @@ const textFieldGroupSpec = {
     syncHandlers.set(host, sync);
     rebindHandlers.set(host, rebind);
     slot.addEventListener("slotchange", rebind);
+    // With rows active the children sit in the named row slots, so the
+    // default slot's slotchange no longer fires on child changes; watching
+    // the host's childList keeps remove/reorder/append reaching rebind().
+    const hostObserver = typeof MutationObserver === "function"
+      ? new MutationObserver(() => rebind())
+      : undefined;
+    if (hostObserver) hostObserver.observe(host, { childList: true });
     rebind();
 
     return () => {
@@ -359,6 +379,7 @@ const textFieldGroupSpec = {
       rebindHandlers.delete(host);
       disconnectNameObservers(host);
       slot.removeEventListener("slotchange", rebind);
+      hostObserver?.disconnect();
       for (const observer of observers) observer.disconnect();
       observers.length = 0;
       for (const child of tracked) clearCorners(child);
