@@ -696,6 +696,7 @@
     "base-elements:check": "bunx --bun playwright test browser-checks/base-elements.pw.ts",
     "component-sheets:check": "bunx --bun playwright test browser-checks/component-sheets.pw.ts",
     "density:check": "bunx --bun playwright test browser-checks/density.pw.ts",
+    "m3-breakpoints:check": "bunx --bun playwright test browser-checks/m3-breakpoints.pw.ts",
     "theme-root-scope:check": "bunx --bun playwright test browser-checks/theme-root-scope.pw.ts",
     "theme-runtime:check": "bunx --bun playwright test browser-checks/theme-runtime.pw.ts",
     "theme-roles:check": "bunx --bun playwright test browser-checks/theme-roles.pw.ts",
@@ -980,7 +981,8 @@
     "scaffold-reflow:check": "bunx --bun playwright test browser-checks/scaffold-reflow.pw.ts",
     "scaffold-nav-swap:check": "bunx --bun playwright test browser-checks/scaffold-nav-swap.pw.ts",
     "scaffold-nested:check": "bunx --bun playwright test browser-checks/scaffold-nested.pw.ts",
-    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts"
+    "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
+    "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts"
   },
   "repository": {
     "type": "git",

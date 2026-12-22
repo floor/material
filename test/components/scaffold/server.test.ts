@@ -96,7 +96,8 @@ describe("one attribute snapshot for the host and the tree", () => {
     expect(markup).toContain('two-pane-min-width="560" fixed-pane-width="216"');
     expect(markup).toContain('<style data-scaffold-widths="560-216">');
     expect(markup).toContain('data-supporting="trailing" data-scaffold-widths="560-216"');
-    expect(markup.match(/@container\(width>=560px\)/g)).toHaveLength(2);
+    expect(markup.match(/@container mtrl-scaffold-frame \(width>=560px\)/g)).toHaveLength(1);
+    expect(markup.match(/@container mtrl-scaffold-panes \(width>=560px\)/g)).toHaveLength(1);
   });
 
   test("invalid dimensions use the stock layout", () => {

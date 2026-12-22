@@ -1,0 +1,104 @@
+# Layout
+
+Material 3 layout in `material` uses one source of breakpoint widths (`$breakpoints`), two CSS primitives (`m.breakpoint()` and named scaffold containers), and one layout component (`createScaffold` / `<m-scaffold>`).
+
+References (read 2026-12-22):
+- [Material 3 breakpoints overview](https://m3.material.io/foundations/layout/breakpoints/overview)
+- [Material 3 scaffold panes](https://m3.material.io/foundations/layout/scaffold/panes)
+
+## Breakpoint mixin (`m.breakpoint`)
+
+`@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+// Default ($of: pane): queries the scaffold pane by name so two ~400 px panes
+// in an expanded window each lay out as compact, and an unnamed container
+// (such as a card) in between does not intercept the query. With no pane above,
+// nothing matches and the compact form applies.
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+
+  @include m.breakpoint(medium) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+// Frame form ($of: frame): query the scaffold frame explicitly from inside a pane.
+.banner {
+  @include m.breakpoint(expanded, $of: frame) {
+    display: flex;
+  }
+}
+
+// Viewport form ($of: viewport): @media (width >= ...) for layouts without a container root.
+.page-shell {
+  @include m.breakpoint(large, $of: viewport) {
+    max-width: 1200px;
+  }
+}
+```
+
+- **Default (`$of: pane`)**: emits `@container mtrl-scaffold-pane (width >= <width>)` (`m-scaffold-pane` under `$prefix: 'm'`).
+- **Frame / pane area (`$of: frame` / `$of: panes`)**: emits `@container mtrl-scaffold-frame (...)` or `@container mtrl-scaffold-panes (...)`.
+- **Custom named container (`$of: <name>`)**: emits `@container <name> (width >= <width>)`.
+- **Viewport (`$of: viewport`)**: emits `@media (width >= <width>)`. Accepts both the five M3 names and the legacy `xs`/`sm`/`md`/`lg`/`xl` viewport aliases. Use only where there is no layout container root.
+- Container queries accept only the five M3 size classes (`compact`, `medium`, `expanded`, `large`, `extra-large`); passing `xs`/`sm`/`md`/`lg`/`xl` or `$of: container` is a compile-time `@error`.
+
+## Named scaffold containers
+
+The scaffold stylesheet (`material/styles/scaffold`) establishes three named `inline-size` containers with the same names at every depth (including nested scaffolds):
+
+| Element | Container name (default prefix) | Container name (`$prefix: 'm'`) | `container-type` |
+| --- | --- | --- | --- |
+| Scaffold frame (`.mtrl-scaffold`) | `mtrl-scaffold-frame` | `m-scaffold-frame` | `inline-size` (overridable via `--mtrl-scaffold-frame-container-type`) |
+| Pane area (`.mtrl-scaffold__panes`) | `mtrl-scaffold-panes` | `m-scaffold-panes` | `inline-size` |
+| Every pane (`.mtrl-scaffold__pane`) | `mtrl-scaffold-pane` | `m-scaffold-pane` | `inline-size` |
+
+Because the names stay identical at every depth, `@container mtrl-scaffold-pane (...)` inside a nested scaffold queries the inner pane, not the outer pane.
+
+## Public ruler custom properties
+
+The scaffold publishes its layout rulers as CSS custom properties on its frame, regions, and panes. Under the opt-in `m-` prefix (`$prefix: 'm'`), replace `--mtrl-scaffold-` with `--m-scaffold-`.
+
+| Custom property | Scope | Meaning |
+| --- | --- | --- |
+| `--mtrl-scaffold-margin-start` | Frame regions & area | Leading inline margin (`16px` compact, `24px` medium+ by default; `margins: "compact"` and `"wide"` are library density steps) |
+| `--mtrl-scaffold-margin-end` | Frame regions & area | Trailing inline margin |
+| `--mtrl-scaffold-spacer` | Frame | Gap between adjacent panes (`24px`) |
+| `--mtrl-scaffold-columns` | Frame regions & area | Frame column count (`4`, `8`, or `12`) |
+| `--mtrl-scaffold-size` | Area | Active frame size class (`compact`, `medium`, `expanded`, `large`, `extra-large`) |
+| `--mtrl-scaffold-pane-columns` | Each pane | Column count allocated to that pane |
+| `--mtrl-scaffold-content-gutter` | Each pane | Gutter width inside the pane (defaults to `--mtrl-scaffold-spacer`) |
+| `--mtrl-scaffold-safe-top`, `-bottom`, `-left`, `-right` | Frame | Physical safe-area insets (read override inputs below, falling back to `env(safe-area-inset-*, 0px)`) |
+| `--mtrl-scaffold-safe-area-top`, `-bottom`, `-left`, `-right` | Input (inherited) | App-supplied overrides for the physical safe-area rulers |
+| `--mtrl-scaffold-safe-start`, `-end` | Frame (`measureRulers: true`) | Measured logical inline safe-area insets |
+| `--mtrl-scaffold-bar-top`, `-bottom` | Frame (`measureRulers: true`) | Measured heights of the full-width top and bottom bars |
+| `--mtrl-scaffold-rail-edge` | Frame (`measureRulers: true`) | Measured leading rail width; use `var(--mtrl-scaffold-rail-edge, 0px)` before the first sample |
+| `--mtrl-scaffold-title-ruler` | Frame regions & area | `calc(var(--mtrl-scaffold-rail-edge, 0px) + var(--mtrl-scaffold-margin-start))` |
+| `--mtrl-scaffold-pane-width` | Each pane (`measureRulers: true`) | Measured pane inline width in CSS pixels |
+
+## What the scaffold owns and leaves alone
+
+**What the scaffold owns:**
+- The grid of regions (`top`, `bottom`, `leading`, `trailing`, `top-rail`, `bottom-rail`) and pane-scoped bars (`paneBars` / `setPaneBar`).
+- How many panes show (1 to 3) and which pane is visible when fewer fit.
+- Focus movement when a visible pane hides.
+- The opt-in drag handle (`resizable`), snap anchors, and resize modes (the library stores nothing).
+- Safe-area insets (`safeAreas`) and publishing the ruler custom properties above.
+
+**What the scaffold leaves alone:**
+- Content adaptation inside each pane: use `m.breakpoint()` / `@container` against the pane container.
+- Navigation components: bars and rails sit in regions as children; only the opt-in `createAdaptiveNavigation` subpath imports them.
+- Drawers and overlays: the scaffold has no drawer region; a modal navigation rail or sheet floats over the frame.
+- Application state and persistence: the app owns routing history and any persisted pane width.
+
+## Server rendering rule
+
+The server does not know the client's viewport or container width. Therefore:
+
+1. **Render every region and pane in the server markup.** Container queries in the stylesheet choose which regions and panes show at first paint, with no script deciding the initial layout (`renderScaffold` in `material/components/scaffold/server` upgrades in place).
+2. **Never branch a server or initial client render on size class.** `material` intentionally exports no breakpoint hook or reactive store for rendering, because doing so causes hydration mismatches and a second paint.
+3. **Use `getSize()` and `sizechange` only for behaviour after mount** (for example, analytics, focus adjustments, or imperative side effects once the element is live in the browser).
