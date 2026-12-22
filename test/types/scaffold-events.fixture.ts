@@ -137,14 +137,14 @@ const freshListDetail = defineLayout({
   panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
   home: "list",
 });
-// @ts-expect-error bare adapter props accept a preset, not a custom definition
 const bareReactProps: ReactProps<typeof ReactScaffold> = {
+  // @ts-expect-error bare adapter props accept a preset, not a custom definition
   layout: freshListDetail,
   ref: r => { if (r) r.layout.toUpperCase(); },
 };
 void bareReactProps;
-// @ts-expect-error bare adapter props accept a preset, not a custom definition
 const bareSolidProps: SolidComponentProps<typeof SolidScaffold> = {
+  // @ts-expect-error bare adapter props accept a preset, not a custom definition
   layout: freshListDetail,
   ref: el => { if (el) el.layout.toUpperCase(); },
 };

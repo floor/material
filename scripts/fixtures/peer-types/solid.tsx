@@ -48,8 +48,8 @@ const freshListDetail = defineLayout({
   panes: [{ name: "list", width: "fixed" }, { name: "detail", width: "flex" }],
   home: "list",
 });
-// @ts-expect-error bare props accept a preset, not a custom definition
 export const bareCustomProps: ComponentProps<typeof Scaffold> = {
+  // @ts-expect-error bare props accept a preset, not a custom definition
   layout: freshListDetail,
   ref: el => { if (el) el.layout.toUpperCase(); },
 };
