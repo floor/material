@@ -100,10 +100,10 @@ export interface GuardInput {
 }
 
 const MATRIX_RECORD_READ_PATTERN =
-  `["'\`]([^"'\`]*/)?conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(^|[^A-Za-z0-9_])(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*(<[^>]+>)?[[:space:]]*\\(`;
+  `["'\`]((\\.\\./)+|\\./)?conformance/matrix(/|["'\`])|["']conformance["'][[:space:]]*,[[:space:]]*["']matrix["']|(^|[^A-Za-z0-9_])(readMatrix|readComponentRecords|readMatrixIndex)[[:space:]]*(<[^>]+>)?[[:space:]]*\\([[:space:]]*(resolve[[:space:]]*\\([[:space:]]*import\\.meta\\.dir|process\\.cwd\\(\\))`;
 
 const MATRIX_RECORD_READ_RE =
-  /["'`](?:[^"'`\n]*\/)?conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*(?:<[^>]+>)?\s*\(/;
+  /["'`](?:(?:\.\.\/)+|\.\/)?conformance\/matrix(?:\/|["'`])|["']conformance["']\s*,\s*["']matrix["']|\b(?:readMatrix|readComponentRecords|readMatrixIndex)\s*(?:<[^>]+>)?\s*\(\s*(?:resolve\s*\(\s*import\.meta\.dir|process\.cwd\(\))/;
 
 /**
  * Discover test files outside `test/build/` (which `ALWAYS_CHECKS` already runs)

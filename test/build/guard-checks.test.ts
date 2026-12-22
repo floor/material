@@ -1571,6 +1571,15 @@ describe("scripts/guard-checks.ts", () => {
     ]) {
       expect(matrixReaders, `missing live matrix reader ${required}`).toContain(required);
     }
+    for (const excluded of [
+      "test/scripts/gradient-state-layer-probe.test.ts",
+      "test/scripts/matrix-comparable.test.ts",
+      "test/scripts/matrix-inputs.test.ts",
+      "test/scripts/matrix-limit-citation.test.ts",
+      "test/scripts/check-matrix-provenance.test.ts",
+    ]) {
+      expect(matrixReaders, `unexpected non-reader ${excluded}`).not.toContain(excluded);
+    }
     expect(matrixReaders.some((f) => f.startsWith("test/build/"))).toBe(false);
 
     const matrixDiff = selectGuardChecks({
