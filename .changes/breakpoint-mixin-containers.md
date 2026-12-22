@@ -1,3 +1,3 @@
 Section: Added
 
-**Scaffold**: Added m.breakpoint() ($of: panes) and frame mtrl-scaffold-frame, pane area mtrl-scaffold-panes, pane mtrl-scaffold-pane containers. (#2096)
+**Scaffold**: Added m.breakpoint() (default $of: pane; $of: panes = area) and mtrl-scaffold-frame, mtrl-scaffold-panes, mtrl-scaffold-pane containers. (#2096)
