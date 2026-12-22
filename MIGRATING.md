@@ -4,6 +4,34 @@ This guide covers `mtrl` applications moving to `material` 3, checked against th
 
 Changes below took effect in **3.0.0**, unless another version is stated. Canonical names often existed alongside deprecated names in 0.10.x; material 3 removes the aliases. Search application code, templates, styles, saved theme settings, and generated markup.
 
+## Upgrading to 3.23.0
+
+### Breakpoints
+
+Responsive breakpoints and utilities (`_layout.scss`, `_visibility.scss`, `_spacing.scss`) now use Material 3 window size classes (`compact` 0, `medium` 600 px, `expanded` 840 px, `large` 1200 px, `extra-large` 1600 px). The `xs`/`sm`/`md`/`lg`/`xl` aliases stay, and `md`/`lg`/`xl` move from `960`/`1280`/`1920` px to `840`/`1200`/`1600` px.
+
+#### Keep the old widths
+
+Prebuilt CSS (`material/styles.css`, `material/styles/utilities.css`) uses the M3 values. Sass users who need the previous widths can configure `$breakpoints` before loading the stylesheets, since the map is `!default`:
+
+```scss
+@use "material/src/styles/abstract/variables" with (
+  $breakpoints: (
+    "compact": 0,
+    "medium": 600px,
+    "expanded": 960px,
+    "large": 1280px,
+    "extra-large": 1920px,
+    "xs": 0,
+    "sm": 600px,
+    "md": 960px,
+    "lg": 1280px,
+    "xl": 1920px,
+  )
+);
+@use "material/src/styles/main";
+```
+
 ## Upgrading to 3.18.0
 
 ### Themes
