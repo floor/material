@@ -1,7 +1,7 @@
 import { camelize, createStaticVNode, defineComponent, h, onMounted, shallowRef, type DefineSetupFnComponent } from "vue";
 import "material/elements/css/scaffold";
 import { defineScaffold, scaffoldPageRules, scaffoldSpec, type ScaffoldAdapterSpec, type ScaffoldElement, type ScaffoldLayoutExtra } from "../components/scaffold/element";
-import { serializeLayout, type LayoutDefinition } from "../components/scaffold/layouts";
+import { serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "../components/scaffold/layouts";
 import type { scaffoldRoot } from "../components/scaffold/server";
 import type { ScaffoldPane } from "../components/scaffold/types";
 import { describe, getPrefix, isBrowser, toAttribute } from "../elements/adapter";
@@ -20,7 +20,7 @@ type ScaffoldInstance<Name extends string, Layout = unknown> = InstanceType<Scaf
   & Exposed<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
 type ScaffoldComponent = {
   new <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldViewProps<Name, Layout>): ScaffoldInstance<Name, Layout>;
-  new (props: ScaffoldViewProps<ScaffoldPane>): ScaffoldInstance<ScaffoldPane>;
+  new (props: ScaffoldViewProps<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>): ScaffoldInstance<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
 };
 type Writer = {
   root: typeof scaffoldRoot;
