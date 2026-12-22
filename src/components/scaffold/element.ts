@@ -302,7 +302,7 @@ export type ScaffoldPaneChangeEvent<Name extends string = ScaffoldPane> = Custom
 export type ScaffoldSizeChangeEvent = CustomEvent<{ size: ScaffoldSize }>;
 export type ScaffoldPaneResizeEvent = CustomEvent<ScaffoldPaneResizeDetail>;
 
-export interface ScaffoldElement<Name extends string = string> extends HTMLElement {
+export interface ScaffoldElement<Name extends string = ScaffoldPane> extends HTMLElement {
   /** The preset name or layout definition, reflected by the `layout` attribute. */
   get layout(): ScaffoldLayout | LayoutDefinition<Name>;
   set layout(value: ScaffoldLayout | LayoutDefinition<Name>);
@@ -310,9 +310,9 @@ export interface ScaffoldElement<Name extends string = string> extends HTMLEleme
   pane: Name;
   /** The side of the supporting pane. The `supporting-position` attribute. */
   supportingPosition: Side;
-  /** The optional frame threshold in CSS pixels. */
+  /** Optional preset frame threshold in CSS pixels. Custom layouts set `shows.two`. */
   twoPaneMinWidth: number | undefined;
-  /** The optional fixed pane width in CSS pixels. */
+  /** Optional preset fixed width in CSS pixels. Custom layouts set a pane's `width`. */
   fixedPaneWidth: number | undefined;
   /** Whether the drag handle is enabled. */
   resizable: boolean;
@@ -1126,7 +1126,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
     }
 
     #labelCell(cell: HTMLElement, name: string): void {
-      labelPane(cell, this.#paneLabel(name));
+      const label = this.#paneLabel(name);
+      if (this.#plan.preset && !this.#plan.unnamed) cell.setAttribute("aria-label", label ?? "");
+      else labelPane(cell, label);
     }
 
     /** Adds the rail regions to a tree an older server wrote without them. */
@@ -1299,7 +1301,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           beside: () => this.#filled("leading") || this.#filled("trailing"),
           ask: (pane, from) => fire("panerequest", { pane, from }, true),
           // The host says what is true when it becomes true: before focus moves
-          // and apart from any report. With no `pane` attribute the first pane
+          // and apart from any report. With no `pane` attribute the home pane
           // is what the host already says.
           selected: (pane) => {
             if ((this.getAttribute("pane") ?? this.#plan.home) !== pane) this.#reflect("pane", pane);

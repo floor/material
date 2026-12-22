@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import * as sass from "sass";
 import { defineLayout, type LayoutPaneAdapt, type LayoutPaneWidth } from "../src/components/scaffold";
-import type { ScaffoldElement } from "../src/components/scaffold/element";
+import type { ScaffoldElement as ElementWithLayout } from "../src/components/scaffold/element";
 import { renderScaffold } from "../src/components/scaffold/server";
 import { registerStyles } from "../src/elements/styles";
 import { engines, expect, test, type Page } from "./fixtures";
@@ -19,6 +19,7 @@ declare global {
 }
 
 const root = resolve(import.meta.dir, "..");
+type ScaffoldElement = ElementWithLayout<string>;
 const pane = (name: string) => `<div slot="${name}"><input aria-label="${name}"><div style="height:900px"></div></div>`;
 const pair = (width: LayoutPaneWidth, min = 620) => defineLayout({
   panes: [{ name: "detail", width }, { name: "constructor", width: "flex" }],

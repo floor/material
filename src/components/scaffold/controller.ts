@@ -26,6 +26,8 @@ export const PANES: Record<ScaffoldLayout, ScaffoldPane[]> = Object.fromEntries(
 
 const SIZES: ScaffoldSize[] = ["compact", "medium", "expanded", "large", "extra-large"];
 const geometryByRoot = new WeakMap<HTMLElement, LayoutGeometry>();
+const samePanes = (before: readonly string[], after: readonly string[]): boolean =>
+  before.length === after.length && after.every(name => before.includes(name));
 
 export const geometryOf = (root: HTMLElement): LayoutGeometry | undefined => geometryByRoot.get(root);
 
@@ -243,12 +245,16 @@ export const createController = <Name extends string>(
   };
 
   const apply = (next: Name, report = false): void => {
+    // A silent write advances the visibility sample only when the old
+    // selection still renders what the observer last saw. A width change
+    // already in progress is reported by the observer with the new selection.
+    const updateSample = !reportingWidth && lastVisible !== null && laidOut() && (report || samePanes(lastVisible, visible()));
     selected = next;
     // The first selection change enables the entering pane's transition.
     root.setAttribute("data-moved", "");
     writeSelection(next);
     const shown = report ? visible() : undefined;
-    if (!reportingWidth && lastVisible && laidOut()) {
+    if (updateSample) {
       lastVisible = shown ?? visible();
       if (shown) {
         const style = getComputedStyle(state);
@@ -469,8 +475,7 @@ export const createController = <Name extends string>(
         const pane = selected;
         const previousSize = lastSize;
         const shown = visible();
-        const previous = lastVisible;
-        const changed = previous !== null && (shown.length !== previous.length || shown.some(name => !previous.includes(name)));
+        const changed = lastVisible !== null && !samePanes(lastVisible, shown);
         lastVisible = shown;
         lastSize = size;
         lastFit = fit;

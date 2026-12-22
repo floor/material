@@ -135,9 +135,9 @@ export interface ScaffoldConfig<Pane extends string = ScaffoldPane> {
   pane?: NoInfer<Pane>;
   /** Where the supporting pane sits in `supporting-pane`. @default "trailing" */
   supportingPosition?: "leading" | "trailing";
-  /** Frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 (600 for `split-pane`) */
+  /** Preset frame width that allows two panes, in whole CSS pixels from 1 to 10000. @default 840 (600 for `split-pane`) */
   twoPaneMinWidth?: number;
-  /** Fixed pane width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size; ignored in `split-pane`. */
+  /** Preset fixed width in whole CSS pixels from 1 to 10000. Defaults to 360 or 412 by frame size. */
   fixedPaneWidth?: number;
   /** Margin ruler density. @default "standard" */
   margins?: ScaffoldMargins;
