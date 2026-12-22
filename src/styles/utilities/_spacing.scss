@@ -5,6 +5,9 @@
 
 $prefix: base.$prefix;
 
+// Internal @media utility breakpoint keys (sm/md/lg/xl) mapped to M3 widths.
+$-legacy-breakpoints: ('sm', 'md', 'lg', 'xl');
+
 // Spacing scale
 $spacing-scale: (
   '0': 0,
@@ -106,7 +109,7 @@ $spacing-scale: (
 }
 
 // Responsive margin utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
-@each $bp in v.$legacy-breakpoints {
+@each $bp in $-legacy-breakpoints {
   @media (min-width: v.breakpoint($bp)) {
     @each $key, $value in (
       '0': 0,

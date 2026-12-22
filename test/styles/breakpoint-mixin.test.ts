@@ -134,4 +134,29 @@ describe('scaffold named containers and named queries', () => {
     expect(rules).toContain('@container mtrl-scaffold-frame (width>=760px)');
     expect(rules).toContain('@container mtrl-scaffold-panes (width>=644px)');
   });
+
+  test('abstract/variables keeps M3 layout tokens public and does not expose $legacy-breakpoints', () => {
+    const css = compile(`
+      @use 'abstract/variables' as v;
+      .probe {
+        --margin-compact: #{v.layout-margin('compact')};
+        --margin-medium: #{v.layout-margin('medium')};
+        --spacer: #{v.$pane-spacer};
+        --fixed-expanded: #{v.pane-fixed-width('expanded')};
+        --fixed-large: #{v.pane-fixed-width('large')};
+      }
+    `);
+    expect(css).toContain('--margin-compact: 16px');
+    expect(css).toContain('--margin-medium: 24px');
+    expect(css).toContain('--spacer: 24px');
+    expect(css).toContain('--fixed-expanded: 360px');
+    expect(css).toContain('--fixed-large: 412px');
+
+    expect(() =>
+      compile(`
+        @use 'abstract/variables' as v with ($legacy-breakpoints: ('sm'));
+        .probe { content: ""; }
+      `),
+    ).toThrow(/was not declared with !default|not defined/i);
+  });
 });
