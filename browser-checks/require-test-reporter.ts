@@ -8,7 +8,7 @@ export default class RequireTestReporter implements Reporter {
     if (result.status !== "skipped") this.ranTest = true;
   }
 
-  onEnd(result: FullResult): { status: "failed" } | undefined {
+  async onEnd(result: FullResult): Promise<{ status: "failed" } | undefined> {
     if (result.status !== "passed" || this.ranTest || process.argv.includes("--list")) return;
     console.error("Playwright selected no tests that ran.");
     return { status: "failed" };
