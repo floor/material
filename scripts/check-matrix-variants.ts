@@ -36,7 +36,6 @@ const axes: Readonly<Record<string, readonly (readonly string[])[]>> = {
   "navigation-rail": [["collapsed", "expanded"], ["baseline", ...direction]],
   progress: [["circular", "linear"]],
   search: [["contained", "divided"], ["docked", "fullscreen"]],
-  select: [treatment],
   "side-sheet": [presentation],
   slider: [size, direction],
   "split-button": [size, treatment],
