@@ -28,6 +28,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import ts from "typescript";
+import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
+import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, elementIndex, hostGroups, QUEUED_BRANCH, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
@@ -50,8 +52,6 @@ export interface GuardPick {
   /** The selector's reasons, joined as in the printed line. */
   reason: string;
 }
-
-type BrowserEngine = "chromium" | "firefox" | "webkit";
 
 const FIXED_BROWSER_ENGINES = new Map<string, BrowserEngine>([
   ["carousel-layout-padding-chromium:check", "chromium"],
@@ -907,7 +907,8 @@ export function guardJobs(
     const jobEngines = guardKind(check) === "browser"
       ? new Set([...(fixed ? [fixed] : engines), ...required])
       : [null];
-    return [...jobEngines].map(engine => ({ check, command, engine }));
+    const specs = browserSpecs(check, command, scripts[check]);
+    return [...jobEngines].map(engine => ({ check, command, engine, ...(engine && specs ? { specs } : {}) }));
   });
 }
 
