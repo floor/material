@@ -1550,4 +1550,10 @@ describe("scripts/guard-checks.ts", () => {
     );
     expect(docsOnly.has("touch-selection:check")).toBe(false);
   });
+
+  test("a changed browser-checks/*.pw.ts beside a shared file still picks its check on the merge path", () => {
+    const selected = byName(["package.json", "browser-checks/motion-spring.pw.ts"]);
+    expect(selected.has("motion-spring:check")).toBe(true);
+    expect(selected.get("motion-spring:check")).toContain("changed browser check beside a shared file (browser-checks/motion-spring.pw.ts)");
+  });
 });

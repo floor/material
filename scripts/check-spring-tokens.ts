@@ -679,6 +679,15 @@ async function assertInventory(): Promise<void> {
       assert.match(code, THROUGH_ACCESSOR, `${file} reads a spring outside the accessor: ${line.trim()}`);
     }
   }
+  // Standard spring keys must be caught when read outside the accessor.
+  for (const rawLine of [
+    "transition: rotate map.get($motion, 'spring-standard-fast-spatial-duration');",
+    "transition: rotate map.get($motion, 'spring-standard-default-spatial-easing');",
+    "transition: rotate map.get($motion, 'spring-standard-slow-spatial-duration');",
+  ]) {
+    assert(SPRING_KEY.test(rawLine), `SPRING_KEY missed standard spring key: ${rawLine}`);
+    assert(!THROUGH_ACCESSOR.test(rawLine), `THROUGH_ACCESSOR should reject raw read: ${rawLine}`);
+  }
   const runtime: string[] = [];
   for (const file of await walk("src", ".ts")) {
     const text = await readFile(file, "utf8");
