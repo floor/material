@@ -540,14 +540,14 @@ try {
   const recordClick = async (mode: "tall" | "short") => {
     await page.evaluate((m) => {
       const state = window as unknown as PageState;
-      state.sheet?.destroy();
+      state.sheet?.destroy?.();
       document.body.innerHTML = "";
       state.ends = 0;
       const content = m === "tall"
         ? Array.from({ length: 24 }, (_, i) => `<p style="margin:8px 0">Line ${i + 1}</p>`).join("")
         : `<p style="margin:0 0 12px">Short demo content.</p><div><button>Cancel</button><button>OK</button></div>`;
       const sheet = state.createBottomSheet({ title: "Demo", content, dragHandle: true });
-      sheet.on("dragEnd", () => { state.ends += 1; });
+      sheet.on?.("dragEnd", () => { state.ends += 1; });
       document.body.append(sheet.element);
       state.sheet = sheet;
       sheet.open();
