@@ -4,7 +4,8 @@
   heap-budgets [chromium]: heap-budgets:check
   heap-budgets-retention [chromium]: heap-budgets-retention:check
   adapters [chromium]: svelte-ssr:check vue-ssr:check solid-ssr:check
-  components-a [chromium firefox webkit]: core:check carousel:check
+  components-a [chromium firefox webkit]: core:check
+  components-a-interactions [chromium firefox webkit]: carousel:check
   carousel-behaviour-a [chromium]: carousel-behaviour-a:check
   carousel-behaviour-b [chromium]: carousel-behaviour-b:check
   carousel-behaviour-keys [firefox webkit]: carousel-behaviour-keys:check
@@ -20,7 +21,8 @@
   carousel-fluid [chromium]: carousel-fluid-sweep:check
   carousel-fluid-firefox [firefox]: carousel-fluid-sweep-firefox:check
   carousel-fluid-webkit [webkit]: carousel-fluid-sweep-webkit:check
-  components-b [chromium webkit]: consumer:check touch-selection:check
+  components-b [chromium webkit]: consumer:check
+  components-b-interactions [chromium webkit]: touch-selection:check
   zoom-shadow [chromium firefox webkit]: zoom-shadow:check
   styles [chromium]: preupgrade:check
   ssr-a [chromium]: ssr:check:a
