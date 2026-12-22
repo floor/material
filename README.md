@@ -117,7 +117,7 @@ If your in-flow layout styles or measures the host box itself, also set `display
   explains how to load only the factories and styles you use.
 - [Markup and sanitizing](https://md3.io/develop/markup/) explains how to handle HTML from users
   or a CMS. [Application icons](https://md3.io/develop/architecture/#application-icons) covers icons.
-- [Layout](LAYOUT.md) covers `m.breakpoint()`, named scaffold containers, public ruler custom
+- [Layout](https://github.com/floor/material/blob/main/LAYOUT.md) covers `m.breakpoint()`, named scaffold containers, public ruler custom
   properties, and the server rendering rule.
 - [Scaffold in a small frame](https://md3.io/develop/scaffold/#a-small-one) shows how to use
   the scaffold inside part of a page.
