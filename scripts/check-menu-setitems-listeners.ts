@@ -82,7 +82,14 @@ assert.ok(bundle.success, String(bundle.logs));
 const entryName = bundle.outputs.map((output) => basename(output.path)).find((name) => name.startsWith("menu-setitems-listeners-fixture"));
 assert.ok(entryName, "the build produced no entry chunk");
 
-const OPTIONS = Array.from({ length: 18 }, (_, i) => ({
+type CheckOption = {
+  id: string;
+  text: string;
+  icon?: string;
+  hasSubmenu?: boolean;
+  submenu?: Array<{ id: string; text: string }>;
+};
+const OPTIONS: CheckOption[] = Array.from({ length: 18 }, (_, i) => ({
   id: `opt-${i}`,
   text: `Option ${i}`,
   icon: `<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24"><path d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="6"/></svg>`,
