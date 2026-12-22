@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-theme="baseline">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Material shapes</title>
+<link rel="stylesheet" href="../../../../dist/styles.css">
+<link rel="stylesheet" href="../../shared/harness.css">
+<style>
+.shape-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.shape-controls label { display: grid; gap: 4px; }
+.shape-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.shape-tile { display: grid; justify-items: center; gap: 8px; padding: 12px; border: 1px solid var(--mtrl-sys-color-outline-variant, #ccc); border-radius: 12px; }
+.shape-tile span { font: 12px/1.3 ui-monospace, monospace; overflow-wrap: anywhere; text-align: center; }
+.shape-preview { display: grid; min-height: 180px; place-items: center; }
+.shape-sample { display: grid; place-items: center; color: white; font-size: 24px; font-weight: 700; }
+</style>
+</head>
+<body>
+<script type="module">
+import { initPage, section, scenario } from "../../shared/harness.js";
+import { shapeClip } from "../../../../dist/core/shapes/index.js";
+
+const main = await initPage({ name: "Material shapes" });
+const names = [
+  "circle", "square", "slanted", "arch", "fan", "arrow", "semiCircle", "oval", "pill",
+  "triangle", "diamond", "clamShell", "pentagon", "gem", "sunny", "verySunny",
+  "cookie4Sided", "cookie6Sided", "cookie7Sided", "cookie9Sided", "cookie12Sided",
+  "ghostish", "clover4Leaf", "clover8Leaf", "burst", "softBurst", "boom", "softBoom",
+  "flower", "puffy", "puffyDiamond", "pixelCircle", "pixelTriangle", "bun", "heart",
+];
+
+const overview = section(main, "Material shape library");
+scenario(overview, {
+  title: "All supported shapes",
+  lookFor: "each named shape clipped directly on its plain element — clip the picture, not the control (focus rings and shadows stay intact); a box that is not square stretches the shape",
+  expected: "all 35 shapes render with CSS shape() clips and no SVG nodes",
+  mount(container) {
+    const grid = document.createElement("div");
+    grid.className = "shape-grid";
+    for (const [index, name] of names.entries()) {
+      const tile = document.createElement("div");
+      tile.className = "shape-tile";
+      const sample = document.createElement("div");
+      sample.className = "shape-sample";
+      sample.style.width = "72px";
+      sample.style.height = "72px";
+      sample.style.backgroundColor = `hsl(${index * 37} 68% 52%)`;
+      sample.style.clipPath = shapeClip(name);
+      sample.textContent = "M";
+      const label = document.createElement("span");
+      label.textContent = name;
+      tile.append(sample, label);
+      grid.append(tile);
+    }
+    container.append(grid);
+  },
+});
+
+const interactive = section(main, "Interactive clip-path");
+scenario(interactive, {
+  title: "Change shape, size, colour, and content",
+  lookFor: "select a shape and change the size or colour; type into the clipped element",
+  expected: "shapeClip updates the plain element directly without creating SVG nodes",
+  mount(container) {
+    const controls = document.createElement("div");
+    controls.className = "shape-controls";
+    const shapeLabel = document.createElement("label");
+    shapeLabel.textContent = "Shape";
+    const select = document.createElement("select");
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.append(option);
+    }
+    shapeLabel.append(select);
+
+    const sizeLabel = document.createElement("label");
+    sizeLabel.textContent = "Size";
+    const size = document.createElement("input");
+    size.type = "range";
+    size.min = "48";
+    size.max = "180";
+    size.value = "112";
+    sizeLabel.append(size);
+
+    const colorLabel = document.createElement("label");
+    colorLabel.textContent = "Colour";
+    const color = document.createElement("input");
+    color.type = "color";
+    color.value = "#6750a4";
+    colorLabel.append(color);
+
+    const textLabel = document.createElement("label");
+    textLabel.textContent = "Content";
+    const text = document.createElement("input");
+    text.value = "Shape";
+    textLabel.append(text);
+
+    const preview = document.createElement("div");
+    preview.className = "shape-preview";
+    const sample = document.createElement("div");
+    sample.className = "shape-sample";
+    preview.append(sample);
+
+    const update = () => {
+      sample.style.width = `${size.value}px`;
+      sample.style.height = `${size.value}px`;
+      sample.style.backgroundColor = color.value;
+      sample.style.clipPath = shapeClip(select.value);
+      sample.textContent = text.value;
+    };
+    for (const input of [select, size, color, text]) input.addEventListener("input", update);
+    controls.append(shapeLabel, sizeLabel, colorLabel, textLabel);
+    container.append(controls, preview);
+    update();
+  },
+});
+</script>
+</body>
+</html>

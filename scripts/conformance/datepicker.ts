@@ -22,6 +22,8 @@ type Config = {
   selected?: boolean;
   /** Selector that must keep keyboard focus. Every other tab stop is removed. */
   holdFocus?: string;
+  /** Take focus off the opened picker so a rest read is not a focus-visible state. */
+  blurAfterOpen?: boolean;
 };
 
 /**
@@ -88,6 +90,7 @@ const mount: Case["mount"] = (mtrl, host, data) => {
   host.append(picker.element);
   page.measuredDatepicker = picker;
   picker.open();
+  if (config.blurAfterOpen) (document.activeElement as HTMLElement | null)?.blur();
   if (config.holdFocus) {
     const target = document.querySelector(config.holdFocus);
     if (target instanceof HTMLElement) {
@@ -171,7 +174,7 @@ for (const [variant, modes, views] of [
     const target = state === "focus" ? `${grid} [data-date][tabindex='0']` : unselected;
     const markers = state === "rest" ? [] : interaction("verifiedState", target, state);
     cases.push({
-      id: `${variant}/${id}`, config: { variant, mode, view, direction, dates: datepickerFixtureDates(fixtureClock, view) }, mount,
+      id: `${variant}/${id}`, config: { variant, mode, view, direction, dates: datepickerFixtureDates(fixtureClock, view), blurAfterOpen: state === "rest" }, mount,
       parts: [part("stateTarget", target), ...parts, ...markers], scheme, density, properties,
       state: state === "focus" ? "rest" : state, keys: state === "focus" ? ["ArrowDown"] : undefined, before: 280,
     });
@@ -201,7 +204,7 @@ const addRead = (
 ) => {
   const markers = state === "rest" ? [] : interaction("verifiedState", target, state);
   cases.push({
-    id, config: { ...config, dates: config.dates ?? datepickerFixtureDates(fixtureClock, config.view) }, mount, scheme: "light", density: 0, properties, before: 280,
+    id, config: { ...config, dates: config.dates ?? datepickerFixtureDates(fixtureClock, config.view), blurAfterOpen: state === "rest" }, mount, scheme: "light", density: 0, properties, before: 280,
     parts: [part("stateTarget", target), ...parts, ...grammar, ...markers],
     state, ...(declaredGaps ? { declaredGaps } : {}),
   });

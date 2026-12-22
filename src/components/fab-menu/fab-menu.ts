@@ -296,6 +296,30 @@ export const composeFabMenu = (
     if (!event.composedPath().includes(root)) closeList(false);
   };
 
+  // The scrolling list's padding is shadow room over the page: a click on the
+  // list itself there (outside the content column) closes the list as an
+  // outside click does. Scrollbar drags, floating or classic, send no click,
+  // so dragging the scrollbar never closes the list.
+  const clickInScrollRoom = (event: MouseEvent): boolean => {
+    if (!root.classList.contains(`${block}--list-scroll`) || event.target !== list) return false;
+    const rect = list.getBoundingClientRect();
+    const cs = getComputedStyle(list);
+    const px = (value: string): number => parseFloat(value) || 0;
+    const left = rect.left + list.clientLeft + px(cs.paddingLeft);
+    const right = rect.left + list.clientLeft + list.clientWidth - px(cs.paddingRight);
+    const top = rect.top + px(cs.paddingTop);
+    const bottom = rect.bottom - px(cs.paddingBottom);
+    return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
+  };
+
+  // A press in the scroll room must not move focus to the body: keeping focus
+  // where it is preserves Escape when the press leaves the room, keeps focus on
+  // the FAB when the FAB already held it, and lets closeList(false) return
+  // focus to the FAB when a list item held it.
+  list.addEventListener("mousedown", (event) => {
+    if (clickInScrollRoom(event)) event.preventDefault();
+  });
+
   // Each item's width to reveal: its content's, measured as the list opens
   // (the closed items are laid out at no width, their content overflowing).
   const measure = () =>
@@ -324,11 +348,22 @@ export const composeFabMenu = (
     // at their full 56dp, only their width is held at 0. Clear any prior scroll
     // state so scrollHeight reflects the unpadded item stack.
     root.classList.remove(`${block}--list-scroll`);
+    root.style.removeProperty(`--${PREFIX}-fab-menu-scroll-end`);
     list.style.maxHeight = "";
     const fit = fitVertically({ preferred: "top", height: list.scrollHeight, above, below });
     const downward = fit.side === "bottom";
-    const scrolls = fit.maxHeight !== null;
+    const limit = fit.maxHeight;
+    const scrolls = limit !== null;
     root.classList.toggle(`${block}--list-down`, downward);
+    if (limit !== null) {
+      // The scrolling scrollport reaches the window edge past the close button;
+      // the bottom room is the same size, so the last item can still scroll
+      // clear above the button. A clipping box does its own clipping.
+      const room = downward
+        ? WINDOW_MARGIN
+        : Math.max(0, window.innerHeight - (fab.top - FAB_MENU_LIST_GAP));
+      root.style.setProperty(`--${PREFIX}-fab-menu-scroll-end`, `${room}px`);
+    }
     root.classList.toggle(`${block}--list-scroll`, scrolls);
     placeHorizontally(fab);
     // Upward, the room above is the ceiling it has always had; downward, only
@@ -491,6 +526,10 @@ export const composeFabMenu = (
   });
 
   list.addEventListener("click", (event) => {
+    if (clickInScrollRoom(event)) {
+      closeList(false);
+      return;
+    }
     const entry = entries.find(({ element }) => element.contains(event.target as Node));
     if (!entry) return;
     component.emit(FAB_MENU_EVENTS.SELECT, { id: entry.item.id, value: entry.item.id });

@@ -42,6 +42,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import browserCommandSwitch from "../browser-checks/command-switch.json";
 import { GROUPS } from "./ci-checks";
 import { changedSources } from "./catalogue-scope";
 import type { CatalogueInputReceipt } from "./catalogue-input-graph";
@@ -169,14 +170,6 @@ const afterEffects = branchPkg.sideEffects;
 const addsOnlyCompatSideEffects = addsCompat && Array.isArray(beforeEffects) && Array.isArray(afterEffects) &&
   compatSideEffects.every(effect => !beforeEffects.includes(effect) && afterEffects.filter(value => value === effect).length === 1) &&
   JSON.stringify(beforeEffects) === JSON.stringify(afterEffects.filter(effect => !compatSideEffects.includes(effect)));
-const compatCheckCommand = [
-  "bun run scripts/check-material-compat.ts",
-  "bun run scripts/check-material-compat.ts --webkit",
-  "bun run scripts/check-material-compat.ts --core",
-  "bun run scripts/check-material-compat.ts --core --webkit",
-].join(" && ");
-
-
 /** The only differences a data-only change may introduce. README.md is
  * documentation every consumer downloads and none loads; it is held to
  * whole-line additions below, so the allowance documents the new data without
@@ -408,10 +401,16 @@ for (const problem of serverEntryProblems({
   optIn: new Set(optInEntries.map(([name]) => name)),
 })) problems.push(problem);
 const mainScripts = (mainPkg.scripts ?? {}) as Record<string, unknown>;
+// The migration changes existing checks together. A partial switch or any
+// other edit to an existing command still fails the identity check.
+const commandSwitch: Readonly<Record<string, { before: string; after: string }>> = browserCommandSwitch;
+const completeBrowserSwitch = Object.entries(commandSwitch).every(([key, { before, after }]) =>
+  mainScripts[key] === before && branchScripts[key] === after);
 for (const key of Object.keys(mainScripts)) {
   if (!Object.hasOwn(branchScripts, key)) {
     problems.push(`script ${key} was removed: existing script entries are frozen by this change`);
-  } else if (JSON.stringify(branchScripts[key]) !== JSON.stringify(mainScripts[key])) {
+  } else if (JSON.stringify(branchScripts[key]) !== JSON.stringify(mainScripts[key])
+    && !(completeBrowserSwitch && Object.hasOwn(commandSwitch, key))) {
     problems.push(`script ${key} changed: existing script entries are frozen by this change`);
   }
 }
@@ -419,11 +418,12 @@ for (const key of Object.keys(mainScripts)) {
 // A browser check can land alongside a catalogue change.
 // Hooks and checks coupled to optional exports keep their own rules below.
 const reservedChecks = new Set(["button-profile", "material-compat", "md2", ...optInEntries.map(([name]) => name)]);
+const specCommand = (name: string): string => `bunx --bun playwright test browser-checks/${name}.pw.ts`;
 function addedBrowserCheck(key: string, command: unknown): boolean {
   const name = /^([a-z0-9]+(?:-[a-z0-9]+)*):check$/.exec(key)?.[1];
   if (!name || /^(pre|post)/.test(name) || /-(server|adapters)$/.test(name) || reservedChecks.has(name)) return false;
-  const path = `scripts/check-${name}.ts`;
-  if (command !== `bun run ${path}` || !GROUPS.some(group => group.checks.includes(key))) return false;
+  const path = `browser-checks/${name}.pw.ts`;
+  if (command !== specCommand(name) || !GROUPS.some(group => group.checks.includes(key))) return false;
   // A local file alone is insufficient. Require a regular file in the index.
   if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) return false;
   const entry = spawnSync("git", ["ls-files", "--stage", "--", path], { encoding: "utf8" });
@@ -432,15 +432,15 @@ function addedBrowserCheck(key: string, command: unknown): boolean {
 
 for (const key of Object.keys(branchScripts)) {
   if (Object.hasOwn(mainScripts, key) || addedBrowserCheck(key, branchScripts[key])) continue;
-  const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === "bun run scripts/check-button-profile.ts";
+  const profileCheck = addsProfile && key === "button-profile:check" && branchScripts[key] === browserCommandSwitch["button-profile:check"].after;
   const checkKey = /^([\w-]+):check$/.exec(key);
-  const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
-  const lookCheck = checkKey !== null && newLooks.has(checkKey[1]!) && branchScripts[key] === `bun run scripts/check-${checkKey[1]}.ts`;
+  const optInCheck = checkKey !== null && newOptIn.has(checkKey[1]!) && branchScripts[key] === (commandSwitch[key]?.after ?? specCommand(checkKey[1]!));
+  const lookCheck = checkKey !== null && newLooks.has(checkKey[1]!) && branchScripts[key] === specCommand(checkKey[1]!);
   // A declared opt-in entry's server check: `<name>-server:check`, running its own file.
   const serverCheckKey = /^([\w-]+)-server:check$/.exec(key);
   const optInServerCheck = serverCheckKey !== null && serverEntries.has(serverCheckKey[1]!)
-    && branchScripts[key] === `bun run scripts/check-${serverCheckKey[1]}-server.ts`;
-  const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === compatCheckCommand;
+    && branchScripts[key] === (commandSwitch[key]?.after ?? specCommand(`${serverCheckKey[1]}-server`));
+  const compatCheck = addsCompat && key === "material-compat:check" && branchScripts[key] === browserCommandSwitch["material-compat:check"].after;
   const adapterCheck = adapterAdditions.checks.has(key);
   if (!adapterCheck && !lookCheck && !/^(?:tokens:catalogue|catalogue:identity)/.test(key) && !profileCheck && !optInCheck && !optInServerCheck && !compatCheck) {
     problems.push(`new script ${key} outside the catalogue gate allowlist`);

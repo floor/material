@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import {
+  checkPublishJobs,
   checkRequiredJobs,
   isOutsideContributor,
   listOpenPulls,
@@ -15,6 +16,55 @@ import {
   type OpenPullHead,
 } from "./main-ci-proof";
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
+import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
+import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
+
+const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
+
+export const expectedCoverageJobs = (
+  changedFiles: readonly string[],
+  comparison: { base: string; branch: string; head: string },
+): GuardJob[] => {
+  const jobs: GuardJob[] = [
+    { check: "build", command: "bun run build", engine: null },
+    { check: "lint", command: "bun run lint", engine: null },
+    { check: "ts:check", command: "bun run ts:check", engine: null },
+    { check: "test:naming", command: "bun run test:naming", engine: null },
+    { check: "test:types", command: "bun run test:types", engine: null },
+    { check: "tooling:check", command: "bun run tooling:check", engine: null },
+    { check: "size:check", command: "bun run size:check", engine: null },
+    { check: "ids:check", command: "bun run ids:check", engine: null },
+    { check: "public-names:check", command: "bun run public-names:check", engine: null },
+    { check: "prefix:check", command: "bun run prefix:check", engine: null },
+    {
+      check: "changelog:check",
+      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      engine: null,
+    },
+    { check: "bun test test/build", command: "bun test test/build", engine: null },
+  ];
+  const hasStyles = changedFiles.some(
+    file => file.startsWith("src/styles/") || file.endsWith(".scss") || file.endsWith(".css"),
+  );
+  if (hasStyles) {
+    jobs.push(
+      { check: "bun test test/styles", command: "bun test test/styles", engine: null },
+      { check: "styles-package:check", command: "bun run styles-package:check", engine: null },
+      { check: "combined-stylesheet-pins:check", command: "bun run combined-stylesheet-pins:check", engine: null },
+      { check: "forced-colors-edges:check", command: "bun run forced-colors-edges:check", engine: "chromium" },
+    );
+  }
+  const seen = new Set(jobs.map(job => job.command));
+  for (const file of changedFiles) {
+    if (!file.startsWith("test/") || !file.endsWith(".test.ts")) continue;
+    const command = `bun test ${file}`;
+    if (seen.has(command)) continue;
+    seen.add(command);
+    jobs.push({ check: command, command, engine: null });
+  }
+  return jobs;
+};
 
 export type { JobSummary };
 
@@ -39,6 +89,7 @@ export interface Pull {
   head: { sha: string; ref?: string; repo?: { id?: number; full_name?: string; fork?: boolean } | null };
   commits?: number;
   changed_files?: number;
+  labels?: { name?: string }[];
   user?: { login?: string; type?: string };
 }
 
@@ -83,6 +134,9 @@ export interface CompareInfo {
   status: string;
   ahead_by?: number;
   behind_by?: number;
+  /** Commits of the compared head that the base does not have, and how many there are in all. */
+  commits?: Commit[];
+  total_commits?: number;
 }
 
 export interface RunInfo {
@@ -133,6 +187,10 @@ export interface EvidenceInput {
   commits: Commit[];
   comments: Comment[];
   reviews: Review[];
+  teamLogins?: readonly string[];
+  expectedJobs?: readonly GuardJob[];
+  requireFullGroups?: boolean;
+  readPackageJson?: (ref: string) => Record<string, unknown> | null | Promise<Record<string, unknown> | null>;
   compare: (base: string, head: string) => CompareInfo | null | Promise<CompareInfo | null>;
   run: (id: string) => RunInfo | null | Promise<RunInfo | null>;
   runJobs: (id: string) => JobSummary[] | null | Promise<JobSummary[] | null>;
@@ -187,32 +245,16 @@ export const labOf = (agentText: string, rules: MergeEvidenceRules): string | nu
   return null;
 };
 
-export { readCommitAgentTrailer as commitAgentTrailer };
+export { isVerifiedReleaseBotCommit, readCommitAgentTrailer as commitAgentTrailer };
 
-const RELEASE_BOT_LOGIN = "github-actions[bot]";
 /** Branches the release workflow opens: forward-merge and release PRs. */
-export const RELEASE_BOT_BRANCH = /^(?:release\/\d+\.\d+\.\d+|forward-merge\/v\d+\.\d+\.\d+)$/;
+export const RELEASE_BOT_BRANCH = RELEASE_BOT_BRANCH_RE;
 export const FORWARD_MERGE_BRANCH = /^forward-merge\/v(\d+\.\d+\.\d+)$/;
 
-/**
- * Release-workflow commits are attributed by GitHub's verified identity, never
- * by the trailer text: the branch must be a release branch, GitHub must resolve
- * the author to github-actions[bot], and GitHub must report a verified
- * signature. A human typing `Agent: GitHub Actions` does not qualify.
- */
 export const isReleaseBotPr = (pull: Pull, repository: string): boolean =>
   pull.user?.login === RELEASE_BOT_LOGIN &&
   Boolean(pull.head.ref && RELEASE_BOT_BRANCH.test(pull.head.ref)) &&
   pull.head.repo?.full_name === repository;
-
-export const isVerifiedReleaseBotCommit = (commit: Commit, headRef: string | undefined): boolean => {
-  if (!headRef || !RELEASE_BOT_BRANCH.test(headRef)) return false;
-  if (commit.author?.login !== RELEASE_BOT_LOGIN) return false;
-  const verification = commit.commit?.verification;
-  return verification?.verified === true &&
-    typeof verification.signature === "string" &&
-    verification.signature.trim().length > 0;
-};
 
 /** Labs named by non-merge commits' terminal Agent trailers, in commit order. */
 export const authorLabs = (commits: Commit[], rules: MergeEvidenceRules, headRef?: string): string[] => {
@@ -322,8 +364,27 @@ export const parseGateLog = (body: string, rules: MergeEvidenceRules): ParsedGat
   const addFullCi = (id: string): void => {
     if (!fullCi.includes(id)) fullCi.push(id);
   };
-  for (const match of lineMatches(spec.fullCi, lines)) addFullCi(match[1]!.trim());
-  for (const match of body.matchAll(/\bCI run\s+(\d{8,})\b/gi)) addFullCi(match[1]!);
+  const addRunIdsFrom = (text: string): void => {
+    const withoutShas = text.replace(/\b[0-9a-f]{40}\b/gi, "");
+    for (const match of withoutShas.matchAll(/(?<![0-9a-f])(\d{8,})(?![0-9a-f])/gi)) {
+      addFullCi(match[1]!);
+    }
+  };
+  const fullCiExact = typeof spec.fullCi === "string" ? new RegExp(spec.fullCi) : null;
+  for (const line of lines) {
+    if (!/^\s*Full CI:/i.test(line)) continue;
+    const exact = fullCiExact ? fullCiExact.exec(line) : null;
+    if (exact?.[1]) {
+      addFullCi(exact[1].trim());
+    } else {
+      gaps.push(`malformed Full CI line: ${line.trim()}`);
+      addRunIdsFrom(line);
+    }
+  }
+  for (const row of parsed.rows) {
+    addRunIdsFrom(row.result);
+    addRunIdsFrom(row.command);
+  }
   parsed.fullCi = fullCi;
 
   return parsed;
@@ -501,17 +562,42 @@ const statusOf = async (compare: EvidenceInput["compare"], base: string, head: s
   }
 };
 
+const RELEASE_HEAD_RE = /^release\/\d+\.\d+\.\d+$/;
+
+/**
+ * The commits a release PR into main is judged by when GitHub cannot list them all, or null
+ * for every other PR. A release carries all of next since the last one, often more than the
+ * 250 commits GitHub lists for a pull request. What is in next came in through this gate, so
+ * such a release answers for the commits next does not have. An incomplete answer is a gap.
+ */
+const releaseCommits = async (input: EvidenceInput): Promise<{ commits: Commit[]; gap?: string } | null> => {
+  const { pull, head, rules } = input;
+  if (pull.base.ref !== "main" || !RELEASE_HEAD_RE.test(pull.head.ref ?? "")) return null;
+  if (pull.head.repo?.full_name !== rules.repository) return null;
+  if (Math.max(input.commits.length, pull.commits ?? 0) < PR_COMMITS_CAP) return null;
+  const compared = await statusOf(input.compare, "next", head);
+  const commits = compared?.commits;
+  const total = compared?.total_commits;
+  if (!Array.isArray(commits) || typeof total !== "number" || total !== commits.length || total >= PR_COMMITS_CAP) {
+    const listed = Array.isArray(commits) ? commits.length : "none";
+    return { commits: [], gap: `release commits not in next cannot be verified (${total ?? "unknown"} in total, ${listed} listed)` };
+  }
+  return { commits };
+};
+
 /** The complete evidence check; returns every gap instead of stopping at the first. */
 export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResult> => {
-  const { rules, head, pull, branchTip, changedFiles, commits, comments, reviews } = input;
-  const gaps: string[] = [];
+  const { rules, head, pull, branchTip, changedFiles, comments, reviews } = input;
+  const release = await releaseCommits(input);
+  const commits = release?.commits ?? input.commits;
+  const gaps: string[] = release?.gap ? [release.gap] : [];
 
   if (pull.state !== "open") gaps.push(`PR is ${pull.state}, not open`);
   if (pull.draft) gaps.push("PR is a draft");
   if (!rules.bases.includes(pull.base.ref)) gaps.push(`base ${pull.base.ref} is not a gated base`);
   if (pull.head.sha !== head) gaps.push(`PR head ${pull.head.sha.slice(0, 12)} is not the checked head ${head.slice(0, 12)}`);
 
-  const commitCount = Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
+  const commitCount = release ? commits.length : Math.max(commits.length, typeof pull.commits === "number" ? pull.commits : 0);
   if (commitCount >= PR_COMMITS_CAP) {
     gaps.push(`PR commits reached GitHub API cap (${commitCount} >= ${PR_COMMITS_CAP}); full commit list cannot be verified`);
   }
@@ -644,11 +730,53 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     } else if (atHead.length > 1) {
       gaps.push(`${atHead.length} gate log v1 comments at head ${head}; one per head`);
     } else {
-      const { parsed } = atHead[0]!;
+      const { comment: gateComment, parsed } = atHead[0]!;
       gaps.push(...parsed.gaps.map(gap => `gate log: ${gap}`));
       loggedLane = parsed.lane;
       next = parsed.next;
       fullCi = parsed.fullCi;
+      const comparison = { base: next ?? branchTip, branch: pull.base.ref, head };
+      let requireFullGroups: boolean;
+      let releaseType: "minor" | "patch" | "docs" | null = null;
+      if (input.requireFullGroups !== undefined) {
+        requireFullGroups = input.requireFullGroups;
+      } else if (pull.base.ref === "main") {
+        let basePkg: Record<string, unknown> | null = null;
+        let headPkg: Record<string, unknown> | null = null;
+        if (input.readPackageJson) {
+          try {
+            [basePkg, headPkg] = await Promise.all([
+              input.readPackageJson(pull.base.sha),
+              input.readPackageJson(head),
+            ]);
+          } catch {
+            basePkg = null;
+            headPkg = null;
+          }
+        }
+        const scope = classifyReleasePr({
+          files: changedFiles,
+          oldVersion: typeof basePkg?.version === "string" ? basePkg.version : null,
+          newVersion: typeof headPkg?.version === "string" ? headPkg.version : null,
+          packageJsonVersionOnly: isPackageJsonVersionOnly(basePkg, headPkg),
+          labels: (pull.labels ?? []).map(label => label.name ?? "").filter(Boolean),
+        });
+        releaseType = scope.releaseType;
+        requireFullGroups = releaseType === "minor";
+      } else {
+        requireFullGroups = false;
+      }
+      const allJobs = input.expectedJobs ?? expectedCoverageJobs(changedFiles, comparison);
+      const requiredJobs = releaseType === "docs"
+        ? allJobs.filter(job => gateOfJob(job) === "static")
+        : allJobs;
+      const coverage = verifyGateLogCoverage(gateComment.body ?? "", requiredJobs, rules, {
+        requireFullGroups,
+        comparison,
+      });
+      for (const gap of coverage.gaps) {
+        if (!parsed.gaps.includes(gap)) gaps.push(`gate log: ${gap}`);
+      }
       if (parsed.signatureLab && !(authors.length === 0 && hasVerifiedBotCommit) && !authors.includes(parsed.signatureLab)) {
         gaps.push(`gate log signature lab ${parsed.signatureLab} is not the author's lab (${authors.join(", ") || "unknown"})`);
       }
@@ -662,6 +790,15 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           gaps.push(`gate log Next ${next.slice(0, 12)} is not an ancestor of ${pull.base.ref} tip ${branchTip.slice(0, 12)}`);
         }
       }
+      const fullCiLineRe = typeof rules.gateLog.fullCi === "string" ? new RegExp(rules.gateLog.fullCi) : null;
+      const headerFullCiIds = new Set<string>();
+      if (fullCiLineRe) {
+        for (const line of (gateComment.body ?? "").split(/\r?\n/)) {
+          const match = fullCiLineRe.exec(line);
+          if (match?.[1]) headerFullCiIds.add(match[1].trim());
+        }
+      }
+      let greenHeaderFullCi = 0;
       for (const id of fullCi) {
         const run = await input.run(id);
         if (!run) {
@@ -684,12 +821,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
           if (!jobs) {
             gaps.push(`named full CI run ${id} jobs could not be read`);
           } else {
-            const badFamilies = checkRequiredJobs(jobs);
+            const badFamilies = pull.base.ref === "main"
+              ? checkPublishJobs(jobs, releaseType ?? "minor")
+              : checkRequiredJobs(jobs);
             if (badFamilies.length > 0) {
               gaps.push(`named full CI run ${id} full job families: ${badFamilies.join("; ")}`);
+            } else if (headerFullCiIds.has(id)) {
+              greenHeaderFullCi++;
             }
           }
         }
+      }
+      if (pull.base.ref === "main" && releaseType !== "docs" && greenHeaderFullCi === 0) {
+        gaps.push("release PR into main names no green Full CI run at this head");
       }
     }
   }
@@ -721,6 +865,22 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
         gaps.push(`rules have no lane ${lane}`);
       } else if (reviewerLabs.length < laneRule.reviewers) {
         gaps.push(`cross-lab signatures at head (${lane} lane): need ${laneRule.reviewers} distinct lab(s), have ${reviewerLabs.length} (${reviewerLabs.join(", ") || "none"})`);
+      }
+    }
+
+    if (pull.base.ref === "main") {
+      const teamLogins = input.teamLogins ?? DEFAULT_TEAM_LOGINS;
+      const issueComments = comments
+        .filter(comment => !comment.isMinimized)
+        .map(comment => ({
+          id: comment.id ?? 0,
+          body: comment.body ?? null,
+          user: comment.user?.login ? { login: comment.user.login } : null,
+        }));
+      const signAuthorLabs = authors.length === 0 && hasVerifiedBotCommit ? ["github-actions"] : authors;
+      const releaseSign = verifyCrossLabSign(issueComments, head, signAuthorLabs, teamLogins);
+      if (releaseSign.ok === false) {
+        gaps.push(`release sign (main): ${"reason" in releaseSign ? releaseSign.reason : "missing cross-lab sign"}`);
       }
     }
   }
@@ -1008,6 +1168,23 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         },
         runJobs: id => listRunJobs(request, id),
         commitPulls: sha => listCommitPulls(request, sha),
+        readPackageJson: async ref => {
+          const response = await request(`contents/package.json?ref=${encodeURIComponent(ref)}`);
+          if (!response.ok) return null;
+          const payload = await response.json() as { content?: string; encoding?: string };
+          if (typeof payload.content !== "string") return null;
+          try {
+            const decoded = payload.encoding === "base64"
+              ? Buffer.from(payload.content.replace(/\s+/g, ""), "base64").toString("utf8")
+              : payload.content;
+            const parsed = JSON.parse(decoded) as unknown;
+            return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+              ? parsed as Record<string, unknown>
+              : null;
+          } catch {
+            return null;
+          }
+        },
       });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
