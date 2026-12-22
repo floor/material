@@ -377,6 +377,23 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
     pages.push(page);
   }
 
+  const pointerLocks = new WeakMap<Browser, Promise<void>>();
+  const withPointerLock = async <T>(browser: Browser | null, fn: () => Promise<T>): Promise<T> => {
+    if (!browser) return fn();
+    const prev = pointerLocks.get(browser) ?? Promise.resolve();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    const tail = prev.then(() => gate);
+    pointerLocks.set(browser, tail);
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+      if (pointerLocks.get(browser) === tail) pointerLocks.delete(browser);
+    }
+  };
+
   const captureSnapshot = snapshotFile ? await createSnapshotCapture(pages[0]!) : undefined;
   const measureOn = async (page: Page, cases: Case[], scheme?: "light" | "dark", densityOverride?: number, themeLabel?: string): Promise<CaseResult[]> => {
     const rows: CaseResult[] = [];
@@ -662,7 +679,7 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         { parts: partsToRead, properties, excludeIndefinite, state: testCase.state ?? "rest" },
       );
       let snapshot: SnapshotCase | undefined;
-      const parts = await driveState(page, {
+      const runDrive = () => driveState(page, {
         id: testCase.id,
         state,
         firstPart: testCase.parts[0]?.selector,
@@ -728,6 +745,11 @@ export const createConformanceHarness = async (options: HarnessOptions): Promise
         }
         return parts as CaseResult["parts"];
       });
+      // Serialize pointer-pressed/dragged states per browser instance so concurrent
+      // theme tabs in the same browser (especially WebKit) do not race on :active.
+      const parts = state === "pressed" || state === "dragged"
+        ? await withPointerLock(page.context().browser(), runDrive)
+        : await runDrive();
       if (snapshotFile && snapshot) appendFileSync(snapshotFile, JSON.stringify(snapshot) + "\n");
       rows.push({
         id: testCase.id,
