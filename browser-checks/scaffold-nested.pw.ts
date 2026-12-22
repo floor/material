@@ -650,6 +650,50 @@ test("a class on the directly slotted scaffold overrides its script-off inset re
   }
 });
 
+for (const mode of ["preview", "server", "factory"] as const) {
+  test(`${mode}: an inner scaffold can opt into insets when the outer scaffold did not`, async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: mode === "factory" });
+    try {
+      const page = await context.newPage();
+      const panes = '<div slot="list">Inner list</div><div slot="detail">Inner detail</div>';
+      let markup = "";
+      if (mode === "preview") {
+        markup = `<m-scaffold pane="detail" layout="list-detail">
+          <m-scaffold id="inset-opt-in" slot="detail" safe-areas>${panes}</m-scaffold>
+        </m-scaffold>`;
+      } else if (mode === "server") {
+        registerStyles({ scaffold: css });
+        const inner = renderScaffold({ id: "inset-opt-in", slot: "detail", "safe-areas": true }, panes);
+        markup = renderScaffold({ layout: "list-detail", pane: "detail" }, inner);
+      }
+      await page.setContent(`<!doctype html><style>${css}</style>
+        <main style="width:720px;height:400px;--mtrl-scaffold-safe-area-top:20px;--mtrl-scaffold-safe-area-left:8px">${markup}</main>`);
+      if (mode === "factory") {
+        await page.addScriptTag({ content: js });
+        await page.evaluate(() => {
+          const { createScaffold } = (window as any).__nested;
+          const inner = createScaffold({ safeAreas: true });
+          inner.element.id = "inset-opt-in";
+          createScaffold({
+            layout: "list-detail",
+            pane: "detail",
+            panes: { detail: inner.element },
+            container: document.querySelector("main"),
+          });
+        });
+      }
+      const padding = await page.locator("#inset-opt-in").evaluate((inner) => {
+        const frame = inner.shadowRoot?.querySelector(".mtrl-scaffold") ?? inner;
+        const style = getComputedStyle(frame);
+        return [style.paddingTop, style.paddingLeft];
+      });
+      assert.deepEqual(padding, ["20px", "8px"]);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test("a nested resizable scaffold keeps its own width through an outer collapse", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1580, height: 720 } });
   try {
