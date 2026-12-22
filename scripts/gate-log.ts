@@ -50,6 +50,7 @@ export interface RunRecord {
   exitCode: number;
   seconds: number;
   gate?: GateKind;
+  firstStderrLine?: string;
   /** Engines declared by the check's group in GROUPS (never invented from the plan). */
   declaredEngines?: string[];
   /** One planned unit, or null when every selected engine has no applicable unit. */
@@ -193,6 +194,10 @@ function validateRecord(record: RunRecord, index: number): void {
   }
   if (typeof record.seconds !== "number" || !Number.isInteger(record.seconds) || record.seconds < 0) {
     throw new Error(`Run record for "${record.command}" has invalid seconds (${record.seconds})`);
+  }
+  if (record.firstStderrLine !== undefined &&
+    (typeof record.firstStderrLine !== "string" || /[\r\n]/.test(record.firstStderrLine))) {
+    throw new Error(`Run record for "${record.command}" has an invalid stderr line`);
   }
   if (record.planner !== undefined && (!record.planner
     || !/^[0-9a-f]{40}$/.test(record.planner.head)
@@ -344,6 +349,12 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     : "none";
   const allOk = rows.every((row) => row.result === "pass" || row.result.startsWith("n/a"));
   const total = rows.reduce((sum, row) => sum + row.seconds, 0);
+  const failedCommands = new Set(rows.filter((row) => row.result === "fail").map((row) => row.command));
+  const failureDetails = [...records, ...extraRecords].flatMap(({ command, exitCode, firstStderrLine }) =>
+    exitCode !== 0 && firstStderrLine && failedCommands.has(command)
+      ? [`    stderr (${command.replace(/[\r\n]/g, " ")}): ${firstStderrLine}`]
+      : [],
+  );
 
   const lines: string[] = [
     "<!-- material-gate-log v1 -->",
@@ -363,9 +374,9 @@ export function renderGateLog(options: RenderGateLogOptions): string {
     `Size: ${size.trim()}`,
     `Result: ${allOk ? "pass" : "fail"}`,
     `Total: ${total} s`,
-    "",
-    signature.trim(),
   );
+  if (failureDetails.length) lines.push("", "Failure diagnostics", "", ...failureDetails);
+  lines.push("", signature.trim());
   return `${lines.join("\n")}\n`;
 }
 
@@ -804,19 +815,29 @@ function runCommands(
         env,
       });
       const seconds = Math.round((Date.now() - t0) / 1000);
+      const stderr = child.exitCode === 0 ? "" : child.stderr.toString().trim();
+      const stderrLines = stderr.split(/\r?\n/);
+      const firstStderrLine = stderrLines[0];
       const result: RunRecord = {
         command: job.command,
         exitCode: child.exitCode ?? 1,
         seconds,
         gate,
+        ...(firstStderrLine ? { firstStderrLine } : {}),
         ...(declaredEngines.length > 0 ? { declaredEngines } : {}),
       };
       record(result);
       const status = child.exitCode === 0 ? "pass" : `FAIL(rc=${child.exitCode})`;
       console.log(`ROW|${gate}|${job.command}|${status}|${seconds}`);
       if (child.exitCode !== 0) {
-        const err = `${child.stdout.toString()}\n${child.stderr.toString()}`.trim();
-        if (err) console.error(err.split("\n").slice(-30).join("\n"));
+        const output = `${child.stdout.toString()}\n${stderr}`.trim();
+        if (output) {
+          const lines = output.split(/\r?\n/);
+          const excerpt = firstStderrLine && stderrLines.length > 30
+            ? [firstStderrLine, ...lines.slice(-29)]
+            : lines.slice(-30);
+          console.error(excerpt.join("\n"));
+        }
         return child.exitCode ?? 1;
       }
     } finally {
