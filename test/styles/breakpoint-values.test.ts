@@ -76,8 +76,8 @@ describe("m.breakpoint-values() and material/styles/breakpoints", () => {
     expect(css).toContain("@media (width >= 900px)");
     expect(css).toContain("@media (width >= 640px)");
     expect(css).toContain("@media (min-width: 1280px)");
-    expect(css).toContain("@media (width < 640px)");
-    expect(css).toContain("@media (640px <= width < 1920px)");
+    expect(css).toContain("@media not (width >= 640px)");
+    expect(css).toContain("@media (width >= 640px) and (not (width >= 1920px))");
   });
 
   test("rejects a conflicting pair even when the rest of the map is complete", () => {
