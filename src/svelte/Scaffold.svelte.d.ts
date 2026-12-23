@@ -1,16 +1,22 @@
-import type { Component } from "svelte";
+import type { Component, Snippet, SvelteComponent } from "svelte";
 import type { ScaffoldAdapterSpec, ScaffoldElement, ScaffoldLayoutExtra, scaffoldSpec } from "../components/scaffold/element.js";
 import type { LayoutDefinition, PresetLayoutDefinition } from "../components/scaffold/layouts.js";
 import type { ScaffoldPane } from "../components/scaffold/types.js";
 import type { Bindable, SvelteProps } from "./runtime.js";
 
+type CustomSlotSnippets<Name extends string> = string extends Name ? {} : {
+  [K in Name | `${Name}-top` | `${Name}-bottom`]?: Snippet;
+};
 type ScaffoldProps<Name extends string, Layout> = Omit<
   SvelteProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
   "layout"
-> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+> & CustomSlotSnippets<NoInfer<Name>> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+type ScaffoldExports<Name extends string, Layout> = {
+  readonly element: ScaffoldElement<Name, ScaffoldLayoutExtra<Name, Layout>> | null;
+};
 type ScaffoldView<Name extends string, Layout = unknown> = Component<
   ScaffoldProps<Name, Layout>,
-  { readonly element: ScaffoldElement<Name, ScaffoldLayoutExtra<Name, Layout>> | null },
+  ScaffoldExports<Name, Layout>,
   Bindable<typeof scaffoldSpec>
 >;
 
@@ -18,5 +24,10 @@ declare const Scaffold: {
   <Name extends string = ScaffoldPane, Layout = unknown>(
     internals: Parameters<Component>[0], props: ScaffoldProps<Name, Layout>,
   ): ReturnType<ScaffoldView<NoInfer<Name>, NoInfer<Layout>>>;
+  new <Name extends string = ScaffoldPane, Layout = unknown>(
+    options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<Name, Layout> },
+  ): SvelteComponent<ScaffoldProps<NoInfer<Name>, NoInfer<Layout>>, Record<string, never>, Record<string, never>>
+    & ScaffoldExports<NoInfer<Name>, NoInfer<Layout>>
+    & { $$bindings?: Bindable<typeof scaffoldSpec> };
 } & ScaffoldView<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
 export default Scaffold;
