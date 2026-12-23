@@ -31,6 +31,7 @@ import ts from "typescript";
 import type { Engine as BrowserEngine } from "../browser-checks/named-engines";
 import { browserSpecs } from "./browser-check-command";
 import { checkExercises, checksOfScript, componentFolders, componentImports, COVERS, DISPATCH_ONLY, elementIndex, GROUPS, hostGroups, NIGHTLY_ONLY, QUEUED_BRANCH, RELEASE_ONLY, select, SMOKE, type ElementIndex, type Imports } from "./ci-checks";
+import { formatGuardCheckLabel, type CheckComparison } from "./ci-check-plan";
 import { mergeCheckManifests, parseCheckManifest, type CheckManifest } from "./ci-check-manifests";
 import { componentStyles } from "./style-manifest";
 import { entries } from "./conformance/entries";
@@ -808,34 +809,10 @@ export function selectGuardChecks({ files, labels = [], components, scripts, imp
   });
 }
 
-interface GuardComparison {
-  base: string;
-  branch: string;
-  head: string;
-}
-
-const printCommand = (check: string, comparison?: GuardComparison): string => {
-  if (!comparison) return check;
-  if (check === "commit-messages:check") {
-    return `bun run ${check} ${comparison.base}`;
-  }
-  if (check === "changelog:check") {
-    return `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run ${check}`;
-  }
-  if (check === "matrix:check") {
-    return `MATRIX_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "bottom-app-bar-toolbar:check") {
-    return `PROTOTYPE_BASE_SHA=${comparison.base} bun run ${check}`;
-  }
-  if (check === "tokens:catalogue:check") {
-    return `MTRL_CATALOGUE_COMMIT=${comparison.head} bun run ${check}`;
-  }
-  return check;
-};
+export type GuardComparison = CheckComparison;
 
 export const formatGuardChecks = (checks: readonly GuardCheck[], comparison?: GuardComparison): string =>
-  checks.map(({ check, reasons }) => `${printCommand(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
+  checks.map(({ check, reasons }) => `${formatGuardCheckLabel(check, comparison)}  # ${reasons.join("; ")}`).join("\n");
 
 /** Checks the static set runs. */
 const STATIC_CHECKS: ReadonlySet<string> = new Set([
@@ -891,7 +868,7 @@ export const guardKind = (check: string): GuardKind => {
 
 /** The runnable command for a guard check: a bare check name becomes `bun run <name>`. */
 export const guardCommand = (check: string, comparison?: GuardComparison): string => {
-  const printed = printCommand(check, comparison);
+  const printed = formatGuardCheckLabel(check, comparison);
   return printed === check && !/\s/.test(check) ? `bun run ${check}` : printed;
 };
 
