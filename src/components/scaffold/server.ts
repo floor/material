@@ -244,8 +244,8 @@ const writeRoot = (values: ReadonlyMap<string, string>, styles: ResolvedStyles):
   const plan = planLayout(options.layout, widths);
   const navigation = options.navigation === "auto";
   const navMarker = navigation ? " data-scaffold-nav-widths" : "";
-  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"${navMarker}` : "";
-  const rules = widths ? paneWidthRules(widths, navigation) : "";
+  const marker = widths ? ` ${WIDTHS_ATTRIBUTE}="${widthKey(widths, plan.breakpoints)}"${navMarker}` : "";
+  const rules = widths ? paneWidthRules(widths, navigation, plan.breakpoints) : "";
   const generated = plan.preset ? undefined : layoutRules(plan);
   const layoutMarker = generated ? ` ${LAYOUT_ATTRIBUTE}="${generated.key}"` : "";
   let initialWidths = "";
