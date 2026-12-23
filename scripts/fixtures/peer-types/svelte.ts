@@ -1,4 +1,4 @@
-import { mount, type ComponentProps } from "svelte";
+import { mount, type ComponentProps, type Snippet } from "svelte";
 import { defineLayout, supportingPane, type ScaffoldLayout } from "material/components/scaffold";
 import { Button } from "material/svelte";
 import Scaffold from "material/svelte/scaffold";
@@ -59,3 +59,42 @@ const bareCustom = mount(Scaffold, { target, props: {
   layout: freshListDetail,
 } });
 bareCustom.element?.layout.toUpperCase();
+
+// svelte2tsx instantiates generic components via the constructor signature
+// (__sveltets_2_ensureComponent preserves generics only on ConstructorOfATypedSvelteComponent).
+declare const paneSnippet: Snippet;
+const templateInstance = new Scaffold({
+  target,
+  props: {
+    layout: inbox,
+    inbox: paneSnippet,
+    inboxTop: paneSnippet,
+    inboxBottom: paneSnippet,
+    message: paneSnippet,
+    onpanechange: (event) => {
+      const pane: "inbox" | "message" = event.detail.pane;
+      const visible: ("inbox" | "message")[] = event.detail.visible;
+      void [pane, visible];
+    },
+  },
+});
+templateInstance.element?.show("message");
+// @ts-expect-error a different layout's pane is not available on the template instance
+templateInstance.element?.show("detail");
+
+const hyphenated = defineLayout({
+  panes: [{ name: "mail-list", width: 248 }, { name: "detail-view", width: "flex" }],
+});
+const hyphenatedInstance = new Scaffold({
+  target,
+  props: {
+    layout: hyphenated,
+    mailList: paneSnippet,
+    mailListTop: paneSnippet,
+    mailListBottom: paneSnippet,
+    detailView: paneSnippet,
+  },
+});
+hyphenatedInstance.element?.show("detail-view");
+// @ts-expect-error hyphenated pane names are camelCase snippet props
+new Scaffold({ target, props: { layout: hyphenated, "mail-list": paneSnippet } });
