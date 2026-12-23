@@ -221,3 +221,142 @@ test("a second dependency install failure fails setup", () => {
   expect(result.output).toContain("on its second attempt");
   expect(result.output).not.toContain("attempt 3");
 });
+
+test("browser and package cache keys include namespace, runner image, arch, and bun.lock hash, and skip on missing identity", async () => {
+  const action = YAML.parse(await Bun.file(".github/actions/browsers/action.yml").text()) as {
+    runs: { steps: Array<WorkflowStep & { id?: string; with?: Record<string, string> }> };
+  };
+  const keyStep = action.runs.steps.find(s => s.id === "keys");
+  expect(keyStep?.run).toContain("scripts/ci-cache-keys.ts");
+
+  // Browser and package cache steps must require exact hits (no restore-keys) and skip when key is empty.
+  const browserCache = action.runs.steps.find(s => s.id === "browsers");
+  const pkgRestore = action.runs.steps.find(s => s.id === "packages");
+  const pkgSave = action.runs.steps.find(s => s.name === "Save system package cache");
+  expect(browserCache?.with?.["restore-keys"]).toBeUndefined();
+  expect(pkgRestore?.with?.["restore-keys"]).toBeUndefined();
+  expect(browserCache?.if).toContain("steps.keys.outputs.browsers != ''");
+  expect(pkgRestore?.if).toContain("steps.keys.outputs.packages != ''");
+  expect(pkgSave?.if).toContain("steps.keys.outputs.packages != ''");
+
+  // Shared key builder varies on lockfile alone, image alone, arch alone, and skips on missing identity.
+  const { buildBrowserCacheKeys, buildBunStoreCacheKey } = await import("../../scripts/ci-cache-keys");
+  const base = {
+    runnerOs: "Linux",
+    runnerArch: "X64",
+    imageOs: "ubuntu24",
+    imageVersion: "20261220.1.0",
+    lockHash: "a".repeat(64),
+    playwrightVersion: "1.66.1",
+    registryDigest: "b".repeat(64),
+    browsers: ["chromium"],
+  };
+  const k1 = buildBrowserCacheKeys(base);
+  const kLock = buildBrowserCacheKeys({ ...base, lockHash: "c".repeat(64) });
+  const kImg = buildBrowserCacheKeys({ ...base, imageVersion: "20261221.1.0" });
+  const kArch = buildBrowserCacheKeys({ ...base, runnerArch: "ARM64" });
+  const kOrder1 = buildBrowserCacheKeys({ ...base, browsers: ["webkit", "chromium"] });
+  const kOrder2 = buildBrowserCacheKeys({ ...base, browsers: ["chromium", "webkit", "chromium"] });
+
+  expect(k1).not.toBeNull();
+  expect(k1!.browsers).toStartWith("v2-playwright-browsers-");
+  expect(k1!.packages).toStartWith("v2-playwright-packages-");
+  expect(k1!.packages).not.toBe(kLock!.packages);
+  expect(k1!.browsers).not.toBe(kLock!.browsers);
+  expect(k1!.packages).not.toBe(kImg!.packages);
+  expect(k1!.packages).not.toBe(kArch!.packages);
+  expect(kOrder1).toEqual(kOrder2);
+
+  // Missing or unknown identity skips cache access.
+  expect(buildBrowserCacheKeys({ ...base, imageOs: "" })).toBeNull();
+  expect(buildBrowserCacheKeys({ ...base, imageVersion: "unknown" })).toBeNull();
+  expect(buildBrowserCacheKeys({ ...base, lockHash: "" })).toBeNull();
+
+  // Bun store keys separate host (with image version) and container (with pinned digest).
+  const hostStore = buildBunStoreCacheKey({
+    mode: "host",
+    runnerOs: "Linux",
+    runnerArch: "X64",
+    imageOs: "ubuntu24",
+    imageVersion: "20261220.1.0",
+    bunVersion: "1.4.5",
+    lockHash: "a".repeat(64),
+  });
+  const containerStore = buildBunStoreCacheKey({
+    mode: "container",
+    runnerOs: "Linux",
+    runnerArch: "X64",
+    containerDigest: "bc6ab0d6",
+    bunVersion: "1.4.5",
+    lockHash: "a".repeat(64),
+  });
+  expect(hostStore).toStartWith("v2-bun-store-Linux-X64-host-ubuntu24-20261220.1.0-1.4.5-");
+  expect(containerStore).toStartWith("v2-bun-store-Linux-X64-container-bc6ab0d6-1.4.5-");
+  expect(hostStore).not.toBe(containerStore);
+  expect(buildBunStoreCacheKey({
+    mode: "host", runnerOs: "Linux", runnerArch: "X64", imageOs: "ubuntu24", imageVersion: "", bunVersion: "1.4.5", lockHash: "a".repeat(64),
+  })).toBeNull();
+});
+
+test("cache warmer and CI workflows share the v2 bun-store key namespace", async () => {
+  const cacheText = await Bun.file(".github/workflows/cache.yml").text();
+  const ciText = await Bun.file(".github/workflows/ci.yml").text();
+  expect(cacheText).toContain("v2-bun-store-");
+  expect(ciText).toContain("v2-bun-store-");
+  expect(cacheText).not.toContain("key: bun-store-");
+  expect(ciText).not.toContain("key: bun-store-");
+});
+
+test("ci-cache-keys.ts CLI emits exact keys to GITHUB_OUTPUT and empty strings when identity is missing", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "ci-cache-keys-cli-"));
+  try {
+    mkdirSync(join(scratch, "node_modules", "playwright"), { recursive: true });
+    mkdirSync(join(scratch, "node_modules", "playwright-core"), { recursive: true });
+    writeFileSync(join(scratch, "package.json"), JSON.stringify({ name: "tmp" }));
+    writeFileSync(join(scratch, "bun.lock"), "lock-v1\n");
+    writeFileSync(join(scratch, "node_modules", "playwright", "package.json"), JSON.stringify({ version: "1.66.1" }));
+    writeFileSync(join(scratch, "node_modules", "playwright-core", "package.json"), JSON.stringify({ version: "1.66.1" }));
+    writeFileSync(join(scratch, "node_modules", "playwright-core", "browsers.json"), JSON.stringify({ browsers: [] }));
+    const scriptPath = join(process.cwd(), "scripts", "ci-cache-keys.ts");
+
+    const outOk = join(scratch, "out-ok");
+    writeFileSync(outOk, "");
+    const okRun = Bun.spawnSync(["node", scriptPath, "browsers"], {
+      cwd: scratch,
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: outOk,
+        RUNNER_OS: "Linux",
+        RUNNER_ARCH: "X64",
+        ImageOS: "ubuntu24",
+        ImageVersion: "20261220.1.0",
+        BROWSERS: "chromium",
+      },
+      stderr: "pipe",
+    });
+    expect(okRun.exitCode, okRun.stderr.toString()).toBe(0);
+    const okLines = readFileSync(outOk, "utf8");
+    expect(okLines).toContain("browsers=v2-playwright-browsers-Linux-X64-host-ubuntu24-20261220.1.0-");
+    expect(okLines).toContain("packages=v2-playwright-packages-Linux-X64-host-ubuntu24-20261220.1.0-");
+
+    const outMissing = join(scratch, "out-missing");
+    writeFileSync(outMissing, "");
+    const missingRun = Bun.spawnSync(["node", scriptPath, "browsers"], {
+      cwd: scratch,
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: outMissing,
+        RUNNER_OS: "Linux",
+        RUNNER_ARCH: "X64",
+        ImageOS: "ubuntu24",
+        ImageVersion: "",
+        BROWSERS: "chromium",
+      },
+      stderr: "pipe",
+    });
+    expect(missingRun.exitCode, missingRun.stderr.toString()).toBe(0);
+    expect(readFileSync(outMissing, "utf8")).toBe("browsers=\npackages=\n");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

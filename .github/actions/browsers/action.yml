@@ -36,18 +36,13 @@ runs:
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
-      run: |
-        version=$(node -p "require('./node_modules/playwright/package.json').version")
-        registry=$(node -p "require('node:path').join(require('node:path').dirname(require.resolve('playwright-core/package.json')), 'browsers.json')")
-        revisions=$(sha256sum "$registry" | cut -d' ' -f1)
-        engines=$(tr ' ' '\n' <<< "$BROWSERS" | sort -u | paste -sd-)
-        set="$version-$engines"
-        echo "browsers=playwright-${{ runner.os }}-${{ runner.arch }}-host-${ImageOS:-unknown}-${ImageVersion:-unknown}-$set-$revisions" >> "$GITHUB_OUTPUT"
-        # The packages depend on what the image already holds, so on its version too.
-        echo "packages=playwright-packages-${ImageOS:-unknown}-${ImageVersion:-unknown}-$set" >> "$GITHUB_OUTPUT"
+        RUNNER_OS: ${{ runner.os }}
+        RUNNER_ARCH: ${{ runner.arch }}
+      run: node scripts/ci-cache-keys.ts browsers
 
     - name: Browser cache
       id: browsers
+      if: steps.keys.outputs.browsers != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
@@ -61,6 +56,7 @@ runs:
 
     - name: Restore system package cache
       id: packages
+      if: steps.keys.outputs.packages != ''
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/playwright-packages
@@ -77,7 +73,7 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/install-deps.sh"
 
     - name: Save system package cache
-      if: steps.packages.outputs.cache-hit != 'true' && steps.deps.outputs.archives == 'true'
+      if: steps.keys.outputs.packages != '' && steps.packages.outputs.cache-hit != 'true' && steps.deps.outputs.archives == 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/playwright-packages

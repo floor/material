@@ -97,7 +97,8 @@ main() {
       echo "System packages: ${#cached[@]} installed from the cache, none from the mirror"
       return 0
     fi
-    echo "::warning::The cached system packages did not install; falling back to the mirror"
+    echo "::warning::The cached system packages did not install; discarding cached archives and falling back to the mirror"
+    rm -f "$packages"/*.deb
   fi
 
   echo 'APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-keep-downloaded-packages > /dev/null
