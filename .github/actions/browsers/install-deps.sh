@@ -89,7 +89,7 @@ main() {
     # solver. --no-download also prevents apt from staging local .deb files.
     # Refuse plans that would remove installed packages to make a partial cache fit.
     local lists
-    if [[ ${#cached[@]} -gt 0 ]] \
+    if [[ ${CACHE_RESTORED:-true} == true && ${#cached[@]} -gt 0 ]] \
       && lists=$(mktemp -d "$RUNNER_TEMP/playwright-lists.XXXXXX") \
       && sudo DEBIAN_FRONTEND=noninteractive timeout --kill-after=15s 2m apt-get \
         -y --no-remove --no-install-recommends -o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= \

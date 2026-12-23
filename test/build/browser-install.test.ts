@@ -152,13 +152,14 @@ interface PackageCacheStep {
   with?: { key: string; path: string; "lookup-only"?: boolean };
 }
 
-function packageCacheJob(cache: Map<string, string[]>, keys: Record<string, string>, mirrorStatus = 0) {
+function packageCacheJob(cache: Map<string, readonly string[] | null>, keys: Record<string, string>, mirrorStatus = 0) {
   const { runs } = YAML.parse(readFileSync(".github/actions/browsers/action.yml", "utf8")) as {
     runs: { steps: PackageCacheStep[] };
   };
   const home = mkdtempSync(join(tmpdir(), "browser-cache-job-"));
   const outputs: Record<string, Record<string, string>> = { keys };
   const lookups: string[] = [];
+  const downloads: string[] = [];
   const saves: string[] = [];
   let install = "";
   let status = 0;
@@ -215,6 +216,7 @@ function packageCacheJob(cache: Map<string, string[]>, keys: Record<string, stri
         `], { env: {
           ...process.env, HOME: home, RUNNER_TEMP: home, BROWSERS: "chromium", GITHUB_OUTPUT: out,
           CACHED: String(evaluate(step.env!.CACHED)),
+          CACHE_RESTORED: step.env!.CACHE_RESTORED ? String(evaluate(step.env!.CACHE_RESTORED)) : "true",
           CACHE_KEY: String(evaluate(step.env!.CACHE_KEY)),
           TEST_APT: localApt, TEST_MIRROR_STATUS: String(mirrorStatus),
         }, stderr: "pipe" });
@@ -228,11 +230,17 @@ function packageCacheJob(cache: Map<string, string[]>, keys: Record<string, stri
         const marker = step.with.path.endsWith("-rejection");
         if (step.uses?.startsWith("actions/cache/restore@")) {
           const entry = cache.get(key);
-          lookups.push(key);
-          outputs[step.id!] = { "cache-hit": entry ? "true" : "" };
-          if (entry && !step.with["lookup-only"]) {
+          if (step.with["lookup-only"]) {
+            lookups.push(key);
+            outputs[step.id!] = { "cache-hit": entry !== undefined ? "true" : "" };
+          } else {
+            downloads.push(key);
+            outputs[step.id!] = { "cache-hit": entry ? "true" : "" };
+          }
+          if (!step.with["lookup-only"] && entry !== undefined) {
             mkdirSync(path, { recursive: true });
-            for (const name of entry) writeFileSync(join(path, name), "");
+            // An extraction failure can leave partial files on disk.
+            for (const name of entry ?? ["poisoned.deb"]) writeFileSync(join(path, name), "");
           }
         } else if (step.uses?.startsWith("actions/cache/save@")) {
           expect(cache.has(key), "cache entries are immutable").toBe(false);
@@ -241,7 +249,7 @@ function packageCacheJob(cache: Map<string, string[]>, keys: Record<string, stri
         }
       }
     }
-    return { status, install, lookups, saves };
+    return { status, install, lookups, downloads, saves };
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
@@ -256,23 +264,27 @@ const recoveryKeys = {
 
 test.each([
   ["invalid", ["poisoned.deb"], 0],
+  ["failed extraction", null, 0],
   ["empty", [], 0],
   ["invalid and a failed mirror", ["poisoned.deb"], 100],
 ] as const)("%s exact hit rotates across jobs and only a clean mirror job refills the cache", (scenario, files, status) => {
   const k = recoveryKeys;
-  const cache = new Map<string, string[]>([[k.packages, [...files]]]);
+  const cache = new Map<string, readonly string[] | null>([[k.packages, files]]);
   const rejected = packageCacheJob(cache, k, status);
+  const next = packageCacheJob(cache, k);
+  expect(next.downloads).toEqual([]);
+  expect(next.lookups).toEqual([k.packages_rejected, k.packages_rotated_rejected, k.packages_rotated]);
   expect(rejected.status, scenario).toBe(status);
   expect(rejected.install).toContain(`Rejected system package cache key=${k.packages}`);
   expect(rejected.install).toContain("mirror");
   expect(rejected.lookups).toEqual([k.packages_rejected, k.packages]);
+  expect(rejected.downloads).toEqual([k.packages]);
+  if (files === null || files.length === 0) expect(rejected.install.split("\n")).not.toContain("offline");
   expect(rejected.saves).toEqual([k.packages_rejected]);
   expect(cache.get(k.packages_rejected)).toEqual([k.packages]);
-  expect(cache.get(k.packages)).toEqual([...files]);
+  expect(cache.get(k.packages)).toEqual(files);
 
-  const next = packageCacheJob(cache, k);
   expect(next.status).toBe(0);
-  expect(next.lookups).toEqual([k.packages_rejected, k.packages_rotated_rejected, k.packages_rotated]);
   expect(next.install).not.toContain("offline");
   expect(next.install).toContain("mirror");
   expect(next.saves).toEqual([k.packages_rotated]);
@@ -281,6 +293,7 @@ test.each([
   const warm = packageCacheJob(cache, k);
   expect(warm.status).toBe(0);
   expect(warm.lookups).toEqual(next.lookups);
+  expect(warm.downloads).toEqual([k.packages_rotated]);
   expect(warm.install).toContain("installed from the cache");
   expect(warm.install.split("\n")).not.toContain("mirror");
   expect(warm.saves).toEqual([]);
@@ -288,7 +301,7 @@ test.each([
 
 test("a rejected rotated entry disables archive reads and writes for the exact identity", () => {
   const k = recoveryKeys;
-  const cache = new Map([
+  const cache = new Map<string, readonly string[] | null>([
     [k.packages_rejected, [k.packages]],
     [k.packages_rotated, ["poisoned.deb"]],
   ]);
