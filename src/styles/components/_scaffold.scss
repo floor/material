@@ -91,9 +91,18 @@ $fixed-large: v.pane-fixed-width("large");
   @return calc($margin * var(#{$p}-nested-margin, 1));
 }
 
-@mixin scaffold-ruler-size($columns, $margin) {
+@mixin scaffold-ruler-size($columns, $margin: null) {
   #{$p}-columns: #{$columns};
-  #{$p}-margin-default: #{$margin};
+  @if $margin != null {
+    #{$p}-margin-default: #{$margin};
+  }
+
+  // M3 grids figure 07 shows four content rulers without prescribing offsets.
+  // The frame sets the rhythm once so equally headed panes share the anchors.
+  $rhythm: $columns * 2px;
+  @for $index from 1 through 4 {
+    #{$p}-content-#{$index}: #{($index - 1) * $rhythm};
+  }
 }
 
 // Reset the frame's private overrides on every standalone scaffold.
@@ -736,7 +745,7 @@ $fixed-large: v.pane-fixed-width("large");
   .#{$component}__trailing,
   .#{$component}__top-rail,
   .#{$component}__bottom-rail {
-    #{$p}-columns: 12;
+    @include scaffold-ruler-size(12);
   }
 
   .#{$component}__area {
@@ -1055,7 +1064,7 @@ $fixed-large: v.pane-fixed-width("large");
 
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         > * {
-          #{$p}-columns: 12;
+          @include scaffold-ruler-size(12);
         }
       }
     }

@@ -124,6 +124,12 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Scaffold content rulers
+
+The scaffold stylesheet exposes `--mtrl-scaffold-content-1` through `--mtrl-scaffold-content-4` in each pane. Use them as block offsets from the pane's usable content start below its bars. The first offset is zero. The remaining offsets are spaced 8px, 16px, or 24px apart according to the frame's column count. Nested scaffolds use their own frame width. [Material content rulers](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
+Use the properties in your own styles to align content. Override an offset on a pane's content wrapper to change it there.
+
 ### Material spacing tokens
 
 `v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
