@@ -1,4 +1,5 @@
 import { PREFIX } from "../../core/config";
+import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { warnDev } from "../../core/utils/warn";
 import { planLayout } from "./geometry";
 import { listDetail, resolveLayout, splitPane } from "./layouts";
@@ -47,13 +48,16 @@ export const parseWidthsAttr = (attr: string | null): PaneWidths | undefined => 
 
 /**
  * Minimum frame width at which two panes first fit without a leading rail.
- * Used by adaptive navigation in Medium (600–839 px): when the frame reaches
- * this width, a bottom bar lets two panes fit side by side; below it, a single
- * pane uses the collapsed rail. Depends only on static layout/config (never on
- * live `__panes` width) so toggling the rail cannot oscillate.
+ * Used by adaptive navigation in the medium window size class: when the frame
+ * reaches this width, a bottom bar lets two panes fit side by side; below it,
+ * a single pane uses the collapsed rail. Depends only on static layout/config
+ * (never on live `__panes` width) so toggling the rail cannot oscillate.
  */
-export const mediumTwoPaneThreshold = (layout: string, widths?: PaneWidths): number =>
-  planLayout(resolveLayout(layout), widths).navigationCutoff;
+export const mediumTwoPaneThreshold = (
+  layout: string,
+  widths?: PaneWidths,
+  breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
+): number => planLayout(resolveLayout(layout), widths, breakpoints).navigationCutoff;
 
 /** The untransformed content width tested by the scaffold's container queries. */
 export const frameLayoutWidth = (frame: HTMLElement): number => {
@@ -69,36 +73,40 @@ export const frameLayoutWidth = (frame: HTMLElement): number => {
 const COLUMN = "minmax(0,1fr)";
 
 /** The same scoped rules for a constructed sheet and the served shadow root. */
-export const paneWidthRules = (widths: PaneWidths, navigation = true): string => {
+export const paneWidthRules = (
+  widths: PaneWidths,
+  navigation = true,
+  breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
+): string => {
   const BLOCK = `${PREFIX}-scaffold`;
   const P = `--${PREFIX}-scaffold`;
-  const min = widths.min ?? 840;
+  const min = widths.min ?? breakpoints.expanded;
   const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"]`;
   const areaPart = `>.${BLOCK}__area`;
   const frameQuery = (width: number, rules: string): string => `@container ${BLOCK}-frame (width>=${width}px){${rules}}`;
   const panesQuery = (width: number, rules: string): string => `@container ${BLOCK}-panes (width>=${width}px){${rules}}`;
-  const splitMin = widths.min ?? 600;
+  const splitMin = widths.min ?? breakpoints.medium;
   const splitArea = `${scope}[data-layout="split-pane"]${areaPart}`;
   const splitDecl = `${splitArea}{${P}-split-two:block;${P}-split-handle:flex;${P}-split-fits:1px;${P}-split-still:none;${P}-split-columns:subgrid;${P}-split-user-columns:var(${P}-user-width) 24px ${COLUMN};` +
     `${P}-pane-cols-split:4;${P}-col-second-split:var(${P}-col-second-two,2)}`;
-  const splitLargeRule = frameQuery(Math.max(splitMin, 1200), `${splitArea}{${P}-pane-cols-split:6}`);
+  const splitLargeRule = frameQuery(Math.max(splitMin, breakpoints.large), `${splitArea}{${P}-pane-cols-split:6}`);
   const third = (area: string, cutoff: number): string =>
-    frameQuery(Math.max(1600, cutoff), `${area}{${P}-third-animation:${BLOCK}-extra-fit}`);
+    frameQuery(Math.max(breakpoints["extra-large"], cutoff), `${area}{${P}-third-animation:${BLOCK}-extra-fit}`);
   const extraFitRules = third(`${scope}[data-extra-open]:not([data-layout="split-pane"])${areaPart}`, min) +
     third(`${scope}[data-extra-open][data-layout="split-pane"]${areaPart}`, splitMin);
   const extraSplitRule = (splitMin === min ? "" : frameQuery(splitMin, splitDecl)) + splitLargeRule;
-  // Adaptive navigation in Medium (600-839px) follows the exact frame width at
-  // which two panes first fit without the rail, matching factory and element.
-  const fixedNavMin = planLayout(listDetail, widths).navigationCutoff;
-  const splitNavMin = planLayout(splitPane, widths).navigationCutoff;
+  // Adaptive navigation in the medium window size class follows the exact frame
+  // width at which two panes first fit without the rail, matching factory and element.
+  const fixedNavMin = planLayout(listDetail, widths, breakpoints).navigationCutoff;
+  const splitNavMin = planLayout(splitPane, widths, breakpoints).navigationCutoff;
   const navNonSplit = `${scope}[data-navigation="auto"]:not([data-layout="split-pane"],[data-layout="feed"],[data-layout="single-pane"])`;
   const navSplit = `${scope}[data-navigation="auto"][data-layout="split-pane"]`;
   const navRules = !navigation ? "" :
-    (fixedNavMin < 840
-      ? `@container ${BLOCK}-frame (${Math.max(600, fixedNavMin)}px<=width<840px){${navNonSplit}>.${BLOCK}__leading{display:none}${navNonSplit}>.${BLOCK}__bottom{display:block}}`
+    (fixedNavMin < breakpoints.expanded
+      ? `@container ${BLOCK}-frame (${Math.max(breakpoints.medium, fixedNavMin)}px<=width<${breakpoints.expanded}px){${navNonSplit}>.${BLOCK}__leading{display:none}${navNonSplit}>.${BLOCK}__bottom{display:block}}`
       : "") +
-    (splitNavMin > 600
-      ? `@container ${BLOCK}-frame (600px<=width<${Math.min(840, splitNavMin)}px){${navSplit}>.${BLOCK}__bottom{display:none}${navSplit}>.${BLOCK}__leading{display:block}}`
+    (splitNavMin > breakpoints.medium
+      ? `@container ${BLOCK}-frame (${breakpoints.medium}px<=width<${Math.min(breakpoints.expanded, splitNavMin)}px){${navSplit}>.${BLOCK}__bottom{display:none}${navSplit}>.${BLOCK}__leading{display:block}}`
       : "");
   if (widths.fixed === undefined) {
     // The stock fit queries still apply. Only the frame's eligibility moves.
@@ -115,7 +123,7 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
       `${P}-pane-cols-${width}-flex:${on ? (width === 412 ? "8" : "4") : "initial"}`;
     const fixedArea = `${scope}:not([data-layout="split-pane"])${areaPart}`;
     return frameQuery(min, `${fixedArea}{${flags(360, true)}}${splitMin === min ? splitDecl : ""}`) +
-      frameQuery(Math.max(min, 1200), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
+      frameQuery(Math.max(min, breakpoints.large), `${fixedArea}{${flags(360, false)};${flags(412, true)}}`) +
       extraSplitRule + extraFitRules + navRules;
   }
 
@@ -138,7 +146,7 @@ export const paneWidthRules = (widths: PaneWidths, navigation = true): string =>
   return `${fixedArea}{${width}:initial;${two}:initial;${handle}:initial;${fit}:initial;${still}:initial;${colSecond}:initial;${resized}:initial;${collapsed}:initial;${colsFixed}:initial;${colsFlex}:initial;${columns}:${COLUMN} var(${width});${rcolumns}:${COLUMN} 24px var(${resized})}` +
     `${scope}:is([data-layout="list-detail"],[data-supporting="leading"])${areaPart}{${columns}:var(${width}) ${COLUMN};${rcolumns}:var(${resized}) 24px ${COLUMN}}` +
     frameQuery(min, `${fixedArea}{${width}:${widths.fixed}px;${two}:block;${handle}:flex;${fit}:1px;${still}:none;${colSecond}:var(${P}-col-second-two,2);${resized}:var(${P}-user-width,${widths.fixed}px);${collapsed}:none;${colsFixed}:4;${colsFlex}:4}${splitMin === min ? splitDecl : ""}`) +
-    frameQuery(Math.max(min, 1200), `${fixedArea}{${colsFlex}:8}`) +
+    frameQuery(Math.max(min, breakpoints.large), `${fixedArea}{${colsFlex}:8}`) +
     panesQuery(widths.fixed + 24 + 320,
       `${grid}{grid-template-columns:var(${P}-third-grid,var(${columns},${COLUMN}));${P}-col-second:var(${colSecond},1)}` +
       `${grid}>:is(.${BLOCK}__pane:not(.${BLOCK}__pane--extra),.${BLOCK}__pane-bar){display:var(${P}-third-display,var(${two},var(${P}-one)));${P}-width-motion:var(${still})}` +

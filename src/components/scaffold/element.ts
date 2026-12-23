@@ -11,10 +11,11 @@
 // The root does not delegate focus: a server writes
 // `<template shadowrootmode="open">` and nothing more.
 import { PREFIX } from "../../core/config";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { warnDev } from "../../core/utils/warn";
 import type { ComponentSpec } from "../../elements/adapter";
 import { applyStyles, DEFAULT_PREFIX, registerStyles, styleText } from "../../elements/styles";
-import { createController, labelPane, marginsOf, paneLabel, paneOrder, SUPPORTING_POSITIONS, type ScaffoldController } from "./controller";
+import { createController, labelPane, marginsOf, paneLabel, paneOrder, SUPPORTING_POSITIONS, updateGeometryOf, type ScaffoldController } from "./controller";
 import { createDragHandle, defaultHandleLabel, parsePaneWidth, parseResizeMode, parseResizeToggle, parseSnapAnchors, type DragHandleController, type DragHandleOptions } from "./drag-handle";
 import { planLayout, type LayoutGeometry } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE, type LayoutRules } from "./layout-rules";
@@ -431,10 +432,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #dragHandle: DragHandleController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
-    #widths: { key: string; navigation: boolean; release?: () => void } | undefined;
+    #widths: { key: string; profile: string; navigation: boolean; release?: () => void } | undefined;
     #layoutSheet: { key: string; release?: () => void } | undefined;
     #layoutText: string | null | undefined;
     #definition: LayoutDefinition = resolveLayout(null);
+    #breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE;
+    #profileWatch: (() => void) | null = null;
     #plan = planLayout(this.#definition);
     #widthInputs: PaneWidths | undefined;
     #warnedWidth = false;
@@ -465,7 +468,33 @@ const createScaffoldClass = (): CustomElementConstructor => {
       adoptPageRules(this);
     }
 
+    #watchProfile(): void {
+      this.#profileWatch?.();
+      this.#profileWatch = null;
+      const frame = this.#tree ?? this;
+      this.#profileWatch = watchBreakpointProfile(frame, PREFIX, this.#breakpoints, profile => this.#applyBreakpoints(profile));
+    }
+
+    #readBreakpoints(): BreakpointProfile {
+      return readBreakpointProfile(this.#tree ?? this.shadowRoot?.querySelector<HTMLElement>(`.${blockClass()}`) ?? this, PREFIX).profile;
+    }
+
+    #applyBreakpoints(profile: BreakpointProfile): void {
+      if (profileKey(profile) === profileKey(this.#breakpoints)) return;
+      this.#breakpoints = profile;
+      if (!this.#tree) return;
+      this.#preparePlan(profile);
+      const plan = this.#plan;
+      updateGeometryOf(this.#tree, plan);
+      this.#applyLayoutRules(plan.preset ? undefined : layoutRules(plan));
+      this.#applyWidths();
+      if (this.navigation === "auto") this.#syncNavSwap(this.#controller?.getSize() ?? this.size);
+      this.#dragHandle?.syncLayout();
+    }
+
     disconnectedCallback(): void {
+      this.#profileWatch?.();
+      this.#profileWatch = null;
       this.#dragHandle?.destroy();
       this.#dragHandle = null;
       this.#childObserver?.disconnect();
@@ -557,7 +586,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       return this.#definition;
     }
 
-    #preparePlan(): void {
+    #preparePlan(breakpoints: BreakpointProfile = this.#breakpoints): void {
       const definition = this.#readDefinition();
       const preset = presetNameOf(definition);
       const min = this.getAttribute(TWO_PANE_MIN_WIDTH) ?? undefined;
@@ -567,7 +596,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
         this.#warnedWidth = true;
         warnDev("Scaffold", "custom pane widths and thresholds come from defineLayout()");
       }
-      this.#plan = planLayout(definition, this.#widthInputs);
+      this.#plan = planLayout(definition, this.#widthInputs, breakpoints);
     }
 
     get layout(): ScaffoldLayout | LayoutDefinition {
@@ -710,6 +739,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
           resizeToggle: parseResizeToggle(this.getAttribute("resize-toggle")),
           handleLabel: this.getAttribute("handle-label"),
           controlledPaneLabel,
+          breakpoints: () => this.#breakpoints,
         };
         this.#dragHandle = createDragHandle(
           { root: tree, panes: part("panes"), grid: part("grid"), state: part("state"), cells, handle },
@@ -962,9 +992,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
       // Medium 2-pane (where two panes fit without the rail) -> bar; Expanded -> collapsed rail;
       // Large/XL -> expanded rail.
       const threshold = this.#plan.navigationCutoff;
-      const mediumTwoPane = threshold <= 600
+      const profile = this.#plan.breakpoints;
+      const mediumTwoPane = threshold <= profile.medium
         ? true
-        : threshold >= 840
+        : threshold >= profile.expanded
           ? false
           : frameLayoutWidth(this) >= threshold;
       const wantRail = size === "expanded" || size === "large" || size === "extra-large"
@@ -1041,9 +1072,11 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #applyWidths(): void {
       const tree = this.#tree as HTMLElement;
       const widths = this.#widthInputs;
+      const profile = this.#breakpoints;
+      const profileK = profileKey(profile);
       const key = widths && this.#plan.resize ? widthKey(widths) : undefined;
       const navigation = this.navigation === "auto";
-      if (key !== undefined && this.#widths?.key === key && (!navigation || this.#widths.navigation)) {
+      if (key !== undefined && this.#widths?.key === key && this.#widths.profile === profileK && (!navigation || this.#widths.navigation)) {
         tree.setAttribute(WIDTHS_ATTRIBUTE, key);
         return;
       }
@@ -1053,10 +1086,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
         const root = this.shadowRoot as ShadowRoot;
         const style = root.querySelector<HTMLStyleElement>(`style[${WIDTHS_ATTRIBUTE}="${key}"]`);
         const servedNavigation = style?.hasAttribute("data-scaffold-nav-widths") ?? false;
-        const served = (!navigation || servedNavigation) && style?.sheet;
-        const release = served ? undefined : acquirePaneWidths(root, widths);
+        const served = (!navigation || servedNavigation) && style?.sheet && profileK === profileKey(DEFAULT_BREAKPOINT_PROFILE);
+        const release = served ? undefined : acquirePaneWidths(root, widths, profile);
         if (served || release) {
-          this.#widths = { key, navigation: servedNavigation || !!release, release };
+          this.#widths = { key, profile: profileK, navigation: servedNavigation || !!release, release };
           tree.setAttribute(WIDTHS_ATTRIBUTE, key);
           return;
         }
@@ -1225,6 +1258,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const previous = this.#controller;
       const previousPlan = this.#plan;
       const requested = previous?.getPane() ?? this.getAttribute("pane");
+      this.#breakpoints = this.#readBreakpoints();
       this.#preparePlan();
       const plan = this.#plan;
       const rules = plan.preset ? undefined : layoutRules(plan);
@@ -1240,10 +1274,12 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const extra = supportsExtra && treeCells.length === order.length + 1 && last && slotName(last) === "extra" ? last : undefined;
       const matches = treeCells.length === order.length + (extra ? 1 : 0) && order.every((name, index) => slotName(treeCells[index]!) === name);
       if (previous && tree && matches && previousPlan.preset === plan.preset && this.#layoutSheet?.key === rules?.key) {
+        updateGeometryOf(tree, plan);
         previous.setHome(plan.home);
         this.#reflectPane(previous.getPane());
         order.forEach((name, index) => this.#labelCell(treeCells[index]!, name));
         this.#syncResize();
+        this.#watchProfile();
         return;
       }
 
@@ -1341,6 +1377,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
       if (plan.flippable) controller.setSupportingPosition((this.getAttribute("supporting-position") ?? "trailing") as Side);
       this.#reflectPane(controller.getPane());
       if (this.hasAttribute("resizable")) this.#syncResize();
+      this.#watchProfile();
     }
   }
   return Scaffold;

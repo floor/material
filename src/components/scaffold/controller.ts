@@ -30,6 +30,10 @@ const samePanes = (before: readonly string[], after: readonly string[]): boolean
   before.length === after.length && after.every((name, index) => name === before[index]);
 
 export const geometryOf = (root: HTMLElement): LayoutGeometry | undefined => geometryByRoot.get(root);
+/** Replace the geometry a root's navigation helpers read after a breakpoint profile change. */
+export const updateGeometryOf = (root: HTMLElement, plan: LayoutGeometry): void => {
+  geometryByRoot.set(root, plan);
+};
 
 /** A pane's default name for assistive technology: "List", "Detail", "Main", "Supporting", "Feed". */
 export const paneLabel = (plan: LayoutGeometry, pane: string, label?: string | null): string | null => {
