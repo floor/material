@@ -126,9 +126,18 @@ If your in-flow layout styles or measures the host box itself, also set `display
 
 ### Material spacing tokens
 
-`v.$space` holds the 18 Material spacing steps. `v.space(125)` returns `10px` and an unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
+`v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
 
-Import `material/styles/space` to publish `--mtrl-space-0` through `--mtrl-space-900` on the document root or a shadow host. For server-rendered pages, link the built `space.css` in the head. In Sass, `@use 'material/src/styles/space'` emits the same properties. Configure `material/src/styles/config` first to change the prefix, or include `m.space-tokens()` on a selector to publish the scale locally.
+Import `material/styles/space` to publish the `--mtrl-space-*` properties on the root or a shadow host. For server-rendered pages, link the built `space.css` in the head. Include `m.space-tokens()` on a Sass selector to publish the scale locally.
+
+To emit the sheet with a custom prefix, configure Sass before loading the spacing sheet.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/space';
+```
+
+In the default prefix, a component can use a token through its own padding variable.
 
 ```scss
 @use 'material/src/styles/abstract/variables' as v;
