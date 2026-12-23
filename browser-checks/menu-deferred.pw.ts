@@ -548,6 +548,47 @@ test("menu deferred", async ({ launch }) => {
       });
       record("initial open matches eager setup; subsequent property updates remain quiet"); await finish();
     }
+    // Deferred contextMenu: pending ContextMenu / Shift+F10 while the controller
+    // chunk is gated opens once beside the focused opener without a double open.
+    for (const key of ["ContextMenu", "Shift+F10"] as const) {
+      const { page, requested, release, finish } = await fresh("factory");
+      await page.evaluate(() => {
+        const lab = (window as unknown as { lab: Lab }).lab;
+        lab.menu.destroy();
+        const opener = document.getElementById("opener")!;
+        const ctxEvents: string[] = [];
+        const ctxMenu = lab.createDeferredMenu({
+          opener,
+          contextMenu: true,
+          offset: 0,
+          items: [{ id: "one", text: "One" }, { id: "last", text: "Last" }],
+        });
+        ctxMenu.on("open", () => ctxEvents.push("open"));
+        ctxMenu.on("close", () => ctxEvents.push("close"));
+        Object.assign(window, { __ctxMenu: ctxMenu, __ctxEvents: ctxEvents });
+        opener.focus();
+      });
+      await page.keyboard.press(key);
+      await assertEventually(() => requested(), `${key}: deferred context menu requested controller chunk`);
+      await release();
+      await page.waitForSelector(".mtrl-menu--visible");
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-id") === "one");
+      const box = await page.evaluate(() => {
+        const opener = document.getElementById("opener")!.getBoundingClientRect();
+        const menu = document.querySelector<HTMLElement>(".mtrl-menu--visible")!.getBoundingClientRect();
+        return {
+          events: (window as unknown as { __ctxEvents: string[] }).__ctxEvents.slice(),
+          dx: Math.abs(menu.left - opener.left),
+          dy: Math.abs(menu.top - opener.bottom),
+        };
+      });
+      assert.deepEqual(box.events, ["open"], `${key}: deferred context menu opened once`);
+      assert(box.dx <= 2 && box.dy <= 2, `${key}: anchored beside focused opener (dx=${box.dx}, dy=${box.dy})`);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => document.activeElement?.id === "opener");
+      record(`deferred contextMenu ${key} opens once beside opener`);
+      await finish();
+    }
     await writeFile(join(artifacts, "results.json"), JSON.stringify({ results, outputs: Object.fromEntries(outputs) }, null, 2));
     console.log(`Deferred menu: ${results.length} packed styled cases passed`);
   } finally {
