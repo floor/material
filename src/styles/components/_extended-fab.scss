@@ -386,8 +386,9 @@ $sizes: (
   }
   
   // Compact window behaviors (< 600dp;
-  // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23)
-  @media (width < v.breakpoint('sm')) {
+  // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23).
+  // Use `not (width >= ...)` so downstream CSS minifiers do not lower it to `max-width: 599.999px`.
+  @media not (width >= v.breakpoint('sm')) {
     &--center-mobile {
       left: 50%;
       transform: translateX(-50%);

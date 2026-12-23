@@ -2834,6 +2834,7 @@
     "@keyframes onAutoFillCancel",
     "@keyframes onAutoFillStart",
     "@media not (prefers-color-scheme: dark)",
+    "@media not (width >= 600px)",
     "@media print",
     "@media(forced-colors: active)",
     "@media(forced-colors: active)and (min-width: 600px)",
