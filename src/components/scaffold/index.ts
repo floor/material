@@ -21,6 +21,10 @@
  * `--mtrl-scaffold-bar-{top,bottom}`, `--mtrl-scaffold-rail-edge`,
  * `--mtrl-scaffold-title-ruler`, and `--mtrl-scaffold-pane-width`.
  *
+ * `--mtrl-scaffold-content-1` through `--mtrl-scaffold-content-4` are block
+ * offsets from the pane's usable content start below its bars.
+ * [Material grid guidance](https://m3.material.io/foundations/layout/grids-spacing/grids)
+ *
  * Server rendering: render every region and pane in the markup and let
  * container queries choose at first paint; use `getSize()` and `sizechange`
  * only for behaviour after mount. See `LAYOUT.md`.
