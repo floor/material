@@ -10,7 +10,7 @@
 // are reserved for container-query utilities).
 //
 // Checks across Chromium, Firefox, and WebKit:
-// - Compiled utilities CSS emits M3 min-width / width < queries (600/840/1200/1600),
+// - Compiled utilities CSS emits M3 min-width / not (width >=) queries (600/840/1200/1600),
 //   no legacy M2 web widths (960/1280/1920), no max-width -1px dead zones, and
 //   no M3-named viewport @media utility classes.
 // - Visibility, layout container max-widths, and responsive spacing utilities
@@ -50,8 +50,8 @@ test("responsive @media utilities switch at M3 breakpoints (600/840/1200/1600) o
       `${browserName}: M3 min-width:${m3} must appear in compiled utilities CSS`,
     );
     assert.ok(
-      css.includes(`width < ${m3}`) || css.includes(`width<${m3}`),
-      `${browserName}: range query (width < ${m3}) must appear for -down utilities`,
+      css.includes(`not (width >= ${m3})`) || css.includes(`not (width>=${m3})`),
+      `${browserName}: negated range query not (width >= ${m3}) must appear for -down utilities`,
     );
   }
   for (const gap of ["599px", "839px", "1199px", "1599px"]) {
