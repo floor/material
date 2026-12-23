@@ -4,8 +4,9 @@ import type { LayoutDefinition, PresetLayoutDefinition } from "../components/sca
 import type { ScaffoldPane } from "../components/scaffold/types.js";
 import type { Bindable, SvelteProps } from "./runtime.js";
 
+type Camel<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<Camel<Tail>>}` : S;
 type CustomSlotSnippets<Name extends string> = string extends Name ? Record<never, never> : {
-  [K in Name | `${Name}-top` | `${Name}-bottom`]?: Snippet;
+  [K in Camel<Name | `${Name}-top` | `${Name}-bottom`>]?: Snippet;
 };
 type ScaffoldProps<Name extends string, Layout> = Omit<
   SvelteProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
