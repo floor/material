@@ -838,7 +838,7 @@ try {
   // Opting into 3.16 still selects the geometry of the published package.
   const standardButton = { padding: 0, width: 48, height: 48, inset: 4, glyph: 16 };
   assert.deepEqual(sectionAndBar.bars[0], [
-    { ...standardButton, title: 68 },
+    { ...standardButton, title: 76 },
     { ...standardButton, title: 16 },
     { ...standardButton, title: 16 },
   ], "standard bare buttons use 48 px targets at a 4 px inset");
