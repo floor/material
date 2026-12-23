@@ -298,13 +298,58 @@ test("browser and package cache keys include namespace, runner image, arch, and 
   })).toBeNull();
 });
 
-test("cache warmer and CI workflows share the v2 bun-store key namespace", async () => {
-  const cacheText = await Bun.file(".github/workflows/cache.yml").text();
-  const ciText = await Bun.file(".github/workflows/ci.yml").text();
-  expect(cacheText).toContain("v2-bun-store-");
-  expect(ciText).toContain("v2-bun-store-");
-  expect(cacheText).not.toContain("key: bun-store-");
-  expect(ciText).not.toContain("key: bun-store-");
+test("every workflow and composite action routes actions/cache through scripts/ci-cache-keys.ts with missing-identity skips", async () => {
+  const { readdirSync } = await import("node:fs");
+  const workflowFiles = readdirSync(".github/workflows")
+    .filter(f => f.endsWith(".yml") || f.endsWith(".yaml"))
+    .map(f => `.github/workflows/${f}`);
+  const actionFiles = readdirSync(".github/actions", { withFileTypes: true })
+    .filter(d => d.isDirectory())
+    .map(d => `.github/actions/${d.name}/action.yml`);
+
+  type AnyStep = WorkflowStep & { id?: string; with?: Record<string, string> };
+
+  // No workflow may call actions/cache directly; all caches go through the composite actions.
+  for (const file of workflowFiles) {
+    const parsed = YAML.parse(await Bun.file(file).text()) as {
+      jobs?: Record<string, { container?: { image?: string }; steps?: AnyStep[] }>;
+    };
+    for (const [jobId, job] of Object.entries(parsed.jobs ?? {})) {
+      for (const step of job.steps ?? []) {
+        expect(step.uses ?? "", `${file} job ${jobId} must not call actions/cache directly`).not.toMatch(/^actions\/cache(?:\/|$|@)/);
+      }
+      // Container jobs using bun-store-cache must pass the full sha256 digest from their container image.
+      const bunCacheStep = (job.steps ?? []).find(s => s.uses === "./.github/actions/bun-store-cache");
+      const image = job.container?.image ?? "";
+      const digestMatch = /sha256:[0-9a-f]{64}/.exec(image);
+      if (bunCacheStep && digestMatch) {
+        expect(bunCacheStep.with?.["container-digest"] ?? "", `${file} job ${jobId} container digest`).toContain(digestMatch[0]);
+      }
+    }
+  }
+
+  // Every composite action calling actions/cache must compute keys via scripts/ci-cache-keys.ts,
+  // reference steps.keys.outputs.<name>, skip on empty key, and forbid restore-keys.
+  let cacheStepCount = 0;
+  for (const file of actionFiles) {
+    const parsed = YAML.parse(await Bun.file(file).text()) as {
+      runs?: { steps?: AnyStep[] };
+    };
+    const steps = parsed.runs?.steps ?? [];
+    const cacheSteps = steps.filter(s => /^actions\/cache(?:\/|$|@)/.test(s.uses ?? ""));
+    if (cacheSteps.length === 0) continue;
+    const keyStep = steps.find(s => s.id === "keys");
+    expect(keyStep?.run ?? "", `${file} must compute keys via scripts/ci-cache-keys.ts`).toContain("scripts/ci-cache-keys.ts");
+    for (const step of cacheSteps) {
+      cacheStepCount++;
+      const key = step.with?.key ?? "";
+      const m = /^\$\{\{\s*steps\.keys\.outputs\.([a-z0-9_]+)\s*\}\}$/.exec(key);
+      expect(m, `${file} cache key must come from steps.keys.outputs.* (got ${JSON.stringify(key)})`).not.toBeNull();
+      expect(step.if ?? "", `${file} cache step must skip when key is empty`).toContain(`steps.keys.outputs.${m![1]} != ''`);
+      expect(step.with?.["restore-keys"], `${file} cache step must not use restore-keys`).toBeUndefined();
+    }
+  }
+  expect(cacheStepCount).toBeGreaterThanOrEqual(4);
 });
 
 test("ci-cache-keys.ts CLI emits exact keys to GITHUB_OUTPUT and empty strings when identity is missing", () => {

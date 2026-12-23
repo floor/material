@@ -446,13 +446,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Matrix cutover preserves published bytes and row IDs
         if: github.event_name == 'pull_request'
@@ -521,13 +518,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Changelog fragment
         # The full checkout provides the actual PR tip and trusted main
@@ -559,13 +553,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Build
         env:
@@ -658,13 +649,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Build the previous release
         working-directory: .size-release-base
@@ -939,13 +927,11 @@ jobs:
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
           # Playwright commands can invoke Bun under the bunx name.
           ln -s /usr/local/bin/bun /usr/local/bin/bunx
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'noble-container-6e4815b5' || 'noble-host' }}-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
+          container-digest: ${{ env.PLAYWRIGHT_CONTAINER == 'true' && 'sha256:6e4815b5ff11cda4a541946976a4d75be8ad3aa034198628327e1e251067d79e' || '' }}
       - run: bun install --frozen-lockfile
       - name: Fetch verified dist
         env:
@@ -1178,13 +1164,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Fetch verified dist
         env:
@@ -1278,13 +1261,11 @@ jobs:
           install "$RUNNER_TEMP/material-bun/node_modules/@oven/bun-linux-x64/bin/bun" /usr/local/bin/bun
           # Playwright commands can invoke Bun under the bunx name.
           ln -s /usr/local/bin/bun /usr/local/bin/bunx
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-container-bc6ab0d6-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
+          container-digest: sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
       - run: bun install --frozen-lockfile
       - name: Fetch verified dist
         env:
@@ -1343,13 +1324,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.5"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/bun-store-cache
         id: bun-store
         with:
-          path: ~/.bun/install/cache
-          key: v2-bun-store-${{ runner.os }}-${{ runner.arch }}-noble-host-1.4.5-${{ hashFiles('bun.lock') }}
-      - name: Report Bun store cache
-        run: echo 'Bun store cache hit=${{ steps.bun-store.outputs.cache-hit || 'false' }}'
+          bun-version: "1.4.5"
       - run: bun install --frozen-lockfile
       - name: Fetch verified dist
         env:
