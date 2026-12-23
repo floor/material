@@ -115,6 +115,7 @@ describe("the browser matrix", () => {
       "scaffold-webkit-zoom:check",
       "scaffold-containers:check",
       "scaffold-custom-layout:check",
+      "scaffold-breakpoints:check",
     ]);
     const scaffoldAShard = browserShards(GROUPS).find(shard => shard.group === "scaffold-a");
     expect(scaffoldAShard?.groups.map(group => group.group)).toEqual(["scaffold-a"]);
