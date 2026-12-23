@@ -98,7 +98,9 @@ export const declaredMenuItems = (parent: Element, tag: string): MenuContent[] =
       id: child.getAttribute("value") ?? text,
       text,
       icon: child.getAttribute("icon") ?? undefined,
+      iconDirectional: child.hasAttribute("icon-directional"),
       trailingIcon: child.getAttribute("trailing-icon") ?? undefined,
+      trailingIconDirectional: child.hasAttribute("trailing-icon-directional"),
       shortcut: child.getAttribute("shortcut") ?? undefined,
       supportingText: child.getAttribute("supporting-text") ?? undefined,
       disabled: child.hasAttribute("disabled"),
@@ -375,8 +377,10 @@ export const menuItemDeclaration = {
     label: { type: "string" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     icon: { type: "string" },
+    "icon-directional": { type: "boolean" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": { type: "string" },
+    "trailing-icon-directional": { type: "boolean" },
     shortcut: { type: "string" },
     "supporting-text": { type: "string" },
     disabled: { type: "boolean" },

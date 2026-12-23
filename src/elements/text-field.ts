@@ -163,12 +163,14 @@ const textFieldSpec = {
       config: "leadingIcon",
       update: (c, v) => void (v ? c.setLeadingIcon(String(v)) : c.removeLeadingIcon()),
     },
+    "leading-icon-directional": { type: "boolean", config: "leadingIconDirectional" },
     /** Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
     "trailing-icon": {
       type: "string",
       config: "trailingIcon",
       update: (c, v, host) => void (v ? c.setTrailingIcon(String(v), host.getAttribute("trailing-icon-label") ?? "") : c.removeTrailingIcon()),
     },
+    "trailing-icon-directional": { type: "boolean", config: "trailingIconDirectional" },
     /**
      * The trailing icon button's accessible name. With it the icon is a button
      * that emits `trailing`; without it, or with an empty value, the icon is

@@ -64,6 +64,8 @@ export interface MenuItem<TData = unknown> {
    * Accepts an HTML string (typically SVG).
    */
   icon?: string;
+  /** Mirror `icon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  iconDirectional?: boolean;
 
   /**
    * Optional icon to display after the text, before the shortcut.
@@ -75,6 +77,8 @@ export interface MenuItem<TData = unknown> {
    * Accepts an HTML string (typically SVG).
    */
   trailingIcon?: string;
+  /** Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  trailingIconDirectional?: boolean;
 
   /**
    * Optional keyboard shortcut hint to display

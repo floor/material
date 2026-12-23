@@ -166,8 +166,14 @@ export interface TextFieldConfig {
   /** Leading icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   leadingIcon?: string;
 
+  /** Mirror `leadingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  leadingIconDirectional?: boolean;
+
   /** Trailing icon HTML content. Markup (HTML). Not sanitized by default: see Markup and sanitizing. */
   trailingIcon?: string;
+
+  /** Mirror `trailingIcon` horizontally in RTL (`.mtrl-icon--directional`). @default false */
+  trailingIconDirectional?: boolean;
 
   /**
    * Makes the trailing icon a button with this accessible name (clear, show

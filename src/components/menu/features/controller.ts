@@ -226,6 +226,7 @@ const withController =
     if (item.icon) {
       const iconElement = document.createElement("span");
       iconElement.className = `${component.getClass("menu__item-icon")}`;
+      if (item.iconDirectional) iconElement.classList.add(component.getClass("icon--directional"));
       // The item's name is its text. The icon is decorative beside that text.
       // An item with no text keeps the icon, so the svg can still name it.
       if (hasText) iconElement.setAttribute("aria-hidden", "true");
@@ -265,6 +266,7 @@ const withController =
     if (item.trailingIcon) {
       const trailingElement = document.createElement("span");
       trailingElement.className = `${component.getClass("menu__item-trailing-icon")}`;
+      if (item.trailingIconDirectional) trailingElement.classList.add(component.getClass("icon--directional"));
       // Decorative beside the item's text, like the leading icon. An item with
       // no text keeps the icon, so the svg can still name it.
       if (item.text.trim()) trailingElement.setAttribute("aria-hidden", "true");
