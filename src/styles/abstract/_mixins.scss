@@ -19,6 +19,40 @@
   #{$property}: var(--#{base.$prefix}-space-#{$step}, #{v.space($step)});
 }
 
+/// Lay out the current selector on the Material column grid.
+/// Use viewport, pane, or a named inline-size container as the width source.
+@mixin layout-grid($of: viewport) {
+  $p: "--#{base.$prefix}-grid";
+  $pane: $of == pane;
+
+  #{$p}-columns: 4;
+  @if $pane {
+    #{$p}-margin: 0px;
+  } @else {
+    #{$p}-margin: var(--#{base.$prefix}-space-200, #{v.layout-margin('compact')});
+  }
+  #{$p}-gap: var(--#{base.$prefix}-space-300, #{v.$pane-spacer});
+  display: grid;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  grid-template-columns: repeat(var(#{$p}-columns), minmax(0, 1fr));
+  // Squeeze horizontal gutters if the box is too small for the full rhythm.
+  padding-inline: min(var(#{$p}-margin), 50%);
+  row-gap: var(#{$p}-gap);
+  column-gap: min(var(#{$p}-gap), 100% / (var(#{$p}-columns) - 1));
+
+  @include breakpoint(medium, $of: $of) {
+    #{$p}-columns: 8;
+    @if not $pane {
+      #{$p}-margin: var(--#{base.$prefix}-space-300, #{v.layout-margin('medium')});
+    }
+  }
+
+  @include breakpoint(large, $of: $of) {
+    #{$p}-columns: 12;
+  }
+}
+
 // Common icons map
 $icons: (
   'chevron_right': 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpolyline points="9 18 15 12 9 6"%3E%3C/polyline%3E%3C/svg%3E',

@@ -45,6 +45,7 @@ const CHECKOUT_ENTRIES = [
   "motion",
   "space",
   "spacing",
+  "utilities/layout-grid",
   // The M3 scheme variants, read by path: the themes entry forwards the twelve
   // built-in themes, not these, and md3.io loads them this way.
   ...VARIANTS.map(name => `themes/${name}`),
@@ -124,13 +125,25 @@ try {
   const spacingCss = await bundledStyle("spacing");
   assert.match(spacingCss, /--mtrl-space-100:\s*8px/);
   assert.match(spacingCss, /\.mtrl-margin-leading-100\s*\{/);
-  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-/);
+  assert.match(await bundledStyle("layout-grid"), /\.mtrl-layout-grid\s*\{/);
+  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-|\.mtrl-layout-grid/);
   const prefixedSpace = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/space";`);
   assert.match(prefixedSpace, /--app-space-125:\s*10px/);
   assert.doesNotMatch(prefixedSpace, /--mtrl-space-/);
   const prefixedSpacing = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/spacing";`);
   assert.match(prefixedSpacing, /\.app-margin-leading-100\s*\{/);
   assert.doesNotMatch(prefixedSpacing, /--mtrl-space-|\.mtrl-margin-leading-/);
+  const prefixedGrid = compileSource(`
+    @use "material/src/styles/config" with ($prefix: "app");
+    @use "material/src/styles/abstract/variables" with (
+      $breakpoints: ('compact': 0, 'medium': 640px, 'expanded': 900px, 'large': 1280px, 'extra-large': 1920px)
+    );
+    @use "material/src/styles/utilities/layout-grid";
+  `);
+  assert.match(prefixedGrid, /@media \(width >= 640px\)/);
+  assert.match(prefixedGrid, /@container app-layout \(width >= 640px\)/);
+  assert.match(prefixedGrid, /@container app-scaffold-pane \(width >= 1280px\)/);
+  assert.doesNotMatch(prefixedGrid, /mtrl-/);
 
   const config = `@use "material/src/styles/config" with (
     $typescale-tokens: true, $spring-tokens: true, $direction-arms: true,
