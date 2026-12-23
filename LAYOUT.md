@@ -163,6 +163,12 @@ React and Solid infer custom pane names from `layout={layout}` in JSX. When extr
 
 For markup without a server-rendered root, the pre-upgrade rules arrange panes for the default layout, `list-detail`, and `split-pane`. For `supporting-pane`, they arrange panes when the host has `extra-open` or `reflow`, or when pane-bar content is slotted into the host. A custom layout uses its definition at first paint when `renderScaffold()` writes the root, and on upgrade when the element creates the root.
 
+## Adaptive dialogs and selections
+
+After mount, import `createAdaptiveDialog` from `material/components/dialog/adaptive` to use a full-screen dialog at compact widths and a basic dialog at wider breakpoints. Load `material/styles/dialog` as for any dialog. Use `compactSize: "medium"` to prefer the basic dialog at compact widths too.
+
+Import `createAdaptiveSelection` from `material/components/menu/adaptive` to attach a single choice to a button. It opens a modal radio sheet at compact widths or a menu at wider breakpoints. Load the menu, bottom sheet, list, and radios component styles. Give the button its own visible label. Read the selected ID with `getValue()`, set it silently with `setValue(id)`, and handle user choices with `onSelect`. Both helpers read the owner window's resolved profile and dispose their observers with `destroy()`.
+
 ## Server rendering rule
 
 The server does not know the client's viewport or container width. Therefore:

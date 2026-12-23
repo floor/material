@@ -116,7 +116,7 @@ const withController =
   // that holds the selection is marked: a submenu's items are commands and are
   // created as menuitem. A menu with no selection keeps menuitem, and a listbox
   // keeps option with aria-selected.
-  const itemRole = (): string => (state.selectedItemId ? "menuitemradio" : "menuitem");
+  const itemRole = (): string => (config.radioItems || state.selectedItemId ? "menuitemradio" : "menuitem");
   /** Where a listbox says which option is chosen, and a menu which item is checked. */
   const checkedAttribute = listbox ? "aria-selected" : "aria-checked";
 
@@ -193,7 +193,7 @@ const withController =
     // items that are choices: a submenu's items are created as menuitem, and
     // so is the item that opens a submenu.
     if (listbox || (role === "menuitemradio" && !item.hasSubmenu)) {
-      if (state.selectedItemId && item.id === state.selectedItemId) {
+      if (item.id === state.selectedItemId) {
         itemElement.classList.add(`${itemClass}--selected`);
         itemElement.setAttribute(checkedAttribute, "true");
       } else {
@@ -503,7 +503,7 @@ const withController =
       // A listbox's options keep aria-selected; a menu's items are
       // menuitemradio while it carries a selection, and menuitem without one.
       if (!listbox) item.setAttribute("role", opens ? "menuitem" : itemRole());
-      if (listbox || (itemId && !opens)) item.setAttribute(checkedAttribute, String(selected));
+      if (listbox || ((config.radioItems || itemId) && !opens)) item.setAttribute(checkedAttribute, String(selected));
       else item.removeAttribute(checkedAttribute);
     });
   };

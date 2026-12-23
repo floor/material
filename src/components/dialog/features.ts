@@ -11,6 +11,7 @@ import {
   DialogStructured,
 } from "./types";
 import type { ApiOptions } from "./api";
+import { roleForDialogSize } from "./config";
 import createButton from "../button";
 import createIconButton from "../icon-button";
 import { PREFIX } from "../../core/config";
@@ -20,7 +21,7 @@ import { addClass, removeClass } from "../../core/dom/classes";
 
 import { setHTML } from "../../core/dom/html";
 import { getIcon } from "../../core/icons/registry";
-import { createFocusTrap, tabStops } from "../../core/dom/focus";
+import { activeElementOf, createFocusTrap, tabStops } from "../../core/dom/focus";
 import { hideFromTopLayer, holdInert, onModalEscape, onTopLayerClose, showInTopLayer, type ModalEscape } from "../../core/dom/layer";
 const DIALOG_EVENTS = {
   OPEN: "open",
@@ -55,7 +56,7 @@ const createDialogIcon = (
 let dialogCount = 0;
 
 export const withStructure =
-  (config: DialogConfig, getComponent: () => DialogComponent) =>
+  (config: DialogConfig, getComponent: () => DialogComponent, deferMount = false) =>
   <C extends DialogFeatureComponent>(
     component: C,
   ): C & { overlay: HTMLElement; structure: DialogStructure } => {
@@ -84,6 +85,44 @@ export const withStructure =
 
   // Create internal structure
   let iconElement: HTMLElement | null = null;
+  let closeButton: HTMLElement | undefined;
+  const setCloseButton = (header: HTMLElement, visible: boolean): void => {
+    if (!visible) {
+      closeButton?.remove();
+      return;
+    }
+    if (!closeButton) {
+      const iconButton = createIconButton({
+        icon: getIcon("close", `
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      `),
+        variant: "standard",
+        size: "s",
+        ariaLabel: "Close dialog",
+        prefix: (config as { prefix?: string }).prefix || PREFIX,
+        class: component.getClass("dialog__header-close"),
+      });
+      const button = iconButton.element;
+      getCleanup(component as { resources?: CleanupScope }).add(() => iconButton.destroy());
+
+      // Close button click handler with event-based communication
+      button.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Use the dialog:close custom event which will be listened for in withVisibility
+        component.emit("dialog:close", { source: "closeButton" });
+      });
+
+      closeButton = button;
+    }
+
+    if (closeButton.parentElement !== header) header.appendChild(closeButton);
+  };
+
   const createHeader = () => {
     const header = document.createElement("div");
     header.classList.add(component.getClass("dialog__header"));
@@ -112,34 +151,7 @@ export const withStructure =
       headerContent.appendChild(subtitle);
     }
 
-    if (showCloseButton) {
-      const iconButton = createIconButton({
-        icon: getIcon("close", `
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      `),
-        variant: "standard",
-        size: "s",
-        ariaLabel: "Close dialog",
-        prefix: (config as { prefix?: string }).prefix || PREFIX,
-        class: component.getClass("dialog__header-close"),
-      });
-      const closeButton = iconButton.element;
-      getCleanup(component as { resources?: CleanupScope }).add(() => iconButton.destroy());
-
-      // Close button click handler with event-based communication
-      closeButton.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        // Use the dialog:close custom event which will be listened for in withVisibility
-        component.emit("dialog:close", { source: "closeButton" });
-      });
-
-      header.appendChild(closeButton);
-    }
+    setCloseButton(header, showCloseButton);
 
     return header;
   };
@@ -274,10 +286,10 @@ export const withStructure =
   // without the overlay.
   const container = config.container || document.body;
   if (config.layer === "top") {
-    container.appendChild(component.element);
+    if (!deferMount || config.open) container.appendChild(component.element);
   } else {
     overlay.appendChild(component.element);
-    container.appendChild(overlay);
+    if (!deferMount || config.open) container.appendChild(overlay);
   }
 
   // Store elements in component
@@ -291,6 +303,7 @@ export const withStructure =
       headerDivider,
       footerDivider,
       icon: iconElement,
+      setCloseButton: (visible: boolean) => setCloseButton(header, visible),
       container,
     },
   };
@@ -474,7 +487,7 @@ export const adoptOpenDialog = (component: DialogComponent): void => {
  * @returns Component enhancer with visibility features
  */
 export const withVisibility =
-  (getComponent: () => DialogComponent) =>
+  (getComponent: () => DialogComponent, deferMount = false) =>
   <C extends DialogStructured>(
     component: C,
   ): C & Pick<ApiOptions, "visibility" | "focus"> => {
@@ -774,7 +787,7 @@ export const withVisibility =
   const overlayVisibleClass = `${component.getClass("dialog__overlay")}--visible`;
 
   // Setup initial state
-  scopeScrim();
+  if (!deferMount || isOpen) scopeScrim();
   if (isOpen) {
     // Born open: the closed state's guard comes off here too, or the surface
     // this creation shows could take no focus (open() is the other path)
@@ -1209,7 +1222,7 @@ export const withButtons =
  * @returns Component enhancer with size features
  */
 export const withSize =
-  () =>
+  (adaptive = false) =>
   <C extends DialogStructured>(
     component: C,
   ): C & Pick<ApiOptions, "size"> => {
@@ -1221,6 +1234,8 @@ export const withSize =
        * @param size Size variant
        */
       setSize(size: string) {
+        const active = adaptive ? activeElementOf(component.element) : null;
+        const hadFocus = active && component.element.contains(active);
         // Define all possible sizes
         const ALL_SIZES = [
           "small",
@@ -1265,6 +1280,13 @@ export const withSize =
         } else {
           component.structure.icon?.remove();
           removeClass(component.element, `${component.getClass("dialog")}--with-icon`);
+        }
+        if (adaptive) {
+          component.element.setAttribute("role", component.config.role ?? roleForDialogSize(size));
+          component.structure.setCloseButton(component.config.closeButton ?? size === "fullscreen");
+          if (hadFocus && !active.isConnected) {
+            (tabStops(component.element)[0] ?? component.element).focus({ preventScroll: true });
+          }
         }
       },
     },

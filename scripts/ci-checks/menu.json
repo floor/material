@@ -1,5 +1,6 @@
 {
   "checks": [
+    "adaptive-overlays:check",
     "menu-container-space:check",
     "menu-deferred:check",
     "menu-dense-padding:check",

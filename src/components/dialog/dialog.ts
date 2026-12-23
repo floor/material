@@ -105,7 +105,10 @@ import { createBaseConfig, getElementConfig } from './config';
  *   }
  * }
  */
-const createDialog = (config: DialogConfig = {}): DialogComponent => {
+const createDialog = (config: DialogConfig = {}): DialogComponent => createDialogInstance(config);
+
+/** The adaptive entry opts into deferred mounting and responsive anatomy. */
+export function createDialogInstance(config: DialogConfig, adaptive = false): DialogComponent {
   const baseConfig = createBaseConfig(config);
 
   try {
@@ -114,11 +117,11 @@ const createDialog = (config: DialogConfig = {}): DialogComponent => {
       createBase,                                  // Base component
       withEvents(),                                // Event handling
       withElement(getElementConfig(baseConfig)),   // DOM element
-      withStructure(baseConfig, (): DialogComponent => dialog),
-      withVisibility((): DialogComponent => dialog),
+      withStructure(baseConfig, (): DialogComponent => dialog, adaptive),
+      withVisibility((): DialogComponent => dialog, adaptive),
       withContent(),                               // Content management
       withButtons((): DialogComponent => dialog),
-      withSize(),                                  // Size variants
+      withSize(adaptive),                                  // Size variants
       withDivider(),                               // Header/content divider
       withConfirm(),                               // Confirmation dialog helpers
       withLifecycle(),                             // Lifecycle management
@@ -139,6 +142,6 @@ const createDialog = (config: DialogConfig = {}): DialogComponent => {
     console.error('Dialog creation error:', error);
     throw new Error(`Failed to create dialog: ${(error as Error).message}`);
   }
-};
+}
 
 export default createDialog;
