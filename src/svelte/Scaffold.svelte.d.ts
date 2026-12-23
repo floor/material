@@ -1,4 +1,4 @@
-import type { Component, Snippet, SvelteComponent } from "svelte";
+import type { Component, Snippet } from "svelte";
 import type { ScaffoldAdapterSpec, ScaffoldElement, ScaffoldLayoutExtra, scaffoldSpec } from "../components/scaffold/element.js";
 import type { LayoutDefinition, PresetLayoutDefinition } from "../components/scaffold/layouts.js";
 import type { ScaffoldPane } from "../components/scaffold/types.js";
@@ -14,6 +14,13 @@ type ScaffoldProps<Name extends string, Layout> = Omit<
 type ScaffoldExports<Name extends string, Layout> = {
   readonly element: ScaffoldElement<Name, ScaffoldLayoutExtra<Name, Layout>> | null;
 };
+type ScaffoldTemplateInstance<Name extends string, Layout> = ScaffoldExports<Name, Layout> & {
+  $$prop_def: ScaffoldProps<Name, Layout>;
+  $$events_def: Record<string, never>;
+  $$slot_def: Record<string, never>;
+  $$bindings?: Bindable<typeof scaffoldSpec>;
+  $on(event: string, handler: (...args: never[]) => void): () => void;
+};
 type ScaffoldView<Name extends string, Layout = unknown> = Component<
   ScaffoldProps<Name, Layout>,
   ScaffoldExports<Name, Layout>,
@@ -26,8 +33,6 @@ declare const Scaffold: {
   ): ReturnType<ScaffoldView<NoInfer<Name>, NoInfer<Layout>>>;
   new <Name extends string = ScaffoldPane, Layout = unknown>(
     options: { target: Element | Document | ShadowRoot; props?: ScaffoldProps<Name, Layout> },
-  ): SvelteComponent<ScaffoldProps<NoInfer<Name>, NoInfer<Layout>>, Record<string, never>, Record<string, never>>
-    & ScaffoldExports<NoInfer<Name>, NoInfer<Layout>>
-    & { $$bindings?: Bindable<typeof scaffoldSpec> };
+  ): ScaffoldTemplateInstance<NoInfer<Name>, NoInfer<Layout>>;
 } & ScaffoldView<ScaffoldPane, string | PresetLayoutDefinition<ScaffoldPane>>;
 export default Scaffold;
