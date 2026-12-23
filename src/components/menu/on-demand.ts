@@ -134,18 +134,19 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
   };
 
   const requestOpen = (event?: Event, interactionType?: "mouse" | "keyboard", point?: { x: number; y: number }): OnDemandMenu => {
+    if (destroyed) return api;
     if (menu) {
       if (point) menu.openAt(point.x, point.y, event);
       else menu.open(event, interactionType);
       return api;
     }
+    asked = [event, interactionType, point];
     if (!opened) {
       opened = true;
       if (!settings.listbox) openerElement?.setAttribute("aria-expanded", "true");
       notify("open", { menu: api, originalEvent: event });
     }
-    asked = [event, interactionType, point];
-    load();
+    if (opened) load();
     return api;
   };
   const api: OnDemandMenu = {

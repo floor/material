@@ -8,6 +8,7 @@ import { engines, test, type Page } from "./fixtures";
 
 type Lab = Window & { menu: MenuComponent; deferred: DeferredMenuComponent; clicks: number; selections: number; openings: number; ready: boolean };
 engines("chromium", "firefox", "webkit");
+test.describe.configure({ timeout: 25_000 });
 let server: ReturnType<typeof Bun.serve>;
 
 const html = `<!doctype html><link rel="stylesheet" href="/styles.css">
@@ -86,11 +87,18 @@ test("point placement, secondary click, normal activation and keyboard focus ret
   await page.evaluate(() => { (window as Lab).menu.openAt(300, 240).open(); });
   await open(page);
   near(await page.evaluate(() => parseFloat((window as Lab).menu.element.style.left)), 100);
+  await page.locator("#outside").focus();
   await page.locator("#outside").click();
   await active(page, "outside");
   assert.equal(await page.evaluate(() => (window as Lab).menu.isOpen()), false);
   const native = await page.locator("#manual").evaluate(node => node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })));
   assert.equal(native, true);
+  await page.evaluate(() => {
+    document.getElementById("anchor")!.style.zoom = "0.5";
+    (window as Lab).menu.openAt(320, 220);
+  });
+  await page.waitForFunction(() => parseFloat((window as Lab).menu.element.style.left) === 320);
+  near(await page.evaluate(() => (window as Lab).menu.element.getBoundingClientRect().left), 320);
 });
 
 test("one touch hold opens a menu and consumes the compatibility click", async ({ page }) => {

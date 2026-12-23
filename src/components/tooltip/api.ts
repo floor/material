@@ -1,5 +1,5 @@
 // src/components/tooltip/api.ts
-import { holdSuppressesTooltip, isHoldSurface, registerHold } from "../../core/dom/hold";
+import { holdSuppressesTooltip, isHoldSurface, registerHold, type HoldPoint } from "../../core/dom/hold";
 import { compat } from "../../compat/hooks";
 import {
   TooltipAction,
@@ -398,6 +398,7 @@ export const withAPI =
     // released; a later hover, or a keyboard focus after release, may show.
     let pressed = false;
     let touchExpiry: number | undefined;
+    let touchPoint: HoldPoint | undefined;
     const menuOpen = () => target?.getAttribute("aria-expanded") === "true";
     const dismiss = () => api.hide(true);
     const dismissOutsideTouch = (event: PointerEvent) => {
@@ -407,11 +408,13 @@ export const withAPI =
     const clearTouch = () => {
       touchWindow.clearTimeout(touchExpiry);
       touchExpiry = undefined;
+      touchPoint = undefined;
       ownerDocument.removeEventListener("pointerdown", dismissOutsideTouch, true);
     };
-    const showTouch = () => {
+    const showTouch = (point: HoldPoint) => {
       api.show(true);
       if (!isVisible) return;
+      touchPoint = point;
       touchExpiry = touchWindow.setTimeout(dismiss, 1500);
       ownerDocument.addEventListener("pointerdown", dismissOutsideTouch, true);
     };
@@ -425,7 +428,8 @@ export const withAPI =
     };
     const handleClick = (event: MouseEvent) => {
       // Let the anchor's action run without dismissing a just-opened touch tip.
-      if (touchExpiry === undefined || (event as PointerEvent).pointerType !== "touch") dismiss();
+      if (touchPoint && event.detail > 0 && Math.hypot(event.clientX - touchPoint.clientX, event.clientY - touchPoint.clientY) <= 8) return;
+      dismiss();
     };
     // Capture so a pointerup dispatched on the anchor reaches us, including
     // one released outside the anchor.
