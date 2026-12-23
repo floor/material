@@ -1672,8 +1672,8 @@
   "RenderOptions": {
     "kind": "union",
     "members": [
-      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles: \"link\"; cssBase: string; }",
-      "{ prefix?: string | undefined; nonce?: string | undefined; } & { styles?: \"inline\" | undefined; }"
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles: \"link\"; cssBase: string; }",
+      "{ prefix?: string | undefined; nonce?: string | undefined; scaffoldStylesheetUrl?: ScaffoldStylesheetUrl | undefined; } & { styles?: \"inline\" | undefined; }"
     ]
   },
   "ResponsiveConfig.smallScreen.layout": {
