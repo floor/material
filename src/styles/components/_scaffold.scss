@@ -1124,12 +1124,12 @@ $fixed-large: v.pane-fixed-width("large");
     }
 
     // Only an authored opening request exposes the extra slot before definition.
-    &:not([data-mtrl-ssr], :has(> style:first-child)) > [slot='extra'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)) > [slot='extra'] {
       display: none;
     }
 
     // The open supporting-pane preview shares list-detail's flex frame.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail'], :where([extra-open])[layout='supporting-pane']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail'], :where([extra-open])[layout='supporting-pane']) {
       display: flex;
       flex-wrap: wrap;
       box-sizing: border-box;
@@ -1139,7 +1139,7 @@ $fixed-large: v.pane-fixed-width("large");
     }
 
     // The opt-in server writer leaves a page stylesheet before its light children.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail']) {
       #{$p}-preupgrade-fixed: #{$fixed-expanded};
       #{$p}-preupgrade-fixed: attr(fixed-pane-width px, #{$fixed-expanded});
 
@@ -1308,7 +1308,7 @@ $fixed-large: v.pane-fixed-width("large");
 
     // Hand-written split-pane pre-upgrade layout: isolated from list-detail so
     // existing pre-upgrade styles are untouched.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='split-pane'] {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-start;
@@ -1437,7 +1437,7 @@ $fixed-large: v.pane-fixed-width("large");
     }
     // The open extra slot shares the existing hand-written preview row. Use
     // logical margins so the additional gap and the trailing pane mirror together.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open][layout='supporting-pane'] {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[extra-open][layout='supporting-pane'] {
       > :is([slot='top'], [slot='bottom']) { flex: 0 0 100%; }
       > [slot='top-rail'], > [slot='bottom-rail'] { flex: 0 0 100%; }
       > [slot='top'] { order: -3; }
@@ -1467,7 +1467,7 @@ $fixed-large: v.pane-fixed-width("large");
       }
     }
 
-    &:not([data-mtrl-ssr], :has(> style:first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[extra-open]:has(> [slot='extra']):is(:not([layout]), [layout='list-detail'], [layout='supporting-pane'], [layout='split-pane']) {
       #{$p}-extra-width-option: 400px;
       #{$p}-preview-extra-fixed: #{$fixed-large};
       @supports (width: attr(extra-width px, 400px)) {
@@ -1536,7 +1536,7 @@ $fixed-large: v.pane-fixed-width("large");
     // via :has() so default pre-upgrade scaffolds without pane bars are untouched.
     // All responsive changes target children (not the container itself) so
     // @container queries apply identically in Chromium, Firefox, and WebKit.
-    &:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout='list-detail']):has(> [slot='list-top'], > [slot='list-bottom'], > [slot='detail-top'], > [slot='detail-bottom']) {
       display: grid;
       grid-template-columns: auto auto #{$one-column} auto auto;
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1662,7 +1662,7 @@ $fixed-large: v.pane-fixed-width("large");
     }
 
     // Hand-written supporting-pane pre-upgrade layout with pane-scoped bars.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='supporting-pane']:has(> [slot='main-top'], > [slot='main-bottom'], > [slot='supporting-top'], > [slot='supporting-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1758,7 +1758,7 @@ $fixed-large: v.pane-fixed-width("large");
     }
 
     // Hand-written split-pane pre-upgrade layout with pane-scoped bars.
-    &:not([data-mtrl-ssr], :has(> style:first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child))[layout='split-pane']:has(> [slot='primary-top'], > [slot='primary-bottom'], > [slot='secondary-top'], > [slot='secondary-bottom']) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, calc(50% - 12px));
       grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
@@ -1825,7 +1825,7 @@ $fixed-large: v.pane-fixed-width("large");
 
     }
 
-    &[reflow]:not([data-mtrl-ssr], :has(> style:first-child)):is(:not([layout]), [layout="list-detail"], [layout="supporting-pane"], [layout="split-pane"]) {
+    &[reflow]:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)):is(:not([layout]), [layout="list-detail"], [layout="supporting-pane"], [layout="split-pane"]) {
       display: flex;
       flex-wrap: wrap;
       align-content: stretch;
