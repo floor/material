@@ -4,6 +4,7 @@ import { planLayout } from "./geometry";
 import { listDetail, resolveLayout, splitPane } from "./layouts";
 
 export const WIDTHS_ATTRIBUTE = "data-scaffold-widths";
+export const INITIAL_WIDTHS_ATTRIBUTE = "data-scaffold-initial-widths";
 export const TWO_PANE_MIN_WIDTH = "two-pane-min-width";
 export const FIXED_PANE_WIDTH = "fixed-pane-width";
 export const EXTRA_WIDTH = "extra-width";
