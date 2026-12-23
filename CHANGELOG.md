@@ -31,13 +31,16 @@ Older releases:
 
 ## [Unreleased]
 
-## [3.22.1] - 2026-12-22
+## [3.22.1] - 2026-12-23
 
 ### Fixed
 
 - **Bottom sheet**: defer drag arming past 4 px movement so handle clicks animate cleanly and keep short partial sheets open (#2058)
 - **FAB menu**: The scrolling list reaches the window edge past the close button, so items scroll behind it. (#1935)
+- **Menu**: `setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them. (#2081)
 - **Components**: Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically. (#2027)
+- **Select**: `setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus (#2072)
+- **Text field**: Character counters now expose an accessible label stating current and total allowable characters. (#2098)
 
 ## [3.22.0] - 2026-12-21
 
