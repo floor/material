@@ -42,12 +42,25 @@ export const custom = <Scaffold layout={inbox} onPanerequest={event => {
 
 export const extractedCustom: React.ComponentProps<typeof Scaffold<typeof inbox.home>> = {
   layout: inbox,
+  pane: "inbox",
+  defaultPane: "message",
   onPanechange: event => {
     if (event.detail.pane === "inbox") event.preventDefault();
     const visible: ("inbox" | "message")[] = event.detail.visible;
     void visible;
   },
   ref: el => { el?.show("message"); },
+};
+
+export const badCustomPane: React.ComponentProps<typeof Scaffold<typeof inbox.home>> = {
+  layout: inbox,
+  // @ts-expect-error pane narrows to the custom layout's pane names
+  pane: "bogus",
+};
+export const badCustomDefaultPane: React.ComponentProps<typeof Scaffold<typeof inbox.home>> = {
+  layout: inbox,
+  // @ts-expect-error defaultPane narrows to the custom layout's pane names
+  defaultPane: "detail",
 };
 
 const freshListDetail = defineLayout({

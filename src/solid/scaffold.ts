@@ -12,8 +12,10 @@ type Spec = typeof scaffoldSpec;
 type ScaffoldProps<Name extends string, Layout = unknown> = Omit<SolidProps<
   ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>,
   ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>
->, "layout"> & {
+>, "layout" | "pane" | "defaultPane"> & {
   layout?: (string | LayoutDefinition<Name>) & Layout;
+  pane?: NoInfer<Name>;
+  defaultPane?: NoInfer<Name>;
 };
 type ScaffoldComponent = {
   <Name extends string = ScaffoldPane, Layout = unknown>(props: ScaffoldProps<Name, Layout>): ReturnType<Component>;

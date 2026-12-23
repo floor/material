@@ -12,8 +12,12 @@ import { createComponent, type ComponentProps } from "./create";
 type Spec = typeof scaffoldSpec;
 type ScaffoldProps<Name extends string, Layout = unknown> = Omit<
   ComponentProps<ScaffoldAdapterSpec<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>,
-  "layout"
-> & { layout?: (string | LayoutDefinition<Name>) & Layout };
+  "layout" | "pane" | "defaultPane"
+> & {
+  layout?: (string | LayoutDefinition<Name>) & Layout;
+  pane?: NoInfer<Name>;
+  defaultPane?: NoInfer<Name>;
+};
 type ScaffoldRefProps<Name extends string, Layout = unknown> = React.PropsWithoutRef<ScaffoldProps<Name, Layout>>
   & React.RefAttributes<ScaffoldElement<NoInfer<Name>, ScaffoldLayoutExtra<NoInfer<Name>, NoInfer<Layout>>>>;
 type ScaffoldComponent = {
