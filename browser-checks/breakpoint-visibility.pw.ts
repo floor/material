@@ -49,20 +49,28 @@ for (const label of ["shipped", "minified"] as const) {
     for (const [index, name] of names.entries()) {
       const floor = floors[index]!;
       const body = markers("mtrl", name, viewportRules);
-      for (const width of [floor - 0.25, floor, floor + 0.25]) {
+      for (const width of [floor - 1, floor - 0.25, floor, floor + 0.25, floor + 1]) {
         await page.setContent(`<!doctype html><iframe title="Test viewport" style="width:${width}px;height:80px;border:0"></iframe>`);
         await page.locator("iframe").evaluate((node, source) => {
           (node as HTMLIFrameElement).srcdoc = source;
         }, html(css, body));
+        assert.equal(await page.locator("iframe").evaluate(node => node.getBoundingClientRect().width), width);
         const probes = page.frameLocator("iframe").locator(".probe");
         await probes.first().waitFor({ state: "attached" });
-        const actual = await probes.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).display));
-        assert.deepEqual(actual, viewportDisplay(width >= floor), `${name} at ${width}px`);
+        const measured = await probes.evaluateAll((nodes, boundary) => ({
+          above: matchMedia(`(min-width: ${boundary}px)`).matches,
+          displays: nodes.map(node => getComputedStyle(node).display),
+        }), floor);
+        // An iframe's CSS box can be fractional even when its viewport is
+        // rounded to a whole CSS pixel. Container sizes retain the fraction.
+        if (Number.isInteger(width)) assert.equal(measured.above, width >= floor);
+        assert.deepEqual(measured.displays, viewportDisplay(measured.above), `${name} at ${width}px`);
       }
     }
   });
 
   test(`${label} pane utilities query the closest named pane and leave unscoped content visible`, async ({ page }) => {
+    const css = label === "shipped" ? shipped : minified;
     await page.setViewportSize({ width: 2000, height: 720 });
     const pane = "container: mtrl-scaffold-pane / inline-size";
     for (const [index, name] of names.entries()) {
