@@ -152,10 +152,13 @@ const withController =
    */
   const getOpenerElement = (): HTMLElement | null => getComponent().getOpener() ?? null;
 
-  /** Keeps the menu attached to its opener. */
+  let anchorPoint: { x: number; y: number } | undefined;
+  let pointFocus: HTMLElement | undefined;
+
+  /** Positions from the current point or opener. */
   const reposition = (): void => {
     const opener = getOpenerElement();
-    if (opener) component.position?.positionMenu(opener);
+    if (opener || anchorPoint) component.position?.positionMenu(opener ?? component.element, anchorPoint);
   };
 
   /**
@@ -577,8 +580,15 @@ const withController =
   const openMenu = (
     event?: Event,
     interactionType?: "mouse" | "keyboard",
+    point?: { x: number; y: number },
   ): void => {
-    if (tasks.destroyed || state.visible) return;
+    if (tasks.destroyed) return;
+    const changedAnchor = point !== undefined || anchorPoint !== undefined;
+    anchorPoint = point;
+    if (state.visible) {
+      if (changedAnchor) reposition();
+      return;
+    }
 
     // Work out how the menu was opened when the caller does not say. It
     // decides where focus lands, and `toggle` already read the event this
@@ -593,7 +603,9 @@ const withController =
     // was opened by pointer, by key or by code.
     menuOpened(registryEntry, event);
 
-    const focusOrigin = !listbox && interactionType === "keyboard" ? deepActiveElement() : undefined;
+    const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
+    const active = focusOrigin as HTMLElement | null | undefined;
+    pointFocus = point && interactionType === "keyboard" && active?.focus ? active : undefined;
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
@@ -722,6 +734,7 @@ const withController =
     component.emit("close", {
       menu: getComponent(),
       restoreFocus,
+      focusTarget: pointFocus,
       originalEvent: event,
     });
     // A `close` listener may have opened it again
@@ -1014,6 +1027,10 @@ const withController =
     ...component,
     submenu,
     menu: {
+      reposition,
+      openAt: (x, y, event) => {
+        if (Number.isFinite(x) && Number.isFinite(y)) openMenu(event, undefined, { x, y });
+      },
       open: (event?: Event, interactionType?: "mouse" | "keyboard") => {
         // Left undefined so openMenu can read the event; defaulting here fed
         // it "mouse" whatever opened the menu
