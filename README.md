@@ -130,6 +130,10 @@ The scaffold stylesheet exposes `--mtrl-scaffold-content-1` through `--mtrl-scaf
 
 Use the properties in your own styles to align content. Override an offset on a pane's content wrapper to change it there.
 
+### Full-width scaffold content
+
+Load `material/styles/scaffold` and add `mtrl-scaffold--bleed` to a single-pane or feed scaffold. Apply the class to the factory root or the `m-scaffold` element host. Put `mtrl-bleed-layout` inside the pane. Its children follow the scaffold's inline margins. Add `mtrl-bleed` to a child, such as a hero image, to span the pane's usable width. [Material ruler options](https://m3.material.io/foundations/layout/grids-spacing/grids)
+
 ### Material spacing tokens
 
 `v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)

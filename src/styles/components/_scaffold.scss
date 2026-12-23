@@ -105,6 +105,33 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
+@mixin scaffold-bleed-insets {
+  #{$p}-bleed-start: var(#{$p}-margin-start);
+  #{$p}-bleed-end: var(#{$p}-margin-end);
+}
+
+.#{base.$prefix}-bleed-layout {
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns:
+    min(var(#{$p}-bleed-start, 0px), 50%)
+    minmax(0, 1fr)
+    min(var(#{$p}-bleed-end, 0px), 50%);
+
+  > :not(.#{base.$prefix}-bleed) {
+    grid-column: 2;
+    // A nested layout in the centre already starts inside the outer insets.
+    #{$p}-bleed-start: 0px;
+    #{$p}-bleed-end: 0px;
+  }
+
+  > .#{base.$prefix}-bleed {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+}
+
 // Reset the frame's private overrides on every standalone scaffold.
 :host,
 .#{$component} {
@@ -250,6 +277,8 @@ $fixed-large: v.pane-fixed-width("large");
     min-inline-size: 0;
     min-block-size: 0;
     padding-inline: var(#{$p}-margin-start) var(#{$p}-margin-end);
+    #{$p}-bleed-start: 0px;
+    #{$p}-bleed-end: 0px;
     // Everything the parts below read is declared here, on the scaffold's own
     // area, and every state of the root reaches it as root > area. So a
     // scaffold that stands in a pane of another takes nothing from the outer
@@ -972,6 +1001,14 @@ $fixed-large: v.pane-fixed-width("large");
   }
 }
 
+// The pane can use the whole area while bars, rails and safe areas keep their
+// own insets. The published margin rulers still describe the centre tracks.
+.#{$component}.#{$component}--bleed:is([data-layout="single-pane"], [data-layout="feed"]) > .#{$component}__area,
+:host(.#{$component}--bleed) > .#{$component}:is([data-layout="single-pane"], [data-layout="feed"]) > .#{$component}__area {
+  padding-inline: 0;
+  @include scaffold-bleed-insets;
+}
+
 // Host and slotted-light-DOM rules belong to the selective page stylesheet.
 @if $page-preview {
   @keyframes #{$component}-preview-extra-fit {
@@ -1005,7 +1042,7 @@ $fixed-large: v.pane-fixed-width("large");
     // Pre-upgrade ruler properties and opt-in physical safe-area padding on the
     // hand-written host so slotted bars, rails and panes read the same rulers
     // and boxes before upgrade.
-    &:not([data-mtrl-ssr], :has(> style:first-child)) {
+    &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)) {
       $pane-slots: ":is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra'])";
       @include m.breakpoint-values;
       @include scaffold-safe-rulers;
@@ -1037,6 +1074,8 @@ $fixed-large: v.pane-fixed-width("large");
         #{$p}-content-start: 0px;
         #{$p}-content-end: 0px;
         #{$p}-content-gutter: var(#{$p}-spacer);
+        #{$p}-bleed-start: 0px;
+        #{$p}-bleed-end: 0px;
       }
 
       // Suppress descendant margins while retaining the outer slot's own margin.
@@ -1069,6 +1108,17 @@ $fixed-large: v.pane-fixed-width("large");
       @container #{base.$prefix}-preupgrade-scaffold (width >= #{$bp-large}) {
         > * {
           @include scaffold-ruler-size(12);
+        }
+      }
+
+      &.#{$component}--bleed:is([layout="single-pane"], [layout="feed"]) {
+        display: block;
+        box-sizing: border-box;
+        container: #{base.$prefix}-preupgrade-scaffold / inline-size;
+
+        &[layout="single-pane"] > [slot="main"],
+        &[layout="feed"] > [slot="feed"] {
+          @include scaffold-bleed-insets;
         }
       }
     }
