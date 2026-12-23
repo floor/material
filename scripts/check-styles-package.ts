@@ -43,10 +43,11 @@ const CHECKOUT_ENTRIES = [
   "element-styles",
   "preupgrade",
   "motion",
-  "space",
-  "spacing",
+  // Optional opt-in entries: the breakpoint values sheet and the scaffold.
   "breakpoints",
   "components/scaffold",
+  "space",
+  "spacing",
   // The M3 scheme variants, read by path: the themes entry forwards the twelve
   // built-in themes, not these, and md3.io loads them this way.
   ...VARIANTS.map(name => `themes/${name}`),
