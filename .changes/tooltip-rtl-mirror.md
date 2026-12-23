@@ -1,3 +1,3 @@
-### Fixed
+Section: Fixed
 
-**Tooltip**: `start`/`end` anchors on the top and bottom sides now mirror with the target's computed direction in RTL (top-start aligns the right edge, top-end the left); physical `left`/`right` placements are unchanged (#2155)
+**Tooltip**: `start`/`end` on top/bottom mirror with direction in RTL, and the caret follows the mirrored edge (#2155)

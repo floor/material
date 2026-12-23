@@ -81,3 +81,88 @@ test("tooltip start/end mirror with direction on top and bottom, left/right stay
     await harness.close();
   }
 });
+
+// The caret (arrow) is placed by a physical -start/-end class, so it must be
+// derived from the resolved align: in RTL a mirrored start/end anchor puts
+// the arrow on the opposite physical end. The arrow's 16px span must still
+// overlap the target — with a surface wider than the anchor, after a flip at
+// the viewport edge, and on the physical left/right placements (#2155).
+test("tooltip caret follows the mirrored anchor and keeps overlapping the target", async ({ launchBrowser, browserName }) => {
+  const engine: Engine = browserName as Engine;
+  const harness = await createSpecHarness({ component: "tooltip", engine }, await launchBrowser());
+  const { page } = harness;
+  try {
+    await page.addStyleTag({ content: ".mtrl-tooltip { transition: none; }" });
+    const placements = ["top-start", "top-end", "bottom-start", "bottom-end", "left-start", "left-end", "right-start", "right-end"] as const;
+    for (const dirCase of DIR_CASES) {
+      for (const placement of placements) {
+        for (const edge of [false, true]) {
+          const read = await page.evaluate(({ dirCase, placement, edge }) => {
+            const fixture = window as unknown as Fixture;
+            document.documentElement.setAttribute("dir", dirCase.pageDir);
+            fixture.rtlTooltip?.destroy();
+            const island = document.createElement("div");
+            island.style.cssText = `position:fixed;left:240px;top:${edge ? 8 : 200}px`;
+            if (dirCase.islandDir) island.setAttribute("dir", dirCase.islandDir);
+            const anchor = document.createElement("button");
+            anchor.textContent = "Details";
+            anchor.style.cssText = "width:80px;height:36px";
+            island.append(anchor);
+            document.querySelector("#mount")!.replaceChildren(island);
+            fixture.rtlTooltip = fixture.mtrl.createTooltip({
+              target: anchor,
+              text: "Additional context for this action",
+              position: placement,
+              caret: true,
+            });
+            fixture.rtlTooltip.show(true);
+            const target = anchor.getBoundingClientRect();
+            const surface = fixture.rtlTooltip.element.getBoundingClientRect();
+            const arrow = fixture.rtlTooltip.element.querySelector(".mtrl-tooltip__arrow");
+            const arrowBox = arrow?.getBoundingClientRect();
+            return {
+              placement,
+              computedDir: getComputedStyle(anchor).direction,
+              targetLeft: target.left, targetRight: target.right, targetTop: target.top, targetBottom: target.bottom,
+              surfaceLeft: surface.left, surfaceRight: surface.right,
+              arrowLeft: arrowBox?.left ?? -1, arrowRight: arrowBox?.right ?? -1,
+              arrowTop: arrowBox?.top ?? -1, arrowBottom: arrowBox?.bottom ?? -1,
+              arrowClass: arrow?.className ?? "",
+            };
+          }, { dirCase, placement, edge });
+          const rtl = read.computedDir === "rtl";
+          const vertical = placement.startsWith("top") || placement.startsWith("bottom");
+          // Expected suffix: derived from the resolved align, i.e. mirrored in
+          // RTL for the vertical sides only.
+          const requested = placement.split("-")[1] as "start" | "end";
+          const expectedSuffix = vertical
+            ? (rtl ? (requested === "start" ? "-end" : "-start") : `-${requested}`)
+            : `-${requested}`;
+          // At the viewport edge a cross-axis clamp may re-anchor the arrow to
+          // the first anchor that still overlaps the target, so the exact
+          // suffix is only pinned down when nothing clamps.
+          if (vertical || !edge) {
+            assert.ok(read.arrowClass.includes(expectedSuffix),
+              `${engine} ${dirCase.name} ${placement}${edge ? " (edge)" : ""}: arrow class ${read.arrowClass} should carry ${expectedSuffix} (dir=${read.computedDir})`);
+          }
+          if (vertical) {
+            assert.ok(read.arrowRight > read.targetLeft && read.arrowLeft < read.targetRight,
+              `${engine} ${dirCase.name} ${placement}${edge ? " (edge)" : ""}: arrow [${read.arrowLeft.toFixed(1)}..${read.arrowRight.toFixed(1)}] must overlap target [${read.targetLeft.toFixed(1)}..${read.targetRight.toFixed(1)}]`);
+          } else {
+            assert.ok(read.arrowBottom > read.targetTop && read.arrowTop < read.targetBottom,
+              `${engine} ${dirCase.name} ${placement}${edge ? " (edge)" : ""}: arrow [${read.arrowTop.toFixed(1)}..${read.arrowBottom.toFixed(1)}] must overlap target [${read.targetTop.toFixed(1)}..${read.targetBottom.toFixed(1)}]`);
+            const gap = placement.startsWith("left") ? read.targetLeft - read.surfaceRight : read.surfaceLeft - read.targetRight;
+            assert.ok(gap >= 0 && gap <= 8, `${engine} ${dirCase.name} ${placement}: physical placement moved, gap ${gap.toFixed(1)}px`);
+          }
+          console.log(`${engine} ${dirCase.name} ${placement}${edge ? " (edge)" : ""} (dir=${read.computedDir}): arrow ${read.arrowClass} overlaps target`);
+        }
+      }
+    }
+  } finally {
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("dir", "ltr");
+      (window as unknown as Fixture).rtlTooltip?.destroy();
+    });
+    await harness.close();
+  }
+});

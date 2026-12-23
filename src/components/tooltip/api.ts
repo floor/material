@@ -188,7 +188,10 @@ export const withAPI =
       // the surface actually sits, so no adjustment can leave it stale.
       const windowWidth = window.innerWidth / zoom;
       const windowHeight = window.innerHeight / zoom;
-      let suffix = anchor ? `-${anchor}` : "";
+      // The arrow class follows the resolved align, not the requested anchor:
+      // the -start/-end arrows sit at physical left/right in the stylesheet,
+      // so in RTL the mirrored align needs the opposite suffix.
+      let suffix = align === 0 ? "-start" : align === 1 ? "-end" : "";
 
       // The placement axis: flip when the surface does not fit.
       if (vertical) {
