@@ -114,33 +114,24 @@ describe("the browser matrix", () => {
     }
   });
 
-  test("splits scaffold into two groups under the per-group deadline with the same engines", () => {
-    const scaffoldA = GROUPS.find(group => group.group === "scaffold-a");
-    const scaffoldB = GROUPS.find(group => group.group === "scaffold-b");
-    expect(scaffoldA?.browsers).toBe("chromium firefox webkit");
-    expect(scaffoldB?.browsers).toBe("chromium firefox webkit");
-    expect([...(scaffoldA?.checks ?? []), ...(scaffoldB?.checks ?? [])]).toEqual([
-      "scaffold:check",
-      "scaffold-package:check",
-      "scaffold-server:check",
-      "scaffold-server-package:check",
-      "scaffold-adapters:check",
-      "scaffold-split-pane:check",
-      "scaffold-pane-bars:check",
-      "scaffold-rail-regions:check",
-      "scaffold-drag-handle:check",
-      "scaffold-rulers:check",
-      "scaffold-third-pane:check",
-      "scaffold-reflow:check",
-      "scaffold-nav-swap:check",
-      "scaffold-webkit-zoom:check",
-    ]);
+  test("gives each scaffold workload its own deadline with the original engines", () => {
     const scaffoldAShard = browserShards(GROUPS).find(shard => shard.group === "scaffold-a");
-    expect(scaffoldAShard?.groups.map(group => group.group)).toEqual(["scaffold-a"]);
-    expect(scaffoldAShard?.browsers).toBe("chromium firefox webkit");
+    expect(scaffoldAShard?.groups).toEqual([{
+      group: "scaffold-a", browsers: "chromium firefox webkit",
+      checks: ["scaffold:check", "scaffold-package:check", "scaffold-server:check", "scaffold-server-package:check"],
+    }]);
     const container02 = browserShards(GROUPS).find(shard => shard.group === "container-02");
-    expect(container02?.groups.map(group => group.group)).toEqual(["scaffold-b"]);
     expect(container02?.browsers).toBe("chromium firefox webkit");
+    expect(container02?.groups).toEqual([
+      {
+        group: "scaffold-pane-interactions", browsers: "chromium firefox webkit",
+        checks: ["scaffold-adapters:check", "scaffold-pane-bars:check", "scaffold-drag-handle:check", "scaffold-third-pane:check"],
+      },
+      {
+        group: "scaffold-b", browsers: "chromium firefox webkit",
+        checks: ["scaffold-split-pane:check", "scaffold-rail-regions:check", "scaffold-rulers:check", "scaffold-reflow:check", "scaffold-nav-swap:check", "scaffold-webkit-zoom:check"],
+      },
+    ]);
   });
 
   test("packages only the selected check and retains its arguments and engines", () => {
