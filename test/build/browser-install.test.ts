@@ -75,6 +75,60 @@ test("the Playwright version check rejects a mismatched container before browser
   }
 });
 
+// Run the cache path with an isolated home. Intercept every privileged command
+// and stop at the mirror boundary, before it can read the host's apt archives.
+function cachedInstall(installStatus: number, verifyStatus = 0) {
+  const home = mkdtempSync(join(tmpdir(), "browser-cache-"));
+  try {
+    const cache = join(home, ".cache/playwright-packages");
+    mkdirSync(cache, { recursive: true });
+    for (const name of ["libasound2-data", "libasound2t64"]) writeFileSync(join(cache, name + ".deb"), "");
+    const result = Bun.spawnSync(["bash", "-c", `
+      source .github/actions/browsers/install-deps.sh
+      sudo() {
+        case "$1" in
+          tee) cat >/dev/null ;;
+          apt-get) [[ $2 == clean ]] ;;
+          *) echo "cache $*"; return "$INSTALL_STATUS" ;;
+        esac
+      }
+      node() { echo "verify $*"; return "$VERIFY_STATUS"; }
+      install_from_mirror() { echo mirror; exit 0; }
+      main
+    `], {
+      env: {
+        ...process.env, HOME: home, BROWSERS: "chromium", CACHED: "true",
+        INSTALL_STATUS: String(installStatus), VERIFY_STATUS: String(verifyStatus),
+      },
+    });
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return result.stdout.toString().replaceAll(cache, "<cache>");
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
+
+test("a cache hit solves paired upgrades together offline without package removals", () => {
+  const output = cachedInstall(0);
+  const calls = output.split("\n").filter(line => line.startsWith("cache "));
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toContain("timeout --kill-after=15s 2m apt-get ");
+  expect(calls[0]).toContain("--no-remove");
+  expect(calls[0]).toContain("-o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= ");
+  expect(calls[0]).toEndWith("install <cache>/libasound2-data.deb <cache>/libasound2t64.deb");
+  expect(output).toContain("verify node_modules/playwright/cli.js install-deps --dry-run chromium");
+  expect(output.split("\n")).not.toContain("mirror");
+});
+
+test("an unsatisfiable cache or failed Playwright verification still uses the mirror", () => {
+  const incomplete = cachedInstall(100);
+  expect(incomplete).not.toContain("verify ");
+  expect(incomplete.split("\n")).toContain("mirror");
+  const invalid = cachedInstall(0, 1);
+  expect(invalid).toContain("verify ");
+  expect(invalid.split("\n")).toContain("mirror");
+});
+
 // Isolate the retry from apt so outcomes are deterministic and no host packages change.
 const mirrorWithRetry = (retry: string, ...outcomes: string[]) => {
   const run = Bun.spawnSync(["bash", "-c", `
