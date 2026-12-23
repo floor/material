@@ -263,6 +263,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
           variant: "uncontained",
           snap: true,
           itemWidth: 220,
+          style: { height: "96px" },
           slides: [
             { title: "Slide 1", content: '<div style="width:220px;height:80px">Slide 1</div>' },
             { title: "Slide 2", content: '<div style="width:220px;height:80px">Slide 2</div>' },
@@ -373,7 +374,7 @@ test("LTR islands inside RTL match isolated LTR controls across slider, progress
 
     // Carousel items positive and strictly LTR
     assert.equal(island.carouselCount, 3);
-    assert.equal(island.carouselWidthsPositive, true);
+    assert(island.carouselWidthsPositive, "island carousel items have positive width and height");
     assert.equal(island.carouselOrderLtr, true, "island carousel items lay out left-to-right");
     assert.equal(isolated.carouselOrderLtr, true);
 
