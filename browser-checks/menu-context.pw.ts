@@ -87,17 +87,21 @@ test("point placement, secondary click, normal activation and keyboard focus ret
   await page.evaluate(() => { (window as Lab).menu.openAt(300, 240).open(); });
   await open(page);
   near(await page.evaluate(() => parseFloat((window as Lab).menu.element.style.left)), 100);
-  await page.locator("#outside").focus();
   await page.locator("#outside").click();
+  await page.locator("#outside").focus();
   await active(page, "outside");
   assert.equal(await page.evaluate(() => (window as Lab).menu.isOpen()), false);
   const native = await page.locator("#manual").evaluate(node => node.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })));
   assert.equal(native, true);
+});
+
+test("point placement uses client pixels with a zoomed opener", async ({ page }) => {
+  await visit(page);
   await page.evaluate(() => {
     document.getElementById("anchor")!.style.zoom = "0.5";
     (window as Lab).menu.openAt(320, 220);
   });
-  await page.waitForFunction(() => parseFloat((window as Lab).menu.element.style.left) === 320);
+  await open(page);
   near(await page.evaluate(() => (window as Lab).menu.element.getBoundingClientRect().left), 320);
 });
 

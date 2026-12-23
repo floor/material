@@ -128,4 +128,23 @@ describe("document holds", () => {
       expect(isHoldSurface(f.root, [f.target, f.root])).toBe(false);
     } finally { f.view.close(); }
   });
+
+  test("separate modules share one hold across a shadow boundary", async () => {
+    const f = fixture();
+    const shadow = f.root.attachShadow({ mode: "closed" });
+    shadow.append(f.target);
+    const url = new URL("../../../src/core/dom/hold.ts?separate-entry", import.meta.url);
+    const second: typeof import("../../../src/core/dom/hold") = await import(url.href);
+    const outer = registerHold(f.root, { kind: "selection", resolve: () => f.claim("outer", f.root) });
+    const inner = second.registerHold(shadow, { kind: "menu", resolve: () => f.claim("shadow") });
+    try {
+      await f.down();
+      expect(f.timers.size).toBe(1);
+      expect(f.fire("contextmenu").defaultPrevented).toBe(true);
+      f.advance(500);
+      expect(f.calls).toEqual(["cancel outer", "shadow:100,100"]);
+      f.fire("pointerup");
+      f.advance(700);
+    } finally { inner(); outer(); f.view.close(); }
+  });
 });

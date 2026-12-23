@@ -54,10 +54,11 @@ class DocumentHold {
   private pending?: Press;
   private guard?: Guard;
   private timer?: number;
+  private observer?: MutationObserver;
   private watching = false;
-  private readonly view: Window;
+  private readonly view: Window & typeof globalThis;
 
-  constructor(private readonly doc: Document, view: Window) {
+  constructor(private readonly doc: Document, view: Window & typeof globalThis) {
     this.view = view;
     doc.addEventListener("pointerdown", this.newDown, true);
   }
@@ -139,6 +140,7 @@ class DocumentHold {
     for (const candidate of press.candidates.slice(1)) candidate.claim.cancel();
     if (this.pending !== press) return;
     if (!press.winner) { this.cancelPending(); return; }
+    this.observeValidity(press.winner.claim);
     if (press.winner.registration.kind !== "tooltip") {
       const style = press.winner.claim.target.style;
       const property = "-webkit-touch-callout";
@@ -150,6 +152,17 @@ class DocumentHold {
       };
     }
     this.timer = this.view.setTimeout(() => this.commit(press), Math.max(0, press.deadline - this.view.performance.now()));
+  }
+
+  private observeValidity(claim: HoldClaim): void {
+    if (!this.view.MutationObserver) return;
+    const observer = new this.view.MutationObserver(() => { if (!claim.valid()) this.cancelPending(); });
+    this.observer = observer;
+    const attributes = ["disabled", "aria-disabled", "inert", "hidden", "id", "data-id"];
+    for (let node: Element | null = claim.target; node; node = parent(node)) {
+      observer.observe(node, { childList: true, attributeFilter: attributes });
+      if (node.parentNode?.nodeType === 11) observer.observe(node.parentNode, { childList: true });
+    }
   }
 
   private commit(press: Press): void {
@@ -177,6 +190,8 @@ class DocumentHold {
   };
   private detachShadows(press: Press): void {
     for (const root of press.shadows) root.removeEventListener("scroll", this.cancelPending, true);
+    this.observer?.disconnect();
+    this.observer = undefined;
   }
   private clearTimer(): void {
     this.view.clearTimeout(this.timer);
