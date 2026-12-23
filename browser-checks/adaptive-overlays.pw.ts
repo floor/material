@@ -14,6 +14,7 @@ type Lab = Window & {
   selection: AdaptiveSelection;
   choices: string[];
   ready: boolean;
+  firstShow?: { fullscreen: boolean; role: string | null; close: boolean; icon: boolean };
 };
 
 let server: ReturnType<typeof Bun.serve>;
@@ -32,12 +33,28 @@ test.beforeAll(async () => {
           contents: `
             import { createAdaptiveDialog } from "./src/components/dialog/adaptive";
             import { createAdaptiveSelection } from "./src/components/menu/adaptive";
+            const params = new URLSearchParams(location.search);
+            if (params.has("top")) {
+              const showModal = HTMLDialogElement.prototype.showModal;
+              HTMLDialogElement.prototype.showModal = function () {
+                if (this.classList.contains("mtrl-dialog") && !window.firstShow) {
+                  window.firstShow = {
+                    fullscreen: this.classList.contains("mtrl-dialog--fullscreen"),
+                    role: this.getAttribute("role"),
+                    close: !!this.querySelector(".mtrl-dialog__header-close"),
+                    icon: !!this.querySelector("#original-icon"),
+                  };
+                }
+                showModal.call(this);
+              };
+            }
             const icon = document.createElement("span");
             icon.id = "original-icon";
             icon.textContent = "!";
-            const explicit = location.search.includes("explicit");
+            const explicit = params.has("explicit");
             const dialog = createAdaptiveDialog({
               title: "Edit profile", icon, animationDuration: 0,
+              ...(params.has("top") ? { layer: "top", open: params.has("initial") } : {}),
               content: '<label>Display name <input id="name"></label>',
               ...(explicit ? { compactSize: "medium", role: "dialog", closeButton: true } : {}),
             });
@@ -119,6 +136,24 @@ test("an open dialog changes anatomy in place and preserves its form and focus",
   await page.evaluate(() => (window as Lab).dialog.destroy());
   assert.equal(await page.locator(".mtrl-dialog").count(), 0);
 });
+
+for (const initial of [false, true]) {
+  test(`top-layer dialog is fullscreen when first shown at 599px (${initial ? "born open" : "triggered"})`, async ({ page }) => {
+    await at(page, 599);
+    await page.goto(new URL(initial ? "?top&initial" : "?top", server.url).href);
+    await page.waitForFunction(() => (window as Lab).ready);
+    if (!initial) await page.locator("#dialog-opener").press("Enter");
+    assert.deepEqual(await page.evaluate(() => (window as Lab).firstShow), {
+      fullscreen: true, role: "dialog", close: true, icon: false,
+    });
+    const firstPaint = page.getByRole("dialog", { name: "Edit profile" });
+    assert.equal(await firstPaint.getByRole("button", { name: "Close dialog" }).count(), 1);
+    assert.deepEqual(await firstPaint.evaluate(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return { width, height };
+    }), { width: 599, height: 700 });
+  });
+}
 
 test("explicit dialog role, close affordance, and compact size are preserved", async ({ page }) => {
   await at(page, 599);

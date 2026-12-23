@@ -108,8 +108,13 @@ import { createBaseConfig, getElementConfig } from './config';
 const createDialog = (config: DialogConfig = {}): DialogComponent => createDialogInstance(config);
 
 /** The adaptive entry opts into deferred mounting and responsive anatomy. */
-export function createDialogInstance(config: DialogConfig, adaptive = false): DialogComponent {
+export function createDialogInstance(
+  config: DialogConfig,
+  sizeFor?: (container: HTMLElement) => DialogConfig["size"],
+): DialogComponent {
   const baseConfig = createBaseConfig(config);
+  const adaptive = sizeFor !== undefined;
+  if (baseConfig.open && sizeFor) baseConfig.size = sizeFor(baseConfig.container ?? document.body);
 
   try {
     // Callbacks resolve the finished public dialog when invoked, after the pipe completes.
@@ -118,7 +123,7 @@ export function createDialogInstance(config: DialogConfig, adaptive = false): Di
       withEvents(),                                // Event handling
       withElement(getElementConfig(baseConfig)),   // DOM element
       withStructure(baseConfig, (): DialogComponent => dialog, adaptive),
-      withVisibility((): DialogComponent => dialog, adaptive),
+      withVisibility((): DialogComponent => dialog, sizeFor),
       withContent(),                               // Content management
       withButtons((): DialogComponent => dialog),
       withSize(adaptive),                                  // Size variants

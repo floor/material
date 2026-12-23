@@ -487,7 +487,10 @@ export const adoptOpenDialog = (component: DialogComponent): void => {
  * @returns Component enhancer with visibility features
  */
 export const withVisibility =
-  (getComponent: () => DialogComponent, deferMount = false) =>
+  (
+    getComponent: () => DialogComponent,
+    sizeFor?: (container: HTMLElement) => DialogConfig["size"],
+  ) =>
   <C extends DialogStructured>(
     component: C,
   ): C & Pick<ApiOptions, "visibility" | "focus"> => {
@@ -787,7 +790,7 @@ export const withVisibility =
   const overlayVisibleClass = `${component.getClass("dialog__overlay")}--visible`;
 
   // Setup initial state
-  if (!deferMount || isOpen) scopeScrim();
+  if (!sizeFor || isOpen) scopeScrim();
   if (isOpen) {
     // Born open: the closed state's guard comes off here too, or the surface
     // this creation shows could take no focus (open() is the other path)
@@ -814,6 +817,8 @@ export const withVisibility =
       // An already painted server dialog is adopting state, not opening again.
       const adopting = top && adoptingOpenDialogs.delete(component.element);
       if (!adopting && ask(DIALOG_EVENTS.BEFORE_OPEN)) return;
+      const size = sizeFor?.(component.structure.container);
+      if (size) getComponent().setSize(size);
 
       // Open from here on. A close still on its way out is abandoned: the
       // dialog stays in the document, and that close has no `afterclose`.

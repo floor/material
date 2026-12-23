@@ -36,8 +36,16 @@ interface Surface {
 
 let selectionCount = 0;
 
-/** One single-choice trigger with a compact radio sheet and a wider menu. */
+/**
+ * One single-choice trigger with a compact radio sheet and a wider menu.
+ * Returns an inert handle without touching the opener on the server.
+ * @see https://m3.material.io/components/menus/guidelines
+ * @see https://m3.material.io/components/bottom-sheets/guidelines
+ */
 export function createAdaptiveSelection(config: AdaptiveSelectionConfig): AdaptiveSelection {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return { open() {}, close() {}, getValue: () => undefined, setValue() {}, destroy() {} };
+  }
   const { opener, ariaLabel, onSelect } = config;
   const items = config.items.map(({ id, text, disabled }) => ({ id, text, disabled }));
   const byId = new Map(items.map(item => [item.id, item]));
@@ -179,7 +187,7 @@ export function createAdaptiveSelection(config: AdaptiveSelectionConfig): Adapti
 
   const observe = (): void => {
     const view = opener.ownerDocument.defaultView;
-    if (observer || destroyed || !opener.isConnected || !view || typeof window === "undefined") return;
+    if (observer || destroyed || !opener.isConnected || !view) return;
     observer = observeSize(view);
     observer.on("change", () => {
       present();

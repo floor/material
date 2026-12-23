@@ -167,7 +167,9 @@ For markup without a server-rendered root, the pre-upgrade rules arrange panes f
 
 After mount, import `createAdaptiveDialog` from `material/components/dialog/adaptive` to use a full-screen dialog at compact widths and a basic dialog at wider breakpoints. Load `material/styles/dialog` as for any dialog. Use `compactSize: "medium"` to prefer the basic dialog at compact widths too.
 
-Import `createAdaptiveSelection` from `material/components/menu/adaptive` to attach a single choice to a button. It opens a modal radio sheet at compact widths or a menu at wider breakpoints. Load the menu, bottom sheet, list, and radios component styles. Give the button its own visible label. Read the selected ID with `getValue()`, set it silently with `setValue(id)`, and handle user choices with `onSelect`. Both helpers read the owner window's resolved profile and dispose their observers with `destroy()`.
+Import `createAdaptiveSelection` from `material/components/menu/adaptive` to attach a single choice to a button. It opens a modal radio sheet at compact widths or a menu at wider breakpoints. Load the menu, bottom sheet, list, and radios component styles. Give the button its own visible label. Read the selected ID with `getValue()`, set it silently with `setValue(id)`, and handle user choices with `onSelect`. Both helpers read the owner window's resolved profile and dispose their observers with `destroy()`. On the server their handles are inert and do not create or attach elements.
+
+Material Design 3 guidance read December 23, 2026. [Dialogs](https://m3.material.io/components/dialogs/guidelines), [menus](https://m3.material.io/components/menus/guidelines), and [bottom sheets](https://m3.material.io/components/bottom-sheets/guidelines).
 
 ## Server rendering rule
 
