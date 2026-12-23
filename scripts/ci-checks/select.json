@@ -11,6 +11,7 @@
     "select-submenu-values:check",
     "select:check",
     "text-field-preupgrade:check",
+    "text-field-required-asterisk:check",
     "upgrade-focus-rest:check"
   ]
 }

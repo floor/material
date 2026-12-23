@@ -223,10 +223,14 @@ describe("text field character counter", () => {
   test("follows typing and setValue", () => {
     const field = mount({ maxLength: 10 });
     expect(counter(field)?.textContent).toBe("0/10");
+    expect(counter(field)?.getAttribute("role")).toBe("note");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 0 of 10 characters entered");
     type(field.input as HTMLInputElement, "Grace");
     expect(counter(field)?.textContent).toBe("5/10");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 5 of 10 characters entered");
     field.setValue("Ada");
     expect(counter(field)?.textContent).toBe("3/10");
+    expect(counter(field)?.getAttribute("aria-label")).toBe("Character count, 3 of 10 characters entered");
   });
 
   test("describes the input, alongside the helper", () => {
