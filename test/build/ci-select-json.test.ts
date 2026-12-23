@@ -61,14 +61,19 @@ describe("select --json", () => {
       .toBe(`${JSON.stringify({ picks })}\n`);
   });
 
-  test("the full-matrix fallback lists every pick", () => {
+  test("a shared-file PR in fast tier shares guard-checks' narrower browser set, while forced full-ci lists every pick", () => {
     const result = pick(["src/core/compose/component.ts"]);
     expect(result.full).toBe(true);
     const every = sorted(GROUPS.flatMap((group) => [...group.checks]));
     expect(selectionPicks(result)).toEqual(every);
+
+    // Ordinary fast-tier PR narrows to guard-checks' host + smoke browser set (#2171).
     const line = cli("src/core/compose/component.ts\n", ["--json"]);
     expect(line.split("\n").filter(Boolean)).toHaveLength(1);
-    expect(line).toBe(`${JSON.stringify({ picks: every })}\n`);
+    const { picks } = JSON.parse(line) as { picks: string[] };
+    expect(picks.length).toBeGreaterThan(0);
+    expect(picks.length).toBeLessThan(every.length);
+    for (const name of picks) expect(scripts[name]).toBeDefined();
   });
 
   test("no browser check prints the static baseline, never an empty list", () => {

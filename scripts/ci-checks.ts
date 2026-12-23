@@ -1229,28 +1229,67 @@ if (import.meta.main && process.argv[2] === "select") {
   const elements = await elementIndex(components);
   const releaseTypeEnv = process.env.CI_RELEASE_TYPE;
   const releaseType = releaseTypeEnv === "minor" || releaseTypeEnv === "patch" || releaseTypeEnv === "docs" ? releaseTypeEnv : undefined;
+  const labels = (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean);
+  const event = process.env.CI_EVENT_NAME || undefined;
+  const runAll = process.env.CI_RUN_ALL === "true";
+  const fastTier = process.env.CI_FAST_TIER === "1";
+  const imports = await componentImports(components);
+  const exercises = await checkExercises(scripts, components, elements);
   const result = select({
     files,
-    event: process.env.CI_EVENT_NAME || undefined,
+    event,
     ref: process.env.CI_REF || undefined,
-    labels: (process.env.CI_LABELS ?? "").split(/\s+/).filter(Boolean),
-    runAll: process.env.CI_RUN_ALL === "true",
-    fastTier: process.env.CI_FAST_TIER === "1",
+    labels,
+    runAll,
+    fastTier,
     base: process.env.CI_BASE_REF || undefined,
     releaseType,
     packageJsonVersionOnly: process.env.CI_PACKAGE_JSON_VERSION_ONLY === "true",
     hotPathImporters: releaseType === "patch" ? collectHotPathImporters(".", components, elements) : undefined,
     components,
     scripts,
-    imports: await componentImports(components),
+    imports,
     elements,
-    exercises: await checkExercises(scripts, components, elements),
+    exercises,
   });
   // Machine mode: exactly one line, the picks the human output names, sorted
   // and unique. TeamCLI reads it, and refuses an empty list, so a diff that
   // picks no browser check prints the static baseline instead.
+  // For an ordinary fast-tier PR whose shared-file edit triggered `full`
+  // without being a forced full run, share `guard-checks`'s narrower browser
+  // selection so the lane and `guard-checks` agree (#2171).
   if (process.argv.includes("--json")) {
-    const picks = selectionPicks(result);
+    let picks = selectionPicks(result);
+    if (
+      result.full &&
+      !result.forced &&
+      !runAll &&
+      fastTier &&
+      event === "pull_request" &&
+      releaseType !== "minor" &&
+      files?.length
+    ) {
+      const { collectMatrixInputPaths, collectStyleImporters, guardJobs, selectGuardChecks } = await import("./guard-checks");
+      const root = process.cwd();
+      const matrixInputs = await collectMatrixInputPaths(root);
+      const styleImporters = collectStyleImporters(root, components);
+      const guardChecks = selectGuardChecks({
+        files,
+        labels,
+        components,
+        scripts,
+        imports,
+        elements,
+        exercises,
+        matrixInputs,
+        styleImporters,
+      });
+      picks = [...new Set(
+        guardJobs(guardChecks, labels, undefined, scripts)
+          .filter((job) => job.engine !== null && Boolean(scripts[job.check]))
+          .map((job) => job.check),
+      )].sort();
+    }
     console.log(JSON.stringify({ picks: picks.length ? picks : [...NO_BROWSER_BASELINE] }));
   } else {
     console.log(result.reason);

@@ -18,6 +18,7 @@ import {
 import { prPolicyRequest, resolvePrPolicyTargets, type PrSignalRequest, type SignalPull } from "./pr-policy-signal";
 import { isVerifiedReleaseBotCommit, RELEASE_BOT_BRANCH_RE, RELEASE_BOT_LOGIN, verifyCrossLabSign } from "./release-on-merge";
 import { gateOfJob, verifyGateLogCoverage, type GuardJob } from "./gate-log";
+import { formatCheckCommand } from "./ci-check-plan";
 import { classifyReleasePr, isPackageJsonVersionOnly } from "./release-scope";
 
 const DEFAULT_TEAM_LOGINS: readonly string[] = ["floor", "drjonze"];
@@ -39,7 +40,7 @@ export const expectedCoverageJobs = (
     { check: "prefix:check", command: "bun run prefix:check", engine: null },
     {
       check: "changelog:check",
-      command: `CHANGELOG_BASE=${comparison.base} CHANGELOG_BASE_REF=${comparison.branch} CHANGELOG_HEAD=${comparison.head} bun run changelog:check`,
+      command: formatCheckCommand("changelog:check", comparison),
       engine: null,
     },
     { check: "bun test test/build", command: "bun test test/build", engine: null },
