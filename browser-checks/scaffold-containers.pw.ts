@@ -373,3 +373,50 @@ test("scaffold named containers and breakpoint mixin", async ({ launchBrowser })
     await browser.close();
   }
 });
+
+test("fixed pane widths stay isolated by breakpoint profile", async ({ launchBrowser }) => {
+  const browser = await launchBrowser();
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.setContent(`<!doctype html>
+<style>${css}</style>
+<style>
+  .host { width: 870px; height: 300px; }
+  #a > .mtrl-scaffold { --mtrl-breakpoint-expanded: 900px; }
+  #b > .mtrl-scaffold { --mtrl-breakpoint-expanded: 840px; }
+</style>
+<div id="a" class="host"></div>
+<div id="b" class="host"></div>`);
+    await page.addScriptTag({ content: js });
+
+    const widths = await page.evaluate(() => {
+      const mount = (id: string) => window.createContainerScaffold({
+        layout: "list-detail",
+        fixedPaneWidth: 248,
+        panes: { list: document.createElement("div"), detail: document.createElement("div") },
+        container: document.getElementById(id)!,
+      });
+      const measure = (scaffold: ScaffoldComponent) => ["list", "detail"].map(pane =>
+        scaffold.element.querySelector(`.mtrl-scaffold__pane--${pane}`)!.getBoundingClientRect().width,
+      );
+
+      const a = mount("a");
+      const alone = measure(a);
+      const b = mount("b");
+      const together = [measure(a), measure(b)];
+      b.destroy();
+      const afterDestroy = measure(a);
+      a.destroy();
+
+      return { alone, together, afterDestroy };
+    });
+
+    assert.deepEqual(widths, {
+      alone: [822, 0],
+      together: [[822, 0], [248, 550]],
+      afterDestroy: [822, 0],
+    });
+  } finally {
+    await browser.close();
+  }
+});
