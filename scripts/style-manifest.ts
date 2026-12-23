@@ -90,6 +90,7 @@ export const componentStyles: Record<
   // depends on no other sheet; its element is outside the registry and
   // registers this sheet for its shadow root.
   "segmented-button": { source: "components/segmented-button", dependencies: [], optIn: true, shadow: true },
+  space: { source: "space", dependencies: [], optIn: true },
 };
 
 // All shipped components have selective CSS entries.

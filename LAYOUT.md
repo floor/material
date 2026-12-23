@@ -17,6 +17,27 @@ References (read 2026-12-22):
 | `$pane-spacer` | `24px` | [Breakpoints: medium](https://m3.material.io/foundations/layout/breakpoints/medium), [expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 | `$pane-fixed-widths` / `pane-fixed-width($size)` | `expanded`: `360px`, `large` / `extra-large`: `412px` | [Breakpoints: expanded](https://m3.material.io/foundations/layout/breakpoints/expanded), [large & extra-large](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) |
 
+## Material spacing tokens
+
+`v.$space` holds the 18 Material spacing steps. `v.space(125)` returns `10px` and an unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
+
+Import `material/styles/space` to publish `--mtrl-space-0` through `--mtrl-space-900` on the document root or a shadow host. For server-rendered pages, link the built `space.css` in the head. In Sass, `@use 'material/src/styles/space'` emits the same properties. Configure `material/src/styles/config` first to change the prefix, or include `m.space-tokens()` on a selector to publish the scale locally.
+
+```scss
+@use 'material/src/styles/abstract/variables' as v;
+
+.card {
+  --card-padding: var(--mtrl-space-125, #{v.space(125)});
+  padding: var(--card-padding);
+}
+
+.card--roomy {
+  --card-padding: var(--mtrl-space-200, #{v.space(200)});
+}
+```
+
+The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys and pixel sizes.
+
 ## Breakpoint mixin (`m.breakpoint`)
 
 `@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):

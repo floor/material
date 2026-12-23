@@ -8,25 +8,8 @@ $prefix: base.$prefix;
 // Internal @media utility breakpoint keys (sm/md/lg/xl) mapped to M3 widths.
 $-legacy-breakpoints: ('sm', 'md', 'lg', 'xl');
 
-// Spacing scale
-$spacing-scale: (
-  '0': 0,
-  '1': 4px,
-  '2': 8px,
-  '3': 12px,
-  '4': 16px,
-  '5': 20px,
-  '6': 24px,
-  '8': 32px,
-  '10': 40px,
-  '12': 48px,
-  '14': 56px,
-  '16': 64px,
-  '20': 80px,
-  '24': 96px,
-  '32': 128px,
-  'auto': auto
-);
+// The legacy utilities also expose auto, outside the numeric Sass scale.
+$spacing-scale: map.set(v.$spacing-scale, 'auto', auto);
 
 // Generate spacing utilities
 @each $key, $value in $spacing-scale {
@@ -111,15 +94,8 @@ $spacing-scale: (
 // Responsive margin utilities (sm/md/lg/xl at M3 widths; M3 names reserved for container form)
 @each $bp in $-legacy-breakpoints {
   @media (min-width: v.breakpoint($bp)) {
-    @each $key, $value in (
-      '0': 0,
-      '4': 16px,
-      '6': 24px,
-      '8': 32px,
-      '10': 40px,
-      '12': 48px,
-      'auto': auto
-    ) {
+    @each $key in ('0', '4', '6', '8', '10', '12', 'auto') {
+      $value: map.get($spacing-scale, $key);
       .#{$prefix}-#{$bp}\:m-#{$key} {
         margin: $value;
       }
