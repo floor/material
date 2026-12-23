@@ -748,6 +748,7 @@
     "side-sheet-detached:check": "bunx --bun playwright test browser-checks/side-sheet-detached.pw.ts",
     "bottom-sheet-top-inset:check": "bunx --bun playwright test browser-checks/bottom-sheet-top-inset.pw.ts",
     "rtl:check": "bunx --bun playwright test browser-checks/rtl.pw.ts",
+    "rtl-ltr-island:check": "bunx --bun playwright test browser-checks/rtl-ltr-island.pw.ts",
     "touch-selection:check": "bunx --bun playwright test browser-checks/touch-selection.pw.ts",
     "conformance-firefox:check": "bun run scripts/conformance/firefox.ts",
     "conformance-rtl:check": "bun run scripts/conformance/rtl.ts",
@@ -988,7 +989,8 @@
     "scaffold-nested:check": "bunx --bun playwright test browser-checks/scaffold-nested.pw.ts",
     "scaffold-webkit-zoom:check": "bunx --bun playwright test browser-checks/scaffold-webkit-zoom.pw.ts",
     "scaffold-containers:check": "bunx --bun playwright test browser-checks/scaffold-containers.pw.ts",
-    "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts"
+    "scaffold-custom-layout:check": "bunx --bun playwright test browser-checks/scaffold-custom-layout.pw.ts",
+    "scaffold-breakpoints:check": "bunx --bun playwright test browser-checks/scaffold-breakpoints.pw.ts"
   },
   "repository": {
     "type": "git",

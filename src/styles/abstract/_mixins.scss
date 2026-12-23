@@ -659,6 +659,18 @@ $sheet-overshoot-guard: 32px;
 // Width values live exclusively in `v.$breakpoints` (never copied here).
 $_m3-breakpoint-names: ('compact', 'medium', 'expanded', 'large', 'extra-large');
 
+// The resolved window size class values as read-only custom properties. Emitted
+// on `:root, :host` by `material/styles/breakpoints` and locally on the scaffold
+// frame by its own sheet. Literal @media and @container queries are compiled
+// from the same `v.$breakpoints` map; CSS variables cannot drive query
+// conditions or server values (M3 breakpoints: https://m3.material.io/foundations/layout/breakpoints/overview,
+// read 2026-12-23).
+@mixin breakpoint-values {
+  @each $name in $_m3-breakpoint-names {
+    --#{base.$prefix}-breakpoint-#{$name}: #{v.breakpoint($name)};
+  }
+}
+
 // Responsive width query from `v.$breakpoints` (distinct from `v.breakpoint()`
 // value lookup and the legacy viewport-only `breakpoint-up`/`breakpoint-down`
 // mixins).

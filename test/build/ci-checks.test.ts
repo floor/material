@@ -102,6 +102,7 @@ describe("the browser matrix", () => {
       "scaffold-package:check",
       "scaffold-server:check",
       "scaffold-server-package:check",
+      "scaffold-breakpoints:check",
       "scaffold-adapters:check",
       "scaffold-split-pane:check",
       "scaffold-pane-bars:check",
