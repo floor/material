@@ -124,6 +124,36 @@ If your in-flow layout styles or measures the host box itself, also set `display
 - [Navigation drawer links and sections](https://md3.io/components/navigation-drawer/develop/#links-and-expandable-sections)
   shows destinations and expandable groups.
 
+### Material spacing tokens
+
+`v.$space` holds the 18 Material spacing steps. For example, `v.space(125)` returns `10px`. An unknown step raises a Sass error. Material ships these tokens for Compose. This library maps the values to CSS pixels. [Material spacing tokens](https://m3.material.io/styles/spacing/tokens)
+
+Import `material/styles/space` to publish the `--mtrl-space-*` properties on the root or a shadow host. For server-rendered pages, link the built `space.css` in the head. Include `m.space-tokens()` on a Sass selector to publish the scale locally.
+
+To emit the sheet with a custom prefix, configure Sass before loading the spacing sheet.
+
+```scss
+@use 'material/src/styles/config' with ($prefix: 'app');
+@use 'material/src/styles/space';
+```
+
+In the default prefix, a component can use a token through its own padding variable.
+
+```scss
+@use 'material/src/styles/abstract/variables' as v;
+
+.card {
+  --card-padding: var(--mtrl-space-125, #{v.space(125)});
+  padding: var(--card-padding);
+}
+
+.card--roomy {
+  --card-padding: var(--mtrl-space-200, #{v.space(200)});
+}
+```
+
+The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys and pixel sizes.
+
 ### Opt-in `m-` prefix
 
 The default `mtrl-` prefix is deprecated and flips to `m-` in 4.0. To opt in now, import `material/elements/styles-m` after the element stylesheets. Or call `setPrefix("m")` from `material/core` before creating any component or element. Changing the prefix after the first component is created throws.
