@@ -114,7 +114,10 @@
 }
 
 @function get-contrast-color($color, $light: #fff, $dark: #000) {
-  @return if(is-light-color($color), $dark, $light);
+  @if is-light-color($color) {
+    @return $dark;
+  }
+  @return $light;
 }
 
 // Unit conversion utilities
