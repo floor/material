@@ -89,7 +89,7 @@ export const attributeHistoryOnlySync = (input: HistoryOnlySyncInput): HistoryOn
   if (!input.sameRepo) gaps.push("the head must be in the same repository");
 
   const declarationResult = parseHistorySyncDeclaration(input.body);
-  if (!declarationResult.ok) gaps.push(`declaration: ${declarationResult.reason}`);
+  if (declarationResult.ok === false) gaps.push(`declaration: ${declarationResult.reason}`);
   const declaration = declarationResult.ok ? declarationResult.declaration : undefined;
 
   const replay = input.replay;

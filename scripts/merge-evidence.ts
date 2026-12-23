@@ -1420,7 +1420,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
         request,
         readJson,
       });
-      if (!recheck.ok) {
+      if (recheck.ok === false) {
         result = { ...result, ok: false, gaps: [...result.gaps, recheck.reason] };
       }
     }
