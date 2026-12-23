@@ -605,6 +605,192 @@ describe("backport and forward-merge on a fixture git repository", () => {
       await rm(fixture.root, { recursive: true, force: true });
     }
   });
+
+  test("reverts a prior release:prepare commit buried under a hand-applied merge before re-preparing (#2131)", async () => {
+    const fixture = await createFixtureRepo();
+    try {
+      const { work } = fixture;
+
+      const realChangelogPrepare = async (cwd: string, version: string) => {
+        const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+        pkg.version = version;
+        await writeFile(join(cwd, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+        const changeDir = join(cwd, ".changes");
+        const names = (await readdir(changeDir).catch(() => [] as string[])).filter((n) => n.endsWith(".md")).sort();
+        const fragments = await Promise.all(
+          names.map(async (n) => parseFragment(`.changes/${n}`, await readFile(join(changeDir, n), "utf8"))),
+        );
+        const existing = await readFile(join(cwd, "CHANGELOG.md"), "utf8");
+        const assembled = assemble(existing, fragments, version, "2026-12-23");
+        await writeFile(join(cwd, "CHANGELOG.md"), assembled.changelog);
+        for (const n of names) await rm(join(changeDir, n));
+        await commitPreparedRelease(
+          cwd,
+          ["package.json", "CHANGELOG.md", ...names.map((n) => join(".changes", n))],
+          version,
+          "Agent: Test · backport",
+        );
+      };
+
+      // 1. Backport fix #101 onto release/3.20.1 (leaves prepare commit at HEAD).
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "app.ts"), "export const value = 2;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-first.md"), "Section: Fixed\n\n**Button**: fix value (#101)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(app): bump value to 2");
+      const fix1 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res1 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix1,
+        prNumber: 101,
+        prTitle: "fix(app): bump value to 2",
+        openReleaseBranches: [],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res1.status).toBe("ok");
+
+      // 2. Simulate a hand-applied PR merged onto release/3.20.1 on top of the prepare commit.
+      await git(work, "checkout", "-b", "fix/manual-on-release", "release/3.20.1");
+      await writeFile(join(work, "manual.ts"), "export const manual = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual.md"), "Section: Fixed\n\n**Dialog**: manual fix (#102)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(dialog): manual release fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-on-release", "-m", "Merge pull request #102 from fix/manual-on-release");
+      const manualMergeHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      // 3. Backport fix #103 from next: prior prepare commit is buried under manualMergeHead,
+      //    so backport must revert it before re-running release:prepare.
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "other.ts"), "export const other = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-second.md"), "Section: Fixed\n\n**Menu**: add other (#103)\n");
+      await git(work, "add", "other.ts", ".changes/fix-second.md");
+      await git(work, "commit", "-m", "fix(other): add other");
+      const fix3 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res2 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix3,
+        prNumber: 103,
+        prTitle: "fix(other): add other",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res2.status).toBe("ok");
+      if (res2.status !== "ok") throw new Error(res2.detail);
+      expect(res2.pushed).toBe(true);
+
+      // Remote release/3.20.1 fast-forwarded on top of the hand-applied merge (no history rewrite).
+      const newHead = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMergeHead, newHead);
+      const subjects = (await git(work, "log", "--format=%s", `${manualMergeHead}..${newHead}`)).split("\n");
+      expect(subjects[0]).toBe(releaseCommitSubject("3.20.1"));
+      expect(subjects.some((s) => s === `Revert "${releaseCommitSubject("3.20.1")}"`)).toBe(true);
+
+      const changelog = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog).toContain("fix value (#101)");
+      expect(changelog).toContain("manual fix (#102)");
+      expect(changelog).toContain("add other (#103)");
+
+      // 4. A second hand-applied merge on top of the new prepare commit reverts only the
+      //    latest prepare commit (not the already-reverted first one).
+      await git(work, "checkout", "-b", "fix/manual-2", "release/3.20.1");
+      await writeFile(join(work, "manual2.ts"), "export const manual2 = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-manual-2.md"), "Section: Fixed\n\n**Tabs**: second manual fix (#104)\n");
+      await git(work, "add", ".");
+      await git(work, "commit", "-m", "fix(tabs): second manual fix");
+      await git(work, "checkout", "release/3.20.1");
+      await git(work, "merge", "--no-ff", "fix/manual-2", "-m", "Merge pull request #104 from fix/manual-2");
+      const manualMerge2Head = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "third.ts"), "export const third = true;\n");
+      await mkdir(join(work, ".changes"), { recursive: true });
+      await writeFile(join(work, ".changes/fix-third.md"), "Section: Fixed\n\n**Card**: third fix (#105)\n");
+      await git(work, "add", "third.ts", ".changes/fix-third.md");
+      await git(work, "commit", "-m", "fix(card): third fix");
+      const fix5 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const res3 = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix5,
+        prNumber: 105,
+        prTitle: "fix(card): third fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(res3.status).toBe("ok");
+      if (res3.status !== "ok") throw new Error(res3.detail);
+      const changelog3 = await readFile(join(work, "CHANGELOG.md"), "utf8");
+      expect(changelog3.match(/## \[3\.20\.1\]/g)?.length).toBe(1);
+      expect(changelog3).toContain("fix value (#101)");
+      expect(changelog3).toContain("manual fix (#102)");
+      expect(changelog3).toContain("add other (#103)");
+      expect(changelog3).toContain("second manual fix (#104)");
+      expect(changelog3).toContain("third fix (#105)");
+      const head3 = await git(work, "rev-parse", "origin/release/3.20.1");
+      await git(work, "merge-base", "--is-ancestor", manualMerge2Head, head3);
+
+      // 5. If reverting the buried prepare commit conflicts (e.g. a manual commit edited
+      //    the same CHANGELOG section), backport aborts cleanly without pushing.
+      await git(work, "checkout", "release/3.20.1");
+      const editedChangelog = (await readFile(join(work, "CHANGELOG.md"), "utf8")).replace(
+        "third fix (#105)",
+        "third fix edited by hand (#105)",
+      );
+      await writeFile(join(work, "CHANGELOG.md"), editedChangelog);
+      await git(work, "add", "CHANGELOG.md");
+      await git(work, "commit", "-m", "docs: edit changelog on release branch");
+      const conflictBaseHead = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "release/3.20.1");
+
+      await git(work, "checkout", "next");
+      await writeFile(join(work, "fourth.ts"), "export const fourth = true;\n");
+      await git(work, "add", "fourth.ts");
+      await git(work, "commit", "-m", "fix(app): fourth fix");
+      const fix6 = await git(work, "rev-parse", "HEAD");
+      await git(work, "push", "origin", "next");
+
+      const resRevertConflict = await runBackportInRepo({
+        cwd: work,
+        remote: "origin",
+        mainRef: "origin/main",
+        commitSha: fix6,
+        prNumber: 106,
+        prTitle: "fix(app): fourth fix",
+        openReleaseBranches: ["release/3.20.1"],
+        push: true,
+        prepare: realChangelogPrepare,
+      });
+      expect(resRevertConflict.status).toBe("conflict");
+      if (resRevertConflict.status === "ok") throw new Error("expected revert conflict");
+      expect(resRevertConflict.pushed).toBe(false);
+      expect(await git(work, "rev-parse", "origin/release/3.20.1")).toBe(conflictBaseHead);
+      expect(await git(work, "status", "--porcelain")).toBe("");
+    } finally {
+      await rm(fixture.root, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("weekly minor release on a fixture git repository", () => {
