@@ -6,6 +6,8 @@ import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 
 const root = resolve(import.meta.dir, "../..");
+const packageName = (JSON.parse(await Bun.file(join(root, "package.json")).text()) as { name: string }).name;
+const scaffoldCssSpecifier = `${packageName}/elements/css/scaffold`;
 
 async function renderSvelteApp(appSource: string): Promise<string> {
   const dir = mkdtempSync(join(tmpdir(), "mtrl-svelte-custom-snippets-"));
@@ -26,7 +28,7 @@ async function renderSvelteApp(appSource: string): Promise<string> {
             build.onResolve({ filter: /^svelte(\/|$)/ }, ({ path }) => ({
               path: Bun.resolveSync(path, root),
             }));
-            build.onResolve({ filter: /^material\/elements\/css\/scaffold$/ }, () => ({
+            build.onResolve({ filter: new RegExp(`^${scaffoldCssSpecifier.replaceAll("/", "\\/")}$`) }, () => ({
               path: "material-scaffold-css-noop",
               namespace: "noop",
             }));
