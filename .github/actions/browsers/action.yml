@@ -113,13 +113,43 @@ runs:
         path: ~/.cache/playwright-packages
         key: ${{ steps.keys.outputs.packages_rotated }}
 
+    # The cache action reports download and extraction failures alike. Retry
+    # an exact entry once before recording a persistent rejection.
+    - name: Discard partial system package restore
+      id: clean-packages
+      if: >-
+        steps.find-packages.outputs.cache-hit == 'true' && steps.packages.outputs.cache-hit != 'true' ||
+        steps.find-packages-rotated.outputs.cache-hit == 'true' && steps.packages-rotated.outputs.cache-hit != 'true'
+      shell: bash
+      run: rm -f -- "$HOME"/.cache/playwright-packages/*.deb
+
+    - name: Retry system package cache restore
+      id: retry-packages
+      if: steps.keys.outputs.packages != '' && steps.find-packages.outputs.cache-hit == 'true' && steps.packages.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-packages
+        key: ${{ steps.keys.outputs.packages }}
+
+    - name: Retry rotated system package cache restore
+      id: retry-packages-rotated
+      if: steps.keys.outputs.packages_rotated != '' && steps.find-packages-rotated.outputs.cache-hit == 'true' && steps.packages-rotated.outputs.cache-hit != 'true'
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/playwright-packages
+        key: ${{ steps.keys.outputs.packages_rotated }}
+
     - name: Install system dependencies
       id: deps
       shell: bash
       env:
         BROWSERS: ${{ inputs.browsers }}
         CACHED: ${{ steps.find-packages.outputs.cache-hit == 'true' || steps.find-packages-rotated.outputs.cache-hit == 'true' }}
-        CACHE_RESTORED: ${{ steps.packages.outputs.cache-hit == 'true' || steps.packages-rotated.outputs.cache-hit == 'true' }}
+        CACHE_RESTORED: >-
+          ${{ steps.packages.outputs.cache-hit == 'true' || steps.packages-rotated.outputs.cache-hit == 'true' ||
+          steps.retry-packages.outputs.cache-hit == 'true' || steps.retry-packages-rotated.outputs.cache-hit == 'true' }}
         CACHE_KEY: ${{ steps.packages-rejected.outputs.cache-hit == 'true' && steps.keys.outputs.packages_rotated || steps.keys.outputs.packages }}
         DEPS_TIMEOUT: ${{ inputs.deps-timeout }}
         DEPS_RETRY_TIMEOUT: ${{ inputs.deps-retry-timeout }}

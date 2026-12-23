@@ -148,11 +148,17 @@ interface PackageCacheStep {
   id?: string;
   if?: string;
   uses?: string;
+  run?: string;
   env?: Record<string, string>;
   with?: { key: string; path: string; "lookup-only"?: boolean };
 }
 
-function packageCacheJob(cache: Map<string, readonly string[] | null>, keys: Record<string, string>, mirrorStatus = 0) {
+function packageCacheJob(
+  cache: Map<string, readonly string[] | null>,
+  keys: Record<string, string>,
+  mirrorStatus = 0,
+  failFirstDownload = false,
+) {
   const { runs } = YAML.parse(readFileSync(".github/actions/browsers/action.yml", "utf8")) as {
     runs: { steps: PackageCacheStep[] };
   };
@@ -191,7 +197,10 @@ function packageCacheJob(cache: Map<string, readonly string[] | null>, keys: Rec
       // GitHub applies an implicit success() unless a status function is present.
       if (status !== 0 && !step.if?.includes("!cancelled()")) continue;
       if (step.if && !evaluate(step.if)) continue;
-      if (step.id === "deps") {
+      if (step.id === "clean-packages") {
+        const cleaned = Bun.spawnSync(["bash", "-c", step.run!], { env: { ...process.env, HOME: home } });
+        expect(cleaned.exitCode, "remove partial archives before the retry").toBe(0);
+      } else if (step.id === "deps") {
         const out = join(home, "outputs");
         writeFileSync(out, "");
         const localApt = join(home, "apt");
@@ -230,17 +239,18 @@ function packageCacheJob(cache: Map<string, readonly string[] | null>, keys: Rec
         const marker = step.with.path.endsWith("-rejection");
         if (step.uses?.startsWith("actions/cache/restore@")) {
           const entry = cache.get(key);
+          const restored = failFirstDownload && downloads.length === 0 ? null : entry;
           if (step.with["lookup-only"]) {
             lookups.push(key);
             outputs[step.id!] = { "cache-hit": entry !== undefined ? "true" : "" };
           } else {
             downloads.push(key);
-            outputs[step.id!] = { "cache-hit": entry ? "true" : "" };
+            outputs[step.id!] = { "cache-hit": restored ? "true" : "" };
           }
           if (!step.with["lookup-only"] && entry !== undefined) {
             mkdirSync(path, { recursive: true });
             // An extraction failure can leave partial files on disk.
-            for (const name of entry ?? ["poisoned.deb"]) writeFileSync(join(path, name), "");
+            for (const name of restored ?? ["poisoned.deb"]) writeFileSync(join(path, name), "");
           }
         } else if (step.uses?.startsWith("actions/cache/save@")) {
           expect(cache.has(key), "cache entries are immutable").toBe(false);
@@ -278,7 +288,7 @@ test.each([
   expect(rejected.install).toContain(`Rejected system package cache key=${k.packages}`);
   expect(rejected.install).toContain("mirror");
   expect(rejected.lookups).toEqual([k.packages_rejected, k.packages]);
-  expect(rejected.downloads).toEqual([k.packages]);
+  expect(rejected.downloads).toEqual(files === null ? [k.packages, k.packages] : [k.packages]);
   if (files === null || files.length === 0) expect(rejected.install.split("\n")).not.toContain("offline");
   expect(rejected.saves).toEqual([k.packages_rejected]);
   expect(cache.get(k.packages_rejected)).toEqual([k.packages]);
@@ -297,6 +307,16 @@ test.each([
   expect(warm.install).toContain("installed from the cache");
   expect(warm.install.split("\n")).not.toContain("mirror");
   expect(warm.saves).toEqual([]);
+});
+
+test("a transient download failure retries the same exact entry without recording rejection", () => {
+  const k = recoveryKeys;
+  const cache = new Map<string, readonly string[] | null>([[k.packages, ["valid.deb"]]]);
+  const result = packageCacheJob(cache, k, 0, true);
+  expect(result.downloads).toEqual([k.packages, k.packages]);
+  expect(result.install).toContain("installed from the cache");
+  expect(result.install.split("\n")).not.toContain("mirror");
+  expect(result.saves).toEqual([]);
 });
 
 test("a rejected rotated entry disables archive reads and writes for the exact identity", () => {
