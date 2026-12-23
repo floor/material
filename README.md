@@ -156,7 +156,12 @@ The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys an
 
 ### Spacing utilities
 
-`material/styles/spacing` includes the token sheet and classes for all 18 steps. Use `mtrl-margin-100` or `mtrl-padding-100` for all sides, or add `leading`, `trailing`, `inline`, `block`, `top` or `bottom` before the step. The leading and trailing classes follow the computed writing direction. Margins also accept `auto`. Use `mtrl-gap-100`, `mtrl-row-gap-100` and `mtrl-column-gap-100` with flex or grid. [Material layout spacing](https://m3.material.io/foundations/layout/grids-spacing/spacing)
+`material/styles/spacing` includes the token sheet and classes for all 18 steps. [Material layout spacing](https://m3.material.io/foundations/layout/grids-spacing/spacing)
+
+- Use `mtrl-margin-100` or `mtrl-padding-100` to set all sides at once.
+- Add a side before the step, as in `mtrl-margin-leading-100`. Leading and trailing follow the writing direction. Inline and block set pairs. Top and bottom target physical edges.
+- Margins also accept `auto`.
+- Use `mtrl-gap-100` for both gaps in flex or grid. Use `mtrl-row-gap-100` and `mtrl-column-gap-100` to set them separately.
 
 `m.spacing($property, $step)` sets a property with the token and its pixel fallback. Remap a token on a component or one of its ancestors to change spacing in that scope. Combine it with `m.breakpoint` when the spacing follows a container or viewport width.
 
@@ -172,7 +177,7 @@ The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys an
 }
 ```
 
-Legacy classes from `material/styles/utilities` keep their values and responsive variants. For example, `mtrl-ml-2` is a physical left margin of `8px` in both writing directions, and `mtrl-md:m-4` still applies `16px` at the legacy `md` breakpoint.
+Legacy classes from `material/styles/utilities` retain their values and responsive variants. The `mtrl-ml-2` class sets a physical left margin of `8px` in either writing direction. The `mtrl-md:m-4` class applies `16px` at the legacy md breakpoint.
 
 ### Opt-in `m-` prefix
 
