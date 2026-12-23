@@ -295,11 +295,18 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
     reasons.push("openIssues is required to verify a non-empty quarantine policy");
   }
 
-  // Scope release history to commits AT OR BELOW the pinned release cut SHA.
-  // A green strictly above the cut never certifies the release.
-  let releaseHistory = input.history;
+  const isTerminal = (c: NightlyCommitStatus): boolean =>
+    c.state === "success" || c.state === "failure" || c.state === "error";
+  const nonBlankRunId = (value: unknown): value is string =>
+    typeof value === "string" && value.trim().length > 0;
+  const nonBlankUnits = (units: readonly string[]): boolean =>
+    Array.isArray(units) && units.every((unit) => typeof unit === "string" && unit.trim().length > 0);
+
+  // The pinned release cut bounds only the release certificate. The merge and
+  // watcher assessments always read the full first-parent history.
+  let cutIndex: number | null = null;
   if (input.releaseCutSha !== undefined) {
-    const cutIndex = input.history.findIndex((c) => c.sha === input.releaseCutSha);
+    cutIndex = input.history.findIndex((c) => c.sha === input.releaseCutSha);
     if (cutIndex === -1) {
       return {
         release: "block",
@@ -314,13 +321,15 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
         reasons: [...reasons, `pinned release cut ${input.releaseCutSha} not found in first-parent next history`],
       };
     }
-    releaseHistory = input.history.slice(cutIndex);
   }
 
-  // Find the newest commit at or below the cut with a terminal nightly status.
-  // Never clear a red because a later tip has no status.
-  const latestWithStatus = releaseHistory.find((c) => c.state === "success" || c.state === "failure" || c.state === "error");
-  if (!latestWithStatus) {
+  const cutHistory = cutIndex === null ? input.history : input.history.slice(cutIndex);
+  const aboveCutHistory = cutIndex === null ? [] : input.history.slice(0, cutIndex);
+  const newestFull = input.history.find(isTerminal);
+  const newestCut = cutHistory.find(isTerminal);
+  const newestAboveCut = aboveCutHistory.find(isTerminal);
+
+  if (!newestFull) {
     return {
       release: "block",
       ordinaryMerge: ordinaryMergeOnRed,
@@ -331,56 +340,65 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       matchedEntryIds: [],
       unmatchedFailures: [],
       missingUnits: [],
-      reasons: [...reasons, "no nightly status on next at or below the release cut within 36h"],
+      reasons: [
+        ...reasons,
+        cutIndex === null
+          ? "no nightly status on next within 36h"
+          : "no nightly status on next at or below the release cut within 36h",
+      ],
     };
   }
 
   const run = input.run;
-  const testedSha = latestWithStatus.sha;
 
-  if (latestWithStatus.state === "success") {
-    const freshnessErr = checkFreshUtc(latestWithStatus.createdAt, nowMs, maxAgeMs, `green nightly on ${testedSha.slice(0, 9)}`);
+  interface StatusAssessment {
+    greenValid: boolean;
+    recovered: boolean;
+    watcher: "clear" | "assigned" | "alert";
+    ordinaryMerge: "allow" | "block";
+    recoveryState: NightlyVerdict["recoveryState"];
+    testedSha: string;
+    policyRevision: string | null;
+    matchedEntryIds: string[];
+    unmatchedFailures: NightlyFailure[];
+    missingUnits: string[];
+  }
+
+  const assessGreen = (status: NightlyCommitStatus): StatusAssessment => {
+    const testedSha = status.sha;
+    const base = (): StatusAssessment => ({
+      greenValid: false,
+      recovered: false,
+      watcher: "alert",
+      ordinaryMerge: ordinaryMergeOnRed,
+      recoveryState: "missing_coverage",
+      testedSha,
+      policyRevision: run?.policyRevision ?? null,
+      matchedEntryIds: [],
+      unmatchedFailures: [],
+      missingUnits: [],
+    });
+
+    const freshnessErr = checkFreshUtc(status.createdAt, nowMs, maxAgeMs, `green nightly on ${testedSha.slice(0, 9)}`);
     if (freshnessErr) {
-      return {
-        release: "block",
-        ordinaryMerge: ordinaryMergeOnRed,
-        watcher: "alert",
-        recoveryState: "stale",
-        testedSha,
-        policyRevision: run?.policyRevision ?? null,
-        matchedEntryIds: [],
-        unmatchedFailures: [],
-        missingUnits: [],
-        reasons: [...reasons, freshnessErr],
-      };
+      reasons.push(freshnessErr);
+      return { ...base(), recoveryState: "stale" };
     }
     if (!run || run.testedSha !== testedSha) {
-      return {
-        release: "block",
-        ordinaryMerge: ordinaryMergeOnRed,
-        watcher: "alert",
-        recoveryState: "missing_coverage",
-        testedSha,
-        policyRevision: run?.policyRevision ?? null,
-        matchedEntryIds: [],
-        unmatchedFailures: [],
-        missingUnits: [],
-        reasons: [...reasons, `green nightly on ${testedSha.slice(0, 9)} has no matching coverage run record`],
-      };
+      reasons.push(`green nightly on ${testedSha.slice(0, 9)} has no matching coverage run record`);
+      return base();
+    }
+    if (!nonBlankRunId(run.runId)) {
+      reasons.push("green nightly has missing or blank runId");
+      return base();
     }
     if (run.expectedUnits.length === 0 || run.executedUnits.length === 0) {
-      return {
-        release: "block",
-        ordinaryMerge: ordinaryMergeOnRed,
-        watcher: "alert",
-        recoveryState: "missing_coverage",
-        testedSha,
-        policyRevision: run.policyRevision,
-        matchedEntryIds: [],
-        unmatchedFailures: [],
-        missingUnits: [],
-        reasons: [...reasons, "green nightly has empty expectedUnits or executedUnits"],
-      };
+      reasons.push("green nightly has empty expectedUnits or executedUnits");
+      return base();
+    }
+    if (!nonBlankUnits(run.expectedUnits) || !nonBlankUnits(run.executedUnits)) {
+      reasons.push("green nightly has blank expectedUnits or executedUnits entries");
+      return base();
     }
     const executed = new Set(run.executedUnits);
     const missingUnits = run.expectedUnits.filter((unit) => !executed.has(unit));
@@ -388,170 +406,255 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       if (missingUnits.length > 0) reasons.push(`green nightly missing expected unit(s): ${missingUnits.join(", ")}`);
       if (run.rawFailures.length > 0) reasons.push("green nightly still records raw failures");
       return {
-        release: "block",
-        ordinaryMerge: ordinaryMergeOnRed,
-        watcher: "alert",
-        recoveryState: "missing_coverage",
-        testedSha,
+        ...base(),
         policyRevision: run.policyRevision,
-        matchedEntryIds: [],
-        unmatchedFailures: [...run.rawFailures],
         missingUnits,
-        reasons,
+        unmatchedFailures: [...run.rawFailures],
       };
     }
     return {
-      release: "allow",
-      ordinaryMerge: "allow",
+      greenValid: true,
+      recovered: false,
       watcher: "clear",
+      ordinaryMerge: "allow",
       recoveryState: "green",
       testedSha,
       policyRevision: run.policyRevision,
       matchedEntryIds: [],
       unmatchedFailures: [],
       missingUnits: [],
-      reasons,
     };
-  }
+  };
 
-  // Terminal red nightly on `testedSha`.
-  if (!run || run.testedSha !== testedSha) {
-    reasons.push(`nightly red on ${testedSha.slice(0, 9)} with no matching run record`);
+  const assessRed = (status: NightlyCommitStatus): StatusAssessment => {
+    const testedSha = status.sha;
+    if (!run || run.testedSha !== testedSha) {
+      reasons.push(`nightly red on ${testedSha.slice(0, 9)} with no matching run record`);
+      return {
+        greenValid: false,
+        recovered: false,
+        watcher: "alert",
+        ordinaryMerge: ordinaryMergeOnRed,
+        recoveryState: "unrecovered",
+        testedSha,
+        policyRevision: run?.policyRevision ?? null,
+        matchedEntryIds: [],
+        unmatchedFailures: [],
+        missingUnits: [],
+      };
+    }
+
+    const runIdValid = nonBlankRunId(run.runId);
+    if (!runIdValid) {
+      reasons.push("nightly run record has missing or blank runId");
+    }
+    const emptyPlan = run.expectedUnits.length === 0 || run.executedUnits.length === 0;
+    if (emptyPlan) {
+      reasons.push("empty expectedUnits or executedUnits in nightly run record");
+    }
+    const expectedValid = nonBlankUnits(run.expectedUnits);
+    const executedValid = nonBlankUnits(run.executedUnits);
+    if (!expectedValid || !executedValid) {
+      reasons.push("nightly run record has blank expectedUnits or executedUnits entries");
+    }
+    const executed = new Set(run.executedUnits);
+    const planned = new Set(run.expectedUnits);
+    const missingUnits = run.expectedUnits.filter((unit) => !executed.has(unit));
+    if (missingUnits.length > 0) {
+      reasons.push(`missing expected nightly unit(s): ${missingUnits.join(", ")}`);
+    }
+    const uncoveredFailedChecks = [
+      ...new Set(
+        run.rawFailures
+          .map((failure) => failure.check)
+          .filter((check) => !planned.has(check) || !executed.has(check)),
+      ),
+    ];
+    if (uncoveredFailedChecks.length > 0) {
+      reasons.push(
+        `failed check(s) absent from planned and executed units: ${uncoveredFailedChecks.map((c) => String(c)).join(", ")}`,
+      );
+    }
+    const coverageInvalid =
+      emptyPlan ||
+      !expectedValid ||
+      !executedValid ||
+      !runIdValid ||
+      missingUnits.length > 0 ||
+      uncoveredFailedChecks.length > 0;
+
+    const escalated =
+      run.escalationTriggered === true ||
+      (typeof run.consecutiveFailures === "number" && run.consecutiveFailures >= 2);
+    if (escalated) {
+      reasons.push("repeat-failure escalation active; quarantine exemption denied");
+    }
+
+    const matchedEntryIds: string[] = [];
+    const unmatchedFailures: NightlyFailure[] = [];
+    const trustedOpenIssues = input.openIssues;
+
+    for (const failure of run.rawFailures) {
+      if (failure.classification !== "flake" && failure.classification !== "infrastructure") {
+        unmatchedFailures.push(failure);
+        reasons.push(
+          `failure classification (${String(failure.classification ?? "missing")}) cannot be quarantined: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName})`,
+        );
+        continue;
+      }
+      if (!validation.ok || !trustedOpenIssues || escalated) {
+        unmatchedFailures.push(failure);
+        continue;
+      }
+      const normalizedSig = normalizeSignature(failure.signature);
+      const candidate = (validation.policy?.entries ?? []).find(
+        (entry) =>
+          entry.job === failure.job &&
+          entry.check === failure.check &&
+          entry.engine === failure.engine &&
+          entry.caseName === failure.caseName &&
+          entry.stage === failure.stage &&
+          entry.signature === normalizedSig,
+      );
+      if (!candidate) {
+        unmatchedFailures.push(failure);
+        reasons.push(
+          `unlisted failure: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName}/${failure.stage}): ${failure.signature}`,
+        );
+        continue;
+      }
+      const statusOfEntry = isActiveEntry(candidate, nowMs, trustedOpenIssues);
+      if (!statusOfEntry.active) {
+        unmatchedFailures.push(failure);
+        reasons.push(
+          `inactive quarantine for ${failure.check} (${failure.engine}/${failure.caseName}): ${statusOfEntry.reason}`,
+        );
+        continue;
+      }
+      if (!matchedEntryIds.includes(candidate.id)) matchedEntryIds.push(candidate.id);
+    }
+
+    const allFailuresQuarantined =
+      validation.ok &&
+      !escalated &&
+      !coverageInvalid &&
+      Boolean(!hasEntries || trustedOpenIssues) &&
+      run.rawFailures.length > 0 &&
+      unmatchedFailures.length === 0;
+
+    // Verify fresh, dated passing replacement evidence on the SAME SHA, SAME runId,
+    // strictly newer attempt, covering EVERY exact failed (job, check, engine, caseName),
+    // completed after the recorded failure and within the 36h freshness window.
+    let recovered = false;
+    let staleRecovery = false;
+    if (allFailuresQuarantined && run.rerunEvidence) {
+      const rerun = run.rerunEvidence;
+      const passedKeys = new Set(rerun.passedCases.map(identityKey));
+      const sameSha = rerun.sha === testedSha;
+      const rerunRunIdValid = nonBlankRunId(rerun.runId);
+      const sameRun = rerunRunIdValid && rerun.runId === run.runId;
+      const newerAttempt = Number.isInteger(rerun.attempt) && rerun.attempt > run.attempt;
+      const missingPassed = run.rawFailures.filter((f) => !passedKeys.has(identityKey(f)));
+      const rerunFreshnessErr = checkFreshUtc(rerun.completedAt, nowMs, maxAgeMs, "rerun completedAt");
+      const statusFreshnessErr = checkFreshUtc(
+        status.createdAt,
+        nowMs,
+        maxAgeMs,
+        `red nightly on ${testedSha.slice(0, 9)}`,
+      );
+      const statusMs = parseStrictUtcMs(status.createdAt);
+      const rerunMs = parseStrictUtcMs(rerun.completedAt);
+
+      if (!sameSha) {
+        reasons.push(`stale rerun evidence: rerun SHA ${rerun.sha.slice(0, 9)} != tested SHA ${testedSha.slice(0, 9)}`);
+      } else if (!sameRun) {
+        reasons.push(`mismatched rerun runId: ${rerun.runId} != ${run.runId}`);
+      } else if (!newerAttempt) {
+        reasons.push(`rerun attempt ${rerun.attempt} is not newer than failed attempt ${run.attempt}`);
+      } else if (statusFreshnessErr) {
+        staleRecovery = true;
+        reasons.push(statusFreshnessErr);
+      } else if (rerunFreshnessErr) {
+        staleRecovery = true;
+        reasons.push(rerunFreshnessErr);
+      } else if (statusMs !== null && rerunMs !== null && rerunMs <= statusMs) {
+        reasons.push(
+          `rerun completedAt (${rerun.completedAt}) is not after the recorded failure (${status.createdAt})`,
+        );
+      } else if (!rerun.unaffectedJobsGreen) {
+        reasons.push("unaffected nightly jobs are not all green");
+      } else if (missingPassed.length > 0) {
+        const names = missingPassed.map((f) => `${f.job}/${f.check}/${f.engine}/${f.caseName}`);
+        reasons.push(`rerun missing passing evidence for: ${names.join(", ")}`);
+      } else {
+        recovered = true;
+      }
+    } else if (allFailuresQuarantined) {
+      reasons.push("quarantined failure still requires verified fresh passing rerun evidence on the same run and SHA before release");
+    }
+
+    const watcher: "clear" | "assigned" | "alert" = allFailuresQuarantined ? "assigned" : "alert";
+    const recoveryState: NightlyVerdict["recoveryState"] = coverageInvalid
+      ? "missing_coverage"
+      : staleRecovery
+        ? "stale"
+        : recovered
+          ? "recovered"
+          : "unrecovered";
+
     return {
-      release: "block",
+      greenValid: false,
+      recovered,
+      watcher,
       ordinaryMerge: ordinaryMergeOnRed,
-      watcher: "alert",
-      recoveryState: "unrecovered",
+      recoveryState,
       testedSha,
-      policyRevision: run?.policyRevision ?? null,
-      matchedEntryIds: [],
-      unmatchedFailures: [],
-      missingUnits: [],
-      reasons,
+      policyRevision: run.policyRevision,
+      matchedEntryIds,
+      unmatchedFailures,
+      missingUnits,
     };
-  }
+  };
 
-  const emptyPlan = run.expectedUnits.length === 0 || run.executedUnits.length === 0;
-  if (emptyPlan) {
-    reasons.push("empty expectedUnits or executedUnits in nightly run record");
-  }
-  const executed = new Set(run.executedUnits);
-  const missingUnits = run.expectedUnits.filter((unit) => !executed.has(unit));
-  if (missingUnits.length > 0) {
-    reasons.push(`missing expected nightly unit(s): ${missingUnits.join(", ")}`);
-  }
+  const liveStatus = newestFull;
+  const live = liveStatus.state === "success" ? assessGreen(liveStatus) : assessRed(liveStatus);
 
-  const escalated = run.escalationTriggered === true || (typeof run.consecutiveFailures === "number" && run.consecutiveFailures >= 2);
-  if (escalated) {
-    reasons.push("repeat-failure escalation active; quarantine exemption denied");
-  }
-
-  const matchedEntryIds: string[] = [];
-  const unmatchedFailures: NightlyFailure[] = [];
-  const trustedOpenIssues = input.openIssues;
-
-  for (const failure of run.rawFailures) {
-    if (failure.classification !== "flake" && failure.classification !== "infrastructure") {
-      unmatchedFailures.push(failure);
-      reasons.push(`failure classification (${String(failure.classification ?? "missing")}) cannot be quarantined: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName})`);
-      continue;
-    }
-    if (!validation.ok || !trustedOpenIssues || escalated) {
-      unmatchedFailures.push(failure);
-      continue;
-    }
-    const normalizedSig = normalizeSignature(failure.signature);
-    const candidate = (validation.policy?.entries ?? []).find(
-      (entry) =>
-        entry.job === failure.job &&
-        entry.check === failure.check &&
-        entry.engine === failure.engine &&
-        entry.caseName === failure.caseName &&
-        entry.stage === failure.stage &&
-        entry.signature === normalizedSig,
-    );
-    if (!candidate) {
-      unmatchedFailures.push(failure);
-      reasons.push(`unlisted failure: ${failure.job}/${failure.check} (${failure.engine}/${failure.caseName}/${failure.stage}): ${failure.signature}`);
-      continue;
-    }
-    const status = isActiveEntry(candidate, nowMs, trustedOpenIssues);
-    if (!status.active) {
-      unmatchedFailures.push(failure);
-      reasons.push(`inactive quarantine for ${failure.check} (${failure.engine}/${failure.caseName}): ${status.reason}`);
-      continue;
-    }
-    if (!matchedEntryIds.includes(candidate.id)) matchedEntryIds.push(candidate.id);
-  }
-
-  const allFailuresQuarantined =
-    validation.ok &&
-    !escalated &&
-    !emptyPlan &&
-    Boolean(!hasEntries || trustedOpenIssues) &&
-    missingUnits.length === 0 &&
-    run.rawFailures.length > 0 &&
-    unmatchedFailures.length === 0;
-
-  // Verify fresh, dated passing replacement evidence on the SAME SHA, SAME runId,
-  // strictly newer attempt, covering EVERY exact failed (job, check, engine, caseName),
-  // within the 36h freshness window.
-  let recovered = false;
-  let staleRecovery = false;
-  if (allFailuresQuarantined && run.rerunEvidence) {
-    const rerun = run.rerunEvidence;
-    const passedKeys = new Set(rerun.passedCases.map(identityKey));
-    const sameSha = rerun.sha === testedSha;
-    const sameRun = rerun.runId === run.runId;
-    const newerAttempt = Number.isInteger(rerun.attempt) && rerun.attempt > run.attempt;
-    const missingPassed = run.rawFailures.filter((f) => !passedKeys.has(identityKey(f)));
-    const rerunFreshnessErr = checkFreshUtc(rerun.completedAt, nowMs, maxAgeMs, "rerun completedAt");
-    const statusFreshnessErr = checkFreshUtc(latestWithStatus.createdAt, nowMs, maxAgeMs, `red nightly on ${testedSha.slice(0, 9)}`);
-
-    if (!sameSha) {
-      reasons.push(`stale rerun evidence: rerun SHA ${rerun.sha.slice(0, 9)} != tested SHA ${testedSha.slice(0, 9)}`);
-    } else if (!sameRun) {
-      reasons.push(`mismatched rerun runId: ${rerun.runId} != ${run.runId}`);
-    } else if (!newerAttempt) {
-      reasons.push(`rerun attempt ${rerun.attempt} is not newer than failed attempt ${run.attempt}`);
-    } else if (statusFreshnessErr) {
-      staleRecovery = true;
-      reasons.push(statusFreshnessErr);
-    } else if (rerunFreshnessErr) {
-      staleRecovery = true;
-      reasons.push(rerunFreshnessErr);
-    } else if (!rerun.unaffectedJobsGreen) {
-      reasons.push("unaffected nightly jobs are not all green");
-    } else if (missingPassed.length > 0) {
-      const names = missingPassed.map((f) => `${f.job}/${f.check}/${f.engine}/${f.caseName}`);
-      reasons.push(`rerun missing passing evidence for: ${names.join(", ")}`);
+  const certificateStatus: NightlyCommitStatus | undefined = cutIndex === null ? newestFull : newestCut;
+  let certificate: StatusAssessment | null = null;
+  if (certificateStatus) {
+    if (certificateStatus.sha === liveStatus.sha) {
+      certificate = live;
     } else {
-      recovered = true;
+      certificate = certificateStatus.state === "success"
+        ? assessGreen(certificateStatus)
+        : assessRed(certificateStatus);
     }
-  } else if (allFailuresQuarantined) {
-    reasons.push("quarantined failure still requires verified fresh passing rerun evidence on the same run and SHA before release");
+  } else {
+    reasons.push("no nightly status on next at or below the release cut within 36h");
   }
 
-  const watcher: "clear" | "assigned" | "alert" = allFailuresQuarantined ? "assigned" : "alert";
-  const release: "allow" | "block" = recovered ? "allow" : "block";
-  const recoveryState: NightlyVerdict["recoveryState"] = emptyPlan || missingUnits.length > 0
-    ? "missing_coverage"
-    : staleRecovery
-      ? "stale"
-      : recovered
-        ? "recovered"
-        : "unrecovered";
+  const newerRedAboveCut =
+    cutIndex !== null &&
+    newestAboveCut !== undefined &&
+    (newestAboveCut.state === "failure" || newestAboveCut.state === "error");
+  if (newerRedAboveCut && newestAboveCut) {
+    reasons.push(`nightly red above the release cut on ${newestAboveCut.sha.slice(0, 9)}`);
+  }
+
+  const certificateOk = certificate !== null && (certificate.greenValid || certificate.recovered);
+  const release: "allow" | "block" = certificateOk && !newerRedAboveCut ? "allow" : "block";
+  const evaluatedStatus = cutIndex === null ? newestFull : (newestCut ?? newestFull);
 
   return {
     release,
-    ordinaryMerge: ordinaryMergeOnRed,
-    watcher,
-    recoveryState,
-    testedSha,
-    policyRevision: run.policyRevision,
-    matchedEntryIds,
-    unmatchedFailures,
-    missingUnits,
+    ordinaryMerge: live.ordinaryMerge,
+    watcher: live.watcher,
+    recoveryState: live.recoveryState,
+    testedSha: evaluatedStatus ? evaluatedStatus.sha : (run?.testedSha ?? null),
+    policyRevision: live.policyRevision,
+    matchedEntryIds: live.matchedEntryIds,
+    unmatchedFailures: live.unmatchedFailures,
+    missingUnits: live.missingUnits,
     reasons,
   };
 }
