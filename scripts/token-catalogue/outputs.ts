@@ -13,7 +13,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { compatCssFile } from "../build-compat";
 import {
-  componentStyles, themeStyles, standaloneThemes, contrastStyle, optionalStyleProfiles,
+  componentStyles, themeStyles, standaloneThemes, contrastStyle, optionalStyleProfiles, standaloneStyles,
 } from "../style-manifest";
 import type { OutputFile } from "./inventory";
 
@@ -21,6 +21,7 @@ import type { OutputFile } from "./inventory";
 export const styleEntries = [
   "base", "base-elements", "base-lite", "typography", contrastStyle, "utilities", "breakpoints", "md2",
   ...Object.keys(componentStyles),
+  ...Object.keys(standaloneStyles),
   ...Object.keys(optionalStyleProfiles),
 ];
 

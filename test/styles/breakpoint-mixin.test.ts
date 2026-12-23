@@ -202,7 +202,7 @@ describe('scaffold named containers and named queries', () => {
     `);
     expect(css).not.toMatch(/width\s*(?:<|>=)\s*\)/);
     expect(css).toContain('@container mtrl-scaffold-frame (width >= 960px)');
-    expect(css).toContain('@media (width < 960px)');
+    expect(css).toContain('@media not (width >= 960px)');
     expect(css).toContain('@media (min-width: 1920px)');
   });
 
@@ -220,7 +220,7 @@ describe('scaffold named containers and named queries', () => {
       @use 'utilities/visibility';
     `);
     expect(css).not.toMatch(/width\s*(?:<|>=)\s*\)/);
-    expect(css).toContain('@media (width < 840px)');
+    expect(css).toContain('@media not (width >= 840px)');
     expect(css).toContain('@media (min-width: 1600px)');
   });
 

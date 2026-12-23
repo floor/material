@@ -68,7 +68,7 @@ $breakpoints: (
 
   // Hide below a breakpoint
   .#{$prefix}-hide-#{$bp}-down {
-    @media (width < #{$value}) {
+    @media not (width >= #{$value}) {
       display: none !important;
     }
   }
@@ -86,7 +86,7 @@ $breakpoints: (
   .#{$prefix}-show-#{$bp}-down {
     display: none !important;
 
-    @media (width < #{$value}) {
+    @media not (width >= #{$value}) {
       display: block !important;
     }
   }
