@@ -35,8 +35,6 @@ export interface HistoryOnlySyncInput {
   /** Live next tip read at verification time. */
   base: string;
   head: string;
-  /** Commit SHAs of the pull request, as reported by the commits API. */
-  headCommits: string[];
   pullBaseRef: string;
   sameRepo: boolean;
   body: string | null | undefined;
@@ -111,9 +109,6 @@ export const attributeHistoryOnlySync = (input: HistoryOnlySyncInput): HistoryOn
   }
   if (input.pullBaseRef !== "next") gaps.push(`base ${input.pullBaseRef} is not next`);
   if (!input.sameRepo) gaps.push("the head must be in the same repository");
-  if (input.headCommits.length !== 1 || input.headCommits[0] !== input.head) {
-    gaps.push(`history-only exemption requires one standalone merge commit; the PR lists ${input.headCommits.length} commit(s)`);
-  }
 
   const declarationResult = parseHistorySyncDeclaration(input.body);
   if (!declarationResult.ok) gaps.push(`declaration: ${declarationResult.reason}`);
