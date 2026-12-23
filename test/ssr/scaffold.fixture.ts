@@ -61,7 +61,15 @@ test("renderElement forwards linked styles to nested scaffolds and keeps their p
   const root = (shadowOf(scaffold) as HTMLTemplateElement).content;
   expect(Array.from(root.querySelectorAll('link[rel="stylesheet"][nonce="test"]'), link => link.getAttribute("href")))
     .toEqual(["/css/hosts/scaffold.css", "/css/scaffold.css"]);
-  expect(scaffold.querySelector("style")!.getAttribute("nonce")).toBe("test");
+  expect(Array.from(scaffold.children).filter(node => node.localName === "link").map(node => [node.getAttribute("href"), node.getAttribute("nonce")]))
+    .toEqual([["/css/scaffold-page.css", "test"]]);
+  expect(html).not.toContain("<style");
+  const generated = renderElement("m-scaffold", { layout: '{"panes":[{"name":"inbox","width":260},{"name":"message","width":"flex"}]}', "pane-bars": "inbox-top" }, "", {
+    ...options, scaffoldStylesheetUrl: (_css, scope) => `/${scope}.css`,
+  });
+  expect(generated).toContain('href="/shadow.css"');
+  expect(generated).toContain('href="/page.css"');
+  expect(generated).not.toContain("<style");
 });
 
 test("a scaffold nested in another element renders its root there too", () => {

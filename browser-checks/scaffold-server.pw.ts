@@ -521,19 +521,23 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   const layout = '{"panes":[{"name":"inbox","width":216},{"name":"message","width":"flex"}]}';
   const attributes = { layout, style: "width:900px;height:200px" };
   const children = '<div slot="inbox">Inbox</div><div slot="message">Message</div>';
-  const linked = renderScaffold({ ...attributes, id: "linked" }, children, { styles: "link", cssBase: "/css" });
+  let generated = "";
+  const linked = renderScaffold({ ...attributes, id: "linked" }, children, {
+    styles: "link", cssBase: "/css", stylesheetUrl: css => { generated = css; return "/layout.css"; },
+  });
   const packedScaffold = await Bun.file("dist/elements/css/scaffold.css").text();
   const inline = (() => {
     registerStyles({ scaffold: packedScaffold });
     try { return renderScaffold({ ...attributes, id: "inline" }, children); }
     finally { registerStyles({ scaffold: css }); }
   })();
-  const sheets = ["/css/hosts/scaffold.css", "/css/scaffold.css"];
+  const sheets = ["/css/hosts/scaffold.css", "/css/scaffold-page.css", "/css/scaffold.css", "/layout.css"];
   const requested = new Set<string>();
   await page.route("http://scaffold-styles.local/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (sheets.includes(path)) {
       requested.add(path);
+      if (path === "/layout.css") return route.fulfill({ body: generated, contentType: "text/css" });
       return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
     }
     return route.fulfill({ contentType: "text/html", body: `<!doctype html>${inline}${linked}` });
@@ -557,6 +561,41 @@ test("linked scaffolds match inline layout before upgrade", async ({ page }) => 
   await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
   const [afterInline, afterLinked] = await read();
   assert.deepEqual(afterLinked, afterInline);
+});
+
+test("linked scaffold rules keep first paint under style-src self", async ({ page }) => {
+  const layout = '{"panes":[{"name":"inbox","width":260},{"name":"message","width":"flex"}]}';
+  const children = '<m-app-bar slot="inbox-top"></m-app-bar><div slot="inbox">Inbox</div><div slot="message">Message</div>';
+  const generated = new Map<string, string>();
+  const markup = renderScaffold({ id: "card", layout, "pane-bars": "inbox-top" }, children, {
+    styles: "link", cssBase: "/css",
+    stylesheetUrl(css, scope) {
+      const path = `/generated-${scope}.css`;
+      generated.set(path, css);
+      return path;
+    },
+  });
+  assert.doesNotMatch(markup, /<style\b|\sstyle=/i);
+  const headers = { "Content-Security-Policy": "style-src 'self'" };
+  await page.route("http://scaffold-styles.local/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.startsWith("/css/")) return route.fulfill({ path: `dist/elements${path}`, contentType: "text/css" });
+    if (path === "/frame.css") return route.fulfill({
+      body: "body{margin:0}#card{width:1280px;height:400px}m-app-bar{position:fixed}", contentType: "text/css",
+    });
+    if (generated.has(path)) return route.fulfill({ body: generated.get(path)!, contentType: "text/css" });
+    return route.fulfill({ contentType: "text/html", headers, body: `<!doctype html><link rel="stylesheet" href="/frame.css">${markup}` });
+  });
+  await page.goto("http://scaffold-styles.local/");
+  const read = () => page.evaluate(() => {
+    const host = document.getElementById("card")!;
+    const panes = [...host.shadowRoot!.querySelectorAll(".mtrl-scaffold__pane")];
+    return { position: getComputedStyle(host.querySelector("m-app-bar")!).position, widths: panes.map(pane => pane.getBoundingClientRect().width) };
+  });
+  assert.deepEqual(await read(), { position: "static", widths: [260, 948] });
+  await page.addScriptTag({ content: js });
+  await page.evaluate(() => (window as unknown as { defineScaffold(): void }).defineScaffold());
+  assert.deepEqual(await read(), { position: "static", widths: [260, 948] });
 });
 
 for (const direction of ["ltr", "rtl"] as const) {
