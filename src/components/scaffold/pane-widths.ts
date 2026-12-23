@@ -1,5 +1,5 @@
 import { PREFIX } from "../../core/config";
-import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { warnDev } from "../../core/utils/warn";
 import { planLayout } from "./geometry";
 import { listDetail, resolveLayout, splitPane } from "./layouts";
@@ -32,12 +32,14 @@ export const paneWidths = (min: unknown, fixed: unknown, warn = warnPaneWidth): 
   return widths.min === undefined && widths.fixed === undefined ? undefined : widths;
 };
 
-export const widthKey = ({ min, fixed }: PaneWidths): string => `${min ?? 0}-${fixed ?? 0}`;
+/** The width rules may share a style root with scaffolds using other profiles. */
+export const widthKey = ({ min, fixed }: PaneWidths, breakpoints: BreakpointProfile): string =>
+  `${min ?? 0}-${fixed ?? 0}:${profileKey(breakpoints)}`;
 
-/** Parses a `data-scaffold-widths` attribute (`"<min>-<fixed>"`) back into `PaneWidths`. */
+/** Parses a `data-scaffold-widths` attribute with or without the profile suffix back into `PaneWidths`. */
 export const parseWidthsAttr = (attr: string | null): PaneWidths | undefined => {
   if (!attr) return undefined;
-  const [rawMin, rawFixed] = attr.split("-");
+  const [rawMin, rawFixed] = attr.split(":", 1)[0]!.split("-");
   const min = Number(rawMin);
   const fixed = Number(rawFixed);
   const widths: PaneWidths = {
@@ -82,7 +84,7 @@ export const paneWidthRules = (
   const BLOCK = `${PREFIX}-scaffold`;
   const P = `--${PREFIX}-scaffold`;
   const min = widths.min ?? breakpoints.expanded;
-  const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths)}"]`;
+  const scope = `.${BLOCK}[${WIDTHS_ATTRIBUTE}="${widthKey(widths, breakpoints)}"]`;
   const areaPart = `>.${BLOCK}__area`;
   const frameQuery = (width: number, rules: string): string => `@container ${BLOCK}-frame (width>=${width}px){${rules}}`;
   const panesQuery = (width: number, rules: string): string => `@container ${BLOCK}-panes (width>=${width}px){${rules}}`;

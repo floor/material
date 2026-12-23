@@ -131,8 +131,10 @@ describe("one attribute snapshot for the host and the tree", () => {
     });
     expect(reads).toBe(1);
     expect(markup).toContain('two-pane-min-width="560" fixed-pane-width="216"');
-    expect(markup).toContain('<style data-scaffold-widths="560-216">');
-    expect(markup).toContain('data-supporting="trailing" data-scaffold-widths="560-216"');
+    const marker = 'data-scaffold-widths="560-216:0,600,840,1200,1600"';
+    expect(markup).toContain(`<style ${marker}>`);
+    expect(markup).toContain(`data-supporting="trailing" ${marker}`);
+    expect(markup).toContain(`.mtrl-scaffold[${marker}]`);
     expect(markup.match(/@container mtrl-scaffold-frame \(width>=560px\)/g)).toHaveLength(1);
     expect(markup.match(/@container mtrl-scaffold-panes \(width>=560px\)/g)).toHaveLength(1);
   });

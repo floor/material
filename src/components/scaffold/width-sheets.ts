@@ -1,4 +1,4 @@
-import { DEFAULT_BREAKPOINT_PROFILE, profileKey, type BreakpointProfile } from "../../core/layout/breakpoints";
+import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { LAYOUT_ATTRIBUTE, type LayoutRules } from "./layout-rules";
 import { paneWidthRules, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 
@@ -50,7 +50,7 @@ export const acquirePaneWidths = (
   widths: PaneWidths,
   breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
 ): (() => void) | undefined =>
-  acquireRules(root, `width:${widthKey(widths)}:${profileKey(breakpoints)}`, () => paneWidthRules(widths, true, breakpoints));
+  acquireRules(root, `width:${widthKey(widths, breakpoints)}`, () => paneWidthRules(widths, true, breakpoints));
 
 export const acquireLayoutRules = (root: StyleRoot, rules: LayoutRules): (() => void) | undefined =>
   acquireRules(root, `layout:${rules.key}`, () => rules.css, true);
@@ -61,7 +61,6 @@ const followRules = (
   state: HTMLElement,
   attribute: string,
   attributeValue: string,
-  key: string,
   acquire: (root: StyleRoot) => (() => void) | undefined,
 ): {
   sync: () => void;
@@ -105,8 +104,8 @@ export const followPaneWidths = (
   widths: PaneWidths,
   breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
 ) =>
-  followRules(node, state, WIDTHS_ATTRIBUTE, widthKey(widths), `width:${widthKey(widths)}:${profileKey(breakpoints)}`,
+  followRules(node, state, WIDTHS_ATTRIBUTE, widthKey(widths, breakpoints),
     root => acquirePaneWidths(root, widths, breakpoints));
 
 export const followLayoutRules = (node: HTMLElement, state: HTMLElement, rules: LayoutRules) =>
-  followRules(node, state, LAYOUT_ATTRIBUTE, rules.key, `layout:${rules.key}`, root => acquireLayoutRules(root, rules));
+  followRules(node, state, LAYOUT_ATTRIBUTE, rules.key, root => acquireLayoutRules(root, rules));

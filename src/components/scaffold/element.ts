@@ -116,7 +116,7 @@ export const scaffoldTree = (
       `<div class="${panePartClass(plan, name, "pane")}"${placement} tabindex="-1"${naming}><slot name="${name}"></slot></div>` +
       bar("bottom");
   };
-  const widths = options.widths && plan.preset && plan.resize ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths))}"` : "";
+  const widths = options.widths && plan.preset && plan.resize ? ` ${WIDTHS_ATTRIBUTE}="${escape(widthKey(options.widths, plan.breakpoints))}"` : "";
   const resizable = options.resizable && plan.resize;
   const userWidth = resizable ? parsePaneWidth(options.paneWidth) : undefined;
   const resizeAttrs = resizable
@@ -433,7 +433,7 @@ const createScaffoldClass = (): CustomElementConstructor => {
     #dragHandle: DragHandleController | null = null;
     #tree: HTMLElement | null = null;
     #reflection: readonly [string, string] | null = null;
-    #widths: { key: string; profile: string; navigation: boolean; release?: () => void } | undefined;
+    #widths: { key: string; navigation: boolean; release?: () => void } | undefined;
     #layoutSheet: { key: string; release?: () => void } | undefined;
     #layoutText: string | null | undefined;
     #definition: LayoutDefinition = resolveLayout(null);
@@ -1070,10 +1070,9 @@ const createScaffoldClass = (): CustomElementConstructor => {
       const tree = this.#tree as HTMLElement;
       const widths = this.#widthInputs;
       const profile = this.#breakpoints;
-      const profileK = profileKey(profile);
-      const key = widths && this.#plan.resize ? widthKey(widths) : undefined;
+      const key = widths && this.#plan.resize ? widthKey(widths, profile) : undefined;
       const navigation = this.navigation === "auto";
-      if (key !== undefined && this.#widths?.key === key && this.#widths.profile === profileK && (!navigation || this.#widths.navigation)) {
+      if (key !== undefined && this.#widths?.key === key && (!navigation || this.#widths.navigation)) {
         tree.setAttribute(WIDTHS_ATTRIBUTE, key);
         return;
       }
@@ -1085,10 +1084,10 @@ const createScaffoldClass = (): CustomElementConstructor => {
           `:is(style,link[rel=stylesheet])[${WIDTHS_ATTRIBUTE}="${key}"]`,
         );
         const servedNavigation = style?.hasAttribute("data-scaffold-nav-widths") ?? false;
-        const served = (!navigation || servedNavigation) && style?.sheet && profileK === profileKey(DEFAULT_BREAKPOINT_PROFILE);
+        const served = (!navigation || servedNavigation) && style?.sheet;
         const release = served ? undefined : acquirePaneWidths(root, widths, profile);
         if (served || release) {
-          this.#widths = { key, profile: profileK, navigation: servedNavigation || !!release, release };
+          this.#widths = { key, navigation: servedNavigation || !!release, release };
           tree.setAttribute(WIDTHS_ATTRIBUTE, key);
           return;
         }
