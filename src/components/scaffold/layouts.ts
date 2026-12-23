@@ -16,6 +16,7 @@
 //   extra-large 1600dp+; single pane at compact/medium, two at expanded/large,
 //   three at extra-large)
 
+import { BREAKPOINT_NAMES, DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
 import type { ScaffoldLayout, ScaffoldPane, ScaffoldSize } from "./types";
 
 /** Width rule of a pane: flexible, M3's default fixed width (360/412 px), or whole CSS pixels (1..10000). */
@@ -69,13 +70,9 @@ declare class PresetLayoutBrand {
 /** A stock definition whose preset identity is preserved by `defineLayout`. */
 export interface PresetLayoutDefinition<Name extends string = string> extends LayoutDefinition<Name>, PresetLayoutBrand {}
 
-const SIZE_BREAKPOINTS: Readonly<Record<ScaffoldSize, number>> = {
-  compact: 0,
-  medium: 600,
-  expanded: 840,
-  large: 1200,
-  "extra-large": 1600,
-};
+// Breakpoint widths are the generated numeric tuple from the Sass map
+// (src/core/layout/breakpoint-defaults.generated.ts), never a second table.
+const BREAKPOINT_NAME_SET: ReadonlySet<string> = new Set(BREAKPOINT_NAMES);
 
 const TOP_KEYS = new Set(["panes", "home", "shows"]);
 const PANE_KEYS = new Set(["name", "width", "priority", "adapt", "label"]);
@@ -111,12 +108,16 @@ const isWholePx = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
 
 const isValidBreakpoint = (value: unknown): value is LayoutBreakpoint =>
-  (typeof value === "string" && Object.hasOwn(SIZE_BREAKPOINTS, value)) || isWholePx(value);
+  (typeof value === "string" && BREAKPOINT_NAME_SET.has(value)) || isWholePx(value);
 
-/** Convert a `LayoutBreakpoint` to whole CSS pixels, falling back when omitted. */
-export const breakpointPx = (bp: LayoutBreakpoint | undefined, fallback: number): number => {
+/** Convert a `LayoutBreakpoint` to whole CSS pixels, resolving named values through the profile. */
+export const breakpointPx = (
+  bp: LayoutBreakpoint | undefined,
+  fallback: number,
+  profile: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
+): number => {
   if (bp === undefined) return fallback;
-  return typeof bp === "number" ? bp : SIZE_BREAKPOINTS[bp];
+  return typeof bp === "number" ? bp : profile[bp];
 };
 
 interface BuildLayoutOptions {

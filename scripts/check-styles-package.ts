@@ -43,6 +43,11 @@ const CHECKOUT_ENTRIES = [
   "element-styles",
   "preupgrade",
   "motion",
+  // Optional opt-in entries: the breakpoint values sheet and the scaffold.
+  "breakpoints",
+  "components/scaffold",
+  "space",
+  "spacing",
   // The M3 scheme variants, read by path: the themes entry forwards the twelve
   // built-in themes, not these, and md3.io loads them this way.
   ...VARIANTS.map(name => `themes/${name}`),
@@ -108,6 +113,27 @@ try {
         `${specifier}: loading the default gateway changes CSS`);
     }
   }
+
+  const bundledStyle = async (name: string): Promise<string> => {
+    const entry = join(directory, "style-consumer.ts");
+    await Bun.write(entry, `import "material/styles/${name}";`);
+    const built = await Bun.build({ entrypoints: [entry], target: "browser" });
+    assert(built.success, built.logs.join("\n"));
+    const css = built.outputs.find(output => output.path.endsWith(".css"));
+    assert(css, `material/styles/${name} must bundle CSS`);
+    return css.text();
+  };
+  assert.match(await bundledStyle("space"), /--mtrl-space-100:\s*8px/);
+  const spacingCss = await bundledStyle("spacing");
+  assert.match(spacingCss, /--mtrl-space-100:\s*8px/);
+  assert.match(spacingCss, /\.mtrl-margin-leading-100\s*\{/);
+  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-/);
+  const prefixedSpace = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/space";`);
+  assert.match(prefixedSpace, /--app-space-125:\s*10px/);
+  assert.doesNotMatch(prefixedSpace, /--mtrl-space-/);
+  const prefixedSpacing = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/spacing";`);
+  assert.match(prefixedSpacing, /\.app-margin-leading-100\s*\{/);
+  assert.doesNotMatch(prefixedSpacing, /--mtrl-space-|\.mtrl-margin-leading-/);
 
   const config = `@use "material/src/styles/config" with (
     $typescale-tokens: true, $spring-tokens: true, $direction-arms: true,
@@ -248,6 +274,13 @@ try {
   }
   const layered = '@use "PUBLIC/preupgrade" with ($typescale-tokens: true, $tag-prefix: "x");';
   assert.equal(contract(layered, true), contract(layered, false), "layered app preupgrade differs after packing");
+  const customBreakpoints = `@use "PUBLIC/config" with ($prefix: "x");
+    @use "PUBLIC/abstract/variables" with ($breakpoints: ('compact': 0, 'medium': 640px, 'expanded': 900px, 'large': 1280px, 'extra-large': 1920px));
+    @use "PUBLIC/breakpoints"; @use "PUBLIC/components/scaffold";`;
+  const packedBreakpoints = contract(customBreakpoints, true);
+  assert.equal(packedBreakpoints, contract(customBreakpoints, false), "custom breakpoint profile differs after packing");
+  assert(packedBreakpoints.includes("--x-breakpoint-expanded: 900px") && packedBreakpoints.includes("width >= 900px"),
+    "packed custom breakpoint profile compiles both values and literal queries");
   // The positive control: the packed entries are the normalized copies, not
   // the checkout's own files. The compile above is the safety contract; this
   // fails if the normalization quietly stops running (every shipped source is
