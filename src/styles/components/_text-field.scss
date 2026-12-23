@@ -487,14 +487,41 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             border-end-start-radius: $corner-es;
             border-end-end-radius: $corner-ee;
             @include m.motion-transition(background-color, border-color);
+        }
+
+        // The native input resolves logical radii in its own direction; with
+        // dir=auto that follows the text, not the field. Resolve them on the
+        // boxless wrapper in the field's direction, as the horizontal paddings
+        // do, and pass the physical corners down to the input. The direct-child
+        // arm keeps older markup without a wrapper.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for filled variant
             &:-webkit-autofill {
-                border-start-start-radius: $corner-ss;
-                border-start-end-radius: $corner-se;
-                border-end-start-radius: $corner-es;
-                border-end-end-radius: $corner-ee;
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Focused underline at the container edge. Expressive has no active
