@@ -42,6 +42,7 @@ $mode: --#{$p}-compat-316;
   --#{$p}-text-field-focus-underline-height: 3px;
   --#{$p}-text-field-outline-focus-width: 3px;
 
+  // Compat layer keeps 3.16's inclusive max-width: 600px on purpose.
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$p}-compat-app-bar-trailing-gap: 4px;
   }
@@ -114,6 +115,7 @@ $bare-icon: '#{$bare-button}:has(> svg)';
     .#{$bar}__row:first-child { padding-inline: size(4px, 16px); }
     .#{$bar}__headline { margin-inline-start: size(0px, 16px); }
 
+    // Compat layer keeps 3.16's inclusive max-width: 600px on purpose.
     @media (max-width: map.get(v.$breakpoints, 'sm')) {
       padding-inline: size(0px, 12px);
     }
@@ -134,6 +136,7 @@ $bare-icon: '#{$bare-button}:has(> svg)';
     min-height: size(48px, 0px);
   }
 
+  // Compat layer keeps 3.16's inclusive max-width: 600px on purpose.
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$bar}-compat-outer: 12px;
 
