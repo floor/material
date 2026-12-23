@@ -1925,7 +1925,7 @@ try {
      <section id="factory"></section>`
   );
   {
-    const field = page.getByRole("textbox", { name: "Email", exact: true });
+    const field = page.getByRole("textbox", { name: "Email*", exact: true });
     assert.equal(await field.count(), 1, "the label attribute names the inner input");
     check("text field: the label attribute is the accessible name");
 
@@ -2060,8 +2060,9 @@ try {
     });
     assert.deepEqual(validity, { missing: false, filled: true, optional: true });
     await page.evaluate(() => document.getElementById("t")?.setAttribute("type", "email"));
-    await field.fill("");
-    await field.pressSequentially("nope");
+    const optionalField = page.getByRole("textbox", { name: "Email", exact: true });
+    await optionalField.fill("");
+    await optionalField.pressSequentially("nope");
     const typed = await page.evaluate(() => {
       const t = document.getElementById("t") as HTMLElement & { value: string };
       const form = document.getElementById("f") as HTMLFormElement;

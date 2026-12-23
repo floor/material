@@ -55,6 +55,23 @@ const input = (overrides: Partial<EvidenceInput> & {
 
 const gateLog = (patch: (body: string) => string): string => patch(clone(fixture.comments[0].body));
 
+const releaseInput = (
+  baseRef: string,
+  options: { lane?: "fast" | "core"; changedFiles?: string[]; signatures?: typeof fixture.comments } = {},
+): EvidenceInput => {
+  const lane = options.lane ?? "core";
+  const body = gateLog(text => text
+    .replace("Lane: core", `Lane: ${lane}`)
+    .replace("CHANGELOG_BASE_REF=next", `CHANGELOG_BASE_REF=${baseRef}`));
+  const gate = { ...clone(fixture.comments[0]), body };
+  return input({
+    pull: { ...clone(fixture.pull), base: { ref: baseRef, sha: fixture.branch.commit.sha } },
+    comments: [gate, ...clone(options.signatures ?? fixture.comments.slice(1))],
+    reviews: [],
+    changedFiles: clone(options.changedFiles ?? fixture.changedFiles),
+  });
+};
+
 describe("merge evidence", () => {
   test("passes core lane with two cross-lab signatures, a named green full CI and head behind base as information only", async () => {
     const result = await verifyEvidence(input());
@@ -521,6 +538,45 @@ describe("merge evidence", () => {
       const result = await verifyEvidence(input({ pull }));
       expect(result.ok).toBe(false);
       expect(result.gaps.join("\n")).toMatch(expected);
+    }
+  });
+
+  test("release/X.Y.Z is a gated base and verifies its v1 gate log against the release branch", async () => {
+    const result = await verifyEvidence(releaseInput("release/3.22.1"));
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.lane).toBe("core");
+  });
+
+  test("release/X.Y.Z needs two cross-lab signatures even when the gate log says fast", async () => {
+    const oneLab = await verifyEvidence(releaseInput("release/3.22.1", {
+      lane: "fast",
+      changedFiles: FAST_FILES,
+      signatures: [clone(fixture.comments[1])],
+    }));
+    expect(oneLab.ok).toBe(false);
+    expect(oneLab.gaps.join("\n")).toMatch(/need 2 distinct lab/i);
+
+    const twoLab = await verifyEvidence(releaseInput("release/3.22.1", { lane: "fast", changedFiles: FAST_FILES }));
+    expect(twoLab.ok, twoLab.gaps.join("\n")).toBe(true);
+    expect(twoLab.lane).toBe("core");
+  });
+
+  test("refuses a release/X.Y.Z gate log verified against next", async () => {
+    const gate = clone(fixture.comments[0]);
+    const result = await verifyEvidence(input({
+      pull: { ...clone(fixture.pull), base: { ref: "release/3.22.1", sha: fixture.branch.commit.sha } },
+      comments: [gate, ...clone(fixture.comments.slice(1))],
+      reviews: [],
+    }));
+    expect(result.ok).toBe(false);
+    expect(result.gaps.join("\n")).toMatch(/CHANGELOG_BASE_REF=release\/3\.22\.1/);
+  });
+
+  test("release names that are not X.Y.Z stay ungated", async () => {
+    for (const baseRef of ["release/3.22", "release/3.22.1-extra", "release/next", "release/3.22.1/extra"]) {
+      const result = await verifyEvidence(releaseInput(baseRef));
+      expect(result.ok, baseRef).toBe(false);
+      expect(result.gaps.join("\n"), baseRef).toMatch(/not a gated base/);
     }
   });
 
