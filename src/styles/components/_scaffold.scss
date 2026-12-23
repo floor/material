@@ -140,6 +140,9 @@ $fixed-large: v.pane-fixed-width("large");
 }
 
 .#{$component} {
+  // The resolved breakpoint profile is local to the frame as well as available
+  // at the document root or shadow host (material/styles/breakpoints).
+  @include m.breakpoint-values;
   // Resize state belongs to this frame. Its own inline values take precedence.
   #{$p}-user-width: initial;
   #{$p}-split-secondary: initial;
@@ -1032,6 +1035,7 @@ $fixed-large: v.pane-fixed-width("large");
     // and boxes before upgrade.
     &:not([data-mtrl-ssr], :has(> :is(style, link[rel="stylesheet"]):first-child)) {
       $pane-slots: ":is([slot='list'], [slot='detail'], [slot='main'], [slot='supporting'], [slot='feed'], [slot='primary'], [slot='secondary'], [slot='extra'])";
+      @include m.breakpoint-values;
       @include scaffold-safe-rulers;
       #{$p}-spacer: #{$spacer};
       #{$p}-columns: initial;

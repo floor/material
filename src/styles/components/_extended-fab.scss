@@ -387,7 +387,7 @@ $sizes: (
   
   // Compact window behaviors (< 600dp;
   // https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23)
-  @media (width < v.breakpoint('medium')) {
+  @media not (width >= v.breakpoint('medium')) {
     &--center-mobile {
       left: 50%;
       transform: translateX(-50%);

@@ -9,9 +9,10 @@
 //   - KEY_STEP (24px) / KEY_STEP_LARGE (48px): ArrowLeft/ArrowRight and Shift+Arrow keyboard steps
 //   - DRAG_THRESHOLD (4px), LONG_PRESS_MS (500ms), DOUBLE_TAP_MS (350ms): gesture disambiguation
 import { PREFIX } from "../../core/config";
+import type { BreakpointProfile } from "../../core/layout/breakpoints";
 import { paneOrder, readExtra, readFit } from "./controller";
 import { FIXED_FLEX_MIN, PANE_GAP, planLayout, type LayoutGeometry } from "./geometry";
-import { breakpointPx, resolveLayout } from "./layouts";
+import { resolveLayout } from "./layouts";
 import { frameLayoutWidth } from "./pane-widths";
 import type {
   ScaffoldLayout,
@@ -48,6 +49,8 @@ export interface DragHandleOptions {
   resizeToggle?: ScaffoldResizeToggle;
   handleLabel?: string | null;
   controlledPaneLabel?: string | null;
+  /** The resolved breakpoint profile (the large band picks the stock fixed width). */
+  breakpoints?: () => BreakpointProfile;
 }
 
 export interface DragHandleController {
@@ -117,6 +120,7 @@ export const createDragHandle = <Name extends string>(
   let anchors: readonly ScaffoldSnapAnchor[] | null = parseSnapAnchors(initial.snapAnchors);
   let paneDisplayName: string | null = initial.controlledPaneLabel ?? null;
   let customLabel: string | null = initial.handleLabel?.trim() || null;
+  let getBreakpoints: () => BreakpointProfile = initial.breakpoints ?? (() => geometry.breakpoints);
   const resolvedLabel = (): string => customLabel || defaultHandleLabel(geometry, paneDisplayName);
 
   // preferredWidth tracks the user's requested width independently of temporary
@@ -181,7 +185,7 @@ export const createDragHandle = <Name extends string>(
     if (isSplit) return centerAnchorWidth();
     const width = geometry.fixedWidths[geometry.resize?.controlled ?? 0];
     if (!width) return 0;
-    return frameLayoutWidth(root) >= breakpointPx("large", 1200) ? width.large : width.standard;
+    return frameLayoutWidth(root) >= getBreakpoints().large ? width.large : width.standard;
   };
 
   const currentMeasuredWidth = (): number => {
@@ -570,6 +574,7 @@ export const createDragHandle = <Name extends string>(
       if ("snapAnchors" in options) anchors = parseSnapAnchors(options.snapAnchors);
       if ("controlledPaneLabel" in options) paneDisplayName = options.controlledPaneLabel ?? null;
       if ("handleLabel" in options) customLabel = options.handleLabel?.trim() || null;
+      if ("breakpoints" in options && options.breakpoints) getBreakpoints = options.breakpoints;
       syncEnabled();
       if ("paneWidth" in options) {
         const parsed = parsePaneWidth(options.paneWidth);

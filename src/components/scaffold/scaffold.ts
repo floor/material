@@ -4,11 +4,14 @@ import { createBase, withElement } from "../../core/compose/component";
 import { withLifecycle } from "../../core/compose/features/lifecycle";
 import { createComponentConfig, createElementConfig } from "../../core/config/component";
 import { createEmitter } from "../../core/state/emitter";
+import { PREFIX } from "../../core/config";
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, readBreakpointProfile, watchBreakpointProfile, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { warnDev } from "../../core/utils/warn";
-import { createController, labelPane, marginsOf, paneLabel, paneOrder } from "./controller";
+import { createController, labelPane, marginsOf, paneLabel, paneOrder, updateGeometryOf } from "./controller";
 import { createDragHandle, defaultHandleLabel, type DragHandleController } from "./drag-handle";
 import { planLayout } from "./geometry";
 import { layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE } from "./layout-rules";
+import { notifyBreakpointProfileChange } from "./profile-events";
 import { resolveLayout, type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
 import { createPaneBannerRoles, PANE_BAR_EDGES } from "./pane-bars";
 import { extraWidthOption, paneWidth, paneWidths } from "./pane-widths";
@@ -41,9 +44,12 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
   const def = resolveLayout(options.layout) as LayoutDefinition<Name>;
   const hasLegacyWidths = options.twoPaneMinWidth !== undefined || options.fixedPaneWidth !== undefined;
   const widths = hasLegacyWidths ? paneWidths(options.twoPaneMinWidth, options.fixedPaneWidth) : undefined;
-  const geometry = planLayout(def, widths);
+  const readProfileFrom = (element: Element): BreakpointProfile => readBreakpointProfile(element, PREFIX).profile;
+  const initialProfileTarget = options.container?.isConnected ? options.container : document.documentElement;
+  let breakpoints = initialProfileTarget ? readProfileFrom(initialProfileTarget) : DEFAULT_BREAKPOINT_PROFILE;
+  let geometry = planLayout(def, widths, breakpoints);
   if (!geometry.preset && hasLegacyWidths) warnDev("Scaffold", "custom pane widths and thresholds come from defineLayout()");
-  const rules = geometry.preset ? undefined : layoutRules(geometry);
+  let rules = geometry.preset ? undefined : layoutRules(geometry);
   const own = <Value>(values: Partial<Record<Name | "extra", Value>> | undefined, pane: Name | "extra"): Value | undefined =>
     values && Object.hasOwn(values, pane) ? values[pane] : undefined;
 
@@ -206,7 +212,14 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
   const legacyWidths = geometry.preset && geometry.resize ? widths : undefined;
   // Connect early only when the width rules need a root before the controller observes it.
   if (rules || legacyWidths) options.container?.append(root);
-  const widthAttachment = rules ? followLayoutRules(root, state, rules) : legacyWidths && followPaneWidths(root, state, legacyWidths);
+  type WidthAttachment = { sync: () => void; destroy: () => void };
+  let widthAttachment: WidthAttachment | undefined;
+  const attachWidthRules = (): void => {
+    widthAttachment?.destroy();
+    const currentLegacy = geometry.preset && geometry.resize ? widths : undefined;
+    widthAttachment = rules ? followLayoutRules(root, state, rules) : currentLegacy ? followPaneWidths(root, state, currentLegacy, breakpoints) : undefined;
+  };
+  attachWidthRules();
 
   const controller = createController(
     { root, panes, grid, state, cells, regions: Object.fromEntries(regions) },
@@ -247,6 +260,7 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
         resizeToggle: options.resizeToggle,
         handleLabel: options.handleLabel,
         controlledPaneLabel,
+        breakpoints: () => breakpoints,
       },
       (detail) => emitter.emit("paneresize", detail),
     );
@@ -254,10 +268,26 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
 
   if (!rules && !legacyWidths) options.container?.append(root);
 
+  const refreshBreakpoints = (next?: BreakpointProfile): void => {
+    if (destroyed) return;
+    const resolved = next ?? (root.isConnected ? readProfileFrom(root) : breakpoints);
+    if (profileKey(resolved) === profileKey(breakpoints)) return;
+    breakpoints = resolved;
+    geometry = planLayout(def, widths, breakpoints);
+    updateGeometryOf(root, geometry);
+    rules = geometry.preset ? undefined : layoutRules(geometry);
+    attachWidthRules();
+    dragHandle?.syncLayout();
+    notifyBreakpointProfileChange(root);
+  };
+  refreshBreakpoints();
+  const stopProfileWatch = watchBreakpointProfile(root, PREFIX, breakpoints, next => refreshBreakpoints(next));
+
   const originalDestroy = component.lifecycle.destroy.bind(component.lifecycle);
   const destroy = (): void => {
     if (destroyed) return;
     destroyed = true;
+    stopProfileWatch();
     dragHandle?.destroy();
     controller.destroy();
     paneBarObserver?.disconnect();
@@ -271,10 +301,11 @@ export default function createScaffold<const Name extends string = ScaffoldPane>
 
   // A read can come in the same task as an append or move.
   const synced = <Args extends unknown[], Result>(read: (...args: Args) => Result) =>
-    widthAttachment ? (...args: Args): Result => {
-      widthAttachment.sync();
+    (...args: Args): Result => {
+      refreshBreakpoints();
+      widthAttachment?.sync();
       return read(...args);
-    } : read;
+    };
 
   const api: ScaffoldComponent<Name> = {
     element: root,

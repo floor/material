@@ -1,3 +1,4 @@
+import { DEFAULT_BREAKPOINT_PROFILE, profileKey, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { LAYOUT_ATTRIBUTE, type LayoutRules } from "./layout-rules";
 import { paneWidthRules, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 
@@ -44,19 +45,30 @@ const acquireRules = (root: StyleRoot, key: string, rules: () => string, inlineF
 };
 
 /** Adopt exactly one sheet per tuple in the document or shadow root that uses it. */
-export const acquirePaneWidths = (root: StyleRoot, widths: PaneWidths): (() => void) | undefined =>
-  acquireRules(root, `width:${widthKey(widths)}`, () => paneWidthRules(widths));
+export const acquirePaneWidths = (
+  root: StyleRoot,
+  widths: PaneWidths,
+  breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
+): (() => void) | undefined =>
+  acquireRules(root, `width:${widthKey(widths)}:${profileKey(breakpoints)}`, () => paneWidthRules(widths, true, breakpoints));
 
 export const acquireLayoutRules = (root: StyleRoot, rules: LayoutRules): (() => void) | undefined =>
   acquireRules(root, `layout:${rules.key}`, () => rules.css, true);
 
 /** A factory can be appended later or moved to another shadow tree. */
-const followRules = (node: HTMLElement, state: HTMLElement, attribute: string, key: string, acquire: (root: StyleRoot) => (() => void) | undefined): {
+const followRules = (
+  node: HTMLElement,
+  state: HTMLElement,
+  attribute: string,
+  attributeValue: string,
+  key: string,
+  acquire: (root: StyleRoot) => (() => void) | undefined,
+): {
   sync: () => void;
   destroy: () => void;
 } => {
   // Keep the stock query off from attachment until the width sheet takes over.
-  node.setAttribute(attribute, key);
+  node.setAttribute(attribute, attributeValue);
   let scope: StyleRoot | undefined;
   let release: (() => void) | undefined;
   let destroyed = false;
@@ -67,7 +79,7 @@ const followRules = (node: HTMLElement, state: HTMLElement, attribute: string, k
     release?.();
     scope = next;
     release = next && acquire(next);
-    if (!next || release) node.setAttribute(attribute, key);
+    if (!next || release) node.setAttribute(attribute, attributeValue);
     else node.removeAttribute(attribute);
   };
   // Attachment changes the box. If a same-size move changes fit, the
@@ -87,8 +99,14 @@ const followRules = (node: HTMLElement, state: HTMLElement, attribute: string, k
   };
 };
 
-export const followPaneWidths = (node: HTMLElement, state: HTMLElement, widths: PaneWidths) =>
-  followRules(node, state, WIDTHS_ATTRIBUTE, widthKey(widths), root => acquirePaneWidths(root, widths));
+export const followPaneWidths = (
+  node: HTMLElement,
+  state: HTMLElement,
+  widths: PaneWidths,
+  breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
+) =>
+  followRules(node, state, WIDTHS_ATTRIBUTE, widthKey(widths), `width:${widthKey(widths)}:${profileKey(breakpoints)}`,
+    root => acquirePaneWidths(root, widths, breakpoints));
 
 export const followLayoutRules = (node: HTMLElement, state: HTMLElement, rules: LayoutRules) =>
-  followRules(node, state, LAYOUT_ATTRIBUTE, rules.key, root => acquireLayoutRules(root, rules));
+  followRules(node, state, LAYOUT_ATTRIBUTE, rules.key, `layout:${rules.key}`, root => acquireLayoutRules(root, rules));

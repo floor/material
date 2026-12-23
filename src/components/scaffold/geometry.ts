@@ -1,3 +1,4 @@
+import { DEFAULT_BREAKPOINT_PROFILE, type BreakpointProfile } from "../../core/layout/breakpoints";
 import { breakpointPx, isFlippableLayout, isUnnamedDefaultLayout, presetNameOf, type LayoutDefinition } from "./layouts";
 import type { ScaffoldLayout } from "./types";
 
@@ -15,6 +16,8 @@ interface LayoutRow {
 export interface LayoutGeometry<Name extends string = string> {
   readonly definition: LayoutDefinition<Name>;
   readonly preset: ScaffoldLayout | undefined;
+  /** Resolved breakpoint profile used for named thresholds and bands. */
+  readonly breakpoints: BreakpointProfile;
   readonly flippable: boolean;
   readonly unnamed: boolean;
   readonly names: readonly Name[];
@@ -41,6 +44,7 @@ const STANDARD_MARGINS = 48;
 export function planLayout<const Name extends string>(
   definition: LayoutDefinition<Name>,
   legacy: { readonly min?: number; readonly fixed?: number } = {},
+  breakpoints: BreakpointProfile = DEFAULT_BREAKPOINT_PROFILE,
 ): LayoutGeometry<Name> {
   const { panes, home, shows } = definition;
   const preset = presetNameOf(definition);
@@ -57,7 +61,7 @@ export function planLayout<const Name extends string>(
   const pair = panes.length === 2;
   const pairFit = fixed ? { standard: fixed.standard + PANE_GAP + FIXED_FLEX_MIN, large: fixed.large + PANE_GAP + FIXED_FLEX_MIN } : SPLIT_FIT;
   const twoPaneMin = pair
-    ? overrides.min ?? breakpointPx(shows.two, fixed ? 840 : 600)
+    ? overrides.min ?? breakpointPx(shows.two, fixed ? breakpoints.expanded : breakpoints.medium, breakpoints)
     : null;
   const rows = panes.map((_, selected) => {
     const stacked = panes.flatMap(({ adapt }, ordinal) =>
@@ -70,6 +74,7 @@ export function planLayout<const Name extends string>(
   return {
     definition,
     preset,
+    breakpoints,
     flippable: isFlippableLayout(definition),
     unnamed: isUnnamedDefaultLayout(definition),
     names,
