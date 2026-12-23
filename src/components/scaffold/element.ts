@@ -20,7 +20,7 @@ import { planLayout, type LayoutGeometry } from "./geometry";
 import { LAYOUT_ATTRIBUTE, layoutRules, ORDINAL_ATTRIBUTE, PANE_NAME_ATTRIBUTE, SELECTED_ORDINAL_ATTRIBUTE, type LayoutRules } from "./layout-rules";
 import { parseLayoutAttribute, presetNameOf, resolveLayout, serializeLayout, type LayoutDefinition, type PresetLayoutDefinition } from "./layouts";
 import { createPaneBannerRoles, declaredPaneBars, paneBarSlots, PANE_BARS, PANE_BAR_EDGES } from "./pane-bars";
-import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
+import { EXTRA_WIDTH, extraWidthOption, FIXED_PANE_WIDTH, frameLayoutWidth, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey, type PaneWidths } from "./pane-widths";
 import { acquireLayoutRules, acquirePaneWidths } from "./width-sheets";
 import type { ScaffoldEvents, ScaffoldLayout, ScaffoldMargins, ScaffoldPane, ScaffoldPaneRequest, ScaffoldPaneResizeDetail, ScaffoldResizeMode, ScaffoldResizeToggle, ScaffoldRulers, ScaffoldSize, ScaffoldSnapAnchor } from "./types";
 
@@ -31,7 +31,6 @@ type Side = (typeof SUPPORTING_POSITIONS)[number];
 
 /** The host fills the box it is given; the tree inside does the rest. */
 export const SCAFFOLD_HOST_STYLES = ":host{display:block;block-size:100%;min-block-size:0}";
-export const INITIAL_WIDTHS_ATTRIBUTE = "data-scaffold-initial-widths";
 
 const sideOf = (value: string | null | undefined): Side =>
   (SUPPORTING_POSITIONS as readonly string[]).includes(value ?? "") ? (value as Side) : "trailing";

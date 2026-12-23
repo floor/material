@@ -25,9 +25,9 @@ import { LAYOUT_ATTRIBUTE, layoutRules } from "./layout-rules";
 import { getHTMLPolicy } from "../../core/dom/html";
 import { stylesheetBase, type ScaffoldStylesheetUrl } from "../../core/dom/stylesheet-options";
 import { DEFAULT_PREFIX, styleText } from "../../elements/styles";
-import { INITIAL_WIDTHS_ATTRIBUTE, SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
+import { SCAFFOLD_HOST_STYLES, scaffoldPageRules, scaffoldTree, type ScaffoldTreeOptions } from "./element";
 import { parsePaneWidth } from "./drag-handle";
-import { EXTRA_WIDTH, FIXED_PANE_WIDTH, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
+import { EXTRA_WIDTH, FIXED_PANE_WIDTH, INITIAL_WIDTHS_ATTRIBUTE, paneWidth, paneWidthRules, paneWidths, TWO_PANE_MIN_WIDTH, warnPaneWidth, WIDTHS_ATTRIBUTE, widthKey } from "./pane-widths";
 import type { ScaffoldPane } from "./types";
 
 /**
@@ -284,7 +284,7 @@ export function scaffoldTemplate(attributes: ScaffoldRenderAttributes = {}, opti
 }
 
 /**
- * The page rule as a `<style>` element: the host's first light child, so a bar
+ * The page rule as a style element or stylesheet link, placed as the host's first light child so a bar
  * in `top` is in the flow at first paint, in the document or in the app's own
  * shadow root. It is rendered on the client too, so a framework's hydration
  * compares it.
