@@ -29,6 +29,7 @@ import { bindSuggestions } from "../components/text-field/features/suggestions";
 import { applyTextFieldRows } from "../components/text-field/features/rows";
 import createTextField from "../components/text-field";
 import { checkTrailingLabel } from "../components/text-field/api";
+import { resolveInputDir } from "../components/text-field/config";
 import type { TextFieldComponent, TextFieldConfig, TextFieldTrailingPayload } from "../components/text-field/types";
 import { shadowHost } from "../core/dom/shadow-host";
 import { defineElement, type AttributeValue, type DefineOptions, type ElementHost, type ElementInstance, type ElementSpec } from "./define";
@@ -207,6 +208,15 @@ const textFieldSpec = {
     autocomplete: { type: "string", config: "autocomplete", update: inputAttribute("autocomplete") },
     inputmode: { type: "string", config: "inputMode", update: inputAttribute("inputmode") },
     enterkeyhint: { type: "string", config: "enterKeyHint", update: inputAttribute("enterkeyhint") },
+    "input-dir": {
+      type: "string",
+      config: "inputDir",
+      update: (c, v, host) => {
+        const dir = resolveInputDir(host.getAttribute("type"), v === null ? undefined : String(v));
+        if (dir) c.setAttribute("dir", dir);
+        else c.removeAttribute("dir");
+      },
+    },
     "aria-label": { type: "string", config: "ariaLabel", update: inputAttribute("aria-label") },
   },
   config: host => {

@@ -14,6 +14,7 @@ import {
 import { menuOpened, menuClosed } from "./registry";
 import { eventWithin, focusWithin } from "./layer";
 import { createRipple } from "../../../core/compose/features/ripple";
+import { holdContains } from "../../../core/dom/hold";
 import { deepActiveElement } from "../../../core/dom/focus";
 import { createSubmenuLoader, hasNestedItems, MenuSubmenuApi } from "./loader";
 import { eventsFrom, onTopLayerClose, showInTopLayer, type EventsFrom } from "../../../core/dom/layer";
@@ -152,10 +153,13 @@ const withController =
    */
   const getOpenerElement = (): HTMLElement | null => getComponent().getOpener() ?? null;
 
-  /** Keeps the menu attached to its opener. */
+  let anchorPoint: { x: number; y: number } | undefined;
+  let pointFocus: HTMLElement | undefined;
+
+  /** Positions from the current point or opener. */
   const reposition = (): void => {
     const opener = getOpenerElement();
-    if (opener) component.position?.positionMenu(opener);
+    if (opener || anchorPoint) component.position?.positionMenu(opener ?? component.element, anchorPoint);
   };
 
   /**
@@ -579,8 +583,15 @@ const withController =
   const openMenu = (
     event?: Event,
     interactionType?: "mouse" | "keyboard",
+    point?: { x: number; y: number },
   ): void => {
-    if (tasks.destroyed || state.visible) return;
+    if (tasks.destroyed) return;
+    const changedAnchor = point !== undefined || anchorPoint !== undefined;
+    anchorPoint = point;
+    if (state.visible) {
+      if (changedAnchor) reposition();
+      return;
+    }
 
     // Work out how the menu was opened when the caller does not say. It
     // decides where focus lands, and `toggle` already read the event this
@@ -595,7 +606,16 @@ const withController =
     // was opened by pointer, by key or by code.
     menuOpened(registryEntry, event);
 
-    const focusOrigin = !listbox && interactionType === "keyboard" ? deepActiveElement() : undefined;
+    const focusOrigin = !listbox && (interactionType === "keyboard" || point) ? deepActiveElement() : undefined;
+    pointFocus = undefined;
+    if (point) {
+      const opener = getOpenerElement();
+      const active = focusOrigin as HTMLElement | null | undefined;
+      const target = (event?.composedPath()[0] ?? event?.target) as Element | undefined;
+      const control = target?.closest?.("button,a[href],input,select,textarea,[tabindex]") as HTMLElement | null | undefined;
+      if (opener && control?.focus && holdContains(opener, control)) pointFocus = control;
+      else if (opener && active?.focus && holdContains(opener, active)) pointFocus = active;
+    }
 
     // Open from here on. A close still on its way out is abandoned.
     state.visible = true;
@@ -691,6 +711,17 @@ const withController =
     // the opener, and each used to close it
     if (!state.visible) return;
 
+    if (anchorPoint && restoreFocus) {
+      const active = deepActiveElement();
+      const opener = getOpenerElement();
+      if (active && active !== component.element.ownerDocument.body &&
+          !focusWithin(config, component.element, active) &&
+          !(opener && holdContains(opener, active)) &&
+          !submenu.getActiveSubmenus().some(surface => focusWithin(config, surface.element, active))) {
+        restoreFocus = false;
+      }
+    }
+
     // Closed from here on. An open that had not shown the surface yet never
     // does.
     state.visible = false;
@@ -724,6 +755,7 @@ const withController =
     component.emit("close", {
       menu: getComponent(),
       restoreFocus,
+      focusTarget: pointFocus,
       originalEvent: event,
     });
     // A `close` listener may have opened it again
@@ -1016,6 +1048,10 @@ const withController =
     ...component,
     submenu,
     menu: {
+      reposition,
+      openAt: (x, y, event) => {
+        if (Number.isFinite(x) && Number.isFinite(y)) openMenu(event, undefined, { x, y });
+      },
       open: (event?: Event, interactionType?: "mouse" | "keyboard") => {
         // Left undefined so openMenu can read the event; defaulting here fed
         // it "mouse" whatever opened the menu

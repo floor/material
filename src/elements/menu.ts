@@ -53,6 +53,7 @@ import {
 export type MenuElementComponent = MenuComponent & {
   /** Opens the menu. */
   show: () => void;
+  showAt: (x: number, y: number) => void;
   /** Closes the menu. */
   hide: () => void;
 };
@@ -228,6 +229,10 @@ const create = (config: MenuElementConfig): MenuElementComponent => {
         mount();
       } else menu.open();
     },
+    showAt: (x: number, y: number): void => {
+      findPending(menu);
+      menu.openAt(x, y);
+    },
     // Submenus sit beside the main surface in the same shadow root.
     hide: (): void => void menu.close(undefined, host.shadowRoot?.activeElement != null),
     toggle: (event?: Event): MenuComponent => {
@@ -277,6 +282,7 @@ const menuSpec = {
       update: (c, v) => void c.setPosition((v ?? "bottom-start") as MenuPosition),
     },
     offset: { type: "number", config: "offset" },
+    "context-menu": { type: "boolean", config: "contextMenu" },
     variant: { type: "string", config: "variant" },
     color: { type: "string", config: "color" },
     "no-close-on-select": { type: "boolean", config: "noCloseOnSelect" },
@@ -319,7 +325,7 @@ const menuSpec = {
       config: "openerIconButton",
     },
   },
-  methods: ["show", "hide", "toggle"] as const,
+  methods: ["show", "showAt", "hide", "toggle"] as const,
   events: {
     open: { detail: () => ({}), state: true },
     close: { detail: () => ({}), state: true },
