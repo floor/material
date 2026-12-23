@@ -139,10 +139,14 @@ try {
       $breakpoints: ('compact': 0, 'medium': 640px, 'expanded': 900px, 'large': 1280px, 'extra-large': 1920px)
     );
     @use "material/src/styles/utilities/layout-grid";
+    @use "material/src/styles/abstract/mixins" as m;
+    .quoted-pane { @include m.layout-grid($of: "pane"); }
   `);
   assert.match(prefixedGrid, /@media \(width >= 640px\)/);
   assert.match(prefixedGrid, /@container app-layout \(width >= 640px\)/);
   assert.match(prefixedGrid, /@container app-scaffold-pane \(width >= 1280px\)/);
+  assert.match(prefixedGrid, /\.quoted-pane\s*\{[^}]*--app-grid-margin:\s*0px;/);
+  assert.doesNotMatch(prefixedGrid, /\.quoted-pane\s*\{[^}]*--app-grid-margin:\s*var\(/);
   assert.doesNotMatch(prefixedGrid, /mtrl-/);
 
   const config = `@use "material/src/styles/config" with (

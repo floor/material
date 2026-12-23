@@ -23,7 +23,7 @@
 /// Use viewport, pane, or a named inline-size container as the width source.
 @mixin layout-grid($of: viewport) {
   $p: "--#{base.$prefix}-grid";
-  $pane: $of == pane;
+  $pane: $of == pane or $of == 'pane';
 
   #{$p}-columns: 4;
   @if $pane {
