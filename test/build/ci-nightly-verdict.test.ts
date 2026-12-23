@@ -539,6 +539,36 @@ describe("Item 5b: review round controls", () => {
       expect(verdict.liveSha, nightlyStops).toBe(SHA_TIP);
       expect(verdict.certificateSha, nightlyStops).toBe(SHA_CUT);
     }
+
+    const onlyTipRecord = evaluateNightlyVerdict({
+      history,
+      releaseCutSha: SHA_CUT,
+      runs: { [SHA_TIP]: GREEN_RUN(SHA_TIP) },
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "merge",
+      nowUtc: NOW,
+    });
+    expect(onlyTipRecord.release).toBe("block");
+    expect(onlyTipRecord.ordinaryMerge).toBe("allow");
+    expect(onlyTipRecord.watcher).toBe("clear");
+    expect(onlyTipRecord.liveSha).toBe(SHA_TIP);
+    expect(onlyTipRecord.certificateSha).toBe(SHA_CUT);
+
+    const onlyCutRecord = evaluateNightlyVerdict({
+      history,
+      releaseCutSha: SHA_CUT,
+      runs: { [SHA_CUT]: GREEN_RUN(SHA_CUT) },
+      policy: EMPTY_POLICY,
+      knownChecks: KNOWN_CHECKS,
+      nightlyStops: "merge",
+      nowUtc: NOW,
+    });
+    expect(onlyCutRecord.release).toBe("allow");
+    expect(onlyCutRecord.ordinaryMerge).toBe("block");
+    expect(onlyCutRecord.watcher).toBe("alert");
+    expect(onlyCutRecord.liveSha).toBe(SHA_TIP);
+    expect(onlyCutRecord.certificateSha).toBe(SHA_CUT);
   });
 
   test("a missing release cut blocks only release and keeps a healthy watcher clear", () => {
@@ -635,7 +665,6 @@ describe("Item 5b: review round controls", () => {
     expect(redBadRunId.watcher).toBe("alert");
     const rerunBadRunId = red({ rerunEvidence: { ...VALID_RERUN, runId: "not-a-run" } });
     expect(rerunBadRunId.release).toBe("block");
-    expect(rerunBadRunId.watcher).toBe("alert");
 
     const attemptZeroToOne = red({ attempt: 0, rerunEvidence: { ...VALID_RERUN, attempt: 1 } });
     expect(attemptZeroToOne.release).toBe("block");

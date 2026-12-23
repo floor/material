@@ -75,6 +75,8 @@ export interface NightlyVerdictInput {
   releaseCutSha?: string;
   /** Latest nightly run record for the evaluated commit (required to prove complete coverage on both green and recovered paths). */
   run?: NightlyRunRecord | null;
+  /** Trusted run records keyed by tested commit SHA, for separate live and certificate evaluations. */
+  runs?: Readonly<Record<string, NightlyRunRecord>>;
   /** Reviewed quarantine policy read from the trusted branch (never the PR under evaluation). */
   policy: QuarantinePolicy;
   /** Known valid check names from `GROUPS` (mandatory when policy has entries). */
@@ -94,7 +96,12 @@ export interface NightlyVerdict {
   ordinaryMerge: "allow" | "block";
   watcher: "clear" | "assigned" | "alert";
   recoveryState: "green" | "recovered" | "unrecovered" | "missing_coverage" | "stale";
+  /** Live full-history tested SHA; pairs with watcher, ordinaryMerge, and recoveryState (same as liveSha). */
   testedSha: string | null;
+  /** Live full-history tested SHA (same value as testedSha). */
+  liveSha: string | null;
+  /** At-or-below-cut certificate SHA for release, or null when the cut has no usable status. */
+  certificateSha: string | null;
   policyRevision: string | null;
   matchedEntryIds: string[];
   unmatchedFailures: NightlyFailure[];
@@ -278,6 +285,8 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       watcher: "alert",
       recoveryState: "stale",
       testedSha: input.run?.testedSha ?? null,
+      liveSha: null,
+      certificateSha: null,
       policyRevision: input.run?.policyRevision ?? null,
       matchedEntryIds: [],
       unmatchedFailures: [],
@@ -297,7 +306,12 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const isTerminal = (c: NightlyCommitStatus): boolean =>
     c.state === "success" || c.state === "failure" || c.state === "error";
-  const nonBlankRunId = (value: unknown): value is string =>
+  const RUN_ID_RE = /^[1-9][0-9]*$/;
+  const positiveRunId = (value: unknown): value is string =>
+    typeof value === "string" && RUN_ID_RE.test(value);
+  const positiveAttempt = (value: unknown): boolean =>
+    typeof value === "number" && Number.isInteger(value) && value >= 1;
+  const nonBlankString = (value: unknown): value is string =>
     typeof value === "string" && value.trim().length > 0;
   const nonBlankUnits = (units: readonly string[]): boolean =>
     Array.isArray(units) && units.every((unit) => typeof unit === "string" && unit.trim().length > 0);
@@ -305,28 +319,20 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   // The pinned release cut bounds only the release certificate. The merge and
   // watcher assessments always read the full first-parent history.
   let cutIndex: number | null = null;
+  let cutNotFound = false;
   if (input.releaseCutSha !== undefined) {
     cutIndex = input.history.findIndex((c) => c.sha === input.releaseCutSha);
     if (cutIndex === -1) {
-      return {
-        release: "block",
-        ordinaryMerge: ordinaryMergeOnRed,
-        watcher: "alert",
-        recoveryState: "stale",
-        testedSha: null,
-        policyRevision: input.run?.policyRevision ?? null,
-        matchedEntryIds: [],
-        unmatchedFailures: [],
-        missingUnits: [],
-        reasons: [...reasons, `pinned release cut ${input.releaseCutSha} not found in first-parent next history`],
-      };
+      cutIndex = null;
+      cutNotFound = true;
+      reasons.push(`pinned release cut ${input.releaseCutSha} not found in first-parent next history`);
     }
   }
 
   const cutHistory = cutIndex === null ? input.history : input.history.slice(cutIndex);
   const aboveCutHistory = cutIndex === null ? [] : input.history.slice(0, cutIndex);
   const newestFull = input.history.find(isTerminal);
-  const newestCut = cutHistory.find(isTerminal);
+  const newestCut = cutIndex !== null ? cutHistory.find(isTerminal) : undefined;
   const newestAboveCut = aboveCutHistory.find(isTerminal);
 
   if (!newestFull) {
@@ -336,20 +342,29 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       watcher: "alert",
       recoveryState: "stale",
       testedSha: null,
+      liveSha: null,
+      certificateSha: null,
       policyRevision: input.run?.policyRevision ?? null,
       matchedEntryIds: [],
       unmatchedFailures: [],
       missingUnits: [],
       reasons: [
         ...reasons,
-        cutIndex === null
-          ? "no nightly status on next within 36h"
-          : "no nightly status on next at or below the release cut within 36h",
+        ...(cutNotFound
+          ? []
+          : [
+              input.releaseCutSha === undefined
+                ? "no nightly status on next within 36h"
+                : "no nightly status on next at or below the release cut within 36h",
+            ]),
       ],
     };
   }
 
-  const run = input.run;
+  const recordFor = (sha: string): NightlyRunRecord | null | undefined => {
+    if (input.runs && Object.prototype.hasOwnProperty.call(input.runs, sha)) return input.runs[sha];
+    return input.run;
+  };
 
   interface StatusAssessment {
     greenValid: boolean;
@@ -366,6 +381,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const assessGreen = (status: NightlyCommitStatus): StatusAssessment => {
     const testedSha = status.sha;
+    const run = recordFor(testedSha);
     const base = (): StatusAssessment => ({
       greenValid: false,
       recovered: false,
@@ -388,8 +404,12 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       reasons.push(`green nightly on ${testedSha.slice(0, 9)} has no matching coverage run record`);
       return base();
     }
-    if (!nonBlankRunId(run.runId)) {
-      reasons.push("green nightly has missing or blank runId");
+    if (!positiveRunId(run.runId)) {
+      reasons.push("green nightly has missing or invalid runId");
+      return base();
+    }
+    if (!positiveAttempt(run.attempt)) {
+      reasons.push("green nightly has invalid attempt");
       return base();
     }
     if (run.expectedUnits.length === 0 || run.executedUnits.length === 0) {
@@ -428,6 +448,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const assessRed = (status: NightlyCommitStatus): StatusAssessment => {
     const testedSha = status.sha;
+    const run = recordFor(testedSha);
     if (!run || run.testedSha !== testedSha) {
       reasons.push(`nightly red on ${testedSha.slice(0, 9)} with no matching run record`);
       return {
@@ -444,9 +465,17 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       };
     }
 
-    const runIdValid = nonBlankRunId(run.runId);
+    const runIdValid = positiveRunId(run.runId);
     if (!runIdValid) {
-      reasons.push("nightly run record has missing or blank runId");
+      reasons.push("nightly run record has missing or invalid runId");
+    }
+    const attemptValid = positiveAttempt(run.attempt);
+    if (!attemptValid) {
+      reasons.push("nightly run record has invalid attempt");
+    }
+    const policyRevisionValid = nonBlankString(run.policyRevision);
+    if (!policyRevisionValid) {
+      reasons.push("quarantine evidence requires a non-blank policyRevision");
     }
     const emptyPlan = run.expectedUnits.length === 0 || run.executedUnits.length === 0;
     if (emptyPlan) {
@@ -480,6 +509,8 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       !expectedValid ||
       !executedValid ||
       !runIdValid ||
+      !attemptValid ||
+      !policyRevisionValid ||
       missingUnits.length > 0 ||
       uncoveredFailedChecks.length > 0;
 
@@ -551,9 +582,9 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
       const rerun = run.rerunEvidence;
       const passedKeys = new Set(rerun.passedCases.map(identityKey));
       const sameSha = rerun.sha === testedSha;
-      const rerunRunIdValid = nonBlankRunId(rerun.runId);
+      const rerunRunIdValid = positiveRunId(rerun.runId);
       const sameRun = rerunRunIdValid && rerun.runId === run.runId;
-      const newerAttempt = Number.isInteger(rerun.attempt) && rerun.attempt > run.attempt;
+      const newerAttempt = positiveAttempt(rerun.attempt) && rerun.attempt > run.attempt;
       const missingPassed = run.rawFailures.filter((f) => !passedKeys.has(identityKey(f)));
       const rerunFreshnessErr = checkFreshUtc(rerun.completedAt, nowMs, maxAgeMs, "rerun completedAt");
       const statusFreshnessErr = checkFreshUtc(
@@ -619,7 +650,12 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
   const liveStatus = newestFull;
   const live = liveStatus.state === "success" ? assessGreen(liveStatus) : assessRed(liveStatus);
 
-  const certificateStatus: NightlyCommitStatus | undefined = cutIndex === null ? newestFull : newestCut;
+  const certificateStatus: NightlyCommitStatus | undefined =
+    input.releaseCutSha === undefined
+      ? newestFull
+      : cutIndex !== null
+        ? newestCut
+        : undefined;
   let certificate: StatusAssessment | null = null;
   if (certificateStatus) {
     if (certificateStatus.sha === liveStatus.sha) {
@@ -629,7 +665,7 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
         ? assessGreen(certificateStatus)
         : assessRed(certificateStatus);
     }
-  } else {
+  } else if (!cutNotFound) {
     reasons.push("no nightly status on next at or below the release cut within 36h");
   }
 
@@ -643,14 +679,15 @@ export function evaluateNightlyVerdict(input: NightlyVerdictInput): NightlyVerdi
 
   const certificateOk = certificate !== null && (certificate.greenValid || certificate.recovered);
   const release: "allow" | "block" = certificateOk && !newerRedAboveCut ? "allow" : "block";
-  const evaluatedStatus = cutIndex === null ? newestFull : (newestCut ?? newestFull);
 
   return {
     release,
     ordinaryMerge: live.ordinaryMerge,
     watcher: live.watcher,
     recoveryState: live.recoveryState,
-    testedSha: evaluatedStatus ? evaluatedStatus.sha : (run?.testedSha ?? null),
+    testedSha: liveStatus.sha,
+    liveSha: liveStatus.sha,
+    certificateSha: certificateStatus?.sha ?? null,
     policyRevision: live.policyRevision,
     matchedEntryIds: live.matchedEntryIds,
     unmatchedFailures: live.unmatchedFailures,
