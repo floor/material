@@ -24,6 +24,7 @@
   components-b [chromium webkit]: consumer:check
   components-b-interactions [chromium webkit]: touch-selection:check
   zoom-shadow [chromium firefox webkit]: zoom-shadow:check
+  rtl-ltr-island [chromium firefox webkit]: rtl-ltr-island:check
   styles [chromium]: preupgrade:check
   ssr-a [chromium]: ssr:check:a
   ssr-b [firefox webkit]: ssr:check:b
