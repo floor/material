@@ -54,6 +54,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/scripts/conformance" "$RUNNER_TEMP/browser-checks"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/merge-evidence.ts" -o "$RUNNER_TEMP/scripts/merge-evidence.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync.ts" -o "$RUNNER_TEMP/scripts/history-sync.ts"
+          curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/history-sync-replay.ts" -o "$RUNNER_TEMP/scripts/history-sync-replay.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/main-ci-proof.ts" -o "$RUNNER_TEMP/scripts/main-ci-proof.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/pr-policy-signal.ts" -o "$RUNNER_TEMP/scripts/pr-policy-signal.ts"
           curl -fsS --retry 3 "https://raw.githubusercontent.com/floor/material/$GITHUB_WORKFLOW_SHA/scripts/release-on-merge.ts" -o "$RUNNER_TEMP/scripts/release-on-merge.ts"
