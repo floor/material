@@ -38,6 +38,26 @@ Import `material/styles/space` to publish `--mtrl-space-0` through `--mtrl-space
 
 The deprecated `v.$spacing-scale` and `v.spacing('1')` retain the legacy keys and pixel sizes.
 
+## Spacing utilities
+
+`material/styles/spacing` includes the token sheet and classes for all 18 steps. Use `mtrl-margin-100` or `mtrl-padding-100` for all sides, or add `leading`, `trailing`, `inline`, `block`, `top` or `bottom` before the step. The leading and trailing classes follow the computed writing direction. Margins also accept `auto`. Use `mtrl-gap-100`, `mtrl-row-gap-100` and `mtrl-column-gap-100` with flex or grid. [Material layout spacing](https://m3.material.io/foundations/layout/grids-spacing/spacing)
+
+`m.spacing($property, $step)` sets a property with the token and its pixel fallback. Remap a token on a component or one of its ancestors to change spacing in that scope. Combine it with `m.breakpoint` when the spacing follows a container or viewport width.
+
+```scss
+@use 'material/src/styles/abstract/mixins' as m;
+
+.card {
+  @include m.spacing(padding-inline, 100);
+
+  @include m.breakpoint(expanded) {
+    --mtrl-space-100: var(--mtrl-space-200, 16px);
+  }
+}
+```
+
+Legacy classes from `material/styles/utilities` keep their values and responsive variants. For example, `mtrl-ml-2` is a physical left margin of `8px` in both writing directions, and `mtrl-md:m-4` still applies `16px` at the legacy `md` breakpoint.
+
 ## Breakpoint mixin (`m.breakpoint`)
 
 `@mixin m.breakpoint($class, $of: pane)` in `material/src/styles/abstract/mixins` reads `$breakpoints` from `abstract/_variables.scss` and wraps `@content` in a width query (distinct from `v.breakpoint()` value lookup and the legacy viewport-only `m.breakpoint-up`/`m.breakpoint-down` mixins):

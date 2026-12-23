@@ -72,3 +72,39 @@ test("legacy spacing retains its numeric values, physical properties, and respon
   expect(css).toContain(".mtrl-md\\:m-4 {\n    margin: 16px;");
   expect(css).not.toContain("--mtrl-space-");
 });
+
+test("the optional spacing sheet maps every step to logical sides and gaps", () => {
+  const css = compile("@use 'spacing';");
+  expect(css).toContain("--mtrl-space-100: 8px;");
+  const sides = [
+    ["", ""], ["-leading", "-inline-start"], ["-trailing", "-inline-end"],
+    ["-inline", "-inline"], ["-block", "-block"], ["-top", "-top"], ["-bottom", "-bottom"],
+  ];
+  for (const [step, pixels] of materialSteps) {
+    const value = `var(--mtrl-space-${step}, ${pixels}px)`;
+    for (const [side, suffix] of sides) {
+      for (const property of ["margin", "padding"]) {
+        expect(css).toContain(`.mtrl-${property}${side}-${step} {\n  ${property}${suffix}: ${value};\n}`);
+      }
+    }
+    for (const gap of ["gap", "row-gap", "column-gap"]) {
+      expect(css).toContain(`.mtrl-${gap}-${step} {\n  ${gap}: ${value};\n}`);
+    }
+  }
+  for (const [side, suffix] of sides) {
+    expect(css).toContain(`.mtrl-margin${side}-auto {\n  margin${suffix}: auto;\n}`);
+  }
+  expect(css).not.toContain("-padding-auto");
+  expect(css).not.toContain("@media");
+});
+
+test("m.spacing emits the configured property and validates its Material step", () => {
+  const css = compile(`
+    @use 'config' with ($prefix: 'app');
+    @use 'abstract/mixins' as m;
+    .card { @include m.spacing(padding-inline, 125); }
+  `);
+  expect(css).toContain("padding-inline: var(--app-space-125, 10px);");
+  expect(() => compile("@use 'abstract/mixins' as m; .a { @include m.spacing(gap, 225); }"))
+    .toThrow("Unknown Material spacing step");
+});

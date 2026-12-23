@@ -44,6 +44,7 @@ const CHECKOUT_ENTRIES = [
   "preupgrade",
   "motion",
   "space",
+  "spacing",
   // The M3 scheme variants, read by path: the themes entry forwards the twelve
   // built-in themes, not these, and md3.io loads them this way.
   ...VARIANTS.map(name => `themes/${name}`),
@@ -120,10 +121,16 @@ try {
     return css.text();
   };
   assert.match(await bundledStyle("space"), /--mtrl-space-100:\s*8px/);
-  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-/);
+  const spacingCss = await bundledStyle("spacing");
+  assert.match(spacingCss, /--mtrl-space-100:\s*8px/);
+  assert.match(spacingCss, /\.mtrl-margin-leading-100\s*\{/);
+  assert.doesNotMatch(await bundledStyle("button"), /--mtrl-space-|\.mtrl-margin-leading-/);
   const prefixedSpace = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/space";`);
   assert.match(prefixedSpace, /--app-space-125:\s*10px/);
   assert.doesNotMatch(prefixedSpace, /--mtrl-space-/);
+  const prefixedSpacing = compileSource(`@use "material/src/styles/config" with ($prefix: "app"); @use "material/src/styles/spacing";`);
+  assert.match(prefixedSpacing, /\.app-margin-leading-100\s*\{/);
+  assert.doesNotMatch(prefixedSpacing, /--mtrl-space-|\.mtrl-margin-leading-/);
 
   const config = `@use "material/src/styles/config" with (
     $typescale-tokens: true, $spring-tokens: true, $direction-arms: true,
