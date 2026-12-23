@@ -140,6 +140,7 @@ $bare-icon: '#{$bare-button}:has(> svg)';
   @media (max-width: map.get(v.$breakpoints, 'sm')) {
     --#{$bar}-compat-outer: 12px;
 
+    .#{$bar}__leading:not(:empty):not([data-empty]) { margin-inline-end: 16px; }
     #{$edges} > #{$bare-icon} { padding: size(0px, 8px); }
   }
 }
