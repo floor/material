@@ -783,12 +783,6 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
 
         .#{$component}__input {
             background-color: transparent;
-            // The hover state layer paints on the input under the continuous
-            // ring; the radius keeps it inside the outlined container.
-            border-start-start-radius: $corner-ss;
-            border-start-end-radius: $corner-se;
-            border-end-start-radius: $corner-es;
-            border-end-end-radius: $corner-ee;
             // Expressive (no legacy): 24dp down for the text under the floated
             // label (1px border + 23px padding + the 24px line = 56px box), 7px
             // below. Baseline (legacy): 16dp all round (1px border + 15px),
@@ -803,14 +797,39 @@ $populated-sibling: ":is(#{$populated-control}, :where(.#{$component}__input-ins
             border: solid transparent;
             border-width: 1px 0;
             @include m.motion-transition(padding);
+        }
+
+        // The outlined hover state layer radius keeps the input inside the
+        // continuous ring; resolve it in the field's direction on the wrapper
+        // and pass the physical corners down, as the filled variant does.
+        .#{$component}__field > .#{$component}__input,
+        .#{$component}__field > .#{$component}__input-insets {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
+        }
+
+        .#{$component}__field > .#{$component}__input-insets > .#{$component}__input {
+            border-top-left-radius: inherit;
+            border-top-right-radius: inherit;
+            border-bottom-left-radius: inherit;
+            border-bottom-right-radius: inherit;
 
             // Autofill styles for outlined variant
             &:-webkit-autofill {
-                border-start-start-radius: $corner-ss;
-                border-start-end-radius: $corner-se;
-                border-end-start-radius: $corner-es;
-                border-end-end-radius: $corner-ee;
+                border-top-left-radius: inherit;
+                border-top-right-radius: inherit;
+                border-bottom-left-radius: inherit;
+                border-bottom-right-radius: inherit;
             }
+        }
+
+        .#{$component}__field > .#{$component}__input:-webkit-autofill {
+            border-start-start-radius: $corner-ss;
+            border-start-end-radius: $corner-se;
+            border-end-start-radius: $corner-es;
+            border-end-end-radius: $corner-ee;
         }
 
         // Without a label the text is centred, 16dp down including the border
