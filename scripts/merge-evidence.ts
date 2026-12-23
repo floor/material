@@ -716,7 +716,6 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     historySyncDecision = attributeHistoryOnlySync({
       base: branchTip,
       head,
-      headCommits: commits.map(commit => commit.sha),
       pullBaseRef: pull.base.ref,
       sameRepo: sameRepoHead,
       body: pull.body,
@@ -728,7 +727,19 @@ export const verifyEvidence = async (input: EvidenceInput): Promise<EvidenceResu
     });
   }
   const historyOnlyValid = historySyncDecision?.historyOnly === true && historySyncDecision.ok === true;
-  if (historySyncCandidate && historySyncDecision && !historyOnlyValid) {
+  // A combined train may mention an embedded sync in its body. Only block for
+  // a valid declaration or a head that actually looks like a standalone sync
+  // (two parents, first parent is the live target tip, equal trees); other
+  // PRs keep the ordinary strict rules unchanged.
+  const historySyncReplayFacts = input.historySync?.replay;
+  const looksLikeStandaloneSync = Boolean(historySyncReplayFacts
+    && historySyncReplayFacts.ok
+    && !historySyncReplayFacts.truncated
+    && historySyncReplayFacts.parents.length === 2
+    && historySyncReplayFacts.parents[0] === branchTip
+    && historySyncReplayFacts.treeEqualsFirstParent);
+  const hasSyncDeclaration = parseHistorySyncDeclaration(pull.body).ok;
+  if (historySyncCandidate && historySyncDecision && !historyOnlyValid && (hasSyncDeclaration || looksLikeStandaloneSync)) {
     gaps.push(...historySyncDecision.gaps.map(gap => `history-only sync: ${gap}`));
   }
   const effectiveAuthors = historyOnlyValid ? [] : authors;
@@ -1222,10 +1233,7 @@ export async function main(env: NodeJS.ProcessEnv = process.env): Promise<number
       let historySync: EvidenceInput["historySync"];
       const sameRepo = !pull.head.repo?.full_name || pull.head.repo.full_name === repository;
       const mentionsSync = /history[- ]?(?:only )?sync|merge\s+-s\s+ours/i.test(pull.body ?? "");
-      const standaloneMerge = commits.length === 1
-        && commits[0]?.sha === head
-        && (commits[0]?.parents?.length ?? 0) === 2;
-      if (pull.base.ref === "next" && sameRepo && !outsidePr && standaloneMerge && mentionsSync) {
+      if (pull.base.ref === "next" && sameRepo && !outsidePr && mentionsSync) {
         const gitAuthEnv: NodeJS.ProcessEnv = token
           ? {
               GIT_CONFIG_COUNT: "1",

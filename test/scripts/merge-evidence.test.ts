@@ -28,6 +28,7 @@ const root = resolve(import.meta.dir, "../..");
 const rules = JSON.parse(readFileSync(resolve(root, ".github/merge-evidence-rules.json"), "utf8")) as MergeEvidenceRules;
 const fixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/recorded.json"), "utf8"));
 const syncFixture = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync.json"), "utf8"));
+const sync2175 = JSON.parse(readFileSync(resolve(root, "test/scripts/fixtures/merge-evidence/history-sync-2175.json"), "utf8"));
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 const FAST_FILES = ["src/components/button/button.ts"];
@@ -2549,7 +2550,6 @@ describe("history-only sync exemption (item 7)", () => {
   const syncInput = (overrides: Partial<HistoryOnlySyncInput> = {}): HistoryOnlySyncInput => ({
     base: syncFixture.base,
     head: syncFixture.head,
-    headCommits: [syncFixture.head],
     pullBaseRef: "next",
     sameRepo: true,
     body: syncFixture.body,
@@ -2619,7 +2619,7 @@ describe("history-only sync exemption (item 7)", () => {
     expect(moved.gaps.join("\n")).toMatch(/first parent 111111111111 does not equal the live next tip 777777777777/);
   });
 
-  test("the declaration must give a full 40-character SHA and a release/X.Y.Z branch, and a sync must be one standalone merge commit", () => {
+  test("the declaration must give a full 40-character SHA and a release/X.Y.Z branch", () => {
     expect(parseHistorySyncDeclaration("- History sync: second parent `3333333` on `release/3.22.1`.").ok).toBe(false);
     expect(parseHistorySyncDeclaration("- History sync: second parent `" + "3".repeat(40) + "`.").ok).toBe(false);
     expect(parseHistorySyncDeclaration("- History sync: nothing here.").ok).toBe(false);
@@ -2628,9 +2628,38 @@ describe("history-only sync exemption (item 7)", () => {
     expect(noDeclaration.ok).toBe(false);
     expect(noDeclaration.historyOnly).toBe(false);
     expect(noDeclaration.gaps.join("\n")).toMatch(/no history sync declaration/);
-    const extraCommit = attributeHistoryOnlySync(syncInput({ headCommits: [syncFixture.head, "9".repeat(40)] }));
-    expect(extraCommit.ok).toBe(false);
-    expect(extraCommit.gaps.join("\n")).toMatch(/requires one standalone merge commit/);
+  });
+
+  test("#2175 positive: a standalone history sync with 15 commits on GitHub passes on the head commit's two actual parents", () => {
+    expect(sync2175.commits.length).toBe(15);
+    expect([...new Set([sync2175.head, ...sync2175.commits])].length).toBeGreaterThan(1);
+    const result = attributeHistoryOnlySync({
+      base: sync2175.base,
+      head: sync2175.head,
+      pullBaseRef: "next",
+      sameRepo: true,
+      body: sync2175.body,
+      replay: {
+        ok: true,
+        head: sync2175.head,
+        parents: [sync2175.base, sync2175.secondParent],
+        headTree: sync2175.headTree,
+        firstParentTree: sync2175.firstParentTree,
+        secondParentTree: sync2175.secondParentTree,
+        treeEqualsFirstParent: sync2175.headTree === sync2175.firstParentTree,
+      },
+      releaseProof: {
+        declaredBranch: sync2175.releaseBranch,
+        branchTip: sync2175.branchTip,
+        sameRepo: true,
+        secondParentIsAncestor: true,
+      },
+      integrationApprovals: ["google", "xai"],
+    });
+    expect(result.ok, result.gaps.join("\n")).toBe(true);
+    expect(result.historyOnly).toBe(true);
+    expect(result.excludedLabs).toEqual([]);
+    expect(result.reviewerLabs).toEqual(["google", "xai"]);
   });
 
   test("the read-only replay helper reads a true history-only merge and reports a content-changing merge", async () => {
@@ -2788,6 +2817,18 @@ describe("history-only sync exemption (item 7)", () => {
     const oneSign = await verifyEvidence(historyInput({ comments: [gate, signs[0]!] }));
     expect(oneSign.ok).toBe(false);
     expect(oneSign.gaps.join("\n")).toMatch(/need 2 distinct lab\(s\)|needs 2 distinct eligible lab approvals/);
+
+    // Like #2175, the GitHub commits list carries the side history with the sync merge commit.
+    const sideCommits = Array.from({ length: 14 }, (_, index) => ({
+      sha: (index + 1).toString(16).padStart(40, "a"),
+      parents: [{ sha: base }],
+      commit: { message: "fix: side history\n\nAgent: Gemini Neon 4 · reviewer" },
+    }));
+    const manyCommits = await verifyEvidence(historyInput({
+      commits: [...sideCommits, historyInput().commits[0]!],
+    }));
+    expect(manyCommits.ok, manyCommits.gaps.join("\n")).toBe(true);
+    expect(manyCommits.historySync?.historyOnly).toBe(true);
   });
 
   test("the workflow trusted list names both history-sync helpers", () => {
