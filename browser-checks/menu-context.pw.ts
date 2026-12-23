@@ -152,3 +152,33 @@ test("deferred and custom element menus retain point anchoring", async ({ page }
   await page.locator("#elementAnchor").click({ button: "right", position: { x: 15, y: 10 } });
   near(await shadowMenu.evaluate(node => parseFloat((node as HTMLElement).style.left)), 115);
 });
+
+test.describe("native touch input", () => {
+  engines("chromium");
+  test.use({ contextOptions: { hasTouch: true } });
+
+  test("a held touch opens the menu and the next tap still activates the opener", async ({ page }) => {
+    const start = new Date("2026-12-23T00:00:00Z");
+    await page.clock.install({ time: start });
+    await page.clock.pauseAt(new Date(start.getTime() + 1000));
+    await visit(page);
+    const input = await page.context().newCDPSession(page);
+    await input.send("Input.dispatchTouchEvent", {
+      type: "touchStart", touchPoints: [{ x: 150, y: 145 }],
+    });
+    await page.clock.runFor(699);
+    await open(page);
+    await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    assert.deepEqual(await page.evaluate(() => {
+      const { clicks, menu, openings, selections } = window as Lab;
+      return [clicks, menu.isOpen(), openings, selections];
+    }), [0, true, 1, 0]);
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(400);
+    await page.touchscreen.tap(150, 145);
+    assert.deepEqual(await page.evaluate(() => {
+      const { clicks, menu } = window as Lab;
+      return [clicks, menu.isOpen()];
+    }), [1, false]);
+  });
+});
