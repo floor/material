@@ -117,6 +117,8 @@ test("a cache hit solves paired upgrades together offline without package remova
   expect(calls[0]).toContain("--no-remove");
   expect(calls[0]).toContain("-o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= ");
   expect(calls[0]).toMatch(/-o Dir::State::lists=<tmp>\/playwright-lists\.[a-zA-Z0-9]+ /);
+  expect(calls[0]).toContain("-o Dir::Cache::pkgcache= ");
+  expect(calls[0]).toContain("-o Dir::Cache::srcpkgcache= ");
   expect(calls[0]).toEndWith("install <cache>/libasound2-data.deb <cache>/libasound2t64.deb");
   expect(output).toContain("verify node_modules/playwright/cli.js install-deps --dry-run chromium");
   expect(output.split("\n")).not.toContain("mirror");
