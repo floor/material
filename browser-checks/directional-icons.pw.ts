@@ -64,6 +64,8 @@ const HTML = `<!doctype html>
     import { createButton } from "/dist/components/button/index.js";
     import { createIconButton } from "/dist/components/icon-button/index.js";
     import { defineButton, defineIconButton } from "/dist/elements/index.js";
+    import "/dist/elements/css/button.js";
+    import "/dist/elements/css/icon-button.js";
     window.__api = { createButton, createIconButton, defineButton, defineIconButton };
     window.__ready = true;
   </script>
