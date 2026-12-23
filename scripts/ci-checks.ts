@@ -60,6 +60,7 @@ const SHARDS: Readonly<Record<string, readonly string[]>> = {
   "host-02": ["elements-b", "styles", "divider-sheet-conformance", "md2"],
   "container-09": ["carousel-compare"],
   "conformance-matrix": ["conformance-matrix"],
+  "menu-context": ["menu-context"],
   "timepicker-element-motion": ["timepicker-element-motion"],
   "container-08": ["navigation-rail", "zoom-shadow", "material-compat", "tabs-scrollable", "tabs-fixed-row", "ripple-zoom", "settle-helper", "boolean-value-default", "forced-colors-buttons", "toolbar-collapse-label", "carousel-reference", "carousel-uncontained-widths", "carousel-loop-inset", "carousel-size-stability", "fab-menu-items", "search-trailing-space", "card-last-region", "progress-updates", "theme-documents", "list-drifts", "carousel-ax-tree", "scroll-field", "close-icon-button-ripple"],
   // The sweep measures three engines over three fixtures; each engine runs in
