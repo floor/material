@@ -1,6 +1,6 @@
 {
   "version": "3.22.1",
-  "date": "2026-12-22",
+  "date": "2026-12-23",
   "entries": [
     {
       "type": "Fixed",
@@ -16,9 +16,27 @@
     },
     {
       "type": "Fixed",
+      "component": "Menu",
+      "summary": "`setItems` (and `select.setOptions`) releases the old items' listeners on rebuild, so repeated rebuilds no longer leak them.",
+      "pr": 2081
+    },
+    {
+      "type": "Fixed",
       "component": "Components",
       "summary": "Ripple positions are checked once after parsing, not once per element, so pages with many ripples no longer slow down quadratically.",
       "pr": 2027
+    },
+    {
+      "type": "Fixed",
+      "component": "Select",
+      "summary": "`setValue()`, `getOptions()`, `setOptions()`, and submenu selection now resolve and mark options inside nested submenus",
+      "pr": 2072
+    },
+    {
+      "type": "Fixed",
+      "component": "Text field",
+      "summary": "Character counters now expose an accessible label stating current and total allowable characters.",
+      "pr": 2098
     }
   ]
 }
