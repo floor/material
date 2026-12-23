@@ -2886,14 +2886,14 @@ describe("history-only sync exemption (item 7)", () => {
       : validRequest(path);
     const moved = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: movedRequest, readJson });
     expect(moved.ok).toBe(false);
-    expect(!moved.ok && moved.reason).toMatch(/live target tip moved/);
+    expect(moved.ok === false && moved.reason).toMatch(/live target tip moved/);
 
     const lostAncestryRequest = async (path: string) => path.startsWith("compare/")
       ? response({ status: "diverged", ahead_by: 0, behind_by: 1 })
       : validRequest(path);
     const lost = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request: lostAncestryRequest, readJson });
     expect(lost.ok).toBe(false);
-    expect(!lost.ok && lost.reason).toMatch(/no longer an ancestor/);
+    expect(lost.ok === false && lost.reason).toMatch(/no longer an ancestor/);
   });
 
   test.each([
@@ -2923,7 +2923,7 @@ describe("history-only sync exemption (item 7)", () => {
     ]) {
       const result = await recheckHistorySyncAtPublish({ baseRef: "next", baseTip, declaration, request, readJson });
       expect(result).toMatchObject({ ok: false });
-      expect(!result.ok && result.reason).toMatch(/read/);
+      expect(result.ok === false && result.reason).toMatch(/read/);
     }
   });
 
