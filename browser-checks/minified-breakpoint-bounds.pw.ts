@@ -1,32 +1,35 @@
 // M3 window size class bounds survive the shipped stylesheet's minification
 // (https://m3.material.io/foundations/layout/breakpoints/overview, read 2026-12-23):
 // compact is < 600px, medium is 600-839px and expanded starts at 840px.
-// Media Queries Level 4 `(width < 600px)` is lowered by the CSS minifier to
-// `(max-width: 599.999px)`, which Chromium matches at a 600px viewport; the
-// stylesheets emit `not (width >= 600px)` instead, which minifies to the exact
-// `not (min-width: 600px)`. This check runs the built dist/styles.css through
-// that minifier and measures the compact/medium (599/600/601px) and
-// medium/expanded (839/840px) boundaries in all three engines.
+// Media Queries Level 4 `(width < 600px)` is exact as shipped, but a
+// downstream CSS minify lowers it to `(max-width: 599.999px)`, which Chromium
+// matches at a 600px viewport; the stylesheets emit `not (width >= 600px)`
+// instead, which minifies to the exact `not (min-width: 600px)`. This check
+// measures both the built dist/styles.css as shipped and the same sheet after
+// that minifier at the compact/medium (599/600/601px) and medium/expanded
+// (839/840px) boundaries in all three engines.
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
-import { engines, test } from "./fixtures";
+import { engines, test, type Page } from "./fixtures";
 
 engines("chromium", "firefox", "webkit");
 
 const root = resolve(import.meta.dir, "..");
-let css = "";
+let shipped = "";
+let minified = "";
 
 test.beforeAll(async () => {
   const built = resolve(root, "dist/styles.css");
+  shipped = await Bun.file(built).text();
   const result = await Bun.build({ entrypoints: [built], format: "esm", target: "browser", minify: true });
   assert(result.success, String(result.logs));
   const output = result.outputs.find(item => item.path.endsWith(".css"));
   assert(output, "the minified stylesheet was produced");
-  css = await output.text();
+  minified = await output.text();
 });
 
-const html = () => `<!doctype html>
+const html = (css: string) => `<!doctype html>
 <html lang="en" data-theme="baseline">
 <head>
   <meta charset="utf-8">
@@ -47,12 +50,10 @@ const html = () => `<!doctype html>
 </body>
 </html>`;
 
-test("the minified shipped stylesheet keeps the 600px and 840px bounds exact", async ({ page, browserName }) => {
-  await page.setContent(html());
-  const measureAt = async (width: number) => {
-    await page.setViewportSize({ width, height: 720 });
-    await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-    return page.evaluate(() => {
+const measureAt = (target: Page, width: number) =>
+  target.setViewportSize({ width, height: 720 })
+    .then(() => target.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))))
+    .then(() => target.evaluate(() => {
       const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
       const snack = box("snack");
       const display = (id: string) => getComputedStyle(document.getElementById(id)!).display;
@@ -68,31 +69,34 @@ test("the minified shipped stylesheet keeps the 600px and 840px bounds exact", a
         hideMdUp: display("hide-md-up"),
         showMdUp: display("show-md-up"),
       };
-    });
-  };
+    }));
 
-  for (const width of [599, 600, 601]) {
-    const measured = await measureAt(width);
-    const compact = width < 600;
-    assert.equal(measured.dialogWidth, compact ? 567 : 560, `${browserName} ${width}px dialog width`);
-    assert.equal(measured.dialogMarginTop, compact ? 16 : 0, `${browserName} ${width}px dialog margin-top`);
-    assert.equal(measured.topAppBarPaddingLeft, compact ? 12 : 16, `${browserName} ${width}px top-app-bar padding-left`);
-    if (compact) {
-      assert.notEqual(measured.extendedFabTransform, "none", `${browserName} ${width}px extended-fab--center-mobile is compact`);
-      assert.equal(measured.snackbarWidth, 567, `${browserName} ${width}px snackbar compact width`);
-    } else {
-      assert.equal(measured.extendedFabTransform, "none", `${browserName} ${width}px extended-fab--center-mobile is medium`);
-      assert.equal(measured.snackbarWidth, 320, `${browserName} ${width}px snackbar medium width`);
-      assert.equal(measured.snackbarRight, width - 16 - 320, `${browserName} ${width}px snackbar medium right inset`);
+for (const [label, css] of [["shipped", shipped], ["minified", minified]] as const) {
+  test(`the ${label} stylesheet keeps the 600px and 840px bounds exact`, async ({ page, browserName }) => {
+    await page.setContent(html(css));
+    for (const width of [599, 600, 601]) {
+      const measured = await measureAt(page, width);
+      const compact = width < 600;
+      assert.equal(measured.dialogWidth, compact ? 567 : 560, `${browserName} ${label} ${width}px dialog width`);
+      assert.equal(measured.dialogMarginTop, compact ? 16 : 0, `${browserName} ${label} ${width}px dialog margin-top`);
+      assert.equal(measured.topAppBarPaddingLeft, compact ? 12 : 16, `${browserName} ${label} ${width}px top-app-bar padding-left`);
+      if (compact) {
+        assert.notEqual(measured.extendedFabTransform, "none", `${browserName} ${label} ${width}px extended-fab--center-mobile is compact`);
+        assert.equal(measured.snackbarWidth, 567, `${browserName} ${label} ${width}px snackbar compact width`);
+      } else {
+        assert.equal(measured.extendedFabTransform, "none", `${browserName} ${label} ${width}px extended-fab--center-mobile is medium`);
+        assert.equal(measured.snackbarWidth, 320, `${browserName} ${label} ${width}px snackbar medium width`);
+        assert.equal(measured.snackbarRight, width - 16 - 320, `${browserName} ${label} ${width}px snackbar medium right inset`);
+      }
     }
-  }
 
-  for (const width of [839, 840]) {
-    const measured = await measureAt(width);
-    const belowExpanded = width < 840;
-    assert.equal(measured.hideMdDown, belowExpanded ? "none" : "block", `${browserName} ${width}px hide-md-down`);
-    assert.equal(measured.showMdDown, belowExpanded ? "block" : "none", `${browserName} ${width}px show-md-down`);
-    assert.equal(measured.hideMdUp, belowExpanded ? "block" : "none", `${browserName} ${width}px hide-md-up`);
-    assert.equal(measured.showMdUp, belowExpanded ? "none" : "block", `${browserName} ${width}px show-md-up`);
-  }
-});
+    for (const width of [839, 840]) {
+      const measured = await measureAt(page, width);
+      const belowExpanded = width < 840;
+      assert.equal(measured.hideMdDown, belowExpanded ? "none" : "block", `${browserName} ${label} ${width}px hide-md-down`);
+      assert.equal(measured.showMdDown, belowExpanded ? "block" : "none", `${browserName} ${label} ${width}px show-md-down`);
+      assert.equal(measured.hideMdUp, belowExpanded ? "block" : "none", `${browserName} ${label} ${width}px hide-md-up`);
+      assert.equal(measured.showMdUp, belowExpanded ? "none" : "block", `${browserName} ${label} ${width}px show-md-up`);
+    }
+  });
+}
