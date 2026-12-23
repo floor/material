@@ -21,11 +21,11 @@
     "scripts/optional-style-profiles.ts": "001b3cb27a2fa887b73962d06891e1dac67dfe16412a7a9fb4157f834937e5ec"
   },
   "contrastSplit": {
-    "sha256": "f0fa30ead0ac20c63cd9cc4865374fbd40b7f5cafc5169abac723cc3d6194923",
+    "sha256": "4d0379c0138f3f88b6d263fa66a750330fe9b24fd3cc18b7ad721233050a6fab",
     "length": 551152
   },
   "sources": {
-    "main": "164e69fc9128de85c5b8e82938723a6b8e0e27ab258ab2c282183f952d68075c",
+    "main": "d2ca9983df4f43f363fe5053db5f2f042059e62985ae7e1adcc0e66ce4690be7",
     "themes": "05323b604889d1c7bdc7c03459e5ff641ed2a79557fc4c5c70c51d2458f7a8bf",
     "elements": "edfad53e0fb20051e0f1329ffc71c592eb3b04a5ea08aaf548a5a321c156f323",
     "themes/neutral": "e9a059d9e3f7d9aec8fb7432907fd6873384a919265270736023a4e0909fe84d",
@@ -809,7 +809,7 @@
     "ssr/solid.js": "65137f0a07f819f8066ac665d70bbb4fb027f9440453eb94bf36145ecc31b33e",
     "ssr/svelte.js": "1f741a58b9fd0c26d1517fe07382845644626c796d6e2e420f2687cc5c263ef2",
     "ssr/vue.js": "82545059c3d1184b4ec6fca9f0aa8369df8829c0132864793fef1f8a2df257c5",
-    "styles.css": "4e5dc2dff8856836928a3122b27b07bb9af9e6f25d986bcc501d4a94f0e03a56",
+    "styles.css": "b324f9e8a31415dc0a281910700c994ebecf8a98d27d97928cbc1668f3c765f1",
     "styles/badge.css": "92c2da14fd96d6f039f3f066e9c289c8d4a47208269c9aad706665ceba13bd0a",
     "styles/badge.js": "79dcf8253d668161aecd89b5569468f8a215fce90c85b0431fe0acad512b84a7",
     "styles/base-elements.css": "bb291edf380b88f772a052bac8a73020600c3a367211f8e42f32fbfc0a015db7",
@@ -908,7 +908,7 @@
     "styles/top-app-bar.js": "b0f8b1e09e613ce380730a05a349dd991d36f2510c4db02c6d0251b6057e50e8",
     "styles/typography.css": "b870452a84598a7ef066722fbee5657384bee63ba8606c4830765e556dc1e725",
     "styles/typography.js": "d1d5a01e8771e138f2a3fdca50a5a208380c18d78db8d5b40de44e0d1fa05ab3",
-    "styles/utilities.css": "6e46067bcd0b30b80d2e672809c648dbe4792bf6c7741abc04b76a5675b175fd",
+    "styles/utilities.css": "af34aecd4765773a81088ac90053b214805d298c658ef6c9fb255029d3d98264",
     "styles/utilities.js": "af3795c6b7053d7bb45cc43200d7501d832da8aa8b1573d7e318574ecc1a9805",
     "svelte/index.js": "003daf9492714d262740327be2bdc287764281954788ea7698b78e237c47ad91",
     "svelte/runtime.js": "36df253b3a4335110a38bb6d951aa76b56cb888f6e02008214d54dd8bfd9b296",
