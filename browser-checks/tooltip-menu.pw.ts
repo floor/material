@@ -35,12 +35,17 @@ css = sass.compileString(`@use "${componentStyles.tooltip.source}";`, {
 }).css;
 
 const bundle = await Bun.build({
-  entrypoints: [resolve("src/components/tooltip/index.ts")],
+  entrypoints: [resolve("src/components/tooltip/index.ts"), resolve("src/core/dom/hold.ts")],
   minify: true,
   target: "browser",
+  splitting: true,
 });
 assert(bundle.success, String(bundle.logs));
-js = await bundle.outputs[0].text();
+const bundleMap = new Map<string, string>();
+for (const output of bundle.outputs) {
+  bundleMap.set("/" + output.path.replace(/^.*\//, ""), await output.text());
+}
+js = bundleMap.get("/index.js")!;
 
 pageHtml = `<!doctype html><html><head><style>
 ${css}
@@ -52,9 +57,11 @@ body { margin: 0; }
 <button id="anchor" type="button" aria-haspopup="menu" aria-expanded="false">More</button>
 <div id="menu" role="menu">Rename</div>
 <script type="module">
-import { createTooltip } from "/tooltip.js";
+import { createTooltip } from "/index.js";
+import { registerHold } from "/hold.js";
 const anchor = document.querySelector("#anchor");
 window.createTooltip = createTooltip;
+window.registerHold = registerHold;
 window.tooltip = createTooltip({
   target: anchor,
   text: "Rename, delete, and share",
@@ -69,7 +76,8 @@ server = Bun.serve({
   port: 0,
   fetch(request) {
     const path = new URL(request.url).pathname;
-    if (path === "/tooltip.js") return new Response(js, { headers: { "Content-Type": "text/javascript" } });
+    const asset = bundleMap.get(path);
+    if (asset !== undefined) return new Response(asset, { headers: { "Content-Type": "text/javascript" } });
     return new Response(pageHtml, { headers: { "Content-Type": "text/html" } });
   },
 });
@@ -235,6 +243,39 @@ test("tooltip does not cover its anchor's menu", async ({ launch }) => {
   await page.waitForFunction(() => document.querySelector(".mtrl-tooltip")?.classList.contains("mtrl-tooltip--visible") === true);
   const delayedAgain = await read();
   assert.equal(delayedAgain.visible, true, `a fresh hover after the menu closes shows the default-delay tooltip ${JSON.stringify(delayedAgain)}`);
+
+  // Touch hold arbitration: a menu claim on the same anchor wins the 500 ms
+  // touch hold, cancels the tooltip claim, and keeps the tooltip hidden.
+  await page.mouse.move(0, 0);
+  await page.waitForFunction(() => document.querySelector(".mtrl-tooltip")?.classList.contains("mtrl-tooltip--visible") !== true);
+  const holdResult = await page.evaluate(async () => {
+    const anchor = document.getElementById("anchor") as HTMLElement;
+    const registerHold = Reflect.get(window, "registerHold") as (
+      root: HTMLElement,
+      opts: { kind: "menu"; resolve: () => { target: HTMLElement; valid: () => boolean; commit: () => void; cancel: () => void } },
+    ) => () => void;
+    let commits = 0;
+    const dispose = registerHold(anchor, {
+      kind: "menu",
+      resolve: () => ({
+        target: anchor,
+        valid: () => true,
+        commit: () => { commits++; anchor.setAttribute("aria-expanded", "true"); },
+        cancel: () => {},
+      }),
+    });
+    const init = { pointerType: "touch", pointerId: 3, isPrimary: true, button: 0, clientX: 220, clientY: 180, bubbles: true, composed: true, cancelable: true };
+    anchor.dispatchEvent(new PointerEvent("pointerdown", init));
+    await new Promise((r) => setTimeout(r, 560));
+    anchor.dispatchEvent(new PointerEvent("pointerup", init));
+    const tip = document.querySelector(".mtrl-tooltip");
+    const visible = !!tip?.classList.contains("mtrl-tooltip--visible");
+    dispose();
+    anchor.setAttribute("aria-expanded", "false");
+    return { commits, visible };
+  });
+  assert.equal(holdResult.commits, 1, "menu hold claim committed once");
+  assert.equal(holdResult.visible, false, "tooltip stayed suppressed during menu touch hold");
 
   assert.deepEqual(errors, []);
 });

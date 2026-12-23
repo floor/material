@@ -42,6 +42,7 @@ export interface OnDemandMenu {
   /** Runs once the real menu exists, after an open that waited for it. */
   whenReady(callback: () => void): void;
   open(event?: Event, interactionType?: "mouse" | "keyboard"): OnDemandMenu;
+  openAt(x: number, y: number, event?: Event): OnDemandMenu;
   close(event?: Event, restoreFocus?: boolean, skipAnimation?: boolean): OnDemandMenu;
   isOpen(): boolean;
   setItems(items: MenuContent[]): OnDemandMenu;
@@ -67,7 +68,7 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
   let destroyed = false;
   // Whether the menu is to be open; the chunk may not have arrived yet
   let opened = false;
-  let asked: [Event | undefined, "mouse" | "keyboard" | undefined] = [undefined, undefined];
+  let asked: [Event | undefined, "mouse" | "keyboard" | undefined, { x: number; y: number }?] = [undefined, undefined];
   let current = items;
   let selected: string | null | undefined;
   let position: MenuPosition = settings.position ?? "bottom-end";
@@ -106,7 +107,11 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
     // one when the surface arrives.
     if (selected !== undefined) created.setSelected(selected);
     if (position !== settings.position) created.setPosition(position);
-    if (opened) created.open(asked[0], asked[1]);
+    if (opened) {
+      const [event, interactionType, point] = asked;
+      if (point) created.openAt(point.x, point.y, event);
+      else created.open(event, interactionType);
+    }
     for (const [event, set] of listeners) for (const listener of set) created.on(event, listener);
     listeners.clear();
     const waiting = ready;
@@ -130,25 +135,26 @@ export const createOnDemandMenu = (settings: MenuSettings, items: MenuContent[])
     );
   };
 
-  const api: OnDemandMenu = {
-    get element(): HTMLElement {
-      return menu?.element ?? placeholder;
-    },
-
-    open(event?: Event, interactionType?: "mouse" | "keyboard"): OnDemandMenu {
-      if (menu) {
-        menu.open(event, interactionType);
-        return api;
-      }
-      if (!opened) {
-        opened = true;
-        if (!settings.listbox) openerElement?.setAttribute("aria-expanded", "true");
-        notify("open", { menu: api, originalEvent: event });
-      }
-      asked = [event, interactionType];
-      load();
+  const requestOpen = (event?: Event, interactionType?: "mouse" | "keyboard", point?: { x: number; y: number }): OnDemandMenu => {
+    if (destroyed) return api;
+    if (menu) {
+      if (point) menu.openAt(point.x, point.y, event);
+      else menu.open(event, interactionType);
       return api;
-    },
+    }
+    asked = [event, interactionType, point];
+    if (!opened) {
+      opened = true;
+      if (!settings.listbox) openerElement?.setAttribute("aria-expanded", "true");
+      notify("open", { menu: api, originalEvent: event });
+    }
+    if (opened) load();
+    return api;
+  };
+  const api: OnDemandMenu = {
+    get element(): HTMLElement { return menu?.element ?? placeholder; },
+    open: (event, interactionType) => requestOpen(event, interactionType),
+    openAt: (x, y, event) => Number.isFinite(x) && Number.isFinite(y) ? requestOpen(event, undefined, { x, y }) : api,
 
     close(event?: Event, restoreFocus = true, skipAnimation = false): OnDemandMenu {
       if (menu) {

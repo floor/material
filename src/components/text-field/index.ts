@@ -7,6 +7,7 @@ export { createTextFieldGroup } from "./group";
 // Export types
 export type {
   TextFieldConfig,
+  TextFieldInputDir,
   TextFieldSuggestion,
   TextFieldVariant,
   TextFieldComponent,

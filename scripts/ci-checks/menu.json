@@ -2,6 +2,7 @@
   "checks": [
     "adaptive-overlays:check",
     "menu-container-space:check",
+    "menu-context:check",
     "menu-deferred:check",
     "menu-dense-padding:check",
     "menu-drifts:check",
