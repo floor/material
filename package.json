@@ -726,6 +726,7 @@
     "tooltip-menu:check": "bunx --bun playwright test browser-checks/tooltip-menu.pw.ts",
     "tooltip-hide-delay:check": "bunx --bun playwright test browser-checks/tooltip-hide-delay.pw.ts",
     "tooltip-zoom:check": "bunx --bun playwright test browser-checks/tooltip-zoom.pw.ts && bunx --bun playwright test browser-checks/tooltip-zoom.pw.ts --project=webkit",
+    "tooltip-rtl:check": "bunx --bun playwright test browser-checks/tooltip-rtl.pw.ts",
     "zoom-shadow:check": "bunx --bun playwright test browser-checks/zoom-shadow.pw.ts",
     "drawer:check": "bunx --bun playwright test browser-checks/drawer.pw.ts && bunx --bun playwright test browser-checks/drawer-dense-section-target.pw.ts && bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",
     "drawer-pressed-layer:check": "bunx --bun playwright test browser-checks/drawer-pressed-layer.pw.ts",

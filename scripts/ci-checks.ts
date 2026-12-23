@@ -162,6 +162,7 @@ export const GROUPS: readonly Group[] = [
   { group: "select-opening-keys", browsers: "chromium firefox webkit", checks: ["select-opening-keys:check", "select-submenu-values:check", "select-focus-ring:check", "select-pressed-state:check"] },
   { group: "select-menu-keyboard", browsers: "chromium firefox webkit", checks: ["menu-pending-keys:check", "select-check-dense:check"] },
   { group: "tooltip-hide-delay", browsers: "chromium webkit", checks: ["tooltip-hide-delay:check", "tooltip-zoom:check", "tooltip:check", "icon-button-tooltip:check", "icon-button-spring-motion:check"] },
+  { group: "tooltip-rtl", browsers: "chromium firefox webkit", checks: ["tooltip-rtl:check"] },
   { group: "drawer-divider", browsers: "chromium firefox webkit", checks: ["drawer-divider:check", "drawer-label-weight:check", "drawer-header:check"] },
   { group: "drawer-headline", browsers: "chromium firefox webkit", checks: ["drawer-headline:check", "drawer-modal-focus:check"] },
   { group: "slider", browsers: "chromium webkit", checks: ["slider:check", "slider-overlap:check"] },
