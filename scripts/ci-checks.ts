@@ -196,7 +196,7 @@ export const GROUPS: readonly Group[] = [
   { group: "forced-colors-control-states", browsers: "chromium firefox webkit", checks: ["forced-colors-state:check", "radio-pressed-state:check", "text-field-pressed-state:check", "checkbox-selected-outline:check"] },
   { group: "text-field-preupgrade", browsers: "chromium webkit", checks: ["text-field-preupgrade:check", "text-field-suggestions:check"] },
   { group: "text-field-expressive", browsers: "chromium webkit", checks: ["text-field-expressive:check", "text-field-layouts:check", "text-field-group:check"] },
-  { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-error-alert:check", "text-field-required-asterisk:check"] },
+  { group: "text-field-error-alert", browsers: "chromium firefox webkit", checks: ["text-field-counter-a11y:check", "text-field-error-alert:check", "text-field-required-asterisk:check"] },
   { group: "text-field-submit-invalid", browsers: "chromium firefox webkit", checks: ["text-field-submit-invalid:check"] },
   { group: "modal-focus-trap", browsers: "chromium firefox webkit", checks: ["modal-focus-trap:check"] },
   { group: "shadow-host", browsers: "chromium firefox webkit", checks: ["shadow-host:check", "button-part-position:check", "segmented-button-focus:check"] },
