@@ -3163,6 +3163,18 @@
       "status": "public"
     }
   ],
+  "dialog/adaptive": [
+    {
+      "name": "AdaptiveDialogConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveDialog",
+      "kind": "value",
+      "status": "public"
+    }
+  ],
   "dialog/constants": [
     {
       "name": "DEFAULT_ANIMATION_DURATION",
@@ -4253,6 +4265,23 @@
     {
       "name": "MenuVariant",
       "kind": "type",
+      "status": "public"
+    }
+  ],
+  "menu/adaptive": [
+    {
+      "name": "AdaptiveSelection",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "AdaptiveSelectionConfig",
+      "kind": "type",
+      "status": "public"
+    },
+    {
+      "name": "createAdaptiveSelection",
+      "kind": "value",
       "status": "public"
     }
   ],
